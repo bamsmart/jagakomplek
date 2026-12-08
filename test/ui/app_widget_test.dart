@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/main.dart';
@@ -91,6 +92,7 @@ void main() {
 
         final repo = KomplekRepository.createPilotDemo(
           mediaOcrService: _FakeDeviceMediaOcrService(),
+          locationService: const _FakeLocationService(),
         );
         repo.switchDemoAccount(
           repo.demoAccounts.firstWhere((u) => u.id == 'user_darto'),
@@ -435,6 +437,7 @@ void main() {
         final fakeMedia = _FakeDeviceMediaOcrService();
         final repo = KomplekRepository.createPilotDemo(
           mediaOcrService: fakeMedia,
+          locationService: const _FakeLocationService(),
         );
         final nav = AppNavigationController(
           initialRoute: AppRoute.wargaUploadBukti,
@@ -566,4 +569,16 @@ class _FakeDeviceMediaOcrService implements DeviceMediaOcrService {
     recognizeCalls++;
     return 'Transfer Berhasil\nRp. 200.012,00\n07/12/2026\nNo. Referensi 99887766';
   }
+}
+
+/// GPS fix standing in Gang Kenanga (the gang still missing photos in the demo).
+class _FakeLocationService implements DeviceLocationService {
+  const _FakeLocationService();
+
+  @override
+  Future<LocationFix> currentFix() async => const LocationFix(
+    latitude: -6.209400,
+    longitude: 106.846200,
+    accuracyMeters: 6,
+  );
 }

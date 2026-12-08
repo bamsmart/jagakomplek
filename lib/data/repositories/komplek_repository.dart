@@ -7,6 +7,7 @@ import 'package:jaga_komplek/core/utils/image_hasher.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
+import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
 import 'package:jaga_komplek/data/services/pin_auth_service.dart';
@@ -30,6 +31,7 @@ class KomplekRepository extends ChangeNotifier {
     required this.pinAuthService,
     required this.syncQueue,
     this.mediaOcrService = const PlatformMediaOcrService(),
+    this.locationService = const GeolocatorLocationService(),
     required UserAccount currentUser,
     required List<UserAccount> demoAccounts,
     required List<House> houses,
@@ -123,7 +125,9 @@ class KomplekRepository extends ChangeNotifier {
   /// 3 pending / 5 unpaid houses in Dec 2026, Rp12.450.000 complex cash.
   factory KomplekRepository.createPilotDemo({
     DeviceMediaOcrService mediaOcrService = const PlatformMediaOcrService(),
+    DeviceLocationService locationService = const GeolocatorLocationService(),
     DateTime Function()? clock,
+    OfflineQueueStorage? offlineQueueStorage,
   }) {
     const complexId = '11111111-1111-1111-1111-111111111111';
     const config = ComplexConfig(
@@ -139,7 +143,7 @@ class KomplekRepository extends ChangeNotifier {
       ..registerGuardPin(guardId: 'guard_slamet', initialPin: '123456')
       ..registerGuardPin(guardId: 'guard_andi', initialPin: '123456');
 
-    final syncQueue = OfflineSyncQueue();
+    final syncQueue = OfflineSyncQueue(storage: offlineQueueStorage);
 
     final users = <UserAccount>[
       const UserAccount(
@@ -1263,6 +1267,7 @@ class KomplekRepository extends ChangeNotifier {
       pinAuthService: pinAuth,
       syncQueue: syncQueue,
       mediaOcrService: mediaOcrService,
+      locationService: locationService,
       currentUser: users.first,
       demoAccounts: users,
       houses: houses,
@@ -1332,6 +1337,7 @@ class KomplekRepository extends ChangeNotifier {
   final PinAuthService pinAuthService;
   final OfflineSyncQueue syncQueue;
   final DeviceMediaOcrService mediaOcrService;
+  final DeviceLocationService locationService;
 
   UserAccount _currentUser;
   final List<UserAccount> _demoAccounts;
@@ -2753,9 +2759,18 @@ class KomplekRepository extends ChangeNotifier {
         OfflineSyncItem(
           clientOperationId: opId,
           type: SyncOperationType.patrolPhoto,
+          // Self-contained record so it can be sent after an app restart.
           payload: <String, dynamic>{
             'roundId': roundId,
             'checkpointId': checkpoint.id,
+            'guardId': guardId,
+            'photoSha256': saved.photoSha256,
+            'photoPerceptualSig': saved.photoPerceptualSig,
+            'latitude': latitude,
+            'longitude': longitude,
+            'gpsAccuracyMeters': gpsAccuracyMeters,
+            'isMockLocation': isMockLocation,
+            'isFlagged': saved.isFlagged,
           },
           clientCapturedAtWib: capturedAtWib,
           deviceUptimeMs: deviceUptimeMs,

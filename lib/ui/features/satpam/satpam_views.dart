@@ -4,9 +4,11 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/geo_math.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
@@ -619,7 +621,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
         });
         return;
       }
-      _submitPatrolBytes(
+      await _submitPatrolBytes(
         bytes: captured.bytes,
         simulateFastTap: false,
         usedRealCamera: true,
@@ -676,18 +678,20 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
         List<int>.generate(64, (i) => ((_captureCounter * 53 + i * 17) % 256)),
       );
     }
-    _submitPatrolBytes(
-      bytes: bytes,
-      simulateFastTap: simulateFastTap,
-      usedRealCamera: false,
+    unawaited(
+      _submitPatrolBytes(
+        bytes: bytes,
+        simulateFastTap: simulateFastTap,
+        usedRealCamera: false,
+      ),
     );
   }
 
-  void _submitPatrolBytes({
+  Future<void> _submitPatrolBytes({
     required Uint8List bytes,
     required bool simulateFastTap,
     required bool usedRealCamera,
-  }) {
+  }) async {
     final round = _activeRound();
     if (round == null) {
       setState(() {
@@ -700,28 +704,80 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
     final checkpoints = widget.repository.checkpoints;
     final minPhotos = widget.repository.config.patrolMinPhotosPerCheckpoint;
 
-    final targetCheckpoint = checkpoints.firstWhere(
-      (cp) =>
-          round.photos.where((p) => p.checkpointId == cp.id).length < minPhotos,
-      orElse: () => checkpoints.last,
-    );
-
-    // Real app clock; the "fast tap" anti-cheat demo replays a 2 s gap.
+    // Real app clock at shutter time; the "fast tap" anti-cheat demo replays
+    // a 2 s gap.
     final now = widget.repository.nowWib;
     final last = _lastAttemptTime;
     final captureTime = simulateFastTap && last != null
         ? last.add(const Duration(seconds: 2))
         : now;
 
-    // TODO(P1.1): replace checkpoint coordinates with the device GPS fix.
+    // Device GPS fix stamps the photo; the engine flags fixes outside the
+    // checkpoint radius, low accuracy and mock locations.
+    LocationFix? fix;
+    try {
+      fix = await widget.repository.locationService.currentFix();
+    } on LocationException catch (e) {
+      if (!(e.isPluginUnavailable && widget.repository.isDemoMode)) {
+        if (!mounted) return;
+        setState(() {
+          _isCapturing = false;
+          _isError = true;
+          _statusMessage = e.message;
+        });
+        return;
+      }
+    }
+    if (!mounted) return;
+    if (fix != null && widget.repository.isDemoMode) {
+      // Demo complex is fictional: ignore a real fix far away from it.
+      final gpsFix = fix;
+      final nearComplex = checkpoints.any(
+        (cp) =>
+            GeoMath.distanceMeters(
+              lat1: gpsFix.latitude,
+              lon1: gpsFix.longitude,
+              lat2: cp.latitude,
+              lon2: cp.longitude,
+            ) <
+            1000,
+      );
+      if (!nearComplex) fix = null;
+    }
+
+    final unfinished = checkpoints
+        .where(
+          (cp) =>
+              round.photos.where((p) => p.checkpointId == cp.id).length <
+              minPhotos,
+        )
+        .toList();
+    var targetCheckpoint = unfinished.isNotEmpty
+        ? unfinished.first
+        : checkpoints.last;
+    if (fix != null && unfinished.isNotEmpty) {
+      // Prefer the unfinished gang the guard is actually standing in.
+      final gpsFix = fix;
+      double dist(Checkpoint cp) => GeoMath.distanceMeters(
+        lat1: gpsFix.latitude,
+        lon1: gpsFix.longitude,
+        lat2: cp.latitude,
+        lon2: cp.longitude,
+      );
+      final nearest = unfinished.reduce((a, b) => dist(a) <= dist(b) ? a : b);
+      if (dist(nearest) <= nearest.radiusMeters) targetCheckpoint = nearest;
+    }
+
     final result = widget.repository.capturePatrolPhoto(
       roundId: round.id,
       checkpoint: targetCheckpoint,
       guardId: round.guardId,
       imageBytes: bytes,
-      latitude: targetCheckpoint.latitude,
-      longitude: targetCheckpoint.longitude,
-      gpsAccuracyMeters: 8.0,
+      // Demo without GPS hardware only: fall back to the checkpoint position.
+      latitude: fix?.latitude ?? targetCheckpoint.latitude,
+      longitude: fix?.longitude ?? targetCheckpoint.longitude,
+      gpsAccuracyMeters: fix?.accuracyMeters ?? 8.0,
+      isMockLocation: fix?.isMocked ?? false,
       capturedAtWib: captureTime,
     );
 

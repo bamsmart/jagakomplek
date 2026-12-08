@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
 import 'package:jaga_komplek/ui/features/auth/login_and_pin_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_views.dart';
 import 'package:jaga_komplek/ui/features/satpam/satpam_secondary_views.dart';
@@ -29,7 +30,12 @@ void main() {
       systemNavigationBarContrastEnforced: false,
     ),
   );
-  runApp(JagaKomplekApp());
+  final repository = KomplekRepository.createPilotDemo(
+    offlineQueueStorage: const SharedPrefsOfflineQueueStorage(),
+  );
+  // Patrol photos queued offline survive an app restart.
+  unawaited(repository.syncQueue.restore());
+  runApp(JagaKomplekApp(repository: repository));
 }
 
 /// Root application widget with declarative `Router` (`AppRoute` + `KomplekRepository`).

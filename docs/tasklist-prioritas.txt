@@ -42,7 +42,7 @@ P0 - KRITIS (salah hitung uang / celah curang / pilot tidak bisa jalan)
          tanpa foto asli; foto bukti wajib. Perbaiki baris tombol yang terpotong di HP kecil.
 [x] P0.7 Rating satpam (W23): bintang tidak lagi terisi 5/5/4 otomatis; warga memilih sendiri.
 [x] P0.8 CI hijau: perbaiki 2 tes gagal, rapikan format kode (dart format).
-[ ] P0.9 (BUTUH BAMS) Tahap 0: buat akun Google komplek, project Supabase & Firebase,
+[ ] P0.9 (BUTUH BAMS) Tahap 0 - ikuti docs/panduan-tahap0-akun.md: buat akun Google komplek, project Supabase & Firebase,
          OAuth Google. Tanpa ini data tidak tersimpan permanen dan login tidak nyata.
 [ ] P0.10 Sambungkan repository ke Supabase (tabel & RPC di supabase/migrations sudah ada,
          tapi aplikasi belum memakai paket supabase_flutter sama sekali). Data harus
@@ -55,12 +55,14 @@ P0 - KRITIS (salah hitung uang / celah curang / pilot tidak bisa jalan)
 =====================================================================
 P1 - PENTING (sebelum pilot dibuka ke warga)
 =====================================================================
-[ ] P1.1 GPS nyata untuk foto patroli & masuk shift (paket geolocator + izin lokasi
-         Android), termasuk deteksi lokasi palsu (mock location).
+[x] P1.1 GPS nyata untuk foto patroli (paket geolocator + izin lokasi Android/Web):
+         foto dicap lokasi HP, gang dipilih otomatis sesuai lokasi, lokasi palsu
+         (mock) & di luar radius ditandai. GPS mati/izin ditolak -> pesan jelas.
 [ ] P1.2 Kamera untuk PWA/web (iPhone): saat ini kamera hanya lewat kanal native Android;
          di web foto patroli/selfie/bukti tidak bisa diambil.
-[ ] P1.3 Simpan antrean offline & sesi login ke penyimpanan lokal (saat ini hilang bila
-         aplikasi ditutup saat offline -> foto patroli bisa hilang).
+[~] P1.3 Antrean offline tersimpan di HP (shared_preferences): antrean foto patroli tidak
+         hilang saat aplikasi ditutup. Sisa: simpan file fotonya & sesi login
+         (setelah Supabase tersambung).
 [ ] P1.4 Periode bulan masih tertanam (Nov/Des 2026) di beberapa layar: tagihan, gaji P12,
          slip S16, tarif P07 -> ambil dari jam aplikasi + pilihan bulan.
 [ ] P1.5 Rating warga hanya untuk satpam yang benar-benar jaga bulan itu (5.7), daftar satpam
