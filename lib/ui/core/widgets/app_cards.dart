@@ -24,15 +24,23 @@ class AppSurfaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: padding,
-      decoration: BoxDecoration(
+    final radius = BorderRadius.circular(borderRadius);
+    // A real Material surface (not a painted box) so ripples from ListTile,
+    // InkWell and buttons inside the card stay visible instead of being
+    // hidden underneath the card background.
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(borderRadius: radius, boxShadow: shadows),
+      child: Material(
         color: backgroundColor,
-        borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(color: borderColor, width: borderWidth),
-        boxShadow: shadows,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: borderColor, width: borderWidth),
+        ),
+        child: Padding(padding: padding, child: child),
       ),
-      child: child,
     );
   }
 }
@@ -157,6 +165,8 @@ class AppPrimaryButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
           ),
           textStyle: const TextStyle(
+            fontFamily: AppTheme.fontFamily,
+            fontFamilyFallback: AppTheme.fontFamilyFallback,
             fontSize: 15,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.1,
@@ -215,7 +225,12 @@ class AppSecondaryButton extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
           ),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontFamily: AppTheme.fontFamily,
+            fontFamilyFallback: AppTheme.fontFamilyFallback,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -254,7 +269,10 @@ class MobileResponsiveFrame extends StatelessWidget {
     return SafeArea(
       top: safeAreaTop,
       bottom: safeAreaBottom,
-      child: Center(
+      // Top-aligned (not Center): short pages used to float in the middle of
+      // the screen, leaving an odd empty band under the app bar.
+      child: Align(
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: maxWidth),
           child: child,

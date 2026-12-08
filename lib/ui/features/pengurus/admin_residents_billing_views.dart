@@ -9,6 +9,7 @@ import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 
 /// P02-Rumah-warga + P03-Pendaftaran + P04-Detail-rumah.
@@ -392,7 +393,7 @@ class _AdminHousesResidentsSectionState
           for (final h in filteredHouses.take(20))
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: InkWell(
+              child: AppPressable(
                 onTap: () => _openHouseDetail(context, h),
                 borderRadius: BorderRadius.circular(18),
                 child: AppSurfaceCard(

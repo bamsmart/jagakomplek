@@ -8,6 +8,7 @@ import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_finance_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_governance_setup_views.dart';
@@ -519,11 +520,16 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                         children: <Widget>[
                           Text(
                             'Panel Pengurus · ${widget.repository.config.complexName}',
-                            style: Theme.of(context).textTheme.headlineMedium,
+                            style: isWide
+                                ? Theme.of(context).textTheme.headlineMedium
+                                : Theme.of(context).textTheme.titleLarge,
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${user.fullName} · ${user.committeePositions.map((p) => p.name).join(', ')}',
+                            <String>[
+                              user.fullName,
+                              ...user.committeePositions.map((p) => p.name),
+                            ].join(' · '),
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ],
@@ -579,9 +585,8 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                   ),
                 ],
                 const SizedBox(height: 18),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
+                _KpiStrip(
+                  isWide: isWide,
                   children: <Widget>[
                     _KpiBox(
                       title: 'Perlu tindakan',
@@ -614,167 +619,172 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
 
           return Row(
             children: <Widget>[
-              Container(
-                width: 260,
+              Material(
                 color: AppColors.darkInk,
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
-                child: SafeArea(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              color: AppColors.brandGreen,
-                              borderRadius: BorderRadius.circular(11),
-                            ),
-                            child: const Icon(
-                              Icons.home_work_rounded,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                const Text(
-                                  'Jaga Komplek',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                Text(
-                                  widget.repository.config.complexName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AppColors.textOnDarkMuted,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 18),
-                      Expanded(
-                        child: ListView(
+                child: Container(
+                  width: 260,
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+                  child: SafeArea(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Row(
                           children: <Widget>[
-                            for (final s in _sections)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 4),
-                                child: Material(
-                                  color: _section == s
-                                      ? AppColors.darkSurfaceSecondary
-                                      : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(11),
-                                  child: InkWell(
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: AppColors.brandGreen,
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: const Icon(
+                                Icons.home_work_rounded,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  const Text(
+                                    'Jaga Komplek',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  Text(
+                                    widget.repository.config.complexName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: AppColors.textOnDarkMuted,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        Expanded(
+                          child: ListView(
+                            children: <Widget>[
+                              for (final s in _sections)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 4),
+                                  child: Material(
+                                    color: _section == s
+                                        ? AppColors.darkSurfaceSecondary
+                                        : Colors.transparent,
                                     borderRadius: BorderRadius.circular(11),
-                                    onTap: () {
-                                      HapticFeedback.selectionClick();
-                                      setState(() => _section = s);
-                                    },
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 10,
-                                      ),
-                                      child: Row(
-                                        children: <Widget>[
-                                          Expanded(
-                                            child: Text(
-                                              s,
-                                              style: TextStyle(
-                                                color: _section == s
-                                                    ? Colors.white
-                                                    : AppColors.textOnDarkMuted,
-                                                fontSize: 13,
-                                                fontWeight: _section == s
-                                                    ? FontWeight.w800
-                                                    : FontWeight.w600,
-                                              ),
-                                            ),
-                                          ),
-                                          if (s == 'Perlu tindakan' &&
-                                              actionNeededCount > 0)
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 2,
-                                                  ),
-                                              decoration: BoxDecoration(
-                                                color: AppColors.accentGold,
-                                                borderRadius:
-                                                    BorderRadius.circular(999),
-                                              ),
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(11),
+                                      onTap: () {
+                                        HapticFeedback.selectionClick();
+                                        setState(() => _section = s);
+                                      },
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 10,
+                                        ),
+                                        child: Row(
+                                          children: <Widget>[
+                                            Expanded(
                                               child: Text(
-                                                '$actionNeededCount',
-                                                style: const TextStyle(
-                                                  color:
-                                                      AppColors.accentGoldInk,
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w800,
-                                                  fontFeatures:
-                                                      AppTypography.tabular,
+                                                s,
+                                                style: TextStyle(
+                                                  color: _section == s
+                                                      ? Colors.white
+                                                      : AppColors
+                                                            .textOnDarkMuted,
+                                                  fontSize: 13,
+                                                  fontWeight: _section == s
+                                                      ? FontWeight.w800
+                                                      : FontWeight.w600,
                                                 ),
                                               ),
                                             ),
-                                        ],
+                                            if (s == 'Perlu tindakan' &&
+                                                actionNeededCount > 0)
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 2,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: AppColors.accentGold,
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                        999,
+                                                      ),
+                                                ),
+                                                child: Text(
+                                                  '$actionNeededCount',
+                                                  style: const TextStyle(
+                                                    color:
+                                                        AppColors.accentGoldInk,
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w800,
+                                                    fontFeatures:
+                                                        AppTypography.tabular,
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            const SizedBox(height: 6),
-                            ListTile(
-                              dense: true,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(11),
-                              ),
-                              leading: const Icon(
-                                Icons.history_edu_rounded,
-                                size: 18,
-                                color: AppColors.textOnDarkMuted,
-                              ),
-                              title: const Text(
-                                'Log Audit',
-                                style: TextStyle(
-                                  color: AppColors.textOnDarkMuted,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
+                              const SizedBox(height: 6),
+                              ListTile(
+                                dense: true,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(11),
                                 ),
+                                leading: const Icon(
+                                  Icons.history_edu_rounded,
+                                  size: 18,
+                                  color: AppColors.textOnDarkMuted,
+                                ),
+                                title: const Text(
+                                  'Log Audit',
+                                  style: TextStyle(
+                                    color: AppColors.textOnDarkMuted,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                onTap: () =>
+                                    widget.nav.push(AppRoute.pengurusAudit),
                               ),
-                              onTap: () =>
-                                  widget.nav.push(AppRoute.pengurusAudit),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      const Divider(color: AppColors.darkBorder),
-                      const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        key: const ValueKey<String>('admin_to_warga_btn'),
-                        onPressed: () {
-                          widget.repository.setAppMode(AppMode.warga);
-                          widget.nav.go(AppRoute.wargaHome);
-                        },
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(color: AppColors.darkBorder),
+                        const Divider(color: AppColors.darkBorder),
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          key: const ValueKey<String>('admin_to_warga_btn'),
+                          onPressed: () {
+                            widget.repository.setAppMode(AppMode.warga);
+                            widget.nav.go(AppRoute.wargaHome);
+                          },
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            side: const BorderSide(color: AppColors.darkBorder),
+                          ),
+                          icon: const Icon(Icons.home_outlined, size: 18),
+                          label: const Text('Beralih ke mode warga'),
                         ),
-                        icon: const Icon(Icons.home_outlined, size: 18),
-                        label: const Text('Beralih ke mode warga'),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -798,6 +808,41 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
   }
 }
 
+/// Mobile: three equal tiles in one row so all key numbers are visible at a
+/// glance without scrolling. Wide: fixed-width tiles that wrap.
+class _KpiStrip extends StatelessWidget {
+  const _KpiStrip({required this.isWide, required this.children});
+
+  final bool isWide;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isWide) {
+      return Wrap(
+        spacing: 12,
+        runSpacing: 12,
+        children: <Widget>[
+          for (final c in children) SizedBox(width: 196, child: c),
+        ],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          for (var i = 0; i < children.length; i++) ...<Widget>[
+            if (i > 0) const SizedBox(width: 10),
+            Expanded(
+              child: AppFadeSlideIn(index: i, child: children[i]),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _KpiBox extends StatelessWidget {
   const _KpiBox({
     required this.title,
@@ -813,36 +858,49 @@ class _KpiBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 196,
-      child: AppSurfaceCard(
-        padding: const EdgeInsets.all(16),
-        borderColor: highlighted ? AppColors.brandGreen : AppColors.border,
-        borderWidth: highlighted ? 1.8 : 1,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
+    final fg = highlighted ? Colors.white : AppColors.darkInk;
+    final muted = highlighted
+        ? AppColors.brandGreenTint
+        : AppColors.textSecondary;
+    return AppSurfaceCard(
+      padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+      backgroundColor: highlighted ? AppColors.brandGreen : AppColors.surface,
+      borderColor: highlighted ? AppColors.brandGreen : AppColors.border,
+      shadows: highlighted ? AppShadows.heroGreen : AppShadows.card,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
               title,
-              style: const TextStyle(
+              maxLines: 1,
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary,
+                color: muted,
               ),
             ),
-            const SizedBox(height: 6),
-            Text(value, style: AppTypography.kpiValue()),
-            const SizedBox(height: 2),
-            Text(
-              subtitle,
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-                fontFeatures: AppTypography.tabular,
-              ),
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(value, style: AppTypography.kpiValue(color: fg)),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12,
+              color: muted,
+              fontFeatures: AppTypography.tabular,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
