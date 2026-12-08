@@ -12,7 +12,7 @@ void main() {
     await tester.pumpWidget(JagaKomplekApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Keluarga Budi · Rumah A-12'), findsOneWidget);
+    expect(find.text('Keluarga Budi'), findsOneWidget);
     expect(find.text('32 dari 40 rumah sudah lunas'), findsOneWidget);
     expect(find.text('DARURAT · tahan 2 detik'), findsOneWidget);
   });

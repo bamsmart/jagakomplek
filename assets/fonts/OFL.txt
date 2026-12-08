@@ -1,7 +1,9 @@
 Font tema Jaga Komplek, semuanya berlisensi SIL Open Font License 1.1
 (https://openfontlicense.org), diunduh dari Google Fonts:
 
-- Bricolage Grotesque — Copyright 2022 The Bricolage Grotesque Project Authors
+- Red Hat Display — Copyright 2021 The Red Hat Project Authors
+- Instrument Sans — Copyright 2022 The Instrument Sans Project Authors
+- Source Code Pro — Copyright 2010, 2012 Adobe Systems Incorporated
 - IBM Plex Sans, IBM Plex Mono — Copyright 2017 IBM Corp.
 - Newsreader — Copyright 2020 The Newsreader Project Authors
 - Barlow, Barlow Condensed — Copyright 2017 The Barlow Project Authors

@@ -7,7 +7,7 @@ import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 
 /// Face of a guard, framed in the language of the active theme:
-/// a soft rounded tile (Kawung), a pasfoto with paper margin (Buku Kas) or a
+/// a round portrait (Kawung), a pasfoto with paper margin (Buku Kas) or a
 /// hard-edged ID plate (Papan Pos). Falls back to initials when there is no
 /// decodable photo. Tapping a real photo opens it full screen.
 class GuardPortrait extends StatelessWidget {
@@ -44,17 +44,8 @@ class GuardPortrait extends StatelessWidget {
         : _initials();
 
     final Widget framed = switch (variant) {
-      AppThemeVariant.kawung => Container(
-        width: size,
-        height: height,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(size * 0.3),
-          border: Border.all(color: AppColors.primaryTint, width: 2),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(size * 0.3 - 2),
-          child: face,
-        ),
+      AppThemeVariant.kawung => ClipOval(
+        child: SizedBox(width: size, height: height, child: face),
       ),
       AppThemeVariant.bukuKas => Container(
         width: size,

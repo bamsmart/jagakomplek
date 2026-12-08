@@ -71,8 +71,8 @@ class AppTintedIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final borderRadius = this.borderRadius ?? AppSpacing.r(11);
-    final backgroundColor = this.backgroundColor ?? AppColors.primarySoft;
-    final iconColor = this.iconColor ?? AppColors.primary;
+    final backgroundColor = this.backgroundColor ?? AppColors.iconPlate;
+    final iconColor = this.iconColor ?? AppColors.iconPlateInk;
     return Container(
       width: size,
       height: size,

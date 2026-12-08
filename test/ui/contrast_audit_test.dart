@@ -207,6 +207,19 @@ TextStyle? _firstStyle(InlineSpan span) {
 /// The opaque color the element is painted on, compositing translucent
 /// layers on the way up.
 Color? _backgroundOf(Element element) {
+  // Text inside a selected chip sits on the chip's selected fill.
+  Color? chipFill;
+  element.visitAncestorElements((ancestor) {
+    final w = ancestor.widget;
+    if (w is RawChip) {
+      if (w.selected) {
+        chipFill = w.selectedColor ?? ChipTheme.of(ancestor).selectedColor;
+      }
+      return false;
+    }
+    return true;
+  });
+  if (chipFill != null) return chipFill!.withValues(alpha: 1);
   final layers = <Color>[];
   element.visitAncestorElements((ancestor) {
     final w = ancestor.widget;

@@ -119,7 +119,6 @@ void main() {
           findsOneWidget,
         );
         expect(tester.widget<GuardPortrait>(portrait).hasPhoto, isTrue);
-        expect(find.textContaining('Foto profil'), findsOneWidget);
 
         await tester.tap(portrait);
         await tester.pumpAndSettle();

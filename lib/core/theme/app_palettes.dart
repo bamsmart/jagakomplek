@@ -9,7 +9,7 @@ enum AppThemeVariant {
   kawung(
     id: 'kawung',
     label: 'Kawung',
-    tagline: 'Hangat dan guyub, warna batik nila, soga, kunyit.',
+    tagline: 'Hangat dan tenang: nila, soga dan kunyit di atas kain mori.',
   ),
   bukuKas(
     id: 'buku_kas',
@@ -104,6 +104,10 @@ class AppPalette {
     required this.heroCtaInk,
     required this.amountOnDark,
     required this.rating,
+    required this.tertiary,
+    required this.tertiarySoft,
+    required this.iconPlate,
+    required this.iconPlateInk,
   });
 
   final Color background;
@@ -173,55 +177,69 @@ class AppPalette {
   /// Filled rating stars on light surfaces (>= 3:1).
   final Color rating;
 
+  /// House-number chip (soga brown on cream in Kawung).
+  final Color tertiary;
+  final Color tertiarySoft;
+
+  /// Neutral square behind menu / quick-action icons.
+  final Color iconPlate;
+  final Color iconPlateInk;
+
+  /// Melati Asri design system: nila #05113E, soga #573E30, kunyit #D0A355
+  /// on a warm mori surface #FBF9F3.
   static const AppPalette kawung = AppPalette(
-    background: Color(0xFFF6F2EA),
+    background: Color(0xFFFBF9F3),
     surface: Color(0xFFFFFFFF),
-    surfaceSubtle: Color(0xFFEFE9DD),
-    primary: Color(0xFF22306B),
-    primaryDeep: Color(0xFF18234F),
-    primarySoft: Color(0xFFE4E7F3),
-    primaryTint: Color(0xFFC9CDE3),
+    surfaceSubtle: Color(0xFFF0EEE8),
+    primary: Color(0xFF05113E),
+    primaryDeep: Color(0xFF020A2B),
+    primarySoft: Color(0xFFE6E8F1),
+    primaryTint: Color(0xFFC6CADC),
     onPrimary: Color(0xFFFFFFFF),
-    darkInk: Color(0xFF1D2140),
-    darkInkElevated: Color(0xFF2A2F55),
-    darkSurfaceSecondary: Color(0xFF343A66),
-    darkBorder: Color(0xFF3F4571),
-    textSecondary: Color(0xFF4F5370),
-    textMuted: Color(0xFF8D8FA3),
-    textOnDarkMuted: Color(0xFFC9CDE3),
-    border: Color(0xFFE4DDCF),
-    inputBorder: Color(0xFFCBC3B2),
-    accent: Color(0xFFE8A33D),
-    accentInk: Color(0xFF2A1A05),
-    successBg: Color(0xFFDCE8DF),
-    successBorder: Color(0xFF3F6B4F),
-    successText: Color(0xFF2C523A),
-    onlineDot: Color(0xFF5FBF7F),
-    warningBg: Color(0xFFFBEBD2),
-    warningBorder: Color(0xFF8A4B24),
-    warningText: Color(0xFF7A3F12),
-    dangerCard: Color(0xFFA3271B),
-    dangerCardDeep: Color(0xFF7E1D14),
-    dangerBg: Color(0xFFF9E0DA),
-    dangerSurface: Color(0xFFFBEDEA),
-    dangerBorderSoft: Color(0xFFEBB5AC),
-    dangerBorder: Color(0xFFA3271B),
-    dangerText: Color(0xFF8E2218),
-    dangerOnCardMuted: Color(0xFFF6D5CF),
-    dangerPillBg: Color(0xFFFBEBD2),
-    dangerPillText: Color(0xFF7A3F12),
-    heroUnpaid: Color(0xFF22306B),
-    heroPaid: Color(0xFF3F6B4F),
-    heroPending: Color(0xFF8A4B24),
+    darkInk: Color(0xFF1D2753),
+    darkInkElevated: Color(0xFF2A3462),
+    darkSurfaceSecondary: Color(0xFF2E3866),
+    darkBorder: Color(0xFF424C7B),
+    textSecondary: Color(0xFF51525D),
+    textMuted: Color(0xFF76767F),
+    textOnDarkMuted: Color(0xFFC6CADC),
+    border: Color(0xFFE7E4DC),
+    inputBorder: Color(0xFFCECBC2),
+    accent: Color(0xFFD0A355),
+    accentInk: Color(0xFF2B1D05),
+    successBg: Color(0xFFE0EEE4),
+    successBorder: Color(0xFF3C7950),
+    successText: Color(0xFF2B5E3B),
+    onlineDot: Color(0xFF6DCB8C),
+    warningBg: Color(0xFFFBF0DA),
+    warningBorder: Color(0xFF855F1D),
+    warningText: Color(0xFF6B4A10),
+    dangerCard: Color(0xFFAB2D25),
+    dangerCardDeep: Color(0xFF86201A),
+    dangerBg: Color(0xFFF9DBD7),
+    dangerSurface: Color(0xFFFCEDEB),
+    dangerBorderSoft: Color(0xFFEDB3AC),
+    dangerBorder: Color(0xFFAB2D25),
+    dangerText: Color(0xFF962720),
+    dangerOnCardMuted: Color(0xFFF7D6D2),
+    dangerPillBg: Color(0xFFF9DBD7),
+    dangerPillText: Color(0xFF8E241D),
+    heroUnpaid: Color(0xFF1D2753),
+    heroPaid: Color(0xFF2F6640),
+    heroPending: Color(0xFF6E4F14),
     heroAmount: Color(0xFFFFFFFF),
-    heroMuted: Color(0xFFD5D8EA),
-    motif: Color(0xFFE8A33D),
+    heroMuted: Color(0xFFD3D6E4),
+    motif: Color(0xFFFFFFFF),
     heroOn: Color(0xFFFFFFFF),
     heroBorder: Color(0x00000000),
-    heroCta: Color(0xFFE8A33D),
-    heroCtaInk: Color(0xFF2A1A05),
-    amountOnDark: Color(0xFFE8A33D),
-    rating: Color(0xFFB4690E),
+    heroCta: Color(0xFFD0A355),
+    heroCtaInk: Color(0xFF2B1D05),
+    amountOnDark: Color(0xFFD0A355),
+    rating: Color(0xFF8F6514),
+    tertiary: Color(0xFF573E30),
+    tertiarySoft: Color(0xFFF4E7DB),
+    iconPlate: Color(0xFFF0EEE8),
+    iconPlateInk: Color(0xFF1D2753),
   );
 
   static const AppPalette bukuKas = AppPalette(
@@ -273,6 +291,10 @@ class AppPalette {
     heroCtaInk: Color(0xFFF3EFE6),
     amountOnDark: Color(0xFFF2D04B),
     rating: Color(0xFF8A6A12),
+    tertiary: Color(0xFF1C1B17),
+    tertiarySoft: Color(0xFFFFFDF8),
+    iconPlate: Color(0xFFE8E2D2),
+    iconPlateInk: Color(0xFF1C1B17),
   );
 
   static const AppPalette papanPos = AppPalette(
@@ -324,6 +346,10 @@ class AppPalette {
     heroCtaInk: Color(0xFF121417),
     amountOnDark: Color(0xFFFFD23F),
     rating: Color(0xFF121417),
+    tertiary: Color(0xFFFFD23F),
+    tertiarySoft: Color(0xFF121417),
+    iconPlate: Color(0xFFFFF1B8),
+    iconPlateInk: Color(0xFF121417),
   );
 }
 
@@ -342,6 +368,7 @@ class AppShape {
     required this.bodyFont,
     required this.displayFont,
     required this.labelFont,
+    required this.monoFont,
     required this.displayWeight,
     required this.displayLetterSpacing,
   });
@@ -357,6 +384,9 @@ class AppShape {
   final String bodyFont;
   final String displayFont;
   final String labelFont;
+
+  /// Monospace for phone numbers, plates and codes.
+  final String monoFont;
   final FontWeight displayWeight;
   final double displayLetterSpacing;
 
@@ -367,15 +397,23 @@ class AppShape {
     inputRadius: 14,
     cardBorderWidth: 1,
     cardShadow: <BoxShadow>[
-      BoxShadow(color: Color(0x14473A1F), offset: Offset(0, 1)),
+      BoxShadow(color: Color(0x0D1D2753), offset: Offset(0, 4), blurRadius: 14),
     ],
-    heroShadow: <BoxShadow>[],
+    heroShadow: <BoxShadow>[
+      BoxShadow(
+        color: Color(0x2E1D2753),
+        offset: Offset(0, 12),
+        blurRadius: 28,
+        spreadRadius: -6,
+      ),
+    ],
     pillStyle: PillStyle.soft,
-    bodyFont: 'Bricolage Grotesque',
-    displayFont: 'Bricolage Grotesque',
-    labelFont: 'Bricolage Grotesque',
-    displayWeight: FontWeight.w800,
-    displayLetterSpacing: -1.0,
+    bodyFont: 'Instrument Sans',
+    displayFont: 'Red Hat Display',
+    labelFont: 'Instrument Sans',
+    monoFont: 'Source Code Pro',
+    displayWeight: FontWeight.w700,
+    displayLetterSpacing: -0.8,
   );
 
   static const AppShape bukuKas = AppShape(
@@ -390,6 +428,7 @@ class AppShape {
     bodyFont: 'IBM Plex Sans',
     displayFont: 'Newsreader',
     labelFont: 'IBM Plex Mono',
+    monoFont: 'IBM Plex Mono',
     displayWeight: FontWeight.w600,
     displayLetterSpacing: -0.6,
   );
@@ -406,6 +445,7 @@ class AppShape {
     bodyFont: 'Barlow',
     displayFont: 'Barlow Condensed',
     labelFont: 'Barlow Condensed',
+    monoFont: 'Source Code Pro',
     displayWeight: FontWeight.w800,
     displayLetterSpacing: 0,
   );

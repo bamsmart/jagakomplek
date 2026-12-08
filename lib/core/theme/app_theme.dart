@@ -69,6 +69,10 @@ final class AppColors {
   static Color get heroCtaInk => _p.heroCtaInk;
   static Color get amountOnDark => _p.amountOnDark;
   static Color get rating => _p.rating;
+  static Color get tertiary => _p.tertiary;
+  static Color get tertiarySoft => _p.tertiarySoft;
+  static Color get iconPlate => _p.iconPlate;
+  static Color get iconPlateInk => _p.iconPlateInk;
 
   static const Color whatsAppGreen = Color(0xFF1FA855);
 }
@@ -199,15 +203,32 @@ final class AppTypography {
       fontSize: size,
       fontWeight:
           fontWeight ??
-          (variant == AppThemeVariant.bukuKas
-              ? FontWeight.w600
-              : FontWeight.w800),
+          switch (variant) {
+            AppThemeVariant.bukuKas => FontWeight.w600,
+            AppThemeVariant.kawung => FontWeight.w700,
+            AppThemeVariant.papanPos => FontWeight.w800,
+          },
       color: color ?? AppColors.darkInk,
       letterSpacing: big ? _s.displayLetterSpacing * 0.6 : 0,
       height: 1.1,
       fontFeatures: tabular,
     );
   }
+
+  /// Phone numbers, number plates and codes: the theme's monospace.
+  static TextStyle mono({
+    double fontSize = 12,
+    Color? color,
+    FontWeight fontWeight = FontWeight.w500,
+  }) => TextStyle(
+    fontFamily: _s.monoFont,
+    fontFamilyFallback: AppTheme.fontFamilyFallback,
+    fontSize: fontSize,
+    fontWeight: fontWeight,
+    color: color ?? AppColors.textSecondary,
+    letterSpacing: 0.2,
+    fontFeatures: tabular,
+  );
 
   /// Small caps-like section label (mono in Buku Kas, condensed in Papan Pos).
   static TextStyle get overline => TextStyle(
@@ -388,35 +409,43 @@ final class AppTheme {
         titleTextStyle: headline(20),
       ),
       textTheme: base.textTheme
+          .apply(fontFamily: body, fontFamilyFallback: fontFamilyFallback)
           .copyWith(
             headlineMedium: headline(24),
             titleLarge: headline(20),
             titleMedium: TextStyle(
+              fontFamily: body,
+              fontFamilyFallback: fontFamilyFallback,
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: AppColors.darkInk,
               letterSpacing: -0.1,
             ),
             bodyLarge: TextStyle(
+              fontFamily: body,
+              fontFamilyFallback: fontFamilyFallback,
               fontSize: 16,
               fontWeight: FontWeight.w500,
               color: AppColors.darkInk,
               height: 1.45,
             ),
             bodyMedium: TextStyle(
+              fontFamily: body,
+              fontFamilyFallback: fontFamilyFallback,
               fontSize: 14,
               fontWeight: FontWeight.w500,
               color: AppColors.darkInk,
               height: 1.4,
             ),
             bodySmall: TextStyle(
+              fontFamily: body,
+              fontFamilyFallback: fontFamilyFallback,
               fontSize: 12,
               fontWeight: FontWeight.w500,
               color: AppColors.textSecondary,
               height: 1.35,
             ),
-          )
-          .apply(fontFamily: body, fontFamilyFallback: fontFamilyFallback),
+          ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
         elevation: 0,
@@ -475,8 +504,9 @@ final class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.surface,
-        selectedColor: AppColors.primarySoft,
-        checkmarkColor: AppColors.primary,
+        // Selected chips are filled with the primary ink, like a pressed tab.
+        selectedColor: AppColors.primary,
+        checkmarkColor: AppColors.onPrimary,
         surfaceTintColor: Colors.transparent,
         side: BorderSide(color: AppColors.border, width: borderW),
         shape: shape.cardRadius >= 16
@@ -490,10 +520,11 @@ final class AppTheme {
           fontWeight: FontWeight.w700,
           color: AppColors.darkInk,
         ),
+        // Used for the selected state: light text on the filled chip.
         secondaryLabelStyle: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w800,
-          color: AppColors.primary,
+          color: AppColors.onPrimary,
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(

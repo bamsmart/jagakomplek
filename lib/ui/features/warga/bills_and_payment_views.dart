@@ -14,7 +14,6 @@ import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
-import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
@@ -184,9 +183,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                       color: bg,
                       borderRadius: BorderRadius.circular(AppSpacing.r(14)),
                       border: Border.all(
-                        color: isSelected
-                            ? AppColors.darkInk
-                            : Colors.transparent,
+                        color: isSelected ? fg : Colors.transparent,
                         width: isSelected ? 2 : 1,
                       ),
                     ),
@@ -202,22 +199,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        if (AppThemeController.instance.variant ==
-                            AppThemeVariant.kawung)
-                          // Kawung: one flower per month, petals filled when
-                          // paid, half when waiting, empty when unpaid.
-                          KawungGlyph(
-                            size: 20,
-                            filled: switch (status) {
-                              BillStatus.paid || BillStatus.exempt => 4,
-                              BillStatus.pendingVerification => 2,
-                              BillStatus.unpaid => 0,
-                            },
-                            color: fg,
-                            emptyColor: fg.withAlpha(60),
-                          )
-                        else
-                          Icon(icon, size: 16, color: fg),
+                        Icon(icon, size: 16, color: fg),
                         const SizedBox(height: 2),
                         Text(
                           shortText,
@@ -702,6 +684,8 @@ class _PayDuesViewState extends State<PayDuesView> {
             AppPrimaryButton(
               key: const ValueKey<String>('pay_to_upload_btn'),
               label: 'Saya sudah transfer, kirim bukti',
+              backgroundColor: AppColors.accent,
+              foregroundColor: AppColors.accentInk,
               icon: Icons.upload_file_outlined,
               onPressed: totalTransfer <= 0
                   ? null

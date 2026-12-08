@@ -3,93 +3,57 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 
-/// House number drawn in the language of the active theme:
-/// a little house (Kawung), an ink-ruled ledger box (Buku Kas) or a road-sign
-/// plate (Papan Pos).
+/// House number chip set beside the family name, in the language of the
+/// active theme: a soga pill (Kawung), an ink-ruled box (Buku Kas) or a
+/// road-sign plate (Papan Pos).
 class HouseBadge extends StatelessWidget {
-  const HouseBadge({super.key, required this.label, this.size = 44});
+  const HouseBadge({super.key, required this.label});
 
   final String label;
-  final double size;
 
   @override
   Widget build(BuildContext context) {
     final variant = AppThemeController.instance.variant;
-    switch (variant) {
-      case AppThemeVariant.kawung:
-        return SizedBox(
-          width: size,
-          height: size * 1.08,
-          child: ClipPath(
-            clipper: _HouseClipper(),
-            child: ColoredBox(
-              color: AppColors.warningBorder,
-              child: Align(
-                alignment: const Alignment(0, 0.62),
-                child: _label(Colors.white, size * 0.27),
-              ),
-            ),
-          ),
-        );
-      case AppThemeVariant.bukuKas:
-        return Container(
-          constraints: BoxConstraints(minWidth: size, minHeight: size),
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            border: Border.all(color: AppColors.darkInk),
-            borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
-          ),
-          child: _label(AppColors.darkInk, size * 0.27),
-        );
-      case AppThemeVariant.papanPos:
-        return Container(
-          constraints: BoxConstraints(minWidth: size, minHeight: size),
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppColors.darkInk,
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: _label(AppColors.accent, size * 0.36),
-        );
-    }
-  }
-
-  Widget _label(Color color, double fontSize) {
-    return FittedBox(
-      fit: BoxFit.scaleDown,
+    final (Color bg, Color ink, Color? line, double radius) = switch (variant) {
+      AppThemeVariant.kawung => (
+        AppColors.tertiarySoft,
+        AppColors.tertiary,
+        null,
+        999.0,
+      ),
+      AppThemeVariant.bukuKas => (
+        AppColors.surface,
+        AppColors.darkInk,
+        AppColors.darkInk,
+        AppSpacing.buttonRadius,
+      ),
+      AppThemeVariant.papanPos => (
+        AppColors.darkInk,
+        AppColors.accent,
+        null,
+        4.0,
+      ),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(radius),
+        border: line == null ? null : Border.all(color: line),
+      ),
       child: Text(
         label,
         maxLines: 1,
         style: TextStyle(
-          fontFamily: AppTypography.labelFont,
-          fontSize: fontSize,
-          fontWeight: FontWeight.w800,
-          color: color,
-          letterSpacing: 0,
-          height: 1,
+          fontFamily: AppThemeController.instance.shape.monoFont,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: ink,
+          height: 1.1,
         ),
       ),
     );
   }
-}
-
-class _HouseClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    final roof = size.height * 0.34;
-    return Path()
-      ..moveTo(size.width / 2, 0)
-      ..lineTo(size.width, roof)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..lineTo(0, roof)
-      ..close();
-  }
-
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
 
 /// Decorative layer for hero cards. Place it first in a [Stack] that fills
@@ -116,96 +80,8 @@ class HeroMotif extends StatelessWidget {
   }
 }
 
-/// One kawung flower: four petals around a center, filled clockwise from top
-/// as [filled] goes 0..4. Used as a "progress" glyph in the Kawung theme.
-class KawungGlyph extends StatelessWidget {
-  const KawungGlyph({
-    super.key,
-    this.size = 32,
-    this.filled = 4,
-    this.color,
-    this.emptyColor,
-  });
-
-  final double size;
-  final int filled;
-  final Color? color;
-  final Color? emptyColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size.square(size),
-      painter: _KawungGlyphPainter(
-        filled: filled,
-        color: color ?? AppColors.successBorder,
-        emptyColor: emptyColor ?? AppColors.surfaceSubtle,
-      ),
-    );
-  }
-}
-
-void _paintKawung(Canvas canvas, Offset c, double r, List<Paint> petals) {
-  // Petal order: top, right, bottom, left.
-  final long = r * 0.48;
-  final short = r * 0.38;
-  final rects = <Rect>[
-    Rect.fromCenter(
-      center: c.translate(0, -r * 0.5),
-      width: short * 2,
-      height: long * 2,
-    ),
-    Rect.fromCenter(
-      center: c.translate(r * 0.5, 0),
-      width: long * 2,
-      height: short * 2,
-    ),
-    Rect.fromCenter(
-      center: c.translate(0, r * 0.5),
-      width: short * 2,
-      height: long * 2,
-    ),
-    Rect.fromCenter(
-      center: c.translate(-r * 0.5, 0),
-      width: long * 2,
-      height: short * 2,
-    ),
-  ];
-  for (var i = 0; i < 4; i++) {
-    canvas.drawOval(rects[i], petals[i]);
-  }
-}
-
-class _KawungGlyphPainter extends CustomPainter {
-  _KawungGlyphPainter({
-    required this.filled,
-    required this.color,
-    required this.emptyColor,
-  });
-
-  final int filled;
-  final Color color;
-  final Color emptyColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final on = Paint()..color = color;
-    final off = Paint()..color = emptyColor;
-    _paintKawung(
-      canvas,
-      size.center(Offset.zero),
-      size.shortestSide / 2,
-      List<Paint>.generate(4, (i) => i < filled ? on : off),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _KawungGlyphPainter old) =>
-      old.filled != filled ||
-      old.color != color ||
-      old.emptyColor != emptyColor;
-}
-
+/// Kawung reduced to its essence: a loose grid of soft round "seeds" in the
+/// top-right corner of the hero, thinning out towards the text.
 class _KawungFieldPainter extends CustomPainter {
   _KawungFieldPainter(this.color);
 
@@ -213,18 +89,18 @@ class _KawungFieldPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color.withAlpha(40);
-    const cell = 30.0;
-    final petals = List<Paint>.filled(4, paint);
-    // A small field of kawung in the top-right corner only, fading out.
-    final cols = (size.width * 0.45 / cell).ceil();
-    final rows = (size.height * 0.55 / cell).ceil();
+    final paint = Paint()..color = color.withAlpha(22);
+    const cell = 44.0;
+    const radius = 17.0;
+    const cols = 3;
+    const rows = 3;
     for (var row = 0; row < rows; row++) {
       for (var col = 0; col < cols; col++) {
-        if (col + row > cols - 1) continue;
-        final cx = size.width - cell / 2 - col * cell + cell * 0.25;
-        final cy = cell / 2 + row * cell - cell * 0.25;
-        _paintKawung(canvas, Offset(cx, cy), cell * 0.36, petals);
+        // Drop the seeds nearest the copy so the field fades diagonally.
+        if (col == cols - 1 && row == rows - 1) continue;
+        final cx = size.width - 22 - col * cell;
+        final cy = 18 + row * cell;
+        canvas.drawCircle(Offset(cx, cy), radius, paint);
       }
     }
   }

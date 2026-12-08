@@ -62,18 +62,34 @@ flutter:
   # Font tema (semua SIL OFL 1.1) dibundel agar tampilan sama di semua HP
   # dan tidak bergantung pada unduhan internet. Lihat assets/fonts/OFL.txt.
   fonts:
-    - family: Bricolage Grotesque
+    - family: Red Hat Display
       fonts:
-        - asset: assets/fonts/BricolageGrotesque-400.ttf
-          weight: 400
-        - asset: assets/fonts/BricolageGrotesque-500.ttf
+        - asset: assets/fonts/RedHatDisplay-500.ttf
           weight: 500
-        - asset: assets/fonts/BricolageGrotesque-600.ttf
+        - asset: assets/fonts/RedHatDisplay-600.ttf
           weight: 600
-        - asset: assets/fonts/BricolageGrotesque-700.ttf
+        - asset: assets/fonts/RedHatDisplay-700.ttf
           weight: 700
-        - asset: assets/fonts/BricolageGrotesque-800.ttf
+        - asset: assets/fonts/RedHatDisplay-800.ttf
           weight: 800
+    - family: Instrument Sans
+      fonts:
+        - asset: assets/fonts/InstrumentSans-400.ttf
+          weight: 400
+        - asset: assets/fonts/InstrumentSans-500.ttf
+          weight: 500
+        - asset: assets/fonts/InstrumentSans-600.ttf
+          weight: 600
+        - asset: assets/fonts/InstrumentSans-700.ttf
+          weight: 700
+    - family: Source Code Pro
+      fonts:
+        - asset: assets/fonts/SourceCodePro-400.ttf
+          weight: 400
+        - asset: assets/fonts/SourceCodePro-500.ttf
+          weight: 500
+        - asset: assets/fonts/SourceCodePro-600.ttf
+          weight: 600
     - family: IBM Plex Sans
       fonts:
         - asset: assets/fonts/IBMPlexSans-400.ttf
