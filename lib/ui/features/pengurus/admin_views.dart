@@ -232,12 +232,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                       children: <Widget>[
                         Text(
                           RupiahFormatter.format(p.totalTransferIdr),
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.darkInk,
-                            fontFeatures: AppTypography.tabular,
-                          ),
+                          style: AppTypography.amount(fontSize: 17),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -466,10 +461,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                         children: <Widget>[
                           Text(
                             '${tx.description} · ${RupiahFormatter.format(tx.amountIdr)}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontFeatures: AppTypography.tabular,
-                            ),
+                            style: AppTypography.amount(fontSize: 14),
                           ),
                           Text(
                             'Diinput oleh ${tx.inputByName}',
@@ -853,6 +845,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                           },
                           style: OutlinedButton.styleFrom(
                             foregroundColor: Colors.white,
+                            backgroundColor: Colors.transparent,
                             side: BorderSide(color: AppColors.darkBorder),
                           ),
                           icon: const Icon(Icons.home_outlined, size: 18),

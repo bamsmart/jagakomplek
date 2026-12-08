@@ -1372,9 +1372,7 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
                               children: <Widget>[
                                 Text(
                                   RupiahFormatter.format(a.amountIdr),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                                  style: AppTypography.amount(fontSize: 14),
                                 ),
                                 Text(
                                   a.reason,

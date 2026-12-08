@@ -304,10 +304,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                             ),
                             Text(
                               RupiahFormatter.format(item.amountIdr),
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: AppTypography.amount(fontSize: 14),
                             ),
                           ],
                         ),
@@ -418,11 +415,7 @@ class _ReceiptSheet extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   'Total diterima: ${RupiahFormatter.format(totalPaidIdr)}',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    fontFeatures: AppTypography.tabular,
-                  ),
+                  style: AppTypography.amount(fontSize: 14),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -661,7 +654,10 @@ class _PayDuesViewState extends State<PayDuesView> {
                       Expanded(
                         child: Text(
                           RupiahFormatter.format(totalTransfer),
-                          style: AppTypography.displayAmount(fontSize: 28),
+                          style: AppTypography.displayAmount(
+                            fontSize: 28,
+                            color: AppColors.amountOnDark,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -873,11 +869,9 @@ class _UploadProofViewState extends State<UploadProofView> {
                   const SizedBox(height: 4),
                   Text(
                     'Total transfer: ${RupiahFormatter.format(draft.totalTransferIdr)}',
-                    style: TextStyle(
+                    style: AppTypography.amount(
                       fontSize: 14,
-                      fontWeight: FontWeight.w700,
                       color: AppColors.primary,
-                      fontFeatures: AppTypography.tabular,
                     ),
                   ),
                 ],

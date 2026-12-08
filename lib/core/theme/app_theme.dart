@@ -67,6 +67,8 @@ final class AppColors {
   static Color get heroBorder => _p.heroBorder;
   static Color get heroCta => _p.heroCta;
   static Color get heroCtaInk => _p.heroCtaInk;
+  static Color get amountOnDark => _p.amountOnDark;
+  static Color get rating => _p.rating;
 
   static const Color whatsAppGreen = Color(0xFF1FA855);
 }
@@ -166,6 +168,42 @@ final class AppTypography {
       fontWeight: _s.displayWeight,
       color: color ?? AppColors.darkInk,
       letterSpacing: _s.displayLetterSpacing * 0.6,
+      height: 1.1,
+      fontFeatures: tabular,
+    );
+  }
+
+  /// Every Rupiah amount in the app uses this, so money reads the same on
+  /// every screen: display face for big numbers, tabular figures always.
+  /// Buku Kas sets small amounts in its ledger mono.
+  static TextStyle amount({
+    double fontSize = 16,
+    Color? color,
+    FontWeight? fontWeight,
+  }) {
+    final variant = AppThemeController.instance.variant;
+    final big = fontSize >= 20;
+    final family = switch (variant) {
+      AppThemeVariant.bukuKas => big ? _s.displayFont : _s.labelFont,
+      AppThemeVariant.papanPos => _s.displayFont,
+      AppThemeVariant.kawung => _s.displayFont,
+    };
+    final size = variant == AppThemeVariant.papanPos
+        ? fontSize * 1.18
+        : (variant == AppThemeVariant.bukuKas && !big
+              ? fontSize * 0.94
+              : fontSize);
+    return TextStyle(
+      fontFamily: family,
+      fontFamilyFallback: AppTheme.fontFamilyFallback,
+      fontSize: size,
+      fontWeight:
+          fontWeight ??
+          (variant == AppThemeVariant.bukuKas
+              ? FontWeight.w600
+              : FontWeight.w800),
+      color: color ?? AppColors.darkInk,
+      letterSpacing: big ? _s.displayLetterSpacing * 0.6 : 0,
       height: 1.1,
       fontFeatures: tabular,
     );

@@ -102,6 +102,8 @@ class AppPalette {
     required this.heroBorder,
     required this.heroCta,
     required this.heroCtaInk,
+    required this.amountOnDark,
+    required this.rating,
   });
 
   final Color background;
@@ -165,6 +167,12 @@ class AppPalette {
   final Color heroCta;
   final Color heroCtaInk;
 
+  /// Money amounts on dark (ink) panels, e.g. the transfer amount card.
+  final Color amountOnDark;
+
+  /// Filled rating stars on light surfaces (>= 3:1).
+  final Color rating;
+
   static const AppPalette kawung = AppPalette(
     background: Color(0xFFF6F2EA),
     surface: Color(0xFFFFFFFF),
@@ -212,6 +220,8 @@ class AppPalette {
     heroBorder: Color(0x00000000),
     heroCta: Color(0xFFE8A33D),
     heroCtaInk: Color(0xFF2A1A05),
+    amountOnDark: Color(0xFFE8A33D),
+    rating: Color(0xFFB4690E),
   );
 
   static const AppPalette bukuKas = AppPalette(
@@ -237,11 +247,11 @@ class AppPalette {
     successBg: Color(0xFFE1EBDD),
     successBorder: Color(0xFF2F6B3A),
     successText: Color(0xFF2F6B3A),
-    onlineDot: Color(0xFF3E8E4E),
+    onlineDot: Color(0xFF6DBE7C),
     warningBg: Color(0xFFFBEFC4),
-    warningBorder: Color(0xFF8A6A12),
+    warningBorder: Color(0xFF74580C),
     warningText: Color(0xFF6B5208),
-    dangerCard: Color(0xFFB8321A),
+    dangerCard: Color(0xFFA82D16),
     dangerCardDeep: Color(0xFF8E2512),
     dangerBg: Color(0xFFF7E1DA),
     dangerSurface: Color(0xFFFAEDE8),
@@ -261,6 +271,8 @@ class AppPalette {
     heroBorder: Color(0xFF1C1B17),
     heroCta: Color(0xFF1C1B17),
     heroCtaInk: Color(0xFFF3EFE6),
+    amountOnDark: Color(0xFFF2D04B),
+    rating: Color(0xFF8A6A12),
   );
 
   static const AppPalette papanPos = AppPalette(
@@ -283,9 +295,9 @@ class AppPalette {
     inputBorder: Color(0xFF121417),
     accent: Color(0xFFFFD23F),
     accentInk: Color(0xFF121417),
-    successBg: Color(0xFF0F7A4A),
+    successBg: Color(0xFFD5EFE0),
     successBorder: Color(0xFF0F7A4A),
-    successText: Color(0xFFFFFFFF),
+    successText: Color(0xFF0B6B40),
     onlineDot: Color(0xFF22C55E),
     warningBg: Color(0xFFFFD23F),
     warningBorder: Color(0xFF121417),
@@ -310,6 +322,8 @@ class AppPalette {
     heroBorder: Color(0x00000000),
     heroCta: Color(0xFFFFD23F),
     heroCtaInk: Color(0xFF121417),
+    amountOnDark: Color(0xFFFFD23F),
+    rating: Color(0xFF121417),
   );
 }
 

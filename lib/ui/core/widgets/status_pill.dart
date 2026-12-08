@@ -71,7 +71,9 @@ class StatusPill extends StatelessWidget {
           angle: tone == SemanticTone.success ? -0.05 : 0.05,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            // Paper fill keeps the stamp legible on dark cards too.
             decoration: BoxDecoration(
+              color: AppColors.surface,
               border: Border.all(color: stampColor, width: 1.8),
               borderRadius: BorderRadius.circular(3),
             ),
@@ -103,18 +105,35 @@ class StatusPill extends StatelessWidget {
           ),
         );
       case PillStyle.solid:
+        // Sign plates: strong fill, high-contrast caps.
+        final (Color plate, Color ink) = switch (tone) {
+          SemanticTone.success => (AppColors.successBorder, Colors.white),
+          SemanticTone.warning => (AppColors.accent, AppColors.accentInk),
+          SemanticTone.danger => (AppColors.dangerBorder, Colors.white),
+          SemanticTone.neutral => (AppColors.surfaceSubtle, AppColors.darkInk),
+        };
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
-            color: bg,
+            color: plate,
             borderRadius: BorderRadius.circular(4),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Icon(icon ?? defaultIcon, size: 14, color: fg),
+              Icon(icon ?? defaultIcon, size: 14, color: ink),
               const SizedBox(width: 4),
-              Flexible(child: text),
+              Flexible(
+                child: DefaultTextStyle.merge(
+                  style: TextStyle(color: ink),
+                  child: Text(
+                    AppTypography.label(label),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.style!.copyWith(color: ink),
+                  ),
+                ),
+              ),
             ],
           ),
         );

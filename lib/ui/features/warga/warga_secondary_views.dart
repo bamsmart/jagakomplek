@@ -256,8 +256,8 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                         ),
                         Text(
                           'Saldo akhir: ${RupiahFormatter.format(rep.endingBalanceIdr)}',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
+                          style: AppTypography.amount(
+                            fontSize: 14,
                             color: AppColors.primary,
                           ),
                         ),
@@ -809,7 +809,7 @@ class _AppFeedbackViewState extends State<AppFeedbackView> {
                     val <= _score
                         ? Icons.star_rounded
                         : Icons.star_border_rounded,
-                    color: AppColors.accent,
+                    color: AppColors.rating,
                     size: 32,
                   ),
                 );

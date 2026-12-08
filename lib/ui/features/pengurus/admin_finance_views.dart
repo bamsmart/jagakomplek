@@ -680,7 +680,7 @@ class _AdminFinanceReportsSectionState
                         ),
                         Text(
                           RupiahFormatter.format(acc.balanceIdr),
-                          style: const TextStyle(fontWeight: FontWeight.w800),
+                          style: AppTypography.amount(fontSize: 14),
                         ),
                       ],
                     ),
@@ -701,8 +701,8 @@ class _AdminFinanceReportsSectionState
                       RupiahFormatter.format(
                         summary.totalBalanceIdr - summary.prepaidFutureDuesIdr,
                       ),
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
+                      style: AppTypography.amount(
+                        fontSize: 14,
                         color: AppColors.primary,
                       ),
                     ),
@@ -791,9 +791,8 @@ class _AdminFinanceReportsSectionState
                                 : tx.amountIdr,
                             includePlusSign: true,
                           ),
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontFeatures: AppTypography.tabular,
+                          style: AppTypography.amount(
+                            fontSize: 14,
                             color: tx.type == TransactionType.expense
                                 ? AppColors.dangerText
                                 : AppColors.primary,

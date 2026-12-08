@@ -226,7 +226,7 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                               starVal <= current
                                   ? Icons.star_rounded
                                   : Icons.star_border_rounded,
-                              color: AppColors.accent,
+                              color: AppColors.rating,
                               size: 30,
                             ),
                           );

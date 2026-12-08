@@ -1649,10 +1649,9 @@ class PayslipView extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       RupiahFormatter.format(slip.netPayIdr),
-                      style: const TextStyle(
+                      style: AppTypography.amount(
                         fontSize: 30,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
+                        color: AppColors.amountOnDark,
                       ),
                     ),
                     const SizedBox(height: 6),

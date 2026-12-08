@@ -66,10 +66,9 @@ class ComplexCashView extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     RupiahFormatter.format(summary.totalBalanceIdr),
-                    style: const TextStyle(
+                    style: AppTypography.amount(
                       fontSize: 30,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
+                      color: AppColors.amountOnDark,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -119,9 +118,7 @@ class ComplexCashView extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           RupiahFormatter.format(summary.incomeInPeriodIdr),
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                          style: AppTypography.amount(
                             color: AppColors.successText,
                           ),
                         ),
@@ -145,9 +142,7 @@ class ComplexCashView extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           RupiahFormatter.format(summary.expenseInPeriodIdr),
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                          style: AppTypography.amount(
                             color: AppColors.dangerText,
                           ),
                         ),
@@ -256,9 +251,8 @@ class ComplexCashView extends StatelessWidget {
                       ),
                       Text(
                         RupiahFormatter.format(tx.amountIdr),
-                        style: TextStyle(
+                        style: AppTypography.amount(
                           fontSize: 14,
-                          fontWeight: FontWeight.w800,
                           color: AppColors.dangerText,
                         ),
                       ),
