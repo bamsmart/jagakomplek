@@ -12,6 +12,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
 /// W01-Masuk: Google login for residents/committee + Satpam PIN entry + quick demo switcher.
@@ -20,6 +21,19 @@ class LoginView extends StatelessWidget {
 
   final KomplekRepository repository;
   final AppNavigationController nav;
+
+  void _openAccount(UserAccount account) {
+    if (account.primaryRole == AppRole.satpam) {
+      repository.switchDemoAccount(account, mode: AppMode.warga);
+      nav.push(AppRoute.satpamMasukShift);
+    } else if (account.hasCommitteeRole) {
+      repository.switchDemoAccount(account, mode: AppMode.pengurus);
+      nav.go(AppRoute.pengurusDashboard);
+    } else {
+      repository.switchDemoAccount(account, mode: AppMode.warga);
+      nav.go(AppRoute.wargaHome);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,108 +44,40 @@ class LoginView extends StatelessWidget {
       body: SafeArea(
         child: MobileResponsiveFrame(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: <Color>[AppColors.primary, AppColors.primaryDeep],
-                    ),
-                    borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
-                    boxShadow: AppShadows.heroPrimary,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          Container(
-                            width: 46,
-                            height: 46,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withAlpha(32),
-                              borderRadius: BorderRadius.circular(
-                                AppSpacing.r(14),
-                              ),
-                            ),
-                            child: const Icon(
-                              Icons.shield_rounded,
-                              color: Colors.white,
-                              size: 25,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                const Text(
-                                  'Jaga Komplek',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.3,
-                                  ),
-                                ),
-                                Text(
-                                  repository.config.complexName,
-                                  style: TextStyle(
-                                    color: AppColors.primaryTint,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Patroli satpam terpantau, iuran tercatat, warga tenang.',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.primaryTint,
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 18),
+                _WelcomeHero(complexName: repository.config.complexName),
+                const SizedBox(height: 16),
                 AppSurfaceCard(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(18),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      const Text(
+                      Text(
                         'Masuk sebagai Warga / Pengurus',
                         style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                          fontFamily: AppTypography.displayFont,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.2,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       Text(
-                        'Gunakan akun Google tanpa kata sandi tambahan.',
+                        'Gunakan akun Google Anda untuk akses cepat tanpa kata sandi tambahan.',
                         style: TextStyle(
                           fontSize: 13,
                           color: AppColors.textSecondary,
+                          height: 1.4,
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 16),
                       AppPrimaryButton(
                         key: const ValueKey<String>('login_google_btn'),
                         label: 'Lanjutkan dengan Google',
-                        icon: Icons.login,
+                        leading: const _GoogleMark(),
                         onPressed: () {
                           final budi = accounts.firstWhere(
                             (u) =>
@@ -146,47 +92,75 @@ class LoginView extends StatelessWidget {
                           nav.go(AppRoute.wargaHome);
                         },
                       ),
-                      const SizedBox(height: 10),
-                      AppSecondaryButton(
-                        key: const ValueKey<String>('login_satpam_link'),
-                        label: 'Masuk sebagai Satpam (PIN 6 digit)',
-                        icon: Icons.badge_outlined,
-                        onPressed: () {
-                          final satpam = accounts.firstWhere(
-                            (u) => u.primaryRole == AppRole.satpam,
-                            orElse: () => accounts.last,
-                          );
-                          repository.switchDemoAccount(
-                            satpam,
-                            mode: AppMode.warga,
-                          );
-                          nav.push(AppRoute.satpamMasukShift);
-                        },
+                      const SizedBox(height: 14),
+                      Row(
+                        children: <Widget>[
+                          const Expanded(child: Divider()),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Text(
+                              'atau masuk petugas',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                          const Expanded(child: Divider()),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        height: 48,
+                        child: FilledButton.icon(
+                          key: const ValueKey<String>('login_satpam_link'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.iconPlate,
+                            foregroundColor: AppColors.iconPlateInk,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.buttonRadius,
+                              ),
+                            ),
+                          ),
+                          onPressed: () {
+                            HapticFeedback.lightImpact();
+                            final satpam = accounts.firstWhere(
+                              (u) => u.primaryRole == AppRole.satpam,
+                              orElse: () => accounts.last,
+                            );
+                            repository.switchDemoAccount(
+                              satpam,
+                              mode: AppMode.warga,
+                            );
+                            nav.push(AppRoute.satpamMasukShift);
+                          },
+                          icon: const Icon(Icons.badge_outlined, size: 18),
+                          label: const Text(
+                            'Masuk sebagai Satpam (PIN 6 digit)',
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 10),
                       Row(
                         children: <Widget>[
                           Expanded(
-                            child: TextButton.icon(
+                            child: _SmallOutlinePill(
                               key: const ValueKey<String>(
                                 'login_register_link',
                               ),
+                              icon: Icons.home_work_outlined,
+                              label: 'Daftarkan rumah',
                               onPressed: () => nav.push(AppRoute.wargaDaftar),
-                              icon: const Icon(
-                                Icons.home_work_outlined,
-                                size: 16,
-                              ),
-                              label: const Text('Daftarkan rumah'),
                             ),
                           ),
+                          const SizedBox(width: 10),
                           Expanded(
-                            child: TextButton.icon(
+                            child: _SmallOutlinePill(
+                              icon: Icons.install_mobile_outlined,
+                              label: 'Pasang aplikasi',
                               onPressed: () => nav.push(AppRoute.wargaPasang),
-                              icon: const Icon(
-                                Icons.install_mobile_outlined,
-                                size: 16,
-                              ),
-                              label: const Text('Pasang aplikasi'),
                             ),
                           ),
                         ],
@@ -194,57 +168,60 @@ class LoginView extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 18),
-                Text(
-                  'Coba peran uji coba pilot',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
-                  ),
+                const SizedBox(height: 22),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        'Coba peran uji coba pilot',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                    const StatusPill(
+                      label: 'Mode uji coba',
+                      tone: SemanticTone.warning,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 for (final account in accounts) ...<Widget>[
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: AppPressable(
                       key: ValueKey<String>('demo_account_${account.id}'),
-                      borderRadius: BorderRadius.circular(AppSpacing.r(18)),
-                      onTap: () {
-                        if (account.primaryRole == AppRole.satpam) {
-                          repository.switchDemoAccount(
-                            account,
-                            mode: AppMode.warga,
-                          );
-                          nav.push(AppRoute.satpamMasukShift);
-                        } else if (account.hasCommitteeRole) {
-                          repository.switchDemoAccount(
-                            account,
-                            mode: AppMode.pengurus,
-                          );
-                          nav.go(AppRoute.pengurusDashboard);
-                        } else {
-                          repository.switchDemoAccount(
-                            account,
-                            mode: AppMode.warga,
-                          );
-                          nav.go(AppRoute.wargaHome);
-                        }
-                      },
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.cardRadius,
+                      ),
+                      onTap: () => _openAccount(account),
                       child: AppSurfaceCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
                         child: Row(
                           children: <Widget>[
-                            CircleAvatar(
-                              backgroundColor: AppColors.primarySoft,
-                              foregroundColor: AppColors.primary,
+                            Container(
+                              width: 42,
+                              height: 42,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: AppColors.iconPlate,
+                                shape: BoxShape.circle,
+                              ),
                               child: Text(
                                 account.fullName.characters
                                     .take(2)
                                     .toString()
                                     .toUpperCase(),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
+                                style: TextStyle(
+                                  fontFamily: AppTypography.labelFont,
+                                  fontWeight: FontWeight.w700,
                                   fontSize: 13,
+                                  color: AppColors.iconPlateInk,
                                 ),
                               ),
                             ),
@@ -255,11 +232,13 @@ class LoginView extends StatelessWidget {
                                 children: <Widget>[
                                   Text(
                                     account.fullName,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w800,
+                                    style: TextStyle(
+                                      fontFamily: AppTypography.displayFont,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
+                                  const SizedBox(height: 2),
                                   Text(
                                     account.hasCommitteeRole
                                         ? 'Pengurus (${account.committeePositions.first.label}) · Rumah ${account.houseIds.first.replaceAll('house_', '')}'
@@ -275,7 +254,7 @@ class LoginView extends StatelessWidget {
                               ),
                             ),
                             Icon(
-                              Icons.chevron_right,
+                              Icons.chevron_right_rounded,
                               color: AppColors.textSecondary,
                             ),
                           ],
@@ -288,6 +267,211 @@ class LoginView extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Dark brand card at the top of the sign-in screen.
+class _WelcomeHero extends StatelessWidget {
+  const _WelcomeHero({required this.complexName});
+
+  final String complexName;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppColors.darkInk,
+        borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
+        boxShadow: AppShadows.hero,
+      ),
+      child: Stack(
+        children: <Widget>[
+          const BrandRingsMotif(),
+          Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: AppColors.darkInkElevated,
+                        borderRadius: BorderRadius.circular(AppSpacing.r(16)),
+                        border: Border.all(color: AppColors.darkBorder),
+                      ),
+                      child: Icon(
+                        Icons.shield_rounded,
+                        color: AppColors.accent,
+                        size: 26,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            complexName,
+                            style: TextStyle(
+                              color: AppColors.accent,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Jaga Komplek',
+                            style: TextStyle(
+                              fontFamily: AppTypography.displayFont,
+                              color: Colors.white,
+                              fontSize: 26,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.5,
+                              height: 1.1,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Patroli satpam terpantau, iuran tercatat, warga tenang.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.textOnDarkMuted,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    _HeroFeatureChip(
+                      icon: Icons.verified_user_rounded,
+                      label: 'Patroli live',
+                    ),
+                    _HeroFeatureChip(
+                      icon: Icons.receipt_long_rounded,
+                      label: 'Iuran transparan',
+                    ),
+                    _HeroFeatureChip(
+                      icon: Icons.campaign_rounded,
+                      label: 'Info warga',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroFeatureChip extends StatelessWidget {
+  const _HeroFeatureChip({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.darkInkElevated,
+        borderRadius: BorderRadius.circular(AppSpacing.pill),
+        border: Border.all(color: AppColors.darkBorder),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, size: 13, color: AppColors.accent),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// White disc with a "G", in place of the Google logo artwork.
+class _GoogleMark extends StatelessWidget {
+  const _GoogleMark();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 26,
+      height: 26,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+      ),
+      child: const Text(
+        'G',
+        style: TextStyle(
+          color: Color(0xFF1A56C4),
+          fontSize: 15,
+          fontWeight: FontWeight.w800,
+          height: 1,
+        ),
+      ),
+    );
+  }
+}
+
+class _SmallOutlinePill extends StatelessWidget {
+  const _SmallOutlinePill({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 44,
+      child: OutlinedButton.icon(
+        onPressed: () {
+          HapticFeedback.selectionClick();
+          onPressed();
+        },
+        style: OutlinedButton.styleFrom(
+          backgroundColor: AppColors.surface,
+          foregroundColor: AppColors.darkInk,
+          side: BorderSide(color: AppColors.border),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+          ),
+          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        ),
+        icon: Icon(icon, size: 16),
+        label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
     );
   }
@@ -315,6 +499,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
   bool _selfieCaptured = false;
   bool _isCapturingSelfie = false;
   Uint8List? _selfieBytes;
+  bool _pinVisible = false;
   String? _errorMessage;
 
   Future<void> _captureSelfie() async {
@@ -415,8 +600,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('Masuk shift satpam'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+        leading: AppRoundBackButton(
           onPressed: () {
             if (!widget.nav.pop()) {
               widget.nav.go(AppRoute.login);
@@ -426,37 +610,51 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
       ),
       body: MobileResponsiveFrame(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Container(
-                padding: const EdgeInsets.all(16),
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: AppColors.darkInk,
                   borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
+                  boxShadow: AppShadows.hero,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Stack(
                   children: <Widget>[
-                    const StatusPill(
-                      label: 'HP Pos Komplek Terdaftar',
-                      tone: SemanticTone.success,
-                      icon: Icons.verified_user_outlined,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      shiftTitle,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.titleLarge?.copyWith(color: Colors.white),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Minimal 3 ronde patroli (setiap 3 jam · toleransi 15 mnt)',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textOnDarkMuted,
+                    const BrandRingsMotif(),
+                    Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          const StatusPill(
+                            label: 'HP Pos Komplek Terdaftar',
+                            tone: SemanticTone.success,
+                            icon: Icons.verified_user_outlined,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            shiftTitle,
+                            style: TextStyle(
+                              fontFamily: AppTypography.displayFont,
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.3,
+                              fontFeatures: AppTypography.tabular,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Minimal 3 ronde patroli (setiap 3 jam · toleransi 15 mnt)',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textOnDarkMuted,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -464,44 +662,41 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
               ),
               const SizedBox(height: 16),
               AppSurfaceCard(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(18),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    const Text(
-                      'Pilih nama satpam',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: guards.map((g) {
-                        final selected = g.id == _selectedGuardId;
-                        return ChoiceChip(
-                          label: Text(g.fullName),
-                          selected: selected,
-                          onSelected: (_) {
-                            setState(() {
-                              _selectedGuardId = g.id;
-                              _errorMessage = null;
-                            });
-                          },
+                    const _FieldLabel('Pilih nama satpam'),
+                    const SizedBox(height: 10),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        const gap = 10.0;
+                        final w = (constraints.maxWidth - gap) / 2;
+                        return Wrap(
+                          spacing: gap,
+                          runSpacing: gap,
+                          children: guards.map((g) {
+                            return SizedBox(
+                              width: w,
+                              child: _GuardNameOption(
+                                name: g.fullName,
+                                selected: g.id == _selectedGuardId,
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  setState(() {
+                                    _selectedGuardId = g.id;
+                                    _errorMessage = null;
+                                  });
+                                },
+                              ),
+                            );
+                          }).toList(),
                         );
-                      }).toList(),
+                      },
                     ),
-                    const SizedBox(height: 14),
-                    const Text(
-                      'PIN 6 digit',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 18),
+                    const _FieldLabel('PIN 6 digit'),
+                    const SizedBox(height: 8),
                     Form(
                       key: _formKey,
                       autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -514,12 +709,59 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                           LengthLimitingTextInputFormatter(6),
                         ],
                         validator: AppInputValidators.validatePin,
-                        obscureText: true,
+                        obscureText: !_pinVisible,
                         maxLength: 6,
-                        decoration: const InputDecoration(
+                        style: AppTypography.mono(
+                          fontSize: 16,
+                          color: AppColors.darkInk,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        decoration: InputDecoration(
                           hintText: 'Masukkan 6 digit PIN',
+                          hintStyle: TextStyle(
+                            fontFamily: AppTheme.fontFamily,
+                            fontSize: 14,
+                            color: AppColors.textMuted,
+                            letterSpacing: 0,
+                          ),
                           counterText: '',
-                          prefixIcon: Icon(Icons.lock_outline),
+                          filled: true,
+                          fillColor: AppColors.surfaceSubtle,
+                          prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                          suffixIcon: IconButton(
+                            tooltip: _pinVisible
+                                ? 'Sembunyikan PIN'
+                                : 'Tampilkan PIN',
+                            onPressed: () =>
+                                setState(() => _pinVisible = !_pinVisible),
+                            icon: Icon(
+                              _pinVisible
+                                  ? Icons.visibility_off_outlined
+                                  : Icons.visibility_outlined,
+                              size: 20,
+                            ),
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.buttonRadius,
+                            ),
+                            borderSide: BorderSide.none,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.buttonRadius,
+                            ),
+                            borderSide: BorderSide(color: AppColors.border),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.buttonRadius,
+                            ),
+                            borderSide: BorderSide(
+                              color: AppColors.primary,
+                              width: 1.6,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -530,62 +772,148 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                         tone: SemanticTone.danger,
                       ),
                     ],
-                    const SizedBox(height: 12),
-                    if (_selfieBytes != null) ...<Widget>[
-                      AppPhotoThumbnail(
-                        height: 148,
-                        imageBytes: _selfieBytes,
-                        label: 'Selfie awal shift',
-                        subtitle: 'Ketuk untuk perbesar',
-                        badgeLabel: 'Selfie pos',
-                        onTap: () => AppPhotoViewerDialog.show(
-                          context,
-                          items: <PhotoGalleryItem>[
-                            PhotoGalleryItem(
-                              title: 'Selfie masuk shift',
-                              subtitle: 'Bukti kehadiran satpam di pos komplek',
-                              imageBytes: _selfieBytes,
-                              badgeLabel: 'Terlampir',
-                              accentIcon: Icons.camera_front_rounded,
-                            ),
-                          ],
+                    const SizedBox(height: 18),
+                    Row(
+                      children: <Widget>[
+                        const Expanded(
+                          child: _FieldLabel('Verifikasi selfie di pos'),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    OutlinedButton.icon(
-                      key: const ValueKey<String>('capture_selfie_btn'),
-                      onPressed: _isCapturingSelfie ? null : _captureSelfie,
-                      icon: const Icon(Icons.camera_front_rounded, size: 18),
-                      label: Text(
-                        _isCapturingSelfie
-                            ? 'Membuka kamera depan...'
-                            : _selfieBytes != null
-                            ? 'Ambil ulang selfie di pos'
-                            : 'Ambil selfie di pos (Kamera depan)',
-                      ),
+                        StatusPill(
+                          key: const ValueKey<String>('selfie_status_pill'),
+                          label: _selfieCaptured
+                              ? 'Selfie tersimpan'
+                              : 'Wajib di pos',
+                          tone: _selfieCaptured
+                              ? SemanticTone.success
+                              : SemanticTone.warning,
+                          icon: _selfieCaptured
+                              ? Icons.check_circle_outline
+                              : Icons.shield_outlined,
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 6),
-                    StatusPill(
-                      key: const ValueKey<String>('selfie_status_pill'),
-                      label: _selfieCaptured
-                          ? 'Selfie awal shift tersimpan'
-                          : 'Selfie wajib diambil langsung di pos',
-                      tone: _selfieCaptured
-                          ? SemanticTone.success
-                          : SemanticTone.warning,
-                      icon: _selfieCaptured
-                          ? Icons.check_circle_outline
-                          : Icons.camera_front_outlined,
+                    const SizedBox(height: 10),
+                    DashedOutlineBox(
+                      padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+                      child: Column(
+                        children: <Widget>[
+                          _SelfieDisc(
+                            bytes: _selfieBytes,
+                            captured: _selfieCaptured,
+                            onTap: _selfieBytes == null
+                                ? null
+                                : () => AppPhotoViewerDialog.show(
+                                    context,
+                                    items: <PhotoGalleryItem>[
+                                      PhotoGalleryItem(
+                                        title: 'Selfie masuk shift',
+                                        subtitle:
+                                            'Bukti kehadiran satpam di pos komplek',
+                                        imageBytes: _selfieBytes,
+                                        badgeLabel: 'Terlampir',
+                                        accentIcon: Icons.camera_front_rounded,
+                                      ),
+                                    ],
+                                  ),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            _selfieCaptured
+                                ? 'Selfie masuk shift tersimpan'
+                                : 'Ambil foto selfie di pos',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: AppTypography.displayFont,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _selfieCaptured
+                                ? 'Foto ini tampil di beranda warga selama Anda bertugas, supaya warga kenal wajah satpamnya.'
+                                : 'Selfie wajib diambil langsung di pos menggunakan kamera depan.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                              height: 1.4,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          if (!_selfieCaptured) ...<Widget>[
+                            const AppSurfaceCard(
+                              padding: EdgeInsets.all(12),
+                              child: Column(
+                                children: <Widget>[
+                                  _SelfieTip(
+                                    icon: Icons.camera_front_outlined,
+                                    text:
+                                        'Gunakan kamera depan (tanpa unggah galeri)',
+                                  ),
+                                  SizedBox(height: 8),
+                                  _SelfieTip(
+                                    icon: Icons.wb_sunny_outlined,
+                                    text:
+                                        'Pastikan wajah terlihat jelas & cukup cahaya',
+                                  ),
+                                  SizedBox(height: 8),
+                                  _SelfieTip(
+                                    icon: Icons.visibility_outlined,
+                                    text:
+                                        'Lepas masker atau penutup wajah saat foto',
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                          ],
+                          SizedBox(
+                            width: double.infinity,
+                            height: 46,
+                            child: OutlinedButton.icon(
+                              key: const ValueKey<String>('capture_selfie_btn'),
+                              onPressed: _isCapturingSelfie
+                                  ? null
+                                  : _captureSelfie,
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor: AppColors.surface,
+                                foregroundColor: AppColors.darkInk,
+                                side: BorderSide(color: AppColors.primary),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    AppSpacing.buttonRadius,
+                                  ),
+                                ),
+                                textStyle: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              icon: const Icon(
+                                Icons.camera_front_rounded,
+                                size: 18,
+                              ),
+                              label: Text(
+                                _isCapturingSelfie
+                                    ? 'Membuka kamera depan...'
+                                    : _selfieCaptured
+                                    ? 'Ambil ulang selfie'
+                                    : 'Buka kamera depan',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     if (_errorMessage != null) ...<Widget>[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       StatusPill(
                         label: _errorMessage!,
                         tone: SemanticTone.danger,
                       ),
                     ],
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 18),
                     AppPrimaryButton(
                       key: const ValueKey<String>('start_shift_btn'),
                       label: 'Mulai shift',
@@ -599,6 +927,176 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+    );
+  }
+}
+
+/// One guard name in the 2-column picker: outlined pill, filled when picked.
+class _GuardNameOption extends StatelessWidget {
+  const _GuardNameOption({
+    required this.name,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String name;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? AppColors.onPrimary : AppColors.darkInk;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: AppPressable(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          height: 46,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primary : AppColors.surface,
+            borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.border,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (selected) ...<Widget>[
+                Icon(Icons.check_rounded, size: 16, color: fg),
+                const SizedBox(width: 6),
+              ],
+              Flexible(
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: fg,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Round selfie preview: the captured face, or a face glyph waiting for it.
+class _SelfieDisc extends StatelessWidget {
+  const _SelfieDisc({required this.bytes, required this.captured, this.onTap});
+
+  final Uint8List? bytes;
+  final bool captured;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasPhoto = isDecodableImageBytes(bytes);
+    return GestureDetector(
+      onTap: onTap,
+      child: SizedBox(
+        width: 112,
+        height: 112,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: <Widget>[
+            Container(
+              width: 112,
+              height: 112,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: captured ? AppColors.successBorder : AppColors.border,
+                  width: captured ? 2 : 1,
+                ),
+                boxShadow: AppShadows.card,
+              ),
+              child: hasPhoto
+                  ? Image.memory(bytes!, fit: BoxFit.cover)
+                  : Icon(
+                      captured
+                          ? Icons.how_to_reg_rounded
+                          : Icons.face_retouching_natural_outlined,
+                      size: 40,
+                      color: captured
+                          ? AppColors.successText
+                          : AppColors.iconPlateInk,
+                    ),
+            ),
+            Positioned(
+              right: 2,
+              bottom: 2,
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: captured ? AppColors.successBorder : AppColors.accent,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.surface, width: 2),
+                ),
+                child: Icon(
+                  captured ? Icons.check_rounded : Icons.photo_camera_rounded,
+                  size: 16,
+                  color: captured ? Colors.white : AppColors.accentInk,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SelfieTip extends StatelessWidget {
+  const _SelfieTip({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        AppTintedIcon(icon: icon, size: 28, iconSize: 15),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 5),
+            child: Text(
+              text,
+              style: TextStyle(fontSize: 12, color: AppColors.darkInk),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -162,3 +162,123 @@ class _LedgerPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _LedgerPainter old) => old.color != color;
 }
+
+/// Brand layer for the dark welcome / check-in cards: a kawung flower drawn
+/// as four overlapping rings in the top-right corner (Kawung). The other
+/// themes keep their own hero motif.
+class BrandRingsMotif extends StatelessWidget {
+  const BrandRingsMotif({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (AppThemeController.instance.variant != AppThemeVariant.kawung) {
+      return const HeroMotif();
+    }
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: CustomPaint(painter: _RingsPainter(AppColors.textOnDarkMuted)),
+      ),
+    );
+  }
+}
+
+class _RingsPainter extends CustomPainter {
+  _RingsPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color.withAlpha(46)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    final r = math.min(size.height * 0.42, 64.0);
+    final c = Offset(size.width - r * 0.9, r * 0.95);
+    // Four petals of the kawung flower, plus the outer ring that holds them.
+    for (final d in <Offset>[
+      Offset(0, -r * 0.5),
+      Offset(r * 0.5, 0),
+      Offset(0, r * 0.5),
+      Offset(-r * 0.5, 0),
+    ]) {
+      canvas.drawCircle(c + d, r * 0.5, paint);
+    }
+    canvas.drawCircle(c, r, paint);
+    canvas.drawCircle(c, r * 1.45, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _RingsPainter old) => old.color != color;
+}
+
+/// A rounded box with a dashed outline, used as a "drop / capture here" area.
+class DashedOutlineBox extends StatelessWidget {
+  const DashedOutlineBox({
+    super.key,
+    required this.child,
+    this.color,
+    this.background,
+    this.radius = 18,
+    this.padding = const EdgeInsets.all(16),
+  });
+
+  final Widget child;
+  final Color? color;
+  final Color? background;
+  final double radius;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      foregroundPainter: _DashedRRectPainter(
+        color: color ?? AppColors.inputBorder,
+        radius: AppSpacing.r(radius),
+      ),
+      child: Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: background ?? AppColors.surfaceSubtle,
+          borderRadius: BorderRadius.circular(AppSpacing.r(radius)),
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _DashedRRectPainter extends CustomPainter {
+  _DashedRRectPainter({required this.color, required this.radius});
+
+  final Color color;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(0.7),
+          Radius.circular(radius),
+        ),
+      );
+    const dash = 6.0;
+    const gap = 5.0;
+    for (final metric in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < metric.length) {
+        canvas.drawPath(metric.extractPath(d, d + dash), paint);
+        d += dash + gap;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedRRectPainter old) =>
+      old.color != color || old.radius != radius;
+}

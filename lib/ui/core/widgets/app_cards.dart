@@ -139,6 +139,7 @@ class AppPrimaryButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.leading,
     this.trailingIcon,
     this.backgroundColor,
     this.foregroundColor,
@@ -148,6 +149,9 @@ class AppPrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+
+  /// A custom mark shown before the label (e.g. a sign-in provider badge).
+  final Widget? leading;
   final IconData? trailingIcon;
   final Color? backgroundColor;
   final Color? foregroundColor;
@@ -186,7 +190,10 @@ class AppPrimaryButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            if (icon != null) ...<Widget>[
+            if (leading != null) ...<Widget>[
+              leading!,
+              const SizedBox(width: 10),
+            ] else if (icon != null) ...<Widget>[
               Icon(icon, size: 19),
               const SizedBox(width: 8),
             ],
@@ -387,4 +394,36 @@ Future<T?> showAppModalBottomSheet<T>({
       );
     },
   );
+}
+
+/// Small round back button used in page headers.
+class AppRoundBackButton extends StatelessWidget {
+  const AppRoundBackButton({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: 'Kembali',
+      onPressed: () {
+        HapticFeedback.selectionClick();
+        onPressed();
+      },
+      icon: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Icon(
+          Icons.arrow_back_rounded,
+          size: 18,
+          color: AppColors.darkInk,
+        ),
+      ),
+    );
+  }
 }
