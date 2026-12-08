@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/platform/system_bars.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
@@ -28,52 +29,60 @@ class WargaPersistentShell extends StatelessWidget {
       child: Scaffold(
         backgroundColor: AppColors.background,
         body: child,
-        bottomNavigationBar: DecoratedBox(
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            border: Border(top: BorderSide(color: AppColors.border)),
+        bottomNavigationBar: AnnotatedRegion<SystemUiOverlayStyle>(
+          // Navigation buttons sit on the bar's own color (dark in Papan Pos).
+          value: AppSystemBars.overlayStyle(
+            bottom:
+                NavigationBarTheme.of(context).backgroundColor ??
+                AppColors.surface,
           ),
-          child: NavigationBar(
-            key: const ValueKey<String>('warga_bottom_nav'),
-            selectedIndex: nav.wargaTabIndex,
-            onDestinationSelected: (index) {
-              HapticFeedback.selectionClick();
-              nav.selectWargaTab(index);
-            },
-            destinations: <NavigationDestination>[
-              NavigationDestination(
-                icon: const Icon(Icons.home_outlined),
-                selectedIcon: Icon(
-                  Icons.home_rounded,
-                  color: AppColors.primary,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              border: Border(top: BorderSide(color: AppColors.border)),
+            ),
+            child: NavigationBar(
+              key: const ValueKey<String>('warga_bottom_nav'),
+              selectedIndex: nav.wargaTabIndex,
+              onDestinationSelected: (index) {
+                HapticFeedback.selectionClick();
+                nav.selectWargaTab(index);
+              },
+              destinations: <NavigationDestination>[
+                NavigationDestination(
+                  icon: const Icon(Icons.home_outlined),
+                  selectedIcon: Icon(
+                    Icons.home_rounded,
+                    color: AppColors.primary,
+                  ),
+                  label: 'Beranda',
                 ),
-                label: 'Beranda',
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.receipt_long_outlined),
-                selectedIcon: Icon(
-                  Icons.receipt_long_rounded,
-                  color: AppColors.primary,
+                NavigationDestination(
+                  icon: const Icon(Icons.receipt_long_outlined),
+                  selectedIcon: Icon(
+                    Icons.receipt_long_rounded,
+                    color: AppColors.primary,
+                  ),
+                  label: 'Tagihan',
                 ),
-                label: 'Tagihan',
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.chat_bubble_outline_rounded),
-                selectedIcon: Icon(
-                  Icons.chat_bubble_rounded,
-                  color: AppColors.primary,
+                NavigationDestination(
+                  icon: const Icon(Icons.chat_bubble_outline_rounded),
+                  selectedIcon: Icon(
+                    Icons.chat_bubble_rounded,
+                    color: AppColors.primary,
+                  ),
+                  label: 'Lapor',
                 ),
-                label: 'Lapor',
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.grid_view_outlined),
-                selectedIcon: Icon(
-                  Icons.grid_view_rounded,
-                  color: AppColors.primary,
+                NavigationDestination(
+                  icon: const Icon(Icons.grid_view_outlined),
+                  selectedIcon: Icon(
+                    Icons.grid_view_rounded,
+                    color: AppColors.primary,
+                  ),
+                  label: 'Lainnya',
                 ),
-                label: 'Lainnya',
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

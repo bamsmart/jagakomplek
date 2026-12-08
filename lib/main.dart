@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/platform/system_bars.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
@@ -19,18 +20,10 @@ import 'package:jaga_komplek/ui/features/warga/warga_secondary_views.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-      systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarIconBrightness: Brightness.dark,
-      systemNavigationBarContrastEnforced: false,
-    ),
-  );
+  // Edge-to-edge on every Android version (enforced from Android 15).
+  await AppSystemBars.init();
   final repository = KomplekRepository.createPilotDemo(
     offlineQueueStorage: const SharedPrefsOfflineQueueStorage(),
   );
@@ -103,6 +96,11 @@ class _JagaKomplekAppState extends State<JagaKomplekApp> {
       title: 'Jaga Komplek',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.buildTheme(),
+      // Default system bar style; bottom bars annotate their own color.
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: AppSystemBars.overlayStyle(),
+        child: child ?? const SizedBox.shrink(),
+      ),
       routerDelegate: _routerDelegate,
       routeInformationParser: _routeInformationParser,
     );

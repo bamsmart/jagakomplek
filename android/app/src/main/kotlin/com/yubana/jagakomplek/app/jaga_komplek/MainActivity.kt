@@ -64,6 +64,8 @@ class MainActivity : FlutterActivity() {
                     "capturePhoto" -> handleCapturePhoto(call, result)
                     "pickImage" -> handlePickImage(call, result)
                     "recognizeText" -> handleRecognizeText(call, result)
+                    // Lets Dart pick system bar colors the OS version can draw.
+                    "sdkInt" -> result.success(Build.VERSION.SDK_INT)
                     else -> result.notImplemented()
                 }
             }

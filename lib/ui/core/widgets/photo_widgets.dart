@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/platform/system_bars.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
@@ -314,194 +315,212 @@ class _AppPhotoViewerDialogState extends State<AppPhotoViewerDialog> {
     final current = widget.items[_currentIndex];
     final hasMultiple = widget.items.length > 1;
 
-    return Dialog.fullscreen(
-      key: const ValueKey<String>('photo_viewer_dialog'),
-      backgroundColor: const Color(0xFF0A0F0C),
-      child: SafeArea(
-        child: Column(
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(
-                children: <Widget>[
-                  IconButton(
-                    key: const ValueKey<String>('photo_viewer_close_btn'),
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded, color: Colors.white),
-                    tooltip: 'Tutup',
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          current.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        if (hasMultiple)
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // Light status/navigation icons over the black viewer.
+      value: AppSystemBars.onDark,
+      child: Dialog.fullscreen(
+        key: const ValueKey<String>('photo_viewer_dialog'),
+        backgroundColor: const Color(0xFF0A0F0C),
+        child: SafeArea(
+          child: Column(
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                child: Row(
+                  children: <Widget>[
+                    IconButton(
+                      key: const ValueKey<String>('photo_viewer_close_btn'),
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: Colors.white,
+                      ),
+                      tooltip: 'Tutup',
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
                           Text(
-                            'Foto ${_currentIndex + 1} dari ${widget.items.length}',
+                            current.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: Color(0xB3FFFFFF),
-                              fontSize: 12,
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
-                      ],
-                    ),
-                  ),
-                  if (current.badgeLabel != null)
-                    StatusPill(
-                      label: current.badgeLabel!,
-                      tone: current.badgeTone,
-                    ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Stack(
-                alignment: Alignment.center,
-                children: <Widget>[
-                  PageView.builder(
-                    controller: _pageController,
-                    itemCount: widget.items.length,
-                    onPageChanged: (idx) => setState(() => _currentIndex = idx),
-                    itemBuilder: (_, idx) {
-                      final item = widget.items[idx];
-                      final decodable = isDecodableImageBytes(item.imageBytes);
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: decodable
-                              ? InteractiveViewer(
-                                  minScale: 1,
-                                  maxScale: 4,
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(
-                                      AppSpacing.r(14),
-                                    ),
-                                    child: Image.memory(
-                                      item.imageBytes!,
-                                      fit: BoxFit.contain,
-                                      gaplessPlayback: true,
-                                    ),
-                                  ),
-                                )
-                              : _DemoFullPhotoCard(item: item),
-                        ),
-                      );
-                    },
-                  ),
-                  if (hasMultiple && _currentIndex > 0)
-                    Positioned(
-                      left: 8,
-                      child: IconButton.filled(
-                        style: IconButton.styleFrom(
-                          backgroundColor: Colors.black54,
-                        ),
-                        onPressed: () {
-                          _pageController.previousPage(
-                            duration: const Duration(milliseconds: 220),
-                            curve: Curves.easeOutCubic,
-                          );
-                        },
-                        icon: const Icon(
-                          Icons.chevron_left_rounded,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  if (hasMultiple && _currentIndex < widget.items.length - 1)
-                    Positioned(
-                      right: 8,
-                      child: IconButton.filled(
-                        style: IconButton.styleFrom(
-                          backgroundColor: Colors.black54,
-                        ),
-                        onPressed: () {
-                          _pageController.nextPage(
-                            duration: const Duration(milliseconds: 220),
-                            curve: Curves.easeOutCubic,
-                          );
-                        },
-                        icon: const Icon(
-                          Icons.chevron_right_rounded,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.06),
-                border: Border(
-                  top: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  if (current.subtitle != null && current.subtitle!.isNotEmpty)
-                    Text(
-                      current.subtitle!,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  if (current.metaLine != null &&
-                      current.metaLine!.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 4),
-                    Text(
-                      current.metaLine!,
-                      style: const TextStyle(
-                        color: Color(0xB3FFFFFF),
-                        fontSize: 12,
-                        fontFeatures: <FontFeature>[
-                          FontFeature.tabularFigures(),
+                          if (hasMultiple)
+                            Text(
+                              'Foto ${_currentIndex + 1} dari ${widget.items.length}',
+                              style: const TextStyle(
+                                color: Color(0xB3FFFFFF),
+                                fontSize: 12,
+                              ),
+                            ),
                         ],
                       ),
                     ),
+                    if (current.badgeLabel != null)
+                      StatusPill(
+                        label: current.badgeLabel!,
+                        tone: current.badgeTone,
+                      ),
                   ],
-                  if (hasMultiple) ...<Widget>[
-                    const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List<Widget>.generate(widget.items.length, (i) {
-                        final active = i == _currentIndex;
-                        return AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          margin: const EdgeInsets.symmetric(horizontal: 3),
-                          width: active ? 20 : 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: active
-                                ? AppColors.primary
-                                : Colors.white.withValues(alpha: 0.35),
-                            borderRadius: BorderRadius.circular(
-                              AppSpacing.pill,
-                            ),
+                ),
+              ),
+              Expanded(
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: <Widget>[
+                    PageView.builder(
+                      controller: _pageController,
+                      itemCount: widget.items.length,
+                      onPageChanged: (idx) =>
+                          setState(() => _currentIndex = idx),
+                      itemBuilder: (_, idx) {
+                        final item = widget.items[idx];
+                        final decodable = isDecodableImageBytes(
+                          item.imageBytes,
+                        );
+                        return Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: decodable
+                                ? InteractiveViewer(
+                                    minScale: 1,
+                                    maxScale: 4,
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(
+                                        AppSpacing.r(14),
+                                      ),
+                                      child: Image.memory(
+                                        item.imageBytes!,
+                                        fit: BoxFit.contain,
+                                        gaplessPlayback: true,
+                                      ),
+                                    ),
+                                  )
+                                : _DemoFullPhotoCard(item: item),
                           ),
                         );
-                      }),
+                      },
                     ),
+                    if (hasMultiple && _currentIndex > 0)
+                      Positioned(
+                        left: 8,
+                        child: IconButton.filled(
+                          style: IconButton.styleFrom(
+                            backgroundColor: Colors.black54,
+                          ),
+                          onPressed: () {
+                            _pageController.previousPage(
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOutCubic,
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.chevron_left_rounded,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    if (hasMultiple && _currentIndex < widget.items.length - 1)
+                      Positioned(
+                        right: 8,
+                        child: IconButton.filled(
+                          style: IconButton.styleFrom(
+                            backgroundColor: Colors.black54,
+                          ),
+                          onPressed: () {
+                            _pageController.nextPage(
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOutCubic,
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.chevron_right_rounded,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.06),
+                  border: Border(
+                    top: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.12),
+                    ),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    if (current.subtitle != null &&
+                        current.subtitle!.isNotEmpty)
+                      Text(
+                        current.subtitle!,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    if (current.metaLine != null &&
+                        current.metaLine!.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 4),
+                      Text(
+                        current.metaLine!,
+                        style: const TextStyle(
+                          color: Color(0xB3FFFFFF),
+                          fontSize: 12,
+                          fontFeatures: <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (hasMultiple) ...<Widget>[
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List<Widget>.generate(widget.items.length, (
+                          i,
+                        ) {
+                          final active = i == _currentIndex;
+                          return AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            width: active ? 20 : 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: active
+                                  ? AppColors.primary
+                                  : Colors.white.withValues(alpha: 0.35),
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.pill,
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
