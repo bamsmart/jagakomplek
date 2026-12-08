@@ -14,3 +14,12 @@ Disalin dari artifact proyek pada 7 Des 2026.
 
 Catatan: file `.dc.html` adalah format kanvas desain Claude. Bisa dibuka di browser untuk
 melihat markup dan teksnya, tapi tampilan lengkapnya paling pas dilihat di link artifact di atas.
+
+Dokumen rencana kerja:
+
+- `tasklist.txt` : peta jalan Tahap 0-11.
+- `tasklist-prioritas.txt` : hasil audit (P0-P3).
+- `tasklist-golive-supabase-firebase.md` : langkah dari mode demo ke aplikasi nyata
+  (Supabase, login Firebase Auth, notifikasi FCM, foto, CI/CD, Play Store), lengkap
+  dengan urutan, estimasi, tugas yang butuh Bams, dan kriteria selesai.
+- `panduan-tahap0-akun.md` : panduan menyiapkan akun server bersama.
