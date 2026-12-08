@@ -9,6 +9,7 @@ import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
@@ -193,17 +194,18 @@ class ComplaintListView extends StatelessWidget {
       nav: nav,
       title: 'Keluhan warga',
       actions: <Widget>[
-        TextButton.icon(
+        AppPillButton(
           key: const ValueKey<String>('lapor_baru_btn'),
           onPressed: () => nav.push(AppRoute.wargaLapor),
-          icon: const Icon(Icons.add),
-          label: const Text('Lapor baru'),
+          icon: Icons.add,
+          label: 'Lapor baru',
+          filled: true,
         ),
       ],
       body: ListView.separated(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         itemCount: complaints.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
           final c = complaints[index];
           final (String statusLabel, SemanticTone tone) = switch (c.status) {
@@ -212,6 +214,12 @@ class ComplaintListView extends StatelessWidget {
             ComplaintStatus.resolved => ('Selesai', SemanticTone.success),
             ComplaintStatus.rejected => ('Ditolak', SemanticTone.danger),
           };
+          final statusIcon = switch (c.status) {
+            ComplaintStatus.received => Icons.inbox_outlined,
+            ComplaintStatus.inProgress => Icons.schedule,
+            ComplaintStatus.resolved => Icons.check_circle,
+            ComplaintStatus.rejected => Icons.cancel,
+          };
           return AppPressable(
             onTap: () {
               repository.selectedComplaintId = c.id;
@@ -219,54 +227,62 @@ class ComplaintListView extends StatelessWidget {
             },
             borderRadius: BorderRadius.circular(AppSpacing.r(18)),
             child: AppSurfaceCard(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Row(
                     children: <Widget>[
-                      Expanded(
-                        child: Wrap(
-                          spacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: <Widget>[
-                            Text(
-                              c.visibleHouseLabel,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.primary,
-                              ),
+                      MonoTag(c.visibleHouseLabel),
+                      if (c.locationLabel != null) ...<Widget>[
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            c.locationLabel!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              color: AppColors.textSecondary,
                             ),
-                            if (c.locationLabel != null)
-                              Text(
-                                '· ${c.locationLabel}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                          ],
+                          ),
                         ),
-                      ),
+                      ] else
+                        const Spacer(),
                       const SizedBox(width: 8),
-                      StatusPill(label: statusLabel, tone: tone),
+                      StatusPill(
+                        label: statusLabel,
+                        tone: tone,
+                        icon: statusIcon,
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 12),
                   Text(
                     c.description,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.title(18, weight: FontWeight.w700),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Dilaporkan ${WibDateTime.formatDayMonthYear(c.createdAtWib)} · Foto before ${c.hasAfterPhoto ? '+ after' : 'tersedia'}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: <Widget>[
+                      Icon(
+                        Icons.photo_camera_outlined,
+                        size: 15,
+                        color: AppColors.textSecondary,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Dilaporkan ${WibDateTime.formatDayMonthYear(c.createdAtWib)} · Foto before ${c.hasAfterPhoto ? '+ after' : 'tersedia'}',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

@@ -12,6 +12,7 @@ import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
@@ -35,6 +36,18 @@ class PaymentDraftController extends ChangeNotifier {
     totalTransferIdr = transferIdr;
     notifyListeners();
   }
+}
+
+/// Plate icon for a fee line, picked from its name.
+IconData _feeIcon(String label) {
+  final l = label.toLowerCase();
+  if (l.contains('aman') || l.contains('satpam')) return Icons.shield_outlined;
+  if (l.contains('bersih') || l.contains('sampah')) {
+    return Icons.cleaning_services_outlined;
+  }
+  if (l.contains('air')) return Icons.water_drop_outlined;
+  if (l.contains('listrik') || l.contains('lampu')) return Icons.bolt_outlined;
+  return Icons.receipt_long_outlined;
 }
 
 /// Tagihan.dc.html: Year switcher (2026/2027), 4x3 month grid (color + icon + text),
@@ -70,154 +83,262 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
       _selectedMonth,
     );
     final totalRemaining = bills.fold<int>(0, (s, b) => s + b.remainingIdr);
+    final yearStatuses = <BillingMonth, BillStatus>{
+      for (var i = 1; i <= 12; i++)
+        BillingMonth(_selectedYear, i): widget.repository.houseStatusForMonth(
+          house.id,
+          BillingMonth(_selectedYear, i),
+        ),
+    };
+    final paidCount = yearStatuses.values
+        .where((s) => s == BillStatus.paid)
+        .length;
+    final openMonths =
+        yearStatuses.entries
+            .where((e) => e.value == BillStatus.unpaid)
+            .map((e) => e.key)
+            .toList()
+          ..sort();
+    final openTotal = widget.repository.bills
+        .where((b) => b.houseId == house.id && openMonths.contains(b.month))
+        .fold<int>(0, (s, b) => s + b.remainingIdr);
 
     return WargaShell(
       nav: widget.nav,
-      title: 'Tagihan rumah ${house.displayLabel}',
+      title: 'Tagihan rumah',
+      titleBadge: house.displayLabel,
       actions: <Widget>[
-        TextButton.icon(
+        AppPillButton(
           key: const ValueKey<String>('tagihan_riwayat_btn'),
           onPressed: () => widget.nav.push(AppRoute.wargaRiwayatBayar),
-          icon: const Icon(Icons.history, size: 18),
-          label: const Text('Riwayat'),
+          icon: Icons.history,
+          label: 'Riwayat',
         ),
       ],
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: <Widget>[
-                ChoiceChip(
-                  label: const Text('2026'),
-                  selected: _selectedYear == 2026,
-                  onSelected: (_) {
-                    setState(() {
-                      _selectedYear = 2026;
-                      _selectedMonth = const BillingMonth(2026, 12);
-                    });
-                  },
-                ),
-                ChoiceChip(
-                  label: const Text('2027'),
-                  selected: _selectedYear == 2027,
-                  onSelected: (_) {
-                    setState(() {
-                      _selectedYear = 2027;
-                      _selectedMonth = const BillingMonth(2027, 1);
-                    });
-                  },
-                ),
-                if (house.creditBalanceIdr > 0)
-                  StatusPill(
-                    label:
-                        'Titipan ${RupiahFormatter.format(house.creditBalanceIdr)}',
-                    tone: SemanticTone.success,
+            AppDarkHero(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Expanded(
+                        child: HeroOverline('Ringkasan iuran $_selectedYear'),
+                      ),
+                      if (openMonths.isNotEmpty)
+                        StatusPill(
+                          label: '${openMonths.length} belum',
+                          tone: SemanticTone.danger,
+                          icon: Icons.error,
+                        ),
+                    ],
                   ),
-              ],
+                  const SizedBox(height: 6),
+                  Text(
+                    '$paidCount dari 12 bulan lunas',
+                    style: AppTypography.title(
+                      24,
+                      color: Colors.white,
+                      weight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  AppProgressBar(value: paidCount / 12),
+                  const SizedBox(height: 12),
+                  Text.rich(
+                    TextSpan(
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        color: AppColors.textOnDarkMuted,
+                      ),
+                      children: openMonths.isEmpty
+                          ? <InlineSpan>[
+                              TextSpan(
+                                text: paidCount == 0
+                                    ? 'Belum ada tagihan terbit tahun ini.'
+                                    : 'Semua tagihan yang terbit sudah lunas.',
+                              ),
+                            ]
+                          : <InlineSpan>[
+                              const TextSpan(text: 'Sisa tagihan aktif: '),
+                              TextSpan(
+                                text: RupiahFormatter.format(openTotal),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.amountOnDark,
+                                ),
+                              ),
+                              TextSpan(
+                                text: openMonths.length == 1
+                                    ? ' (${openMonths.first.label})'
+                                    : ' (${openMonths.length} bulan)',
+                              ),
+                            ],
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 14),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: 12,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 4,
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 8,
-                childAspectRatio: 1.05,
-              ),
-              itemBuilder: (context, index) {
-                final m = BillingMonth(_selectedYear, index + 1);
-                final status = widget.repository.houseStatusForMonth(
-                  house.id,
-                  m,
-                );
-                final isSelected = m == _selectedMonth;
-
-                final (
-                  Color bg,
-                  Color fg,
-                  IconData icon,
-                  String shortText,
-                ) = switch (status) {
-                  BillStatus.paid => (
-                    AppColors.successBg,
-                    AppColors.successText,
-                    Icons.check_circle,
-                    'Lunas',
-                  ),
-                  BillStatus.pendingVerification => (
-                    AppColors.warningBg,
-                    AppColors.warningText,
-                    Icons.schedule,
-                    'Tunggu',
-                  ),
-                  BillStatus.unpaid => (
-                    AppColors.dangerBg,
-                    AppColors.dangerText,
-                    Icons.error_outline,
-                    'Belum',
-                  ),
-                  BillStatus.exempt => (
-                    AppColors.surfaceSubtle,
-                    AppColors.textSecondary,
-                    Icons.remove_circle_outline,
-                    '—',
-                  ),
-                };
-
-                return AppPressable(
-                  key: ValueKey<String>('calendar_month_${m.isoMonth}'),
-                  onTap: () => setState(() => _selectedMonth = m),
-                  borderRadius: BorderRadius.circular(AppSpacing.r(14)),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOutCubic,
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: bg,
-                      borderRadius: BorderRadius.circular(AppSpacing.r(14)),
-                      border: Border.all(
-                        color: isSelected ? fg : Colors.transparent,
-                        width: isSelected ? 2 : 1,
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        Text(
-                          m.shortName,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: fg,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Icon(icon, size: 16, color: fg),
-                        const SizedBox(height: 2),
-                        Text(
-                          shortText,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: fg,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 16),
             AppSurfaceCard(
-              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      ChoiceChip(
+                        label: const Text('2026'),
+                        selected: _selectedYear == 2026,
+                        onSelected: (_) {
+                          setState(() {
+                            _selectedYear = 2026;
+                            _selectedMonth = const BillingMonth(2026, 12);
+                          });
+                        },
+                      ),
+                      ChoiceChip(
+                        label: const Text('2027'),
+                        selected: _selectedYear == 2027,
+                        onSelected: (_) {
+                          setState(() {
+                            _selectedYear = 2027;
+                            _selectedMonth = const BillingMonth(2027, 1);
+                          });
+                        },
+                      ),
+                      if (house.creditBalanceIdr > 0)
+                        StatusPill(
+                          label:
+                              'Titipan ${RupiahFormatter.format(house.creditBalanceIdr)}',
+                          tone: SemanticTone.success,
+                        )
+                      else
+                        Padding(
+                          padding: const EdgeInsets.only(left: 4, top: 10),
+                          child: Text(
+                            'Ketuk bulan untuk detail',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: 12,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 4,
+                          crossAxisSpacing: 8,
+                          mainAxisSpacing: 8,
+                          childAspectRatio: 0.92,
+                        ),
+                    itemBuilder: (context, index) {
+                      final m = BillingMonth(_selectedYear, index + 1);
+                      final status = widget.repository.houseStatusForMonth(
+                        house.id,
+                        m,
+                      );
+                      final isSelected = m == _selectedMonth;
+
+                      final (
+                        Color bg,
+                        Color fg,
+                        IconData icon,
+                        String shortText,
+                      ) = switch (status) {
+                        BillStatus.paid => (
+                          AppColors.successBg,
+                          AppColors.successText,
+                          Icons.check_circle,
+                          'Lunas',
+                        ),
+                        BillStatus.pendingVerification => (
+                          AppColors.warningBg,
+                          AppColors.warningText,
+                          Icons.schedule,
+                          'Tunggu',
+                        ),
+                        BillStatus.unpaid => (
+                          AppColors.dangerBg,
+                          AppColors.dangerText,
+                          Icons.cancel,
+                          'Belum',
+                        ),
+                        BillStatus.exempt => (
+                          AppColors.surfaceSubtle,
+                          AppColors.textSecondary,
+                          Icons.remove_circle_outline,
+                          '—',
+                        ),
+                      };
+
+                      return AppPressable(
+                        key: ValueKey<String>('calendar_month_${m.isoMonth}'),
+                        onTap: () => setState(() => _selectedMonth = m),
+                        borderRadius: BorderRadius.circular(AppSpacing.r(14)),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: bg,
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.r(14),
+                            ),
+                            border: Border.all(
+                              color: isSelected
+                                  ? AppColors.darkInk
+                                  : Colors.transparent,
+                              width: 2,
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: <Widget>[
+                              Text(
+                                m.shortName,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                  color: fg,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Icon(icon, size: 16, color: fg),
+                              const SizedBox(height: 2),
+                              Text(
+                                shortText,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: fg,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            AppSurfaceCard(
+              padding: const EdgeInsets.all(18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -226,9 +347,9 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                       Expanded(
                         child: Text(
                           'Rincian ${_selectedMonth.label}',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                          style: AppTypography.title(
+                            19,
+                            weight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -262,15 +383,22 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                         padding: const EdgeInsets.symmetric(vertical: 6),
                         child: Row(
                           children: <Widget>[
+                            AppTintedIcon(
+                              icon: _feeIcon(item.label),
+                              size: 40,
+                              iconSize: 19,
+                              borderRadius: 999,
+                            ),
+                            const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
                                   Text(
                                     item.label,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      color: AppColors.darkInk,
                                     ),
                                   ),
                                   if (item.installmentNote != null)
@@ -286,13 +414,38 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                             ),
                             Text(
                               RupiahFormatter.format(item.amountIdr),
-                              style: AppTypography.amount(fontSize: 14),
+                              style: AppTypography.amount(fontSize: 15),
                             ),
                           ],
                         ),
                       ),
+                    const Divider(height: 20),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            monthStatus == BillStatus.paid
+                                ? 'Total dibayar'
+                                : 'Total tagihan',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          RupiahFormatter.format(
+                            bills.fold<int>(0, (s, b) => s + b.amountIdr),
+                          ),
+                          style: AppTypography.displayAmount(
+                            fontSize: 20,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
-                  const Divider(height: 20),
+                  const SizedBox(height: 16),
                   if (monthStatus == BillStatus.paid)
                     AppSecondaryButton(
                       label: 'Lihat kuitansi digital',
@@ -316,6 +469,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                       key: const ValueKey<String>('tagihan_bayar_btn'),
                       label:
                           'Bayar sekarang (${RupiahFormatter.format(totalRemaining)})',
+                      trailingIcon: Icons.arrow_forward_rounded,
                       backgroundColor: AppColors.accent,
                       foregroundColor: AppColors.accentInk,
                       onPressed: () {
@@ -527,21 +681,30 @@ class _PayDuesViewState extends State<PayDuesView> {
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <int>[1, 3, 6, 12].map((count) {
-                return ChoiceChip(
-                  key: ValueKey<String>('pay_months_$count'),
-                  label: Text('$count bln'),
-                  selected: _selectedMonthCount == count,
-                  onSelected: (_) =>
-                      setState(() => _selectedMonthCount = count),
-                );
-              }).toList(),
+            Row(
+              children: <Widget>[
+                for (final count in <int>[1, 3, 6, 12]) ...<Widget>[
+                  if (count != 1) const SizedBox(width: 8),
+                  Expanded(
+                    child: ChoiceChip(
+                      key: ValueKey<String>('pay_months_$count'),
+                      label: SizedBox(
+                        width: double.infinity,
+                        child: Text('$count bln', textAlign: TextAlign.center),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      showCheckmark: true,
+                      selected: _selectedMonthCount == count,
+                      onSelected: (_) =>
+                          setState(() => _selectedMonthCount = count),
+                    ),
+                  ),
+                ],
+              ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             AppSurfaceCard(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -558,16 +721,17 @@ class _PayDuesViewState extends State<PayDuesView> {
                     months.isEmpty
                         ? 'Tidak ada tunggakan'
                         : months.map((m) => m.shortLabel).join(' · '),
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                    style: AppTypography.title(
+                      months.length > 3 ? 16 : 21,
+                      weight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Subtotal iuran: ${RupiahFormatter.format(subtotal)} · Kode unik rumah ${house.displayLabel}: +Rp${house.uniqueCode}',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 13,
+                      height: 1.4,
                       color: AppColors.textSecondary,
                     ),
                   ),
@@ -591,6 +755,10 @@ class _PayDuesViewState extends State<PayDuesView> {
                         ? AppColors.primary
                         : AppColors.border,
                     borderWidth: acc.id == _selectedAccountId ? 2 : 1,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 16,
+                    ),
                     child: Row(
                       children: <Widget>[
                         Icon(
@@ -601,22 +769,23 @@ class _PayDuesViewState extends State<PayDuesView> {
                               ? AppColors.primary
                               : AppColors.textSecondary,
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
                               Text(
                                 '${acc.bankName} ${acc.accountNumberMasked}',
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
+                                style: AppTypography.title(
+                                  17,
+                                  weight: FontWeight.w700,
                                 ),
                               ),
+                              const SizedBox(height: 2),
                               Text(
                                 '${acc.holderName} (${acc.holderRoleLabel})',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 13,
                                   color: AppColors.textSecondary,
                                 ),
                               ),
@@ -631,7 +800,7 @@ class _PayDuesViewState extends State<PayDuesView> {
             ],
             const SizedBox(height: 10),
             Container(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
@@ -660,7 +829,6 @@ class _PayDuesViewState extends State<PayDuesView> {
                         child: Text(
                           RupiahFormatter.format(totalTransfer),
                           style: AppTypography.displayAmount(
-                            fontSize: 28,
                             color: AppColors.amountOnDark,
                           ),
                         ),

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/platform/system_bars.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
 /// Persistent outer shell hosting the Warga bottom [NavigationBar] once so all
@@ -110,11 +111,15 @@ class WargaShell extends StatelessWidget {
     this.title,
     this.showBackButton = false,
     this.actions,
+    this.titleBadge,
   });
 
   final AppNavigationController nav;
   final Widget body;
   final String? title;
+
+  /// Optional house chip shown beside the title ("Tagihan rumah [A-12]").
+  final String? titleBadge;
   final bool showBackButton;
   final List<Widget>? actions;
 
@@ -126,7 +131,30 @@ class WargaShell extends StatelessWidget {
       appBar: title == null
           ? null
           : AppBar(
-              title: Text(title!),
+              // Tab pages get a larger title; pushed pages keep 18pt beside
+              // the round back button.
+              titleSpacing: showBackButton ? null : 16,
+              toolbarHeight: showBackButton ? null : 68,
+              title: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Flexible(
+                    child: Text(
+                      title!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.title(
+                        showBackButton ? 19 : 22,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (titleBadge != null) ...<Widget>[
+                    const SizedBox(width: 8),
+                    HouseBadge(label: titleBadge!),
+                  ],
+                ],
+              ),
               automaticallyImplyLeading: showBackButton,
               leading: showBackButton
                   ? IconButton(
@@ -154,7 +182,9 @@ class WargaShell extends StatelessWidget {
                       },
                     )
                   : null,
-              actions: actions,
+              actions: actions == null
+                  ? null
+                  : <Widget>[...actions!, const SizedBox(width: 12)],
             ),
       body: SafeArea(
         top: title == null,

@@ -215,6 +215,22 @@ final class AppTypography {
     );
   }
 
+  /// Page and card titles in the theme's display face (same recipe as the
+  /// app bar title), e.g. a 17pt complaint title or a 24pt profile name.
+  static TextStyle title(double size, {Color? color, FontWeight? weight}) {
+    final isSign =
+        AppThemeController.instance.variant == AppThemeVariant.papanPos;
+    return TextStyle(
+      fontFamily: _s.displayFont,
+      fontFamilyFallback: AppTheme.fontFamilyFallback,
+      fontSize: isSign ? size * 1.1 : size,
+      fontWeight: weight ?? _s.displayWeight,
+      color: color ?? AppColors.darkInk,
+      letterSpacing: _s.displayLetterSpacing * 0.5,
+      height: 1.2,
+    );
+  }
+
   /// Phone numbers, number plates and codes: the theme's monospace.
   static TextStyle mono({
     double fontSize = 12,

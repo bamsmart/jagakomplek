@@ -7,7 +7,6 @@ import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
-import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
@@ -357,77 +356,128 @@ class HouseProfileView extends StatelessWidget {
       nav: nav,
       title: 'Profil & menu lainnya',
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             AppSurfaceCard(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Expanded(
                         child: Text(
                           'Rumah ${house.displayLabel}',
-                          style: Theme.of(context).textTheme.titleLarge,
+                          style: AppTypography.title(
+                            25,
+                            weight: FontWeight.w700,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       StatusPill(
                         label: 'Kode unik ${house.uniqueCodeFormatted}',
                         tone: SemanticTone.success,
+                        icon: Icons.verified_outlined,
                       ),
                     ],
                   ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${house.gang} · ${house.residentNames.join(', ')}',
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.4,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
                   const SizedBox(height: 4),
                   Text(
-                    '${house.gang} · Penghuni: ${house.residentNames.join(', ')}',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
                     'WhatsApp: ${AppInputValidators.formatIndonesianPhone(user.phone)}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                      fontFeatures: <FontFeature>[
-                        const FontFeature.tabularFigures(),
-                      ],
+                    style: AppTypography.mono(
+                      fontSize: 13.5,
+                      color: AppColors.darkInk,
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  AppPressable(
+                  const SizedBox(height: 14),
+                  Material(
                     key: const ValueKey<String>('profile_activeness_pill'),
-                    onTap: () => nav.push(AppRoute.wargaKeaktifan),
+                    color: AppColors.tertiarySoft,
                     borderRadius: BorderRadius.circular(AppSpacing.pill),
-                    child: StatusPill(
-                      label:
-                          'Skor Warga Aktif: ${activeness.totalPoints} / 45 poin · Lihat →',
-                      tone: SemanticTone.neutral,
-                      icon: Icons.emoji_events_outlined,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppSpacing.pill),
+                      onTap: () => nav.push(AppRoute.wargaKeaktifan),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 13,
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            Icon(
+                              Icons.workspace_premium_outlined,
+                              size: 18,
+                              color: AppColors.tertiary,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Skor Warga Aktif: ${activeness.totalPoints} / 45 poin',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.tertiary,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              'Lihat →',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.tertiary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 14),
                   Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
+                    spacing: 8,
+                    runSpacing: 8,
                     children: repository.vehicles
                         .where((v) => v.houseId == house.id)
                         .map(
-                          (v) => Chip(
-                            label: Text(
-                              '${v.plateNormalized} · ${v.label}',
-                              style: const TextStyle(fontSize: 11),
+                          (v) => Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
                             ),
-                            visualDensity: VisualDensity.compact,
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceSubtle,
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.pill,
+                              ),
+                            ),
+                            child: Text(
+                              '${v.plateNormalized} · ${v.label}',
+                              style: AppTypography.mono(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.darkInk,
+                              ),
+                            ),
                           ),
                         )
                         .toList(),
                   ),
+                  const SizedBox(height: 12),
+                  Divider(height: 1, color: AppColors.border),
                   TextButton.icon(
                     onPressed: () {
                       final formKey = GlobalKey<FormState>();
@@ -524,100 +574,78 @@ class HouseProfileView extends StatelessWidget {
               const SizedBox(height: 12),
             ],
             AppSurfaceCard(
+              padding: EdgeInsets.zero,
               child: Column(
                 children: <Widget>[
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.account_balance_wallet_outlined),
-                    title: const Text('Kas & laporan keuangan komplek'),
-                    trailing: const Icon(Icons.chevron_right),
+                  _MenuRow(
+                    icon: Icons.account_balance_wallet_outlined,
+                    label: 'Kas & laporan keuangan komplek',
                     onTap: () => nav.push(AppRoute.wargaKas),
                   ),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.receipt_long_outlined),
-                    title: const Text('Riwayat bayar & kuitansi'),
-                    trailing: const Icon(Icons.chevron_right),
+                  Divider(height: 1, color: AppColors.border),
+                  _MenuRow(
+                    icon: Icons.receipt_long_outlined,
+                    label: 'Riwayat bayar & kuitansi',
                     onTap: () => nav.push(AppRoute.wargaRiwayatBayar),
                   ),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.grid_on_outlined),
-                    title: const Text('Status iuran 40 rumah'),
-                    trailing: const Icon(Icons.chevron_right),
+                  Divider(height: 1, color: AppColors.border),
+                  _MenuRow(
+                    icon: Icons.grid_view_outlined,
+                    label: 'Status iuran 40 rumah',
                     onTap: () => nav.push(AppRoute.wargaStatusRumah),
                   ),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.campaign_outlined),
-                    title: const Text('Semua pengumuman komplek'),
-                    trailing: const Icon(Icons.chevron_right),
+                  Divider(height: 1, color: AppColors.border),
+                  _MenuRow(
+                    icon: Icons.campaign_outlined,
+                    label: 'Semua pengumuman komplek',
                     onTap: () => nav.push(AppRoute.wargaPengumuman),
                   ),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.info_outline),
-                    title: const Text('CCTV, grup WA & nomor penting'),
-                    trailing: const Icon(Icons.chevron_right),
+                  Divider(height: 1, color: AppColors.border),
+                  _MenuRow(
+                    icon: Icons.videocam_outlined,
+                    label: 'CCTV, grup WA & nomor penting',
                     onTap: () => nav.push(AppRoute.wargaInfo),
                   ),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.star_outline),
-                    title: const Text('Rating satpam bulanan'),
-                    trailing: const Icon(Icons.chevron_right),
+                  Divider(height: 1, color: AppColors.border),
+                  _MenuRow(
+                    icon: Icons.star_outline,
+                    label: 'Rating satpam bulanan',
                     onTap: () => nav.push(AppRoute.wargaRating),
                   ),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.person_add_outlined),
-                    title: const Text('Daftarkan penyewa rumah'),
-                    trailing: const Icon(Icons.chevron_right),
+                  Divider(height: 1, color: AppColors.border),
+                  _MenuRow(
+                    icon: Icons.person_add_outlined,
+                    label: 'Daftarkan penyewa rumah',
                     onTap: () => nav.push(AppRoute.wargaSewa),
                   ),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.notifications_outlined),
-                    title: const Text('Pengaturan notifikasi'),
-                    trailing: const Icon(Icons.chevron_right),
+                  Divider(height: 1, color: AppColors.border),
+                  _MenuRow(
+                    icon: Icons.notifications_outlined,
+                    label: 'Pengaturan notifikasi',
                     onTap: () => nav.push(AppRoute.wargaNotifikasi),
                   ),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.groups_outlined),
-                    title: Text(
-                      repository
-                              .config
-                              .featureFlags
-                              .hasAnyCommunityModuleEnabled
-                          ? 'Modul komunitas warga (Aktif)'
-                          : 'Modul komunitas warga (Pilot)',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
+                  Divider(height: 1, color: AppColors.border),
+                  _MenuRow(
+                    icon: Icons.groups_outlined,
+                    label:
+                        repository
+                            .config
+                            .featureFlags
+                            .hasAnyCommunityModuleEnabled
+                        ? 'Modul komunitas warga (Aktif)'
+                        : 'Modul komunitas warga (Pilot)',
                     onTap: () => nav.push(AppRoute.wargaKomunitas),
                   ),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.feedback_outlined),
-                    title: const Text('Laporkan masalah & saran'),
-                    trailing: const Icon(Icons.chevron_right),
+                  Divider(height: 1, color: AppColors.border),
+                  _MenuRow(
+                    icon: Icons.feedback_outlined,
+                    label: 'Laporkan masalah & saran',
                     onTap: () => nav.push(AppRoute.wargaSaran),
                   ),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.install_mobile_outlined),
-                    title: const Text('Panduan pasang aplikasi ke layar utama'),
-                    trailing: const Icon(Icons.chevron_right),
+                  Divider(height: 1, color: AppColors.border),
+                  _MenuRow(
+                    icon: Icons.install_mobile_outlined,
+                    label: 'Panduan pasang aplikasi ke layar utama',
                     onTap: () => nav.push(AppRoute.wargaPasang),
                   ),
                 ],
@@ -625,17 +653,22 @@ class HouseProfileView extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             AppSurfaceCard(
+              padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
               child: SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
                 value: user.whatsappReminderEnabled,
                 onChanged: repository.toggleWhatsappReminder,
-                title: const Text(
+                activeTrackColor: AppColors.successText,
+                title: Text(
                   'Pengingat iuran bulanan',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                  style: AppTypography.title(17, weight: FontWeight.w700),
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   'Kirim pengingat saat awal bulan & mendekati tanggal 10',
-                  style: TextStyle(fontSize: 12),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ),
             ),
@@ -648,6 +681,43 @@ class HouseProfileView extends StatelessWidget {
               icon: Icons.logout_rounded,
               onPressed: () => nav.push(AppRoute.login),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One row of the "Lainnya" menu: square icon plate, label, chevron.
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        child: Row(
+          children: <Widget>[
+            AppTintedIcon(icon: icon, size: 44),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(fontSize: 16, color: AppColors.darkInk),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(Icons.chevron_right, color: AppColors.textSecondary),
           ],
         ),
       ),

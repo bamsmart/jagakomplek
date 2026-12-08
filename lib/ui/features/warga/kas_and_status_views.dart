@@ -7,6 +7,7 @@ import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
@@ -43,53 +44,54 @@ class ComplexCashView extends StatelessWidget {
       title: 'Kas komplek',
       showBackButton: true,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.darkInk,
-                borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
-              ),
+            AppDarkHero(
+              dots: true,
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
                     'Total kas komplek saat ini',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.textOnDarkMuted,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    RupiahFormatter.format(summary.totalBalanceIdr),
-                    style: AppTypography.amount(
-                      fontSize: 30,
-                      color: AppColors.amountOnDark,
+                  const SizedBox(height: 6),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      RupiahFormatter.format(summary.totalBalanceIdr),
+                      style: AppTypography.displayAmount(
+                        fontSize: 34,
+                        color: AppColors.amountOnDark,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: repository.bankAccounts.map((acc) {
                       return Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
+                          horizontal: 14,
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.darkSurfaceSecondary,
-                          borderRadius: BorderRadius.circular(AppSpacing.r(12)),
-                          border: Border.all(color: AppColors.darkBorder),
+                          color: AppColors.primaryDeep,
+                          borderRadius: BorderRadius.circular(AppSpacing.pill),
                         ),
                         child: Text(
                           '${acc.bankName} · ${RupiahFormatter.formatCompact(acc.balanceIdr)}',
-                          style: const TextStyle(
-                            fontSize: 12,
+                          style: TextStyle(
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
                           ),
@@ -104,67 +106,36 @@ class ComplexCashView extends StatelessWidget {
             Row(
               children: <Widget>[
                 Expanded(
-                  child: AppSurfaceCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          'Masuk Des',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          RupiahFormatter.format(summary.incomeInPeriodIdr),
-                          style: AppTypography.amount(
-                            color: AppColors.successText,
-                          ),
-                        ),
-                      ],
-                    ),
+                  child: _FlowTile(
+                    label: 'Masuk ${period.shortName}',
+                    amountIdr: summary.incomeInPeriodIdr,
+                    color: AppColors.successText,
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: AppSurfaceCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          'Keluar Des',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          RupiahFormatter.format(summary.expenseInPeriodIdr),
-                          style: AppTypography.amount(
-                            color: AppColors.dangerText,
-                          ),
-                        ),
-                      ],
-                    ),
+                  child: _FlowTile(
+                    label: 'Keluar ${period.shortName}',
+                    amountIdr: summary.expenseInPeriodIdr,
+                    color: AppColors.dangerText,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 12),
             AppSurfaceCard(
+              padding: const EdgeInsets.fromLTRB(20, 14, 12, 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Row(
                     children: <Widget>[
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Status iuran Desember',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
+                          'Status iuran ${period.fullName}',
+                          style: AppTypography.title(
+                            18,
+                            weight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -182,77 +153,103 @@ class ComplexCashView extends StatelessWidget {
                       StatusPill(
                         label: '${progress.paidCount} Lunas',
                         tone: SemanticTone.success,
+                        icon: Icons.check_circle_outline,
                       ),
                       StatusPill(
                         label: '${progress.pendingCount} Menunggu',
                         tone: SemanticTone.warning,
+                        icon: Icons.schedule,
                       ),
                       StatusPill(
                         label: '${progress.unpaidCount} Belum',
                         tone: SemanticTone.danger,
+                        icon: Icons.error_outline,
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Titipan iuran bulan depan: ${RupiahFormatter.format(summary.prepaidFutureDuesIdr)} (terpisah dari kas berjalan)',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
+                  const SizedBox(height: 12),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Text(
+                      'Titipan iuran bulan depan: ${RupiahFormatter.format(summary.prepaidFutureDuesIdr)} (terpisah dari kas berjalan)',
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.45,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: OutlinedButton.icon(
-                      key: const ValueKey<String>('kas_reports_btn'),
-                      onPressed: () => nav.push(AppRoute.wargaLaporan),
-                      icon: const Icon(Icons.assessment_outlined, size: 18),
-                      label: const Text(
-                        'Laporan bulanan, tahunan & iuran tambahan',
+                  const SizedBox(height: 14),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        key: const ValueKey<String>('kas_reports_btn'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.surfaceSubtle,
+                          foregroundColor: AppColors.darkInk,
+                          minimumSize: const Size(0, 52),
+                          textStyle: TextStyle(
+                            fontFamily: AppTypography.labelFont,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        onPressed: () => nav.push(AppRoute.wargaLaporan),
+                        icon: const Icon(Icons.assessment_outlined, size: 18),
+                        label: const Text(
+                          'Laporan bulanan, tahunan & iuran tambahan',
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 14),
-            const Text(
+            const SizedBox(height: 20),
+            Text(
               'Pengeluaran terbaru (wajib lampir nota)',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+              style: AppTypography.title(16, weight: FontWeight.w500),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             for (final tx in recentExpenses)
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.only(bottom: 10),
                 child: AppSurfaceCard(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
                   child: Row(
                     children: <Widget>[
+                      AppTintedIcon(icon: _expenseIcon(tx), size: 46),
+                      const SizedBox(width: 16),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
                             Text(
                               tx.description,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
+                              style: AppTypography.title(
+                                16.5,
+                                weight: FontWeight.w700,
                               ),
                             ),
+                            const SizedBox(height: 3),
                             Text(
                               '${tx.category} · ${WibDateTime.formatDayMonthYear(tx.txDateWib)}${tx.isWaitingSecondApproval ? ' · Menunggu persetujuan ketua' : ''}',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 13,
+                                height: 1.4,
                                 color: AppColors.textSecondary,
                               ),
                             ),
                           ],
                         ),
                       ),
+                      const SizedBox(width: 10),
                       Text(
                         RupiahFormatter.format(tx.amountIdr),
                         style: AppTypography.amount(
-                          fontSize: 14,
+                          fontSize: 15,
                           color: AppColors.dangerText,
                         ),
                       ),
@@ -262,6 +259,54 @@ class ComplexCashView extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+IconData _expenseIcon(TransactionEntry tx) {
+  final t = '${tx.category} ${tx.description}'.toLowerCase();
+  if (t.contains('sampah') || t.contains('bersih')) {
+    return Icons.delete_outline;
+  }
+  if (t.contains('listrik')) return Icons.bolt_outlined;
+  if (t.contains('baik') || t.contains('pompa')) return Icons.build_outlined;
+  if (t.contains('gaji') || t.contains('satpam')) return Icons.badge_outlined;
+  return Icons.receipt_long_outlined;
+}
+
+class _FlowTile extends StatelessWidget {
+  const _FlowTile({
+    required this.label,
+    required this.amountIdr,
+    required this.color,
+  });
+
+  final String label;
+  final int amountIdr;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppSurfaceCard(
+      padding: const EdgeInsets.fromLTRB(18, 14, 14, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            label,
+            style: TextStyle(fontSize: 13.5, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              RupiahFormatter.format(amountIdr),
+              style: AppTypography.displayAmount(fontSize: 21, color: color),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -285,11 +330,14 @@ class AllHousesStatusView extends StatefulWidget {
 
 class _AllHousesStatusViewState extends State<AllHousesStatusView> {
   String _filter = 'Semua';
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
-    final period = BillingMonth.fromDateTime(widget.repository.nowWib);
-    final activeHouses = widget.repository.houses
+    final repo = widget.repository;
+    final period = BillingMonth.fromDateTime(repo.nowWib);
+    final me = repo.currentHouse;
+    final activeHouses = repo.houses
         .where(
           (h) =>
               !h.isMergedChild &&
@@ -297,99 +345,425 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
                   h.vacantFeeMode == VacantFeeMode.exempt),
         )
         .toList();
+    final statusOf = <String, BillStatus>{
+      for (final h in activeHouses)
+        h.id: repo.houseStatusForMonth(h.id, period),
+    };
+    int countOf(BillStatus s) => statusOf.values.where((v) => v == s).length;
+    final paid = countOf(BillStatus.paid);
+    final pending = countOf(BillStatus.pendingVerification);
+    final unpaid = activeHouses.length - paid - pending;
+    final total = activeHouses.length;
 
+    bool matchesFilter(BillStatus status) => switch (_filter) {
+      'Lunas' => status == BillStatus.paid,
+      'Menunggu' => status == BillStatus.pendingVerification,
+      'Belum' =>
+        status != BillStatus.paid && status != BillStatus.pendingVerification,
+      _ => true,
+    };
+    final q = _query.trim().toUpperCase().replaceAll(' ', '');
     final filtered = activeHouses.where((h) {
-      final status = widget.repository.houseStatusForMonth(h.id, period);
-      return switch (_filter) {
-        'Lunas' => status == BillStatus.paid,
-        'Menunggu' => status == BillStatus.pendingVerification,
-        'Belum' => status == BillStatus.unpaid,
-        _ => true,
-      };
+      if (!matchesFilter(statusOf[h.id]!)) return false;
+      if (q.isEmpty) return true;
+      return h.displayLabel.toUpperCase().replaceAll(' ', '').contains(q);
     }).toList();
+
+    final blocks = <String, List<House>>{};
+    for (final h in activeHouses) {
+      blocks.putIfAbsent(h.block, () => <House>[]).add(h);
+    }
+    final blockNames = blocks.keys.toList()..sort();
+
+    final myStatus = statusOf[me.id];
+    final myOwed = repo.bills
+        .where((b) => b.houseId == me.id && b.month == period)
+        .fold<int>(0, (s, b) => s + b.remainingIdr);
+    final pct = total == 0 ? 0 : (paid * 100 / total).round();
 
     return WargaShell(
       nav: widget.nav,
       title: 'Status iuran semua rumah',
       showBackButton: true,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text(
-              'Periode ${period.label} · Hanya menampilkan nomor rumah dan status.',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            AppDarkHero(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            HeroOverline('Periode ${period.label}'),
+                            const SizedBox(height: 4),
+                            Text(
+                              '$paid dari $total rumah lunas',
+                              style: AppTypography.title(
+                                22,
+                                color: Colors.white,
+                                weight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      StatusPill(
+                        label: '$pct%',
+                        tone: SemanticTone.success,
+                        icon: Icons.trending_up_rounded,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  AppProgressBar(value: total == 0 ? 0 : paid / total),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: _HeroStat(
+                          count: paid,
+                          label: 'Lunas',
+                          dot: AppColors.onlineDot,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _HeroStat(
+                          count: pending,
+                          label: 'Menunggu',
+                          dot: AppColors.accent,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _HeroStat(
+                          count: unpaid,
+                          label: 'Belum',
+                          dot: AppColors.dangerBorder,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              key: const ValueKey<String>('status_search_field'),
+              onChanged: (v) => setState(() => _query = v),
+              textCapitalization: TextCapitalization.characters,
+              decoration: InputDecoration(
+                hintText: 'Cari nomor rumah (mis. ${me.displayLabel})…',
+                prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppSpacing.pill),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppSpacing.pill),
+                  borderSide: BorderSide(color: AppColors.border),
+                ),
+              ),
             ),
             const SizedBox(height: 10),
+            Text.rich(
+              TextSpan(
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.45,
+                  color: AppColors.textSecondary,
+                ),
+                children: <InlineSpan>[
+                  const TextSpan(
+                    text:
+                        'Hanya menampilkan nomor rumah dan status demi privasi warga. Rumah Anda (',
+                  ),
+                  TextSpan(
+                    text: me.displayLabel,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.darkInk,
+                    ),
+                  ),
+                  const TextSpan(text: ') ditandai bingkai biru.'),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: <String>['Semua', 'Lunas', 'Menunggu', 'Belum'].map((
-                f,
-              ) {
-                return ChoiceChip(
-                  key: ValueKey<String>('status_filter_$f'),
-                  label: Text(f),
-                  selected: _filter == f,
-                  onSelected: (_) => setState(() => _filter = f),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 14),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: filtered.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 5,
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 8,
-              ),
-              itemBuilder: (context, index) {
-                final house = filtered[index];
-                final status = widget.repository.houseStatusForMonth(
-                  house.id,
-                  period,
-                );
-                final (Color bg, Color fg, IconData icon) = switch (status) {
-                  BillStatus.paid => (
-                    AppColors.successBg,
-                    AppColors.successText,
-                    Icons.check,
-                  ),
-                  BillStatus.pendingVerification => (
-                    AppColors.warningBg,
-                    AppColors.warningText,
-                    Icons.schedule,
-                  ),
-                  _ => (AppColors.dangerBg, AppColors.dangerText, Icons.close),
-                };
-                return Container(
-                  decoration: BoxDecoration(
-                    color: bg,
-                    borderRadius: BorderRadius.circular(AppSpacing.r(12)),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      Text(
-                        house.displayLabel,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: fg,
-                        ),
+              children:
+                  <(String, int)>[
+                    ('Semua', total),
+                    ('Lunas', paid),
+                    ('Menunggu', pending),
+                    ('Belum', unpaid),
+                  ].map((f) {
+                    final (name, n) = f;
+                    return ChoiceChip(
+                      key: ValueKey<String>('status_filter_$name'),
+                      label: Text(
+                        '$name ($n)',
+                        style: name == 'Belum' && _filter != name
+                            ? TextStyle(color: AppColors.dangerText)
+                            : null,
                       ),
-                      const SizedBox(height: 2),
-                      Icon(icon, size: 14, color: fg),
-                    ],
-                  ),
-                );
-              },
+                      selected: _filter == name,
+                      onSelected: (_) => setState(() => _filter = name),
+                    );
+                  }).toList(),
             ),
+            if (myStatus != null) ...<Widget>[
+              const SizedBox(height: 14),
+              _MyHouseCard(
+                label: me.displayLabel,
+                status: myStatus,
+                owedIdr: myOwed,
+                onPay: () => widget.nav.go(AppRoute.wargaTagihan),
+              ),
+            ],
+            const SizedBox(height: 14),
+            for (final block in blockNames)
+              if (filtered.any((h) => h.block == block))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: AppSurfaceCard(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Text(
+                                'Blok $block',
+                                style: AppTypography.title(
+                                  16,
+                                  weight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${blocks[block]!.where((h) => statusOf[h.id] == BillStatus.paid).length}/${blocks[block]!.length} lunas',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        GridView.count(
+                          crossAxisCount: 5,
+                          crossAxisSpacing: 8,
+                          mainAxisSpacing: 8,
+                          childAspectRatio: 1.05,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          children: <Widget>[
+                            for (final h in filtered.where(
+                              (h) => h.block == block,
+                            ))
+                              _HouseTile(
+                                label: h.displayLabel,
+                                status: statusOf[h.id]!,
+                                isMine: h.id == me.id,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            if (filtered.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                child: Text(
+                  'Tidak ada rumah yang cocok.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
+              ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+(Color, Color, IconData) _statusColors(BillStatus status) => switch (status) {
+  BillStatus.paid => (
+    AppColors.successBg,
+    AppColors.successText,
+    Icons.check_circle,
+  ),
+  BillStatus.pendingVerification => (
+    AppColors.warningBg,
+    AppColors.warningText,
+    Icons.watch_later,
+  ),
+  _ => (AppColors.dangerBg, AppColors.dangerText, Icons.cancel),
+};
+
+class _HeroStat extends StatelessWidget {
+  const _HeroStat({
+    required this.count,
+    required this.label,
+    required this.dot,
+  });
+
+  final int count;
+  final String label;
+  final Color dot;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 9, 8, 9),
+      decoration: BoxDecoration(
+        color: AppColors.primaryDeep,
+        borderRadius: BorderRadius.circular(AppSpacing.r(14)),
+      ),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '$count',
+                  style: AppTypography.displayAmount(
+                    fontSize: 16,
+                    color: Colors.white,
+                  ),
+                ),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: AppColors.textOnDarkMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MyHouseCard extends StatelessWidget {
+  const _MyHouseCard({
+    required this.label,
+    required this.status,
+    required this.owedIdr,
+    required this.onPay,
+  });
+
+  final String label;
+  final BillStatus status;
+  final int owedIdr;
+  final VoidCallback onPay;
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg, icon) = _statusColors(status);
+    final note = switch (status) {
+      BillStatus.paid => 'Lunas bulan ini',
+      BillStatus.pendingVerification => 'Menunggu verifikasi bendahara',
+      _ => 'Belum bayar · ${RupiahFormatter.format(owedIdr)}',
+    };
+    final canPay =
+        status != BillStatus.paid && status != BillStatus.pendingVerification;
+    return AppSurfaceCard(
+      key: const ValueKey<String>('status_my_house_card'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      child: Row(
+        children: <Widget>[
+          AppTintedIcon(
+            icon: icon,
+            size: 40,
+            iconSize: 18,
+            borderRadius: 999,
+            backgroundColor: bg,
+            iconColor: fg,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'Rumah $label (Rumah Anda)',
+                  style: AppTypography.title(15.5, weight: FontWeight.w700),
+                ),
+                const SizedBox(height: 2),
+                Text(note, style: TextStyle(fontSize: 12.5, color: fg)),
+              ],
+            ),
+          ),
+          if (canPay) ...<Widget>[
+            const SizedBox(width: 8),
+            AppPillButton(label: 'Bayar', filled: true, onPressed: onPay),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _HouseTile extends StatelessWidget {
+  const _HouseTile({
+    required this.label,
+    required this.status,
+    required this.isMine,
+  });
+
+  final String label;
+  final BillStatus status;
+  final bool isMine;
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg, icon) = _statusColors(status);
+    return Container(
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(AppSpacing.r(10)),
+        border: isMine ? Border.all(color: AppColors.darkInk, width: 2) : null,
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: <Widget>[
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              style: AppTypography.mono(fontWeight: FontWeight.w600, color: fg),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Icon(icon, size: 15, color: fg),
+        ],
       ),
     );
   }
