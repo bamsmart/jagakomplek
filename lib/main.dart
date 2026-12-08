@@ -627,9 +627,7 @@ class _UnauthorizedRouteView extends StatelessWidget {
                 label: isGuardRoute
                     ? 'Masuk shift satpam'
                     : 'Kembali ke beranda',
-                icon: isGuardRoute
-                    ? Icons.badge_outlined
-                    : Icons.home_outlined,
+                icon: isGuardRoute ? Icons.badge_outlined : Icons.home_outlined,
                 onPressed: () => nav.go(
                   isGuardRoute ? AppRoute.satpamMasukShift : AppRoute.wargaHome,
                 ),

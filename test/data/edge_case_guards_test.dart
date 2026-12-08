@@ -510,16 +510,19 @@ void main() {
       },
     );
 
-    test('GeoMath.distanceMeters aman untuk koordinat antipodal (tanpa NaN)', () {
-      final dist = GeoMath.distanceMeters(
-        lat1: 0,
-        lon1: 0,
-        lat2: 0,
-        lon2: 180,
-      );
-      expect(dist.isFinite, isTrue);
-      expect(dist, greaterThan(20000000));
-    });
+    test(
+      'GeoMath.distanceMeters aman untuk koordinat antipodal (tanpa NaN)',
+      () {
+        final dist = GeoMath.distanceMeters(
+          lat1: 0,
+          lon1: 0,
+          lat2: 0,
+          lon2: 180,
+        );
+        expect(dist.isFinite, isTrue);
+        expect(dist, greaterThan(20000000));
+      },
+    );
 
     test('ImageHasher.hammingDistance aman untuk string non-hex', () {
       expect(
@@ -571,47 +574,49 @@ void main() {
         );
         expect(check.isFlaggedSuspicious, isTrue);
         expect(
-          check.reasons.any((r) => r.contains('Nomor referensi pernah dipakai')),
+          check.reasons.any(
+            (r) => r.contains('Nomor referensi pernah dipakai'),
+          ),
           isTrue,
         );
-        expect(
-          check.reasons.any((r) => r.contains('gagal')),
-          isTrue,
-        );
+        expect(check.reasons.any((r) => r.contains('gagal')), isTrue);
       },
     );
 
-    test('ScheduleAndPatrolEngine menolak shift bertumpuk (OVERLAPPING_SHIFT)', () {
-      const engine = ScheduleAndPatrolEngine();
-      const pagi = ShiftConfig(
-        code: ShiftCode.pagi,
-        label: 'Pagi',
-        startHour: 6,
-        endHour: 14,
-      );
-      final day = WibDateTime.wib(2026, 12, 10);
-      final existing = ShiftAssignment(
-        id: 's1',
-        complexId: 'cx',
-        shiftDateWib: day,
-        shiftConfig: pagi,
-        guardId: 'g1',
-      );
-      final overlapping = ShiftAssignment(
-        id: 's2',
-        complexId: 'cx',
-        shiftDateWib: day,
-        shiftConfig: pagi,
-        guardId: 'g1',
-      );
-      final res = engine.validateAssignmentLimits(
-        guardId: 'g1',
-        candidate: overlapping,
-        existingAssignments: <ShiftAssignment>[existing],
-      );
-      expect(res.isFailure, isTrue);
-      expect(res.errorOrNull!.code, 'OVERLAPPING_SHIFT');
-    });
+    test(
+      'ScheduleAndPatrolEngine menolak shift bertumpuk (OVERLAPPING_SHIFT)',
+      () {
+        const engine = ScheduleAndPatrolEngine();
+        const pagi = ShiftConfig(
+          code: ShiftCode.pagi,
+          label: 'Pagi',
+          startHour: 6,
+          endHour: 14,
+        );
+        final day = WibDateTime.wib(2026, 12, 10);
+        final existing = ShiftAssignment(
+          id: 's1',
+          complexId: 'cx',
+          shiftDateWib: day,
+          shiftConfig: pagi,
+          guardId: 'g1',
+        );
+        final overlapping = ShiftAssignment(
+          id: 's2',
+          complexId: 'cx',
+          shiftDateWib: day,
+          shiftConfig: pagi,
+          guardId: 'g1',
+        );
+        final res = engine.validateAssignmentLimits(
+          guardId: 'g1',
+          candidate: overlapping,
+          existingAssignments: <ShiftAssignment>[existing],
+        );
+        expect(res.isFailure, isTrue);
+        expect(res.errorOrNull!.code, 'OVERLAPPING_SHIFT');
+      },
+    );
 
     test(
       'submitPayment foto nyata tanpa OCR tidak mendaur ulang ref demo dan menandai OCR Gagal',
@@ -690,10 +695,7 @@ void main() {
       nav.push(AppRoute.wargaKas);
       nav.push(AppRoute.wargaInfo);
       nav.push(AppRoute.wargaKas);
-      expect(
-        nav.stack.where((r) => r == AppRoute.wargaKas).length,
-        1,
-      );
+      expect(nav.stack.where((r) => r == AppRoute.wargaKas).length, 1);
       expect(nav.currentRoute, AppRoute.wargaKas);
       nav.dispose();
     });
@@ -775,7 +777,10 @@ void main() {
       };
       expect(keys.length, 100);
       for (final key in keys) {
-        expect(RegExp(r'^pay_[a-z0-9]+_[a-z0-9]{4}_[0-9a-f]{12}$').hasMatch(key), isTrue);
+        expect(
+          RegExp(r'^pay_[a-z0-9]+_[a-z0-9]{4}_[0-9a-f]{12}$').hasMatch(key),
+          isTrue,
+        );
       }
     });
   });

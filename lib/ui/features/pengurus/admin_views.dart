@@ -76,11 +76,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
     if (mounted) setState(() {});
   }
 
-  void _verifyOne(
-    String paymentId,
-    bool approve, {
-    String? rejectionReason,
-  }) {
+  void _verifyOne(String paymentId, bool approve, {String? rejectionReason}) {
     HapticFeedback.lightImpact();
     final res = widget.repository.verifyPayment(
       paymentId: paymentId,

@@ -1975,11 +1975,12 @@ class KomplekRepository extends ChangeNotifier {
       proofSha256: sha256,
       proofPerceptualSig: sig,
       proofImageBytes: proofImageBytes,
-      bankReference: parsedOcr?.referenceNumber ??
-          (hasRealProof ? null : '4482910'),
-      ocrAmountIdr: parsedOcr?.amountIdr ??
-          (hasRealProof ? null : totalTransferIdr),
-      ocrDateText: parsedOcr?.dateText ??
+      bankReference:
+          parsedOcr?.referenceNumber ?? (hasRealProof ? null : '4482910'),
+      ocrAmountIdr:
+          parsedOcr?.amountIdr ?? (hasRealProof ? null : totalTransferIdr),
+      ocrDateText:
+          parsedOcr?.dateText ??
           (hasRealProof ? null : WibDateTime.formatDayMonthYear(nowWib)),
       ocrStatusLabel: ocrStatusLabel,
       note: cleanNote.isEmpty ? null : cleanNote,
@@ -2632,7 +2633,10 @@ class KomplekRepository extends ChangeNotifier {
     }
     final accIdx = _bankAccounts.indexWhere((a) => a.id == bankAccountId);
     if (accIdx == -1) {
-      return _fail('ACCOUNT_NOT_FOUND', 'Rekening pengeluaran tidak ditemukan.');
+      return _fail(
+        'ACCOUNT_NOT_FOUND',
+        'Rekening pengeluaran tidak ditemukan.',
+      );
     }
 
     final raw = TransactionEntry(
@@ -4923,7 +4927,9 @@ class KomplekRepository extends ChangeNotifier {
     final submission = ExtraActivitySubmission(
       id: 'act_${DateTime.now().microsecondsSinceEpoch}',
       guardId: guardId,
-      activityType: cleanActivityType.isEmpty ? activityType : cleanActivityType,
+      activityType: cleanActivityType.isEmpty
+          ? activityType
+          : cleanActivityType,
       activityDateWib: nowWib,
       pointsAwarded: _config.pointsPerExtraActivity,
       notes: cleanNotes,
@@ -4989,9 +4995,7 @@ class KomplekRepository extends ChangeNotifier {
           ..sort((a, b) => a.startWib.compareTo(b.startWib));
     final tomorrowAssign = upcomingForGuard.isNotEmpty
         ? upcomingForGuard.first
-        : _shiftAssignments
-                  .where((a) => a.guardId == guardId)
-                  .lastOrNull ??
+        : _shiftAssignments.where((a) => a.guardId == guardId).lastOrNull ??
               _shiftAssignments.last;
 
     final offer = ShiftOffer(

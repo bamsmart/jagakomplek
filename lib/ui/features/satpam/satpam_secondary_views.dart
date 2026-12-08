@@ -659,94 +659,98 @@ class GuardComplaintTasksView extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 itemCount: tasks.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (context, index) {
-            final c = tasks[index];
-            final resolved = c.status == ComplaintStatus.resolved;
-            final photoItems = <PhotoGalleryItem>[
-              if (c.hasBeforePhoto || c.beforePhotoBytes != null)
-                PhotoGalleryItem(
-                  title: 'Foto sebelum · ${c.category.label}',
-                  subtitle: c.description,
-                  imageBytes: c.beforePhotoBytes,
-                  badgeLabel: 'Sebelum',
-                  badgeTone: SemanticTone.neutral,
-                ),
-              if (c.hasAfterPhoto || c.afterPhotoBytes != null)
-                PhotoGalleryItem(
-                  title: 'Foto sesudah · ${c.category.label}',
-                  subtitle: c.description,
-                  imageBytes: c.afterPhotoBytes,
-                  badgeLabel: 'Sesudah',
-                ),
-            ];
+                itemBuilder: (context, index) {
+                  final c = tasks[index];
+                  final resolved = c.status == ComplaintStatus.resolved;
+                  final photoItems = <PhotoGalleryItem>[
+                    if (c.hasBeforePhoto || c.beforePhotoBytes != null)
+                      PhotoGalleryItem(
+                        title: 'Foto sebelum · ${c.category.label}',
+                        subtitle: c.description,
+                        imageBytes: c.beforePhotoBytes,
+                        badgeLabel: 'Sebelum',
+                        badgeTone: SemanticTone.neutral,
+                      ),
+                    if (c.hasAfterPhoto || c.afterPhotoBytes != null)
+                      PhotoGalleryItem(
+                        title: 'Foto sesudah · ${c.category.label}',
+                        subtitle: c.description,
+                        imageBytes: c.afterPhotoBytes,
+                        badgeLabel: 'Sesudah',
+                      ),
+                  ];
 
-            return AppSurfaceCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          '${c.visibleHouseLabel}${c.locationLabel != null ? ' · ${c.locationLabel}' : ''}',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      StatusPill(
-                        label: resolved ? 'Selesai' : 'Perlu ditangani',
-                        tone: resolved
-                            ? SemanticTone.success
-                            : SemanticTone.warning,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    c.description,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  if (photoItems.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 10),
-                    Row(
+                  return AppSurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        for (var i = 0; i < photoItems.length; i++) ...<Widget>[
-                          if (i > 0) const SizedBox(width: 8),
-                          Expanded(
-                            child: AppPhotoThumbnail(
-                              height: 86,
-                              imageBytes: photoItems[i].imageBytes,
-                              label: photoItems[i].badgeLabel ?? 'Foto',
-                              badgeLabel: photoItems[i].badgeLabel,
-                              badgeTone: photoItems[i].badgeTone,
-                              onTap: () => AppPhotoViewerDialog.show(
-                                context,
-                                items: photoItems,
-                                initialIndex: i,
+                        Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Text(
+                                '${c.visibleHouseLabel}${c.locationLabel != null ? ' · ${c.locationLabel}' : ''}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.primary,
+                                ),
                               ),
                             ),
+                            const SizedBox(width: 8),
+                            StatusPill(
+                              label: resolved ? 'Selesai' : 'Perlu ditangani',
+                              tone: resolved
+                                  ? SemanticTone.success
+                                  : SemanticTone.warning,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          c.description,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        if (photoItems.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: 10),
+                          Row(
+                            children: <Widget>[
+                              for (
+                                var i = 0;
+                                i < photoItems.length;
+                                i++
+                              ) ...<Widget>[
+                                if (i > 0) const SizedBox(width: 8),
+                                Expanded(
+                                  child: AppPhotoThumbnail(
+                                    height: 86,
+                                    imageBytes: photoItems[i].imageBytes,
+                                    label: photoItems[i].badgeLabel ?? 'Foto',
+                                    badgeLabel: photoItems[i].badgeLabel,
+                                    badgeTone: photoItems[i].badgeTone,
+                                    onTap: () => AppPhotoViewerDialog.show(
+                                      context,
+                                      items: photoItems,
+                                      initialIndex: i,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
+                        if (!resolved) ...<Widget>[
+                          const SizedBox(height: 10),
+                          AppPrimaryButton(
+                            height: 44,
+                            icon: Icons.camera_alt_outlined,
+                            label: 'Ambil foto sesudah & selesaikan',
+                            onPressed: () => _completeTaskDialog(context, c),
                           ),
                         ],
                       ],
                     ),
-                  ],
-                  if (!resolved) ...<Widget>[
-                    const SizedBox(height: 10),
-                    AppPrimaryButton(
-                      height: 44,
-                      icon: Icons.camera_alt_outlined,
-                      label: 'Ambil foto sesudah & selesaikan',
-                      onPressed: () => _completeTaskDialog(context, c),
-                    ),
-                  ],
-                ],
+                  );
+                },
               ),
-            );
-          },
-        ),
       ),
     );
   }

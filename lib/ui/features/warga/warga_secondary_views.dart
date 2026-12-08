@@ -118,94 +118,109 @@ class PaymentHistoryView extends StatelessWidget {
               ),
             )
           : ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: list.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (context, index) {
-          final p = list[index];
-          final (String label, SemanticTone tone) = switch (p.status) {
-            PaymentStatus.approved => ('Lunas', SemanticTone.success),
-            PaymentStatus.pending => ('Menunggu', SemanticTone.warning),
-            PaymentStatus.rejected => ('Ditolak', SemanticTone.danger),
-            PaymentStatus.underpaid => ('Kurang bayar', SemanticTone.danger),
-            PaymentStatus.reversed => ('Dibatalkan', SemanticTone.neutral),
-          };
-          return AppSurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        p.months.map((m) => m.shortLabel).join(', '),
-                        style: AppTypography.title(16, weight: FontWeight.w700),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    StatusPill(label: label, tone: tone),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Transfer ${RupiahFormatter.format(p.totalTransferIdr)} · ${WibDateTime.formatDayMonthYear(p.submittedAtWib)}',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+              padding: const EdgeInsets.all(16),
+              itemCount: list.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                final p = list[index];
+                final (String label, SemanticTone tone) = switch (p.status) {
+                  PaymentStatus.approved => ('Lunas', SemanticTone.success),
+                  PaymentStatus.pending => ('Menunggu', SemanticTone.warning),
+                  PaymentStatus.rejected => ('Ditolak', SemanticTone.danger),
+                  PaymentStatus.underpaid => (
+                    'Kurang bayar',
+                    SemanticTone.danger,
                   ),
-                ),
-                if (p.receiptNumber != null)
-                  Text(
-                    'Kuitansi: ${p.receiptNumber} · Verifikator: ${p.verifiedByName ?? '-'}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
+                  PaymentStatus.reversed => (
+                    'Dibatalkan',
+                    SemanticTone.neutral,
                   ),
-                if (p.proofImageBytes != null ||
-                    p.proofSha256 != null) ...<Widget>[
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: OutlinedButton.icon(
-                      onPressed: () => AppPhotoViewerDialog.show(
-                        context,
-                        items: <PhotoGalleryItem>[
-                          PhotoGalleryItem(
-                            title: 'Bukti transfer ${p.houseLabel}',
-                            subtitle:
-                                '${p.months.map((m) => m.shortLabel).join(', ')} · ${RupiahFormatter.format(p.totalTransferIdr)}',
-                            metaLine:
-                                'Dikirim ${WibDateTime.formatDayMonthYear(p.submittedAtWib)} · Ref ${p.bankReference ?? '-'}',
-                            imageBytes: p.proofImageBytes,
-                            badgeLabel: label,
-                            badgeTone: tone,
-                            accentIcon: Icons.receipt_long_rounded,
+                };
+                return AppSurfaceCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              p.months.map((m) => m.shortLabel).join(', '),
+                              style: AppTypography.title(
+                                16,
+                                weight: FontWeight.w700,
+                              ),
+                            ),
                           ),
+                          const SizedBox(width: 8),
+                          StatusPill(label: label, tone: tone),
                         ],
                       ),
-                      icon: const Icon(Icons.receipt_long_outlined, size: 16),
-                      label: const Text('Lihat bukti transfer'),
-                    ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Transfer ${RupiahFormatter.format(p.totalTransferIdr)} · ${WibDateTime.formatDayMonthYear(p.submittedAtWib)}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (p.receiptNumber != null)
+                        Text(
+                          'Kuitansi: ${p.receiptNumber} · Verifikator: ${p.verifiedByName ?? '-'}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      if (p.proofImageBytes != null ||
+                          p.proofSha256 != null) ...<Widget>[
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: OutlinedButton.icon(
+                            onPressed: () => AppPhotoViewerDialog.show(
+                              context,
+                              items: <PhotoGalleryItem>[
+                                PhotoGalleryItem(
+                                  title: 'Bukti transfer ${p.houseLabel}',
+                                  subtitle:
+                                      '${p.months.map((m) => m.shortLabel).join(', ')} · ${RupiahFormatter.format(p.totalTransferIdr)}',
+                                  metaLine:
+                                      'Dikirim ${WibDateTime.formatDayMonthYear(p.submittedAtWib)} · Ref ${p.bankReference ?? '-'}',
+                                  imageBytes: p.proofImageBytes,
+                                  badgeLabel: label,
+                                  badgeTone: tone,
+                                  accentIcon: Icons.receipt_long_rounded,
+                                ),
+                              ],
+                            ),
+                            icon: const Icon(
+                              Icons.receipt_long_outlined,
+                              size: 16,
+                            ),
+                            label: const Text('Lihat bukti transfer'),
+                          ),
+                        ),
+                      ],
+                      if (p.rejectionReason != null) ...<Widget>[
+                        const SizedBox(height: 6),
+                        Text(
+                          'Alasan tolak: ${p.rejectionReason}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.dangerText,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        OutlinedButton(
+                          onPressed: () => _openDisputeDialog(context, p),
+                          child: const Text('Sanggah penolakan (W12)'),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
-                if (p.rejectionReason != null) ...<Widget>[
-                  const SizedBox(height: 6),
-                  Text(
-                    'Alasan tolak: ${p.rejectionReason}',
-                    style: TextStyle(fontSize: 12, color: AppColors.dangerText),
-                  ),
-                  const SizedBox(height: 6),
-                  OutlinedButton(
-                    onPressed: () => _openDisputeDialog(context, p),
-                    child: const Text('Sanggah penolakan (W12)'),
-                  ),
-                ],
-              ],
+                );
+              },
             ),
-          );
-        },
-      ),
     );
   }
 }
@@ -254,10 +269,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
       0,
       (s, a) => s + a.balanceIdr,
     );
-    final auditors = reports
-        .expand((r) => r.auditorCheckedBy)
-        .toSet()
-        .toList();
+    final auditors = reports.expand((r) => r.auditorCheckedBy).toSet().toList();
 
     return WargaShell(
       nav: widget.nav,
@@ -386,35 +398,35 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                 )
               else
                 for (final comp in adHocComponents)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: AppSurfaceCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          comp.name,
-                          style: AppTypography.title(
-                            16,
-                            weight: FontWeight.w700,
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: AppSurfaceCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            comp.name,
+                            style: AppTypography.title(
+                              16,
+                              weight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Cicilan ${comp.installmentMonths ?? 1} bulan × ${RupiahFormatter.format(comp.rates.last.amountIdr)} / bulan',
-                          style: const TextStyle(fontSize: 13),
-                        ),
-                        Text(
-                          'Mulai ${comp.startMonth?.label ?? '-'}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
+                          const SizedBox(height: 4),
+                          Text(
+                            'Cicilan ${comp.installmentMonths ?? 1} bulan × ${RupiahFormatter.format(comp.rates.last.amountIdr)} / bulan',
+                            style: const TextStyle(fontSize: 13),
                           ),
-                        ),
-                      ],
+                          Text(
+                            'Mulai ${comp.startMonth?.label ?? '-'}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
             ],
           ],
         ),
