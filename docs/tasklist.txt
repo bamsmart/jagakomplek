@@ -1,12 +1,12 @@
 TASK LIST EKSEKUSI - APLIKASI KOMPLEK PERUMAHAN
 Dari rancangan sampai aplikasi jadi dan dipakai warga
-Versi: 7 Desember 2026 | Acuan: README.md (sumber kebenaran tunggal)
+Versi: 8 Desember 2026 | Acuan: README.md (sumber kebenaran tunggal)
 
 Prinsip yang berlaku di semua tahap:
 - Fokus fitur inti dulu; desain visual dirapikan belakangan.
 - Pilot dulu: 1 komplek (40 rumah, 3 gang, 3 satpam + 1-2 cadangan).
 - Biaya layanan Rp0: hanya paket gratis (Supabase, Firebase FCM, Cloudflare Pages, GitHub, Google Drive). Tidak ada SMS OTP, payment gateway, atau layanan berbayar.
-- Siap multi-komplek sejak awal: complex_id di setiap tabel + RLS, tapi yang dijalankan cuma satu komplek.
+- Satu server untuk semua komplek: complex_id di setiap tabel + RLS. Komplek baru mulai sendiri dari HP lewat 4 langkah Mulai pakai, tanpa Supabase per komplek.
 - Setiap tahap: kerjakan -> tes otomatis -> uji coba kecil (beberapa warga + 1 satpam) -> baru dibuka ke semua.
 - Tanda: [ ] belum, [x] selesai, [~] sedang dikerjakan.
 
@@ -16,8 +16,8 @@ TAHAP 0 - PERSIAPAN (sebelum ngoding)
 =====================================================================
 [ ] 0.1  Konfirmasi ke ketua/pengurus: setuju pilot, siapa koordinator keamanan, bendahara, sekretaris.
 [ ] 0.2  Tentukan nama aplikasi, nama paket Android (applicationId), dan domain/subdomain gratis (Cloudflare Pages).
-[ ] 0.3  Buat akun Google khusus komplek (pemilik semua layanan), developer (Bams) ditambahkan sebagai admin. Catat di dokumen "kepemilikan akun".
-[ ] 0.4  Buat project Supabase (paket gratis) atas akun komplek; region Singapura.
+[ ] 0.3  Buat akun Google khusus layanan Jaga Komplek (pemilik server bersama), dipegang minimal 2 orang. Catat di dokumen "kepemilikan akun".
+[ ] 0.4  Buat SATU project Supabase (paket gratis) untuk semua komplek; region Singapura. Pasang supabase/migrations 0001-0005.
 [ ] 0.5  Buat project Firebase (hanya FCM untuk notifikasi; tanpa Phone Auth).
 [ ] 0.6  Siapkan OAuth Google (Google Cloud Console) untuk login Google warga/pengurus: Android (SHA-1), Web, PWA.
 [ ] 0.7  Buat repositori GitHub privat (monorepo: /app_flutter, /web_admin, /supabase, /docs).
@@ -25,7 +25,7 @@ TAHAP 0 - PERSIAPAN (sebelum ngoding)
 [ ] 0.9  Siapkan folder Google Drive komplek untuk backup harian dan arsip foto.
 [ ] 0.10 Siapkan aplikasi di Play Console (akun Bams): listing internal testing dulu.
 [ ] 0.11 Pasang pemantau kuota gratis (Supabase usage, Storage, FCM) + peringatan bila mendekati 80%.
-[ ] 0.12 Bagikan Template Setup Awal.xlsx ke pengurus; minta data rumah, rekening, status bayar lama, satpam, info komplek.
+[x] 0.12 (Dihapus) Template Setup Awal.xlsx tidak lagi wajib: pengurus mulai dari HP lewat 4 langkah Mulai pakai.
 
 
 =====================================================================
@@ -61,13 +61,15 @@ Otomasi dan operasional
 =====================================================================
 TAHAP 2 - SETUP AWAL KOMPLEK (inti, wajib sebelum peluncuran)
 =====================================================================
-[x] 2.1  Wizard setup (P30): data komplek, pengurus, rekening per pengurus.
-[x] 2.2  Impor data rumah dari CSV/Excel dengan validasi dan pesan salah yang jelas.
-[x] 2.3  Saldo per rekening & transfer antar rekening.
-[x] 2.4  Status bayar lama dan tunggakan per rumah.
-[x] 2.5  Data satpam (tetap/cadangan, gaji pokok/tarif per shift, HP pos/pribadi), PIN awal 123456 otomatis.
-[x] 2.6  Info komplek: link CCTV, grup WhatsApp, sosmed, nomor penting.
-[x] 2.7  Ringkasan setup + tombol "Kunci setup & buka untuk warga" sebelum peluncuran.
+[x] 2.1  Buat komplek dari HP: nama, rumah pendiri, iuran (bawaan Rp100.000 + Rp100.000); pendiri jadi Ketua. Tagihan mulai bulan depan.
+[x] 2.2  Undang pengurus lewat link WhatsApp: pilih jabatan, sekali pakai, berlaku 7 hari, bisa dibatalkan.
+[x] 2.3  HP pos: "Jadikan HP ini HP pos"; tambah satpam cukup nama, PIN 6 angka acak (tanpa PIN lemah), "PIN baru" saat lupa.
+[x] 2.4  Satpam HP pribadi (pilihan): link ke WA satpam, satpam buat PIN sendiri, HP terikat ke satpam itu.
+[x] 2.5  Jadwal bergilir otomatis saat satpam ditambahkan; patroli memakai titik "Keliling komplek" sampai titik gang disimpan.
+[x] 2.6  Undang warga: satu link + poster QR; warga ketik blok/nomor sendiri; rumah dibuat otomatis saat disetujui.
+[x] 2.7  Kartu "Mulai pakai" (4 langkah) + daftar "Lengkapi nanti" di beranda pengurus: rekening, jadwal, titik patroli ("Simpan lokasi gang ini"), saldo awal, tunggakan lama, aturan poin, info komplek, impor Excel (opsional).
+[x] 2.7b Migrasi 0005: server bersama (satu akun Google di banyak komplek), RPC create_complex, undangan, HP pos, add_guard_quick, daftar warga by alamat, approve_registration.
+[~] 2.7c Sambungkan layar Mulai pakai ke RPC 0005 saat Supabase tersambung (sekarang data komplek baru hanya di HP).
 [x] 2.8  Ekspor data komplek JSON (ketua dan bendahara saja, P31).
 
 
@@ -197,7 +199,7 @@ TAHAP 7 - KUALITAS SEBELUM PILOT
 =====================================================================
 TAHAP 8 - PILOT
 =====================================================================
-[ ] 8.1  Isi data asli dari Template Setup Awal.xlsx; cek kelengkapan; kunci data.
+[ ] 8.1  Pengurus pilot menjalankan 4 langkah Mulai pakai di HP; isi Lengkapi nanti yang perlu (rekening, saldo awal, tunggakan lama).
 [ ] 8.2  Rilis Android ke internal testing Play Store; PWA ke link uji.
 [ ] 8.3  Pilot kecil: pengurus + 5-10 rumah + 1 satpam, 2 minggu. Modul: iuran dan patroli dulu.
 [ ] 8.4  Daftar masalah harian, perbaiki, rilis ulang.
@@ -210,10 +212,10 @@ TAHAP 9 - RILIS DAN PELUNCURAN KE WARGA
 =====================================================================
 [ ] 9.1  Rilis Play Store produksi (listing, kebijakan privasi, data safety).
 [ ] 9.2  PWA produksi + panduan "Pasang aplikasi" untuk iPhone.
-[ ] 9.3  Poster QR pendaftaran + pesan siap kirim ke grup WhatsApp.
+[~] 9.3  Poster QR pendaftaran + pesan siap kirim ke grup WhatsApp (sudah ada di lembar Undang warga; tinggal desain cetak).
 [ ] 9.4  Hari pendaftaran bersama (pengurus bantu warga yang kesulitan); tunjuk duta per gang.
 [ ] 9.5  Pelatihan singkat satpam (masuk shift, patroli, minta pengganti, mode darurat).
-[ ] 9.6  Pelatihan pengurus (verifikasi bayar, jadwal, laporan, setup).
+[ ] 9.6  Pelatihan pengurus (verifikasi bayar, jadwal, laporan, Mulai pakai).
 [ ] 9.7  Pantau 1 bulan pertama: tingkat pendaftaran, pembayaran lewat aplikasi, kepatuhan patroli.
 
 
@@ -231,7 +233,7 @@ TAHAP 10 - PEMELIHARAAN DAN JANGKA PANJANG
 =====================================================================
 TAHAP 11 - ROADMAP KOMERSIAL (setelah pilot berhasil)
 =====================================================================
-[ ] 11.1 Uji multi-komplek (komplek kedua) dengan kode dan skema yang sama.
-[ ] 11.2 Proses onboarding komplek baru (setup wizard + template Excel).
+[ ] 11.1 Uji komplek kedua di server bersama: mulai sendiri dalam satu hari hanya dengan aplikasi.
+[x] 11.2 Proses onboarding komplek baru: 4 langkah Mulai pakai dari HP (lihat Tahap 2).
 [ ] 11.3 Hitung ulang batas paket gratis; tentukan kapan perlu paket berbayar (dibiayai pelanggan).
 [ ] 11.4 Model harga, kontrak, dan dukungan pelanggan.

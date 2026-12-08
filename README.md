@@ -13,7 +13,7 @@ Patroli satpam terpantau, iuran tercatat, warga tenang
 | [`docs/tasklist.txt`](docs/tasklist.txt) | Task list eksekusi Tahap 0–11, dari rancangan sampai aplikasi dipakai warga |
 | [`docs/desain/screens/`](docs/desain/screens/) | 98 layar desain UI: `P..` web admin pengurus, `S..` aplikasi satpam, `W..` aplikasi warga |
 | [`docs/desain/canvas.json`](docs/desain/canvas.json) | Susunan kanvas desain |
-| [`docs/rancangan/Rancangan-Aplikasi-Komplek.md`](docs/rancangan/Rancangan-Aplikasi-Komplek.md) | Salinan dokumen rancangan (sama dengan isi README ini per 7 Des 2026) |
+| [`docs/rancangan/Rancangan-Aplikasi-Komplek.md`](docs/rancangan/Rancangan-Aplikasi-Komplek.md) | Salinan dokumen rancangan (sama dengan isi README ini per 8 Des 2026) |
 
 Sumber online: [dokumen rancangan](https://claude.ai/artifact/8t52MRBfANQrhb6a7NNQQE) · [desain layar](https://claude.ai/artifact/RDVCHw7L7LzAXubPKN51j8)
 
@@ -25,11 +25,13 @@ flutter run            # Android
 flutter run -d chrome  # versi web / PWA
 ```
 
+Di layar Masuk ada dua jalan: data contoh pilot (Komplek Melati Asri) untuk mencoba semua fitur, atau **Buat komplek baru** untuk mencoba alur mulai pakai dari nol. Selama aplikasi belum tersambung ke server, data komplek baru hanya tersimpan di HP itu.
+
 ---
 
 ## Rancangan aplikasi
 
-Versi 7 Des 2026 · @Bams
+Versi 8 Des 2026 · @Bams (alur Mulai pakai 4 langkah, server bersama)
 
 ### Ringkasan
 
@@ -42,6 +44,7 @@ Prinsip desain:
 - **Sulit dicurangi.** Foto langsung dari kamera, jam dari server, lokasi GPS, dan semua persetujuan tercatat siapa yang menyetujui.
 - **Semua bisa diatur.** Nominal iuran, jadwal shift, interval patroli, nilai poin, dan jabatan pengurus diatur dari web admin, bukan di kode.
 - **Ringan untuk pengurus.** Yang valid berjalan otomatis; pengurus hanya mengurus yang perlu dicek.
+- **Siap dipakai siapa saja.** Komplek mana pun bisa mulai sendiri dari HP dalam 4 langkah, tanpa Excel, tanpa web admin, dan tanpa bantuan developer (lihat [Mulai pakai: 4 langkah dari HP](#mulai-pakai-4-langkah-dari-hp)).
 
 Modul utama:
 
@@ -87,7 +90,7 @@ Pengurus memakai aplikasi dan membayar iuran seperti warga lain; jabatannya hany
 
 ### Tech stack dan arsitektur
 
-Satu backend Supabase dipakai bersama oleh aplikasi Flutter (warga dan satpam) dan web admin Next.js, sehingga biaya bulanan untuk satu komplek tetap rendah.
+Satu backend Supabase dipakai bersama oleh aplikasi Flutter (warga, satpam, dan pengurus) dan web admin, **untuk semua komplek sekaligus**. Setiap data diberi penanda `complex_id` dan Row Level Security memastikan satu komplek tidak bisa melihat data komplek lain, jadi komplek baru tidak perlu dibuatkan server sendiri.
 
 | Bagian | Teknologi | Alasan |
 | --- | --- | --- |
@@ -159,9 +162,10 @@ Status rumah (diubah hanya oleh pengurus, tercatat siapa yang mengubah):
 
 Alur pendaftaran:
 
-1. Pengurus memasukkan daftar rumah (blok dan nomor) sekali di awal, bisa lewat import Excel.
-2. Warga install aplikasi, masuk dengan akun Google, mengisi nomor HP untuk kontak, pilih rumahnya, lalu pilih status: pemilik atau penyewa.
-3. Pengurus menyetujui supaya orang luar tidak bisa masuk.
+1. Pengurus membagikan **satu link undangan warga** (atau poster QR) ke grup WhatsApp. Daftar rumah tidak perlu diisi dulu.
+2. Warga pasang aplikasi, buka link, masuk dengan akun Google, mengisi nomor HP untuk kontak, **mengetik blok dan nomor rumahnya sendiri**, lalu memilih status: pemilik, penyewa, atau keluarga. Aplikasi memberi tahu kalau rumah itu sudah ada di daftar atau belum.
+3. Pengurus cukup mengetuk **Setujui** supaya orang luar tidak bisa masuk. Kalau rumahnya belum ada di daftar, rumah itu **dibuat otomatis** saat disetujui, lengkap dengan kode unik 3 digit untuk nominal transfer dan tagihan mulai bulan berjalan.
+4. Daftar rumah bisa juga diimpor dari Excel, tetapi ini opsional (ada di "Lengkapi nanti").
 
 Penyewa:
 
@@ -386,10 +390,11 @@ Prinsip: **satu sumber data**. Jadwal (siapa seharusnya jaga) dan kehadiran (sia
 
 #### HP satpam
 
-Dua cara didukung, pengurus pilih per satpam:
+Dua cara didukung dan bisa jalan bersamaan. **HP pos adalah bawaan**, HP pribadi adalah pilihan per satpam:
 
-- **HP pos bersama**: tiap awal shift satpam login dengan PIN pribadi + selfie singkat. Di akhir shift akun otomatis keluar.
-- **HP pribadi**: satpam login dengan akunnya sendiri. Satu akun hanya aktif di satu HP; pindah HP harus disetujui pengurus.
+- **HP pos bersama (bawaan)**: pengurus masuk sekali di HP pos lalu menyalakan **Jadikan HP ini HP pos**. Setelah itu pengurus cukup menambahkan **nama** tiap satpam; PIN 6 angka dibuat otomatis (acak, tidak pernah 123456 atau angka berurutan) dan ditampilkan sekali untuk diberikan ke satpam. Saat ganti shift, satpam memilih namanya, memasukkan PIN, lalu selfie. Selfie inilah bukti siapa yang jaga, dan fotonya tampil di beranda warga. Satpam tidak perlu punya HP atau nomor WhatsApp sendiri. Di akhir shift akun otomatis keluar.
+- **HP pribadi (pilihan)**: pengurus mengirim link undangan ke WhatsApp satpam. Satpam pasang aplikasi, membuka link, lalu membuat PIN sendiri. HP itu terikat ke satpam tersebut, jadi tidak perlu memilih nama setiap kali. Kelebihannya: pengingat patroli dan tawaran tukar shift langsung masuk ke HP satpam, termasuk saat libur. Tetap wajib selfie saat masuk shift dan GPS harus di area komplek, supaya tidak bisa absen dari rumah. Satu satpam hanya aktif di satu HP pribadi; pindah HP lewat link baru dari pengurus.
+- Kalau satpam lupa PIN, pengurus mengetuk **PIN baru** di daftar satpam; PIN lama langsung tidak berlaku dan kunci 5 kali salah ikut terbuka.
 
 #### Tanpa paket data (offline)
 
@@ -691,7 +696,7 @@ Semua link penting komplek ada di satu menu, diatur dari web admin:
 
 Ketiganya ada di menu Lainnya, bukan di beranda, supaya beranda tetap berisi urusan pribadi warga.
 
-- **Nomor darurat:** daftar nomor penting yang bisa langsung ditelepon dengan satu ketukan: 112, polisi (110), pemadam kebakaran (113), ambulans (118/119), rumah sakit dan puskesmas terdekat, kantor polisi terdekat, PLN dan PDAM, pos satpam, pengurus, dan RT/RW. Pengurus mengisi nomor lokal saat setup awal.
+- **Nomor darurat:** daftar nomor penting yang bisa langsung ditelepon dengan satu ketukan: 112, polisi (110), pemadam kebakaran (113), ambulans (118/119), rumah sakit dan puskesmas terdekat, kantor polisi terdekat, PLN dan PDAM, pos satpam, pengurus, dan RT/RW. Pengurus mengisi nomor lokal di Lengkapi nanti (Info komplek).
 - **Jadwal ronda warga (opsional):** untuk komplek yang masih menjalankan siskamling. Pengurus membuat jadwal bergilir per rumah; warga mendapat pengingat sehari sebelumnya, bisa tukar jadwal dengan tetangga, dan menandai hadir. Modul ini mati secara default.
 - **Laporkan masalah aplikasi:** warga, satpam, dan pengurus bisa mengirim laporan bug atau masukan langsung ke developer, otomatis disertai versi aplikasi, jenis HP, dan halaman terakhir yang dibuka, plus tangkapan layar opsional. Pelapor bisa melihat status laporannya (diterima, sedang diperbaiki, selesai).
 
@@ -1049,12 +1054,12 @@ Aplikasi harus terasa cepat di HP Android kelas menengah dan sinyal lemah, dan d
 
 ### Jangka panjang dan pergantian pengurus
 
-Aplikasi dan semua akunnya milik komplek, bukan milik orang tertentu, sehingga saat pengurus berganti cukup dilakukan serah terima di aplikasi tanpa mengubah kode.
+Data dan akun di aplikasi milik komplek, bukan milik orang tertentu, sehingga saat pengurus berganti cukup dilakukan serah terima di aplikasi tanpa mengubah kode.
 
 #### Kepemilikan akun
 
-- Semua layanan (Supabase, Firebase, hosting web, repositori kode GitHub) didaftarkan dengan **email khusus komplek**, bukan email pribadi.
-- Akses ke akun-akun ini dipegang **minimal dua orang** (misalnya ketua dan pengembang), dan kata sandinya disimpan di pengelola kata sandi bersama.
+- Server bersama (Supabase, Firebase, hosting web, repositori kode GitHub) didaftarkan dengan **email khusus layanan Jaga Komplek**, bukan email pribadi, dan aksesnya dipegang **minimal dua orang** dengan kata sandi di pengelola kata sandi bersama.
+- Di dalam aplikasi, komplek dimiliki **pengurusnya**, bukan akun tertentu: ketua bisa menambah ketua baru lewat undangan, dan aplikasi menolak mencopot ketua terakhir. Arsip foto dan backup komplek disimpan ke Google Drive milik komplek.
 - Ada peran **Admin Sistem** yang terpisah dari jabatan pengurus, untuk urusan teknis; peran ini tidak ikut menyetujui iuran atau keuangan.
 
 #### Masa jabatan pengurus
@@ -1075,7 +1080,7 @@ Aplikasi dan semua akunnya milik komplek, bukan milik orang tertentu, sehingga s
 
 #### Hosting gratis dan batasnya
 
-- Untuk 40 rumah, tahap awal bisa memakai **paket gratis**: Supabase (database, login, penyimpanan), Firebase (notifikasi, Crashlytics), dan Cloudflare Pages atau Firebase Hosting untuk versi web.
+- Untuk pilot dan beberapa komplek pertama, server bersama bisa memakai **paket gratis**: Supabase (database, login, penyimpanan), Firebase (notifikasi, Crashlytics), dan Cloudflare Pages atau Firebase Hosting untuk versi web.
 - Batas utama adalah **penyimpanan foto** (paket gratis Supabase sekitar 1 GB). Perkiraan: 3 gang, 9 ronde per hari, minimal 3 foto per gang per ronde (sekitar 2.400 foto per bulan), dikompres ke sekitar 70 KB, menghasilkan sekitar 170 MB foto patroli per bulan. Karena itu foto patroli disimpan **3 bulan** total: 1 bulan di server Supabase, lalu otomatis dipindah ke Google Drive komplek (gratis 15 GB) dan dihapus setelah 3 bulan; data waktu dan lokasinya tetap disimpan. Foto bukti bayar, nota, dan keluhan disimpan permanen.
 - Paket gratis Supabase tidak menyediakan backup otomatis yang bisa diunduh, jadi backup harian dibuat sendiri dengan tugas terjadwal (GitHub Actions) yang menyimpan salinan database ke Google Drive komplek.
 - Target: tetap di paket gratis selamanya. Admin sistem mendapat peringatan saat penyimpanan, database, atau egress mencapai 80% batas, sehingga foto bisa diarsipkan lebih cepat. Batas paket gratis perlu dicek ulang saat mulai membangun karena bisa berubah.
@@ -1262,22 +1267,28 @@ Keamanan formulir tamu, satu-satunya halaman publik aplikasi:
 | File ekspor dari versi aplikasi lama | Skema diperbarui otomatis saat impor; file dari versi yang lebih baru dari aplikasi ditolak dengan pesan untuk memperbarui aplikasi |
 | Ekspor terlalu besar untuk diproses sekaligus | Dipecah per bulan, diproses di latar belakang, dan hasilnya dikirim ke Google Drive komplek |
 
-#### Setup awal dan multi-komplek
+#### Mulai pakai dan multi-komplek
 
 | Kasus | Penanganan |
 | --- | --- |
-| Ketua tidak terbiasa dengan aplikasi | Mode uji coba dengan data contoh, video singkat per langkah, dan pendampingan Bams saat pilot |
-| Excel salah format, kolom hilang, atau nomor rumah dobel | Ditandai per baris dan kolom dengan saran perbaikan; baris yang benar tetap tersimpan |
+| Ketua tidak terbiasa dengan aplikasi | Hanya 4 langkah dengan nilai bawaan terisi; ada data contoh pilot untuk mencoba dulu |
+| Komplek dibuat dua kali atau oleh orang yang salah | Satu akun maksimal 3 komplek per hari; komplek kosong tanpa warga bisa dihapus pembuatnya; pengurus lain hanya masuk lewat undangan ketua |
+| Link undangan pengurus bocor ke grup | Link sekali pakai, berlaku 7 hari, dan jabatannya sudah ditentukan; ketua bisa membatalkan link yang belum dipakai |
+| Orang luar memakai link warga | Link warga hanya untuk mendaftar; semua pendaftaran menunggu **Setujui** dari pengurus sebelum melihat data komplek |
+| Warga salah ketik blok atau nomor rumah | Blok dan nomor dirapikan otomatis ("a" dan "012" menjadi A-12); pengurus melihat tanda **Rumah baru** sebelum menyetujui, jadi rumah fiktif bisa ditolak |
+| Dua warga daftar ke rumah yang sama | Keduanya masuk ke rumah yang sama setelah disetujui (misalnya suami dan istri); rumah tidak dibuat dobel |
+| Satpam belum punya jadwal di hari pertama | Jadwal bergilir dibuat otomatis begitu satpam ditambahkan, mulai dari shift yang sedang berjalan; menambah satpam berikutnya membagi ulang shift yang belum mulai |
+| Titik patroli belum disimpan | Patroli tetap jalan dengan satu titik "Keliling komplek" (GPS tetap dicatat); pencocokan per gang aktif setelah koordinator menyimpan titik |
+| Rekening transfer belum diisi | Layar Bayar memberi tahu warga untuk bayar tunai ke pengurus dulu; pembayaran tunai dicatat pengurus |
+| Excel salah format, kolom hilang, atau nomor rumah dobel | Ditandai per baris dengan saran perbaikan; impor Excel sendiri opsional |
 | Saldo awal tidak diketahui pasti | Isi perkiraan dengan tanda "perlu dicek"; dikunci setelah dikonfirmasi pengurus kedua |
-| Setup terhenti di tengah jalan | Kemajuan tersimpan; tagihan dan akses warga belum dibuka sampai Selesai |
-| Ada data salah setelah Selesai | Data lama terkunci; koreksi lewat transaksi penyesuaian yang tercatat di audit log |
-| Setup selesai di tengah bulan | Tagihan pertama mulai bulan berikutnya (default) |
-| Batas jumlah proyek gratis per akun Supabase | Satu akun komplek hanya untuk satu komplek; batasnya dicek ulang saat fase 3 |
-| Pembaruan aplikasi saat versi database tiap komplek berbeda | Aplikasi menjalankan pembaruan skema saat tersambung; jika gagal, fitur baru dimatikan sementara dan admin sistem diberi tahu |
-| Satu warga punya rumah di dua komplek | Satu akun Google bisa tersambung ke dua komplek; komplek dipilih di profil |
+| Ada data salah setelah dipakai | Koreksi lewat transaksi penyesuaian yang tercatat di audit log |
+| Komplek dibuat di tengah bulan | Tagihan pertama mulai bulan berikutnya (default) |
+| Batas paket gratis server bersama | Satu proyek Supabase untuk semua komplek; foto dikompres dan diarsip ke Drive; admin sistem diberi peringatan di 80% batas, lalu pindah ke paket berbayar yang dibiayai langganan saat komplek bertambah |
+| Satu warga punya rumah di dua komplek | Satu akun Google bisa menjadi anggota beberapa komplek; komplek yang dibuka dipilih di profil |
 | Satpam bertugas di dua komplek | Akun satpam terpisah per komplek |
-| Komplek berhenti memakai layanan langganan (fase 4) | Komplek menerima file ekspor lengkap, lalu data dihapus dari server setelah 30 hari |
-| Developer tidak lagi bekerja sama | Pemilik mencabut akses developer di Supabase; komplek tetap memegang semua data dan dokumentasi |
+| Komplek berhenti memakai aplikasi | Komplek menerima file ekspor lengkap, lalu data komplek itu dihapus dari server setelah 30 hari |
+| Developer tidak lagi bekerja sama | Komplek tetap memegang ekspor data dan dokumentasi; server bisa diserahkan ke pengelola lain karena kodenya terbuka |
 
 #### Keputusan terbuka dari fitur baru
 
@@ -1407,83 +1418,82 @@ Empat fitur ini membuat aplikasi lebih dipercaya dan lebih mudah dijual ke kompl
 #### Ekspor dan pulihkan data komplek
 
 - **Ekspor lengkap:** semua data satu komplek sebagai file Excel/CSV ditambah arsip foto, dalam satu file ZIP, bisa diunduh ketua, bendahara, atau admin sistem kapan saja.
-- **Pulihkan:** file ekspor bisa diimpor ke proyek Supabase baru lewat panduan setup, dengan pemeriksaan versi skema database.
+- **Pulihkan:** file ekspor bisa diimpor kembali ke server bersama, atau ke server lain bila komplek pindah pengelola, dengan pemeriksaan versi skema database.
 - Backup harian ke Google Drive memakai format yang sama, jadi selalu bisa dipulihkan.
 - Fitur ini juga menjadi jalur pindah dari model database milik komplek (fase 3) ke layanan langganan (fase 4).
 
 Tabel tambahan: **guests** dan **guest\_visits** (tamu dan kunjungan), **vehicles**, **guard\_logbook** (mutasi jaga, kejadian, inventaris pos), **packages**, **reminder\_logs** (pengingat WhatsApp), **announcement\_reads**, **data\_exports**.
 
-### Setup awal: aplikasi siap dipakai saat diserahkan
+### Mulai pakai: 4 langkah dari HP
 
-Bams (pembuat aplikasi, bukan pengurus) cukup menyiapkan bagian teknis, lalu menyerahkan aplikasi ke pengurus. Pengurus menjalankan panduan tanya-jawab sekali dari awal sampai selesai, dan setelah itu komplek langsung bisa memakai aplikasi tanpa bantuan teknis. Panduan ini sudah ada sejak pilot, bukan menunggu versi komersial.
+Komplek mana pun bisa mulai sendiri dari HP, tanpa Excel, tanpa web admin, dan tanpa developer. Server dibuat **satu untuk semua komplek** (lihat Tech stack), jadi Bams tidak perlu membuatkan Supabase per komplek. Semua yang dulu harus diisi di awal (rekening, saldo awal, tunggakan lama, titik patroli, aturan poin) dipindah ke daftar **Lengkapi nanti** dan tidak pernah menghalangi warga atau satpam.
 
-#### Pembagian tugas
+#### Empat langkah
 
-| Siapa | Tugas | Waktu |
+| Langkah | Siapa | Yang dilakukan | Waktu |
+| --- | --- | --- | --- |
+| 1. Buat komplek | Pengurus pertama (menjadi Ketua) | Pasang aplikasi, masuk dengan Google, ketuk **Buat komplek baru**. Isi nama komplek, blok dan nomor rumahnya sendiri (pengurus juga warga), dan iuran per bulan (bawaan keamanan Rp100.000 + kebersihan Rp100.000). Tagihan pertama terbit bulan depan. | 2 menit |
+| 2. Ajak pengurus | Ketua | Di kartu **Mulai pakai**, ketuk **Kirim link**, pilih jabatan (bendahara, koordinator keamanan, sekretaris, pemeriksa kas), lalu kirim lewat WhatsApp. Penerima pasang aplikasi, buka link, masuk dengan Google, dan langsung menjadi pengurus dengan jabatan itu. Link sekali pakai, berlaku 7 hari. | 1 menit per orang |
+| 3. Siapkan HP pos dan satpam | Ketua atau koordinator keamanan | Di HP yang akan ditaruh di pos, masuk sekali lalu nyalakan **Jadikan HP ini HP pos**. Tambah satpam cukup dengan **nama**; PIN 6 angka dibuat otomatis. Jadwal shift bergilir ikut dibuat otomatis, jadi satpam bisa masuk shift hari itu juga. Untuk satpam yang memakai HP sendiri, pilih **HP pribadi** dan kirim link-nya ke WhatsApp satpam. | 1 menit per satpam |
+| 4. Undang warga | Pengurus mana pun | Ketuk **Bagikan**: satu link dan poster QR untuk grup WhatsApp dan papan pos. Warga memilih blok dan nomor rumahnya sendiri, pengurus tinggal ketuk **Setujui**. Rumah terbentuk otomatis dari warga yang mendaftar. | Sekali bagikan |
+
+Kartu **Mulai pakai** di beranda pengurus menunjukkan langkah yang sudah dan belum selesai, lalu hilang sendiri setelah keempatnya selesai.
+
+#### Lengkapi nanti
+
+Daftar ini ada di beranda pengurus di bawah kartu Mulai pakai. Semuanya opsional, bisa diisi bertahap, dan tiap baris punya tombol **Buka** serta **Sudah/Lewati**.
+
+| Item | Kenapa boleh menyusul | Selesai otomatis saat |
 | --- | --- | --- |
-| Bams | Membuat proyek Supabase dengan email komplek, memasang aplikasi Android di Play Store dan versi web, lalu mengirim link undangan ketua | Sekali, sekitar 1 jam |
-| Ketua | Menjalankan panduan setup di web admin | Sekitar 1–2 jam, bisa disimpan dan dilanjutkan |
-| Pengurus lain dan satpam | Menerima undangan, masuk, dan langsung memakai | Beberapa menit |
+| Rekening tujuan transfer | Sebelum diisi, layar Bayar meminta warga bayar tunai ke pengurus | Ada rekening aktif |
+| Jadwal shift satpam | Jadwal bergilir sudah dibuat otomatis; koordinator bisa menggantinya dengan jadwal sendiri | Ada jadwal |
+| Titik patroli | Satpam tetap patroli dengan titik "Keliling komplek"; koordinator berdiri di tiap gang dan ketuk **Simpan lokasi gang ini** | Ada titik tersimpan |
+| Saldo awal kas | Kas mulai dari Rp0; saldo lama bisa dicatat kapan saja | Ditandai sudah |
+| Tunggakan lama | Lewati kalau mulai dari nol | Ditandai sudah |
+| Aturan poin dan gaji satpam | Sudah memakai nilai bawaan | Ditandai sudah |
+| Info komplek | Link CCTV, grup WhatsApp, dan nomor penting | Ada link |
+| Impor data rumah dari Excel | Rumah juga terbentuk dari warga yang mendaftar | Impor berhasil |
 
-#### Kepemilikan akun dan akses developer
+#### Kepemilikan data dan akses developer
 
-- **Komplek pemilik:** akun Supabase, Google Drive arsip, dan repositori dibuat dengan email Google milik komplek, bukan email pribadi pengurus atau developer, supaya tidak hilang saat pengurus berganti.
-- **Developer diundang:** pemilik mengundang email developer (Bams) ke organisasi Supabase dengan peran **Developer**, bukan Owner. Komplek tetap memegang kendali dan bisa mencabut akses kapan saja.
-- **Disepakati tertulis:** karena developer bisa melihat data pribadi warga, akses ini dicantumkan dalam perjanjian dengan pengurus: tujuan (perawatan dan pembaruan), larangan menyalin atau memakai data di luar keperluan itu, dan cara pencabutan.
-- **Akses lewat aplikasi tetap terbatas:** akun developer tidak mendapat peran warga, satpam, atau pengurus di aplikasi; akses langsung ke database hanya untuk perawatan.
-- **Jika developer berhenti:** komplek tetap punya semua akses, dokumentasi teknis, dan fitur ekspor data, sehingga developer lain bisa melanjutkan.
-
-#### Alur panduan setup
-
-Setiap langkah berupa pertanyaan singkat dengan contoh dan nilai default yang sudah terisi, jadi pengurus cukup mengecek dan menekan Lanjut.
-
-1. **Profil komplek:** nama, alamat, jumlah dan nama gang, logo (opsional).
-2. **Pengurus:** ketua masuk dengan akun Google, lalu mengisi nama, Gmail, nomor HP, dan jabatan pengurus lain. Undangan terkirim otomatis.
-3. **Rumah dan warga:** unduh template Excel (blok, nomor, gang, status rumah, nama pemilik, nomor HP), isi, lalu upload. Aplikasi menampilkan pratinjau dan menandai baris yang salah untuk diperbaiki.
-4. **Iuran:** komponen dan nominal (default keamanan Rp100.000 dan kebersihan Rp100.000), aturan rumah kosong per rumah, dan bulan mulai tagihan.
-5. **Rekening dan saldo awal:** rekening tiap pengurus dan Kas tunai, saldo awal masing-masing dengan foto bukti.
-6. **Status bayar lama:** template Excel "lunas sampai bulan" dan tunggakan per rumah, atau pilih "mulai dari nol".
-7. **Satpam:** nama, tetap atau cadangan, gaji pokok atau tarif per shift, HP pos atau pribadi. PIN awal dibuat otomatis. Jam shift memakai default dan bisa diubah.
-8. **Titik patroli:** koordinator keamanan berdiri di tiap gang dan menekan "Simpan lokasi gang ini" dari HP.
-9. **Aturan poin, rating, dan hadiah:** langsung memakai default; bisa diubah kapan saja di Pengaturan.
-10. **Info komplek (opsional):** link CCTV, grup WhatsApp, dan nomor penting.
-11. **Ringkasan dan selesai:** semua jawaban ditampilkan untuk dicek. Setelah menekan Selesai, saldo awal dan data lama dikunci, tagihan bulan berjalan terbit, dan pengurus mendapat link serta poster QR untuk dibagikan ke warga.
+- **Server dikelola Bams** sebagai admin sistem untuk semua komplek. Akses langsung ke database hanya untuk perawatan, tidak punya peran warga, satpam, atau pengurus di aplikasi.
+- **Data tetap milik komplek.** Ketua dan bendahara bisa mengekspor seluruh data komplek kapan saja (P31). Kalau komplek berhenti memakai aplikasi, data komplek itu dihapus dari server 30 hari setelah ekspor.
+- **Disepakati tertulis:** karena pengelola server bisa melihat data pribadi warga, hal ini dicantumkan di kebijakan privasi dan persetujuan saat membuat komplek: tujuan (perawatan dan pembaruan), larangan memakai data di luar keperluan itu, dan cara meminta penghapusan.
+- **Jika pengelola berhenti:** kode dan skema database terbuka di repositori, sehingga server bisa diserahkan ke pengelola lain atau komplek memasang server sendiri dari file ekspor.
 
 #### Supaya benar-benar mudah
 
-- Langkah bisa dilewati dan dilanjutkan nanti; kemajuan tersimpan otomatis.
-- Data banyak selalu lewat satu file Template Setup Awal (Excel) dengan sheet Petunjuk, Komplek, Pengurus, Rumah, Rekening, Status bayar lama, Satpam, dan Info komplek; panduan setup membaca tiap sheet otomatis, jadi tidak ada yang diketik satu per satu. File ini diserahkan ke pengurus bersama link undangan.
-- Setiap kesalahan ditunjukkan di baris dan kolomnya, dengan saran perbaikan.
-- Ada mode uji coba: pengurus bisa mencoba aplikasi dengan data contoh sebelum memasukkan data asli.
-- Setelah selesai, Dashboard menampilkan daftar "langkah peluncuran": bagikan link dan poster QR, jadwalkan hari pendaftaran bersama, tunjuk duta gang.
+- Setiap langkah punya nilai bawaan yang sudah terisi; pengurus cukup mengecek dan menekan tombol.
+- Semua link bisa dibuka dengan menempelkan pesan WhatsApp utuh atau mengetik kodenya saja (tanpa huruf yang mirip seperti 0/O dan 1/I).
+- Ada data contoh pilot di layar Masuk untuk mencoba aplikasi sebelum membuat komplek sungguhan.
+- Setelah langkah 4, beranda pengurus mengingatkan langkah peluncuran: jadwalkan hari pendaftaran bersama dan tunjuk duta gang.
 
 ### Roadmap: dari pilot ke produk komersial
 
-Aplikasi dimulai sebagai proyek pilot di komplek sendiri, tetapi kodenya dirancang sejak awal agar bisa dipakai banyak komplek. Model komersialnya dua tahap: dulu database milik tiap komplek, lalu layanan langganan di satu server.
+Aplikasi dimulai sebagai proyek pilot di komplek sendiri, tetapi sejak awal memakai **satu server untuk semua komplek**. Komplek lain cukup memasang aplikasi dan menjalankan 4 langkah Mulai pakai; tidak ada lagi tahap database terpisah per komplek.
 
 #### Prinsip sejak hari pertama (tanpa biaya tambahan)
 
 - **Penanda komplek di semua data:** setiap tabel punya kolom `complex_id`, dan Row Level Security memastikan satu komplek tidak bisa melihat data komplek lain.
 - **Semua aturan per komplek:** iuran, shift, patroli, poin, rating, dan hadiah sudah ada di konfigurasi, jadi tiap komplek mengatur sendiri.
 - **Identitas komplek bisa diatur:** nama, logo, dan warna utama komplek tampil di aplikasi.
-- **Skema database berversi:** aplikasi mengecek versi skema dan menjalankan pembaruan otomatis, sehingga banyak database tetap seragam.
-- **Satu kode, dua mode:** aplikasi bisa tersambung ke database milik komplek sendiri atau ke server bersama, cukup lewat pengaturan.
+- **Skema database berversi:** satu database bersama diperbarui sekali untuk semua komplek.
+- **Swalayan:** komplek dibuat dari aplikasi lewat fungsi server `create_complex`; undangan, HP pos, dan pendaftaran warga juga lewat fungsi server yang mengecek hak aksesnya sendiri (`supabase/migrations/0005_self_serve_onboarding.sql`).
 
 #### Fase
 
 | Fase | Isi | Syarat lanjut ke fase berikutnya |
 | --- | --- | --- |
-| 1. Pilot di komplek sendiri | Tahap pengerjaan 1–4 dibangun dan dipakai 40 rumah. Bams menyiapkan bagian teknis, lalu pengurus menjalankan panduan setup sendiri dan langsung memakai aplikasi. Biaya layanan Rp0. | Target adopsi tercapai selama 3 bulan berturut-turut (90% rumah terdaftar, 80% bayar lewat aplikasi), tidak ada bug kritis yang terbuka, dan pengurus merasa terbantu. |
-| 2. Siap dipakai komplek lain | Panduan setup dari fase 1 dibuat umum untuk komplek mana pun, ditambah tombol Masuk dengan Supabase yang membuat proyek database otomatis tanpa menempel kunci (perlu dicek kemampuannya saat membangun). Kode QR komplek untuk menyambungkan aplikasi warga dan satpam. Dokumentasi pengguna dan halaman perkenalan sederhana. | Satu komplek lain berhasil setup sendiri dalam satu hari hanya dengan panduan. |
-| 3. Model database milik komplek | Tiap komplek membuat akun Supabase gratis sendiri, lalu menempelkan alamat dan kunci proyeknya di panduan setup. Aplikasi otomatis membuat tabel, aturan keamanan, dan data awal. Data sepenuhnya milik komplek. Pendapatan dari jasa setup dan pendampingan. | Sekitar 5–10 komplek aktif dan permintaan baru terus datang, sehingga merawat banyak database terpisah mulai merepotkan. |
-| 4. Layanan langganan | Satu server milik Bams untuk semua komplek, langganan per rumah per bulan. Data komplek dari fase 3 dipindahkan dengan alat migrasi. Dukungan pelanggan, pemantauan, dan backup terpusat. Biaya server dibebankan ke harga langganan. | — |
+| 1. Pilot di komplek sendiri | Tahap pengerjaan 1–4 dibangun dan dipakai 40 rumah. Pengurus menjalankan 4 langkah Mulai pakai sendiri. Biaya layanan Rp0. | Target adopsi tercapai selama 3 bulan berturut-turut (90% rumah terdaftar, 80% bayar lewat aplikasi), tidak ada bug kritis yang terbuka, dan pengurus merasa terbantu. |
+| 2. Dibuka untuk komplek lain | Server yang sama, tanpa setup teknis per komplek. Halaman perkenalan sederhana, panduan singkat, dan kebijakan privasi. Tetap paket gratis selama batasnya cukup. | Satu komplek lain berhasil mulai sendiri dalam satu hari hanya dengan aplikasi. |
+| 3. Layanan langganan | Langganan per rumah per bulan saat jumlah komplek membuat paket gratis tidak cukup. Dukungan pelanggan, pemantauan, dan backup terpusat. Biaya server dibebankan ke harga langganan. | — |
 
-#### Yang perlu disiapkan sebelum komersial (fase 3–4)
+#### Yang perlu disiapkan sebelum komersial (fase 2–3)
 
-- **Legal:** kebijakan privasi dan perjanjian pemrosesan data sesuai UU Pelindungan Data Pribadi; pendaftaran sebagai Penyelenggara Sistem Elektronik lingkup privat ke Kementerian Komunikasi dan Digital. Detail kewajibannya perlu dicek ulang saat fase 3 dimulai.
-- **Badan usaha** untuk menerima pembayaran jasa setup dan langganan.
+- **Legal:** kebijakan privasi dan perjanjian pemrosesan data sesuai UU Pelindungan Data Pribadi; pendaftaran sebagai Penyelenggara Sistem Elektronik lingkup privat ke Kementerian Komunikasi dan Digital. Detail kewajibannya perlu dicek ulang saat fase 2 dimulai.
+- **Badan usaha** untuk menerima pembayaran langganan.
 - **Nama produk** yang umum, bukan nama komplek pilot, untuk aplikasi di Play Store dan versi web.
-- **Harga:** jasa setup dan langganan per rumah per bulan belum ditentukan.
+- **Harga:** langganan per rumah per bulan belum ditentukan.
 - **Dukungan:** siapa yang menjawab masalah dari komplek pelanggan, dan dalam berapa lama.
 - **Pembaruan:** jadwal rilis rutin dan cara memberi tahu komplek pelanggan.
 
@@ -1527,13 +1537,13 @@ Setiap persetujuan, penolakan, perubahan status rumah, perubahan nominal, peruba
 | links / announcements | pusat informasi dan pengumuman |
 | audit\_logs | catatan semua aktivitas penting |
 
-Tabel tambahan dari keputusan terbaru: **bank\_accounts** (rekening per pengurus, aktif/nonaktif), **fee\_rates** (tarif berversi per komponen dengan tanggal berlaku), **house\_fee\_rules** (pengecualian per rumah, misalnya rumah kosong bebas), **opening\_balances** (saldo awal per rekening, terkunci), **account\_transfers** (transfer antar rekening saat serah terima), **committee\_terms** (periode jabatan pengurus), **handovers** (laporan serah terima dan selisih saldo), **devices** (HP terdaftar per satpam), dan **sync\_queue\_receipts** (ID unik kiriman dari HP untuk mencegah data dobel).
+Tabel tambahan dari keputusan terbaru: **bank\_accounts** (rekening per pengurus, aktif/nonaktif), **fee\_rates** (tarif berversi per komponen dengan tanggal berlaku), **house\_fee\_rules** (pengecualian per rumah, misalnya rumah kosong bebas), **opening\_balances** (saldo awal per rekening, terkunci), **account\_transfers** (transfer antar rekening saat serah terima), **committee\_terms** (periode jabatan pengurus), **handovers** (laporan serah terima dan selisih saldo), **devices** (HP terdaftar per satpam), dan **sync\_queue\_receipts** (ID unik kiriman dari HP untuk mencegah data dobel). Untuk alur Mulai pakai: **complex\_invites** (link undangan pengurus dan satpam HP pribadi, sekali pakai, 7 hari), **registration\_requests** (pendaftaran warga dengan blok dan nomor yang diketik sendiri), **user\_active\_complex** (komplek yang sedang dibuka bila satu akun Google tergabung di beberapa komplek), dan kolom **complexes.join\_code** (kode link warga dan poster QR).
 
 Tabel untuk kehadiran dan gaji: **attendance** (kehadiran per shift), **leave\_requests** (izin dan sakit), **shift\_offers** (penawaran shift ke calon pengganti), **guard\_rates** (gaji pokok satpam tetap dan tarif per shift cadangan, berversi), **cash\_advances** (kasbon dan cicilannya), **ratings** (rating satpam dan skor keaktifan dan pemenang bulanan). Kolom tambahan di **guards**: jenis (tetap atau cadangan) dan tanggal mulai kerja untuk menghitung THR.
 
 #### Tahapan pengerjaan
 
-1. **Tahap 1 (inti):** panduan setup awal untuk pengurus, data rumah dan warga, iuran rutin, upload bukti dan verifikasi, kalender bayar, status semua rumah, web admin dasar, peran pengurus, pengingat tagihan lewat WhatsApp, riwayat aktivitas, ekspor dan pulihkan data komplek.
+1. **Tahap 1 (inti):** alur Mulai pakai 4 langkah dari HP (buat komplek, undang pengurus, HP pos dan satpam, undang warga) dan daftar Lengkapi nanti, data rumah dan warga, iuran rutin, upload bukti dan verifikasi, kalender bayar, status semua rumah, web admin dasar, peran pengurus, pengingat tagihan lewat WhatsApp, riwayat aktivitas, ekspor dan pulihkan data komplek.
 2. **Tahap 2 (satpam):** shift, satpam bertugas, patroli dengan foto dan GPS, reminder, offline, tukar shift, buku tamu, data kendaraan, buku mutasi jaga, paket dan kurir.
 3. **Tahap 3 (uang dan poin):** iuran tambahan, keuangan dan laporan warga, poin, aktivitas tambahan, slip gaji.
 4. **Tahap 4 (pelengkap):** keluhan warga (termasuk anonim), pusat informasi, pengumuman dengan tanda sudah dibaca, export PDF, tombol darurat, kegiatan warga dan voting, lalu fitur kerukunan warga (lomba antar gang, titip rumah, kabar warga, sapa warga baru, papan tolong-menolong, pinjam barang, usaha warga).

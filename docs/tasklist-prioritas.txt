@@ -42,11 +42,13 @@ P0 - KRITIS (salah hitung uang / celah curang / pilot tidak bisa jalan)
          tanpa foto asli; foto bukti wajib. Perbaiki baris tombol yang terpotong di HP kecil.
 [x] P0.7 Rating satpam (W23): bintang tidak lagi terisi 5/5/4 otomatis; warga memilih sendiri.
 [x] P0.8 CI hijau: perbaiki 2 tes gagal, rapikan format kode (dart format).
-[ ] P0.9 (BUTUH BAMS) Tahap 0 - ikuti docs/panduan-tahap0-akun.md: buat akun Google komplek, project Supabase & Firebase,
-         OAuth Google. Tanpa ini data tidak tersimpan permanen dan login tidak nyata.
+[ ] P0.9 (BUTUH BAMS) Tahap 0 - ikuti docs/panduan-tahap0-akun.md: SATU server bersama untuk semua komplek
+         (akun Google layanan, project Supabase & Firebase, OAuth Google). Dikerjakan sekali saja;
+         komplek baru tidak perlu Supabase sendiri. Tanpa ini data tidak tersimpan permanen dan login tidak nyata.
 [ ] P0.10 Sambungkan repository ke Supabase (tabel & RPC di supabase/migrations sudah ada,
          tapi aplikasi belum memakai paket supabase_flutter sama sekali). Data harus
-         tersimpan, multi-HP, dan RLS benar-benar berlaku.
+         tersimpan, multi-HP, dan RLS benar-benar berlaku. Termasuk alur Mulai pakai
+         ke RPC 0005 (create_complex, undangan, add_guard_quick, submit_registration_by_address).
 [ ] P0.11 Login nyata + penjaga rute per peran: saat ini aplikasi langsung terbuka sebagai
          "Keluarga Budi" tanpa login, dan di versi web siapa pun bisa membuka /pengurus
          lewat alamat URL.
@@ -95,4 +97,4 @@ P3 - NANTI (setelah pilot)
 =====================================================================
 [ ] P3.1 Modul pelengkap (voting, lomba, pinjam barang, dll.) diaktifkan satu per satu.
 [ ] P3.2 Sidik jari/wajah untuk satpam (tasklist 1.9).
-[ ] P3.3 Multi-komplek & onboarding komplek baru (Tahap 11).
+[x] P3.3 Multi-komplek & onboarding komplek baru: server bersama + 4 langkah Mulai pakai dari HP (Tahap 2).
