@@ -61,7 +61,8 @@ final class BillingEngine {
 
     for (final house in houses) {
       if (house.isMergedChild) continue;
-      final effectiveStatus = statusOnFirstOfMonthOverrides[house.id] ?? house.status;
+      final effectiveStatus =
+          statusOnFirstOfMonthOverrides[house.id] ?? house.status;
 
       for (final comp in components) {
         final rate = comp.rateForMonth(month);
@@ -69,12 +70,14 @@ final class BillingEngine {
 
         final shouldBill = switch (effectiveStatus) {
           HouseStatus.vacant => switch (house.vacantFeeMode) {
-              VacantFeeMode.exempt => false,
-              VacantFeeMode.securityOnly => comp.isSecurityComponent,
-              VacantFeeMode.full => comp.billableStatuses.contains(HouseStatus.occupied),
-            },
-          HouseStatus.occupied || HouseStatus.rented =>
-            comp.billableStatuses.contains(effectiveStatus),
+            VacantFeeMode.exempt => false,
+            VacantFeeMode.securityOnly => comp.isSecurityComponent,
+            VacantFeeMode.full => comp.billableStatuses.contains(
+              HouseStatus.occupied,
+            ),
+          },
+          HouseStatus.occupied ||
+          HouseStatus.rented => comp.billableStatuses.contains(effectiveStatus),
         };
         if (!shouldBill) continue;
 
@@ -199,10 +202,14 @@ final class BillingEngine {
     final houseBills = allBills.where((b) => b.houseId == house.id).toList();
     final otherBills = allBills.where((b) => b.houseId != house.id).toList();
 
-    final unpaid = houseBills
-        .where((b) => b.status != BillStatus.paid && b.status != BillStatus.exempt)
-        .toList()
-      ..sort((a, b) => a.month.compareTo(b.month));
+    final unpaid =
+        houseBills
+            .where(
+              (b) =>
+                  b.status != BillStatus.paid && b.status != BillStatus.exempt,
+            )
+            .toList()
+          ..sort((a, b) => a.month.compareTo(b.month));
 
     if (explicitMonthsOrder != null && explicitMonthsOrder.isNotEmpty) {
       unpaid.sort((a, b) {
@@ -243,10 +250,7 @@ final class BillingEngine {
       if (availableFunds >= needed) {
         availableFunds -= needed;
         updatedHouseBills.add(
-          bill.copyWith(
-            paidAmountIdr: bill.amountIdr,
-            status: BillStatus.paid,
-          ),
+          bill.copyWith(paidAmountIdr: bill.amountIdr, status: BillStatus.paid),
         );
         paidBillIds.add(bill.id);
         paidMonthsSet.add(bill.month);
@@ -264,11 +268,16 @@ final class BillingEngine {
     }
 
     final remainingDueAfter = updatedHouseBills
-        .where((b) => b.status != BillStatus.paid && b.status != BillStatus.exempt)
+        .where(
+          (b) => b.status != BillStatus.paid && b.status != BillStatus.exempt,
+        )
         .fold<int>(0, (sum, b) => sum + b.remainingIdr);
 
     final isUnderpaid =
-        receivedTransferIdr > 0 && totalDue > 0 && paidBillIds.isEmpty && remainingDueAfter > 0;
+        receivedTransferIdr > 0 &&
+        totalDue > 0 &&
+        paidBillIds.isEmpty &&
+        remainingDueAfter > 0;
 
     return PaymentAllocationResult(
       updatedBills: <BillItem>[...otherBills, ...updatedHouseBills],
@@ -310,7 +319,9 @@ final class BillingEngine {
           sigB: old.proofPerceptualSig!,
         );
         if (isDup) {
-          reasons.add('Gambar bukti identik/mirip dengan kiriman ${old.houseLabel}');
+          reasons.add(
+            'Gambar bukti identik/mirip dengan kiriman ${old.houseLabel}',
+          );
           break;
         }
       }
@@ -359,7 +370,8 @@ final class BillingEngine {
       return const AppFailure(
         AppException(
           code: 'UNAUTHORIZED_VERIFIER',
-          message: 'Hanya Bendahara atau Ketua yang dapat memverifikasi pembayaran.',
+          message:
+              'Hanya Bendahara atau Ketua yang dapat memverifikasi pembayaran.',
         ),
       );
     }
@@ -400,7 +412,8 @@ final class BillingEngine {
     return AppSuccess(
       payment.copyWith(
         status: PaymentStatus.rejected,
-        rejectionReason: (rejectionReason == null || rejectionReason.trim().isEmpty)
+        rejectionReason:
+            (rejectionReason == null || rejectionReason.trim().isEmpty)
             ? 'Mutasi rekening belum ditemukan'
             : rejectionReason.trim(),
         verifiedByUserId: verifier.id,

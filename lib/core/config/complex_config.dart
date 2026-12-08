@@ -84,18 +84,18 @@ class FeatureFlags {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'kegiatanVoting': kegiatanVoting,
-        'lombaGang': lombaGang,
-        'tolongMenolong': tolongMenolong,
-        'pinjamBarang': pinjamBarang,
-        'usahaWarga': usahaWarga,
-        'rondaWarga': rondaWarga,
-        'hadiahWargaTeraktif': hadiahWargaTeraktif,
-        'qrCheckpoint': qrCheckpoint,
-        'apresiasiPengurus': apresiasiPengurus,
-        'titipRumah': titipRumah,
-        'kabarWarga': kabarWarga,
-      };
+    'kegiatanVoting': kegiatanVoting,
+    'lombaGang': lombaGang,
+    'tolongMenolong': tolongMenolong,
+    'pinjamBarang': pinjamBarang,
+    'usahaWarga': usahaWarga,
+    'rondaWarga': rondaWarga,
+    'hadiahWargaTeraktif': hadiahWargaTeraktif,
+    'qrCheckpoint': qrCheckpoint,
+    'apresiasiPengurus': apresiasiPengurus,
+    'titipRumah': titipRumah,
+    'kabarWarga': kabarWarga,
+  };
 }
 
 /// Server-driven complex rules (Task 1.4). Zero hardcoded policy values in UI or engines.
@@ -105,6 +105,7 @@ class ComplexConfig {
     required this.complexId,
     required this.complexName,
     this.patrolIntervalHours = 3,
+    this.shiftCheckInEarlyMinutes = 30,
     this.patrolToleranceMinutes = 15,
     this.patrolMinPhotosPerCheckpoint = 3,
     this.patrolPhotoMinGapSeconds = 5,
@@ -129,6 +130,7 @@ class ComplexConfig {
       complexId: json['complexId'] as String? ?? 'complex-1',
       complexName: json['complexName'] as String? ?? 'Komplek',
       patrolIntervalHours: json['patrolIntervalHours'] as int? ?? 3,
+      shiftCheckInEarlyMinutes: json['shiftCheckInEarlyMinutes'] as int? ?? 30,
       patrolToleranceMinutes: json['patrolToleranceMinutes'] as int? ?? 15,
       patrolMinPhotosPerCheckpoint:
           json['patrolMinPhotosPerCheckpoint'] as int? ?? 3,
@@ -161,6 +163,9 @@ class ComplexConfig {
   final String complexId;
   final String complexName;
   final int patrolIntervalHours;
+
+  /// How early a guard may check in before the shift starts (S01).
+  final int shiftCheckInEarlyMinutes;
   final int patrolToleranceMinutes;
   final int patrolMinPhotosPerCheckpoint;
   final int patrolPhotoMinGapSeconds;
@@ -184,6 +189,7 @@ class ComplexConfig {
   ComplexConfig copyWith({
     String? complexName,
     int? patrolIntervalHours,
+    int? shiftCheckInEarlyMinutes,
     int? patrolToleranceMinutes,
     int? patrolMinPhotosPerCheckpoint,
     int? patrolPhotoMinGapSeconds,
@@ -206,6 +212,8 @@ class ComplexConfig {
       complexId: complexId,
       complexName: complexName ?? this.complexName,
       patrolIntervalHours: patrolIntervalHours ?? this.patrolIntervalHours,
+      shiftCheckInEarlyMinutes:
+          shiftCheckInEarlyMinutes ?? this.shiftCheckInEarlyMinutes,
       patrolToleranceMinutes:
           patrolToleranceMinutes ?? this.patrolToleranceMinutes,
       patrolMinPhotosPerCheckpoint:
@@ -225,12 +233,14 @@ class ComplexConfig {
       missedRoundDeductionCapPercent:
           missedRoundDeductionCapPercent ?? this.missedRoundDeductionCapPercent,
       maxMonthlyBonusIdr: maxMonthlyBonusIdr ?? this.maxMonthlyBonusIdr,
-      expenseDualApprovalThresholdIdr: expenseDualApprovalThresholdIdr ??
+      expenseDualApprovalThresholdIdr:
+          expenseDualApprovalThresholdIdr ??
           this.expenseDualApprovalThresholdIdr,
       cashRegisterMaxIdr: cashRegisterMaxIdr ?? this.cashRegisterMaxIdr,
       maxAnonymousComplaintsPerMonth:
           maxAnonymousComplaintsPerMonth ?? this.maxAnonymousComplaintsPerMonth,
-      minCitizenVotesForWeightedRating: minCitizenVotesForWeightedRating ??
+      minCitizenVotesForWeightedRating:
+          minCitizenVotesForWeightedRating ??
           this.minCitizenVotesForWeightedRating,
       citizenWinnerCooldownMonths:
           citizenWinnerCooldownMonths ?? this.citizenWinnerCooldownMonths,
@@ -239,25 +249,26 @@ class ComplexConfig {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'complexId': complexId,
-        'complexName': complexName,
-        'patrolIntervalHours': patrolIntervalHours,
-        'patrolToleranceMinutes': patrolToleranceMinutes,
-        'patrolMinPhotosPerCheckpoint': patrolMinPhotosPerCheckpoint,
-        'patrolPhotoMinGapSeconds': patrolPhotoMinGapSeconds,
-        'maxGpsAccuracyWarningMeters': maxGpsAccuracyWarningMeters,
-        'pointsPerPatrolRound': pointsPerPatrolRound,
-        'pointsPerExtraActivity': pointsPerExtraActivity,
-        'maxExtraActivitiesPerDay': maxExtraActivitiesPerDay,
-        'idrPerPoint': idrPerPoint,
-        'missedRoundDeductionIdr': missedRoundDeductionIdr,
-        'missedRoundDeductionCapPercent': missedRoundDeductionCapPercent,
-        'maxMonthlyBonusIdr': maxMonthlyBonusIdr,
-        'expenseDualApprovalThresholdIdr': expenseDualApprovalThresholdIdr,
-        'cashRegisterMaxIdr': cashRegisterMaxIdr,
-        'maxAnonymousComplaintsPerMonth': maxAnonymousComplaintsPerMonth,
-        'minCitizenVotesForWeightedRating': minCitizenVotesForWeightedRating,
-        'citizenWinnerCooldownMonths': citizenWinnerCooldownMonths,
-        'featureFlags': featureFlags.toJson(),
-      };
+    'complexId': complexId,
+    'complexName': complexName,
+    'patrolIntervalHours': patrolIntervalHours,
+    'shiftCheckInEarlyMinutes': shiftCheckInEarlyMinutes,
+    'patrolToleranceMinutes': patrolToleranceMinutes,
+    'patrolMinPhotosPerCheckpoint': patrolMinPhotosPerCheckpoint,
+    'patrolPhotoMinGapSeconds': patrolPhotoMinGapSeconds,
+    'maxGpsAccuracyWarningMeters': maxGpsAccuracyWarningMeters,
+    'pointsPerPatrolRound': pointsPerPatrolRound,
+    'pointsPerExtraActivity': pointsPerExtraActivity,
+    'maxExtraActivitiesPerDay': maxExtraActivitiesPerDay,
+    'idrPerPoint': idrPerPoint,
+    'missedRoundDeductionIdr': missedRoundDeductionIdr,
+    'missedRoundDeductionCapPercent': missedRoundDeductionCapPercent,
+    'maxMonthlyBonusIdr': maxMonthlyBonusIdr,
+    'expenseDualApprovalThresholdIdr': expenseDualApprovalThresholdIdr,
+    'cashRegisterMaxIdr': cashRegisterMaxIdr,
+    'maxAnonymousComplaintsPerMonth': maxAnonymousComplaintsPerMonth,
+    'minCitizenVotesForWeightedRating': minCitizenVotesForWeightedRating,
+    'citizenWinnerCooldownMonths': citizenWinnerCooldownMonths,
+    'featureFlags': featureFlags.toJson(),
+  };
 }

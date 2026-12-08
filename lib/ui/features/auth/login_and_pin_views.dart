@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
@@ -13,11 +14,7 @@ import 'package:jaga_komplek/ui/routing/app_router.dart';
 
 /// W01-Masuk: Google login for residents/committee + Satpam PIN entry + quick demo switcher.
 class LoginView extends StatelessWidget {
-  const LoginView({
-    super.key,
-    required this.repository,
-    required this.nav,
-  });
+  const LoginView({super.key, required this.repository, required this.nav});
 
   final KomplekRepository repository;
   final AppNavigationController nav;
@@ -136,10 +133,15 @@ class LoginView extends StatelessWidget {
                         icon: Icons.login,
                         onPressed: () {
                           final budi = accounts.firstWhere(
-                            (u) => u.primaryRole == AppRole.warga && !u.hasCommitteeRole,
+                            (u) =>
+                                u.primaryRole == AppRole.warga &&
+                                !u.hasCommitteeRole,
                             orElse: () => accounts.first,
                           );
-                          repository.switchDemoAccount(budi, mode: AppMode.warga);
+                          repository.switchDemoAccount(
+                            budi,
+                            mode: AppMode.warga,
+                          );
                           nav.go(AppRoute.wargaHome);
                         },
                       ),
@@ -153,7 +155,10 @@ class LoginView extends StatelessWidget {
                             (u) => u.primaryRole == AppRole.satpam,
                             orElse: () => accounts.last,
                           );
-                          repository.switchDemoAccount(satpam, mode: AppMode.warga);
+                          repository.switchDemoAccount(
+                            satpam,
+                            mode: AppMode.warga,
+                          );
                           nav.go(AppRoute.satpamMasukShift);
                         },
                       ),
@@ -162,16 +167,24 @@ class LoginView extends StatelessWidget {
                         children: <Widget>[
                           Expanded(
                             child: TextButton.icon(
-                              key: const ValueKey<String>('login_register_link'),
+                              key: const ValueKey<String>(
+                                'login_register_link',
+                              ),
                               onPressed: () => nav.push(AppRoute.wargaDaftar),
-                              icon: const Icon(Icons.home_work_outlined, size: 16),
+                              icon: const Icon(
+                                Icons.home_work_outlined,
+                                size: 16,
+                              ),
                               label: const Text('Daftarkan rumah'),
                             ),
                           ),
                           Expanded(
                             child: TextButton.icon(
                               onPressed: () => nav.push(AppRoute.wargaPasang),
-                              icon: const Icon(Icons.install_mobile_outlined, size: 16),
+                              icon: const Icon(
+                                Icons.install_mobile_outlined,
+                                size: 16,
+                              ),
                               label: const Text('Pasang aplikasi'),
                             ),
                           ),
@@ -224,7 +237,10 @@ class LoginView extends StatelessWidget {
                               backgroundColor: AppColors.brandGreenSoft,
                               foregroundColor: AppColors.brandGreen,
                               child: Text(
-                                account.fullName.characters.take(2).toString().toUpperCase(),
+                                account.fullName.characters
+                                    .take(2)
+                                    .toString()
+                                    .toUpperCase(),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
                                   fontSize: 13,
@@ -247,8 +263,8 @@ class LoginView extends StatelessWidget {
                                     account.hasCommitteeRole
                                         ? 'Pengurus (${account.committeePositions.first.name}) · Rumah ${account.houseIds.first.replaceAll('house_', '')}'
                                         : account.primaryRole == AppRole.satpam
-                                            ? 'Satpam · PIN demo 123456'
-                                            : 'Warga · Rumah ${account.houseIds.first.replaceAll('house_', '')}',
+                                        ? 'Satpam · PIN demo 123456'
+                                        : 'Warga · Rumah ${account.houseIds.first.replaceAll('house_', '')}',
                                     style: const TextStyle(
                                       fontSize: 12,
                                       color: AppColors.textSecondary,
@@ -293,9 +309,9 @@ class GuardShiftCheckInView extends StatefulWidget {
 
 class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  final TextEditingController _pinController = TextEditingController(text: '123456');
-  String _selectedGuardId = 'guard_darto';
-  bool _selfieCaptured = true;
+  final TextEditingController _pinController = TextEditingController();
+  late String? _selectedGuardId = widget.repository.currentGuard?.id;
+  bool _selfieCaptured = false;
   bool _isCapturingSelfie = false;
   Uint8List? _selfieBytes;
   String? _errorMessage;
@@ -322,6 +338,14 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
       });
     } on MediaOcrException catch (e) {
       if (!mounted) return;
+      if (e.isPluginUnavailable && widget.repository.isDemoMode) {
+        // Demo only (web/desktop without native camera).
+        setState(() {
+          _selfieCaptured = true;
+          _isCapturingSelfie = false;
+        });
+        return;
+      }
       setState(() {
         _isCapturingSelfie = false;
         _errorMessage = e.message;
@@ -339,8 +363,13 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
     if (!(_formKey.currentState?.validate() ?? true)) {
       return;
     }
+    final guardId = _selectedGuardId;
+    if (guardId == null) {
+      setState(() => _errorMessage = 'Pilih nama Anda dulu.');
+      return;
+    }
     final result = widget.repository.startGuardShift(
-      guardId: _selectedGuardId,
+      guardId: guardId,
       enteredPin: _pinController.text.trim(),
       selfieCaptured: _selfieCaptured,
     );
@@ -365,7 +394,18 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
   @override
   Widget build(BuildContext context) {
     final guards = widget.repository.guards;
-    final pinRecord = widget.repository.pinAuthService.recordFor(_selectedGuardId);
+    final selectedId = _selectedGuardId;
+    final pinRecord = selectedId == null
+        ? null
+        : widget.repository.pinAuthService.recordFor(selectedId);
+    final assignment = selectedId == null
+        ? null
+        : widget.repository.checkInAssignmentFor(selectedId);
+    final shiftTitle = selectedId == null
+        ? 'Pilih nama Anda di bawah'
+        : assignment == null
+        ? 'Belum ada jadwal Anda saat ini'
+        : '${assignment.shiftConfig.label} · ${WibDateTime.formatClock(assignment.startWib)}–${WibDateTime.formatClock(assignment.endWib)} WIB';
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -398,10 +438,10 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'Shift Siang · 14.00–22.00 WIB',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: Colors.white,
-                          ),
+                      shiftTitle,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.titleLarge?.copyWith(color: Colors.white),
                     ),
                     const SizedBox(height: 4),
                     const Text(
@@ -422,7 +462,10 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                   children: <Widget>[
                     const Text(
                       'Pilih nama satpam',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
@@ -445,7 +488,10 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                     const SizedBox(height: 14),
                     const Text(
                       'PIN 6 digit',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Form(
@@ -505,26 +551,22 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                         _isCapturingSelfie
                             ? 'Membuka kamera depan...'
                             : _selfieBytes != null
-                                ? 'Ambil ulang selfie di pos'
-                                : 'Ambil selfie di pos (Kamera depan)',
+                            ? 'Ambil ulang selfie di pos'
+                            : 'Ambil selfie di pos (Kamera depan)',
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    SwitchListTile.adaptive(
-                      contentPadding: EdgeInsets.zero,
-                      value: _selfieCaptured,
-                      onChanged: (v) => setState(() => _selfieCaptured = v),
-                      title: const Text(
-                        'Selfie awal shift sudah diambil',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      subtitle: const Text(
-                        'Wajib foto langsung di pos (tanpa galeri)',
-                        style: TextStyle(fontSize: 12),
-                      ),
+                    const SizedBox(height: 6),
+                    StatusPill(
+                      key: const ValueKey<String>('selfie_status_pill'),
+                      label: _selfieCaptured
+                          ? 'Selfie awal shift tersimpan'
+                          : 'Selfie wajib diambil langsung di pos',
+                      tone: _selfieCaptured
+                          ? SemanticTone.success
+                          : SemanticTone.warning,
+                      icon: _selfieCaptured
+                          ? Icons.check_circle_outline
+                          : Icons.camera_front_outlined,
                     ),
                     if (_errorMessage != null) ...<Widget>[
                       const SizedBox(height: 8),

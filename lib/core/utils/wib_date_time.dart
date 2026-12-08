@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 @immutable
 class BillingMonth implements Comparable<BillingMonth> {
   const BillingMonth(this.year, this.month)
-      : assert(month >= 1 && month <= 12, 'Bulan harus 1–12');
+    : assert(month >= 1 && month <= 12, 'Bulan harus 1–12');
 
   factory BillingMonth.fromDateTime(DateTime dt) {
     final wib = WibDateTime.toWib(dt);
@@ -128,7 +128,10 @@ final class WibDateTime {
   }
 
   static String formatDayMonthYear(DateTime wibWallTime) {
-    final monthName = BillingMonth(wibWallTime.year, wibWallTime.month).shortName;
+    final monthName = BillingMonth(
+      wibWallTime.year,
+      wibWallTime.month,
+    ).shortName;
     return '${wibWallTime.day} $monthName ${wibWallTime.year}';
   }
 

@@ -109,12 +109,7 @@ final class RupiahFormatter {
   }
 }
 
-enum OcrTransferStatus {
-  succeeded,
-  inProgress,
-  failed,
-  unknown,
-}
+enum OcrTransferStatus { succeeded, inProgress, failed, unknown }
 
 @immutable
 class ParsedOcrTransfer {
@@ -188,7 +183,8 @@ final class BankOcrNormalizer {
       int? fallbackAmount;
       for (final line in ocrRawText.split(RegExp(r'\r?\n'))) {
         final lowerLine = line.toLowerCase();
-        final isSecondaryLine = lowerLine.contains('biaya') ||
+        final isSecondaryLine =
+            lowerLine.contains('biaya') ||
             lowerLine.contains('admin') ||
             lowerLine.contains('saldo');
         for (final match in _currencyAmountPattern.allMatches(line)) {

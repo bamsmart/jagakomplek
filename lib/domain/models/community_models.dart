@@ -1,13 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 
-enum ComplaintCategory {
-  lampuJalan,
-  sampah,
-  jalanRusak,
-  keamanan,
-  lainnya,
-}
+enum ComplaintCategory { lampuJalan, sampah, jalanRusak, keamanan, lainnya }
 
 enum ComplaintStatus { received, inProgress, resolved, rejected }
 

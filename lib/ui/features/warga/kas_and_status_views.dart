@@ -213,7 +213,9 @@ class ComplexCashView extends StatelessWidget {
                       key: const ValueKey<String>('kas_reports_btn'),
                       onPressed: () => nav.push(AppRoute.wargaLaporan),
                       icon: const Icon(Icons.assessment_outlined, size: 18),
-                      label: const Text('Laporan bulanan, tahunan & iuran tambahan'),
+                      label: const Text(
+                        'Laporan bulanan, tahunan & iuran tambahan',
+                      ),
                     ),
                   ),
                 ],
@@ -332,7 +334,9 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: <String>['Semua', 'Lunas', 'Menunggu', 'Belum'].map((f) {
+              children: <String>['Semua', 'Lunas', 'Menunggu', 'Belum'].map((
+                f,
+              ) {
                 return ChoiceChip(
                   key: ValueKey<String>('status_filter_$f'),
                   label: Text(f),
@@ -353,24 +357,22 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
               ),
               itemBuilder: (context, index) {
                 final house = filtered[index];
-                final status =
-                    widget.repository.houseStatusForMonth(house.id, period);
+                final status = widget.repository.houseStatusForMonth(
+                  house.id,
+                  period,
+                );
                 final (Color bg, Color fg, IconData icon) = switch (status) {
                   BillStatus.paid => (
-                      AppColors.successBg,
-                      AppColors.successText,
-                      Icons.check,
-                    ),
+                    AppColors.successBg,
+                    AppColors.successText,
+                    Icons.check,
+                  ),
                   BillStatus.pendingVerification => (
-                      AppColors.warningBg,
-                      AppColors.warningText,
-                      Icons.schedule,
-                    ),
-                  _ => (
-                      AppColors.dangerBg,
-                      AppColors.dangerText,
-                      Icons.close,
-                    ),
+                    AppColors.warningBg,
+                    AppColors.warningText,
+                    Icons.schedule,
+                  ),
+                  _ => (AppColors.dangerBg, AppColors.dangerText, Icons.close),
                 };
                 return Container(
                   decoration: BoxDecoration(

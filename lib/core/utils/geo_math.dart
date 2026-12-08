@@ -18,7 +18,8 @@ final class GeoMath {
     final rLat1 = _toRadians(lat1);
     final rLat2 = _toRadians(lat2);
 
-    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+    final a =
+        math.sin(dLat / 2) * math.sin(dLat / 2) +
         math.cos(rLat1) *
             math.cos(rLat2) *
             math.sin(dLon / 2) *

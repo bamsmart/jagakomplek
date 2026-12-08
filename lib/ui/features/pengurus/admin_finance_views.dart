@@ -13,10 +13,7 @@ import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 
 /// P15-Kas-rekening + P16-Input-pengeluaran + P17-Rekonsiliasi + P18-Tutup-buku-laporan.
 class AdminFinanceReportsSection extends StatefulWidget {
-  const AdminFinanceReportsSection({
-    super.key,
-    required this.repository,
-  });
+  const AdminFinanceReportsSection({super.key, required this.repository});
 
   final KomplekRepository repository;
 
@@ -67,8 +64,9 @@ class _AdminFinanceReportsSectionState
                   children: <Widget>[
                     DropdownButtonFormField<String>(
                       initialValue: selectedAccId,
-                      decoration:
-                          const InputDecoration(labelText: 'Dari rekening'),
+                      decoration: const InputDecoration(
+                        labelText: 'Dari rekening',
+                      ),
                       items: repo.bankAccounts
                           .map(
                             (a) => DropdownMenuItem<String>(
@@ -89,20 +87,21 @@ class _AdminFinanceReportsSectionState
                     DropdownButtonFormField<String>(
                       initialValue: category,
                       decoration: const InputDecoration(labelText: 'Kategori'),
-                      items: const <String>[
-                        'Operasional pos',
-                        'Sampah',
-                        'Perbaikan fasilitas',
-                        'Gaji & bonus satpam',
-                        'Lainnya',
-                      ]
-                          .map(
-                            (c) => DropdownMenuItem<String>(
-                              value: c,
-                              child: Text(c),
-                            ),
-                          )
-                          .toList(),
+                      items:
+                          const <String>[
+                                'Operasional pos',
+                                'Sampah',
+                                'Perbaikan fasilitas',
+                                'Gaji & bonus satpam',
+                                'Lainnya',
+                              ]
+                              .map(
+                                (c) => DropdownMenuItem<String>(
+                                  value: c,
+                                  child: Text(c),
+                                ),
+                              )
+                              .toList(),
                       onChanged: (v) {
                         if (v != null) setModalState(() => category = v);
                       },
@@ -219,8 +218,9 @@ class _AdminFinanceReportsSectionState
               children: <Widget>[
                 DropdownButtonFormField<String>(
                   initialValue: selectedAccId,
-                  decoration:
-                      const InputDecoration(labelText: 'Rekening tujuan'),
+                  decoration: const InputDecoration(
+                    labelText: 'Rekening tujuan',
+                  ),
                   items: repo.bankAccounts
                       .map(
                         (a) => DropdownMenuItem<String>(
@@ -237,16 +237,20 @@ class _AdminFinanceReportsSectionState
                 DropdownButtonFormField<String>(
                   initialValue: category,
                   decoration: const InputDecoration(labelText: 'Kategori'),
-                  items: const <String>[
-                    'Sumbangan warga',
-                    'Denda / kompensasi',
-                    'Bunga bank',
-                    'Lainnya',
-                  ]
-                      .map(
-                        (c) => DropdownMenuItem<String>(value: c, child: Text(c)),
-                      )
-                      .toList(),
+                  items:
+                      const <String>[
+                            'Sumbangan warga',
+                            'Denda / kompensasi',
+                            'Bunga bank',
+                            'Lainnya',
+                          ]
+                          .map(
+                            (c) => DropdownMenuItem<String>(
+                              value: c,
+                              child: Text(c),
+                            ),
+                          )
+                          .toList(),
                   onChanged: (v) {
                     if (v != null) setModalState(() => category = v);
                   },
@@ -332,8 +336,7 @@ class _AdminFinanceReportsSectionState
               children: <Widget>[
                 DropdownButtonFormField<String>(
                   initialValue: fromId,
-                  decoration:
-                      const InputDecoration(labelText: 'Dari rekening'),
+                  decoration: const InputDecoration(labelText: 'Dari rekening'),
                   items: repo.bankAccounts
                       .map(
                         (a) => DropdownMenuItem<String>(
@@ -443,8 +446,9 @@ class _AdminFinanceReportsSectionState
               children: <Widget>[
                 DropdownButtonFormField<String>(
                   initialValue: accountId,
-                  decoration:
-                      const InputDecoration(labelText: 'Pilih rekening'),
+                  decoration: const InputDecoration(
+                    labelText: 'Pilih rekening',
+                  ),
                   items: repo.bankAccounts
                       .map(
                         (a) => DropdownMenuItem<String>(
@@ -455,12 +459,14 @@ class _AdminFinanceReportsSectionState
                       .toList(),
                   onChanged: (v) {
                     if (v != null) {
-                      final acc =
-                          repo.bankAccounts.firstWhere((a) => a.id == v);
+                      final acc = repo.bankAccounts.firstWhere(
+                        (a) => a.id == v,
+                      );
                       setModalState(() {
                         accountId = v;
-                        balCtrl.text =
-                            RupiahFormatter.formatDigits(acc.balanceIdr);
+                        balCtrl.text = RupiahFormatter.formatDigits(
+                          acc.balanceIdr,
+                        );
                       });
                     }
                   },
@@ -543,9 +549,8 @@ class _AdminFinanceReportsSectionState
       prepaidFutureDuesIdr: 400000,
       config: repo.config,
     );
-    final canAuditCheck = user.committeePositions.contains(
-          CommitteePosition.pemeriksaKas,
-        ) ||
+    final canAuditCheck =
+        user.committeePositions.contains(CommitteePosition.pemeriksaKas) ||
         user.committeePositions.contains(CommitteePosition.ketua);
 
     return Column(
@@ -554,17 +559,18 @@ class _AdminFinanceReportsSectionState
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: <String>[
-            'Kas & Pengeluaran',
-            'Rekonsiliasi (P17)',
-            'Tutup Buku & Laporan (P18)',
-          ].map((tab) {
-            return ChoiceChip(
-              label: Text(tab),
-              selected: _subTab == tab,
-              onSelected: (_) => setState(() => _subTab = tab),
-            );
-          }).toList(),
+          children:
+              <String>[
+                'Kas & Pengeluaran',
+                'Rekonsiliasi (P17)',
+                'Tutup Buku & Laporan (P18)',
+              ].map((tab) {
+                return ChoiceChip(
+                  label: Text(tab),
+                  selected: _subTab == tab,
+                  onSelected: (_) => setState(() => _subTab = tab),
+                );
+              }).toList(),
         ),
         const SizedBox(height: 12),
         if (_subTab == 'Kas & Pengeluaran') ...<Widget>[
@@ -846,8 +852,9 @@ class _AdminFinanceReportsSectionState
                         if (canAuditCheck && rec.auditorCheckedBy == null)
                           OutlinedButton(
                             onPressed: () {
-                              final res =
-                                  repo.markReconciliationAudited(rec.id);
+                              final res = repo.markReconciliationAudited(
+                                rec.id,
+                              );
                               _showMessage(
                                 context,
                                 res.isFailure

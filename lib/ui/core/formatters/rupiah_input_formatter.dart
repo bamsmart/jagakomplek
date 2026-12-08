@@ -28,14 +28,17 @@ class RupiahInputFormatter extends TextInputFormatter {
     final leadingZerosStripped = rawDigits.length - normalizedDigits.length;
 
     final rawCursor = newValue.selection.extentOffset.clamp(0, rawText.length);
-    final digitsBeforeRawCursor =
-        rawText.substring(0, rawCursor).replaceAll(RegExp(r'[^0-9]'), '').length;
+    final digitsBeforeRawCursor = rawText
+        .substring(0, rawCursor)
+        .replaceAll(RegExp(r'[^0-9]'), '')
+        .length;
     final targetDigitIndex = (digitsBeforeRawCursor - leadingZerosStripped)
         .clamp(0, normalizedDigits.length);
 
     var digitsSeen = 0;
     var formattedOffset = 0;
-    while (formattedOffset < formatted.length && digitsSeen < targetDigitIndex) {
+    while (formattedOffset < formatted.length &&
+        digitsSeen < targetDigitIndex) {
       if (RegExp(r'[0-9]').hasMatch(formatted[formattedOffset])) {
         digitsSeen++;
       }

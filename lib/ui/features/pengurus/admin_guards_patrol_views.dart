@@ -11,10 +11,7 @@ import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 
 /// P09-Jadwal-shift + P10-Monitoring-patroli + P11-Detail-patroli + P12..P14 + P27.
 class AdminGuardsAndPatrolSection extends StatefulWidget {
-  const AdminGuardsAndPatrolSection({
-    super.key,
-    required this.repository,
-  });
+  const AdminGuardsAndPatrolSection({super.key, required this.repository});
 
   final KomplekRepository repository;
 
@@ -127,7 +124,7 @@ class _AdminGuardsAndPatrolSectionState
   @override
   Widget build(BuildContext context) {
     final repo = widget.repository;
-    const period = BillingMonth(2026, 11);
+    final period = repo.lastClosedPayrollMonth;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -135,18 +132,19 @@ class _AdminGuardsAndPatrolSectionState
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: <String>[
-            'Patroli',
-            'Jadwal & Izin',
-            'Satpam & Slip gaji',
-            'Penilaian',
-          ].map((t) {
-            return ChoiceChip(
-              label: Text(t),
-              selected: _subTab == t,
-              onSelected: (_) => setState(() => _subTab = t),
-            );
-          }).toList(),
+          children:
+              <String>[
+                'Patroli',
+                'Jadwal & Izin',
+                'Satpam & Slip gaji',
+                'Penilaian',
+              ].map((t) {
+                return ChoiceChip(
+                  label: Text(t),
+                  selected: _subTab == t,
+                  onSelected: (_) => setState(() => _subTab = t),
+                );
+              }).toList(),
         ),
         const SizedBox(height: 12),
         if (_subTab == 'Patroli') ...<Widget>[
@@ -159,7 +157,8 @@ class _AdminGuardsAndPatrolSectionState
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: AppSurfaceCard(
-                borderColor: r.status == PatrolRoundStatus.flagged ||
+                borderColor:
+                    r.status == PatrolRoundStatus.flagged ||
                         r.status == PatrolRoundStatus.missed
                     ? AppColors.warningBorder
                     : AppColors.border,
@@ -177,7 +176,8 @@ class _AdminGuardsAndPatrolSectionState
                         const SizedBox(width: 8),
                         StatusPill(
                           label: r.status.name,
-                          tone: r.status == PatrolRoundStatus.valid ||
+                          tone:
+                              r.status == PatrolRoundStatus.valid ||
                                   r.status == PatrolRoundStatus.excusedIncident
                               ? SemanticTone.success
                               : SemanticTone.warning,
@@ -238,10 +238,7 @@ class _AdminGuardsAndPatrolSectionState
                       'Sanggahan ${d.guardName}: ${d.reasonCategory}',
                       style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
-                    Text(
-                      d.explanation,
-                      style: const TextStyle(fontSize: 12),
-                    ),
+                    Text(d.explanation, style: const TextStyle(fontSize: 12)),
                     const SizedBox(height: 8),
                     if (d.isApproved == null)
                       Row(
@@ -294,7 +291,10 @@ class _AdminGuardsAndPatrolSectionState
                 const SizedBox(height: 4),
                 const Text(
                   'Rotasi Pagi -> Siang -> Malam tiap pekan, slot libur otomatis diisi cadangan, validasi maks 16 jam & 8 jam istirahat.',
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 FilledButton.icon(
@@ -420,47 +420,9 @@ class _AdminGuardsAndPatrolSectionState
               padding: const EdgeInsets.only(bottom: 8),
               child: Builder(
                 builder: (context) {
-                  final rating = repo.guardRatings.firstWhere(
-                    (r) => r.guardId == g.id,
-                    orElse: () => GuardMonthlyRatingSummary(
-                      guardId: g.id,
-                      periodMonth: period,
-                      citizenStars: const <int>[],
-                      coordinatorStars: 4.5,
-                    ),
-                  );
-                  final pts = repo.financeEngine
-                      .calculateGuardPointsAndDeductions(
-                    baseSalaryIdr: g.baseSalaryIdr,
-                    validPatrolRoundsCount: 55,
-                    missedPatrolRoundsOnAttendedShifts: 1,
-                    approvedActivities: const <ExtraActivitySubmission>[],
-                    config: repo.config,
-                  );
-                  final slip = repo.financeEngine.calculateMonthlyPayslip(
-                    guard: g,
-                    shiftLabel: g.guardType == GuardType.permanent
-                        ? 'Tetap'
-                        : 'Cadangan',
-                    periodMonth: period,
-                    scheduledShifts: 26,
-                    attendedShifts: g.guardType == GuardType.permanent ? 26 : 6,
-                    extraShiftsCount: 0,
-                    pointsSummary: pts,
-                    ratingSummary: rating,
-                    activeCashAdvance: repo.cashAdvances.firstWhere(
-                      (a) => a.guardId == g.id && a.isActive,
-                      orElse: () => CashAdvance(
-                        id: '',
-                        guardId: g.id,
-                        amountIdr: 0,
-                        remainingIdr: 0,
-                        reason: '',
-                        isActive: false,
-                      ),
-                    ),
-                    config: repo.config,
-                  );
+                  // Computed from schedule + check-ins + patrol rounds.
+                  final slip = repo.payslipFor(g.id, period);
+                  final recap = repo.attendanceRecapFor(g.id, period);
                   final paid = repo.isPayslipPaid(g.id, period);
 
                   return AppSurfaceCard(
@@ -474,6 +436,16 @@ class _AdminGuardsAndPatrolSectionState
                                 '${g.fullName} (${g.guardType == GuardType.permanent ? 'Tetap' : 'Cadangan'})',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                'Masuk ${_fmtShifts(recap.attendedShifts)}/${_fmtShifts(recap.scheduledShifts)} shift'
+                                '${recap.extraShifts > 0 ? ' +${_fmtShifts(recap.extraShifts)} pengganti' : ''}'
+                                ' · Ronde ${recap.validPatrolRounds} valid, ${recap.missedPatrolRounds} terlewat'
+                                '${recap.absentShifts > 0 ? ' · ${_fmtShifts(recap.absentShifts)} tidak masuk' : ''}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
                                 ),
                               ),
                               Text(
@@ -530,7 +502,7 @@ class _AdminGuardsAndPatrolSectionState
                       content: Text(
                         res.isFailure
                             ? res.errorOrNull!.message
-                            : 'Nilai November dikunci untuk slip gaji.',
+                            : 'Nilai ${period.label} dikunci untuk slip gaji.',
                       ),
                     ),
                   );
@@ -580,12 +552,16 @@ class _AdminGuardsAndPatrolSectionState
                           onPressed: repo.isRatingMonthLocked(period)
                               ? null
                               : () {
-                                  final next =
-                                      (r.coordinatorStars + 0.1).clamp(1.0, 5.0);
+                                  final next = (r.coordinatorStars + 0.1).clamp(
+                                    1.0,
+                                    5.0,
+                                  );
                                   repo.updateCoordinatorRating(
                                     guardId: g.id,
                                     month: period,
-                                    stars: double.parse(next.toStringAsFixed(1)),
+                                    stars: double.parse(
+                                      next.toStringAsFixed(1),
+                                    ),
                                   );
                                 },
                           icon: const Icon(Icons.star_rate_outlined),
@@ -596,8 +572,9 @@ class _AdminGuardsAndPatrolSectionState
                 ),
               ),
             ),
-          for (final act in repo.extraActivities
-              .where((a) => a.status == ApprovalStatus.pending))
+          for (final act in repo.extraActivities.where(
+            (a) => a.status == ApprovalStatus.pending,
+          ))
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: AppSurfaceCard(
@@ -639,3 +616,6 @@ class _AdminGuardsAndPatrolSectionState
     );
   }
 }
+
+String _fmtShifts(double v) =>
+    v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);

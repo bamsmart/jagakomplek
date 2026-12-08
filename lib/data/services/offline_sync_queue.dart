@@ -22,13 +22,13 @@ class OfflineSyncItem {
   final int retryCount;
 
   OfflineSyncItem incrementRetry() => OfflineSyncItem(
-        clientOperationId: clientOperationId,
-        type: type,
-        payload: payload,
-        clientCapturedAtWib: clientCapturedAtWib,
-        deviceUptimeMs: deviceUptimeMs,
-        retryCount: retryCount + 1,
-      );
+    clientOperationId: clientOperationId,
+    type: type,
+    payload: payload,
+    clientCapturedAtWib: clientCapturedAtWib,
+    deviceUptimeMs: deviceUptimeMs,
+    retryCount: retryCount + 1,
+  );
 }
 
 /// Idempotent offline-first queue for guard patrol photos & gate logs (Task 1.11 & 4.18).
@@ -76,7 +76,8 @@ class OfflineSyncQueue extends ChangeNotifier {
       return const AppFailure(
         AppException(
           code: 'OFFLINE',
-          message: 'Tidak ada sinyal. Data tersimpan dan akan terkirim otomatis.',
+          message:
+              'Tidak ada sinyal. Data tersimpan dan akan terkirim otomatis.',
         ),
       );
     }

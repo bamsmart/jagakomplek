@@ -77,15 +77,13 @@ class FeeComponent {
       return null;
     }
     final diff =
-        (month.year - startMonth!.year) * 12 + (month.month - startMonth!.month);
+        (month.year - startMonth!.year) * 12 +
+        (month.month - startMonth!.month);
     if (diff < 0 || diff >= installmentMonths!) return null;
     return diff + 1;
   }
 
-  FeeComponent copyWith({
-    List<FeeRate>? rates,
-    bool? isActive,
-  }) {
+  FeeComponent copyWith({List<FeeRate>? rates, bool? isActive}) {
     return FeeComponent(
       id: id,
       complexId: complexId,
@@ -131,13 +129,10 @@ class BillItem {
 
   int get remainingIdr =>
       status == BillStatus.paid || status == BillStatus.exempt
-          ? 0
-          : (amountIdr - paidAmountIdr).clamp(0, amountIdr);
+      ? 0
+      : (amountIdr - paidAmountIdr).clamp(0, amountIdr);
 
-  BillItem copyWith({
-    int? paidAmountIdr,
-    BillStatus? status,
-  }) {
+  BillItem copyWith({int? paidAmountIdr, BillStatus? status}) {
     return BillItem(
       id: id,
       complexId: complexId,
@@ -328,9 +323,7 @@ class PublishedFinancialReport {
   final List<String> auditorCheckedBy;
   final String? notes;
 
-  PublishedFinancialReport copyWith({
-    List<String>? auditorCheckedBy,
-  }) {
+  PublishedFinancialReport copyWith({List<String>? auditorCheckedBy}) {
     return PublishedFinancialReport(
       id: id,
       periodMonth: periodMonth,

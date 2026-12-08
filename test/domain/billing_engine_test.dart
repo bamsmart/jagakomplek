@@ -66,326 +66,349 @@ void main() {
   );
 
   group('BillingEngine (Task 3.18)', () {
-    test('idempotent monthly bill generation + empty, merged, and ad-hoc rules', () {
-      const occupied = House(
-        id: 'h_occ',
-        complexId: complexId,
-        block: 'A',
-        number: '01',
-        gang: 'Gang Melati',
-        uniqueCode: 1,
-        status: HouseStatus.occupied,
-      );
-      const emptySecurityOnly = House(
-        id: 'h_emp_sec',
-        complexId: complexId,
-        block: 'A',
-        number: '02',
-        gang: 'Gang Melati',
-        uniqueCode: 2,
-        status: HouseStatus.vacant,
-      );
-      const emptyExempt = House(
-        id: 'h_emp_ex',
-        complexId: complexId,
-        block: 'A',
-        number: '03',
-        gang: 'Gang Melati',
-        uniqueCode: 3,
-        status: HouseStatus.vacant,
-        vacantFeeMode: VacantFeeMode.exempt,
-      );
-      const mergedChild = House(
-        id: 'h_merged',
-        complexId: complexId,
-        block: 'A',
-        number: '04',
-        gang: 'Gang Melati',
-        uniqueCode: 4,
-        status: HouseStatus.occupied,
-        mergedIntoHouseId: 'h_occ',
-      );
-
-      final firstRun = engine.generateBillsForMonth(
-        houses: const <House>[
-          occupied,
-          emptySecurityOnly,
-          emptyExempt,
-          mergedChild,
-        ],
-        components: <FeeComponent>[securityComp, cleanComp, cctvAdHoc],
-        month: const BillingMonth(2026, 6),
-        existingBills: const <BillItem>[],
-      );
-
-      // Re-running on same month must be idempotent (no duplicate bills)
-      final secondRun = engine.generateBillsForMonth(
-        houses: const <House>[
-          occupied,
-          emptySecurityOnly,
-          emptyExempt,
-          mergedChild,
-        ],
-        components: <FeeComponent>[securityComp, cleanComp, cctvAdHoc],
-        month: const BillingMonth(2026, 6),
-        existingBills: firstRun,
-      );
-
-      expect(secondRun.length, firstRun.length);
-
-      final occBills = secondRun.where((b) => b.houseId == occupied.id).toList();
-      expect(occBills.length, 3);
-      expect(
-        occBills.firstWhere((b) => b.componentId == 'comp_cctv').installmentNote,
-        'cicilan 2 dari 6',
-      );
-
-      final empSecBills =
-          secondRun.where((b) => b.houseId == emptySecurityOnly.id).toList();
-      expect(empSecBills.length, 1);
-      expect(empSecBills.single.componentId, 'comp_sec');
-
-      expect(secondRun.where((b) => b.houseId == emptyExempt.id), isEmpty);
-      expect(secondRun.where((b) => b.houseId == mergedChild.id), isEmpty);
-    });
-
-    test('rate hike diff bills current-year prepaid months and defers future years', () {
-      const house = House(
-        id: 'h_a12',
-        complexId: complexId,
-        block: 'A',
-        number: '12',
-        gang: 'Gang Melati',
-        uniqueCode: 12,
-        status: HouseStatus.occupied,
-      );
-
-      final existing = <BillItem>[
-        const BillItem(
-          id: 'b_aug',
+    test(
+      'idempotent monthly bill generation + empty, merged, and ad-hoc rules',
+      () {
+        const occupied = House(
+          id: 'h_occ',
           complexId: complexId,
-          houseId: 'h_a12',
-          month: BillingMonth(2026, 8),
-          componentId: 'comp_sec',
-          label: 'Keamanan',
-          amountIdr: 100000,
-          paidAmountIdr: 100000,
-          status: BillStatus.paid,
-        ),
-        const BillItem(
-          id: 'b_dec',
+          block: 'A',
+          number: '01',
+          gang: 'Gang Melati',
+          uniqueCode: 1,
+          status: HouseStatus.occupied,
+        );
+        const emptySecurityOnly = House(
+          id: 'h_emp_sec',
           complexId: complexId,
-          houseId: 'h_a12',
-          month: BillingMonth(2026, 12),
-          componentId: 'comp_sec',
-          label: 'Keamanan',
-          amountIdr: 100000,
-          paidAmountIdr: 100000,
-          status: BillStatus.paid,
-        ),
-        const BillItem(
-          id: 'b_jan27',
+          block: 'A',
+          number: '02',
+          gang: 'Gang Melati',
+          uniqueCode: 2,
+          status: HouseStatus.vacant,
+        );
+        const emptyExempt = House(
+          id: 'h_emp_ex',
           complexId: complexId,
-          houseId: 'h_a12',
-          month: BillingMonth(2027, 1),
-          componentId: 'comp_sec',
-          label: 'Keamanan',
-          amountIdr: 100000,
-          paidAmountIdr: 100000,
-          status: BillStatus.paid,
-        ),
-      ];
-
-      final withDiffsIn2026 = engine.generateRateHikeDiffBills(
-        house: house,
-        component: securityComp,
-        effectiveMonth: const BillingMonth(2026, 10),
-        newRateIdr: 125000,
-        currentYear: 2026,
-        existingBills: existing,
-      );
-
-      final diffBills =
-          withDiffsIn2026.where((b) => b.isRateHikeDiff).toList();
-      expect(diffBills.length, 1);
-      expect(diffBills.single.month, const BillingMonth(2026, 12));
-      expect(diffBills.single.amountIdr, 25000);
-      // Old paid bills remain untouched
-      expect(
-        withDiffsIn2026.firstWhere((b) => b.id == 'b_dec').amountIdr,
-        100000,
-      );
-
-      // Once 2027 begins, 2027 prepaid diff becomes due
-      final withDiffsIn2027 = engine.generateRateHikeDiffBills(
-        house: house,
-        component: securityComp,
-        effectiveMonth: const BillingMonth(2026, 10),
-        newRateIdr: 125000,
-        currentYear: 2027,
-        existingBills: withDiffsIn2026,
-      );
-      expect(withDiffsIn2027.where((b) => b.isRateHikeDiff).length, 2);
-    });
-
-    test('cross-year allocation, overpayment saldo titipan, and underpayment handling', () {
-      const house = House(
-        id: 'h_a12',
-        complexId: complexId,
-        block: 'A',
-        number: '12',
-        gang: 'Gang Melati',
-        uniqueCode: 12,
-        status: HouseStatus.occupied,
-      );
-
-      final bills = <BillItem>[
-        const BillItem(
-          id: 'b_dec26',
+          block: 'A',
+          number: '03',
+          gang: 'Gang Melati',
+          uniqueCode: 3,
+          status: HouseStatus.vacant,
+          vacantFeeMode: VacantFeeMode.exempt,
+        );
+        const mergedChild = House(
+          id: 'h_merged',
           complexId: complexId,
-          houseId: 'h_a12',
-          month: BillingMonth(2026, 12),
-          componentId: 'comp_sec',
-          label: 'Keamanan',
-          amountIdr: 200000,
-        ),
-        const BillItem(
-          id: 'b_jan27',
+          block: 'A',
+          number: '04',
+          gang: 'Gang Melati',
+          uniqueCode: 4,
+          status: HouseStatus.occupied,
+          mergedIntoHouseId: 'h_occ',
+        );
+
+        final firstRun = engine.generateBillsForMonth(
+          houses: const <House>[
+            occupied,
+            emptySecurityOnly,
+            emptyExempt,
+            mergedChild,
+          ],
+          components: <FeeComponent>[securityComp, cleanComp, cctvAdHoc],
+          month: const BillingMonth(2026, 6),
+          existingBills: const <BillItem>[],
+        );
+
+        // Re-running on same month must be idempotent (no duplicate bills)
+        final secondRun = engine.generateBillsForMonth(
+          houses: const <House>[
+            occupied,
+            emptySecurityOnly,
+            emptyExempt,
+            mergedChild,
+          ],
+          components: <FeeComponent>[securityComp, cleanComp, cctvAdHoc],
+          month: const BillingMonth(2026, 6),
+          existingBills: firstRun,
+        );
+
+        expect(secondRun.length, firstRun.length);
+
+        final occBills = secondRun
+            .where((b) => b.houseId == occupied.id)
+            .toList();
+        expect(occBills.length, 3);
+        expect(
+          occBills
+              .firstWhere((b) => b.componentId == 'comp_cctv')
+              .installmentNote,
+          'cicilan 2 dari 6',
+        );
+
+        final empSecBills = secondRun
+            .where((b) => b.houseId == emptySecurityOnly.id)
+            .toList();
+        expect(empSecBills.length, 1);
+        expect(empSecBills.single.componentId, 'comp_sec');
+
+        expect(secondRun.where((b) => b.houseId == emptyExempt.id), isEmpty);
+        expect(secondRun.where((b) => b.houseId == mergedChild.id), isEmpty);
+      },
+    );
+
+    test(
+      'rate hike diff bills current-year prepaid months and defers future years',
+      () {
+        const house = House(
+          id: 'h_a12',
           complexId: complexId,
-          houseId: 'h_a12',
-          month: BillingMonth(2027, 1),
-          componentId: 'comp_sec',
-          label: 'Keamanan',
-          amountIdr: 200000,
-        ),
-      ];
+          block: 'A',
+          number: '12',
+          gang: 'Gang Melati',
+          uniqueCode: 12,
+          status: HouseStatus.occupied,
+        );
 
-      // Overpayment of Rp50.000 beyond 2 months + unique code 12
-      final overpay = engine.allocateMultiMonthPayment(
-        house: house,
-        allBills: bills,
-        receivedTransferIdr: 450012,
-      );
-      expect(overpay.paidMonths, const <BillingMonth>[
-        BillingMonth(2026, 12),
-        BillingMonth(2027, 1),
-      ]);
-      expect(overpay.uniqueCodeIncomeIdr, 12);
-      expect(overpay.remainingCreditBalanceIdr, 50000);
-      expect(overpay.isUnderpaid, isFalse);
+        final existing = <BillItem>[
+          const BillItem(
+            id: 'b_aug',
+            complexId: complexId,
+            houseId: 'h_a12',
+            month: BillingMonth(2026, 8),
+            componentId: 'comp_sec',
+            label: 'Keamanan',
+            amountIdr: 100000,
+            paidAmountIdr: 100000,
+            status: BillStatus.paid,
+          ),
+          const BillItem(
+            id: 'b_dec',
+            complexId: complexId,
+            houseId: 'h_a12',
+            month: BillingMonth(2026, 12),
+            componentId: 'comp_sec',
+            label: 'Keamanan',
+            amountIdr: 100000,
+            paidAmountIdr: 100000,
+            status: BillStatus.paid,
+          ),
+          const BillItem(
+            id: 'b_jan27',
+            complexId: complexId,
+            houseId: 'h_a12',
+            month: BillingMonth(2027, 1),
+            componentId: 'comp_sec',
+            label: 'Keamanan',
+            amountIdr: 100000,
+            paidAmountIdr: 100000,
+            status: BillStatus.paid,
+          ),
+        ];
 
-      // Underpayment of Rp150.012 leaves oldest bill partial & unpaid
-      final underpay = engine.allocateMultiMonthPayment(
-        house: house,
-        allBills: bills,
-        receivedTransferIdr: 150012,
-      );
-      expect(underpay.isUnderpaid, isTrue);
-      expect(underpay.paidBillIds, isEmpty);
-      expect(
-        underpay.updatedBills
-            .firstWhere((b) => b.id == 'b_dec26')
-            .paidAmountIdr,
-        150000,
-      );
-    });
+        final withDiffsIn2026 = engine.generateRateHikeDiffBills(
+          house: house,
+          component: securityComp,
+          effectiveMonth: const BillingMonth(2026, 10),
+          newRateIdr: 125000,
+          currentYear: 2026,
+          existingBills: existing,
+        );
 
-    test('proof duplicate SHA/perceptual detection, OCR normalization & non-self verification', () {
-      final rawBytes = Uint8List.fromList(utf8.encode('bukti_transfer_bca_448'));
-      final sha = ImageHasher.sha256Hex(rawBytes);
-      final sig = ImageHasher.perceptualSignatureHex(rawBytes);
+        final diffBills = withDiffsIn2026
+            .where((b) => b.isRateHikeDiff)
+            .toList();
+        expect(diffBills.length, 1);
+        expect(diffBills.single.month, const BillingMonth(2026, 12));
+        expect(diffBills.single.amountIdr, 25000);
+        // Old paid bills remain untouched
+        expect(
+          withDiffsIn2026.firstWhere((b) => b.id == 'b_dec').amountIdr,
+          100000,
+        );
 
-      final parsed = BankOcrNormalizer.parse(
-        'Transfer Dalam Proses\nIDR 200,012.00\n7 Des 2026\nRef: REF8891',
-      );
-      expect(parsed.amountIdr, 200012);
-      expect(parsed.referenceNumber, 'REF8891');
-      expect(parsed.status, OcrTransferStatus.inProgress);
+        // Once 2027 begins, 2027 prepaid diff becomes due
+        final withDiffsIn2027 = engine.generateRateHikeDiffBills(
+          house: house,
+          component: securityComp,
+          effectiveMonth: const BillingMonth(2026, 10),
+          newRateIdr: 125000,
+          currentYear: 2027,
+          existingBills: withDiffsIn2026,
+        );
+        expect(withDiffsIn2027.where((b) => b.isRateHikeDiff).length, 2);
+      },
+    );
 
-      final oldSubmission = PaymentSubmission(
-        id: 'p_old',
-        complexId: complexId,
-        houseId: 'house_A07',
-        houseLabel: 'A-07',
-        submittedByUserId: 'u_yono',
-        submittedByName: 'Pak Yono',
-        bankAccountId: 'acc_1',
-        months: const <BillingMonth>[BillingMonth(2026, 12)],
-        baseAmountIdr: 200000,
-        uniqueCodeIdr: 7,
-        totalTransferIdr: 200007,
-        submittedAtWib: WibDateTime.wib(2026, 12, 7, 10),
-        proofSha256: sha,
-        proofPerceptualSig: sig,
-        bankReference: 'REF8891',
-      );
+    test(
+      'cross-year allocation, overpayment saldo titipan, and underpayment handling',
+      () {
+        const house = House(
+          id: 'h_a12',
+          complexId: complexId,
+          block: 'A',
+          number: '12',
+          gang: 'Gang Melati',
+          uniqueCode: 12,
+          status: HouseStatus.occupied,
+        );
 
-      final duplicateCandidate = PaymentSubmission(
-        id: 'p_new',
-        complexId: complexId,
-        houseId: 'house_B01',
-        houseLabel: 'B-01',
-        submittedByUserId: 'u_rina',
-        submittedByName: 'Rina',
-        bankAccountId: 'acc_1',
-        months: const <BillingMonth>[BillingMonth(2026, 12)],
-        baseAmountIdr: 200000,
-        uniqueCodeIdr: 1,
-        totalTransferIdr: 200001,
-        submittedAtWib: WibDateTime.wib(2026, 12, 7, 11),
-        proofSha256: sha,
-        proofPerceptualSig: sig,
-        bankReference: 'REF8891',
-        ocrStatusLabel: 'Dalam proses',
-      );
+        final bills = <BillItem>[
+          const BillItem(
+            id: 'b_dec26',
+            complexId: complexId,
+            houseId: 'h_a12',
+            month: BillingMonth(2026, 12),
+            componentId: 'comp_sec',
+            label: 'Keamanan',
+            amountIdr: 200000,
+          ),
+          const BillItem(
+            id: 'b_jan27',
+            complexId: complexId,
+            houseId: 'h_a12',
+            month: BillingMonth(2027, 1),
+            componentId: 'comp_sec',
+            label: 'Keamanan',
+            amountIdr: 200000,
+          ),
+        ];
 
-      final proofCheck = engine.evaluateProofAndMutationMatch(
-        candidate: duplicateCandidate,
-        historicalSubmissions: <PaymentSubmission>[oldSubmission],
-        bankMutations: const <BankMutationEntry>[],
-      );
-      expect(proofCheck.isFlaggedSuspicious, isTrue);
-      expect(proofCheck.mutationMatched, isFalse);
+        // Overpayment of Rp50.000 beyond 2 months + unique code 12
+        final overpay = engine.allocateMultiMonthPayment(
+          house: house,
+          allBills: bills,
+          receivedTransferIdr: 450012,
+        );
+        expect(overpay.paidMonths, const <BillingMonth>[
+          BillingMonth(2026, 12),
+          BillingMonth(2027, 1),
+        ]);
+        expect(overpay.uniqueCodeIncomeIdr, 12);
+        expect(overpay.remainingCreditBalanceIdr, 50000);
+        expect(overpay.isUnderpaid, isFalse);
 
-      // Bendahara Rina lives at house_B01 -> blocked from verifying her own house
-      const rina = UserAccount(
-        id: 'u_rina',
-        complexId: complexId,
-        fullName: 'Rina',
-        phone: '0812',
-        primaryRole: AppRole.warga,
-        houseIds: <String>['house_B01'],
-        committeePositions: <CommitteePosition>[CommitteePosition.bendahara],
-      );
-      final selfResult = engine.verifyPayment(
-        payment: duplicateCandidate,
-        verifier: rina,
-        approve: true,
-        nowWib: WibDateTime.wib(2026, 12, 7, 12),
-      );
-      expect(selfResult.isFailure, isTrue);
-      expect(selfResult.errorOrNull!.code, 'SELF_APPROVAL_BLOCKED');
+        // Underpayment of Rp150.012 leaves oldest bill partial & unpaid
+        final underpay = engine.allocateMultiMonthPayment(
+          house: house,
+          allBills: bills,
+          receivedTransferIdr: 150012,
+        );
+        expect(underpay.isUnderpaid, isTrue);
+        expect(underpay.paidBillIds, isEmpty);
+        expect(
+          underpay.updatedBills
+              .firstWhere((b) => b.id == 'b_dec26')
+              .paidAmountIdr,
+          150000,
+        );
+      },
+    );
 
-      // Ketua Hendra (house_A01) can approve house_B01
-      const hendra = UserAccount(
-        id: 'u_hendra',
-        complexId: complexId,
-        fullName: 'Hendra',
-        phone: '0811',
-        primaryRole: AppRole.warga,
-        houseIds: <String>['house_A01'],
-        committeePositions: <CommitteePosition>[CommitteePosition.ketua],
-      );
-      final validResult = engine.verifyPayment(
-        payment: duplicateCandidate,
-        verifier: hendra,
-        approve: true,
-        nowWib: WibDateTime.wib(2026, 12, 7, 12),
-      );
-      expect(validResult.isSuccess, isTrue);
-      expect(validResult.valueOrNull!.status, PaymentStatus.approved);
-      expect(validResult.valueOrNull!.receiptNumber, startsWith('KWT-202612-'));
-    });
+    test(
+      'proof duplicate SHA/perceptual detection, OCR normalization & non-self verification',
+      () {
+        final rawBytes = Uint8List.fromList(
+          utf8.encode('bukti_transfer_bca_448'),
+        );
+        final sha = ImageHasher.sha256Hex(rawBytes);
+        final sig = ImageHasher.perceptualSignatureHex(rawBytes);
+
+        final parsed = BankOcrNormalizer.parse(
+          'Transfer Dalam Proses\nIDR 200,012.00\n7 Des 2026\nRef: REF8891',
+        );
+        expect(parsed.amountIdr, 200012);
+        expect(parsed.referenceNumber, 'REF8891');
+        expect(parsed.status, OcrTransferStatus.inProgress);
+
+        final oldSubmission = PaymentSubmission(
+          id: 'p_old',
+          complexId: complexId,
+          houseId: 'house_A07',
+          houseLabel: 'A-07',
+          submittedByUserId: 'u_yono',
+          submittedByName: 'Pak Yono',
+          bankAccountId: 'acc_1',
+          months: const <BillingMonth>[BillingMonth(2026, 12)],
+          baseAmountIdr: 200000,
+          uniqueCodeIdr: 7,
+          totalTransferIdr: 200007,
+          submittedAtWib: WibDateTime.wib(2026, 12, 7, 10),
+          proofSha256: sha,
+          proofPerceptualSig: sig,
+          bankReference: 'REF8891',
+        );
+
+        final duplicateCandidate = PaymentSubmission(
+          id: 'p_new',
+          complexId: complexId,
+          houseId: 'house_B01',
+          houseLabel: 'B-01',
+          submittedByUserId: 'u_rina',
+          submittedByName: 'Rina',
+          bankAccountId: 'acc_1',
+          months: const <BillingMonth>[BillingMonth(2026, 12)],
+          baseAmountIdr: 200000,
+          uniqueCodeIdr: 1,
+          totalTransferIdr: 200001,
+          submittedAtWib: WibDateTime.wib(2026, 12, 7, 11),
+          proofSha256: sha,
+          proofPerceptualSig: sig,
+          bankReference: 'REF8891',
+          ocrStatusLabel: 'Dalam proses',
+        );
+
+        final proofCheck = engine.evaluateProofAndMutationMatch(
+          candidate: duplicateCandidate,
+          historicalSubmissions: <PaymentSubmission>[oldSubmission],
+          bankMutations: const <BankMutationEntry>[],
+        );
+        expect(proofCheck.isFlaggedSuspicious, isTrue);
+        expect(proofCheck.mutationMatched, isFalse);
+
+        // Bendahara Rina lives at house_B01 -> blocked from verifying her own house
+        const rina = UserAccount(
+          id: 'u_rina',
+          complexId: complexId,
+          fullName: 'Rina',
+          phone: '0812',
+          primaryRole: AppRole.warga,
+          houseIds: <String>['house_B01'],
+          committeePositions: <CommitteePosition>[CommitteePosition.bendahara],
+        );
+        final selfResult = engine.verifyPayment(
+          payment: duplicateCandidate,
+          verifier: rina,
+          approve: true,
+          nowWib: WibDateTime.wib(2026, 12, 7, 12),
+        );
+        expect(selfResult.isFailure, isTrue);
+        expect(selfResult.errorOrNull!.code, 'SELF_APPROVAL_BLOCKED');
+
+        // Ketua Hendra (house_A01) can approve house_B01
+        const hendra = UserAccount(
+          id: 'u_hendra',
+          complexId: complexId,
+          fullName: 'Hendra',
+          phone: '0811',
+          primaryRole: AppRole.warga,
+          houseIds: <String>['house_A01'],
+          committeePositions: <CommitteePosition>[CommitteePosition.ketua],
+        );
+        final validResult = engine.verifyPayment(
+          payment: duplicateCandidate,
+          verifier: hendra,
+          approve: true,
+          nowWib: WibDateTime.wib(2026, 12, 7, 12),
+        );
+        expect(validResult.isSuccess, isTrue);
+        expect(validResult.valueOrNull!.status, PaymentStatus.approved);
+        expect(
+          validResult.valueOrNull!.receiptNumber,
+          startsWith('KWT-202612-'),
+        );
+      },
+    );
 
     test('RupiahFormatter displays thousand dot separators cleanly', () {
       expect(RupiahFormatter.format(10000), 'Rp10.000');
@@ -399,44 +422,59 @@ void main() {
       expect(RupiahFormatter.tryParseDigits(''), isNull);
     });
 
-    test('AppInputValidators validates phone, email, plate, PIN, and Rupiah', () {
-      // Indonesian phone numbers
-      expect(AppInputValidators.validateIndonesianPhone('081234567890'), isNull);
-      expect(
-        AppInputValidators.validateIndonesianPhone('+62 812-3456-7890'),
-        isNull,
-      );
-      expect(AppInputValidators.validateIndonesianPhone('6281355667788'), isNull);
-      expect(
-        AppInputValidators.normalizeIndonesianPhone('+62 812-3456-7890'),
-        '081234567890',
-      );
-      expect(AppInputValidators.validateIndonesianPhone('12345'), isNotNull);
-      expect(AppInputValidators.validateIndonesianPhone('0812abc6789'), isNotNull);
+    test(
+      'AppInputValidators validates phone, email, plate, PIN, and Rupiah',
+      () {
+        // Indonesian phone numbers
+        expect(
+          AppInputValidators.validateIndonesianPhone('081234567890'),
+          isNull,
+        );
+        expect(
+          AppInputValidators.validateIndonesianPhone('+62 812-3456-7890'),
+          isNull,
+        );
+        expect(
+          AppInputValidators.validateIndonesianPhone('6281355667788'),
+          isNull,
+        );
+        expect(
+          AppInputValidators.normalizeIndonesianPhone('+62 812-3456-7890'),
+          '081234567890',
+        );
+        expect(AppInputValidators.validateIndonesianPhone('12345'), isNotNull);
+        expect(
+          AppInputValidators.validateIndonesianPhone('0812abc6789'),
+          isNotNull,
+        );
 
-      // Email
-      expect(AppInputValidators.validateEmail(''), isNull);
-      expect(AppInputValidators.validateEmail('', required: true), isNotNull);
-      expect(AppInputValidators.validateEmail('budi@komplek.id'), isNull);
-      expect(AppInputValidators.validateEmail('budi@invalid'), isNotNull);
-      expect(AppInputValidators.validateEmail('budi..a@gmail.com'), isNotNull);
+        // Email
+        expect(AppInputValidators.validateEmail(''), isNull);
+        expect(AppInputValidators.validateEmail('', required: true), isNotNull);
+        expect(AppInputValidators.validateEmail('budi@komplek.id'), isNull);
+        expect(AppInputValidators.validateEmail('budi@invalid'), isNotNull);
+        expect(
+          AppInputValidators.validateEmail('budi..a@gmail.com'),
+          isNotNull,
+        );
 
-      // Name, license plate, PIN, and Rupiah
-      expect(AppInputValidators.validateFullName('Ibu Ratna'), isNull);
-      expect(AppInputValidators.validateFullName('12345'), isNotNull);
-      expect(AppInputValidators.validateLicensePlate('B 1234 ABC'), isNull);
-      expect(AppInputValidators.validateLicensePlate('12345'), isNotNull);
-      expect(AppInputValidators.validatePin('123456'), isNull);
-      expect(AppInputValidators.validatePin('1234'), isNotNull);
-      expect(
-        AppInputValidators.validateRupiahAmount('10.000', minIdr: 10000),
-        isNull,
-      );
-      expect(
-        AppInputValidators.validateRupiahAmount('5.000', minIdr: 10000),
-        isNotNull,
-      );
-    });
+        // Name, license plate, PIN, and Rupiah
+        expect(AppInputValidators.validateFullName('Ibu Ratna'), isNull);
+        expect(AppInputValidators.validateFullName('12345'), isNotNull);
+        expect(AppInputValidators.validateLicensePlate('B 1234 ABC'), isNull);
+        expect(AppInputValidators.validateLicensePlate('12345'), isNotNull);
+        expect(AppInputValidators.validatePin('123456'), isNull);
+        expect(AppInputValidators.validatePin('1234'), isNotNull);
+        expect(
+          AppInputValidators.validateRupiahAmount('10.000', minIdr: 10000),
+          isNull,
+        );
+        expect(
+          AppInputValidators.validateRupiahAmount('5.000', minIdr: 10000),
+          isNotNull,
+        );
+      },
+    );
 
     test('BankOcrNormalizer parses real BCA/Mandiri/BRI receipt formats', () {
       const bcaReceipt = '''

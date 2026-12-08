@@ -16,11 +16,7 @@ import 'package:jaga_komplek/ui/routing/app_router.dart';
 /// Main.dc.html: Warga Beranda with house dues hero card, live attendance-driven
 /// guard card, 4 quick menu tiles, latest announcement, and 2s hold emergency button.
 class WargaHomeView extends StatelessWidget {
-  const WargaHomeView({
-    super.key,
-    required this.repository,
-    required this.nav,
-  });
+  const WargaHomeView({super.key, required this.repository, required this.nav});
 
   final KomplekRepository repository;
   final AppNavigationController nav;
@@ -44,8 +40,9 @@ class WargaHomeView extends StatelessWidget {
     final totalDueIdr = monthBills.fold<int>(0, (s, b) => s + b.remainingIdr);
     final progress = repository.collectionProgressForMonth(currentMonth);
     final guardCard = repository.currentGuardDisplayState();
-    final latestAnnouncement =
-        repository.announcements.isNotEmpty ? repository.announcements.first : null;
+    final latestAnnouncement = repository.announcements.isNotEmpty
+        ? repository.announcements.first
+        : null;
     final unreadCount = repository.announcements
         .where((a) => !a.readHouseIds.contains(house.id))
         .length;
@@ -194,7 +191,8 @@ class WargaHomeView extends StatelessWidget {
               _GuestApprovalCard(
                 guestName: pendingGuest.first.guestName,
                 plate: pendingGuest.first.plateNormalized,
-                isAllowed: pendingGuest.first.status == GuestVisitStatus.allowed,
+                isAllowed:
+                    pendingGuest.first.status == GuestVisitStatus.allowed,
                 onAllow: () {
                   HapticFeedback.lightImpact();
                   repository.allowGuestVisit(pendingGuest.first.id);
@@ -260,12 +258,12 @@ class WargaHomeView extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         StatusPill(
-                          label: latestAnnouncement.readHouseIds
-                                  .contains(house.id)
+                          label:
+                              latestAnnouncement.readHouseIds.contains(house.id)
                               ? 'Dibaca'
                               : 'Baru',
-                          tone: latestAnnouncement.readHouseIds
-                                  .contains(house.id)
+                          tone:
+                              latestAnnouncement.readHouseIds.contains(house.id)
                               ? SemanticTone.neutral
                               : SemanticTone.success,
                         ),
@@ -296,7 +294,9 @@ class WargaHomeView extends StatelessWidget {
                               ..hideCurrentSnackBar()
                               ..showSnackBar(
                                 const SnackBar(
-                                  content: Text('Pengumuman ditandai sudah dibaca.'),
+                                  content: Text(
+                                    'Pengumuman ditandai sudah dibaca.',
+                                  ),
                                 ),
                               );
                           },
@@ -359,15 +359,16 @@ class _DuesHeroCard extends StatelessWidget {
     final gradientColors = isPaid
         ? const <Color>[AppColors.brandGreen, AppColors.brandGreenDeep]
         : isPending
-            ? const <Color>[Color(0xFFB7791F), Color(0xFF8C5A12)]
-            : const <Color>[AppColors.dangerCard, AppColors.dangerCardDeep];
+        ? const <Color>[Color(0xFFB7791F), Color(0xFF8C5A12)]
+        : const <Color>[AppColors.dangerCard, AppColors.dangerCardDeep];
     final shadows = isPaid
         ? AppShadows.heroGreen
         : isPending
-            ? AppShadows.heroAmber
-            : AppShadows.heroCrimson;
-    final mutedColor =
-        isPaid ? AppColors.brandGreenTint : AppColors.dangerOnCardMuted;
+        ? AppShadows.heroAmber
+        : AppShadows.heroCrimson;
+    final mutedColor = isPaid
+        ? AppColors.brandGreenTint
+        : AppColors.dangerOnCardMuted;
 
     final ratio = activeHouseCount == 0
         ? 0.0
@@ -422,13 +423,13 @@ class _DuesHeroCard extends StatelessWidget {
                       label: isPaid
                           ? 'Lunas'
                           : isPending
-                              ? 'Menunggu'
-                              : 'Belum bayar',
+                          ? 'Menunggu'
+                          : 'Belum bayar',
                       tone: isPaid
                           ? SemanticTone.success
                           : isPending
-                              ? SemanticTone.warning
-                              : SemanticTone.danger,
+                          ? SemanticTone.warning
+                          : SemanticTone.danger,
                     ),
                   ],
                 ),
@@ -437,8 +438,8 @@ class _DuesHeroCard extends StatelessWidget {
                   isPaid
                       ? 'Iuran bulan ini lunas'
                       : isPending
-                          ? 'Menunggu verifikasi bendahara'
-                          : RupiahFormatter.format(totalDueIdr),
+                      ? 'Menunggu verifikasi bendahara'
+                      : RupiahFormatter.format(totalDueIdr),
                   style: AppTypography.displayAmount(
                     fontSize: isPending ? 22 : 32,
                   ),
@@ -448,8 +449,8 @@ class _DuesHeroCard extends StatelessWidget {
                   isPaid
                       ? 'Terima kasih sudah menjaga komplek tetap aman & bersih.'
                       : isPending
-                          ? 'Bukti transfer Anda sedang dicocokkan dengan mutasi rekening.'
-                          : 'Rumah Anda termasuk $unpaidCount rumah yang belum bayar bulan ini.',
+                      ? 'Bukti transfer Anda sedang dicocokkan dengan mutasi rekening.'
+                      : 'Rumah Anda termasuk $unpaidCount rumah yang belum bayar bulan ini.',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -520,7 +521,9 @@ class _DuesHeroCard extends StatelessWidget {
                   const SizedBox(height: 16),
                   AppPrimaryButton(
                     key: const ValueKey<String>('home_bayar_btn'),
-                    label: isPending ? 'Lihat rincian tagihan' : 'Bayar sekarang',
+                    label: isPending
+                        ? 'Lihat rincian tagihan'
+                        : 'Bayar sekarang',
                     trailingIcon: Icons.arrow_forward_rounded,
                     backgroundColor: AppColors.accentGold,
                     foregroundColor: AppColors.accentGoldInk,
@@ -693,12 +696,16 @@ class _GuestApprovalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppSurfaceCard(
-      borderColor: isAllowed ? AppColors.successBorder : AppColors.warningBorder,
+      borderColor: isAllowed
+          ? AppColors.successBorder
+          : AppColors.warningBorder,
       backgroundColor: isAllowed ? AppColors.successBg : AppColors.warningBg,
       child: Row(
         children: <Widget>[
           Icon(
-            isAllowed ? Icons.check_circle_rounded : Icons.person_pin_circle_outlined,
+            isAllowed
+                ? Icons.check_circle_rounded
+                : Icons.person_pin_circle_outlined,
             color: isAllowed ? AppColors.successText : AppColors.warningText,
           ),
           const SizedBox(width: 10),
@@ -761,11 +768,7 @@ class _QuickTile extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              AppTintedIcon(
-                icon: icon,
-                size: 36,
-                iconSize: 19,
-              ),
+              AppTintedIcon(icon: icon, size: 36, iconSize: 19),
               const SizedBox(height: 7),
               Text(
                 label,
