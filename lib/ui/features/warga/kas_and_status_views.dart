@@ -90,7 +90,7 @@ class ComplexCashView extends StatelessWidget {
                         ),
                         child: Text(
                           '${acc.bankName} · ${RupiahFormatter.formatCompact(acc.balanceIdr)}',
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
