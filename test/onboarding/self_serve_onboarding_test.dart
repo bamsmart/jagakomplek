@@ -323,6 +323,68 @@ void main() {
     );
   });
 
+  group('Opsional: buku tamu dan rekening', () {
+    test('buku tamu mati di komplek baru dan bisa dinyalakan', () {
+      final repo = _newComplex();
+      expect(repo.config.featureFlags.bukuTamu, isFalse);
+      expect(
+        KomplekRepository.createPilotDemo().config.featureFlags.bukuTamu,
+        isTrue,
+      );
+      repo.updateFeatureFlags(
+        repo.config.featureFlags.copyWith(bukuTamu: true),
+      );
+      expect(repo.config.featureFlags.bukuTamu, isTrue);
+      expect(
+        repo.config.featureFlags.hasAnyCommunityModuleEnabled,
+        isFalse,
+        reason: 'buku tamu bukan modul komunitas',
+      );
+    });
+
+    test('satu rekening cukup untuk menerima transfer iuran', () {
+      final repo = _newComplex();
+      expect(
+        repo
+            .addBankAccount(
+              bankName: 'BCA',
+              accountNumber: '12',
+              holderName: 'Ibu Ratna',
+            )
+            .errorOrNull!
+            .code,
+        'INVALID_ACCOUNT',
+      );
+      final acc = repo
+          .addBankAccount(
+            bankName: 'BCA',
+            accountNumber: '123-456-7890',
+            holderName: 'Ibu Ratna',
+          )
+          .valueOrNull!;
+      expect(acc.accountNumberMasked, '1234567890');
+      expect(
+        repo
+            .addBankAccount(
+              bankName: 'bca',
+              accountNumber: '1234567890',
+              holderName: 'Ibu Ratna',
+            )
+            .errorOrNull!
+            .code,
+        'DUPLICATE_ACCOUNT',
+      );
+      expect(
+        repo.bankAccounts.where((a) => !a.isCashRegister).single.id,
+        acc.id,
+      );
+      expect(
+        repo.pendingSetupTasks.map((t) => t.id),
+        isNot(contains(SetupTaskId.rekening)),
+      );
+    });
+  });
+
   test('kode dari link WhatsApp dikenali', () {
     expect(
       OnboardingLinks.extractCode('Buka https://x.dev/gabung/ab12cd34 ya'),

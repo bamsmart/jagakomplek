@@ -67,7 +67,7 @@ TAHAP 2 - SETUP AWAL KOMPLEK (inti, wajib sebelum peluncuran)
 [x] 2.4  Satpam HP pribadi (pilihan): link ke WA satpam, satpam buat PIN sendiri, HP terikat ke satpam itu.
 [x] 2.5  Jadwal bergilir otomatis saat satpam ditambahkan; patroli memakai titik "Keliling komplek" sampai titik gang disimpan.
 [x] 2.6  Undang warga: satu link + poster QR; warga ketik blok/nomor sendiri; rumah dibuat otomatis saat disetujui.
-[x] 2.7  Kartu "Mulai pakai" (4 langkah) + daftar "Lengkapi nanti" di beranda pengurus: rekening, jadwal, titik patroli ("Simpan lokasi gang ini"), saldo awal, tunggakan lama, aturan poin, info komplek, impor Excel (opsional).
+[x] 2.7  Kartu "Mulai pakai" (4 langkah) + daftar "Lengkapi nanti" di beranda pengurus: rekening (cukup satu, lewat "Tambah rekening"), jadwal, titik patroli ("Simpan lokasi gang ini"), saldo awal, tunggakan lama, aturan poin, info komplek, impor Excel (opsional).
 [x] 2.7b Migrasi 0005: server bersama (satu akun Google di banyak komplek), RPC create_complex, undangan, HP pos, add_guard_quick, daftar warga by alamat, approve_registration.
 [~] 2.7c Sambungkan layar Mulai pakai ke RPC 0005 saat Supabase tersambung (sekarang data komplek baru hanya di HP).
 [x] 2.8  Ekspor data komplek JSON (ketua dan bendahara saja, P31).
@@ -90,7 +90,7 @@ Tagihan
 [x] 3.9  Iuran tambahan (ad hoc) per rumah (P08 & W16).
 
 Pembayaran dan verifikasi
-[x] 3.10 Nominal unik per rumah + pilih rekening tujuan.
+[x] 3.10 Nominal unik per rumah + pilih rekening tujuan (satu rekening sudah cukup).
 [x] 3.11 Upload bukti transfer + normalisasi OCR (nominal, tanggal, status "berhasil").
 [x] 3.12 Pencocokan mutasi bank CSV (P06): cocok otomatis & 1-ketukan terima.
 [x] 3.13 Verifikasi 1 ketukan oleh pemilik rekening + sanggah penolakan (W12); tandai bukti mencurigakan (dobel, edit, dalam proses).
@@ -173,7 +173,7 @@ TAHAP 6 - PELENGKAP INTI (modul 4, aktif saat pilot)
 [x] 6.2  Pusat informasi (CCTV, WhatsApp, sosmed, nomor penting).
 [x] 6.3  Pengumuman + target audiens (P21) + tanda sudah dibaca + salin untuk WhatsApp (W22).
 [x] 6.4  Tombol darurat tahan 2 detik / nomor darurat / penanganan satpam (W20/S08/S09).
-[x] 6.5  Buku tamu sederhana (S10): tamu scan QR (QR berganti harian, anti-bot, hangus 30 menit), satpam 1 tap "Cocok", warga 1 tap "Izinkan", tutup otomatis 23.59.
+[x] 6.5  Buku tamu sederhana (S10), modul opsional (mati di komplek baru, nyalakan di Pengurus & pengaturan): tamu scan QR (QR berganti harian, anti-bot, hangus 30 menit), satpam 1 tap "Cocok", warga 1 tap "Izinkan", tutup otomatis 23.59.
 [x] 6.6  Buku mutasi jaga (serah terima antar shift, inventaris pos, S10).
 [x] 6.7  Paket dan kurir (tetap di pos, foto + kode ambil, notifikasi warga).
 [x] 6.8  Skor keaktifan warga (W24) & hadiah warga teraktif tahunan (cooldown 3 bulan).
@@ -199,7 +199,7 @@ TAHAP 7 - KUALITAS SEBELUM PILOT
 =====================================================================
 TAHAP 8 - PILOT
 =====================================================================
-[ ] 8.1  Pengurus pilot menjalankan 4 langkah Mulai pakai di HP; isi Lengkapi nanti yang perlu (rekening, saldo awal, tunggakan lama).
+[ ] 8.1  Pengurus pilot menjalankan 4 langkah Mulai pakai di HP; isi Lengkapi nanti yang perlu (satu rekening, saldo awal, tunggakan lama); nyalakan buku tamu bila pos mencatat tamu.
 [ ] 8.2  Rilis Android ke internal testing Play Store; PWA ke link uji.
 [ ] 8.3  Pilot kecil: pengurus + 5-10 rumah + 1 satpam, 2 minggu. Modul: iuran dan patroli dulu.
 [ ] 8.4  Daftar masalah harian, perbaiki, rilis ulang.

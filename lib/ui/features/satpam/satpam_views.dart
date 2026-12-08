@@ -621,7 +621,9 @@ class SatpamHomeView extends StatelessWidget {
                     _SatpamMenuRow(
                       key: const ValueKey<String>('satpam_menu_pos'),
                       icon: Icons.qr_code_scanner_rounded,
-                      title: 'Pos gerbang: Buku tamu, Paket & Mutasi jaga',
+                      title: repository.config.featureFlags.bukuTamu
+                          ? 'Pos gerbang: Buku tamu, Paket & Mutasi jaga'
+                          : 'Pos gerbang: Paket & Mutasi jaga',
                       onTap: () => nav.push(AppRoute.satpamPos),
                     ),
                     const Divider(),
@@ -1786,6 +1788,7 @@ class _GateOperationsViewState extends State<GateOperationsView> {
 
   @override
   Widget build(BuildContext context) {
+    final showGuestLog = widget.repository.config.featureFlags.bukuTamu;
     final guests = widget.repository.guestVisits;
     final packages = widget.repository.packages;
     final logs = widget.repository.logbookEntries;
@@ -1805,53 +1808,55 @@ class _GateOperationsViewState extends State<GateOperationsView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              const Text(
-                'Buku tamu hari ini',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 8),
-              for (final g in guests)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: AppSurfaceCard(
-                    child: Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                '${g.guestName} · Rumah ${g.targetHouseLabel}',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
+              if (showGuestLog) ...<Widget>[
+                const Text(
+                  'Buku tamu hari ini',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                for (final g in guests)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: AppSurfaceCard(
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  '${g.guestName} · Rumah ${g.targetHouseLabel}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                '${g.purpose} · Plat ${g.plateNormalized ?? '-'}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textSecondary,
+                                Text(
+                                  '${g.purpose} · Plat ${g.plateNormalized ?? '-'}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textSecondary,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        if (g.status == GuestVisitStatus.allowed)
-                          const StatusPill(
-                            label: 'Diizinkan',
-                            tone: SemanticTone.success,
-                          )
-                        else
-                          FilledButton(
-                            onPressed: () =>
-                                widget.repository.allowGuestVisit(g.id),
-                            child: const Text('Cocok'),
-                          ),
-                      ],
+                          if (g.status == GuestVisitStatus.allowed)
+                            const StatusPill(
+                              label: 'Diizinkan',
+                              tone: SemanticTone.success,
+                            )
+                          else
+                            FilledButton(
+                              onPressed: () =>
+                                  widget.repository.allowGuestVisit(g.id),
+                              child: const Text('Cocok'),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              const SizedBox(height: 12),
+                const SizedBox(height: 12),
+              ],
               const Text(
                 'Titipan paket di pos',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),

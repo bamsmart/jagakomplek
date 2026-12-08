@@ -125,7 +125,7 @@ enum OnboardingStep {
 enum SetupTaskId {
   rekening(
     'Rekening tujuan transfer',
-    'Supaya warga bisa bayar iuran lewat transfer.',
+    'Cukup satu rekening. Sebelum diisi, iuran dibayar tunai.',
     'Keuangan & laporan',
   ),
   jadwalShift(

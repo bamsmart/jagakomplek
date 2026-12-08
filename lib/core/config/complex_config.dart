@@ -15,6 +15,7 @@ class FeatureFlags {
     this.apresiasiPengurus = false,
     this.titipRumah = false,
     this.kabarWarga = false,
+    this.bukuTamu = false,
   });
 
   factory FeatureFlags.fromJson(Map<String, dynamic> json) {
@@ -30,6 +31,7 @@ class FeatureFlags {
       apresiasiPengurus: json['apresiasiPengurus'] as bool? ?? false,
       titipRumah: json['titipRumah'] as bool? ?? false,
       kabarWarga: json['kabarWarga'] as bool? ?? false,
+      bukuTamu: json['bukuTamu'] as bool? ?? false,
     );
   }
 
@@ -44,6 +46,10 @@ class FeatureFlags {
   final bool apresiasiPengurus;
   final bool titipRumah;
   final bool kabarWarga;
+
+  /// Gate guest log (buku tamu). Optional: many complexes only need patrol
+  /// and dues, so it starts off and the committee turns it on in settings.
+  final bool bukuTamu;
 
   bool get hasAnyCommunityModuleEnabled =>
       kegiatanVoting ||
@@ -67,6 +73,7 @@ class FeatureFlags {
     bool? apresiasiPengurus,
     bool? titipRumah,
     bool? kabarWarga,
+    bool? bukuTamu,
   }) {
     return FeatureFlags(
       kegiatanVoting: kegiatanVoting ?? this.kegiatanVoting,
@@ -80,6 +87,7 @@ class FeatureFlags {
       apresiasiPengurus: apresiasiPengurus ?? this.apresiasiPengurus,
       titipRumah: titipRumah ?? this.titipRumah,
       kabarWarga: kabarWarga ?? this.kabarWarga,
+      bukuTamu: bukuTamu ?? this.bukuTamu,
     );
   }
 
@@ -95,6 +103,7 @@ class FeatureFlags {
     'apresiasiPengurus': apresiasiPengurus,
     'titipRumah': titipRumah,
     'kabarWarga': kabarWarga,
+    'bukuTamu': bukuTamu,
   };
 }
 

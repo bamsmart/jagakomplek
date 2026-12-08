@@ -534,21 +534,24 @@ class NotificationSettingsView extends StatelessWidget {
                       'Kerja bakti, rapat warga, dan info penting',
                     ),
                   ),
-                  const Divider(height: 1),
-                  SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    value: pref.guestAlerts,
-                    onChanged: (v) => repository.updateNotificationPreferences(
-                      pref.copyWith(guestAlerts: v),
+                  if (repository.config.featureFlags.bukuTamu) ...<Widget>[
+                    const Divider(height: 1),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      value: pref.guestAlerts,
+                      onChanged: (v) =>
+                          repository.updateNotificationPreferences(
+                            pref.copyWith(guestAlerts: v),
+                          ),
+                      title: const Text(
+                        'Persetujuan tamu di gerbang',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: const Text(
+                        'Konfirmasi 1 ketukan saat tamu menuju rumah Anda',
+                      ),
                     ),
-                    title: const Text(
-                      'Persetujuan tamu di gerbang',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: const Text(
-                      'Konfirmasi 1 ketukan saat tamu menuju rumah Anda',
-                    ),
-                  ),
+                  ],
                   const Divider(height: 1),
                   SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,

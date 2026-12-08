@@ -218,9 +218,17 @@ class AdminLaterTasksCard extends StatelessWidget {
                     ),
                     TextButton(
                       key: ValueKey<String>('later_open_${task.id.name}'),
-                      onPressed: () => task.id == SetupTaskId.titikPatroli
-                          ? showCheckpointSheet(context, repository)
-                          : nav.selectAdminSection(task.id.adminSection),
+                      onPressed: () => switch (task.id) {
+                        SetupTaskId.titikPatroli => showCheckpointSheet(
+                          context,
+                          repository,
+                        ),
+                        SetupTaskId.rekening => showBankAccountSheet(
+                          context,
+                          repository,
+                        ),
+                        _ => nav.selectAdminSection(task.id.adminSection),
+                      },
                       child: const Text('Buka'),
                     ),
                     if (!isAuditor)
@@ -877,6 +885,133 @@ class _CheckpointSheetState extends State<_CheckpointSheet> {
               subtitle: Text(
                 '${c.latitude.toStringAsFixed(5)}, ${c.longitude.toStringAsFixed(5)} · radius ${c.radiusMeters} m',
               ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Transfer account for dues. One account is enough to start; a second one is
+/// only needed when more than one committee member verifies payments.
+Future<void> showBankAccountSheet(
+  BuildContext context,
+  KomplekRepository repository,
+) {
+  return _showSheet(context, (_) => _BankAccountSheet(repository));
+}
+
+class _BankAccountSheet extends StatefulWidget {
+  const _BankAccountSheet(this.repository);
+
+  final KomplekRepository repository;
+
+  @override
+  State<_BankAccountSheet> createState() => _BankAccountSheetState();
+}
+
+class _BankAccountSheetState extends State<_BankAccountSheet> {
+  final TextEditingController _bank = TextEditingController();
+  final TextEditingController _number = TextEditingController();
+  late final TextEditingController _holder = TextEditingController(
+    text: widget.repository.currentUser.fullName,
+  );
+  String? _error;
+  String? _saved;
+
+  @override
+  void dispose() {
+    _bank.dispose();
+    _number.dispose();
+    _holder.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final res = widget.repository.addBankAccount(
+      bankName: _bank.text,
+      accountNumber: _number.text,
+      holderName: _holder.text,
+    );
+    setState(() {
+      _error = res.errorOrNull?.message;
+      if (res.isSuccess) {
+        final acc = res.valueOrNull!;
+        _saved = '${acc.bankName} ${acc.accountNumberMasked} sudah tersimpan.';
+        _bank.clear();
+        _number.clear();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final accounts = widget.repository.bankAccounts
+        .where((a) => a.isActive && !a.isCashRegister)
+        .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const _SheetTitle(
+          'Rekening tujuan transfer',
+          'Cukup satu rekening, misalnya rekening bendahara atau rekening komplek. Rekening kedua hanya perlu kalau ada dua pengurus yang memeriksa pembayaran.',
+        ),
+        TextField(
+          key: const ValueKey<String>('account_bank_field'),
+          controller: _bank,
+          textCapitalization: TextCapitalization.characters,
+          inputFormatters: AppInputFormatters.shortText,
+          decoration: const InputDecoration(
+            labelText: 'Nama bank',
+            hintText: 'Contoh: BCA',
+          ),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          key: const ValueKey<String>('account_number_field'),
+          controller: _number,
+          keyboardType: TextInputType.number,
+          inputFormatters: <TextInputFormatter>[
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(20),
+          ],
+          decoration: const InputDecoration(labelText: 'Nomor rekening'),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          key: const ValueKey<String>('account_holder_field'),
+          controller: _holder,
+          textCapitalization: TextCapitalization.words,
+          inputFormatters: AppInputFormatters.personName,
+          decoration: const InputDecoration(labelText: 'Atas nama'),
+        ),
+        const SizedBox(height: 12),
+        AppPrimaryButton(
+          key: const ValueKey<String>('account_save_btn'),
+          label: 'Simpan rekening',
+          icon: Icons.account_balance_rounded,
+          onPressed: _save,
+        ),
+        if (_error != null) ...<Widget>[
+          const SizedBox(height: 10),
+          Text(_error!, style: TextStyle(color: AppColors.dangerText)),
+        ],
+        if (_saved != null) ...<Widget>[
+          const SizedBox(height: 10),
+          Text(_saved!, style: TextStyle(color: AppColors.successText)),
+        ],
+        if (accounts.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 16),
+          for (final a in accounts)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: Icon(
+                Icons.account_balance_rounded,
+                color: AppColors.primary,
+              ),
+              title: Text('${a.bankName} ${a.accountNumberMasked}'),
+              subtitle: Text('a.n. ${a.holderName}'),
             ),
         ],
       ],

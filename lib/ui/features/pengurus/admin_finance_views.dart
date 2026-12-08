@@ -12,6 +12,7 @@ import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
 
 /// P15-Kas-rekening + P16-Input-pengeluaran + P17-Rekonsiliasi + P18-Tutup-buku-laporan.
 class AdminFinanceReportsSection extends StatefulWidget {
@@ -734,6 +735,14 @@ class _AdminFinanceReportsSectionState
                           : () => _openTransferDialog(context),
                       icon: const Icon(Icons.swap_horiz, size: 18),
                       label: const Text('Transfer antar rekening'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open_add_account_btn'),
+                      onPressed: isAuditor
+                          ? null
+                          : () => showBankAccountSheet(context, repo),
+                      icon: const Icon(Icons.account_balance_rounded, size: 18),
+                      label: const Text('Tambah rekening'),
                     ),
                   ],
                 ),

@@ -8,7 +8,7 @@ Satu aplikasi Flutter untuk warga dan satpam (Android, plus versi web untuk iPho
 
 Prinsip desain:
 
-- **Simpel dulu.** Warga dan satpam cukup beberapa ketukan. Kalau rumit, orang tidak mau pakai. Isian yang tidak wajib selalu opsional dan tidak pernah menghalangi pengguna, dan setiap modul tambahan (buku tamu, kendaraan, paket, kegiatan, kerukunan) bisa dinyalakan atau dimatikan pengurus.
+- **Simpel dulu.** Warga dan satpam cukup beberapa ketukan. Kalau rumit, orang tidak mau pakai. Isian yang tidak wajib selalu opsional dan tidak pernah menghalangi pengguna, dan setiap modul tambahan (buku tamu, kendaraan, paket, kegiatan, kerukunan) bisa dinyalakan atau dimatikan pengurus. Buku tamu mati secara default, dan keuangan cukup memakai satu rekening.
 - **Transparan.** Status bayar tiap rumah dan laporan keuangan bisa dilihat semua warga.
 - **Sulit dicurangi.** Foto langsung dari kamera, jam dari server, lokasi GPS, dan semua persetujuan tercatat siapa yang menyetujui.
 - **Semua bisa diatur.** Nominal iuran, jadwal shift, interval patroli, nilai poin, dan jabatan pengurus diatur dari web admin, bukan di kode.
@@ -51,7 +51,7 @@ Pengurus memakai aplikasi dan membayar iuran seperti warga lain; jabatannya hany
 
 - **Satu akun, dua mode.** Di halaman profil ada pilihan **Mode warga** dan **Mode pengurus**. Mode warga sama persis dengan warga lain; mode pengurus membuka web admin sesuai jabatannya.
 - **Tetap ditagih iuran** sesuai status rumahnya. Tidak ada potongan atau pembebasan iuran karena jabatan.
-- **Bayar ke rekening pengurus lain.** Pengurus pemegang rekening mentransfer iuran rumahnya ke rekening pengurus lain (misalnya Rina ke Mandiri Hendra), supaya pengurus lain yang memverifikasi lewat mutasinya sendiri.
+- **Bayar ke rekening pengurus lain (jika ada).** Bila komplek memakai lebih dari satu rekening, pengurus pemegang rekening mentransfer iuran rumahnya ke rekening pengurus lain (misalnya Rina ke Mandiri Hendra), supaya pengurus lain yang memverifikasi lewat mutasinya sendiri. Bila hanya ada satu rekening, pembayaran rumah pemegang rekening tetap diverifikasi pengurus lain lewat screenshot mutasi.
 - **Tidak memverifikasi urusan sendiri:** pembayaran rumahnya, pengeluaran yang ia input, kasbon atau gaji keluarganya, maupun keluhan dari rumahnya selalu disetujui pengurus lain.
 - **Ikut rating satpam sebagai warga**, kecuali rumah koordinator keamanan, karena ia sudah memberi nilai sebagai pengurus.
 - **Tidak ikut lomba hadiah warga teraktif**, tetapi skor keaktifannya tetap tampil untuk dirinya sendiri.
@@ -173,7 +173,7 @@ Tiap rumah punya kalender tagihan per bulan, dirinci per item, dan semua warga b
 ### Alur bayar
 
 1. Warga tekan **Bayar**, pilih bulan yang mau dibayar: satu bulan, beberapa bulan, atau setahun penuh. Total dihitung otomatis.
-2. Warga memilih rekening pengurus tujuan, lalu aplikasi menampilkan nomor rekening itu dan **nominal unik** rumah itu (total + kode rumah di tiga digit terakhir, misalnya Rp150.012 untuk rumah A-12).
+2. Warga memilih rekening tujuan (jika komplek hanya punya satu rekening, langsung terpilih), lalu aplikasi menampilkan nomor rekening itu dan **nominal unik** rumah itu (total + kode rumah di tiga digit terakhir, misalnya Rp150.012 untuk rumah A-12).
 3. Warga transfer, lalu upload screenshot bukti.
 4. Pengurus pemilik rekening tujuan melihat daftar "menunggu verifikasi", mencocokkan dengan mutasi rekening, lalu tekan **Terima** atau **Tolak** (dengan alasan). Bisa terima banyak sekaligus.
 5. Setelah diterima, semua bulan yang dipilih langsung tercentang lunas, warga dapat notifikasi, dan pemasukan otomatis tercatat di keuangan komplek.
@@ -567,7 +567,7 @@ Saldo kas, pemasukan, dan pengeluaran beserta foto buktinya bisa dilihat semua w
 
 Saat aplikasi mulai dipakai, keuangan dimulai dari saldo awal yang disepakati, bukan dari nol.
 
-- Bendahara menginput **saldo awal per rekening pengurus** pada tanggal mulai, dengan foto bukti saldo (screenshot saldo rekening atau buku kas lama).
+- Bendahara menginput **saldo awal per rekening** (cukup satu rekening plus kas tunai) pada tanggal mulai, dengan foto bukti saldo (screenshot saldo rekening atau buku kas lama).
 - Saldo awal harus dikonfirmasi oleh pengurus lain sebelum laporan dibuka ke warga.
 - Data iuran lama diinput sekali sebelum aplikasi dibuka, per rumah: bulan terakhir yang sudah lunas (boleh di tahun depan, misalnya lunas sampai Juni 2027) dan daftar bulan yang masih menunggak (boleh dari tahun-tahun sebelumnya). Bisa diisi lewat import Excel dari catatan lama, lalu tiap warga diminta mengecek kalendernya dan menyanggah jika ada yang salah, sebelum data dikunci.
 - Setelah dikunci, saldo awal tidak bisa diubah; koreksi hanya lewat transaksi penyesuaian dengan alasan dan persetujuan, dan tercatat di audit log.
@@ -575,7 +575,7 @@ Saat aplikasi mulai dipakai, keuangan dimulai dari saldo awal yang disepakati, b
 
 ### Laporan untuk warga
 
-- Saldo kas per rekening pengurus beserta totalnya, saat ini dan per bulan.
+- Saldo kas per rekening beserta totalnya, saat ini dan per bulan.
 - Pemasukan dan pengeluaran per kategori, dengan foto bukti bisa dibuka.
 - Progres tiap iuran tambahan: terkumpul, terpakai, sisa.
 - Status bayar semua rumah (keputusan: ditampilkan ke semua warga, supaya adil).
@@ -856,6 +856,8 @@ Setiap alur dirancang agar pengguna hanya mengetuk tombol; sistem yang mengisi, 
 
 ### Buku tamu versi paling sederhana
 
+Buku tamu opsional: mati di komplek baru dan dinyalakan pengurus bila pos gerbang memang mencatat tamu.
+
 | Siapa | Ketukan | Caranya |
 | --- | --- | --- |
 | Tamu baru | Pindai QR + 3 | Ketik nama → pilih nomor rumah tujuan → Kirim. Keperluan berupa pilihan cepat (Bertamu, Antar barang, Pekerja, Lainnya) dengan default Bertamu; jumlah orang default 1; plat opsional |
@@ -869,7 +871,9 @@ Warga tidak wajib mendaftarkan tamu lebih dulu; fitur undangan hanya jalan pinta
 
 ### Yang dimatikan secara default di pilot
 
-Supaya aplikasi terasa ringan sejak hari pertama, modul berikut mati secara default dan bisa dinyalakan pengurus setelah warga terbiasa: kegiatan dan voting, lomba antar gang, papan tolong-menolong, pinjam barang, usaha warga, jadwal ronda, dan hadiah warga teraktif. Yang aktif sejak awal: iuran, kas, satpam dan patroli, buku tamu, paket, keluhan, darurat, dan pengumuman.
+Supaya aplikasi terasa ringan sejak hari pertama, modul berikut mati secara default dan bisa dinyalakan pengurus setelah warga terbiasa: **buku tamu**, kegiatan dan voting, lomba antar gang, papan tolong-menolong, pinjam barang, usaha warga, jadwal ronda, dan hadiah warga teraktif. Yang aktif sejak awal: iuran, kas, satpam dan patroli, paket, keluhan, darurat, dan pengumuman.
+
+Buku tamu dinyalakan di **Pengurus & pengaturan → Buku tamu di pos gerbang**. Selama mati, menu satpam hanya menampilkan "Pos gerbang: Paket & Mutasi jaga", kartu izin tamu tidak muncul di beranda warga, dan pilihan notifikasi tamu disembunyikan.
 
 ### Cara memastikan
 
@@ -1331,7 +1335,7 @@ Bagian ini menutup celah teknis yang ditemukan saat meninjau rancangan; masing-m
 
 ## Gerbang, mutasi jaga, dan paket
 
-Empat fitur ini melengkapi tugas harian satpam di luar patroli, dan masuk ke tahap pengerjaan 2. Bagi warga semuanya opsional: mendaftarkan tamu lebih dulu dan data kendaraan hanya mempercepat urusan di gerbang; tanpa itu, satpam tetap mencatat seperti biasa.
+Empat fitur ini melengkapi tugas harian satpam di luar patroli, dan masuk ke tahap pengerjaan 2. Buku tamu adalah modul opsional yang dinyalakan pengurus (mati secara default). Bagi warga semuanya opsional: mendaftarkan tamu lebih dulu dan data kendaraan hanya mempercepat urusan di gerbang; tanpa itu, satpam tetap mencatat seperti biasa.
 
 ### Buku tamu dan izin tamu
 
@@ -1414,7 +1418,7 @@ Daftar ini ada di beranda pengurus di bawah kartu Mulai pakai. Semuanya opsional
 
 | Item | Kenapa boleh menyusul | Selesai otomatis saat |
 | --- | --- | --- |
-| Rekening tujuan transfer | Sebelum diisi, layar Bayar meminta warga bayar tunai ke pengurus | Ada rekening aktif |
+| Rekening tujuan transfer | Cukup **satu rekening** (rekening bendahara atau rekening komplek), diisi lewat **Tambah rekening**: nama bank, nomor, atas nama. Sebelum diisi, layar Bayar meminta warga bayar tunai ke pengurus | Ada rekening aktif |
 | Jadwal shift satpam | Jadwal bergilir sudah dibuat otomatis; koordinator bisa menggantinya dengan jadwal sendiri | Ada jadwal |
 | Titik patroli | Satpam tetap patroli dengan titik "Keliling komplek"; koordinator berdiri di tiap gang dan ketuk **Simpan lokasi gang ini** | Ada titik tersimpan |
 | Saldo awal kas | Kas mulai dari Rp0; saldo lama bisa dicatat kapan saja | Ditandai sudah |
@@ -1506,7 +1510,7 @@ Setiap persetujuan, penolakan, perubahan status rumah, perubahan nominal, peruba
 | links / announcements | pusat informasi dan pengumuman |
 | audit\_logs | catatan semua aktivitas penting |
 
-Tabel tambahan dari keputusan terbaru: **bank\_accounts** (rekening per pengurus, aktif/nonaktif), **fee\_rates** (tarif berversi per komponen dengan tanggal berlaku), **house\_fee\_rules** (pengecualian per rumah, misalnya rumah kosong bebas), **opening\_balances** (saldo awal per rekening, terkunci), **account\_transfers** (transfer antar rekening saat serah terima), **committee\_terms** (periode jabatan pengurus), **handovers** (laporan serah terima dan selisih saldo), **devices** (HP terdaftar per satpam), dan **sync\_queue\_receipts** (ID unik kiriman dari HP untuk mencegah data dobel). Untuk alur Mulai pakai: **complex\_invites** (link undangan pengurus dan satpam HP pribadi, sekali pakai, 7 hari), **registration\_requests** (pendaftaran warga dengan blok dan nomor yang diketik sendiri), **user\_active\_complex** (komplek yang sedang dibuka bila satu akun Google tergabung di beberapa komplek), dan kolom **complexes.join\_code** (kode link warga dan poster QR).
+Tabel tambahan dari keputusan terbaru: **bank\_accounts** (rekening tujuan transfer, minimal satu, aktif/nonaktif), **fee\_rates** (tarif berversi per komponen dengan tanggal berlaku), **house\_fee\_rules** (pengecualian per rumah, misalnya rumah kosong bebas), **opening\_balances** (saldo awal per rekening, terkunci), **account\_transfers** (transfer antar rekening saat serah terima), **committee\_terms** (periode jabatan pengurus), **handovers** (laporan serah terima dan selisih saldo), **devices** (HP terdaftar per satpam), dan **sync\_queue\_receipts** (ID unik kiriman dari HP untuk mencegah data dobel). Untuk alur Mulai pakai: **complex\_invites** (link undangan pengurus dan satpam HP pribadi, sekali pakai, 7 hari), **registration\_requests** (pendaftaran warga dengan blok dan nomor yang diketik sendiri), **user\_active\_complex** (komplek yang sedang dibuka bila satu akun Google tergabung di beberapa komplek), dan kolom **complexes.join\_code** (kode link warga dan poster QR).
 
 Tabel untuk kehadiran dan gaji: **attendance** (kehadiran per shift), **leave\_requests** (izin dan sakit), **shift\_offers** (penawaran shift ke calon pengganti), **guard\_rates** (gaji pokok satpam tetap dan tarif per shift cadangan, berversi), **cash\_advances** (kasbon dan cicilannya), **ratings** (rating satpam dan skor keaktifan dan pemenang bulanan). Kolom tambahan di **guards**: jenis (tetap atau cadangan) dan tanggal mulai kerja untuk menghitung THR.
 
@@ -1527,7 +1531,7 @@ Tiap tahap diuji coba dulu dengan beberapa warga dan satu satpam sebelum dibuka 
 | Iuran rumah dihuni | Rp200.000 per bulan: keamanan Rp100.000 + kebersihan Rp100.000 |
 | Iuran rumah kosong | Diatur per rumah: keamanan Rp100.000 atau dibebaskan |
 | Poin dan potongan (asumsi awal) | 1 poin = Rp2.000; ronde lengkap +1 poin; aktivitas tambahan +5 poin; ronde terlewat dipotong Rp10.000. Satpam yang rajin mendapat sekitar Rp180.000 bonus patroli per bulan |
-| Rekening | Tidak ada rekening komplek; tetap memakai rekening pribadi tiap pengurus. Warga memilih rekening tujuan, pemilik rekening yang memverifikasi, laporan menampilkan saldo per rekening dan total |
+| Rekening | Cukup satu rekening: rekening bendahara atau rekening atas nama komplek. Rekening tambahan boleh (misalnya satu per pengurus pemegang kas), tidak wajib. Bila lebih dari satu, warga memilih rekening tujuan, pemilik rekening yang memverifikasi, dan laporan menampilkan saldo per rekening dan total |
 | CCTV | Cukup tombol yang membuka link atau aplikasi CCTV yang sudah ada |
 | Platform | Flutter, satu kode: aplikasi Android lewat Play Store (akun Play Console milik Bams) untuk warga Android dan satpam; PWA lewat link untuk warga iPhone dan web admin. Tanpa App Store atau akun berbayar baru. HP satpam wajib Android |
 

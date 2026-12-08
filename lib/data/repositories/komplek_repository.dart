@@ -175,6 +175,7 @@ class KomplekRepository extends ChangeNotifier {
     const config = ComplexConfig(
       complexId: complexId,
       complexName: 'Komplek Melati Asri',
+      featureFlags: FeatureFlags(bukuTamu: true),
     );
     const billingEngine = BillingEngine();
     const scheduleEngine = ScheduleAndPatrolEngine();

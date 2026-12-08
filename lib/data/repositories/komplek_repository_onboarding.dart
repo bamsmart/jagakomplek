@@ -517,6 +517,70 @@ extension KomplekOnboarding on KomplekRepository {
 
   /// Adds a guard with just a name. Post-phone guards get a 6-digit PIN at once;
   /// personal-phone guards get a link to set their own PIN on their phone.
+  /// Adds a transfer account. One is enough: the complex can run on a single
+  /// account (the treasurer's or a dedicated complex account). More can be
+  /// added later, for example when two committee members verify payments.
+  AppResult<BankAccount> addBankAccount({
+    required String bankName,
+    required String accountNumber,
+    required String holderName,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) {
+      return AppFailure<BankAccount>(guardCheck.errorOrNull!);
+    }
+    final bank = bankName.trim();
+    final number = accountNumber.replaceAll(RegExp(r'[^0-9]'), '');
+    final holder = holderName.trim();
+    if (bank.isEmpty || holder.isEmpty) {
+      return KomplekRepository._fail(
+        'INVALID_ACCOUNT',
+        'Isi nama bank dan nama pemilik rekening.',
+      );
+    }
+    if (number.length < 6 || number.length > 20) {
+      return KomplekRepository._fail(
+        'INVALID_ACCOUNT',
+        'Nomor rekening harus 6 sampai 20 angka.',
+      );
+    }
+    if (_bankAccounts.any(
+      (a) =>
+          a.isActive &&
+          !a.isCashRegister &&
+          a.bankName.toLowerCase() == bank.toLowerCase() &&
+          a.accountNumberMasked.replaceAll(RegExp(r'[^0-9]'), '') == number,
+    )) {
+      return KomplekRepository._fail(
+        'DUPLICATE_ACCOUNT',
+        'Rekening ini sudah terdaftar.',
+      );
+    }
+    final account = BankAccount(
+      id: _newId('acc'),
+      complexId: _config.complexId,
+      holderUserId: _currentUser.id,
+      bankName: bank,
+      // Residents need the full number to transfer.
+      accountNumberMasked: number,
+      holderName: holder,
+      holderRoleLabel: _currentUser.committeePositions.isNotEmpty
+          ? _currentUser.committeePositions.first.label
+          : 'Pengurus',
+      balanceIdr: 0,
+    );
+    final cashIdx = _bankAccounts.indexWhere((a) => a.isCashRegister);
+    _bankAccounts.insert(cashIdx < 0 ? _bankAccounts.length : cashIdx, account);
+    _appendAudit(
+      module: 'finance',
+      action: 'Tambah rekening tujuan transfer',
+      oldValue: '-',
+      newValue: '$bank a.n. $holder',
+    );
+    _notify();
+    return AppSuccess<BankAccount>(account);
+  }
+
   AppResult<GuardEnrollment> addGuardQuick({
     required String fullName,
     String phone = '',

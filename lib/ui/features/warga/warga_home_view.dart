@@ -51,9 +51,11 @@ class WargaHomeView extends StatelessWidget {
     final unreadCount = repository.announcements
         .where((a) => !a.readHouseIds.contains(house.id))
         .length;
-    final pendingGuest = repository.guestVisits
-        .where((g) => g.targetHouseId == house.id)
-        .toList();
+    final pendingGuest = repository.config.featureFlags.bukuTamu
+        ? repository.guestVisits
+              .where((g) => g.targetHouseId == house.id)
+              .toList()
+        : const <GuestVisit>[];
 
     return WargaShell(
       nav: nav,

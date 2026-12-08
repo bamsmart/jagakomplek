@@ -829,6 +829,19 @@ class _AdminGovernanceSettingsSectionState
                       ),
               ),
               SwitchListTile(
+                key: const ValueKey<String>('flag_buku_tamu'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Buku tamu di pos gerbang'),
+                subtitle: const Text(
+                  'Satpam mencatat tamu, warga menyetujui dari HP.',
+                ),
+                value: flags.bukuTamu,
+                onChanged: isAuditor
+                    ? null
+                    : (v) =>
+                          repo.updateFeatureFlags(flags.copyWith(bukuTamu: v)),
+              ),
+              SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Titip Rumah'),
                 value: flags.titipRumah,
