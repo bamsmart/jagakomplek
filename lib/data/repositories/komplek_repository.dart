@@ -7,6 +7,7 @@ import 'package:jaga_komplek/core/utils/image_hasher.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
+import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
 import 'package:jaga_komplek/data/services/pin_auth_service.dart';
@@ -30,6 +31,7 @@ class KomplekRepository extends ChangeNotifier {
     required this.pinAuthService,
     required this.syncQueue,
     this.mediaOcrService = const PlatformMediaOcrService(),
+    this.locationService = const GeolocatorLocationService(),
     required UserAccount currentUser,
     required List<UserAccount> demoAccounts,
     required List<House> houses,
@@ -72,52 +74,60 @@ class KomplekRepository extends ChangeNotifier {
     NotificationPreference notificationPreference =
         const NotificationPreference(),
     this.activeEmergencyAlert,
-  })  : _config = config,
-        _currentUser = currentUser,
-        _demoAccounts = demoAccounts,
-        _houses = houses,
-        _bankAccounts = bankAccounts,
-        _feeComponents = feeComponents,
-        _bills = bills,
-        _payments = payments,
-        _bankMutations = bankMutations,
-        _guards = guards,
-        _shiftConfigs = shiftConfigs,
-        _shiftAssignments = shiftAssignments,
-        _attendances = attendances,
-        _shiftOffers = shiftOffers,
-        _checkpoints = checkpoints,
-        _patrolRounds = patrolRounds,
-        _extraActivities = extraActivities,
-        _pointLedger = pointLedger,
-        _guardRatings = guardRatings,
-        _transactions = transactions,
-        _complaints = complaints,
-        _announcements = announcements,
-        _links = links,
-        _guestVisits = guestVisits,
-        _packages = packages,
-        _logbookEntries = logbookEntries,
-        _auditLogs = auditLogs,
-        _registrationRequests = List<ResidentRegistrationRequest>.from(
-          registrationRequests,
-        ),
-        _vehicles = List<VehicleInfo>.from(vehicles),
-        _paymentDisputes = List<PaymentDispute>.from(paymentDisputes),
-        _publishedReports = List<PublishedFinancialReport>.from(publishedReports),
-        _patrolDisputes = List<PatrolDispute>.from(patrolDisputes),
-        _entrustedHouses = List<EntrustedHouseEntry>.from(entrustedHouses),
-        _cashAdvances = List<CashAdvance>.from(cashAdvances),
-        _feedbackItems = List<AppFeedbackItem>.from(feedbackItems),
-        _reconciliations = List<AccountReconciliation>.from(reconciliations),
-        _handovers = List<HandoverRecord>.from(handovers),
-        _notificationPreference = notificationPreference;
+    DateTime Function()? clock,
+    this.isDemoMode = false,
+  }) : _clock = clock ?? (() => WibDateTime.toWib(DateTime.now())),
+       _config = config,
+       _currentUser = currentUser,
+       _demoAccounts = demoAccounts,
+       _houses = houses,
+       _bankAccounts = bankAccounts,
+       _feeComponents = feeComponents,
+       _bills = bills,
+       _payments = payments,
+       _bankMutations = bankMutations,
+       _guards = guards,
+       _shiftConfigs = shiftConfigs,
+       _shiftAssignments = shiftAssignments,
+       _attendances = attendances,
+       _shiftOffers = shiftOffers,
+       _checkpoints = checkpoints,
+       _patrolRounds = patrolRounds,
+       _extraActivities = extraActivities,
+       _pointLedger = pointLedger,
+       _guardRatings = guardRatings,
+       _transactions = transactions,
+       _complaints = complaints,
+       _announcements = announcements,
+       _links = links,
+       _guestVisits = guestVisits,
+       _packages = packages,
+       _logbookEntries = logbookEntries,
+       _auditLogs = auditLogs,
+       _registrationRequests = List<ResidentRegistrationRequest>.from(
+         registrationRequests,
+       ),
+       _vehicles = List<VehicleInfo>.from(vehicles),
+       _paymentDisputes = List<PaymentDispute>.from(paymentDisputes),
+       _publishedReports = List<PublishedFinancialReport>.from(
+         publishedReports,
+       ),
+       _patrolDisputes = List<PatrolDispute>.from(patrolDisputes),
+       _entrustedHouses = List<EntrustedHouseEntry>.from(entrustedHouses),
+       _cashAdvances = List<CashAdvance>.from(cashAdvances),
+       _feedbackItems = List<AppFeedbackItem>.from(feedbackItems),
+       _reconciliations = List<AccountReconciliation>.from(reconciliations),
+       _handovers = List<HandoverRecord>.from(handovers),
+       _notificationPreference = notificationPreference;
 
   /// Creates realistic pilot dataset matching `docs/rancangan` & `.dc.html` screens:
   /// 40 houses (`A-01..C-13`), 3 gangs, 3 permanent + 1 reserve guards, 32 paid /
   /// 3 pending / 5 unpaid houses in Dec 2026, Rp12.450.000 complex cash.
   factory KomplekRepository.createPilotDemo({
     DeviceMediaOcrService mediaOcrService = const PlatformMediaOcrService(),
+    DeviceLocationService locationService = const GeolocatorLocationService(),
+    DateTime Function()? clock,
+    OfflineQueueStorage? offlineQueueStorage,
   }) {
     const complexId = '11111111-1111-1111-1111-111111111111';
     const config = ComplexConfig(
@@ -133,7 +143,7 @@ class KomplekRepository extends ChangeNotifier {
       ..registerGuardPin(guardId: 'guard_slamet', initialPin: '123456')
       ..registerGuardPin(guardId: 'guard_andi', initialPin: '123456');
 
-    final syncQueue = OfflineSyncQueue();
+    final syncQueue = OfflineSyncQueue(storage: offlineQueueStorage);
 
     final users = <UserAccount>[
       const UserAccount(
@@ -227,17 +237,18 @@ class KomplekRepository extends ChangeNotifier {
           status: label == 'C-06'
               ? HouseStatus.vacant
               : label == 'B-08'
-                  ? HouseStatus.rented
-                  : HouseStatus.occupied,
+              ? HouseStatus.rented
+              : HouseStatus.occupied,
           residentNames: label == 'A-12'
               ? const <String>['Budi Santoso', 'Sari Santoso']
               : label == 'B-08'
-                  ? const <String>['Pak Rahmat (Pemilik)', 'Mas Andi (Penyewa)']
-                  : <String>['Warga $label'],
+              ? const <String>['Pak Rahmat (Pemilik)', 'Mas Andi (Penyewa)']
+              : <String>['Warga $label'],
           isRegisteredInApp: label != 'B-05' && label != 'A-03',
           daysSinceLastOpen: label == 'C-09' ? 34 : 1,
-          leaseEndDateWib:
-              label == 'B-08' ? WibDateTime.wib(2027, 6, 30) : null,
+          leaseEndDateWib: label == 'B-08'
+              ? WibDateTime.wib(2027, 6, 30)
+              : null,
         ),
       );
     }
@@ -1045,9 +1056,11 @@ class KomplekRepository extends ChangeNotifier {
         id: 'log_1',
         guardName: 'Pak Joko -> Pak Darto',
         entryType: 'handover',
-        notes: 'Situasi aman, portal berfungsi baik, 1 paket untuk A-12 di pos.',
+        notes:
+            'Situasi aman, portal berfungsi baik, 1 paket untuk A-12 di pos.',
         occurredAtWib: WibDateTime.wib(2026, 12, 7, 13, 55),
-        inventorySummary: 'HT (2) Baik · Senter (2) Baik · Kunci portal (1) Baik',
+        inventorySummary:
+            'HT (2) Baik · Senter (2) Baik · Kunci portal (1) Baik',
       ),
     ];
 
@@ -1162,7 +1175,8 @@ class KomplekRepository extends ChangeNotifier {
         houseLabel: 'B-02',
         category: 'Saran fitur',
         satisfactionScore: 5,
-        description: 'Aplikasi ringan di HP Android lama, kode unik sangat membantu.',
+        description:
+            'Aplikasi ringan di HP Android lama, kode unik sangat membantu.',
         submittedAtWib: WibDateTime.wib(2026, 12, 5, 19),
       ),
     ];
@@ -1188,6 +1202,63 @@ class KomplekRepository extends ChangeNotifier {
       ),
     ];
 
+    // November 2026 history: published schedule + real check-ins, so payroll
+    // (S16/P12) is computed from attendance data instead of typed-in numbers.
+    final novReport = scheduleEngine.generateMonthlySchedule(
+      complexId: complexId,
+      month: const BillingMonth(2026, 11),
+      permanentGuards: guards,
+      shiftConfigs: shiftConfigs,
+    );
+    final novAssignments = <ShiftAssignment>[];
+    var reserveTurn = 0;
+    for (final a in novReport.assignments) {
+      if (a.isWeeklyOffSlot || a.guardId == null) {
+        // Reserve guard (Pak Andi) takes every other open day-off slot.
+        reserveTurn++;
+        if (reserveTurn.isEven) {
+          novAssignments.add(
+            ShiftAssignment(
+              id: a.id,
+              complexId: complexId,
+              shiftDateWib: a.shiftDateWib,
+              shiftConfig: a.shiftConfig,
+              guardId: 'guard_andi',
+            ),
+          );
+        } else {
+          novAssignments.add(a.copyWith(isPublished: true));
+        }
+      } else {
+        novAssignments.add(a.copyWith(isPublished: true));
+      }
+    }
+    final novAttendances = <ShiftAttendance>[];
+    for (final a in novAssignments) {
+      final gid = a.guardId;
+      if (gid == null || a.isWeeklyOffSlot) continue;
+      final day = a.shiftDateWib.day;
+      // A few realistic gaps: Darto sick on 12 Nov, Slamet absent on 20 Nov.
+      if (gid == 'guard_darto' && day == 12) continue;
+      if (gid == 'guard_slamet' && day == 20) continue;
+      var rounds = 3;
+      if (gid == 'guard_slamet' && (day == 5 || day == 18)) rounds = 2;
+      if (gid == 'guard_darto' && day == 25) rounds = 2;
+      novAttendances.add(
+        ShiftAttendance(
+          id: 'att_${a.id}',
+          assignmentId: a.id,
+          guardId: gid,
+          loginAtWib: a.startWib.subtract(const Duration(minutes: 10)),
+          logoutAtWib: a.endWib,
+          selfieCaptured: true,
+          completedRoundsCount: rounds,
+        ),
+      );
+    }
+    shiftAssignments.insertAll(0, novAssignments);
+    attendances.insertAll(0, novAttendances);
+
     return KomplekRepository(
       config: config,
       billingEngine: billingEngine,
@@ -1196,6 +1267,7 @@ class KomplekRepository extends ChangeNotifier {
       pinAuthService: pinAuth,
       syncQueue: syncQueue,
       mediaOcrService: mediaOcrService,
+      locationService: locationService,
       currentUser: users.first,
       demoAccounts: users,
       houses: houses,
@@ -1237,8 +1309,26 @@ class KomplekRepository extends ChangeNotifier {
       entrustedHouses: entrustedHouses,
       feedbackItems: feedbackItems,
       reconciliations: reconciliations,
+      clock: clock ?? _demoClock(),
+      isDemoMode: true,
     );
   }
+
+  /// Demo clock: starts at the pilot dataset moment (7 Des 2026 15.38 WIB) and
+  /// keeps running in real time so time-based rules (5 s photo gap, patrol
+  /// windows, check-in windows) behave like production.
+  static DateTime Function() _demoClock() {
+    final anchor = WibDateTime.wib(2026, 12, 7, 15, 38);
+    final stopwatch = Stopwatch()..start();
+    return () => anchor.add(stopwatch.elapsed);
+  }
+
+  /// Source of "now" as a WIB wall-clock value.
+  final DateTime Function() _clock;
+
+  /// True only for the in-memory pilot demo: enables demo-only helpers such as
+  /// simulated photos when no camera is available and the anti-cheat test buttons.
+  final bool isDemoMode;
 
   ComplexConfig _config;
   final BillingEngine billingEngine;
@@ -1247,6 +1337,7 @@ class KomplekRepository extends ChangeNotifier {
   final PinAuthService pinAuthService;
   final OfflineSyncQueue syncQueue;
   final DeviceMediaOcrService mediaOcrService;
+  final DeviceLocationService locationService;
 
   UserAccount _currentUser;
   final List<UserAccount> _demoAccounts;
@@ -1371,13 +1462,10 @@ class KomplekRepository extends ChangeNotifier {
     final id = _currentUser.houseIds.isNotEmpty
         ? _currentUser.houseIds.first
         : 'house_A12';
-    return _houses.firstWhere(
-      (h) => h.id == id,
-      orElse: () => _houses.first,
-    );
+    return _houses.firstWhere((h) => h.id == id, orElse: () => _houses.first);
   }
 
-  DateTime get nowWib => WibDateTime.wib(2026, 12, 7, 15, 38);
+  DateTime get nowWib => _clock();
 
   AppResult<void> _requireActiveCommitteeWriter() {
     if (_currentUser.isAuditorOnly) {
@@ -1423,6 +1511,7 @@ class KomplekRepository extends ChangeNotifier {
 
   void switchDemoAccount(UserAccount user, {AppMode? mode}) {
     _currentUser = user;
+    _activeGuardId = null;
     _activeMode = mode ?? AppMode.warga;
     notifyListeners();
   }
@@ -1503,7 +1592,10 @@ class KomplekRepository extends ChangeNotifier {
     final idx = _registrationRequests.indexWhere((r) => r.id == requestId);
     if (idx == -1) {
       return const AppFailure(
-        AppException(code: 'NOT_FOUND', message: 'Pendaftaran tidak ditemukan.'),
+        AppException(
+          code: 'NOT_FOUND',
+          message: 'Pendaftaran tidak ditemukan.',
+        ),
       );
     }
     final current = _registrationRequests[idx];
@@ -1530,8 +1622,8 @@ class KomplekRepository extends ChangeNotifier {
           status: current.memberType == HouseMemberType.tenant
               ? HouseStatus.rented
               : house.status == HouseStatus.vacant
-                  ? HouseStatus.occupied
-                  : house.status,
+              ? HouseStatus.occupied
+              : house.status,
           leaseEndDateWib: current.leaseEndDateWib,
         );
       }
@@ -1598,7 +1690,8 @@ class KomplekRepository extends ChangeNotifier {
     _registrationRequests.insert(0, req);
     _appendAudit(
       module: 'houses',
-      action: 'Pemilik ${house.displayLabel} ajukan penyewa ${tenantName.trim()}',
+      action:
+          'Pemilik ${house.displayLabel} ajukan penyewa ${tenantName.trim()}',
       oldValue: 'Penghuni tetap',
       newValue: 'Menunggu verifikasi penyewa',
     );
@@ -1660,10 +1753,12 @@ class KomplekRepository extends ChangeNotifier {
     required Uint8List? proofImageBytes,
     String? note,
   }) {
-    final parsedOcr =
-        rawOcrText != null ? BankOcrNormalizer.parse(rawOcrText) : null;
-    final sha256 =
-        proofImageBytes != null ? ImageHasher.sha256Hex(proofImageBytes) : null;
+    final parsedOcr = rawOcrText != null
+        ? BankOcrNormalizer.parse(rawOcrText)
+        : null;
+    final sha256 = proofImageBytes != null
+        ? ImageHasher.sha256Hex(proofImageBytes)
+        : null;
     final sig = proofImageBytes != null
         ? ImageHasher.perceptualSignatureHex(proofImageBytes)
         : null;
@@ -1731,10 +1826,7 @@ class KomplekRepository extends ChangeNotifier {
     final idx = _payments.indexWhere((p) => p.id == paymentId);
     if (idx == -1) {
       return const AppFailure(
-        AppException(
-          code: 'NOT_FOUND',
-          message: 'Pembayaran tidak ditemukan',
-        ),
+        AppException(code: 'NOT_FOUND', message: 'Pembayaran tidak ditemukan'),
       );
     }
 
@@ -1773,7 +1865,8 @@ class KomplekRepository extends ChangeNotifier {
       );
       if (accIdx != -1) {
         _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
-          balanceIdr: _bankAccounts[accIdx].balanceIdr + payment.totalTransferIdr,
+          balanceIdr:
+              _bankAccounts[accIdx].balanceIdr + payment.totalTransferIdr,
         );
       }
       _transactions.insert(
@@ -1803,7 +1896,8 @@ class KomplekRepository extends ChangeNotifier {
 
     _appendAudit(
       module: 'payments',
-      action: '${approve ? 'Terima' : 'Tolak'} pembayaran ${payment.houseLabel}',
+      action:
+          '${approve ? 'Terima' : 'Tolak'} pembayaran ${payment.houseLabel}',
       oldValue: 'Menunggu',
       newValue: approve ? 'Lunas' : 'Ditolak',
     );
@@ -2062,7 +2156,9 @@ class KomplekRepository extends ChangeNotifier {
       final digits = parts.first.replaceAll(RegExp(r'[^0-9]'), '');
       final amount = int.tryParse(digits);
       if (amount == null || amount <= 0) continue;
-      final desc = parts.length > 1 ? parts.sublist(1).join(' ').trim() : 'Mutasi CSV';
+      final desc = parts.length > 1
+          ? parts.sublist(1).join(' ').trim()
+          : 'Mutasi CSV';
       _bankMutations.insert(
         0,
         BankMutationEntry(
@@ -2162,7 +2258,9 @@ class KomplekRepository extends ChangeNotifier {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
 
-    if (name.trim().isEmpty || monthlyAmountIdr <= 0 || installmentMonths <= 0) {
+    if (name.trim().isEmpty ||
+        monthlyAmountIdr <= 0 ||
+        installmentMonths <= 0) {
       return const AppFailure(
         AppException(
           code: 'INVALID_ADHOC',
@@ -2330,7 +2428,8 @@ class KomplekRepository extends ChangeNotifier {
       return const AppFailure(
         AppException(
           code: 'INVALID_TRANSFER',
-          message: 'Pilih rekening asal dan tujuan yang berbeda dengan nominal > 0.',
+          message:
+              'Pilih rekening asal dan tujuan yang berbeda dengan nominal > 0.',
         ),
       );
     }
@@ -2343,10 +2442,12 @@ class KomplekRepository extends ChangeNotifier {
     }
     final fromAcc = _bankAccounts[fromIdx];
     final toAcc = _bankAccounts[toIdx];
-    _bankAccounts[fromIdx] =
-        fromAcc.copyWith(balanceIdr: fromAcc.balanceIdr - amountIdr);
-    _bankAccounts[toIdx] =
-        toAcc.copyWith(balanceIdr: toAcc.balanceIdr + amountIdr);
+    _bankAccounts[fromIdx] = fromAcc.copyWith(
+      balanceIdr: fromAcc.balanceIdr - amountIdr,
+    );
+    _bankAccounts[toIdx] = toAcc.copyWith(
+      balanceIdr: toAcc.balanceIdr + amountIdr,
+    );
 
     _transactions.insert(
       0,
@@ -2367,7 +2468,8 @@ class KomplekRepository extends ChangeNotifier {
     _appendAudit(
       module: 'transactions',
       action: 'Transfer ${fromAcc.bankName} ke ${toAcc.bankName}',
-      oldValue: '${fromAcc.bankName}: ${RupiahFormatter.format(fromAcc.balanceIdr)}',
+      oldValue:
+          '${fromAcc.bankName}: ${RupiahFormatter.format(fromAcc.balanceIdr)}',
       newValue: RupiahFormatter.format(amountIdr),
     );
     notifyListeners();
@@ -2433,19 +2535,25 @@ class KomplekRepository extends ChangeNotifier {
   }
 
   AppResult<AccountReconciliation> markReconciliationAudited(String recId) {
-    if (!_currentUser.committeePositions.contains(CommitteePosition.pemeriksaKas) &&
+    if (!_currentUser.committeePositions.contains(
+          CommitteePosition.pemeriksaKas,
+        ) &&
         !_currentUser.committeePositions.contains(CommitteePosition.ketua)) {
       return const AppFailure(
         AppException(
           code: 'AUDITOR_REQUIRED',
-          message: 'Hanya Pemeriksa Kas atau Ketua yang dapat menandai pemeriksaan.',
+          message:
+              'Hanya Pemeriksa Kas atau Ketua yang dapat menandai pemeriksaan.',
         ),
       );
     }
     final idx = _reconciliations.indexWhere((r) => r.id == recId);
     if (idx == -1) {
       return const AppFailure(
-        AppException(code: 'NOT_FOUND', message: 'Rekonsiliasi tidak ditemukan.'),
+        AppException(
+          code: 'NOT_FOUND',
+          message: 'Rekonsiliasi tidak ditemukan.',
+        ),
       );
     }
     final updated = _reconciliations[idx].copyWith(
@@ -2494,14 +2602,17 @@ class KomplekRepository extends ChangeNotifier {
       module: 'reports',
       action: 'Tutup buku & terbitkan laporan ${month.label}',
       oldValue: 'Draft',
-      newValue: 'Diterbitkan (${RupiahFormatter.format(summary.totalBalanceIdr)})',
+      newValue:
+          'Diterbitkan (${RupiahFormatter.format(summary.totalBalanceIdr)})',
     );
     notifyListeners();
     return AppSuccess(report);
   }
 
   AppResult<PublishedFinancialReport> markReportAudited(String reportId) {
-    if (!_currentUser.committeePositions.contains(CommitteePosition.pemeriksaKas) &&
+    if (!_currentUser.committeePositions.contains(
+          CommitteePosition.pemeriksaKas,
+        ) &&
         !_currentUser.committeePositions.contains(CommitteePosition.ketua)) {
       return const AppFailure(
         AppException(
@@ -2554,7 +2665,10 @@ class KomplekRepository extends ChangeNotifier {
     final roundIdx = _patrolRounds.indexWhere((r) => r.id == roundId);
     if (roundIdx == -1) {
       return const AppFailure(
-        AppException(code: 'ROUND_NOT_FOUND', message: 'Ronde patroli tidak ditemukan'),
+        AppException(
+          code: 'ROUND_NOT_FOUND',
+          message: 'Ronde patroli tidak ditemukan',
+        ),
       );
     }
 
@@ -2611,8 +2725,9 @@ class KomplekRepository extends ChangeNotifier {
       deviceUptimeMs: candidate.deviceUptimeMs,
       isOfflineQueued: !syncQueue.isOnline,
       isFlagged: validation.isFlagged,
-      flagReason:
-          validation.flagReasons.isEmpty ? null : validation.flagReasons.join('; '),
+      flagReason: validation.flagReasons.isEmpty
+          ? null
+          : validation.flagReasons.join('; '),
     );
 
     final updatedPhotos = <PatrolPhotoCapture>[...round.photos, saved];
@@ -2629,21 +2744,33 @@ class KomplekRepository extends ChangeNotifier {
       window: round.window,
       status: allCheckpointsDone
           ? (updatedPhotos.any((p) => p.isFlagged)
-              ? PatrolRoundStatus.flagged
-              : PatrolRoundStatus.valid)
+                ? PatrolRoundStatus.flagged
+                : PatrolRoundStatus.valid)
           : round.status,
       photos: updatedPhotos,
       flagReason: round.flagReason,
     );
+    if (allCheckpointsDone && round.status == PatrolRoundStatus.open) {
+      _creditCompletedRound(round);
+    }
 
     if (!syncQueue.isOnline) {
       syncQueue.enqueue(
         OfflineSyncItem(
           clientOperationId: opId,
           type: SyncOperationType.patrolPhoto,
+          // Self-contained record so it can be sent after an app restart.
           payload: <String, dynamic>{
             'roundId': roundId,
             'checkpointId': checkpoint.id,
+            'guardId': guardId,
+            'photoSha256': saved.photoSha256,
+            'photoPerceptualSig': saved.photoPerceptualSig,
+            'latitude': latitude,
+            'longitude': longitude,
+            'gpsAccuracyMeters': gpsAccuracyMeters,
+            'isMockLocation': isMockLocation,
+            'isFlagged': saved.isFlagged,
           },
           clientCapturedAtWib: capturedAtWib,
           deviceUptimeMs: deviceUptimeMs,
@@ -2672,8 +2799,9 @@ class KomplekRepository extends ChangeNotifier {
     final guard = _guards.firstWhere((g) => g.id == guardId);
     final rIdx = _patrolRounds.indexWhere((r) => r.id == roundId);
     if (rIdx != -1) {
-      _patrolRounds[rIdx] =
-          _patrolRounds[rIdx].copyWith(status: PatrolRoundStatus.disputed);
+      _patrolRounds[rIdx] = _patrolRounds[rIdx].copyWith(
+        status: PatrolRoundStatus.disputed,
+      );
     }
     final dispute = PatrolDispute(
       id: 'disp_${DateTime.now().microsecondsSinceEpoch}',
@@ -2748,6 +2876,10 @@ class KomplekRepository extends ChangeNotifier {
       return const AppFailure(
         AppException(code: 'NOT_FOUND', message: 'Ronde tidak ditemukan.'),
       );
+    }
+    final before = _patrolRounds[rIdx];
+    if (before.status != PatrolRoundStatus.valid) {
+      _creditCompletedRound(before);
     }
     final updated = _patrolRounds[rIdx].copyWith(
       status: PatrolRoundStatus.valid,
@@ -2835,7 +2967,10 @@ class KomplekRepository extends ChangeNotifier {
     final idx = _shiftOffers.indexWhere((o) => o.id == offerId);
     if (idx == -1) {
       return const AppFailure(
-        AppException(code: 'NOT_FOUND', message: 'Tawaran shift tidak ditemukan.'),
+        AppException(
+          code: 'NOT_FOUND',
+          message: 'Tawaran shift tidak ditemukan.',
+        ),
       );
     }
     final res = scheduleEngine.claimShiftOfferAtomic(
@@ -2871,7 +3006,8 @@ class KomplekRepository extends ChangeNotifier {
       return const AppFailure(
         AppException(
           code: 'UNAUTHORIZED',
-          message: 'Hanya Koordinator Keamanan atau Ketua yang dapat menyetujui.',
+          message:
+              'Hanya Koordinator Keamanan atau Ketua yang dapat menyetujui.',
         ),
       );
     }
@@ -2921,7 +3057,8 @@ class KomplekRepository extends ChangeNotifier {
     _cashAdvances.insert(0, adv);
     _appendAudit(
       module: 'cash_advances',
-      action: '${guard.fullName} ajukan kasbon ${RupiahFormatter.format(amountIdr)}',
+      action:
+          '${guard.fullName} ajukan kasbon ${RupiahFormatter.format(amountIdr)}',
       oldValue: '-',
       newValue: 'Menunggu persetujuan',
       actorOverride: guard.fullName,
@@ -2936,7 +3073,10 @@ class KomplekRepository extends ChangeNotifier {
     final idx = _cashAdvances.indexWhere((a) => a.id == cashAdvanceId);
     if (idx == -1) {
       return const AppFailure(
-        AppException(code: 'NOT_FOUND', message: 'Pengajuan kasbon tidak ditemukan.'),
+        AppException(
+          code: 'NOT_FOUND',
+          message: 'Pengajuan kasbon tidak ditemukan.',
+        ),
       );
     }
     final updated = _cashAdvances[idx].copyWith(
@@ -2983,13 +3123,15 @@ class KomplekRepository extends ChangeNotifier {
           pointsDelta: current.pointsAwarded,
           deductionIdr: 0,
           occurredAtWib: nowWib,
-          description: '${current.activityType} (+${current.pointsAwarded} poin)',
+          description:
+              '${current.activityType} (+${current.pointsAwarded} poin)',
         ),
       );
     }
     _appendAudit(
       module: 'points',
-      action: '${approve ? 'Setujui' : 'Tolak'} aktivitas tambahan ${current.activityType}',
+      action:
+          '${approve ? 'Setujui' : 'Tolak'} aktivitas tambahan ${current.activityType}',
       oldValue: 'Menunggu',
       newValue: approve ? '+${current.pointsAwarded} poin' : 'Ditolak',
     );
@@ -3017,8 +3159,7 @@ class KomplekRepository extends ChangeNotifier {
         ),
       );
     } else {
-      _guardRatings[idx] =
-          _guardRatings[idx].copyWith(coordinatorStars: stars);
+      _guardRatings[idx] = _guardRatings[idx].copyWith(coordinatorStars: stars);
     }
     notifyListeners();
     return const AppSuccess<void>(null);
@@ -3289,7 +3430,8 @@ class KomplekRepository extends ChangeNotifier {
           status: ComplaintStatus.inProgress,
           actorName: _currentUser.fullName,
           atWib: nowWib,
-          note: 'Dibuka ulang oleh warga: ${reason.trim().isEmpty ? 'Belum tuntas' : reason.trim()}',
+          note:
+              'Dibuka ulang oleh warga: ${reason.trim().isEmpty ? 'Belum tuntas' : reason.trim()}',
         ),
       ],
     );
@@ -3320,8 +3462,7 @@ class KomplekRepository extends ChangeNotifier {
     final alert = activeEmergencyAlert!;
     _appendAudit(
       module: 'emergency',
-      action:
-          'Darurat Rumah ${alert.houseLabel} (${category.name}) ditangani',
+      action: 'Darurat Rumah ${alert.houseLabel} (${category.name}) ditangani',
       oldValue: 'Aktif',
       newValue: notes.trim().isEmpty ? 'Selesai ditangani' : notes.trim(),
       actorOverride: 'Pak Darto',
@@ -3456,8 +3597,7 @@ class KomplekRepository extends ChangeNotifier {
   }) {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
-    final totalBalance =
-        _bankAccounts.fold<int>(0, (s, a) => s + a.balanceIdr);
+    final totalBalance = _bankAccounts.fold<int>(0, (s, a) => s + a.balanceIdr);
     final rec = HandoverRecord(
       id: 'ho_${DateTime.now().microsecondsSinceEpoch}',
       fromOfficerUserId: _currentUser.id,
@@ -3489,7 +3629,10 @@ class KomplekRepository extends ChangeNotifier {
     final idx = _handovers.indexWhere((h) => h.id == handoverId);
     if (idx == -1) {
       return const AppFailure(
-        AppException(code: 'NOT_FOUND', message: 'Serah terima tidak ditemukan.'),
+        AppException(
+          code: 'NOT_FOUND',
+          message: 'Serah terima tidak ditemukan.',
+        ),
       );
     }
     final completed = _handovers[idx].copyWith(
@@ -3564,7 +3707,8 @@ class KomplekRepository extends ChangeNotifier {
   }
 
   AppResult<String> exportComplexSnapshotJson() {
-    final allowed = _currentUser.committeePositions.contains(CommitteePosition.ketua) ||
+    final allowed =
+        _currentUser.committeePositions.contains(CommitteePosition.ketua) ||
         _currentUser.committeePositions.contains(CommitteePosition.bendahara);
     if (!allowed) {
       return const AppFailure(
@@ -3629,8 +3773,7 @@ class KomplekRepository extends ChangeNotifier {
     for (final entry in starsByGuardId.entries) {
       final idx = _guardRatings.indexWhere(
         (r) =>
-            r.guardId == entry.key &&
-            r.periodMonth == const BillingMonth(2026, 11),
+            r.guardId == entry.key && r.periodMonth == lastClosedPayrollMonth,
       );
       if (idx != -1) {
         final existing = _guardRatings[idx];
@@ -3661,7 +3804,7 @@ class KomplekRepository extends ChangeNotifier {
   }
 
   ({int paidCount, int pendingCount, int unpaidCount, int activeHouseCount})
-      collectionProgressForMonth(BillingMonth month) {
+  collectionProgressForMonth(BillingMonth month) {
     var paid = 0;
     var pending = 0;
     var unpaid = 0;
@@ -3692,11 +3835,130 @@ class KomplekRepository extends ChangeNotifier {
   }
 
   /// Guard shift check-in with 6-digit PIN verification & mandatory selfie.
+  // ---------------------------------------------------------------------------
+  // Active guard identity, check-in & monthly attendance recap (S01, S16, P12)
+  // ---------------------------------------------------------------------------
+
+  String? _activeGuardId;
+
+  /// The guard operating this device: the one who checked in on the post phone,
+  /// otherwise the guard profile linked to the logged-in account.
+  GuardProfile? get currentGuard {
+    final id = _activeGuardId;
+    if (id != null) {
+      for (final g in _guards) {
+        if (g.id == id) return g;
+      }
+    }
+    for (final g in _guards) {
+      if (g.userId == _currentUser.id) return g;
+    }
+    return null;
+  }
+
+  ShiftAssignment? _assignmentById(String id) {
+    for (final a in _shiftAssignments) {
+      if (a.id == id) return a;
+    }
+    return null;
+  }
+
+  /// The guard's own shift that can be checked into right now (from
+  /// `shiftCheckInEarlyMinutes` before start until shift end).
+  ShiftAssignment? checkInAssignmentFor(String guardId) {
+    final now = nowWib;
+    final early = Duration(minutes: _config.shiftCheckInEarlyMinutes);
+    for (final a in _shiftAssignments) {
+      if (a.guardId != guardId || a.isWeeklyOffSlot) continue;
+      if (!now.isBefore(a.startWib.subtract(early)) && now.isBefore(a.endWib)) {
+        return a;
+      }
+    }
+    return null;
+  }
+
+  /// Open (not logged-out) attendance whose shift has not ended yet.
+  ShiftAttendance? activeAttendanceFor(String guardId) {
+    final now = nowWib;
+    for (final att in _attendances.reversed) {
+      if (att.guardId != guardId || att.logoutAtWib != null) continue;
+      final assign = _assignmentById(att.assignmentId);
+      if (assign != null && now.isBefore(assign.endWib)) return att;
+    }
+    return null;
+  }
+
+  /// Patrol round the guard should be photographing now. Creates the round for
+  /// the current window when the guard is on duty and it does not exist yet.
+  PatrolRound? activeRoundFor(String guardId) {
+    final att = activeAttendanceFor(guardId);
+    if (att == null) return null;
+    final assign = _assignmentById(att.assignmentId);
+    if (assign == null) return null;
+    final now = nowWib;
+    final windows = scheduleEngine.generatePatrolWindows(
+      assignment: assign,
+      config: _config,
+    );
+    PatrolWindow? current;
+    for (final w in windows) {
+      if (!now.isBefore(w.windowStartWib) && !now.isAfter(w.toleranceEndWib)) {
+        current = w;
+        break;
+      }
+    }
+    if (current == null) return null;
+    for (final r in _patrolRounds) {
+      if (r.assignmentId == assign.id &&
+          r.guardId == guardId &&
+          r.window.roundNumber == current.roundNumber) {
+        return r;
+      }
+    }
+    final round = PatrolRound(
+      id: 'round_${assign.id}_${current.roundNumber}',
+      assignmentId: assign.id,
+      guardId: guardId,
+      window: current,
+      status: PatrolRoundStatus.open,
+      photos: const <PatrolPhotoCapture>[],
+    );
+    _patrolRounds.insert(0, round);
+    return round;
+  }
+
+  /// Latest round of a guard (active one first) for read-only displays.
+  PatrolRound? latestRoundFor(String guardId) {
+    final active = activeRoundFor(guardId);
+    if (active != null) return active;
+    PatrolRound? latest;
+    for (final r in _patrolRounds) {
+      if (r.guardId != guardId) continue;
+      if (latest == null ||
+          r.window.windowStartWib.isAfter(latest.window.windowStartWib)) {
+        latest = r;
+      }
+    }
+    return latest;
+  }
+
   AppResult<ShiftAttendance> startGuardShift({
     required String guardId,
     required String enteredPin,
     required bool selfieCaptured,
   }) {
+    GuardProfile? guard;
+    for (final g in _guards) {
+      if (g.id == guardId) guard = g;
+    }
+    if (guard == null || !guard.isActive) {
+      return const AppFailure(
+        AppException(
+          code: 'GUARD_NOT_FOUND',
+          message: 'Data satpam tidak ditemukan atau sudah tidak aktif.',
+        ),
+      );
+    }
     final pinCheck = pinAuthService.verifyPin(
       guardId: guardId,
       enteredPin: enteredPin,
@@ -3713,20 +3975,57 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
 
-    final assignment = _shiftAssignments.firstWhere(
-      (a) => a.guardId == guardId,
-      orElse: () => _shiftAssignments[1],
-    );
-    final guard = _guards.firstWhere((g) => g.id == guardId);
+    final assignment = checkInAssignmentFor(guardId);
+    if (assignment == null) {
+      return AppFailure(
+        AppException(
+          code: 'NO_SHIFT_NOW',
+          message:
+              'Tidak ada jadwal shift ${guard.fullName} saat ini. Masuk shift paling cepat ${_config.shiftCheckInEarlyMinutes} menit sebelum jam mulai.',
+        ),
+      );
+    }
+
+    // Resume: same guard already checked in for this shift.
+    for (final att in _attendances) {
+      if (att.guardId == guardId &&
+          att.assignmentId == assignment.id &&
+          att.logoutAtWib == null) {
+        _activeGuardId = guardId;
+        notifyListeners();
+        return AppSuccess(att);
+      }
+    }
+
+    // One post, one active guard. Overlap is only allowed for a normal handover
+    // (the other guard's shift ends by the time this shift starts).
+    for (final att in _attendances) {
+      if (att.guardId == guardId || att.logoutAtWib != null) continue;
+      final other = _assignmentById(att.assignmentId);
+      if (other == null || !nowWib.isBefore(other.endWib)) continue;
+      if (other.endWib.isAfter(assignment.startWib)) {
+        final otherName = _guards
+            .firstWhere((g) => g.id == att.guardId, orElse: () => guard!)
+            .fullName;
+        return AppFailure(
+          AppException(
+            code: 'POST_OCCUPIED',
+            message:
+                'Pos masih dipegang $otherName sampai ${WibDateTime.formatClock(other.endWib)} WIB. Lakukan serah terima dengan koordinator dulu.',
+          ),
+        );
+      }
+    }
+
     final attendance = ShiftAttendance(
       id: 'att_${DateTime.now().microsecondsSinceEpoch}',
       assignmentId: assignment.id,
       guardId: guardId,
       loginAtWib: nowWib,
       selfieCaptured: true,
-      completedRoundsCount: 1,
     );
     _attendances.add(attendance);
+    _activeGuardId = guardId;
     _appendAudit(
       module: 'attendance',
       action: 'Mulai shift ${assignment.shiftConfig.label}',
@@ -3736,6 +4035,164 @@ class KomplekRepository extends ChangeNotifier {
     );
     notifyListeners();
     return AppSuccess(attendance);
+  }
+
+  /// Adds a completed round to the guard's attendance for that shift, so the
+  /// shift counts as attended and feeds points/deductions.
+  void _creditCompletedRound(PatrolRound round) {
+    for (var i = _attendances.length - 1; i >= 0; i--) {
+      final att = _attendances[i];
+      if (att.guardId == round.guardId &&
+          att.assignmentId == round.assignmentId) {
+        _attendances[i] = att.copyWith(
+          completedRoundsCount: att.completedRoundsCount + 1,
+        );
+        return;
+      }
+    }
+  }
+
+  /// Monthly recap derived from schedule + check-ins + patrol rounds.
+  GuardAttendanceRecap attendanceRecapFor(String guardId, BillingMonth month) {
+    final now = nowWib;
+    bool inMonth(DateTime d) => d.year == month.year && d.month == month.month;
+
+    final ownAssignments = _shiftAssignments
+        .where(
+          (a) =>
+              a.guardId == guardId &&
+              !a.isWeeklyOffSlot &&
+              inMonth(a.shiftDateWib),
+        )
+        .toList();
+    final ownIds = ownAssignments.map((a) => a.id).toSet();
+
+    var attended = 0.0;
+    var extra = 0.0;
+    var missedRounds = 0;
+    final attendedAssignmentIds = <String>{};
+    for (final att in _attendances) {
+      if (att.guardId != guardId) continue;
+      final assign = _assignmentById(att.assignmentId);
+      if (assign == null || !inMonth(assign.shiftDateWib)) continue;
+      if (!att.countsAsAttended) continue;
+      if (ownIds.contains(assign.id)) {
+        attended += att.shiftFraction;
+        attendedAssignmentIds.add(assign.id);
+      } else {
+        extra += att.shiftFraction;
+      }
+      // Only rounds whose deadline already passed can be counted as missed.
+      final windows = scheduleEngine.generatePatrolWindows(
+        assignment: assign,
+        config: _config,
+      );
+      final dueRounds = windows
+          .where((w) => now.isAfter(w.toleranceEndWib))
+          .length;
+      final expected = (dueRounds * att.shiftFraction).round();
+      final missed = expected - att.completedRoundsCount;
+      if (missed > 0) missedRounds += missed;
+    }
+
+    final absent = ownAssignments
+        .where(
+          (a) =>
+              !now.isBefore(a.endWib) && !attendedAssignmentIds.contains(a.id),
+        )
+        .length;
+
+    var validRounds = 0;
+    for (final att in _attendances) {
+      if (att.guardId != guardId) continue;
+      final assign = _assignmentById(att.assignmentId);
+      if (assign == null || !inMonth(assign.shiftDateWib)) continue;
+      validRounds += att.completedRoundsCount;
+    }
+
+    return GuardAttendanceRecap(
+      guardId: guardId,
+      scheduledShifts: ownAssignments.length.toDouble(),
+      attendedShifts: attended,
+      extraShifts: extra,
+      absentShifts: absent.toDouble(),
+      validPatrolRounds: validRounds,
+      missedPatrolRounds: missedRounds,
+    );
+  }
+
+  /// Payslip computed from the real recap (no hand-typed shift counts).
+  Payslip payslipFor(String guardId, BillingMonth month) {
+    final guard = _guards.firstWhere((g) => g.id == guardId);
+    final recap = attendanceRecapFor(guardId, month);
+    final activities = _extraActivities
+        .where(
+          (e) =>
+              e.guardId == guardId &&
+              e.activityDateWib.year == month.year &&
+              e.activityDateWib.month == month.month,
+        )
+        .toList();
+    final points = financeEngine.calculateGuardPointsAndDeductions(
+      baseSalaryIdr: guard.baseSalaryIdr,
+      validPatrolRoundsCount: recap.validPatrolRounds,
+      missedPatrolRoundsOnAttendedShifts: recap.missedPatrolRounds,
+      approvedActivities: activities,
+      config: _config,
+    );
+    final rating = _guardRatings.firstWhere(
+      (r) =>
+          r.guardId == guardId &&
+          r.periodMonth.year == month.year &&
+          r.periodMonth.month == month.month,
+      orElse: () => _guardRatings.firstWhere(
+        (r) => r.guardId == guardId,
+        orElse: () => GuardMonthlyRatingSummary(
+          guardId: guardId,
+          periodMonth: month,
+          citizenStars: const <int>[],
+          coordinatorStars: 4.0,
+        ),
+      ),
+    );
+    CashAdvance? advance;
+    for (final a in _cashAdvances) {
+      if (a.guardId == guardId && a.isActive) advance = a;
+    }
+    String shiftLabel = guard.guardType == GuardType.reserve
+        ? 'Cadangan'
+        : 'Tetap';
+    final labels = <String, int>{};
+    for (final a in _shiftAssignments) {
+      if (a.guardId == guardId &&
+          a.shiftDateWib.year == month.year &&
+          a.shiftDateWib.month == month.month) {
+        labels[a.shiftConfig.label] = (labels[a.shiftConfig.label] ?? 0) + 1;
+      }
+    }
+    if (labels.length == 1) shiftLabel = labels.keys.first;
+    if (labels.length > 1) shiftLabel = 'Bergilir';
+
+    return financeEngine.calculateMonthlyPayslip(
+      guard: guard,
+      shiftLabel: shiftLabel,
+      periodMonth: month,
+      scheduledShifts: recap.scheduledShifts,
+      attendedShifts: recap.attendedShifts,
+      extraShiftsCount: recap.extraShifts,
+      pointsSummary: points,
+      ratingSummary: rating,
+      activeCashAdvance: advance,
+      config: _config,
+    );
+  }
+
+  /// Last fully closed payroll month relative to the app clock.
+  BillingMonth get lastClosedPayrollMonth {
+    final now = nowWib;
+    return now.month == 1
+        ? BillingMonth(now.year - 1, 12)
+        : BillingMonth(now.year, now.month - 1);
   }
 
   /// Guard submits an extra activity (+5 pts, capped at 2/day).
@@ -3830,7 +4287,9 @@ class KomplekRepository extends ChangeNotifier {
       module: 'shift_offers',
       action: 'Ajukan $requestType shift ${tomorrowAssign.shiftConfig.label}',
       oldValue: 'Jadwal tetap',
-      newValue: targetGuardId != null ? 'Menunggu koordinator' : 'Ditawarkan ke cadangan',
+      newValue: targetGuardId != null
+          ? 'Menunggu koordinator'
+          : 'Ditawarkan ke cadangan',
       actorOverride: guard.fullName,
     );
     notifyListeners();
@@ -3896,7 +4355,9 @@ class KomplekRepository extends ChangeNotifier {
 
   /// Resolves the live `"Satpam bertugas sekarang"` state strictly from attendance.
   GuardCurrentDisplayState currentGuardDisplayState() {
-    final activeAtt = _attendances.isNotEmpty ? _attendances.last : null;
+    final activeAtt = _attendances.reversed
+        .where((att) => att.logoutAtWib == null)
+        .firstOrNull;
     final assign = activeAtt != null
         ? _shiftAssignments.firstWhere(
             (a) => a.id == activeAtt.assignmentId,

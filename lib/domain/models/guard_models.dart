@@ -119,11 +119,11 @@ class ShiftAssignment {
   final String? note;
 
   DateTime get startWib => DateTime.utc(
-        shiftDateWib.year,
-        shiftDateWib.month,
-        shiftDateWib.day,
-        shiftConfig.startHour,
-      );
+    shiftDateWib.year,
+    shiftDateWib.month,
+    shiftDateWib.day,
+    shiftConfig.startHour,
+  );
 
   DateTime get endWib =>
       startWib.add(Duration(hours: shiftConfig.durationHours));
@@ -179,6 +179,59 @@ class ShiftAttendance {
 
   /// Counted as attended if logged in with selfie & completed at least 1 patrol round.
   bool get countsAsAttended => selfieCaptured && completedRoundsCount >= 1;
+
+  ShiftAttendance copyWith({
+    DateTime? logoutAtWib,
+    double? shiftFraction,
+    int? completedRoundsCount,
+  }) {
+    return ShiftAttendance(
+      id: id,
+      assignmentId: assignmentId,
+      guardId: guardId,
+      loginAtWib: loginAtWib,
+      selfieCaptured: selfieCaptured,
+      logoutAtWib: logoutAtWib ?? this.logoutAtWib,
+      isSubstitute: isSubstitute,
+      isEmergencyWeb: isEmergencyWeb,
+      isHoldingFromPrevious: isHoldingFromPrevious,
+      shiftFraction: shiftFraction ?? this.shiftFraction,
+      completedRoundsCount: completedRoundsCount ?? this.completedRoundsCount,
+    );
+  }
+}
+
+/// Monthly attendance recap for one guard, derived from the published schedule,
+/// real shift check-ins and patrol rounds (never typed in by hand).
+@immutable
+class GuardAttendanceRecap {
+  const GuardAttendanceRecap({
+    required this.guardId,
+    required this.scheduledShifts,
+    required this.attendedShifts,
+    required this.extraShifts,
+    required this.absentShifts,
+    required this.validPatrolRounds,
+    required this.missedPatrolRounds,
+  });
+
+  final String guardId;
+
+  /// Own (non day-off) shifts on the schedule for the month.
+  final double scheduledShifts;
+
+  /// Own scheduled shifts actually worked (fractions for split shifts).
+  final double attendedShifts;
+
+  /// Shifts worked as a substitute outside the guard's own schedule.
+  final double extraShifts;
+
+  /// Own scheduled shifts that already ended without a valid attendance.
+  final double absentShifts;
+  final int validPatrolRounds;
+
+  /// Rounds not completed on shifts the guard did attend (basis for deductions).
+  final int missedPatrolRounds;
 }
 
 @immutable

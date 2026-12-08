@@ -110,9 +110,9 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                         keyboardType: TextInputType.phone,
                         validator: (v) =>
                             AppInputValidators.validateIndonesianPhone(
-                          v,
-                          fieldName: 'Nomor WhatsApp',
-                        ),
+                              v,
+                              fieldName: 'Nomor WhatsApp',
+                            ),
                         decoration: const InputDecoration(
                           labelText: 'Nomor WhatsApp aktif',
                           hintText: '0812xxxxxxxx atau +62812...',
@@ -133,8 +133,9 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                       DropdownButtonFormField<String>(
                         initialValue: _selectedHouseId,
                         isExpanded: true,
-                        decoration:
-                            const InputDecoration(labelText: 'Nomor rumah'),
+                        decoration: const InputDecoration(
+                          labelText: 'Nomor rumah',
+                        ),
                         items: houses.map((h) {
                           return DropdownMenuItem<String>(
                             value: h.id,
@@ -157,23 +158,26 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
-                        children: <HouseMemberType>[
-                          HouseMemberType.owner,
-                          HouseMemberType.tenant,
-                          HouseMemberType.family,
-                        ].map((t) {
-                          final label = switch (t) {
-                            HouseMemberType.owner => 'Pemilik',
-                            HouseMemberType.tenant => 'Penyewa',
-                            HouseMemberType.family => 'Anggota keluarga',
-                            HouseMemberType.heirRepresentative => 'Ahli waris',
-                          };
-                          return ChoiceChip(
-                            label: Text(label),
-                            selected: _memberType == t,
-                            onSelected: (_) => setState(() => _memberType = t),
-                          );
-                        }).toList(),
+                        children:
+                            <HouseMemberType>[
+                              HouseMemberType.owner,
+                              HouseMemberType.tenant,
+                              HouseMemberType.family,
+                            ].map((t) {
+                              final label = switch (t) {
+                                HouseMemberType.owner => 'Pemilik',
+                                HouseMemberType.tenant => 'Penyewa',
+                                HouseMemberType.family => 'Anggota keluarga',
+                                HouseMemberType.heirRepresentative =>
+                                  'Ahli waris',
+                              };
+                              return ChoiceChip(
+                                label: Text(label),
+                                selected: _memberType == t,
+                                onSelected: (_) =>
+                                    setState(() => _memberType = t),
+                              );
+                            }).toList(),
                       ),
                       const SizedBox(height: 18),
                       AppPrimaryButton(
@@ -182,19 +186,17 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                         icon: Icons.how_to_reg_outlined,
                         onPressed: () {
                           if (!_formKey.currentState!.validate()) return;
-                          final res =
-                              widget.repository.submitResidentRegistration(
-                            fullName: _nameController.text,
-                            phone: _phoneController.text,
-                            email: _emailController.text,
-                            houseId: _selectedHouseId,
-                            memberType: _memberType,
-                          );
+                          final res = widget.repository
+                              .submitResidentRegistration(
+                                fullName: _nameController.text,
+                                phone: _phoneController.text,
+                                email: _emailController.text,
+                                houseId: _selectedHouseId,
+                                memberType: _memberType,
+                              );
                           if (res.isFailure) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(res.errorOrNull!.message),
-                              ),
+                              SnackBar(content: Text(res.errorOrNull!.message)),
                             );
                             return;
                           }
@@ -378,9 +380,9 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
                       keyboardType: TextInputType.phone,
                       validator: (v) =>
                           AppInputValidators.validateIndonesianPhone(
-                        v,
-                        fieldName: 'Nomor HP penyewa',
-                      ),
+                            v,
+                            fieldName: 'Nomor HP penyewa',
+                          ),
                       decoration: const InputDecoration(
                         labelText: 'Nomor HP / WhatsApp penyewa',
                         hintText: '0813xxxxxxxx atau +62813...',
@@ -399,8 +401,10 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
                     const SizedBox(height: 14),
                     const Text(
                       'Masa sewa berlaku',
-                      style:
-                          TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
@@ -573,10 +577,7 @@ class NotificationSettingsView extends StatelessWidget {
 
 /// W42-Pasang-aplikasi: iPhone Safari PWA & Android Chrome installation steps.
 class InstallAppGuideView extends StatelessWidget {
-  const InstallAppGuideView({
-    super.key,
-    required this.nav,
-  });
+  const InstallAppGuideView({super.key, required this.nav});
 
   final AppNavigationController nav;
 

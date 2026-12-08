@@ -271,18 +271,19 @@ class _AdminComplaintsAnnouncementsSectionState
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
-                  children: <String>[
-                    'Semua warga',
-                    'Blok A',
-                    'Blok B',
-                    'Pemilik saja',
-                  ].map((aud) {
-                    return ChoiceChip(
-                      label: Text(aud),
-                      selected: _audience == aud,
-                      onSelected: (_) => setState(() => _audience = aud),
-                    );
-                  }).toList(),
+                  children:
+                      <String>[
+                        'Semua warga',
+                        'Blok A',
+                        'Blok B',
+                        'Pemilik saja',
+                      ].map((aud) {
+                        return ChoiceChip(
+                          label: Text(aud),
+                          selected: _audience == aud,
+                          onSelected: (_) => setState(() => _audience = aud),
+                        );
+                      }).toList(),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -387,10 +388,7 @@ class _AdminComplaintsAnnouncementsSectionState
 
 /// P23-Pengurus + P24-Serah-terima + P25-Pengaturan-komplek (incl. Task 6.10 FeatureFlags).
 class AdminGovernanceSettingsSection extends StatefulWidget {
-  const AdminGovernanceSettingsSection({
-    super.key,
-    required this.repository,
-  });
+  const AdminGovernanceSettingsSection({super.key, required this.repository});
 
   final KomplekRepository repository;
 
@@ -401,7 +399,9 @@ class AdminGovernanceSettingsSection extends StatefulWidget {
 
 class _AdminGovernanceSettingsSectionState
     extends State<AdminGovernanceSettingsSection> {
-  final _toNameCtrl = TextEditingController(text: 'Bapak Hendra / Pengurus Baru');
+  final _toNameCtrl = TextEditingController(
+    text: 'Bapak Hendra / Pengurus Baru',
+  );
   final _varianceNoteCtrl = TextEditingController(text: 'Tidak ada selisih');
   String _position = 'Bendahara';
 
@@ -427,8 +427,9 @@ class _AdminGovernanceSettingsSectionState
     final cfg = repo.config;
     final flags = cfg.featureFlags;
     final isAuditor = repo.currentUser.isAuditorOnly;
-    final committeeUsers =
-        repo.demoAccounts.where((u) => u.hasCommitteeRole).toList();
+    final committeeUsers = repo.demoAccounts
+        .where((u) => u.hasCommitteeRole)
+        .toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -458,7 +459,9 @@ class _AdminGovernanceSettingsSectionState
                               ),
                             ),
                             Text(
-                              u.committeePositions.map((p) => p.name).join(', '),
+                              u.committeePositions
+                                  .map((p) => p.name)
+                                  .join(', '),
                               style: const TextStyle(
                                 fontSize: 12,
                                 color: AppColors.textSecondary,
@@ -497,16 +500,20 @@ class _AdminGovernanceSettingsSectionState
               DropdownButtonFormField<String>(
                 initialValue: _position,
                 decoration: const InputDecoration(labelText: 'Jabatan'),
-                items: const <String>[
-                  'Bendahara',
-                  'Ketua',
-                  'Koordinator Keamanan',
-                  'Sekretaris',
-                ]
-                    .map(
-                      (p) => DropdownMenuItem<String>(value: p, child: Text(p)),
-                    )
-                    .toList(),
+                items:
+                    const <String>[
+                          'Bendahara',
+                          'Ketua',
+                          'Koordinator Keamanan',
+                          'Sekretaris',
+                        ]
+                        .map(
+                          (p) => DropdownMenuItem<String>(
+                            value: p,
+                            child: Text(p),
+                          ),
+                        )
+                        .toList(),
                 onChanged: (v) {
                   if (v != null) setState(() => _position = v);
                 },
@@ -623,8 +630,8 @@ class _AdminGovernanceSettingsSectionState
                         : () {
                             final nextCap =
                                 cfg.missedRoundDeductionCapPercent == 20
-                                    ? 15
-                                    : 20;
+                                ? 15
+                                : 20;
                             final res = repo.updateComplexConfig(
                               cfg.copyWith(
                                 missedRoundDeductionCapPercent: nextCap,
@@ -644,8 +651,9 @@ class _AdminGovernanceSettingsSectionState
                     onPressed: isAuditor
                         ? null
                         : () {
-                            final nextInterval =
-                                cfg.patrolIntervalHours == 3 ? 2 : 3;
+                            final nextInterval = cfg.patrolIntervalHours == 3
+                                ? 2
+                                : 3;
                             final res = repo.updateComplexConfig(
                               cfg.copyWith(patrolIntervalHours: nextInterval),
                             );
@@ -675,8 +683,8 @@ class _AdminGovernanceSettingsSectionState
                 onChanged: isAuditor
                     ? null
                     : (v) => repo.updateFeatureFlags(
-                          flags.copyWith(kegiatanVoting: v),
-                        ),
+                        flags.copyWith(kegiatanVoting: v),
+                      ),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -684,8 +692,9 @@ class _AdminGovernanceSettingsSectionState
                 value: flags.titipRumah,
                 onChanged: isAuditor
                     ? null
-                    : (v) =>
-                        repo.updateFeatureFlags(flags.copyWith(titipRumah: v)),
+                    : (v) => repo.updateFeatureFlags(
+                        flags.copyWith(titipRumah: v),
+                      ),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -694,8 +703,8 @@ class _AdminGovernanceSettingsSectionState
                 onChanged: isAuditor
                     ? null
                     : (v) => repo.updateFeatureFlags(
-                          flags.copyWith(tolongMenolong: v, pinjamBarang: v),
-                        ),
+                        flags.copyWith(tolongMenolong: v, pinjamBarang: v),
+                      ),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -703,8 +712,9 @@ class _AdminGovernanceSettingsSectionState
                 value: flags.usahaWarga,
                 onChanged: isAuditor
                     ? null
-                    : (v) =>
-                        repo.updateFeatureFlags(flags.copyWith(usahaWarga: v)),
+                    : (v) => repo.updateFeatureFlags(
+                        flags.copyWith(usahaWarga: v),
+                      ),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -713,11 +723,8 @@ class _AdminGovernanceSettingsSectionState
                 onChanged: isAuditor
                     ? null
                     : (v) => repo.updateFeatureFlags(
-                          flags.copyWith(
-                            lombaGang: v,
-                            hadiahWargaTeraktif: v,
-                          ),
-                        ),
+                        flags.copyWith(lombaGang: v, hadiahWargaTeraktif: v),
+                      ),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -726,8 +733,8 @@ class _AdminGovernanceSettingsSectionState
                 onChanged: isAuditor
                     ? null
                     : (v) => repo.updateFeatureFlags(
-                          flags.copyWith(rondaWarga: v, kabarWarga: v),
-                        ),
+                        flags.copyWith(rondaWarga: v, kabarWarga: v),
+                      ),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -736,8 +743,8 @@ class _AdminGovernanceSettingsSectionState
                 onChanged: isAuditor
                     ? null
                     : (v) => repo.updateFeatureFlags(
-                          flags.copyWith(apresiasiPengurus: v),
-                        ),
+                        flags.copyWith(apresiasiPengurus: v),
+                      ),
               ),
             ],
           ),
@@ -749,10 +756,7 @@ class _AdminGovernanceSettingsSectionState
 
 /// P29-Kapasitas-aplikasi + P30-Setup-awal-komplek + P31-Ekspor-pulihkan.
 class AdminSystemAndSetupSection extends StatefulWidget {
-  const AdminSystemAndSetupSection({
-    super.key,
-    required this.repository,
-  });
+  const AdminSystemAndSetupSection({super.key, required this.repository});
 
   final KomplekRepository repository;
 
@@ -867,9 +871,7 @@ class _AdminSystemAndSetupSectionState
               TextField(
                 controller: _csvSetupCtrl,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  hintText: 'A,15,Gang Melati',
-                ),
+                decoration: const InputDecoration(hintText: 'A,15,Gang Melati'),
               ),
               const SizedBox(height: 8),
               Wrap(
@@ -998,10 +1000,7 @@ class _QuotaBar extends StatelessWidget {
           Row(
             children: <Widget>[
               Expanded(
-                child: Text(
-                  label,
-                  style: const TextStyle(fontSize: 12),
-                ),
+                child: Text(label, style: const TextStyle(fontSize: 12)),
               ),
               Text(
                 usedText,

@@ -62,8 +62,10 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
     final bills = widget.repository.bills
         .where((b) => b.houseId == house.id && b.month == _selectedMonth)
         .toList();
-    final monthStatus =
-        widget.repository.houseStatusForMonth(house.id, _selectedMonth);
+    final monthStatus = widget.repository.houseStatusForMonth(
+      house.id,
+      _selectedMonth,
+    );
     final totalRemaining = bills.fold<int>(0, (s, b) => s + b.remainingIdr);
 
     return WargaShell(
@@ -129,35 +131,42 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
               ),
               itemBuilder: (context, index) {
                 final m = BillingMonth(_selectedYear, index + 1);
-                final status = widget.repository.houseStatusForMonth(house.id, m);
+                final status = widget.repository.houseStatusForMonth(
+                  house.id,
+                  m,
+                );
                 final isSelected = m == _selectedMonth;
 
-                final (Color bg, Color fg, IconData icon, String shortText) =
-                    switch (status) {
+                final (
+                  Color bg,
+                  Color fg,
+                  IconData icon,
+                  String shortText,
+                ) = switch (status) {
                   BillStatus.paid => (
-                      AppColors.successBg,
-                      AppColors.successText,
-                      Icons.check_circle,
-                      'Lunas',
-                    ),
+                    AppColors.successBg,
+                    AppColors.successText,
+                    Icons.check_circle,
+                    'Lunas',
+                  ),
                   BillStatus.pendingVerification => (
-                      AppColors.warningBg,
-                      AppColors.warningText,
-                      Icons.schedule,
-                      'Tunggu',
-                    ),
+                    AppColors.warningBg,
+                    AppColors.warningText,
+                    Icons.schedule,
+                    'Tunggu',
+                  ),
                   BillStatus.unpaid => (
-                      AppColors.dangerBg,
-                      AppColors.dangerText,
-                      Icons.error_outline,
-                      'Belum',
-                    ),
+                    AppColors.dangerBg,
+                    AppColors.dangerText,
+                    Icons.error_outline,
+                    'Belum',
+                  ),
                   BillStatus.exempt => (
-                      AppColors.surfaceSubtle,
-                      AppColors.textSecondary,
-                      Icons.remove_circle_outline,
-                      '—',
-                    ),
+                    AppColors.surfaceSubtle,
+                    AppColors.textSecondary,
+                    Icons.remove_circle_outline,
+                    '—',
+                  ),
                 };
 
                 return InkWell(
@@ -170,7 +179,9 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                       color: bg,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: isSelected ? AppColors.darkInk : Colors.transparent,
+                        color: isSelected
+                            ? AppColors.darkInk
+                            : Colors.transparent,
                         width: isSelected ? 2 : 1,
                       ),
                     ),
@@ -229,7 +240,8 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                         },
                         tone: switch (monthStatus) {
                           BillStatus.paid => SemanticTone.success,
-                          BillStatus.pendingVerification => SemanticTone.warning,
+                          BillStatus.pendingVerification =>
+                            SemanticTone.warning,
                           BillStatus.unpaid => SemanticTone.danger,
                           BillStatus.exempt => SemanticTone.neutral,
                         },
@@ -303,16 +315,17 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                   else if (totalRemaining > 0)
                     AppPrimaryButton(
                       key: const ValueKey<String>('tagihan_bayar_btn'),
-                      label: 'Bayar sekarang (${RupiahFormatter.format(totalRemaining)})',
+                      label:
+                          'Bayar sekarang (${RupiahFormatter.format(totalRemaining)})',
                       backgroundColor: AppColors.accentGold,
                       foregroundColor: AppColors.accentGoldInk,
                       onPressed: () {
                         final subtotal = totalRemaining;
                         final transfer = widget.repository.billingEngine
                             .computeUniqueTransferAmount(
-                          subtotalIdr: subtotal,
-                          house: house,
-                        );
+                              subtotalIdr: subtotal,
+                              house: house,
+                            );
                         widget.draft.updateDraft(
                           months: <BillingMonth>[_selectedMonth],
                           bankAccountId: widget.draft.selectedBankAccountId,
@@ -344,7 +357,8 @@ class _ReceiptSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final code = 'KWT-${month.year}${month.month.toString().padLeft(2, '0')}-${house.displayLabel}';
+    final code =
+        'KWT-${month.year}${month.month.toString().padLeft(2, '0')}-${house.displayLabel}';
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
       child: Column(
@@ -442,17 +456,18 @@ class _PayDuesViewState extends State<PayDuesView> {
 
   List<BillingMonth> _oldestUnpaidMonths(int count) {
     final house = widget.repository.currentHouse;
-    final unpaidMonths = widget.repository.bills
-        .where(
-          (b) =>
-              b.houseId == house.id &&
-              b.status != BillStatus.paid &&
-              b.status != BillStatus.exempt,
-        )
-        .map((b) => b.month)
-        .toSet()
-        .toList()
-      ..sort();
+    final unpaidMonths =
+        widget.repository.bills
+            .where(
+              (b) =>
+                  b.houseId == house.id &&
+                  b.status != BillStatus.paid &&
+                  b.status != BillStatus.exempt,
+            )
+            .map((b) => b.month)
+            .toSet()
+            .toList()
+          ..sort();
     return unpaidMonths.take(count).toList();
   }
 
@@ -502,7 +517,8 @@ class _PayDuesViewState extends State<PayDuesView> {
                   key: ValueKey<String>('pay_months_$count'),
                   label: Text('$count bln'),
                   selected: _selectedMonthCount == count,
-                  onSelected: (_) => setState(() => _selectedMonthCount = count),
+                  onSelected: (_) =>
+                      setState(() => _selectedMonthCount = count),
                 );
               }).toList(),
             ),
@@ -602,10 +618,7 @@ class _PayDuesViewState extends State<PayDuesView> {
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: <Color>[
-                    AppColors.darkInk,
-                    AppColors.darkInkElevated,
-                  ],
+                  colors: <Color>[AppColors.darkInk, AppColors.darkInkElevated],
                 ),
                 borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
                 border: Border.all(color: AppColors.darkBorder),
@@ -711,7 +724,10 @@ class UploadProofView extends StatefulWidget {
 
 class _UploadProofViewState extends State<UploadProofView> {
   final TextEditingController _noteController = TextEditingController();
-  bool _proofAttached = true;
+
+  /// Demo-only shortcut: lets the pilot demo submit without a real photo.
+  /// In production a real photo (camera/gallery) is always required.
+  late bool _proofAttached = widget.repository.isDemoMode;
   bool _isScanning = false;
   Uint8List? _capturedBytes;
   String? _capturedFilePath;
@@ -732,8 +748,9 @@ class _UploadProofViewState extends State<UploadProofView> {
     try {
       final result = fromCamera
           ? await widget.repository.mediaOcrService.capturePhoto(runOcr: true)
-          : await widget.repository.mediaOcrService
-              .pickImageFromGallery(runOcr: true);
+          : await widget.repository.mediaOcrService.pickImageFromGallery(
+              runOcr: true,
+            );
       if (!mounted) return;
       if (result == null) {
         setState(() => _isScanning = false);
@@ -786,12 +803,15 @@ class _UploadProofViewState extends State<UploadProofView> {
     final house = widget.repository.currentHouse;
     final draft = widget.draft;
     final hasRealPhoto = _capturedBytes != null;
+    final hasProof =
+        hasRealPhoto || (widget.repository.isDemoMode && _proofAttached);
     final effectiveOcrText = hasRealPhoto
         ? (_ocrRawText ?? '')
         : 'Transfer Berhasil\nRp ${RupiahFormatter.formatDigits(draft.totalTransferIdr)}\n7 Des 2026\nRef: 4482910';
     final parsed = BankOcrNormalizer.parse(effectiveOcrText);
 
-    final amountMismatch = hasRealPhoto &&
+    final amountMismatch =
+        hasRealPhoto &&
         parsed.amountIdr != null &&
         parsed.amountIdr != draft.totalTransferIdr;
     final statusLabel = switch (parsed.status) {
@@ -804,9 +824,10 @@ class _UploadProofViewState extends State<UploadProofView> {
     final ocrTone = switch (parsed.status) {
       OcrTransferStatus.failed => SemanticTone.danger,
       OcrTransferStatus.inProgress => SemanticTone.warning,
-      _ => amountMismatch || (hasRealPhoto && parsed.amountIdr == null)
-          ? SemanticTone.warning
-          : SemanticTone.success,
+      _ =>
+        amountMismatch || (hasRealPhoto && parsed.amountIdr == null)
+            ? SemanticTone.warning
+            : SemanticTone.success,
     };
 
     return WargaShell(
@@ -844,8 +865,9 @@ class _UploadProofViewState extends State<UploadProofView> {
             ),
             const SizedBox(height: 14),
             AppSurfaceCard(
-              borderColor:
-                  _proofAttached ? AppColors.successBorder : AppColors.border,
+              borderColor: hasProof
+                  ? AppColors.successBorder
+                  : AppColors.border,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -865,7 +887,7 @@ class _UploadProofViewState extends State<UploadProofView> {
                           ),
                         ),
                       ),
-                      if (!hasRealPhoto)
+                      if (!hasRealPhoto && widget.repository.isDemoMode)
                         Switch.adaptive(
                           value: _proofAttached,
                           onChanged: (v) => setState(() => _proofAttached = v),
@@ -877,11 +899,16 @@ class _UploadProofViewState extends State<UploadProofView> {
                     children: <Widget>[
                       Expanded(
                         child: OutlinedButton.icon(
-                          key: const ValueKey<String>('upload_pick_gallery_btn'),
+                          key: const ValueKey<String>(
+                            'upload_pick_gallery_btn',
+                          ),
                           onPressed: _isScanning
                               ? null
                               : () => _acquireProof(fromCamera: false),
-                          icon: const Icon(Icons.photo_library_outlined, size: 18),
+                          icon: const Icon(
+                            Icons.photo_library_outlined,
+                            size: 18,
+                          ),
                           label: const Text('Galeri'),
                         ),
                       ),
@@ -922,10 +949,7 @@ class _UploadProofViewState extends State<UploadProofView> {
                   ],
                   if (_mediaError != null) ...<Widget>[
                     const SizedBox(height: 10),
-                    StatusPill(
-                      label: _mediaError!,
-                      tone: SemanticTone.danger,
-                    ),
+                    StatusPill(label: _mediaError!, tone: SemanticTone.danger),
                   ],
                   if (hasRealPhoto) ...<Widget>[
                     const SizedBox(height: 12),
@@ -962,7 +986,8 @@ class _UploadProofViewState extends State<UploadProofView> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Row(
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
                       children: <Widget>[
                         TextButton.icon(
                           key: const ValueKey<String>('rescan_ocr_btn'),
@@ -970,23 +995,22 @@ class _UploadProofViewState extends State<UploadProofView> {
                           icon: const Icon(Icons.refresh_rounded, size: 16),
                           label: const Text('Pindai ulang OCR'),
                         ),
-                        const Spacer(),
                         TextButton(
                           onPressed: _isScanning
                               ? null
                               : () => setState(() {
-                                    _capturedBytes = null;
-                                    _capturedFilePath = null;
-                                    _ocrRawText = null;
-                                    _mediaError = null;
-                                  }),
+                                  _capturedBytes = null;
+                                  _capturedFilePath = null;
+                                  _ocrRawText = null;
+                                  _mediaError = null;
+                                }),
                           child: const Text('Hapus foto'),
                         ),
                       ],
                     ),
                   ],
                   const SizedBox(height: 8),
-                  if (_proofAttached) ...<Widget>[
+                  if (hasProof) ...<Widget>[
                     StatusPill(
                       label: parsed.amountIdr != null
                           ? '${RupiahFormatter.format(parsed.amountIdr!)} · ${parsed.dateText ?? (hasRealPhoto ? 'Tanggal tidak terbaca' : '7 Des 2026')} · Ref ${parsed.referenceNumber ?? '-'} · $statusLabel'
@@ -1038,8 +1062,10 @@ class _UploadProofViewState extends State<UploadProofView> {
                   ] else
                     const Text(
                       'Pilih screenshot dari galeri atau foto bukti transfer terlebih dahulu.',
-                      style:
-                          TextStyle(fontSize: 12, color: AppColors.dangerText),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.dangerText,
+                      ),
                     ),
                 ],
               ),
@@ -1057,10 +1083,11 @@ class _UploadProofViewState extends State<UploadProofView> {
               key: const ValueKey<String>('submit_proof_btn'),
               label: 'Kirim bukti',
               icon: Icons.send_outlined,
-              onPressed: !_proofAttached || _isScanning
+              onPressed: !hasProof || _isScanning
                   ? null
                   : () {
-                      final proofBytes = _capturedBytes ??
+                      final proofBytes =
+                          _capturedBytes ??
                           Uint8List.fromList(
                             utf8.encode(
                               '${house.id}-${draft.totalTransferIdr}-${DateTime.now().microsecondsSinceEpoch}',
@@ -1084,6 +1111,10 @@ class _UploadProofViewState extends State<UploadProofView> {
                           ),
                         );
                         widget.nav.go(AppRoute.wargaHome);
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(res.errorOrNull!.message)),
+                        );
                       }
                     },
             ),

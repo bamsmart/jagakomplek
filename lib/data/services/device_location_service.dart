@@ -1,0 +1,103 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
+
+/// One GPS reading used to stamp a patrol photo.
+@immutable
+class LocationFix {
+  const LocationFix({
+    required this.latitude,
+    required this.longitude,
+    required this.accuracyMeters,
+    this.isMocked = false,
+  });
+
+  final double latitude;
+  final double longitude;
+  final double accuracyMeters;
+
+  /// True when Android reports the fix came from a mock-location app.
+  final bool isMocked;
+}
+
+/// Typed failure for GPS problems, with a resident/guard-friendly message.
+class LocationException implements Exception {
+  const LocationException({
+    required this.code,
+    required this.message,
+    this.isPluginUnavailable = false,
+  });
+
+  final String code;
+  final String message;
+
+  /// True on platforms/tests where the native location plugin is missing.
+  final bool isPluginUnavailable;
+
+  @override
+  String toString() => 'LocationException($code): $message';
+}
+
+/// Abstraction over the device GPS so patrol screens stay testable.
+abstract interface class DeviceLocationService {
+  /// Returns a fresh fix or throws [LocationException].
+  Future<LocationFix> currentFix();
+}
+
+/// Production implementation backed by `geolocator` (Android + Web/PWA).
+class GeolocatorLocationService implements DeviceLocationService {
+  const GeolocatorLocationService({this.timeout = const Duration(seconds: 15)});
+
+  final Duration timeout;
+
+  @override
+  Future<LocationFix> currentFix() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw const LocationException(
+          code: 'GPS_OFF',
+          message: 'GPS HP mati. Nyalakan Lokasi lalu coba lagi.',
+        );
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        throw const LocationException(
+          code: 'GPS_DENIED',
+          message:
+              'Izin lokasi ditolak. Buka Pengaturan > Aplikasi > Jaga Komplek > Izin, lalu izinkan Lokasi.',
+        );
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: timeout,
+        ),
+      );
+      return LocationFix(
+        latitude: pos.latitude,
+        longitude: pos.longitude,
+        accuracyMeters: pos.accuracy,
+        isMocked: pos.isMocked,
+      );
+    } on LocationException {
+      rethrow;
+    } on MissingPluginException {
+      throw const LocationException(
+        code: 'UNSUPPORTED_PLATFORM',
+        message: 'GPS tidak tersedia di perangkat ini.',
+        isPluginUnavailable: true,
+      );
+    } catch (e) {
+      debugPrint('GPS error: $e');
+      throw const LocationException(
+        code: 'GPS_ERROR',
+        message:
+            'Lokasi belum didapat. Pastikan di tempat terbuka lalu coba lagi.',
+      );
+    }
+  }
+}

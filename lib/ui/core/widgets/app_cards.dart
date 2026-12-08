@@ -111,10 +111,7 @@ class AppSectionHeader extends StatelessWidget {
             ],
           ),
         ),
-        if (trailing != null) ...<Widget>[
-          const SizedBox(width: 8),
-          trailing!,
-        ],
+        if (trailing != null) ...<Widget>[const SizedBox(width: 8), trailing!],
       ],
     );
   }
@@ -173,12 +170,7 @@ class AppPrimaryButton extends StatelessWidget {
               Icon(icon, size: 19),
               const SizedBox(width: 8),
             ],
-            Flexible(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
+            Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
             if (trailingIcon != null) ...<Widget>[
               const SizedBox(width: 8),
               Icon(trailingIcon, size: 19),
@@ -223,10 +215,7 @@ class AppSecondaryButton extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
           ),
-          textStyle: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-          ),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -236,12 +225,7 @@ class AppSecondaryButton extends StatelessWidget {
               Icon(icon, size: 19),
               const SizedBox(width: 8),
             ],
-            Flexible(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
+            Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
           ],
         ),
       ),
@@ -307,12 +291,8 @@ Future<T?> showAppModalBottomSheet<T>({
         child: Padding(
           padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
           child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: media.size.height * 0.86,
-            ),
-            child: SingleChildScrollView(
-              child: builder(sheetContext),
-            ),
+            constraints: BoxConstraints(maxHeight: media.size.height * 0.86),
+            child: SingleChildScrollView(child: builder(sheetContext)),
           ),
         ),
       );

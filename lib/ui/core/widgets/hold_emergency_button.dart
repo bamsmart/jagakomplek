@@ -32,14 +32,13 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: widget.holdDuration,
-    )..addStatusListener((status) {
-        if (status == AnimationStatus.completed) {
-          _fireTrigger();
-        }
-      });
+    _controller =
+        AnimationController(vsync: this, duration: widget.holdDuration)
+          ..addStatusListener((status) {
+            if (status == AnimationStatus.completed) {
+              _fireTrigger();
+            }
+          });
   }
 
   @override
@@ -140,8 +139,8 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
                           progress > 0
                               ? 'Menahan darurat... (${((1 - progress) * 2).ceil()} dtk)'
                               : _showTapHint
-                                  ? 'Tahan 2 detik tanpa dilepas'
-                                  : 'DARURAT · tahan 2 detik',
+                              ? 'Tahan 2 detik tanpa dilepas'
+                              : 'DARURAT · tahan 2 detik',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(

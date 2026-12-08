@@ -1,0 +1,98 @@
+TASKLIST PRIORITAS - HASIL AUDIT APLIKASI JAGA KOMPLEK
+Tanggal audit: 8 Desember 2026
+Acuan: README.md, docs/tasklist.txt (Tahap 0-11), docs/desain/screens (P/S/W)
+Tanda: [ ] belum, [x] selesai di PR ini, [~] sebagian
+
+RINGKASAN TEMUAN
+- Tampilan (UI) hampir semua layar rancangan sudah ada dan rapi, mesin hitung
+  (tagihan, jadwal, poin, gaji) sudah benar dan teruji.
+- MASALAH UTAMA: banyak layar belum memakai data sebenarnya. Contoh paling berat:
+  semua layar satpam selalu memakai "Pak Darto", dan slip gaji memakai angka tetap
+  (26/26 shift, 62 ronde). Artinya tujuan no. 3 (hitung kehadiran, bonus, potongan)
+  belum benar-benar jalan walau rumusnya sudah ada.
+- Aplikasi masih "mode demo": data hanya di memori HP (hilang saat ditutup),
+  login Google hanya simulasi, belum tersambung ke Supabase. Ini wajib beres
+  sebelum pilot, tapi butuh akun dari Tahap 0 (tindakan Bams).
+- Ada celah curang di patroli: bila kamera tidak tersedia (mis. PWA), aplikasi
+  diam-diam memakai foto palsu; GPS diisi koordinat titik gang sehingga selalu lolos;
+  jam foto dikarang.
+- 2 tes otomatis gagal dan pengecekan format CI gagal (CI selalu merah).
+
+
+=====================================================================
+P0 - KRITIS (salah hitung uang / celah curang / pilot tidak bisa jalan)
+=====================================================================
+[x] P0.1 Identitas satpam: hapus "Pak Darto" yang tertanam di layar satpam
+         (beranda, kamera patroli, poin, slip, riwayat patroli, izin/tukar, kasbon).
+         Semua memakai satpam yang sedang masuk shift / akun yang login.
+[x] P0.2 Rekap kehadiran nyata per satpam per bulan: shift terjadwal, shift masuk
+         (pecahan 0,5 bila dibagi), ronde valid, ronde terlewat -> dipakai slip satpam
+         (S16) dan halaman gaji pengurus (P12). Tidak ada lagi angka 26/26/62 tetap.
+[x] P0.3 Masuk shift (S01) diperketat: PIN tidak terisi otomatis, selfie wajib
+         (tidak dianggap sudah), harus ada jadwal sendiri (paling cepat 30 menit
+         sebelum mulai), tidak bisa dobel, satu pos satu satpam aktif, label shift
+         diambil dari jadwal (bukan "Shift Siang" tetap).
+[x] P0.4 Kamera patroli: tidak ada foto palsu di luar mode demo; jam foto pakai jam
+         aplikasi (bukan dikarang); ronde dipilih milik satpam aktif & jendela saat ini;
+         ronde selesai menambah hitungan kehadiran. Tombol "uji anti-cheat" &
+         "simulasi offline" hanya tampil di mode demo.
+[x] P0.5 Jam aplikasi tidak lagi beku di 7 Des 2026 15.38: produksi pakai jam WIB
+         nyata, mode demo mulai 7 Des 15.38 lalu berjalan.
+[x] P0.6 Upload bukti transfer (W07): hapus sakelar "lampiran" yang membolehkan kirim
+         tanpa foto asli; foto bukti wajib. Perbaiki baris tombol yang terpotong di HP kecil.
+[x] P0.7 Rating satpam (W23): bintang tidak lagi terisi 5/5/4 otomatis; warga memilih sendiri.
+[x] P0.8 CI hijau: perbaiki 2 tes gagal, rapikan format kode (dart format).
+[ ] P0.9 (BUTUH BAMS) Tahap 0 - ikuti docs/panduan-tahap0-akun.md: buat akun Google komplek, project Supabase & Firebase,
+         OAuth Google. Tanpa ini data tidak tersimpan permanen dan login tidak nyata.
+[ ] P0.10 Sambungkan repository ke Supabase (tabel & RPC di supabase/migrations sudah ada,
+         tapi aplikasi belum memakai paket supabase_flutter sama sekali). Data harus
+         tersimpan, multi-HP, dan RLS benar-benar berlaku.
+[ ] P0.11 Login nyata + penjaga rute per peran: saat ini aplikasi langsung terbuka sebagai
+         "Keluarga Budi" tanpa login, dan di versi web siapa pun bisa membuka /pengurus
+         lewat alamat URL.
+
+
+=====================================================================
+P1 - PENTING (sebelum pilot dibuka ke warga)
+=====================================================================
+[x] P1.1 GPS nyata untuk foto patroli (paket geolocator + izin lokasi Android/Web):
+         foto dicap lokasi HP, gang dipilih otomatis sesuai lokasi, lokasi palsu
+         (mock) & di luar radius ditandai. GPS mati/izin ditolak -> pesan jelas.
+[ ] P1.2 Kamera untuk PWA/web (iPhone): saat ini kamera hanya lewat kanal native Android;
+         di web foto patroli/selfie/bukti tidak bisa diambil.
+[~] P1.3 Antrean offline tersimpan di HP (shared_preferences): antrean foto patroli tidak
+         hilang saat aplikasi ditutup. Sisa: simpan file fotonya & sesi login
+         (setelah Supabase tersambung).
+[ ] P1.4 Periode bulan masih tertanam (Nov/Des 2026) di beberapa layar: tagihan, gaji P12,
+         slip S16, tarif P07 -> ambil dari jam aplikasi + pilihan bulan.
+[ ] P1.5 Rating warga hanya untuk satpam yang benar-benar jaga bulan itu (5.7), daftar satpam
+         diambil dari data kehadiran, bukan daftar tetap.
+[ ] P1.6 Tagihan otomatis tgl 1 (pg_cron), backup harian ke Drive, peringatan tugas gagal
+         (tasklist 1.16, 1.17, 3.6).
+[ ] P1.7 Notifikasi FCM nyata (pengingat ronde, verifikasi bayar, darurat).
+[ ] P1.8 Akun demo di layar Masuk & tombol simulasi lain hanya tampil di mode demo
+         (sudah ada saklar isDemoMode dari PR ini, tinggal dimatikan saat produksi).
+
+
+=====================================================================
+P2 - KUALITAS & KEMUDAHAN PAKAI
+=====================================================================
+[ ] P2.1 Pecah komplek_repository.dart (3.900+ baris) per modul: iuran, satpam, keuangan,
+         komunitas. Memudahkan perbaikan dan menyambung ke Supabase.
+[ ] P2.2 Uji kegunaan dengan 3-5 warga (termasuk lansia) + 1 satpam (tasklist 7.7):
+         hitung jumlah ketukan alur bayar iuran & foto patroli.
+[ ] P2.3 Ukuran huruf & tombol: cek layar satpam malam (kontras gelap) dan teks 11-12px
+         di beberapa kartu; target minimal 14px untuk lansia.
+[ ] P2.4 Pesan error konsisten dan berbahasa awam (beberapa masih kode teknis).
+[ ] P2.5 Siapkan upgrade Flutter: versi Flutter terbaru (3.47+) menandai
+         package:flutter/material.dart usang; CI masih dikunci ke 3.38.
+[ ] P2.6 Tes widget untuk alur utama per peran (warga bayar, satpam ronde penuh,
+         pengurus verifikasi) dengan data yang tidak tertanam.
+
+
+=====================================================================
+P3 - NANTI (setelah pilot)
+=====================================================================
+[ ] P3.1 Modul pelengkap (voting, lomba, pinjam barang, dll.) diaktifkan satu per satu.
+[ ] P3.2 Sidik jari/wajah untuk satpam (tasklist 1.9).
+[ ] P3.3 Multi-komplek & onboarding komplek baru (Tahap 11).

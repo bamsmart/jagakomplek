@@ -24,8 +24,9 @@ class ComplexInfoView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cctv = repository.links.where((l) => l.category == 'cctv').toList();
-    final numbers =
-        repository.links.where((l) => l.category == 'emergency_number').toList();
+    final numbers = repository.links
+        .where((l) => l.category == 'emergency_number')
+        .toList();
     final community = repository.links
         .where((l) => l.category == 'whatsapp' || l.category == 'sosmed')
         .toList();
@@ -93,7 +94,9 @@ class ComplexInfoView extends StatelessWidget {
                     onTap: () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text('Menghubungi ${numLink.targetValue}...'),
+                          content: Text(
+                            'Menghubungi ${numLink.targetValue}...',
+                          ),
                         ),
                       );
                     },
@@ -154,11 +157,8 @@ class GuardRatingView extends StatefulWidget {
 }
 
 class _GuardRatingViewState extends State<GuardRatingView> {
-  final Map<String, int> _stars = <String, int>{
-    'guard_joko': 5,
-    'guard_darto': 5,
-    'guard_slamet': 4,
-  };
+  /// Starts empty: residents pick the stars themselves (no pre-filled votes).
+  final Map<String, int> _stars = <String, int>{};
   final TextEditingController _commentController = TextEditingController();
 
   @override
@@ -205,7 +205,7 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                       Row(
                         children: List<Widget>.generate(5, (i) {
                           final starVal = i + 1;
-                          final current = _stars[guard.id] ?? 5;
+                          final current = _stars[guard.id] ?? 0;
                           return IconButton(
                             onPressed: () {
                               setState(() => _stars[guard.id] = starVal);
@@ -236,18 +236,22 @@ class _GuardRatingViewState extends State<GuardRatingView> {
               key: const ValueKey<String>('submit_rating_btn'),
               label: 'Kirim rating satpam',
               icon: Icons.check_circle_outline,
-              onPressed: () {
-                widget.repository.submitGuardRatings(
-                  starsByGuardId: _stars,
-                  comment: _commentController.text,
-                );
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Terima kasih! Penilaian satpam sudah tercatat.'),
-                  ),
-                );
-                widget.nav.go(AppRoute.wargaHome);
-              },
+              onPressed: _stars.isEmpty
+                  ? null
+                  : () {
+                      widget.repository.submitGuardRatings(
+                        starsByGuardId: _stars,
+                        comment: _commentController.text,
+                      );
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Terima kasih! Penilaian satpam sudah tercatat.',
+                          ),
+                        ),
+                      );
+                      widget.nav.go(AppRoute.wargaHome);
+                    },
             ),
           ],
         ),
@@ -384,10 +388,10 @@ class HouseProfileView extends StatelessWidget {
                                   controller: labelCtrl,
                                   validator: (v) =>
                                       AppInputValidators.validateRequiredText(
-                                    v,
-                                    fieldName: 'Jenis & warna kendaraan',
-                                    minLength: 2,
-                                  ),
+                                        v,
+                                        fieldName: 'Jenis & warna kendaraan',
+                                        minLength: 2,
+                                      ),
                                   decoration: const InputDecoration(
                                     labelText:
                                         'Jenis & warna (misal Vario Hitam)',
@@ -516,7 +520,10 @@ class HouseProfileView extends StatelessWidget {
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.groups_outlined),
                     title: Text(
-                      repository.config.featureFlags.hasAnyCommunityModuleEnabled
+                      repository
+                              .config
+                              .featureFlags
+                              .hasAnyCommunityModuleEnabled
                           ? 'Modul komunitas warga (Aktif)'
                           : 'Modul komunitas warga (Pilot)',
                     ),

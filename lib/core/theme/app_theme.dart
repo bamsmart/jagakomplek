@@ -74,11 +74,7 @@ final class AppShadows {
   const AppShadows._();
 
   static const List<BoxShadow> card = <BoxShadow>[
-    BoxShadow(
-      color: Color(0x0D143C2D),
-      blurRadius: 2,
-      offset: Offset(0, 1),
-    ),
+    BoxShadow(color: Color(0x0D143C2D), blurRadius: 2, offset: Offset(0, 1)),
     BoxShadow(
       color: Color(0x1E143C2D),
       blurRadius: 24,
@@ -179,13 +175,8 @@ final class AppButtonStyles {
       backgroundColor: AppColors.surface,
       side: const BorderSide(color: AppColors.dangerBorder, width: 1.5),
       overlayColor: AppColors.dangerBg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(13),
-      ),
-      textStyle: const TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w700,
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+      textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
     );
   }
 }
@@ -294,9 +285,7 @@ final class AppTheme {
           fontSize: 13,
           fontWeight: FontWeight.w600,
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         elevation: 4,
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -305,10 +294,7 @@ final class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(13),
           ),
-          textStyle: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-          ),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -319,10 +305,7 @@ final class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(13),
           ),
-          textStyle: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-          ),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         ),
       ),
       chipTheme: ChipThemeData(
@@ -331,9 +314,7 @@ final class AppTheme {
         checkmarkColor: AppColors.brandGreen,
         surfaceTintColor: Colors.transparent,
         side: const BorderSide(color: AppColors.border),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         labelStyle: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w700,
@@ -375,9 +356,7 @@ final class AppTheme {
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -400,7 +379,10 @@ final class AppTheme {
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.dangerBorder, width: 1.5),
+          borderSide: const BorderSide(
+            color: AppColors.dangerBorder,
+            width: 1.5,
+          ),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),

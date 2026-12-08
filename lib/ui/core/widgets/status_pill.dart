@@ -20,25 +20,25 @@ class StatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final (Color bg, Color fg, IconData defaultIcon) = switch (tone) {
       SemanticTone.success => (
-          AppColors.successBg,
-          AppColors.successText,
-          Icons.check_circle_outline,
-        ),
+        AppColors.successBg,
+        AppColors.successText,
+        Icons.check_circle_outline,
+      ),
       SemanticTone.warning => (
-          AppColors.warningBg,
-          AppColors.warningText,
-          Icons.schedule,
-        ),
+        AppColors.warningBg,
+        AppColors.warningText,
+        Icons.schedule,
+      ),
       SemanticTone.danger => (
-          AppColors.dangerPillBg,
-          AppColors.dangerPillText,
-          Icons.error_outline,
-        ),
+        AppColors.dangerPillBg,
+        AppColors.dangerPillText,
+        Icons.error_outline,
+      ),
       SemanticTone.neutral => (
-          AppColors.surfaceSubtle,
-          AppColors.textSecondary,
-          Icons.info_outline,
-        ),
+        AppColors.surfaceSubtle,
+        AppColors.textSecondary,
+        Icons.info_outline,
+      ),
     };
 
     return Container(

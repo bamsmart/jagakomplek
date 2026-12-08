@@ -33,7 +33,8 @@ class PaymentHistoryView extends StatelessWidget {
           maxLines: 3,
           decoration: const InputDecoration(
             labelText: 'Jelaskan bukti Anda',
-            hintText: 'Contoh: Sudah transfer ke BCA Rina jam 10.12 WIB ref 8821',
+            hintText:
+                'Contoh: Sudah transfer ke BCA Rina jam 10.12 WIB ref 8821',
           ),
         ),
         actions: <Widget>[
@@ -186,12 +187,13 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
               spacing: 8,
               children: <String>['Bulanan', 'Tahunan 2026', 'Iuran tambahan']
                   .map((t) {
-                return ChoiceChip(
-                  label: Text(t),
-                  selected: _tab == t,
-                  onSelected: (_) => setState(() => _tab = t),
-                );
-              }).toList(),
+                    return ChoiceChip(
+                      label: Text(t),
+                      selected: _tab == t,
+                      onSelected: (_) => setState(() => _tab = t),
+                    );
+                  })
+                  .toList(),
             ),
             const SizedBox(height: 14),
             if (_tab == 'Bulanan') ...<Widget>[
@@ -379,11 +381,15 @@ class ComplaintDetailView extends StatelessWidget {
                     spacing: 8,
                     children: <Widget>[
                       StatusPill(
-                        label: c.hasBeforePhoto ? 'Foto before ada' : 'Tanpa before',
+                        label: c.hasBeforePhoto
+                            ? 'Foto before ada'
+                            : 'Tanpa before',
                         tone: SemanticTone.neutral,
                       ),
                       StatusPill(
-                        label: c.hasAfterPhoto ? 'Foto after ada' : 'Menunggu foto after',
+                        label: c.hasAfterPhoto
+                            ? 'Foto after ada'
+                            : 'Menunggu foto after',
                         tone: c.hasAfterPhoto
                             ? SemanticTone.success
                             : SemanticTone.warning,
@@ -436,10 +442,15 @@ class ComplaintDetailView extends StatelessWidget {
                 label: 'Masalah belum tuntas? Buka ulang',
                 icon: Icons.refresh,
                 onPressed: () {
-                  repository.reopenComplaint(c.id, 'Masih perlu pengecekan ulang');
+                  repository.reopenComplaint(
+                    c.id,
+                    'Masih perlu pengecekan ulang',
+                  );
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Keluhan dibuka ulang dan dikirim ke pengurus.'),
+                      content: Text(
+                        'Keluhan dibuka ulang dan dikirim ke pengurus.',
+                      ),
                     ),
                   );
                 },
@@ -524,12 +535,15 @@ class AnnouncementsView extends StatelessWidget {
                       onPressed: () {
                         Clipboard.setData(
                           ClipboardData(
-                            text: '*${a.title}*\n\n${a.body}\n\n— ${a.publishedByName}',
+                            text:
+                                '*${a.title}*\n\n${a.body}\n\n— ${a.publishedByName}',
                           ),
                         );
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('Teks pengumuman disalin untuk WhatsApp.'),
+                            content: Text(
+                              'Teks pengumuman disalin untuk WhatsApp.',
+                            ),
                           ),
                         );
                       },
@@ -688,17 +702,18 @@ class _AppFeedbackViewState extends State<AppFeedbackView> {
           children: <Widget>[
             Wrap(
               spacing: 8,
-              children: <String>[
-                'Masalah aplikasi',
-                'Saran fitur',
-                'Survei kepuasan',
-              ].map((c) {
-                return ChoiceChip(
-                  label: Text(c),
-                  selected: _category == c,
-                  onSelected: (_) => setState(() => _category = c),
-                );
-              }).toList(),
+              children:
+                  <String>[
+                    'Masalah aplikasi',
+                    'Saran fitur',
+                    'Survei kepuasan',
+                  ].map((c) {
+                    return ChoiceChip(
+                      label: Text(c),
+                      selected: _category == c,
+                      onSelected: (_) => setState(() => _category = c),
+                    );
+                  }).toList(),
             ),
             const SizedBox(height: 12),
             const Text(
@@ -774,14 +789,25 @@ class WargaCommunityHubView extends StatelessWidget {
   Widget build(BuildContext context) {
     final flags = repository.config.featureFlags;
     final enabledModules = <(String, String)>[
-      if (flags.kegiatanVoting) ('Kegiatan & Voting Warga', 'Ikut voting agenda komplek'),
-      if (flags.lombaGang) ('Lomba Kebersihan Gang', 'Skor antar gang Melati, Mawar, Kenanga'),
-      if (flags.tolongMenolong) ('Tolong-Menolong Warga', 'Bantu tetangga dalam keadaan mendesak'),
-      if (flags.pinjamBarang) ('Pinjam Barang Komplek', 'Inventaris tenda, kursi, & peralatan'),
-      if (flags.usahaWarga) ('Direktori Usaha Warga', 'UMKM dan jasa tetangga sekitar'),
-      if (flags.rondaWarga) ('Jadwal Ronda Warga', 'Koordinasi ronda akhir pekan'),
-      if (flags.titipRumah) ('Lapor Titip Rumah Kosong', 'Beritahu satpam saat mudik atau bepergian'),
-      if (flags.kabarWarga) ('Kabar Duka & Bahagia', 'Informasi warga sakit, lahiran, dan duka'),
+      if (flags.kegiatanVoting)
+        ('Kegiatan & Voting Warga', 'Ikut voting agenda komplek'),
+      if (flags.lombaGang)
+        ('Lomba Kebersihan Gang', 'Skor antar gang Melati, Mawar, Kenanga'),
+      if (flags.tolongMenolong)
+        ('Tolong-Menolong Warga', 'Bantu tetangga dalam keadaan mendesak'),
+      if (flags.pinjamBarang)
+        ('Pinjam Barang Komplek', 'Inventaris tenda, kursi, & peralatan'),
+      if (flags.usahaWarga)
+        ('Direktori Usaha Warga', 'UMKM dan jasa tetangga sekitar'),
+      if (flags.rondaWarga)
+        ('Jadwal Ronda Warga', 'Koordinasi ronda akhir pekan'),
+      if (flags.titipRumah)
+        (
+          'Lapor Titip Rumah Kosong',
+          'Beritahu satpam saat mudik atau bepergian',
+        ),
+      if (flags.kabarWarga)
+        ('Kabar Duka & Bahagia', 'Informasi warga sakit, lahiran, dan duka'),
     ];
 
     return WargaShell(

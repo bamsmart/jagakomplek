@@ -118,7 +118,8 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
         AppSectionHeader(
           title: 'Verifikasi bukti transfer',
           subtitle: 'Cocokkan transfer warga dengan mutasi rekening',
-          trailing: (!isAuditor &&
+          trailing:
+              (!isAuditor &&
                   pendingPayments.any(
                     (p) => p.mutationMatched && !p.isFlaggedSuspicious,
                   ))
@@ -187,13 +188,13 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                           label: p.isFlaggedSuspicious
                               ? 'Cek manual'
                               : p.mutationMatched
-                                  ? 'Cocok mutasi'
-                                  : 'Menunggu',
+                              ? 'Cocok mutasi'
+                              : 'Menunggu',
                           tone: p.isFlaggedSuspicious
                               ? SemanticTone.danger
                               : p.mutationMatched
-                                  ? SemanticTone.success
-                                  : SemanticTone.warning,
+                              ? SemanticTone.success
+                              : SemanticTone.warning,
                         ),
                       ],
                     ),
@@ -322,8 +323,9 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                   if (!isAuditor)
                     FilledButton(
                       onPressed: () {
-                        final res =
-                            widget.repository.approveShiftOffer(offer.id);
+                        final res = widget.repository.approveShiftOffer(
+                          offer.id,
+                        );
                         ScaffoldMessenger.of(context)
                           ..hideCurrentSnackBar()
                           ..showSnackBar(
@@ -350,7 +352,10 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
               backgroundColor: AppColors.warningBg,
               child: Row(
                 children: <Widget>[
-                  const Icon(Icons.gps_off_rounded, color: AppColors.warningText),
+                  const Icon(
+                    Icons.gps_off_rounded,
+                    color: AppColors.warningText,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -378,8 +383,9 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
             ),
           )
         else
-          for (final tx in widget.repository.transactions
-              .where((t) => t.isWaitingSecondApproval))
+          for (final tx in widget.repository.transactions.where(
+            (t) => t.isWaitingSecondApproval,
+          ))
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: AppSurfaceCard(
@@ -409,8 +415,9 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                     if (!isAuditor)
                       FilledButton(
                         onPressed: () {
-                          final res =
-                              widget.repository.approveSecondExpense(tx.id);
+                          final res = widget.repository.approveSecondExpense(
+                            tx.id,
+                          );
                           ScaffoldMessenger.of(context)
                             ..hideCurrentSnackBar()
                             ..showSnackBar(
@@ -451,34 +458,44 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
     final waitingSecondApprovalTx = widget.repository.transactions
         .where((t) => t.isWaitingSecondApproval)
         .toList();
-    final actionNeededCount = pendingPayments.length +
+    final actionNeededCount =
+        pendingPayments.length +
         claimedOffers.length +
         waitingSecondApprovalTx.length;
-    final totalBalance = widget.repository.bankAccounts
-        .fold<int>(0, (s, a) => s + a.balanceIdr);
+    final totalBalance = widget.repository.bankAccounts.fold<int>(
+      0,
+      (s, a) => s + a.balanceIdr,
+    );
 
     final activeSectionWidget = switch (_section) {
-      'Rumah & warga' =>
-        AdminHousesResidentsSection(repository: widget.repository),
-      'Iuran & mutasi' =>
-        AdminDuesAndMutationsSection(repository: widget.repository),
-      'Jadwal & patroli' =>
-        AdminGuardsAndPatrolSection(repository: widget.repository),
-      'Keuangan & laporan' =>
-        AdminFinanceReportsSection(repository: widget.repository),
-      'Keluhan & pengumuman' =>
-        AdminComplaintsAnnouncementsSection(repository: widget.repository),
-      'Pengurus & pengaturan' =>
-        AdminGovernanceSettingsSection(repository: widget.repository),
-      'Sistem & setup' =>
-        AdminSystemAndSetupSection(repository: widget.repository),
+      'Rumah & warga' => AdminHousesResidentsSection(
+        repository: widget.repository,
+      ),
+      'Iuran & mutasi' => AdminDuesAndMutationsSection(
+        repository: widget.repository,
+      ),
+      'Jadwal & patroli' => AdminGuardsAndPatrolSection(
+        repository: widget.repository,
+      ),
+      'Keuangan & laporan' => AdminFinanceReportsSection(
+        repository: widget.repository,
+      ),
+      'Keluhan & pengumuman' => AdminComplaintsAnnouncementsSection(
+        repository: widget.repository,
+      ),
+      'Pengurus & pengaturan' => AdminGovernanceSettingsSection(
+        repository: widget.repository,
+      ),
+      'Sistem & setup' => AdminSystemAndSetupSection(
+        repository: widget.repository,
+      ),
       _ => _buildActionCenterSection(
-          isAuditor: isAuditor,
-          pendingPayments: pendingPayments,
-          claimedOffers: claimedOffers,
-          flaggedRounds: flaggedRounds,
-          waitingSecondApprovalTx: waitingSecondApprovalTx,
-        ),
+        isAuditor: isAuditor,
+        pendingPayments: pendingPayments,
+        claimedOffers: claimedOffers,
+        flaggedRounds: flaggedRounds,
+        waitingSecondApprovalTx: waitingSecondApprovalTx,
+      ),
     };
 
     return Scaffold(
@@ -514,7 +531,9 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                     ),
                     if (!isWide)
                       OutlinedButton.icon(
-                        key: const ValueKey<String>('admin_to_warga_mobile_btn'),
+                        key: const ValueKey<String>(
+                          'admin_to_warga_mobile_btn',
+                        ),
                         onPressed: () {
                           widget.repository.setAppMode(AppMode.warga);
                           widget.nav.go(AppRoute.wargaHome);
@@ -572,7 +591,8 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                     ),
                     _KpiBox(
                       title: 'Iuran ${period.shortName}',
-                      value: '${progress.paidCount}/${progress.activeHouseCount}',
+                      value:
+                          '${progress.paidCount}/${progress.activeHouseCount}',
                       subtitle: '${progress.unpaidCount} belum bayar',
                     ),
                     _KpiBox(
@@ -686,10 +706,11 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                                           if (s == 'Perlu tindakan' &&
                                               actionNeededCount > 0)
                                             Container(
-                                              padding: const EdgeInsets.symmetric(
-                                                horizontal: 8,
-                                                vertical: 2,
-                                              ),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 2,
+                                                  ),
                                               decoration: BoxDecoration(
                                                 color: AppColors.accentGold,
                                                 borderRadius:
@@ -810,10 +831,7 @@ class _KpiBox extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              value,
-              style: AppTypography.kpiValue(),
-            ),
+            Text(value, style: AppTypography.kpiValue()),
             const SizedBox(height: 2),
             Text(
               subtitle,
@@ -832,11 +850,7 @@ class _KpiBox extends StatelessWidget {
 
 /// P26-Audit-log: Append-only audit trail for payments, patrol, transactions & config.
 class AuditLogView extends StatelessWidget {
-  const AuditLogView({
-    super.key,
-    required this.repository,
-    required this.nav,
-  });
+  const AuditLogView({super.key, required this.repository, required this.nav});
 
   final KomplekRepository repository;
   final AppNavigationController nav;

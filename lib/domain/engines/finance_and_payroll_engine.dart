@@ -79,7 +79,8 @@ final class FinanceAndPayrollEngine {
       return const AppFailure(
         AppException(
           code: 'MISSING_RECEIPT_PHOTO',
-          message: 'Pengeluaran wajib melampirkan foto nota atau bukti transfer.',
+          message:
+              'Pengeluaran wajib melampirkan foto nota atau bukti transfer.',
         ),
       );
     }
@@ -238,7 +239,8 @@ final class FinanceAndPayrollEngine {
       finalScore = rating.coordinatorStars;
     } else {
       final citizenAvg =
-          rating.citizenStars.reduce((a, b) => a + b) / rating.citizenStars.length;
+          rating.citizenStars.reduce((a, b) => a + b) /
+          rating.citizenStars.length;
       finalScore = (citizenAvg * 0.5) + (rating.coordinatorStars * 0.5);
     }
 
@@ -269,7 +271,8 @@ final class FinanceAndPayrollEngine {
       return const AppFailure(
         AppException(
           code: 'ACTIVE_CASH_ADVANCE_EXISTS',
-          message: 'Masih ada kasbon aktif. Lunasi dulu sebelum mengajukan kasbon baru.',
+          message:
+              'Masih ada kasbon aktif. Lunasi dulu sebelum mengajukan kasbon baru.',
         ),
       );
     }
@@ -327,7 +330,8 @@ final class FinanceAndPayrollEngine {
             .round();
     final cappedBonus = math.min(rawBonus, config.maxMonthlyBonusIdr);
 
-    final grossBeforeAdvance = proratedBase +
+    final grossBeforeAdvance =
+        proratedBase +
         extraShiftsIdr +
         cappedBonus -
         pointsSummary.cappedMissedRoundDeductionIdr +
@@ -392,7 +396,7 @@ final class FinanceAndPayrollEngine {
 
       final monthsWorked =
           (lebaranDateWib.year - guard.joinDateWib.year) * 12 +
-              (lebaranDateWib.month - guard.joinDateWib.month);
+          (lebaranDateWib.month - guard.joinDateWib.month);
       if (monthsWorked >= 12) {
         totalThr += guard.baseSalaryIdr;
       } else if (monthsWorked > 0) {
@@ -400,10 +404,12 @@ final class FinanceAndPayrollEngine {
       }
     }
 
-    final perHouseTotal =
-        eligibleHouseCount <= 0 ? 0 : (totalThr / eligibleHouseCount).ceil();
-    final perHouseMonthly =
-        installmentMonths <= 0 ? perHouseTotal : (perHouseTotal / installmentMonths).ceil();
+    final perHouseTotal = eligibleHouseCount <= 0
+        ? 0
+        : (totalThr / eligibleHouseCount).ceil();
+    final perHouseMonthly = installmentMonths <= 0
+        ? perHouseTotal
+        : (perHouseTotal / installmentMonths).ceil();
 
     return ThrAllocationSummary(
       totalThrIdr: totalThr,

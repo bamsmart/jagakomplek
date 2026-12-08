@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
 import 'package:jaga_komplek/ui/features/auth/login_and_pin_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_views.dart';
 import 'package:jaga_komplek/ui/features/satpam/satpam_secondary_views.dart';
@@ -29,7 +30,12 @@ void main() {
       systemNavigationBarContrastEnforced: false,
     ),
   );
-  runApp(JagaKomplekApp());
+  final repository = KomplekRepository.createPilotDemo(
+    offlineQueueStorage: const SharedPrefsOfflineQueueStorage(),
+  );
+  // Patrol photos queued offline survive an app restart.
+  unawaited(repository.syncQueue.restore());
+  runApp(JagaKomplekApp(repository: repository));
 }
 
 /// Root application widget with declarative `Router` (`AppRoute` + `KomplekRepository`).
@@ -38,8 +44,8 @@ class JagaKomplekApp extends StatefulWidget {
     super.key,
     KomplekRepository? repository,
     AppNavigationController? navController,
-  })  : repository = repository ?? KomplekRepository.createPilotDemo(),
-        navController = navController ?? AppNavigationController();
+  }) : repository = repository ?? KomplekRepository.createPilotDemo(),
+       navController = navController ?? AppNavigationController();
 
   final KomplekRepository repository;
   final AppNavigationController navController;
@@ -132,70 +138,104 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
       '/masuk' => LoginView(repository: repository, nav: nav),
       '/warga' => WargaHomeView(repository: repository, nav: nav),
       '/warga/daftar' => RegisterHouseView(repository: repository, nav: nav),
-      '/warga/menunggu' =>
-        PendingApprovalView(repository: repository, nav: nav),
+      '/warga/menunggu' => PendingApprovalView(
+        repository: repository,
+        nav: nav,
+      ),
       '/warga/sewa' => RegisterTenantView(repository: repository, nav: nav),
-      '/warga/notifikasi' =>
-        NotificationSettingsView(repository: repository, nav: nav),
+      '/warga/notifikasi' => NotificationSettingsView(
+        repository: repository,
+        nav: nav,
+      ),
       '/warga/tagihan' => BillsCalendarView(
-          repository: repository,
-          nav: nav,
-          draft: paymentDraft,
-        ),
+        repository: repository,
+        nav: nav,
+        draft: paymentDraft,
+      ),
       '/warga/bayar' => PayDuesView(
-          repository: repository,
-          nav: nav,
-          draft: paymentDraft,
-        ),
+        repository: repository,
+        nav: nav,
+        draft: paymentDraft,
+      ),
       '/warga/upload-bukti' => UploadProofView(
-          repository: repository,
-          nav: nav,
-          draft: paymentDraft,
-        ),
-      '/warga/riwayat-bayar' =>
-        PaymentHistoryView(repository: repository, nav: nav),
+        repository: repository,
+        nav: nav,
+        draft: paymentDraft,
+      ),
+      '/warga/riwayat-bayar' => PaymentHistoryView(
+        repository: repository,
+        nav: nav,
+      ),
       '/warga/kas' => ComplexCashView(repository: repository, nav: nav),
-      '/warga/laporan' =>
-        FinancialReportsView(repository: repository, nav: nav),
-      '/warga/status-rumah' =>
-        AllHousesStatusView(repository: repository, nav: nav),
+      '/warga/laporan' => FinancialReportsView(
+        repository: repository,
+        nav: nav,
+      ),
+      '/warga/status-rumah' => AllHousesStatusView(
+        repository: repository,
+        nav: nav,
+      ),
       '/warga/lapor' => ReportComplaintView(repository: repository, nav: nav),
       '/warga/keluhan' => ComplaintListView(repository: repository, nav: nav),
-      '/warga/keluhan/detail' =>
-        ComplaintDetailView(repository: repository, nav: nav),
+      '/warga/keluhan/detail' => ComplaintDetailView(
+        repository: repository,
+        nav: nav,
+      ),
       '/warga/darurat' => EmergencyActiveView(repository: repository, nav: nav),
       '/warga/info' => ComplexInfoView(repository: repository, nav: nav),
-      '/warga/pengumuman' =>
-        AnnouncementsView(repository: repository, nav: nav),
+      '/warga/pengumuman' => AnnouncementsView(
+        repository: repository,
+        nav: nav,
+      ),
       '/warga/rating' => GuardRatingView(repository: repository, nav: nav),
-      '/warga/keaktifan' =>
-        CitizenActivenessView(repository: repository, nav: nav),
+      '/warga/keaktifan' => CitizenActivenessView(
+        repository: repository,
+        nav: nav,
+      ),
       '/warga/profil' => HouseProfileView(repository: repository, nav: nav),
       '/warga/saran' => AppFeedbackView(repository: repository, nav: nav),
       '/warga/pasang' => InstallAppGuideView(nav: nav),
-      '/warga/komunitas' =>
-        WargaCommunityHubView(repository: repository, nav: nav),
-      '/satpam/masuk-shift' =>
-        GuardShiftCheckInView(repository: repository, nav: nav),
+      '/warga/komunitas' => WargaCommunityHubView(
+        repository: repository,
+        nav: nav,
+      ),
+      '/satpam/masuk-shift' => GuardShiftCheckInView(
+        repository: repository,
+        nav: nav,
+      ),
       '/satpam' => SatpamHomeView(repository: repository, nav: nav),
       '/satpam/patroli' => PatrolCameraView(repository: repository, nav: nav),
-      '/satpam/riwayat-patroli' =>
-        PatrolHistoryAndDisputeView(repository: repository, nav: nav),
-      '/satpam/rumah-titipan' =>
-        EntrustedHousesView(repository: repository, nav: nav),
-      '/satpam/tugas-keluhan' =>
-        GuardComplaintTasksView(repository: repository, nav: nav),
+      '/satpam/riwayat-patroli' => PatrolHistoryAndDisputeView(
+        repository: repository,
+        nav: nav,
+      ),
+      '/satpam/rumah-titipan' => EntrustedHousesView(
+        repository: repository,
+        nav: nav,
+      ),
+      '/satpam/tugas-keluhan' => GuardComplaintTasksView(
+        repository: repository,
+        nav: nav,
+      ),
       '/satpam/darurat' => GuardEmergencyView(repository: repository, nav: nav),
-      '/satpam/jadwal' =>
-        GuardScheduleAndOffersView(repository: repository, nav: nav),
-      '/satpam/aktivitas' =>
-        ExtraActivityView(repository: repository, nav: nav),
+      '/satpam/jadwal' => GuardScheduleAndOffersView(
+        repository: repository,
+        nav: nav,
+      ),
+      '/satpam/aktivitas' => ExtraActivityView(
+        repository: repository,
+        nav: nav,
+      ),
       '/satpam/izin' => LeaveSwapView(repository: repository, nav: nav),
-      '/satpam/poin' =>
-        GuardPointsAndRatingView(repository: repository, nav: nav),
+      '/satpam/poin' => GuardPointsAndRatingView(
+        repository: repository,
+        nav: nav,
+      ),
       '/satpam/slip' => PayslipView(repository: repository, nav: nav),
-      '/satpam/kasbon' =>
-        GuardCashAdvanceView(repository: repository, nav: nav),
+      '/satpam/kasbon' => GuardCashAdvanceView(
+        repository: repository,
+        nav: nav,
+      ),
       '/satpam/aturan' => GuardRulesView(repository: repository, nav: nav),
       '/satpam/pos' => GateOperationsView(repository: repository, nav: nav),
       '/pengurus' => AdminDashboardView(repository: repository, nav: nav),

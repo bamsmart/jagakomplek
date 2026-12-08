@@ -130,7 +130,8 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
                 ),
                 decoration: const InputDecoration(
                   labelText: 'Ceritakan keluhan',
-                  hintText: 'Contoh: Lampu depan rumah A-10 mati sejak kemarin.',
+                  hintText:
+                      'Contoh: Lampu depan rumah A-10 mati sejak kemarin.',
                 ),
               ),
             ),
@@ -161,7 +162,10 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
                           onPressed: _isPickingPhoto
                               ? null
                               : () => _attachPhoto(fromCamera: false),
-                          icon: const Icon(Icons.photo_library_outlined, size: 18),
+                          icon: const Icon(
+                            Icons.photo_library_outlined,
+                            size: 18,
+                          ),
                           label: const Text('Galeri'),
                         ),
                       ),
@@ -169,10 +173,7 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
                   ),
                   if (_photoError != null) ...<Widget>[
                     const SizedBox(height: 8),
-                    StatusPill(
-                      label: _photoError!,
-                      tone: SemanticTone.danger,
-                    ),
+                    StatusPill(label: _photoError!, tone: SemanticTone.danger),
                   ],
                   if (_photoBytes != null) ...<Widget>[
                     const SizedBox(height: 10),
@@ -292,54 +293,54 @@ class ComplaintListView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Wrap(
-                        spacing: 6,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: <Widget>[
-                          Text(
-                            c.visibleHouseLabel,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.brandGreen,
-                            ),
-                          ),
-                          if (c.locationLabel != null)
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Wrap(
+                          spacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: <Widget>[
                             Text(
-                              '· ${c.locationLabel}',
+                              c.visibleHouseLabel,
                               style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.brandGreen,
                               ),
                             ),
-                        ],
+                            if (c.locationLabel != null)
+                              Text(
+                                '· ${c.locationLabel}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
+                      StatusPill(label: statusLabel, tone: tone),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    c.description,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
                     ),
-                    const SizedBox(width: 8),
-                    StatusPill(label: statusLabel, tone: tone),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  c.description,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Dilaporkan ${WibDateTime.formatDayMonthYear(c.createdAtWib)} · Foto before ${c.hasAfterPhoto ? '+ after' : 'tersedia'}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
+                  const SizedBox(height: 6),
+                  Text(
+                    'Dilaporkan ${WibDateTime.formatDayMonthYear(c.createdAtWib)} · Foto before ${c.hasAfterPhoto ? '+ after' : 'tersedia'}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
             ),
           );
         },
@@ -425,9 +426,7 @@ class EmergencyActiveView extends StatelessWidget {
                 icon: Icons.call,
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Menghubungi pos satpam...'),
-                    ),
+                    const SnackBar(content: Text('Menghubungi pos satpam...')),
                   );
                 },
               ),
@@ -450,7 +449,9 @@ class EmergencyActiveView extends StatelessWidget {
                   repository.cancelEmergencyFalseAlarm();
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Panggilan darurat dibatalkan (salah tekan).'),
+                      content: Text(
+                        'Panggilan darurat dibatalkan (salah tekan).',
+                      ),
                     ),
                   );
                   nav.go(AppRoute.wargaHome);

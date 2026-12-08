@@ -20,7 +20,9 @@ class AppRoute {
   static const AppRoute wargaStatusRumah = AppRoute._('/warga/status-rumah');
   static const AppRoute wargaLapor = AppRoute._('/warga/lapor');
   static const AppRoute wargaKeluhan = AppRoute._('/warga/keluhan');
-  static const AppRoute wargaKeluhanDetail = AppRoute._('/warga/keluhan/detail');
+  static const AppRoute wargaKeluhanDetail = AppRoute._(
+    '/warga/keluhan/detail',
+  );
   static const AppRoute wargaDarurat = AppRoute._('/warga/darurat');
   static const AppRoute wargaInfo = AppRoute._('/warga/info');
   static const AppRoute wargaPengumuman = AppRoute._('/warga/pengumuman');
@@ -34,12 +36,15 @@ class AppRoute {
   static const AppRoute satpamMasukShift = AppRoute._('/satpam/masuk-shift');
   static const AppRoute satpamHome = AppRoute._('/satpam');
   static const AppRoute satpamPatroli = AppRoute._('/satpam/patroli');
-  static const AppRoute satpamRiwayatPatroli =
-      AppRoute._('/satpam/riwayat-patroli');
-  static const AppRoute satpamRumahTitipan =
-      AppRoute._('/satpam/rumah-titipan');
-  static const AppRoute satpamTugasKeluhan =
-      AppRoute._('/satpam/tugas-keluhan');
+  static const AppRoute satpamRiwayatPatroli = AppRoute._(
+    '/satpam/riwayat-patroli',
+  );
+  static const AppRoute satpamRumahTitipan = AppRoute._(
+    '/satpam/rumah-titipan',
+  );
+  static const AppRoute satpamTugasKeluhan = AppRoute._(
+    '/satpam/tugas-keluhan',
+  );
   static const AppRoute satpamDarurat = AppRoute._('/satpam/darurat');
   static const AppRoute satpamJadwal = AppRoute._('/satpam/jadwal');
   static const AppRoute satpamAktivitas = AppRoute._('/satpam/aktivitas');
@@ -56,10 +61,7 @@ class AppRoute {
   final String path;
 
   static AppRoute fromPath(String path) {
-    return allRoutes.firstWhere(
-      (r) => r.path == path,
-      orElse: () => wargaHome,
-    );
+    return allRoutes.firstWhere((r) => r.path == path, orElse: () => wargaHome);
   }
 
   static const List<AppRoute> allRoutes = <AppRoute>[
@@ -118,8 +120,8 @@ class AppRoute {
 /// Centralized declarative navigation state supporting back stack & web history.
 class AppNavigationController extends ChangeNotifier {
   AppNavigationController({AppRoute initialRoute = AppRoute.wargaHome})
-      : _stack = <AppRoute>[initialRoute],
-        hasCustomInitialRoute = initialRoute != AppRoute.wargaHome;
+    : _stack = <AppRoute>[initialRoute],
+      hasCustomInitialRoute = initialRoute != AppRoute.wargaHome;
 
   final bool hasCustomInitialRoute;
   final List<AppRoute> _stack;
@@ -133,8 +135,7 @@ class AppNavigationController extends ChangeNotifier {
       '/warga/tagihan' ||
       '/warga/bayar' ||
       '/warga/upload-bukti' ||
-      '/warga/riwayat-bayar' =>
-        1,
+      '/warga/riwayat-bayar' => 1,
       '/warga/lapor' || '/warga/keluhan' || '/warga/keluhan/detail' => 2,
       '/warga/profil' ||
       '/warga/sewa' ||
@@ -142,8 +143,7 @@ class AppNavigationController extends ChangeNotifier {
       '/warga/keaktifan' ||
       '/warga/saran' ||
       '/warga/pasang' ||
-      '/warga/komunitas' =>
-        3,
+      '/warga/komunitas' => 3,
       _ => 0,
     };
   }

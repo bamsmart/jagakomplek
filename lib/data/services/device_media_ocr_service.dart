@@ -43,9 +43,7 @@ abstract interface class DeviceMediaOcrService {
     bool runOcr = false,
   });
 
-  Future<CapturedMediaResult?> pickImageFromGallery({
-    bool runOcr = false,
-  });
+  Future<CapturedMediaResult?> pickImageFromGallery({bool runOcr = false});
 
   Future<String> recognizeText({
     required Uint8List imageBytes,
@@ -124,10 +122,7 @@ class PlatformMediaOcrService implements DeviceMediaOcrService {
     try {
       final raw = await _channel.invokeMapMethod<String, dynamic>(
         'recognizeText',
-        <String, dynamic>{
-          'bytes': imageBytes,
-          'filePath': filePath,
-        },
+        <String, dynamic>{'bytes': imageBytes, 'filePath': filePath},
       );
       return (raw?['rawText'] as String?) ?? '';
     } on MissingPluginException {

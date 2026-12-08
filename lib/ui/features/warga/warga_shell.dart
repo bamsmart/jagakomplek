@@ -50,9 +50,7 @@ class WargaShell extends StatelessWidget {
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
           color: AppColors.surface,
-          border: Border(
-            top: BorderSide(color: AppColors.border),
-          ),
+          border: Border(top: BorderSide(color: AppColors.border)),
         ),
         child: NavigationBar(
           key: const ValueKey<String>('warga_bottom_nav'),
@@ -64,7 +62,10 @@ class WargaShell extends StatelessWidget {
           destinations: const <NavigationDestination>[
             NavigationDestination(
               icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded, color: AppColors.brandGreen),
+              selectedIcon: Icon(
+                Icons.home_rounded,
+                color: AppColors.brandGreen,
+              ),
               label: 'Beranda',
             ),
             NavigationDestination(

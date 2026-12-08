@@ -116,18 +116,17 @@ class UserAccount {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'complexId': complexId,
-        'fullName': fullName,
-        'phone': phone,
-        'email': email,
-        'primaryRole': primaryRole.name,
-        'houseIds': houseIds,
-        'committeePositions':
-            committeePositions.map((p) => p.name).toList(),
-        'isApproved': isApproved,
-        'whatsappReminderEnabled': whatsappReminderEnabled,
-      };
+    'id': id,
+    'complexId': complexId,
+    'fullName': fullName,
+    'phone': phone,
+    'email': email,
+    'primaryRole': primaryRole.name,
+    'houseIds': houseIds,
+    'committeePositions': committeePositions.map((p) => p.name).toList(),
+    'isApproved': isApproved,
+    'whatsappReminderEnabled': whatsappReminderEnabled,
+  };
 }
 
 @immutable
@@ -195,8 +194,9 @@ class House {
       uniqueCode: uniqueCode,
       status: status ?? this.status,
       vacantFeeMode: vacantFeeMode ?? this.vacantFeeMode,
-      mergedIntoHouseId:
-          clearMergedIntoHouseId ? null : (mergedIntoHouseId ?? this.mergedIntoHouseId),
+      mergedIntoHouseId: clearMergedIntoHouseId
+          ? null
+          : (mergedIntoHouseId ?? this.mergedIntoHouseId),
       heirProcess: heirProcess ?? this.heirProcess,
       creditBalanceIdr: creditBalanceIdr ?? this.creditBalanceIdr,
       residentNames: residentNames ?? this.residentNames,
@@ -234,10 +234,7 @@ class BankAccount {
   final bool isCashRegister;
   final bool isActive;
 
-  BankAccount copyWith({
-    int? balanceIdr,
-    bool? isActive,
-  }) {
+  BankAccount copyWith({int? balanceIdr, bool? isActive}) {
     return BankAccount(
       id: id,
       complexId: complexId,

@@ -4,12 +4,13 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/geo_math.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
-import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
@@ -30,12 +31,32 @@ class SatpamHomeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeRound = repository.patrolRounds.first;
+    final guard = repository.currentGuard;
+    if (guard == null) {
+      return _NoActiveGuardScaffold(nav: nav);
+    }
+    final activeRound = repository.latestRoundFor(guard.id);
+    final roundPhotos = activeRound?.photos ?? const <PatrolPhotoCapture>[];
+    final roundLabel = activeRound == null
+        ? 'Belum ada ronde'
+        : 'Patroli Ronde ${activeRound.window.roundNumber}';
+    final attendance = repository.activeAttendanceFor(guard.id);
+    ShiftAssignment? assignment;
+    for (final a in repository.shiftAssignments) {
+      if (a.id == attendance?.assignmentId) assignment = a;
+    }
+    final shiftLabel = assignment == null
+        ? 'Belum masuk shift'
+        : '${assignment.shiftConfig.label} (${WibDateTime.formatClock(assignment.startWib)}–${WibDateTime.formatClock(assignment.endWib)})';
+    final remaining = assignment?.endWib.difference(repository.nowWib);
+    final remainingLabel = remaining == null || remaining.isNegative
+        ? 'Tidak bertugas'
+        : '${remaining.inHours} jam ${remaining.inMinutes % 60} mnt tersisa';
     final checkpoints = repository.checkpoints;
     final minPhotos = repository.config.patrolMinPhotosPerCheckpoint;
 
     final completedCheckpoints = checkpoints.where((cp) {
-      final count = activeRound.photos.where((p) => p.checkpointId == cp.id).length;
+      final count = roundPhotos.where((p) => p.checkpointId == cp.id).length;
       return count >= minPhotos;
     }).toList();
 
@@ -48,7 +69,7 @@ class SatpamHomeView extends StatelessWidget {
     final pendingSync = repository.syncQueue.pendingCount;
 
     final totalPoints = repository.pointLedger
-        .where((p) => p.guardId == 'guard_darto')
+        .where((p) => p.guardId == guard.id)
         .fold<int>(0, (s, p) => s + p.pointsDelta);
 
     return Scaffold(
@@ -65,11 +86,13 @@ class SatpamHomeView extends StatelessWidget {
                 size: 16,
                 color: isOnline ? AppColors.successText : AppColors.warningText,
               ),
-              backgroundColor:
-                  isOnline ? AppColors.successBg : AppColors.warningBg,
+              backgroundColor: isOnline
+                  ? AppColors.successBg
+                  : AppColors.warningBg,
               side: BorderSide(
-                color: (isOnline ? AppColors.successText : AppColors.warningText)
-                    .withAlpha(45),
+                color:
+                    (isOnline ? AppColors.successText : AppColors.warningText)
+                        .withAlpha(45),
               ),
               label: Text(
                 isOnline
@@ -78,7 +101,9 @@ class SatpamHomeView extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: isOnline ? AppColors.successText : AppColors.warningText,
+                  color: isOnline
+                      ? AppColors.successText
+                      : AppColors.warningText,
                   fontFeatures: AppTypography.tabular,
                 ),
               ),
@@ -120,10 +145,10 @@ class SatpamHomeView extends StatelessWidget {
                   children: <Widget>[
                     Row(
                       children: <Widget>[
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'Pak Darto · Shift Siang (14.00–22.00)',
-                            style: TextStyle(
+                            '${guard.fullName} · $shiftLabel',
+                            style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: AppColors.textOnDarkMuted,
@@ -153,9 +178,9 @@ class SatpamHomeView extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              const Text(
-                                '1 jam 35 mnt tersisa',
-                                style: TextStyle(
+                              Text(
+                                remainingLabel,
+                                style: const TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.accentGold,
@@ -169,7 +194,7 @@ class SatpamHomeView extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Patroli Ronde ${activeRound.window.roundNumber}',
+                      roundLabel,
                       style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
@@ -190,7 +215,7 @@ class SatpamHomeView extends StatelessWidget {
                     for (final cp in checkpoints) ...<Widget>[
                       Builder(
                         builder: (context) {
-                          final photoCount = activeRound.photos
+                          final photoCount = roundPhotos
                               .where((p) => p.checkpointId == cp.id)
                               .length;
                           final done = photoCount >= minPhotos;
@@ -311,8 +336,9 @@ class SatpamHomeView extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
                                   Text(
-                                    completedCheckpoints.length == checkpoints.length
-                                        ? 'Ronde ${activeRound.window.roundNumber} lengkap · Tambah foto'
+                                    completedCheckpoints.length ==
+                                            checkpoints.length
+                                        ? '$roundLabel lengkap'
                                         : 'Foto ${nextCheckpoint.name}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -448,9 +474,7 @@ class SatpamHomeView extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(
                               '4,6 ★ (1,2x)',
-                              style: AppTypography.kpiValue(
-                                fontSize: 20,
-                              ),
+                              style: AppTypography.kpiValue(fontSize: 20),
                             ),
                           ],
                         ),
@@ -461,7 +485,10 @@ class SatpamHomeView extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               AppSurfaceCard(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
                 child: Column(
                   children: <Widget>[
                     _SatpamMenuRow(
@@ -570,7 +597,7 @@ class PatrolCameraView extends StatefulWidget {
 
 class _PatrolCameraViewState extends State<PatrolCameraView> {
   int _captureCounter = 0;
-  DateTime _lastAttemptTime = WibDateTime.wib(2026, 12, 7, 15, 38);
+  DateTime? _lastAttemptTime;
   String? _statusMessage;
   bool _isError = false;
   bool _isCapturing = false;
@@ -594,16 +621,25 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
         });
         return;
       }
-      _submitPatrolBytes(
+      await _submitPatrolBytes(
         bytes: captured.bytes,
         simulateFastTap: false,
         usedRealCamera: true,
       );
     } on MediaOcrException catch (e) {
       if (!mounted) return;
-      if (e.isPluginUnavailable) {
-        // Fallback for non-Android / headless test environments.
+      if (e.isPluginUnavailable && widget.repository.isDemoMode) {
+        // Demo only: no native camera (web/desktop) -> simulated photo.
         _captureSimulated(simulateDuplicate: false, simulateFastTap: false);
+        return;
+      }
+      if (e.isPluginUnavailable) {
+        setState(() {
+          _isCapturing = false;
+          _isError = true;
+          _statusMessage =
+              'Kamera tidak tersedia di perangkat ini. Gunakan HP pos (Android) atau hubungi koordinator.';
+        });
         return;
       }
       setState(() {
@@ -614,57 +650,134 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
     }
   }
 
+  PatrolRound? _activeRound() {
+    final guard = widget.repository.currentGuard;
+    if (guard == null) return null;
+    return widget.repository.activeRoundFor(guard.id);
+  }
+
   void _captureSimulated({
     required bool simulateDuplicate,
     required bool simulateFastTap,
   }) {
-    final round = widget.repository.patrolRounds.first;
+    final round = _activeRound();
+    if (round == null) {
+      setState(() {
+        _isCapturing = false;
+        _isError = true;
+        _statusMessage = 'Tidak ada ronde patroli aktif untuk Anda saat ini.';
+      });
+      return;
+    }
     _captureCounter++;
     final Uint8List bytes;
     if (simulateDuplicate && round.photos.isNotEmpty) {
       bytes = Uint8List.fromList(utf8.encode('cp_melati-0'));
     } else {
       bytes = Uint8List.fromList(
-        List<int>.generate(
-          64,
-          (i) => ((_captureCounter * 53 + i * 17) % 256),
-        ),
+        List<int>.generate(64, (i) => ((_captureCounter * 53 + i * 17) % 256)),
       );
     }
-    _submitPatrolBytes(
-      bytes: bytes,
-      simulateFastTap: simulateFastTap,
-      usedRealCamera: false,
+    unawaited(
+      _submitPatrolBytes(
+        bytes: bytes,
+        simulateFastTap: simulateFastTap,
+        usedRealCamera: false,
+      ),
     );
   }
 
-  void _submitPatrolBytes({
+  Future<void> _submitPatrolBytes({
     required Uint8List bytes,
     required bool simulateFastTap,
     required bool usedRealCamera,
-  }) {
-    final round = widget.repository.patrolRounds.first;
+  }) async {
+    final round = _activeRound();
+    if (round == null) {
+      setState(() {
+        _isCapturing = false;
+        _isError = true;
+        _statusMessage = 'Tidak ada ronde patroli aktif untuk Anda saat ini.';
+      });
+      return;
+    }
     final checkpoints = widget.repository.checkpoints;
     final minPhotos = widget.repository.config.patrolMinPhotosPerCheckpoint;
 
-    final targetCheckpoint = checkpoints.firstWhere(
-      (cp) =>
-          round.photos.where((p) => p.checkpointId == cp.id).length < minPhotos,
-      orElse: () => checkpoints.last,
-    );
+    // Real app clock at shutter time; the "fast tap" anti-cheat demo replays
+    // a 2 s gap.
+    final now = widget.repository.nowWib;
+    final last = _lastAttemptTime;
+    final captureTime = simulateFastTap && last != null
+        ? last.add(const Duration(seconds: 2))
+        : now;
 
-    final captureTime = simulateFastTap
-        ? _lastAttemptTime.add(const Duration(seconds: 2))
-        : _lastAttemptTime.add(const Duration(seconds: 10));
+    // Device GPS fix stamps the photo; the engine flags fixes outside the
+    // checkpoint radius, low accuracy and mock locations.
+    LocationFix? fix;
+    try {
+      fix = await widget.repository.locationService.currentFix();
+    } on LocationException catch (e) {
+      if (!(e.isPluginUnavailable && widget.repository.isDemoMode)) {
+        if (!mounted) return;
+        setState(() {
+          _isCapturing = false;
+          _isError = true;
+          _statusMessage = e.message;
+        });
+        return;
+      }
+    }
+    if (!mounted) return;
+    if (fix != null && widget.repository.isDemoMode) {
+      // Demo complex is fictional: ignore a real fix far away from it.
+      final gpsFix = fix;
+      final nearComplex = checkpoints.any(
+        (cp) =>
+            GeoMath.distanceMeters(
+              lat1: gpsFix.latitude,
+              lon1: gpsFix.longitude,
+              lat2: cp.latitude,
+              lon2: cp.longitude,
+            ) <
+            1000,
+      );
+      if (!nearComplex) fix = null;
+    }
+
+    final unfinished = checkpoints
+        .where(
+          (cp) =>
+              round.photos.where((p) => p.checkpointId == cp.id).length <
+              minPhotos,
+        )
+        .toList();
+    var targetCheckpoint = unfinished.isNotEmpty
+        ? unfinished.first
+        : checkpoints.last;
+    if (fix != null && unfinished.isNotEmpty) {
+      // Prefer the unfinished gang the guard is actually standing in.
+      final gpsFix = fix;
+      double dist(Checkpoint cp) => GeoMath.distanceMeters(
+        lat1: gpsFix.latitude,
+        lon1: gpsFix.longitude,
+        lat2: cp.latitude,
+        lon2: cp.longitude,
+      );
+      final nearest = unfinished.reduce((a, b) => dist(a) <= dist(b) ? a : b);
+      if (dist(nearest) <= nearest.radiusMeters) targetCheckpoint = nearest;
+    }
 
     final result = widget.repository.capturePatrolPhoto(
       roundId: round.id,
       checkpoint: targetCheckpoint,
-      guardId: 'guard_darto',
+      guardId: round.guardId,
       imageBytes: bytes,
-      latitude: targetCheckpoint.latitude,
-      longitude: targetCheckpoint.longitude,
-      gpsAccuracyMeters: 8.0,
+      // Demo without GPS hardware only: fall back to the checkpoint position.
+      latitude: fix?.latitude ?? targetCheckpoint.latitude,
+      longitude: fix?.longitude ?? targetCheckpoint.longitude,
+      gpsAccuracyMeters: fix?.accuracyMeters ?? 8.0,
+      isMockLocation: fix?.isMocked ?? false,
       capturedAtWib: captureTime,
     );
 
@@ -689,7 +802,15 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
 
   @override
   Widget build(BuildContext context) {
-    final round = widget.repository.patrolRounds.first;
+    final round = _activeRound();
+    if (round == null) {
+      return _NoActiveGuardScaffold(
+        nav: widget.nav,
+        message: widget.repository.currentGuard == null
+            ? null
+            : 'Tidak ada ronde patroli yang sedang buka. Ronde dibuka otomatis setiap ${widget.repository.config.patrolIntervalHours} jam selama shift Anda.',
+      );
+    }
     final checkpoints = widget.repository.checkpoints;
     final minPhotos = widget.repository.config.patrolMinPhotosPerCheckpoint;
     final targetCheckpoint = checkpoints.firstWhere(
@@ -697,8 +818,9 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
           round.photos.where((p) => p.checkpointId == cp.id).length < minPhotos,
       orElse: () => checkpoints.last,
     );
-    final count =
-        round.photos.where((p) => p.checkpointId == targetCheckpoint.id).length;
+    final count = round.photos
+        .where((p) => p.checkpointId == targetCheckpoint.id)
+        .length;
 
     return Scaffold(
       backgroundColor: AppColors.darkInk,
@@ -797,42 +919,44 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                     : 'Ambil foto patroli',
                 onPressed: _isCapturing ? null : _captureFromDeviceCamera,
               ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: _isCapturing
-                    ? null
-                    : () => _captureSimulated(
+              if (widget.repository.isDemoMode) ...<Widget>[
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: _isCapturing
+                      ? null
+                      : () => _captureSimulated(
                           simulateDuplicate: false,
                           simulateFastTap: true,
                         ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.textOnDarkMuted,
-                  side: const BorderSide(color: AppColors.darkBorder),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.textOnDarkMuted,
+                    side: const BorderSide(color: AppColors.darkBorder),
+                  ),
+                  icon: const Icon(Icons.timer_off_outlined, size: 16),
+                  label: const Text('Uji anti-cheat: Foto jeda < 5 detik'),
                 ),
-                icon: const Icon(Icons.timer_off_outlined, size: 16),
-                label: const Text('Uji anti-cheat: Foto jeda < 5 detik'),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: () {
-                  if (widget.repository.syncQueue.isOnline) {
-                    widget.repository.syncQueue.setOnline(false);
-                  } else {
-                    unawaited(widget.repository.flushOfflineSync());
-                  }
-                  setState(() {});
-                },
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.textOnDarkMuted,
-                  side: const BorderSide(color: AppColors.darkBorder),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    if (widget.repository.syncQueue.isOnline) {
+                      widget.repository.syncQueue.setOnline(false);
+                    } else {
+                      unawaited(widget.repository.flushOfflineSync());
+                    }
+                    setState(() {});
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.textOnDarkMuted,
+                    side: const BorderSide(color: AppColors.darkBorder),
+                  ),
+                  icon: const Icon(Icons.wifi_off_outlined, size: 16),
+                  label: Text(
+                    widget.repository.syncQueue.isOnline
+                        ? 'Simulasikan sinyal hilang (Offline)'
+                        : 'Sambungkan sinyal & sinkronkan (${widget.repository.syncQueue.pendingCount})',
+                  ),
                 ),
-                icon: const Icon(Icons.wifi_off_outlined, size: 16),
-                label: Text(
-                  widget.repository.syncQueue.isOnline
-                      ? 'Simulasikan sinyal hilang (Offline)'
-                      : 'Sambungkan sinyal & sinkronkan (${widget.repository.syncQueue.pendingCount})',
-                ),
-              ),
+              ],
             ],
           ),
         ),
@@ -920,8 +1044,13 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
                 label: 'Kirim laporan (+5 poin)',
                 icon: Icons.check_circle_outline,
                 onPressed: () {
+                  final guardId = widget.repository.currentGuard?.id;
+                  if (guardId == null) {
+                    _showNeedCheckIn(context);
+                    return;
+                  }
                   final res = widget.repository.submitExtraActivity(
-                    guardId: 'guard_darto',
+                    guardId: guardId,
                     activityType: _activityType,
                     notes: _notesController.text.isEmpty
                         ? _activityType
@@ -951,11 +1080,7 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
 
 /// S12-Ajukan-izin: Request leave, sick replacement, or swap (reserve-first candidate list).
 class LeaveSwapView extends StatefulWidget {
-  const LeaveSwapView({
-    super.key,
-    required this.repository,
-    required this.nav,
-  });
+  const LeaveSwapView({super.key, required this.repository, required this.nav});
 
   final KomplekRepository repository;
   final AppNavigationController nav;
@@ -966,7 +1091,7 @@ class LeaveSwapView extends StatefulWidget {
 
 class _LeaveSwapViewState extends State<LeaveSwapView> {
   String _requestType = 'Tukar shift';
-  String? _targetGuardId = 'guard_andi';
+  String? _targetGuardId;
   final TextEditingController _reasonController = TextEditingController();
 
   @override
@@ -977,21 +1102,24 @@ class _LeaveSwapViewState extends State<LeaveSwapView> {
 
   @override
   Widget build(BuildContext context) {
-    final candidates = widget.repository.guards
-        .where((g) => g.id != 'guard_darto')
-        .toList()
-      ..sort((a, b) {
-        // Reserve guards prioritized first per spec
-        if (a.guardType == GuardType.reserve &&
-            b.guardType != GuardType.reserve) {
-          return -1;
-        }
-        if (a.guardType != GuardType.reserve &&
-            b.guardType == GuardType.reserve) {
-          return 1;
-        }
-        return a.fullName.compareTo(b.fullName);
-      });
+    final candidates =
+        widget.repository.guards
+            .where(
+              (g) => g.id != widget.repository.currentGuard?.id && g.isActive,
+            )
+            .toList()
+          ..sort((a, b) {
+            // Reserve guards prioritized first per spec
+            if (a.guardType == GuardType.reserve &&
+                b.guardType != GuardType.reserve) {
+              return -1;
+            }
+            if (a.guardType != GuardType.reserve &&
+                b.guardType == GuardType.reserve) {
+              return 1;
+            }
+            return a.fullName.compareTo(b.fullName);
+          });
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -1053,8 +1181,13 @@ class _LeaveSwapViewState extends State<LeaveSwapView> {
                 label: 'Kirim pengajuan',
                 icon: Icons.send_outlined,
                 onPressed: () {
+                  final guardId = widget.repository.currentGuard?.id;
+                  if (guardId == null) {
+                    _showNeedCheckIn(context);
+                    return;
+                  }
                   final res = widget.repository.requestLeaveOrSwap(
-                    guardId: 'guard_darto',
+                    guardId: guardId,
                     requestType: _requestType,
                     reason: _reasonController.text,
                     targetGuardId: _targetGuardId,
@@ -1083,45 +1216,21 @@ class _LeaveSwapViewState extends State<LeaveSwapView> {
   }
 }
 
-/// S16-Slip-gaji: Monthly payslip breakdown for Pak Darto.
+/// S16-Slip-gaji: Monthly payslip breakdown for the active guard.
 /// SECURITY/PRIVACY RULE: Never show the internal 20% deduction cap rule here.
 class PayslipView extends StatelessWidget {
-  const PayslipView({
-    super.key,
-    required this.repository,
-    required this.nav,
-  });
+  const PayslipView({super.key, required this.repository, required this.nav});
 
   final KomplekRepository repository;
   final AppNavigationController nav;
 
   @override
   Widget build(BuildContext context) {
-    final guard = repository.guards.firstWhere((g) => g.id == 'guard_darto');
-    const period = BillingMonth(2026, 11);
-    final rating = repository.guardRatings.firstWhere(
-      (r) => r.guardId == guard.id,
-    );
-    final pointsSummary =
-        repository.financeEngine.calculateGuardPointsAndDeductions(
-      baseSalaryIdr: guard.baseSalaryIdr,
-      validPatrolRoundsCount: 62,
-      missedPatrolRoundsOnAttendedShifts: 1,
-      approvedActivities: const <ExtraActivitySubmission>[],
-      config: repository.config,
-    );
-    final slip = repository.financeEngine.calculateMonthlyPayslip(
-      guard: guard,
-      shiftLabel: 'Shift Siang (14.00–22.00)',
-      periodMonth: period,
-      scheduledShifts: 26,
-      attendedShifts: 26,
-      extraShiftsCount: 1,
-      pointsSummary: pointsSummary,
-      ratingSummary: rating,
-      activeCashAdvance: null,
-      config: repository.config,
-    );
+    final guard = repository.currentGuard;
+    if (guard == null) return _NoActiveGuardScaffold(nav: nav);
+    final period = repository.lastClosedPayrollMonth;
+    final recap = repository.attendanceRecapFor(guard.id, period);
+    final slip = repository.payslipFor(guard.id, period);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -1165,7 +1274,8 @@ class PayslipView extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '${slip.attendedShifts.toStringAsFixed(0)}/${slip.scheduledShifts.toStringAsFixed(0)} shift · Rating ${slip.ratingScore} ★ (${slip.ratingMultiplier}x)',
+                      '${_fmtShift(slip.attendedShifts)}/${_fmtShift(slip.scheduledShifts)} shift · Rating ${slip.ratingScore} ★ (${slip.ratingMultiplier}x)\n'
+                      'Ronde valid ${recap.validPatrolRounds} · terlewat ${recap.missedPatrolRounds} · tidak masuk ${_fmtShift(recap.absentShifts)} shift',
                       style: const TextStyle(
                         fontSize: 12,
                         color: AppColors.onlineDot,
@@ -1184,14 +1294,16 @@ class PayslipView extends StatelessWidget {
                       value: RupiahFormatter.format(slip.proratedBaseIdr),
                     ),
                     _SlipRow(
-                      label: 'Shift tambahan (${slip.extraShiftsCount.toStringAsFixed(0)} shift)',
+                      label:
+                          'Shift tambahan (${slip.extraShiftsCount.toStringAsFixed(0)} shift)',
                       value: RupiahFormatter.format(
                         slip.extraShiftsIdr,
                         includePlusSign: true,
                       ),
                     ),
                     _SlipRow(
-                      label: 'Bonus poin (${slip.rawPoints} poin × ${slip.ratingMultiplier}x)',
+                      label:
+                          'Bonus poin (${slip.rawPoints} poin × ${slip.ratingMultiplier}x)',
                       value: RupiahFormatter.format(
                         slip.bonusIdr,
                         includePlusSign: true,
@@ -1411,7 +1523,8 @@ class _GateOperationsViewState extends State<GateOperationsView> {
                 controller: _logNotesController,
                 decoration: const InputDecoration(
                   labelText: 'Tambah catatan jaga',
-                  hintText: 'Contoh: Portal gerbang lancar, HT & senter lengkap',
+                  hintText:
+                      'Contoh: Portal gerbang lancar, HT & senter lengkap',
                 ),
               ),
               const SizedBox(height: 8),
@@ -1422,7 +1535,8 @@ class _GateOperationsViewState extends State<GateOperationsView> {
                 onPressed: () {
                   if (_logNotesController.text.trim().isEmpty) return;
                   widget.repository.createLogbookEntry(
-                    guardName: 'Pak Darto',
+                    guardName:
+                        widget.repository.currentGuard?.fullName ?? 'Satpam',
                     notes: _logNotesController.text,
                     inventorySummary: 'HT (2) Baik · Senter (2) Baik',
                   );
@@ -1524,3 +1638,71 @@ class _SatpamMenuRow extends StatelessWidget {
     );
   }
 }
+
+/// Shown on guard screens when nobody has checked in on this device.
+class _NoActiveGuardScaffold extends StatelessWidget {
+  const _NoActiveGuardScaffold({required this.nav, this.message});
+
+  final AppNavigationController nav;
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('Pos Satpam'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            if (!nav.pop()) nav.go(AppRoute.login);
+          },
+        ),
+      ),
+      body: MobileResponsiveFrame(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              const Icon(
+                Icons.badge_outlined,
+                size: 56,
+                color: AppColors.brandGreen,
+              ),
+              const SizedBox(height: 14),
+              Text(
+                message ?? 'Belum ada satpam yang masuk shift di HP ini.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 18),
+              AppPrimaryButton(
+                key: const ValueKey<String>('no_guard_checkin_btn'),
+                label: message == null ? 'Masuk shift' : 'Kembali ke pos',
+                icon: message == null ? Icons.login : Icons.home_outlined,
+                onPressed: () => message == null
+                    ? nav.go(AppRoute.satpamMasukShift)
+                    : nav.go(AppRoute.satpamHome),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+void _showNeedCheckIn(BuildContext context) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(content: Text('Masuk shift dulu sebelum mengirim.')),
+  );
+}
+
+String _fmtShift(double v) =>
+    v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);

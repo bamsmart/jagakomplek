@@ -6,6 +6,7 @@ import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
+import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
@@ -38,17 +39,19 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
-                children: <String>[
-                  'Hujan deras / cuaca',
-                  'Menangani kejadian / darurat',
-                  'Kendala GPS / sinyal',
-                ].map((c) {
-                  return ChoiceChip(
-                    label: Text(c, style: const TextStyle(fontSize: 12)),
-                    selected: reasonCategory == c,
-                    onSelected: (_) => setModalState(() => reasonCategory = c),
-                  );
-                }).toList(),
+                children:
+                    <String>[
+                      'Hujan deras / cuaca',
+                      'Menangani kejadian / darurat',
+                      'Kendala GPS / sinyal',
+                    ].map((c) {
+                      return ChoiceChip(
+                        label: Text(c, style: const TextStyle(fontSize: 12)),
+                        selected: reasonCategory == c,
+                        onSelected: (_) =>
+                            setModalState(() => reasonCategory = c),
+                      );
+                    }).toList(),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -56,7 +59,8 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                 maxLines: 3,
                 decoration: const InputDecoration(
                   labelText: 'Penjelasan singkat untuk koordinator',
-                  hintText: 'Contoh: Hujan deras dan membantu warga kunci gerbang',
+                  hintText:
+                      'Contoh: Hujan deras dan membantu warga kunci gerbang',
                 ),
               ),
             ],
@@ -95,8 +99,13 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rounds = repository.patrolRounds;
-    final disputes = repository.patrolDisputes;
+    final guardId = repository.currentGuard?.id;
+    final rounds = repository.patrolRounds
+        .where((r) => r.guardId == guardId)
+        .toList();
+    final disputes = repository.patrolDisputes
+        .where((d) => d.guardId == guardId)
+        .toList();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -157,7 +166,8 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                                 PatrolRoundStatus.missed => 'Terlewat',
                                 PatrolRoundStatus.flagged => 'Ditandai',
                                 PatrolRoundStatus.disputed => 'Disanggah',
-                                PatrolRoundStatus.excusedIncident => 'Dimaklumi',
+                                PatrolRoundStatus.excusedIncident =>
+                                  'Dimaklumi',
                                 PatrolRoundStatus.excusedWeather => 'Cuaca',
                               },
                               tone: switch (r.status) {
@@ -188,7 +198,10 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                           const SizedBox(height: 8),
                           OutlinedButton.icon(
                             onPressed: () => _openDisputeDialog(context, r),
-                            icon: const Icon(Icons.rate_review_outlined, size: 16),
+                            icon: const Icon(
+                              Icons.rate_review_outlined,
+                              size: 16,
+                            ),
                             label: const Text('Ajukan sanggahan (S15)'),
                           ),
                         ],
@@ -211,7 +224,11 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(
-                            '${d.reasonCategory} · ${d.isApproved == null ? 'Menunggu keputusan' : d.isApproved! ? 'Diterima' : 'Ditolak'}',
+                            '${d.reasonCategory} · ${d.isApproved == null
+                                ? 'Menunggu keputusan'
+                                : d.isApproved!
+                                ? 'Diterima'
+                                : 'Ditolak'}',
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                           Text(
@@ -265,7 +282,8 @@ class EntrustedHousesView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               const StatusPill(
-                label: 'Khusus satpam aktif & pengurus · jangan disebar ke warga lain',
+                label:
+                    'Khusus satpam aktif & pengurus · jangan disebar ke warga lain',
                 tone: SemanticTone.warning,
                 icon: Icons.visibility_off_outlined,
               ),
@@ -320,7 +338,8 @@ class EntrustedHousesView extends StatelessWidget {
                           onPressed: () {
                             repository.markEntrustedHouseChecked(
                               entryId: e.id,
-                              guardName: 'Pak Darto',
+                              guardName:
+                                  repository.currentGuard?.fullName ?? 'Satpam',
                             );
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
@@ -390,7 +409,7 @@ class GuardComplaintTasksView extends StatelessWidget {
               onPressed: () {
                 final res = repository.completeComplaintTask(
                   complaintId: c.id,
-                  actorName: 'Pak Darto',
+                  actorName: repository.currentGuard?.fullName ?? 'Satpam',
                   resolutionNote: notesCtrl.text,
                   hasAfterPhoto: hasAfterPhoto,
                 );
@@ -560,8 +579,7 @@ class _GuardEmergencyViewState extends State<GuardEmergencyView> {
                       AppSecondaryButton(
                         label: 'Simulasikan alarm darurat Rumah A-12',
                         icon: Icons.warning_amber_rounded,
-                        onPressed: () =>
-                            widget.repository.triggerEmergency(),
+                        onPressed: () => widget.repository.triggerEmergency(),
                       ),
                     ],
                   ),
@@ -573,8 +591,9 @@ class _GuardEmergencyViewState extends State<GuardEmergencyView> {
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
                         color: AppColors.dangerCard,
-                        borderRadius:
-                            BorderRadius.circular(AppSpacing.heroRadius),
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.heroRadius,
+                        ),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -605,8 +624,10 @@ class _GuardEmergencyViewState extends State<GuardEmergencyView> {
                     const SizedBox(height: 14),
                     const Text(
                       'Jenis kejadian (S09)',
-                      style:
-                          TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
@@ -632,7 +653,8 @@ class _GuardEmergencyViewState extends State<GuardEmergencyView> {
                       maxLines: 3,
                       decoration: const InputDecoration(
                         labelText: 'Catatan penanganan di lapangan',
-                        hintText: 'Contoh: Sudah koordinasi ambulans & keluarga',
+                        hintText:
+                            'Contoh: Sudah koordinasi ambulans & keluarga',
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -676,9 +698,19 @@ class GuardScheduleAndOffersView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final myAssignments = repository.shiftAssignments
-        .where((a) => a.guardId == 'guard_darto')
-        .toList();
+    final me = repository.currentGuard;
+    final now = repository.nowWib;
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final myAssignments =
+        repository.shiftAssignments
+            .where(
+              (a) =>
+                  me != null &&
+                  a.guardId == me.id &&
+                  !a.shiftDateWib.isBefore(today),
+            )
+            .toList()
+          ..sort((a, b) => a.startWib.compareTo(b.startWib));
     final openOffers = repository.shiftOffers
         .where((o) => o.status == ShiftOfferStatus.open)
         .toList();
@@ -737,9 +769,17 @@ class GuardScheduleAndOffersView extends StatelessWidget {
                             height: 44,
                             label: 'Ambil shift ini',
                             onPressed: () {
+                              if (me == null) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Masuk shift dulu.'),
+                                  ),
+                                );
+                                return;
+                              }
                               final res = repository.claimShiftOffer(
                                 offerId: o.id,
-                                guardId: 'guard_andi',
+                                guardId: me.id,
                               );
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
@@ -757,9 +797,12 @@ class GuardScheduleAndOffersView extends StatelessWidget {
                     ),
                   ),
               const SizedBox(height: 14),
-              const Text(
-                'Jadwal Pak Darto mendatang',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+              Text(
+                'Jadwal ${me?.fullName ?? 'Anda'} mendatang',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               const SizedBox(height: 8),
               for (final a in myAssignments)
@@ -807,7 +850,9 @@ class GuardScheduleAndOffersView extends StatelessWidget {
                             key: ValueKey<String>('ack_shift_${a.id}'),
                             onPressed: () =>
                                 repository.acknowledgeScheduleChange(a.id),
-                            child: const Text('Oke, sudah baca perubahan jadwal'),
+                            child: const Text(
+                              'Oke, sudah baca perubahan jadwal',
+                            ),
                           ),
                         ],
                       ],
@@ -836,20 +881,28 @@ class GuardPointsAndRatingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final guardId = repository.currentGuard?.id;
     final entries = repository.pointLedger
-        .where((p) => p.guardId == 'guard_darto')
+        .where((p) => p.guardId == guardId)
         .toList();
     final totalPts = entries.fold<int>(0, (s, p) => s + p.pointsDelta);
     final rating = repository.guardRatings.firstWhere(
-      (r) => r.guardId == 'guard_darto',
+      (r) => r.guardId == guardId,
+      orElse: () => GuardMonthlyRatingSummary(
+        guardId: guardId ?? '',
+        periodMonth: repository.lastClosedPayrollMonth,
+        citizenStars: const <int>[],
+        coordinatorStars: 4.0,
+      ),
     );
     final calc = repository.financeEngine.calculateRatingMultiplier(
       rating: rating,
       config: repository.config,
     );
-    final estBonus = (totalPts * repository.config.idrPerPoint * calc.multiplier)
-        .round()
-        .clamp(0, repository.config.maxMonthlyBonusIdr);
+    final estBonus =
+        (totalPts * repository.config.idrPerPoint * calc.multiplier)
+            .round()
+            .clamp(0, repository.config.maxMonthlyBonusIdr);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -955,9 +1008,15 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
 
   @override
   Widget build(BuildContext context) {
-    final guard = widget.repository.guards.firstWhere(
-      (g) => g.id == 'guard_darto',
-    );
+    final guard = widget.repository.currentGuard;
+    if (guard == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Kasbon')),
+        body: const Center(
+          child: Text('Masuk shift dulu untuk melihat kasbon Anda.'),
+        ),
+      );
+    }
     final maxKasbon = guard.baseSalaryIdr ~/ 2;
     final list = widget.repository.cashAdvances
         .where((a) => a.guardId == guard.id)
@@ -1009,11 +1068,11 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
                             ],
                             validator: (v) =>
                                 AppInputValidators.validateRupiahAmount(
-                              v,
-                              fieldName: 'Jumlah kasbon',
-                              minIdr: 10000,
-                              maxIdr: maxKasbon,
-                            ),
+                                  v,
+                                  fieldName: 'Jumlah kasbon',
+                                  minIdr: 10000,
+                                  maxIdr: maxKasbon,
+                                ),
                             decoration: const InputDecoration(
                               labelText: 'Jumlah kasbon',
                               prefixText: 'Rp ',
@@ -1025,10 +1084,10 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
                             controller: _reasonCtrl,
                             validator: (v) =>
                                 AppInputValidators.validateRequiredText(
-                              v,
-                              fieldName: 'Keperluan kasbon',
-                              minLength: 3,
-                            ),
+                                  v,
+                                  fieldName: 'Keperluan kasbon',
+                                  minLength: 3,
+                                ),
                             decoration: const InputDecoration(
                               labelText: 'Keperluan',
                               hintText: 'Contoh: Biaya sekolah anak',
@@ -1042,8 +1101,9 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
                       label: 'Kirim pengajuan kasbon',
                       onPressed: () {
                         if (!_formKey.currentState!.validate()) return;
-                        final amount =
-                            RupiahFormatter.parseDigits(_amountCtrl.text);
+                        final amount = RupiahFormatter.parseDigits(
+                          _amountCtrl.text,
+                        );
                         final res = widget.repository.requestCashAdvance(
                           guardId: guard.id,
                           amountIdr: amount,
@@ -1153,8 +1213,10 @@ class GuardRulesView extends StatelessWidget {
                   children: <Widget>[
                     const Text(
                       'Aturan patroli',
-                      style:
-                          TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -1175,8 +1237,10 @@ class GuardRulesView extends StatelessWidget {
                   children: <Widget>[
                     const Text(
                       'Poin, bonus & pengali rating',
-                      style:
-                          TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Text(
