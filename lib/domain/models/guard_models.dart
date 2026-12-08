@@ -13,7 +13,17 @@ enum PatrolRoundStatus {
   excusedIncident,
   excusedWeather,
   flagged,
-  disputed,
+  disputed;
+
+  String get label => switch (this) {
+    PatrolRoundStatus.open => 'Berjalan',
+    PatrolRoundStatus.valid => 'Lengkap',
+    PatrolRoundStatus.missed => 'Terlewat',
+    PatrolRoundStatus.excusedIncident => 'Dimaklumi',
+    PatrolRoundStatus.excusedWeather => 'Cuaca',
+    PatrolRoundStatus.flagged => 'Ditandai',
+    PatrolRoundStatus.disputed => 'Disanggah',
+  };
 }
 
 enum GuardDisplayKind {

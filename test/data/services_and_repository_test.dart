@@ -182,21 +182,22 @@ void main() {
       () {
         final repo = makeRepoAs(CommitteePosition.bendahara);
 
-        // Submit payment for C-05 (Rp200.033) without prior mutation
-        final c05 = repo.houses.firstWhere((h) => h.displayLabel == 'C-05');
+        // Submit payment for C-02 (still unpaid in December) without mutation.
+        final c02 = repo.houses.firstWhere((h) => h.displayLabel == 'C-02');
+        final transfer = 200000 + c02.uniqueCode;
         final sub = repo.submitPayment(
-          house: c05,
+          house: c02,
           selectedMonths: const <BillingMonth>[BillingMonth(2026, 12)],
           bankAccountId: 'acc_bca_rina',
-          totalTransferIdr: 200033,
-          rawOcrText: 'Transfer Berhasil Rp200.033',
+          totalTransferIdr: transfer,
+          rawOcrText: 'Transfer Berhasil Rp$transfer',
           proofImageBytes: null,
         );
         expect(sub.valueOrNull!.mutationMatched, isFalse);
 
         final importRes = repo.importBankMutationsCsv(
           bankAccountId: 'acc_bca_rina',
-          csvText: '200033;TRSF C-05 DES',
+          csvText: '$transfer;TRSF C-02 DES',
         );
         expect(importRes.isSuccess, isTrue);
         expect(importRes.valueOrNull!.importedCount, 1);

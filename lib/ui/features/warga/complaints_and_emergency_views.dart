@@ -7,6 +7,7 @@ import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
+import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
@@ -123,11 +124,12 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
               child: TextFormField(
                 key: const ValueKey<String>('complaint_desc_field'),
                 controller: _descController,
+                inputFormatters: AppInputFormatters.longText,
                 maxLines: 4,
                 validator: (v) => AppInputValidators.validateRequiredText(
                   v,
                   fieldName: 'Deskripsi keluhan',
-                  minLength: 5,
+                  minLength: 10,
                 ),
                 decoration: const InputDecoration(
                   labelText: 'Ceritakan keluhan',
@@ -185,6 +187,8 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
                         width: double.infinity,
                         child: Image.memory(
                           _photoBytes!,
+                          // Decode at preview size, not 1600 px: ~0.5 MB RAM instead of ~7 MB.
+                          cacheWidth: 720,
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) => const ColoredBox(
                             color: AppColors.surfaceSubtle,

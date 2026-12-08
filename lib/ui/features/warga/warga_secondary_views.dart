@@ -6,6 +6,7 @@ import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
+import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
@@ -30,6 +31,7 @@ class PaymentHistoryView extends StatelessWidget {
         title: Text('Sanggah penolakan (${payment.houseLabel})'),
         content: TextField(
           controller: controller,
+          inputFormatters: AppInputFormatters.note,
           maxLines: 3,
           decoration: const InputDecoration(
             labelText: 'Jelaskan bukti Anda',
@@ -361,7 +363,7 @@ class ComplaintDetailView extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       StatusPill(
-                        label: c.status.name,
+                        label: c.status.label,
                         tone: c.status == ComplaintStatus.resolved
                             ? SemanticTone.success
                             : SemanticTone.warning,
@@ -737,6 +739,7 @@ class _AppFeedbackViewState extends State<AppFeedbackView> {
             ),
             TextField(
               controller: _controller,
+              inputFormatters: AppInputFormatters.longText,
               maxLines: 4,
               decoration: const InputDecoration(
                 labelText: 'Ceritakan kendala atau masukan',

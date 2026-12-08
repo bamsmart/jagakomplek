@@ -4,6 +4,7 @@ import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
+import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 
@@ -77,6 +78,7 @@ class _AdminComplaintsAnnouncementsSectionState
               const SizedBox(height: 8),
               TextField(
                 controller: noteCtrl,
+                inputFormatters: AppInputFormatters.note,
                 decoration: const InputDecoration(
                   labelText: 'Arahan untuk satpam',
                 ),
@@ -177,7 +179,7 @@ class _AdminComplaintsAnnouncementsSectionState
                       children: <Widget>[
                         Expanded(
                           child: Text(
-                            '${c.category.name.toUpperCase()} · ${c.visibleHouseLabel}',
+                            '${c.category.label} · ${c.visibleHouseLabel}',
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                         ),
@@ -256,6 +258,7 @@ class _AdminComplaintsAnnouncementsSectionState
                 const SizedBox(height: 8),
                 TextField(
                   controller: _annTitleCtrl,
+                  inputFormatters: AppInputFormatters.shortText,
                   decoration: const InputDecoration(
                     labelText: 'Judul pengumuman',
                   ),
@@ -263,6 +266,7 @@ class _AdminComplaintsAnnouncementsSectionState
                 const SizedBox(height: 8),
                 TextField(
                   controller: _annBodyCtrl,
+                  inputFormatters: AppInputFormatters.longText,
                   maxLines: 3,
                   decoration: const InputDecoration(
                     labelText: 'Isi pengumuman',
@@ -460,7 +464,7 @@ class _AdminGovernanceSettingsSectionState
                             ),
                             Text(
                               u.committeePositions
-                                  .map((p) => p.name)
+                                  .map((p) => p.label)
                                   .join(', '),
                               style: const TextStyle(
                                 fontSize: 12,
@@ -521,6 +525,7 @@ class _AdminGovernanceSettingsSectionState
               const SizedBox(height: 8),
               TextField(
                 controller: _toNameCtrl,
+                inputFormatters: AppInputFormatters.personName,
                 decoration: const InputDecoration(
                   labelText: 'Nama pengurus penerus',
                 ),
@@ -528,6 +533,7 @@ class _AdminGovernanceSettingsSectionState
               const SizedBox(height: 8),
               TextField(
                 controller: _varianceNoteCtrl,
+                inputFormatters: AppInputFormatters.note,
                 decoration: const InputDecoration(
                   labelText: 'Catatan verifikasi saldo / selisih',
                 ),
@@ -870,6 +876,7 @@ class _AdminSystemAndSetupSectionState
               const SizedBox(height: 6),
               TextField(
                 controller: _csvSetupCtrl,
+                inputFormatters: AppInputFormatters.csv,
                 maxLines: 3,
                 decoration: const InputDecoration(hintText: 'A,15,Gang Melati'),
               ),

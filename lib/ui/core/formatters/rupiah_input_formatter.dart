@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 
 /// Formats integer Rupiah text fields live with `.` thousand separators
@@ -18,6 +19,12 @@ class RupiahInputFormatter extends TextInputFormatter {
       return const TextEditingValue();
     }
 
+    // Tolak ketikan/tempelan yang melewati 12 digit (Rp999 miliar) supaya
+    // nominal tidak meluap dan salah ketik "000" berlebih langsung terlihat.
+    final significant = rawDigits.replaceFirst(RegExp(r'^0+'), '');
+    if (significant.length > AppTextLimits.rupiahDigits) {
+      return oldValue;
+    }
     final parsed = int.tryParse(rawDigits);
     if (parsed == null) {
       return oldValue;

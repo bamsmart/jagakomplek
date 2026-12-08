@@ -1,0 +1,49 @@
+import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/utils/input_validators.dart';
+
+/// Shared keyboard-level guards for form fields: stop over-long or
+/// wrong-type input while typing/pasting, before validators run.
+abstract final class AppInputFormatters {
+  /// Person names (warga, penyewa, satpam, pengurus).
+  static final List<TextInputFormatter> personName = <TextInputFormatter>[
+    LengthLimitingTextInputFormatter(AppTextLimits.personName),
+  ];
+
+  /// Indonesian phone numbers: digits, `+`, spaces, dashes, brackets.
+  static final List<TextInputFormatter> phone = <TextInputFormatter>[
+    FilteringTextInputFormatter.allow(RegExp(r'[0-9+\-\s()]')),
+    LengthLimitingTextInputFormatter(AppTextLimits.phone),
+  ];
+
+  /// Email: no spaces, bounded length.
+  static final List<TextInputFormatter> email = <TextInputFormatter>[
+    FilteringTextInputFormatter.deny(RegExp(r'\s')),
+    LengthLimitingTextInputFormatter(AppTextLimits.email),
+  ];
+
+  /// Vehicle plate (`B 1234 ABC`): letters, digits and spaces only.
+  static final List<TextInputFormatter> plate = <TextInputFormatter>[
+    FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9\s]')),
+    LengthLimitingTextInputFormatter(12),
+  ];
+
+  /// Short titles/labels.
+  static final List<TextInputFormatter> shortText = <TextInputFormatter>[
+    LengthLimitingTextInputFormatter(AppTextLimits.shortText),
+  ];
+
+  /// Notes and reasons.
+  static final List<TextInputFormatter> note = <TextInputFormatter>[
+    LengthLimitingTextInputFormatter(AppTextLimits.note),
+  ];
+
+  /// Long free text (complaints, announcements, feedback).
+  static final List<TextInputFormatter> longText = <TextInputFormatter>[
+    LengthLimitingTextInputFormatter(AppTextLimits.longText),
+  ];
+
+  /// Pasted CSV blocks.
+  static final List<TextInputFormatter> csv = <TextInputFormatter>[
+    LengthLimitingTextInputFormatter(AppTextLimits.csvPaste),
+  ];
+}

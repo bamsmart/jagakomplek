@@ -7,6 +7,7 @@ import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
+import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
@@ -27,6 +28,10 @@ class _AdminHousesResidentsSectionState
     extends State<AdminHousesResidentsSection> {
   String _tab = 'Semua rumah';
   String _searchQuery = '';
+
+  /// Rumah yang ditampilkan per halaman; ringan di HP murah untuk komplek besar.
+  static const int _housePageSize = 20;
+  int _houseLimit = _housePageSize;
 
   void _showMessage(BuildContext context, String msg, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -278,7 +283,10 @@ class _AdminHousesResidentsSectionState
                 return ChoiceChip(
                   label: Text(t),
                   selected: selected,
-                  onSelected: (_) => setState(() => _tab = key),
+                  onSelected: (_) => setState(() {
+                    _tab = key;
+                    _houseLimit = _housePageSize;
+                  }),
                 );
               }).toList(),
         ),
@@ -321,7 +329,7 @@ class _AdminHousesResidentsSectionState
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'WA: ${reg.phone} · Status: ${reg.memberType.name}',
+                        'WA: ${reg.phone} · ${reg.memberType.label}',
                         style: const TextStyle(
                           fontSize: 12,
                           color: AppColors.textSecondary,
@@ -387,10 +395,23 @@ class _AdminHousesResidentsSectionState
               prefixIcon: Icon(Icons.search),
               labelText: 'Cari nomor rumah atau nama warga',
             ),
-            onChanged: (v) => setState(() => _searchQuery = v),
+            inputFormatters: AppInputFormatters.shortText,
+            onChanged: (v) => setState(() {
+              _searchQuery = v.trim();
+              _houseLimit = _housePageSize;
+            }),
           ),
           const SizedBox(height: 10),
-          for (final h in filteredHouses.take(20))
+          if (filteredHouses.isEmpty)
+            AppSurfaceCard(
+              child: Text(
+                _searchQuery.isEmpty
+                    ? 'Belum ada rumah pada filter ini.'
+                    : 'Tidak ada rumah atau warga yang cocok dengan "$_searchQuery".',
+                style: const TextStyle(color: AppColors.textSecondary),
+              ),
+            ),
+          for (final h in filteredHouses.take(_houseLimit))
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: AppPressable(
@@ -422,7 +443,7 @@ class _AdminHousesResidentsSectionState
                               ),
                             ),
                             Text(
-                              '${h.status.name}${h.isMergedChild ? ' · Digabung' : ''}${h.isRegisteredInApp ? '' : ' · Belum daftar aplikasi'}',
+                              '${h.status.label}${h.isMergedChild ? ' · Digabung' : ''}${h.isRegisteredInApp ? '' : ' · Belum daftar aplikasi'}',
                               style: const TextStyle(
                                 fontSize: 12,
                                 color: AppColors.textSecondary,
@@ -454,6 +475,19 @@ class _AdminHousesResidentsSectionState
                       ),
                     ],
                   ),
+                ),
+              ),
+            ),
+          if (filteredHouses.length > _houseLimit)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: OutlinedButton.icon(
+                key: const ValueKey<String>('house_list_more_btn'),
+                onPressed: () => setState(() => _houseLimit += _housePageSize),
+                icon: const Icon(Icons.expand_more_rounded),
+                label: Text(
+                  'Tampilkan lebih banyak '
+                  '(${filteredHouses.length - _houseLimit} rumah lagi)',
                 ),
               ),
             ),
@@ -568,6 +602,7 @@ class _AdminDuesAndMutationsSectionState
               children: <Widget>[
                 TextFormField(
                   controller: nameCtrl,
+                  inputFormatters: AppInputFormatters.shortText,
                   validator: (v) => AppInputValidators.validateRequiredText(
                     v,
                     fieldName: 'Nama iuran',
@@ -670,6 +705,7 @@ class _AdminDuesAndMutationsSectionState
               const SizedBox(height: 10),
               TextField(
                 controller: _csvCtrl,
+                inputFormatters: AppInputFormatters.csv,
                 maxLines: 3,
                 decoration: const InputDecoration(
                   labelText: 'Tempel CSV / mutasi rekening BCA',

@@ -7,6 +7,7 @@ import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
+import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
@@ -127,6 +128,7 @@ class _AdminFinanceReportsSectionState
                     TextFormField(
                       key: const ValueKey<String>('expense_desc_input'),
                       controller: descCtrl,
+                      inputFormatters: AppInputFormatters.note,
                       validator: (v) => AppInputValidators.validateRequiredText(
                         v,
                         fieldName: 'Keterangan',
@@ -272,6 +274,7 @@ class _AdminFinanceReportsSectionState
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: descCtrl,
+                  inputFormatters: AppInputFormatters.note,
                   validator: (v) => AppInputValidators.validateRequiredText(
                     v,
                     fieldName: 'Keterangan',
@@ -382,6 +385,7 @@ class _AdminFinanceReportsSectionState
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: noteCtrl,
+                  inputFormatters: AppInputFormatters.note,
                   validator: (v) => AppInputValidators.validateRequiredText(
                     v,
                     fieldName: 'Catatan',
@@ -491,6 +495,7 @@ class _AdminFinanceReportsSectionState
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: noteCtrl,
+                  inputFormatters: AppInputFormatters.note,
                   decoration: const InputDecoration(
                     labelText: 'Catatan selisih (bila ada)',
                   ),
