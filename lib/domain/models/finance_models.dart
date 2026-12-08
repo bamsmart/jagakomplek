@@ -21,6 +21,7 @@ class TransactionEntry {
     required this.inputByUserId,
     required this.inputByName,
     this.hasReceiptPhoto = true,
+    this.receiptPhotoBytes,
     this.requiresSecondApproval = false,
     this.secondApprovedByUserId,
     this.secondApprovedByName,
@@ -39,6 +40,7 @@ class TransactionEntry {
   final String inputByUserId;
   final String inputByName;
   final bool hasReceiptPhoto;
+  final Uint8List? receiptPhotoBytes;
   final bool requiresSecondApproval;
   final String? secondApprovedByUserId;
   final String? secondApprovedByName;
@@ -59,6 +61,8 @@ class ExtraActivitySubmission {
     required this.pointsAwarded,
     required this.notes,
     this.hasBeforeAndAfterPhotos = true,
+    this.beforePhotoBytes,
+    this.afterPhotoBytes,
     this.sameLocationVerified = true,
     this.status = ApprovalStatus.pending,
     this.approvedByUserId,
@@ -71,6 +75,8 @@ class ExtraActivitySubmission {
   final int pointsAwarded;
   final String notes;
   final bool hasBeforeAndAfterPhotos;
+  final Uint8List? beforePhotoBytes;
+  final Uint8List? afterPhotoBytes;
   final bool sameLocationVerified;
   final ApprovalStatus status;
   final String? approvedByUserId;
@@ -87,6 +93,8 @@ class ExtraActivitySubmission {
       pointsAwarded: pointsAwarded,
       notes: notes,
       hasBeforeAndAfterPhotos: hasBeforeAndAfterPhotos,
+      beforePhotoBytes: beforePhotoBytes,
+      afterPhotoBytes: afterPhotoBytes,
       sameLocationVerified: sameLocationVerified,
       status: status ?? this.status,
       approvedByUserId: approvedByUserId ?? this.approvedByUserId,

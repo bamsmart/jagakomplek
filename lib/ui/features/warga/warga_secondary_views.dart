@@ -8,6 +8,7 @@ import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
@@ -127,6 +128,33 @@ class PaymentHistoryView extends StatelessWidget {
                       color: AppColors.textSecondary,
                     ),
                   ),
+                if (p.proofImageBytes != null ||
+                    p.proofSha256 != null) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: () => AppPhotoViewerDialog.show(
+                        context,
+                        items: <PhotoGalleryItem>[
+                          PhotoGalleryItem(
+                            title: 'Bukti transfer ${p.houseLabel}',
+                            subtitle:
+                                '${p.months.map((m) => m.shortLabel).join(', ')} · ${RupiahFormatter.format(p.totalTransferIdr)}',
+                            metaLine:
+                                'Dikirim ${WibDateTime.formatDayMonthYear(p.submittedAtWib)} · Ref ${p.bankReference ?? '-'}',
+                            imageBytes: p.proofImageBytes,
+                            badgeLabel: label,
+                            badgeTone: tone,
+                            accentIcon: Icons.receipt_long_rounded,
+                          ),
+                        ],
+                      ),
+                      icon: const Icon(Icons.receipt_long_outlined, size: 16),
+                      label: const Text('Lihat bukti transfer'),
+                    ),
+                  ),
+                ],
                 if (p.rejectionReason != null) ...<Widget>[
                   const SizedBox(height: 6),
                   Text(
@@ -381,6 +409,7 @@ class ComplaintDetailView extends StatelessWidget {
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
+                    runSpacing: 6,
                     children: <Widget>[
                       StatusPill(
                         label: c.hasBeforePhoto
@@ -398,6 +427,58 @@ class ComplaintDetailView extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (c.hasBeforePhoto ||
+                      c.hasAfterPhoto ||
+                      c.beforePhotoBytes != null ||
+                      c.afterPhotoBytes != null) ...<Widget>[
+                    const SizedBox(height: 12),
+                    Builder(
+                      builder: (context) {
+                        final galleryItems = <PhotoGalleryItem>[
+                          if (c.hasBeforePhoto || c.beforePhotoBytes != null)
+                            PhotoGalleryItem(
+                              title: 'Foto sebelum · ${c.category.label}',
+                              subtitle: c.description,
+                              imageBytes: c.beforePhotoBytes,
+                              badgeLabel: 'Sebelum',
+                              badgeTone: SemanticTone.neutral,
+                            ),
+                          if (c.hasAfterPhoto || c.afterPhotoBytes != null)
+                            PhotoGalleryItem(
+                              title: 'Foto sesudah · ${c.category.label}',
+                              subtitle: c.description,
+                              imageBytes: c.afterPhotoBytes,
+                              badgeLabel: 'Sesudah',
+                            ),
+                        ];
+                        return Row(
+                          children: <Widget>[
+                            for (
+                              var i = 0;
+                              i < galleryItems.length;
+                              i++
+                            ) ...<Widget>[
+                              if (i > 0) const SizedBox(width: 8),
+                              Expanded(
+                                child: AppPhotoThumbnail(
+                                  height: 112,
+                                  imageBytes: galleryItems[i].imageBytes,
+                                  label: galleryItems[i].badgeLabel ?? 'Foto',
+                                  badgeLabel: galleryItems[i].badgeLabel,
+                                  badgeTone: galleryItems[i].badgeTone,
+                                  onTap: () => AppPhotoViewerDialog.show(
+                                    context,
+                                    items: galleryItems,
+                                    initialIndex: i,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        );
+                      },
+                    ),
+                  ],
                   if (c.assignedGuardName != null) ...<Widget>[
                     const SizedBox(height: 8),
                     Text(

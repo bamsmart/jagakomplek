@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
+import 'package:jaga_komplek/ui/core/formatters/phone_input_formatter.dart';
 
 /// Shared keyboard-level guards for form fields: stop over-long or
 /// wrong-type input while typing/pasting, before validators run.
@@ -9,9 +10,9 @@ abstract final class AppInputFormatters {
     LengthLimitingTextInputFormatter(AppTextLimits.personName),
   ];
 
-  /// Indonesian phone numbers: digits, `+`, spaces, dashes, brackets.
+  /// Indonesian phone numbers formatted live as `0812-8899-8737`.
   static final List<TextInputFormatter> phone = <TextInputFormatter>[
-    FilteringTextInputFormatter.allow(RegExp(r'[0-9+\-\s()]')),
+    const PhoneInputFormatter(),
     LengthLimitingTextInputFormatter(AppTextLimits.phone),
   ];
 

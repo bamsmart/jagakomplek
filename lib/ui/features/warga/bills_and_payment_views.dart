@@ -12,6 +12,7 @@ import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
@@ -73,7 +74,6 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
     return WargaShell(
       nav: widget.nav,
       title: 'Tagihan rumah ${house.displayLabel}',
-      showBackButton: true,
       actions: <Widget>[
         TextButton.icon(
           key: const ValueKey<String>('tagihan_riwayat_btn'),
@@ -957,38 +957,25 @@ class _UploadProofViewState extends State<UploadProofView> {
                   ],
                   if (hasRealPhoto) ...<Widget>[
                     const SizedBox(height: 12),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        height: 180,
-                        width: double.infinity,
-                        color: AppColors.surfaceSubtle,
-                        child: Image.memory(
-                          _capturedBytes!,
-                          // Decode at preview size, not 1600 px: ~0.5 MB RAM instead of ~7 MB.
-                          cacheWidth: 720,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => const Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                Icon(
-                                  Icons.receipt_long_rounded,
-                                  color: AppColors.brandGreen,
-                                  size: 32,
-                                ),
-                                SizedBox(height: 4),
-                                Text(
-                                  'Lampiran foto siap dikirim',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
-                            ),
+                    AppPhotoThumbnail(
+                      height: 180,
+                      imageBytes: _capturedBytes,
+                      label: 'Bukti transfer ${house.displayLabel}',
+                      subtitle: 'Ketuk untuk perbesar bukti',
+                      badgeLabel: 'Lampiran',
+                      onTap: () => AppPhotoViewerDialog.show(
+                        context,
+                        items: <PhotoGalleryItem>[
+                          PhotoGalleryItem(
+                            title: 'Bukti transfer ${house.displayLabel}',
+                            subtitle:
+                                'Total ${RupiahFormatter.format(draft.totalTransferIdr)}',
+                            imageBytes: _capturedBytes,
+                            badgeLabel: statusLabel,
+                            badgeTone: ocrTone,
+                            accentIcon: Icons.receipt_long_rounded,
                           ),
-                        ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -1001,7 +988,8 @@ class _UploadProofViewState extends State<UploadProofView> {
                           icon: const Icon(Icons.refresh_rounded, size: 16),
                           label: const Text('Pindai ulang OCR'),
                         ),
-                        TextButton(
+                        TextButton.icon(
+                          style: AppButtonStyles.destructiveText(),
                           onPressed: _isScanning
                               ? null
                               : () => setState(() {
@@ -1010,7 +998,11 @@ class _UploadProofViewState extends State<UploadProofView> {
                                   _ocrRawText = null;
                                   _mediaError = null;
                                 }),
-                          child: const Text('Hapus foto'),
+                          icon: const Icon(
+                            Icons.delete_outline_rounded,
+                            size: 16,
+                          ),
+                          label: const Text('Hapus foto'),
                         ),
                       ],
                     ),

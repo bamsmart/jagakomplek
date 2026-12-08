@@ -118,7 +118,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                             ),
                         decoration: const InputDecoration(
                           labelText: 'Nomor WhatsApp aktif',
-                          hintText: '0812xxxxxxxx atau +62812...',
+                          hintText: 'Contoh: 0812-8899-8737',
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -391,7 +391,7 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
                           ),
                       decoration: const InputDecoration(
                         labelText: 'Nomor HP / WhatsApp penyewa',
-                        hintText: '0813xxxxxxxx atau +62813...',
+                        hintText: 'Contoh: 0812-8899-8737',
                       ),
                     ),
                     const SizedBox(height: 12),

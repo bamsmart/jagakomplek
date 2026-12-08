@@ -9,6 +9,7 @@ import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_finance_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_governance_setup_views.dart';
@@ -46,7 +47,32 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
     'Sistem & setup',
   ];
 
-  String _section = 'Perlu tindakan';
+  String get _section => widget.nav.currentAdminSection;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.nav.addListener(_onNavChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant AdminDashboardView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.nav != widget.nav) {
+      oldWidget.nav.removeListener(_onNavChanged);
+      widget.nav.addListener(_onNavChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.nav.removeListener(_onNavChanged);
+    super.dispose();
+  }
+
+  void _onNavChanged() {
+    if (mounted) setState(() {});
+  }
 
   void _verifyOne(String paymentId, bool approve) {
     HapticFeedback.lightImpact();
@@ -236,6 +262,37 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                           ),
                         ),
                       ),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: OutlinedButton.icon(
+                        key: ValueKey<String>('view_payment_proof_${p.id}'),
+                        onPressed: () => AppPhotoViewerDialog.show(
+                          context,
+                          items: <PhotoGalleryItem>[
+                            PhotoGalleryItem(
+                              title: 'Bukti transfer · Rumah ${p.houseLabel}',
+                              subtitle:
+                                  '${RupiahFormatter.format(p.totalTransferIdr)} · ${p.months.map((m) => m.shortLabel).join(', ')}',
+                              metaLine:
+                                  'Pengirim: ${p.submittedByName} · Ref: ${p.bankReference ?? '-'} · OCR: ${p.ocrStatusLabel ?? '-'}',
+                              imageBytes: p.proofImageBytes,
+                              badgeLabel: p.mutationMatched
+                                  ? 'Cocok mutasi'
+                                  : 'Cek manual',
+                              badgeTone: p.isFlaggedSuspicious
+                                  ? SemanticTone.danger
+                                  : (p.mutationMatched
+                                        ? SemanticTone.success
+                                        : SemanticTone.warning),
+                              accentIcon: Icons.receipt_long_rounded,
+                            ),
+                          ],
+                        ),
+                        icon: const Icon(Icons.receipt_long_outlined, size: 16),
+                        label: const Text('Lihat bukti transfer'),
+                      ),
+                    ),
                     if (!isAuditor) ...<Widget>[
                       const SizedBox(height: 12),
                       Row(
@@ -285,7 +342,8 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                   ),
                 ),
                 TextButton(
-                  onPressed: () => setState(() => _section = 'Rumah & warga'),
+                  onPressed: () =>
+                      widget.nav.selectAdminSection('Rumah & warga'),
                   child: const Text('Buka'),
                 ),
               ],
@@ -367,6 +425,17 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                       ),
                     ),
                   ),
+                  if (r.photos.isNotEmpty)
+                    TextButton(
+                      onPressed: () => AppPhotoViewerDialog.show(
+                        context,
+                        items: buildPatrolGalleryItems(
+                          photos: r.photos,
+                          checkpoints: widget.repository.checkpoints,
+                        ),
+                      ),
+                      child: Text('Lihat (${r.photos.length})'),
+                    ),
                 ],
               ),
             ),
@@ -570,7 +639,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                             selected: _section == s,
                             onSelected: (_) {
                               HapticFeedback.selectionClick();
-                              setState(() => _section = s);
+                              widget.nav.selectAdminSection(s);
                             },
                           ),
                           const SizedBox(width: 8),
@@ -686,7 +755,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                                       borderRadius: BorderRadius.circular(11),
                                       onTap: () {
                                         HapticFeedback.selectionClick();
-                                        setState(() => _section = s);
+                                        widget.nav.selectAdminSection(s);
                                       },
                                       child: Padding(
                                         padding: const EdgeInsets.symmetric(

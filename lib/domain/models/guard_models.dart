@@ -283,6 +283,8 @@ class PatrolPhotoCapture {
     this.isOfflineQueued = false,
     this.isFlagged = false,
     this.flagReason,
+    this.imageBytes,
+    this.filePath,
   });
 
   final String clientOperationId;
@@ -300,6 +302,8 @@ class PatrolPhotoCapture {
   final bool isOfflineQueued;
   final bool isFlagged;
   final String? flagReason;
+  final Uint8List? imageBytes;
+  final String? filePath;
 }
 
 @immutable
@@ -416,6 +420,7 @@ class EntrustedHouseEntry {
     this.lastCheckedAtWib,
     this.lastCheckedByGuardName,
     this.notes,
+    this.lastCheckPhotoBytes,
   });
 
   final String id;
@@ -427,11 +432,13 @@ class EntrustedHouseEntry {
   final DateTime? lastCheckedAtWib;
   final String? lastCheckedByGuardName;
   final String? notes;
+  final Uint8List? lastCheckPhotoBytes;
 
   EntrustedHouseEntry copyWith({
     DateTime? lastCheckedAtWib,
     String? lastCheckedByGuardName,
     String? notes,
+    Uint8List? lastCheckPhotoBytes,
   }) {
     return EntrustedHouseEntry(
       id: id,
@@ -444,6 +451,7 @@ class EntrustedHouseEntry {
       lastCheckedByGuardName:
           lastCheckedByGuardName ?? this.lastCheckedByGuardName,
       notes: notes ?? this.notes,
+      lastCheckPhotoBytes: lastCheckPhotoBytes ?? this.lastCheckPhotoBytes,
     );
   }
 }

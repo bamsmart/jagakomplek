@@ -16,6 +16,7 @@ import 'package:jaga_komplek/ui/features/warga/kas_and_status_views.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_home_view.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_secondary_views.dart';
+import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
 void main() {
@@ -96,18 +97,28 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
     required this.repository,
     required this.nav,
     required this.paymentDraft,
-  }) {
+  }) : _screenListenable = Listenable.merge(<Listenable>[
+         repository,
+         paymentDraft,
+       ]) {
     nav.addListener(notifyListeners);
-    repository.addListener(notifyListeners);
-    paymentDraft.addListener(notifyListeners);
   }
 
   final KomplekRepository repository;
   final AppNavigationController nav;
   final PaymentDraftController paymentDraft;
+  final Listenable _screenListenable;
 
   @override
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
+  final GlobalKey<NavigatorState> _wargaShellNavigatorKey =
+      GlobalKey<NavigatorState>();
+
+  final _ModalRouteObserver _rootModalObserver = _ModalRouteObserver();
+  final _ModalRouteObserver _wargaModalObserver = _ModalRouteObserver();
+
+  bool _isExitDialogOpen = false;
 
   @override
   AppRoute? get currentConfiguration => nav.currentRoute;
@@ -115,8 +126,6 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
   @override
   void dispose() {
     nav.removeListener(notifyListeners);
-    repository.removeListener(notifyListeners);
-    paymentDraft.removeListener(notifyListeners);
     super.dispose();
   }
 
@@ -131,6 +140,94 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
       }
     }
     nav.go(configuration);
+  }
+
+  @override
+  Future<bool> popRoute() async {
+    final rootNavigator = navigatorKey.currentState;
+    if (rootNavigator == null) return false;
+
+    // 1. If an imperative modal (Dialog, BottomSheet, PhotoViewer) is open on
+    // the root Navigator or inside the Warga shell Navigator, dismiss it first.
+    if (_rootModalObserver.hasImperativeModal && rootNavigator.canPop()) {
+      final didPop = await rootNavigator.maybePop();
+      if (didPop) return true;
+    }
+    final shellNavigator = _wargaShellNavigatorKey.currentState;
+    if (shellNavigator != null &&
+        _wargaModalObserver.hasImperativeModal &&
+        shellNavigator.canPop()) {
+      final didPop = await shellNavigator.maybePop();
+      if (didPop) return true;
+    }
+
+    // 2. Otherwise use the EXACT same declarative pop as the top-left AppBar
+    // back button (`nav.pop()`), so `nav.stack` and `Navigator.pages` stay
+    // 100% synchronized with zero mid-transition re-push or glitch.
+    if (nav.pop()) {
+      return true;
+    }
+
+    // 3. Otherwise we are on a root screen: handle section backstack / home
+    // fallback or exit confirmation without blocking popRoute().
+    unawaited(_handleRootBackRequest());
+    return true;
+  }
+
+  Future<void> _handleRootBackRequest() async {
+    // 1. Inside Pengurus dashboard, pop visited sections back to Home section first.
+    if (nav.popAdminSection()) {
+      return;
+    }
+
+    // 2. Exit confirmation dialog is ONLY shown on role Home screens (or root login).
+    // If on a non-home screen with depth 1 (e.g. deep link), return to its Home route.
+    if (!nav.isHomeRoute) {
+      nav.go(nav.fallbackHomeRoute);
+      return;
+    }
+
+    if (_isExitDialogOpen) return;
+    final ctx = navigatorKey.currentContext;
+    if (ctx == null || !ctx.mounted) return;
+
+    _isExitDialogOpen = true;
+    try {
+      final shouldExit = await showDialog<bool>(
+        context: ctx,
+        builder: (dialogContext) => AlertDialog(
+          key: const ValueKey<String>('exit_app_dialog'),
+          icon: const Icon(
+            Icons.exit_to_app_rounded,
+            color: AppColors.dangerBorder,
+            size: 32,
+          ),
+          title: const Text('Keluar dari aplikasi?'),
+          content: const Text('Yakin mau keluar dari aplikasi Jaga Komplek?'),
+          actions: <Widget>[
+            TextButton(
+              key: const ValueKey<String>('exit_cancel_btn'),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.textSecondary,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              key: const ValueKey<String>('exit_confirm_btn'),
+              style: AppButtonStyles.destructiveFilled(),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Ya, keluar'),
+            ),
+          ],
+        ),
+      );
+      if (shouldExit == true) {
+        await SystemNavigator.pop();
+      }
+    } finally {
+      _isExitDialogOpen = false;
+    }
   }
 
   Widget _buildScreenForRoute(AppRoute route) {
@@ -246,21 +343,144 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
 
   @override
   Widget build(BuildContext context) {
-    final pages = nav.stack.map((route) {
-      return MaterialPage<void>(
-        key: ValueKey<String>(route.path),
-        child: _buildScreenForRoute(route),
-      );
-    }).toList();
+    final stack = nav.stack;
+    final startsWithWargaShell =
+        stack.isNotEmpty &&
+        AppNavigationController.isWargaShellRoute(stack.first);
+
+    var wargaShellPrefixLength = 0;
+    if (startsWithWargaShell) {
+      while (wargaShellPrefixLength < stack.length &&
+          AppNavigationController.isWargaShellRoute(
+            stack[wargaShellPrefixLength],
+          )) {
+        wargaShellPrefixLength++;
+      }
+    }
+
+    final pages = <Page<void>>[];
+    if (startsWithWargaShell) {
+      final innerRoutes = stack.sublist(0, wargaShellPrefixLength);
+      pages.add(_buildWargaShellPage(innerRoutes: innerRoutes));
+      for (var i = wargaShellPrefixLength; i < stack.length; i++) {
+        pages.add(_buildPage(route: stack[i], isRoot: false));
+      }
+    } else {
+      for (var i = 0; i < stack.length; i++) {
+        pages.add(_buildPage(route: stack[i], isRoot: i == 0));
+      }
+    }
 
     return Navigator(
       key: navigatorKey,
       pages: pages,
+      observers: <NavigatorObserver>[_rootModalObserver],
       onDidRemovePage: (page) {
-        if (nav.stack.length > 1) {
-          nav.pop();
+        final key = page.key;
+        if (key is ValueKey<String>) {
+          nav.syncRemovedPath(key.value);
         }
       },
     );
+  }
+
+  Page<void> _buildWargaShellPage({required List<AppRoute> innerRoutes}) {
+    final innerPages = <Page<void>>[
+      for (final route in innerRoutes)
+        MaterialPage<void>(
+          key: ValueKey<String>(route.path),
+          child: ListenableBuilder(
+            listenable: _screenListenable,
+            builder: (_, _) => _buildScreenForRoute(route),
+          ),
+        ),
+    ];
+
+    final shellWidget = PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !nav.pop()) {
+          unawaited(_handleRootBackRequest());
+        }
+      },
+      child: WargaPersistentShell(
+        nav: nav,
+        child: ClipRect(
+          child: Navigator(
+            key: _wargaShellNavigatorKey,
+            pages: innerPages,
+            observers: <NavigatorObserver>[_wargaModalObserver],
+            onDidRemovePage: (page) {
+              final key = page.key;
+              if (key is ValueKey<String>) {
+                nav.syncRemovedPath(key.value);
+              }
+            },
+          ),
+        ),
+      ),
+    );
+
+    return MaterialPage<void>(
+      key: const ValueKey<String>('warga_persistent_shell'),
+      child: shellWidget,
+    );
+  }
+
+  Page<void> _buildPage({required AppRoute route, required bool isRoot}) {
+    Widget child = ListenableBuilder(
+      listenable: _screenListenable,
+      builder: (_, _) => _buildScreenForRoute(route),
+    );
+    if (isRoot) {
+      child = PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) {
+            unawaited(_handleRootBackRequest());
+          }
+        },
+        child: child,
+      );
+    }
+
+    return MaterialPage<void>(key: ValueKey<String>(route.path), child: child);
+  }
+}
+
+/// Tracks imperative modal routes (AlertDialog, ModalBottomSheet, PopupMenu)
+/// pushed on top of declarative [Page] routes so hardware Back closes open
+/// modals first and otherwise runs the exact same declarative `nav.pop()` as
+/// the top-left AppBar back button.
+class _ModalRouteObserver extends NavigatorObserver {
+  final Set<Route<dynamic>> _imperativeRoutes = <Route<dynamic>>{};
+
+  bool get hasImperativeModal => _imperativeRoutes.isNotEmpty;
+
+  bool _isImperative(Route<dynamic> route) => route.settings is! Page<dynamic>;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (_isImperative(route)) {
+      _imperativeRoutes.add(route);
+    }
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _imperativeRoutes.remove(route);
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _imperativeRoutes.remove(route);
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    if (oldRoute != null) _imperativeRoutes.remove(oldRoute);
+    if (newRoute != null && _isImperative(newRoute)) {
+      _imperativeRoutes.add(newRoute);
+    }
   }
 }

@@ -1007,14 +1007,14 @@ class KomplekRepository extends ChangeNotifier {
         id: 'link_6',
         category: 'emergency_number',
         title: 'Pos satpam',
-        subtitle: '0812 0000 1111',
+        subtitle: '0812-0000-1111',
         targetValue: '081200001111',
       ),
       ComplexLink(
         id: 'link_7',
         category: 'emergency_number',
         title: 'Ketua · Hendra',
-        subtitle: '0812 0000 0001',
+        subtitle: '0812-0000-0001',
         targetValue: '081200000001',
       ),
       ComplexLink(
@@ -1903,6 +1903,7 @@ class KomplekRepository extends ChangeNotifier {
       submittedAtWib: nowWib,
       proofSha256: sha256,
       proofPerceptualSig: sig,
+      proofImageBytes: proofImageBytes,
       bankReference: parsedOcr?.referenceNumber ?? '4482910',
       ocrAmountIdr: parsedOcr?.amountIdr ?? totalTransferIdr,
       ocrDateText: parsedOcr?.dateText ?? '7 Des 2026',
@@ -2527,6 +2528,7 @@ class KomplekRepository extends ChangeNotifier {
     required int amountIdr,
     required String description,
     required bool hasReceiptPhoto,
+    Uint8List? receiptPhotoBytes,
     String? linkedFeeComponentId,
   }) {
     final guardCheck = _requireActiveCommitteeWriter();
@@ -2557,7 +2559,8 @@ class KomplekRepository extends ChangeNotifier {
       ),
       inputByUserId: _currentUser.id,
       inputByName: _currentUser.fullName,
-      hasReceiptPhoto: hasReceiptPhoto,
+      hasReceiptPhoto: hasReceiptPhoto || receiptPhotoBytes != null,
+      receiptPhotoBytes: receiptPhotoBytes,
       linkedFeeComponentId: linkedFeeComponentId,
     );
 
@@ -2726,6 +2729,7 @@ class KomplekRepository extends ChangeNotifier {
     required String accountId,
     required int bankStatementBalanceIdr,
     required bool hasPhysicalCashPhoto,
+    Uint8List? cashPhotoBytes,
     String? varianceNote,
   }) {
     final guardCheck = _requireActiveCommitteeWriter();
@@ -2749,7 +2753,8 @@ class KomplekRepository extends ChangeNotifier {
       accountLabel: '${acc.bankName} (${acc.holderName})',
       bankStatementBalanceIdr: bankStatementBalanceIdr,
       appBalanceIdr: acc.balanceIdr,
-      hasPhysicalCashPhoto: hasPhysicalCashPhoto,
+      hasPhysicalCashPhoto: hasPhysicalCashPhoto || cashPhotoBytes != null,
+      cashPhotoBytes: cashPhotoBytes,
       varianceNote: varianceNote == null
           ? null
           : AppInputValidators.sanitizeText(
@@ -2894,6 +2899,7 @@ class KomplekRepository extends ChangeNotifier {
     required double longitude,
     required double gpsAccuracyMeters,
     required DateTime capturedAtWib,
+    String? filePath,
     bool isMockLocation = false,
     int deviceUptimeMs = 500000,
   }) {
@@ -2927,6 +2933,8 @@ class KomplekRepository extends ChangeNotifier {
       clientCapturedAtWib: capturedAtWib,
       deviceUptimeMs: deviceUptimeMs,
       isOfflineQueued: !syncQueue.isOnline,
+      imageBytes: imageBytes,
+      filePath: filePath,
     );
 
     final validation = scheduleEngine.validatePatrolPhoto(
@@ -2963,6 +2971,8 @@ class KomplekRepository extends ChangeNotifier {
       flagReason: validation.flagReasons.isEmpty
           ? null
           : validation.flagReasons.join('; '),
+      imageBytes: imageBytes,
+      filePath: filePath,
     );
 
     final updatedPhotos = <PatrolPhotoCapture>[...round.photos, saved];
@@ -3591,12 +3601,19 @@ class KomplekRepository extends ChangeNotifier {
   void markEntrustedHouseChecked({
     required String entryId,
     required String guardName,
+    Uint8List? photoBytes,
+    String? notes,
   }) {
     final idx = _entrustedHouses.indexWhere((e) => e.id == entryId);
     if (idx == -1) return;
+    final cleanNotes = notes == null
+        ? null
+        : AppInputValidators.sanitizeText(notes, maxLength: AppTextLimits.note);
     _entrustedHouses[idx] = _entrustedHouses[idx].copyWith(
       lastCheckedAtWib: nowWib,
       lastCheckedByGuardName: guardName,
+      lastCheckPhotoBytes: photoBytes,
+      notes: cleanNotes != null && cleanNotes.isNotEmpty ? cleanNotes : null,
     );
     notifyListeners();
   }
@@ -3611,6 +3628,7 @@ class KomplekRepository extends ChangeNotifier {
     required ComplaintCategory category,
     required String description,
     required bool isAnonymous,
+    Uint8List? beforePhotoBytes,
   }) {
     final cleanDescription = AppInputValidators.sanitizeText(
       description,
@@ -3656,6 +3674,8 @@ class KomplekRepository extends ChangeNotifier {
       status: ComplaintStatus.received,
       createdAtWib: nowWib,
       locationLabel: isAnonymous ? null : house.gang,
+      hasBeforePhoto: beforePhotoBytes != null,
+      beforePhotoBytes: beforePhotoBytes,
       history: <ComplaintHistoryItem>[
         ComplaintHistoryItem(
           status: ComplaintStatus.received,
@@ -3725,8 +3745,9 @@ class KomplekRepository extends ChangeNotifier {
     required String actorName,
     required String resolutionNote,
     required bool hasAfterPhoto,
+    Uint8List? afterPhotoBytes,
   }) {
-    if (!hasAfterPhoto) {
+    if (!hasAfterPhoto && afterPhotoBytes == null) {
       return const AppFailure(
         AppException(
           code: 'AFTER_PHOTO_REQUIRED',
@@ -3747,6 +3768,7 @@ class KomplekRepository extends ChangeNotifier {
     final updated = current.copyWith(
       status: ComplaintStatus.resolved,
       hasAfterPhoto: true,
+      afterPhotoBytes: afterPhotoBytes,
       history: <ComplaintHistoryItem>[
         ...current.history,
         ComplaintHistoryItem(
@@ -4658,6 +4680,8 @@ class KomplekRepository extends ChangeNotifier {
     required String guardId,
     required String activityType,
     required String notes,
+    Uint8List? beforePhotoBytes,
+    Uint8List? afterPhotoBytes,
   }) {
     final todayCount = _extraActivities
         .where(
@@ -4685,6 +4709,10 @@ class KomplekRepository extends ChangeNotifier {
       activityDateWib: nowWib,
       pointsAwarded: _config.pointsPerExtraActivity,
       notes: notes.trim(),
+      hasBeforeAndAfterPhotos:
+          beforePhotoBytes != null && afterPhotoBytes != null,
+      beforePhotoBytes: beforePhotoBytes,
+      afterPhotoBytes: afterPhotoBytes,
       status: ApprovalStatus.approved,
     );
     _extraActivities.insert(0, submission);

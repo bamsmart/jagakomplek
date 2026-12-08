@@ -8,6 +8,7 @@ import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 
 /// P09-Jadwal-shift + P10-Monitoring-patroli + P11-Detail-patroli + P12..P14 + P27.
@@ -66,7 +67,7 @@ class _AdminGuardsAndPatrolSectionState
                   ),
                   decoration: const InputDecoration(
                     labelText: 'Nomor HP',
-                    hintText: '0812xxxxxxxx atau +62812...',
+                    hintText: 'Contoh: 0812-8899-8737',
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -203,6 +204,74 @@ class _AdminGuardsAndPatrolSectionState
                           color: AppColors.dangerText,
                         ),
                       ),
+                    if (r.photos.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 10),
+                      Builder(
+                        builder: (context) {
+                          final galleryItems = buildPatrolGalleryItems(
+                            photos: r.photos,
+                            checkpoints: repo.checkpoints,
+                          );
+                          final cpNames = <String, String>{
+                            for (final cp in repo.checkpoints) cp.id: cp.name,
+                          };
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              SizedBox(
+                                height: 90,
+                                child: ListView.separated(
+                                  scrollDirection: Axis.horizontal,
+                                  itemCount: r.photos.length,
+                                  separatorBuilder: (_, _) =>
+                                      const SizedBox(width: 8),
+                                  itemBuilder: (_, idx) {
+                                    final p = r.photos[idx];
+                                    return AppPhotoThumbnail(
+                                      width: 106,
+                                      height: 90,
+                                      imageBytes: p.imageBytes,
+                                      label:
+                                          cpNames[p.checkpointId] ??
+                                          p.checkpointId,
+                                      subtitle:
+                                          '${WibDateTime.formatClock(p.clientCapturedAtWib)} WIB',
+                                      badgeLabel: '#${idx + 1}',
+                                      badgeTone: p.isFlagged
+                                          ? SemanticTone.warning
+                                          : SemanticTone.success,
+                                      showZoomHint: false,
+                                      onTap: () => AppPhotoViewerDialog.show(
+                                        context,
+                                        items: galleryItems,
+                                        initialIndex: idx,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton.icon(
+                                  onPressed: () => AppPhotoViewerDialog.show(
+                                    context,
+                                    items: galleryItems,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.photo_library_outlined,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    'Lihat semua foto (${r.photos.length})',
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
                     if (r.status == PatrolRoundStatus.missed ||
                         r.status == PatrolRoundStatus.flagged) ...<Widget>[
                       const SizedBox(height: 8),
@@ -436,7 +505,7 @@ class _AdminGuardsAndPatrolSectionState
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
                               Text(
-                                '${g.fullName} (${g.guardType == GuardType.permanent ? 'Tetap' : 'Cadangan'})',
+                                '${g.fullName} (${g.guardType == GuardType.permanent ? 'Tetap' : 'Cadangan'}) · ${AppInputValidators.formatIndonesianPhone(g.phone)}',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
                                 ),

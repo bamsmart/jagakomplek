@@ -11,6 +11,7 @@ import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
@@ -195,6 +196,78 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                             color: AppColors.textSecondary,
                           ),
                         ),
+                        if (r.photos.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: 10),
+                          Builder(
+                            builder: (context) {
+                              final galleryItems = buildPatrolGalleryItems(
+                                photos: r.photos,
+                                checkpoints: repository.checkpoints,
+                              );
+                              final cpNames = <String, String>{
+                                for (final cp in repository.checkpoints)
+                                  cp.id: cp.name,
+                              };
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: <Widget>[
+                                  SizedBox(
+                                    height: 92,
+                                    child: ListView.separated(
+                                      scrollDirection: Axis.horizontal,
+                                      itemCount: r.photos.length,
+                                      separatorBuilder: (_, _) =>
+                                          const SizedBox(width: 8),
+                                      itemBuilder: (_, idx) {
+                                        final p = r.photos[idx];
+                                        final cpName =
+                                            cpNames[p.checkpointId] ??
+                                            p.checkpointId;
+                                        return AppPhotoThumbnail(
+                                          width: 106,
+                                          height: 92,
+                                          imageBytes: p.imageBytes,
+                                          label: cpName,
+                                          subtitle:
+                                              '${WibDateTime.formatClock(p.clientCapturedAtWib)} WIB',
+                                          badgeLabel: '#${idx + 1}',
+                                          badgeTone: p.isFlagged
+                                              ? SemanticTone.warning
+                                              : SemanticTone.success,
+                                          showZoomHint: false,
+                                          onTap: () =>
+                                              AppPhotoViewerDialog.show(
+                                                context,
+                                                items: galleryItems,
+                                                initialIndex: idx,
+                                              ),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: TextButton.icon(
+                                      onPressed: () =>
+                                          AppPhotoViewerDialog.show(
+                                            context,
+                                            items: galleryItems,
+                                          ),
+                                      icon: const Icon(
+                                        Icons.photo_library_outlined,
+                                        size: 16,
+                                      ),
+                                      label: Text(
+                                        'Lihat semua foto (${r.photos.length})',
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        ],
                         if (r.status == PatrolRoundStatus.missed ||
                             r.status == PatrolRoundStatus.flagged) ...<Widget>[
                           const SizedBox(height: 8),
@@ -332,25 +405,40 @@ class EntrustedHousesView extends StatelessWidget {
                               color: AppColors.textSecondary,
                             ),
                           ),
+                        if (e.lastCheckPhotoBytes != null ||
+                            e.lastCheckedAtWib != null) ...<Widget>[
+                          const SizedBox(height: 8),
+                          AppPhotoThumbnail(
+                            height: 96,
+                            imageBytes: e.lastCheckPhotoBytes,
+                            label: 'Foto cek Rumah ${e.houseLabel}',
+                            subtitle: e.lastCheckedAtWib != null
+                                ? 'Dicek ${WibDateTime.formatClock(e.lastCheckedAtWib!)} WIB · ${e.lastCheckedByGuardName ?? 'Satpam'}'
+                                : null,
+                            badgeLabel: 'Terpantau',
+                            onTap: () => AppPhotoViewerDialog.show(
+                              context,
+                              items: <PhotoGalleryItem>[
+                                PhotoGalleryItem(
+                                  title: 'Pengecekan Rumah ${e.houseLabel}',
+                                  subtitle: e.notes ?? 'Kondisi rumah aman',
+                                  metaLine: e.lastCheckedAtWib != null
+                                      ? 'Dicek ${WibDateTime.formatDayMonthYear(e.lastCheckedAtWib!)} ${WibDateTime.formatClock(e.lastCheckedAtWib!)} WIB · ${e.lastCheckedByGuardName ?? 'Satpam'}'
+                                      : null,
+                                  imageBytes: e.lastCheckPhotoBytes,
+                                  badgeLabel: 'Aman',
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 10),
                         AppPrimaryButton(
                           height: 44,
                           icon: Icons.camera_alt_outlined,
-                          label: 'Catat sudah dicek & aman',
-                          onPressed: () {
-                            repository.markEntrustedHouseChecked(
-                              entryId: e.id,
-                              guardName:
-                                  repository.currentGuard?.fullName ?? 'Satpam',
-                            );
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'Pengecekan Rumah ${e.houseLabel} tersimpan.',
-                                ),
-                              ),
-                            );
-                          },
+                          label: 'Foto & catat sudah dicek',
+                          onPressed: () =>
+                              _openEntrustedCheckDialog(context, e),
                         ),
                       ],
                     ),
@@ -358,6 +446,88 @@ class EntrustedHousesView extends StatelessWidget {
                 ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  void _openEntrustedCheckDialog(BuildContext context, EntrustedHouseEntry e) {
+    final noteCtrl = TextEditingController(text: e.notes ?? '');
+    Uint8List? checkPhotoBytes;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          title: Text('Cek Rumah ${e.houseLabel}'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                AppPhotoPickerCard(
+                  title: 'Foto kondisi rumah',
+                  subtitle: 'Ambil foto pagar / lampu teras sebagai bukti cek.',
+                  mediaOcrService: repository.mediaOcrService,
+                  isDemoMode: repository.isDemoMode,
+                  photoBytes: checkPhotoBytes,
+                  requiredPhoto: true,
+                  allowGallery: false,
+                  cameraButtonKey: ValueKey<String>(
+                    'entrusted_photo_btn_${e.id}',
+                  ),
+                  demoSeedTag: 'entrusted_${e.id}',
+                  onPhotoChanged: (bytes) =>
+                      setModalState(() => checkPhotoBytes = bytes),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: noteCtrl,
+                  inputFormatters: AppInputFormatters.note,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Catatan kondisi',
+                    hintText:
+                        'Contoh: Pagar terkunci rapat, lampu teras menyala',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (checkPhotoBytes == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Ambil foto kondisi rumah terlebih dahulu.',
+                      ),
+                    ),
+                  );
+                  return;
+                }
+                repository.markEntrustedHouseChecked(
+                  entryId: e.id,
+                  guardName: repository.currentGuard?.fullName ?? 'Satpam',
+                  photoBytes: checkPhotoBytes,
+                  notes: noteCtrl.text,
+                );
+                Navigator.of(ctx).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Pengecekan & foto Rumah ${e.houseLabel} tersimpan.',
+                    ),
+                  ),
+                );
+              },
+              child: const Text('Simpan pengecekan'),
+            ),
+          ],
         ),
       ),
     );
@@ -377,31 +547,46 @@ class GuardComplaintTasksView extends StatelessWidget {
 
   void _completeTaskDialog(BuildContext context, Complaint c) {
     final notesCtrl = TextEditingController();
-    bool hasAfterPhoto = true;
+    Uint8List? afterPhotoBytes;
     showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => AlertDialog(
           title: Text('Selesaikan tugas (${c.visibleHouseLabel})'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                value: hasAfterPhoto,
-                onChanged: (v) => setModalState(() => hasAfterPhoto = v),
-                title: const Text('Foto sesudah (after) diambil'),
-              ),
-              TextField(
-                controller: notesCtrl,
-                inputFormatters: AppInputFormatters.note,
-                maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Catatan penyelesaian',
-                  hintText: 'Contoh: Lampu sudah diganti dan menyala normal',
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                AppPhotoPickerCard(
+                  title: 'Foto sesudah (after)',
+                  subtitle: 'Wajib ambil bukti foto setelah masalah ditangani.',
+                  mediaOcrService: repository.mediaOcrService,
+                  isDemoMode: repository.isDemoMode,
+                  photoBytes: afterPhotoBytes,
+                  requiredPhoto: true,
+                  cameraButtonKey: ValueKey<String>(
+                    'guard_complaint_after_cam_${c.id}',
+                  ),
+                  galleryButtonKey: ValueKey<String>(
+                    'guard_complaint_after_gal_${c.id}',
+                  ),
+                  demoSeedTag: 'complaint_after_${c.id}',
+                  onPhotoChanged: (bytes) =>
+                      setModalState(() => afterPhotoBytes = bytes),
                 ),
-              ),
-            ],
+                const SizedBox(height: 12),
+                TextField(
+                  controller: notesCtrl,
+                  inputFormatters: AppInputFormatters.note,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Catatan penyelesaian',
+                    hintText: 'Contoh: Lampu sudah diganti dan menyala normal',
+                  ),
+                ),
+              ],
+            ),
           ),
           actions: <Widget>[
             TextButton(
@@ -409,20 +594,26 @@ class GuardComplaintTasksView extends StatelessWidget {
               child: const Text('Batal'),
             ),
             FilledButton(
+              key: ValueKey<String>('guard_complaint_submit_${c.id}'),
               onPressed: () {
                 final res = repository.completeComplaintTask(
                   complaintId: c.id,
                   actorName: repository.currentGuard?.fullName ?? 'Satpam',
                   resolutionNote: notesCtrl.text,
-                  hasAfterPhoto: hasAfterPhoto,
+                  hasAfterPhoto: afterPhotoBytes != null,
+                  afterPhotoBytes: afterPhotoBytes,
                 );
+                if (res.isFailure) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(res.errorOrNull!.message)),
+                  );
+                  return;
+                }
                 Navigator.of(ctx).pop();
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
+                  const SnackBar(
                     content: Text(
-                      res.isFailure
-                          ? res.errorOrNull!.message
-                          : 'Tugas selesai & foto after dikirim ke warga.',
+                      'Tugas selesai & foto after dikirim ke warga.',
                     ),
                   ),
                 );
@@ -458,6 +649,24 @@ class GuardComplaintTasksView extends StatelessWidget {
           itemBuilder: (context, index) {
             final c = tasks[index];
             final resolved = c.status == ComplaintStatus.resolved;
+            final photoItems = <PhotoGalleryItem>[
+              if (c.hasBeforePhoto || c.beforePhotoBytes != null)
+                PhotoGalleryItem(
+                  title: 'Foto sebelum · ${c.category.label}',
+                  subtitle: c.description,
+                  imageBytes: c.beforePhotoBytes,
+                  badgeLabel: 'Sebelum',
+                  badgeTone: SemanticTone.neutral,
+                ),
+              if (c.hasAfterPhoto || c.afterPhotoBytes != null)
+                PhotoGalleryItem(
+                  title: 'Foto sesudah · ${c.category.label}',
+                  subtitle: c.description,
+                  imageBytes: c.afterPhotoBytes,
+                  badgeLabel: 'Sesudah',
+                ),
+            ];
+
             return AppSurfaceCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -487,14 +696,30 @@ class GuardComplaintTasksView extends StatelessWidget {
                     c.description,
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Foto before: ${c.hasBeforePhoto ? 'Ada' : 'Tidak ada'} · Foto after: ${c.hasAfterPhoto ? 'Lengkap' : 'Belum'}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
+                  if (photoItems.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: <Widget>[
+                        for (var i = 0; i < photoItems.length; i++) ...<Widget>[
+                          if (i > 0) const SizedBox(width: 8),
+                          Expanded(
+                            child: AppPhotoThumbnail(
+                              height: 86,
+                              imageBytes: photoItems[i].imageBytes,
+                              label: photoItems[i].badgeLabel ?? 'Foto',
+                              badgeLabel: photoItems[i].badgeLabel,
+                              badgeTone: photoItems[i].badgeTone,
+                              onTap: () => AppPhotoViewerDialog.show(
+                                context,
+                                items: photoItems,
+                                initialIndex: i,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                  ),
+                  ],
                   if (!resolved) ...<Widget>[
                     const SizedBox(height: 10),
                     AppPrimaryButton(

@@ -329,7 +329,7 @@ class _AdminHousesResidentsSectionState
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'WA: ${reg.phone} · ${reg.memberType.label}',
+                        'WA: ${AppInputValidators.formatIndonesianPhone(reg.phone)} · ${reg.memberType.label}',
                         style: const TextStyle(
                           fontSize: 12,
                           color: AppColors.textSecondary,

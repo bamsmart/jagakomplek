@@ -180,6 +180,7 @@ class PaymentSubmission {
     this.verifiedAtWib,
     this.receiptNumber,
     this.note,
+    this.proofImageBytes,
   });
 
   final String id;
@@ -196,6 +197,7 @@ class PaymentSubmission {
   final DateTime submittedAtWib;
   final String? proofSha256;
   final String? proofPerceptualSig;
+  final Uint8List? proofImageBytes;
   final String? bankReference;
   final int? ocrAmountIdr;
   final String? ocrDateText;
@@ -221,6 +223,7 @@ class PaymentSubmission {
     bool? mutationMatched,
     bool? isFlaggedSuspicious,
     String? suspiciousReason,
+    Uint8List? proofImageBytes,
   }) {
     return PaymentSubmission(
       id: id,
@@ -237,6 +240,7 @@ class PaymentSubmission {
       submittedAtWib: submittedAtWib,
       proofSha256: proofSha256,
       proofPerceptualSig: proofPerceptualSig,
+      proofImageBytes: proofImageBytes ?? this.proofImageBytes,
       bankReference: bankReference,
       ocrAmountIdr: ocrAmountIdr,
       ocrDateText: ocrDateText,

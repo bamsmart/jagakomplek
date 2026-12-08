@@ -15,6 +15,7 @@ import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
@@ -217,76 +218,137 @@ class SatpamHomeView extends StatelessWidget {
                     for (final cp in checkpoints) ...<Widget>[
                       Builder(
                         builder: (context) {
-                          final photoCount = roundPhotos
+                          final cpPhotos = roundPhotos
                               .where((p) => p.checkpointId == cp.id)
-                              .length;
+                              .toList();
+                          final photoCount = cpPhotos.length;
                           final done = photoCount >= minPhotos;
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Material(
                               color: AppColors.darkSurfaceSecondary,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: done
-                                    ? AppColors.onlineDot.withAlpha(64)
-                                    : AppColors.darkBorder,
-                              ),
-                            ),
-                            child: Row(
-                              children: <Widget>[
-                                Container(
-                                  width: 24,
-                                  height: 24,
+                              child: InkWell(
+                                key: ValueKey<String>('gang_row_${cp.id}'),
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  if (cpPhotos.isEmpty) {
+                                    nav.openPatrolCamera(checkpointId: cp.id);
+                                  } else {
+                                    _showGangPhotosSheet(
+                                      context: context,
+                                      checkpoint: cp,
+                                      photos: cpPhotos,
+                                      minPhotos: minPhotos,
+                                      onTakeMore: () {
+                                        Navigator.of(context).pop();
+                                        nav.openPatrolCamera(
+                                          checkpointId: cp.id,
+                                        );
+                                      },
+                                    );
+                                  }
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 10,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: done
-                                        ? AppColors.onlineDot.withAlpha(36)
-                                        : Colors.transparent,
-                                    shape: BoxShape.circle,
-                                    border: done
-                                        ? null
-                                        : Border.all(
-                                            color: AppColors.accentGold,
-                                            width: 1.5,
-                                          ),
-                                  ),
-                                  child: Icon(
-                                    done
-                                        ? Icons.check_rounded
-                                        : Icons.camera_alt_outlined,
-                                    size: 14,
-                                    color: done
-                                        ? AppColors.onlineDot
-                                        : AppColors.accentGold,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    cp.name,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: done
+                                          ? AppColors.onlineDot.withAlpha(64)
+                                          : AppColors.darkBorder,
                                     ),
                                   ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  '$photoCount/$minPhotos foto',
-                                  style: TextStyle(
-                                    color: done
-                                        ? AppColors.onlineDot
-                                        : AppColors.accentGold,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    fontFeatures: AppTypography.tabular,
+                                  child: Row(
+                                    children: <Widget>[
+                                      Container(
+                                        width: 24,
+                                        height: 24,
+                                        decoration: BoxDecoration(
+                                          color: done
+                                              ? AppColors.onlineDot.withAlpha(
+                                                  36,
+                                                )
+                                              : Colors.transparent,
+                                          shape: BoxShape.circle,
+                                          border: done
+                                              ? null
+                                              : Border.all(
+                                                  color: AppColors.accentGold,
+                                                  width: 1.5,
+                                                ),
+                                        ),
+                                        child: Icon(
+                                          done
+                                              ? Icons.check_rounded
+                                              : Icons.camera_alt_outlined,
+                                          size: 14,
+                                          color: done
+                                              ? AppColors.onlineDot
+                                              : AppColors.accentGold,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: <Widget>[
+                                            Text(
+                                              cp.name,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            Text(
+                                              photoCount > 0
+                                                  ? 'Ketuk untuk lihat foto'
+                                                  : 'Ketuk untuk ambil foto',
+                                              style: const TextStyle(
+                                                color:
+                                                    AppColors.textOnDarkMuted,
+                                                fontSize: 11,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      if (photoCount > 0) ...<Widget>[
+                                        const Icon(
+                                          Icons.photo_library_outlined,
+                                          size: 15,
+                                          color: AppColors.onlineDot,
+                                        ),
+                                        const SizedBox(width: 4),
+                                      ],
+                                      Text(
+                                        '$photoCount/$minPhotos foto',
+                                        style: TextStyle(
+                                          color: done
+                                              ? AppColors.onlineDot
+                                              : AppColors.accentGold,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          fontFeatures: AppTypography.tabular,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      const Icon(
+                                        Icons.chevron_right_rounded,
+                                        size: 18,
+                                        color: AppColors.textOnDarkMuted,
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ],
+                              ),
                             ),
                           );
                         },
@@ -309,7 +371,7 @@ class SatpamHomeView extends StatelessWidget {
                     borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
                     onTap: () {
                       HapticFeedback.lightImpact();
-                      nav.push(AppRoute.satpamPatroli);
+                      nav.openPatrolCamera(checkpointId: nextCheckpoint.id);
                     },
                     child: SizedBox(
                       height: 76,
@@ -568,10 +630,10 @@ class SatpamHomeView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              AppSecondaryButton(
+              AppDangerButton(
                 label: 'Ganti akun / keluar pos',
-                icon: Icons.logout,
-                onPressed: () => nav.go(AppRoute.login),
+                icon: Icons.logout_rounded,
+                onPressed: () => nav.push(AppRoute.login),
               ),
             ],
           ),
@@ -604,6 +666,13 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
   bool _isError = false;
   bool _isCapturing = false;
   Uint8List? _lastPhotoBytes;
+  String? _selectedCheckpointId;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedCheckpointId = widget.nav.selectedPatrolCheckpointId;
+  }
 
   Future<void> _captureFromDeviceCamera() async {
     if (_isCapturing) return;
@@ -628,6 +697,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
       }
       await _submitPatrolBytes(
         bytes: captured.bytes,
+        filePath: captured.filePath,
         simulateFastTap: false,
         usedRealCamera: true,
       );
@@ -659,6 +729,21 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
     final guard = widget.repository.currentGuard;
     if (guard == null) return null;
     return widget.repository.activeRoundFor(guard.id);
+  }
+
+  Checkpoint _resolveTargetCheckpoint(PatrolRound round) {
+    final checkpoints = widget.repository.checkpoints;
+    final minPhotos = widget.repository.config.patrolMinPhotosPerCheckpoint;
+    if (_selectedCheckpointId != null) {
+      for (final cp in checkpoints) {
+        if (cp.id == _selectedCheckpointId) return cp;
+      }
+    }
+    return checkpoints.firstWhere(
+      (cp) =>
+          round.photos.where((p) => p.checkpointId == cp.id).length < minPhotos,
+      orElse: () => checkpoints.last,
+    );
   }
 
   void _captureSimulated({
@@ -694,6 +779,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
 
   Future<void> _submitPatrolBytes({
     required Uint8List bytes,
+    String? filePath,
     required bool simulateFastTap,
     required bool usedRealCamera,
   }) async {
@@ -750,6 +836,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
       if (!nearComplex) fix = null;
     }
 
+    var targetCheckpoint = _resolveTargetCheckpoint(round);
     final unfinished = checkpoints
         .where(
           (cp) =>
@@ -757,10 +844,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
               minPhotos,
         )
         .toList();
-    var targetCheckpoint = unfinished.isNotEmpty
-        ? unfinished.first
-        : checkpoints.last;
-    if (fix != null && unfinished.isNotEmpty) {
+    if (_selectedCheckpointId == null && fix != null && unfinished.isNotEmpty) {
       // Prefer the unfinished gang the guard is actually standing in.
       final gpsFix = fix;
       double dist(Checkpoint cp) => GeoMath.distanceMeters(
@@ -778,6 +862,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
       checkpoint: targetCheckpoint,
       guardId: round.guardId,
       imageBytes: bytes,
+      filePath: filePath,
       // Demo without GPS hardware only: fall back to the checkpoint position.
       latitude: fix?.latitude ?? targetCheckpoint.latitude,
       longitude: fix?.longitude ?? targetCheckpoint.longitude,
@@ -818,14 +903,18 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
     }
     final checkpoints = widget.repository.checkpoints;
     final minPhotos = widget.repository.config.patrolMinPhotosPerCheckpoint;
-    final targetCheckpoint = checkpoints.firstWhere(
-      (cp) =>
-          round.photos.where((p) => p.checkpointId == cp.id).length < minPhotos,
-      orElse: () => checkpoints.last,
-    );
-    final count = round.photos
+    final targetCheckpoint = _resolveTargetCheckpoint(round);
+    final gangPhotos = round.photos
         .where((p) => p.checkpointId == targetCheckpoint.id)
-        .length;
+        .toList();
+    final count = gangPhotos.length;
+    final latestGangBytes =
+        (gangPhotos.isNotEmpty ? gangPhotos.last.imageBytes : null) ??
+        _lastPhotoBytes;
+    final galleryItems = buildPatrolGalleryItems(
+      photos: gangPhotos,
+      checkpoints: checkpoints,
+    );
 
     return Scaffold(
       backgroundColor: AppColors.darkInk,
@@ -851,8 +940,55 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              // Gang selector chips so satpam can jump to any gang & view its photos.
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: checkpoints.map((cp) {
+                    final cpCount = round.photos
+                        .where((p) => p.checkpointId == cp.id)
+                        .length;
+                    final cpDone = cpCount >= minPhotos;
+                    final selected = cp.id == targetCheckpoint.id;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        key: ValueKey<String>('patrol_cp_chip_${cp.id}'),
+                        selected: selected,
+                        backgroundColor: AppColors.darkSurfaceSecondary,
+                        selectedColor: AppColors.brandGreen,
+                        side: BorderSide(
+                          color: selected
+                              ? AppColors.onlineDot
+                              : AppColors.darkBorder,
+                        ),
+                        label: Text(
+                          '${cp.name} ($cpCount/$minPhotos)',
+                          style: TextStyle(
+                            color: selected
+                                ? Colors.white
+                                : (cpDone
+                                      ? AppColors.onlineDot
+                                      : AppColors.textOnDarkMuted),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        onSelected: (_) {
+                          HapticFeedback.selectionClick();
+                          setState(() {
+                            _selectedCheckpointId = cp.id;
+                            _lastPhotoBytes = null;
+                          });
+                        },
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+              const SizedBox(height: 12),
               Container(
-                height: 240,
+                height: 220,
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: AppColors.darkSurfaceSecondary,
@@ -862,26 +998,26 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: <Widget>[
-                    if (_lastPhotoBytes != null)
+                    if (isDecodableImageBytes(latestGangBytes))
                       Image.memory(
-                        _lastPhotoBytes!,
+                        latestGangBytes!,
                         // Decode at preview size, not 1600 px: ~0.5 MB RAM instead of ~7 MB.
                         cacheWidth: 720,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) => const SizedBox.shrink(),
                       ),
                     Container(
-                      color: _lastPhotoBytes != null
+                      color: isDecodableImageBytes(latestGangBytes)
                           ? Colors.black.withAlpha(115)
                           : Colors.transparent,
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: <Widget>[
                           Icon(
-                            _lastPhotoBytes != null
+                            count >= minPhotos
                                 ? Icons.check_circle_rounded
                                 : Icons.camera_enhance_outlined,
-                            size: 52,
+                            size: 48,
                             color: AppColors.onlineDot,
                           ),
                           const SizedBox(height: 10),
@@ -926,8 +1062,67 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                     : 'Ambil foto patroli',
                 onPressed: _isCapturing ? null : _captureFromDeviceCamera,
               ),
+              if (gangPhotos.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 18),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        'Foto tersimpan di ${targetCheckpoint.name} (${gangPhotos.length})',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => AppPhotoViewerDialog.show(
+                        context,
+                        items: galleryItems,
+                      ),
+                      child: const Text(
+                        'Lihat semua',
+                        style: TextStyle(color: AppColors.onlineDot),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 120,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: gangPhotos.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 10),
+                    itemBuilder: (_, idx) {
+                      final p = gangPhotos[idx];
+                      return AppPhotoThumbnail(
+                        key: ValueKey<String>(
+                          'patrol_thumb_${p.clientOperationId}',
+                        ),
+                        width: 132,
+                        height: 120,
+                        imageBytes: p.imageBytes,
+                        label: '${targetCheckpoint.name} #${idx + 1}',
+                        subtitle:
+                            '${WibDateTime.formatClock(p.clientCapturedAtWib)} WIB',
+                        badgeLabel: '#${idx + 1}',
+                        badgeTone: p.isFlagged
+                            ? SemanticTone.warning
+                            : SemanticTone.success,
+                        onTap: () => AppPhotoViewerDialog.show(
+                          context,
+                          items: galleryItems,
+                          initialIndex: idx,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
               if (widget.repository.isDemoMode) ...<Widget>[
-                const SizedBox(height: 10),
+                const SizedBox(height: 14),
                 OutlinedButton.icon(
                   onPressed: _isCapturing
                       ? null
@@ -990,6 +1185,8 @@ class ExtraActivityView extends StatefulWidget {
 class _ExtraActivityViewState extends State<ExtraActivityView> {
   String _activityType = 'Perbaiki lampu gerbang';
   final TextEditingController _notesController = TextEditingController();
+  Uint8List? _beforePhotoBytes;
+  Uint8List? _afterPhotoBytes;
 
   @override
   void dispose() {
@@ -1005,6 +1202,11 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
       'Bersihkan pos & saluran',
       'Pengawalan tamu malam',
     ];
+    final guardId = widget.repository.currentGuard?.id;
+    final recentActivities = widget.repository.extraActivities
+        .where((e) => guardId == null || e.guardId == guardId)
+        .take(3)
+        .toList();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -1047,14 +1249,60 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
                   hintText: 'Contoh: Ganti bohlam gerbang sisi selatan',
                 ),
               ),
+              const SizedBox(height: 14),
+              AppPhotoPickerCard(
+                title: 'Foto sebelum aktivitas',
+                subtitle: 'Ambil kondisi sebelum pengerjaan.',
+                mediaOcrService: widget.repository.mediaOcrService,
+                isDemoMode: widget.repository.isDemoMode,
+                photoBytes: _beforePhotoBytes,
+                requiredPhoto: true,
+                cameraButtonKey: const ValueKey<String>(
+                  'extra_activity_before_camera_btn',
+                ),
+                galleryButtonKey: const ValueKey<String>(
+                  'extra_activity_before_gallery_btn',
+                ),
+                demoSeedTag: 'activity_before',
+                onPhotoChanged: (bytes) =>
+                    setState(() => _beforePhotoBytes = bytes),
+              ),
+              const SizedBox(height: 12),
+              AppPhotoPickerCard(
+                title: 'Foto sesudah aktivitas',
+                subtitle: 'Ambil bukti hasil setelah selesai.',
+                mediaOcrService: widget.repository.mediaOcrService,
+                isDemoMode: widget.repository.isDemoMode,
+                photoBytes: _afterPhotoBytes,
+                requiredPhoto: true,
+                cameraButtonKey: const ValueKey<String>(
+                  'extra_activity_after_camera_btn',
+                ),
+                galleryButtonKey: const ValueKey<String>(
+                  'extra_activity_after_gallery_btn',
+                ),
+                demoSeedTag: 'activity_after',
+                onPhotoChanged: (bytes) =>
+                    setState(() => _afterPhotoBytes = bytes),
+              ),
               const SizedBox(height: 16),
               AppPrimaryButton(
+                key: const ValueKey<String>('extra_activity_submit_btn'),
                 label: 'Kirim laporan (+5 poin)',
                 icon: Icons.check_circle_outline,
                 onPressed: () {
-                  final guardId = widget.repository.currentGuard?.id;
                   if (guardId == null) {
                     _showNeedCheckIn(context);
+                    return;
+                  }
+                  if (_beforePhotoBytes == null || _afterPhotoBytes == null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Lampirkan foto sebelum dan foto sesudah terlebih dahulu.',
+                        ),
+                      ),
+                    );
                     return;
                   }
                   final res = widget.repository.submitExtraActivity(
@@ -1063,6 +1311,8 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
                     notes: _notesController.text.isEmpty
                         ? _activityType
                         : _notesController.text,
+                    beforePhotoBytes: _beforePhotoBytes,
+                    afterPhotoBytes: _afterPhotoBytes,
                   );
                   if (res.isFailure) {
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -1078,6 +1328,117 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
                   widget.nav.go(AppRoute.satpamHome);
                 },
               ),
+              if (recentActivities.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 20),
+                const Text(
+                  'Riwayat aktivitas terbaru',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                for (final act in recentActivities)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: AppSurfaceCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: Text(
+                                  act.activityType,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              StatusPill(
+                                label: '+${act.pointsAwarded} poin',
+                                tone: SemanticTone.success,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${act.notes} · ${WibDateTime.formatDayMonthYear(act.activityDateWib)}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          if (act.hasBeforeAndAfterPhotos ||
+                              act.beforePhotoBytes != null ||
+                              act.afterPhotoBytes != null) ...<Widget>[
+                            const SizedBox(height: 8),
+                            Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: AppPhotoThumbnail(
+                                    height: 82,
+                                    imageBytes: act.beforePhotoBytes,
+                                    label: 'Foto sebelum',
+                                    badgeLabel: 'Sebelum',
+                                    badgeTone: SemanticTone.neutral,
+                                    onTap: () => AppPhotoViewerDialog.show(
+                                      context,
+                                      items: <PhotoGalleryItem>[
+                                        PhotoGalleryItem(
+                                          title:
+                                              '${act.activityType} · Sebelum',
+                                          subtitle: act.notes,
+                                          imageBytes: act.beforePhotoBytes,
+                                          badgeLabel: 'Sebelum',
+                                          badgeTone: SemanticTone.neutral,
+                                        ),
+                                        PhotoGalleryItem(
+                                          title:
+                                              '${act.activityType} · Sesudah',
+                                          subtitle: act.notes,
+                                          imageBytes: act.afterPhotoBytes,
+                                          badgeLabel: 'Sesudah',
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: AppPhotoThumbnail(
+                                    height: 82,
+                                    imageBytes: act.afterPhotoBytes,
+                                    label: 'Foto sesudah',
+                                    badgeLabel: 'Sesudah',
+                                    onTap: () => AppPhotoViewerDialog.show(
+                                      context,
+                                      items: <PhotoGalleryItem>[
+                                        PhotoGalleryItem(
+                                          title:
+                                              '${act.activityType} · Sebelum',
+                                          subtitle: act.notes,
+                                          imageBytes: act.beforePhotoBytes,
+                                          badgeLabel: 'Sebelum',
+                                          badgeTone: SemanticTone.neutral,
+                                        ),
+                                        PhotoGalleryItem(
+                                          title:
+                                              '${act.activityType} · Sesudah',
+                                          subtitle: act.notes,
+                                          imageBytes: act.afterPhotoBytes,
+                                          badgeLabel: 'Sesudah',
+                                        ),
+                                      ],
+                                      initialIndex: 1,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
             ],
           ),
         ),
@@ -1687,7 +2048,7 @@ class _NoActiveGuardScaffold extends StatelessWidget {
                 label: message == null ? 'Masuk shift' : 'Kembali ke pos',
                 icon: message == null ? Icons.login : Icons.home_outlined,
                 onPressed: () => message == null
-                    ? nav.go(AppRoute.satpamMasukShift)
+                    ? nav.push(AppRoute.satpamMasukShift)
                     : nav.go(AppRoute.satpamHome),
               ),
             ),
@@ -1706,3 +2067,105 @@ void _showNeedCheckIn(BuildContext context) {
 
 String _fmtShift(double v) =>
     v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+
+void _showGangPhotosSheet({
+  required BuildContext context,
+  required Checkpoint checkpoint,
+  required List<PatrolPhotoCapture> photos,
+  required int minPhotos,
+  required VoidCallback onTakeMore,
+}) {
+  final items = buildPatrolGalleryItems(
+    photos: photos,
+    checkpoints: <Checkpoint>[checkpoint],
+  );
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheetCtx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'Foto Patroli · ${checkpoint.name}',
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${photos.length} dari $minPhotos foto wajib · Ketuk foto untuk perbesar',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                StatusPill(
+                  label: photos.length >= minPhotos ? 'Lengkap' : 'Sebagian',
+                  tone: photos.length >= minPhotos
+                      ? SemanticTone.success
+                      : SemanticTone.warning,
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            GridView.builder(
+              key: ValueKey<String>('gang_photos_grid_${checkpoint.id}'),
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: 1.18,
+              ),
+              itemCount: photos.length,
+              itemBuilder: (_, idx) {
+                final p = photos[idx];
+                return AppPhotoThumbnail(
+                  key: ValueKey<String>(
+                    'gang_sheet_thumb_${p.clientOperationId}',
+                  ),
+                  imageBytes: p.imageBytes,
+                  label: '${checkpoint.name} #${idx + 1}',
+                  subtitle:
+                      '${WibDateTime.formatClock(p.clientCapturedAtWib)} WIB',
+                  badgeLabel: '#${idx + 1}',
+                  badgeTone: p.isFlagged
+                      ? SemanticTone.warning
+                      : SemanticTone.success,
+                  onTap: () => AppPhotoViewerDialog.show(
+                    sheetCtx,
+                    items: items,
+                    initialIndex: idx,
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 14),
+            AppPrimaryButton(
+              label: photos.length >= minPhotos
+                  ? 'Tambah foto di ${checkpoint.name}'
+                  : 'Lanjutkan foto ${checkpoint.name}',
+              icon: Icons.camera_alt_outlined,
+              onPressed: onTakeMore,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

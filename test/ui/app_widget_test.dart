@@ -1,14 +1,19 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/main.dart';
+import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
+import 'package:jaga_komplek/ui/features/warga/kas_and_status_views.dart';
+import 'package:jaga_komplek/ui/features/warga/warga_home_view.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
 void main() {
@@ -424,7 +429,31 @@ void main() {
         expect(rejectFinder, findsOneWidget);
         final rejectBtn = tester.widget<OutlinedButton>(rejectFinder);
         final side = rejectBtn.style?.side?.resolve(<WidgetState>{});
+        final bg = rejectBtn.style?.backgroundColor?.resolve(<WidgetState>{});
         expect(side?.color, AppColors.dangerBorder);
+        expect(bg, AppColors.dangerSurface);
+
+        // Verify Warga "Ganti akun / keluar" logout button uses pink-red danger styling
+        nav.go(AppRoute.wargaProfil);
+        await tester.pumpAndSettle();
+        final logoutFinder = find.byKey(
+          const ValueKey<String>('switch_account_btn'),
+        );
+        await tester.ensureVisible(logoutFinder);
+        final logoutOutlined = tester.widget<OutlinedButton>(
+          find.descendant(
+            of: logoutFinder,
+            matching: find.byType(OutlinedButton),
+          ),
+        );
+        expect(
+          logoutOutlined.style?.backgroundColor?.resolve(<WidgetState>{}),
+          AppColors.dangerSurface,
+        );
+        expect(
+          logoutOutlined.style?.foregroundColor?.resolve(<WidgetState>{}),
+          AppColors.dangerText,
+        );
       },
     );
 
@@ -518,6 +547,473 @@ void main() {
           filePath: captured.filePath,
         );
         expect(text, 'Nominal Rp 200.012');
+      },
+    );
+
+    testWidgets(
+      'PhoneInputFormatter & formatIndonesianPhone format numbers as 0812-8899-8737',
+      (WidgetTester tester) async {
+        expect(
+          AppInputValidators.formatIndonesianPhone('081288998737'),
+          '0812-8899-8737',
+        );
+        expect(
+          AppInputValidators.formatIndonesianPhone('+62 812 8899 8737'),
+          '0812-8899-8737',
+        );
+        expect(AppInputValidators.formatIndonesianPhone('112'), '112');
+
+        final ctrl = TextEditingController();
+        addTearDown(ctrl.dispose);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: TextField(
+                controller: ctrl,
+                inputFormatters: AppInputFormatters.phone,
+              ),
+            ),
+          ),
+        );
+
+        await tester.enterText(find.byType(TextField), '081288998737');
+        expect(ctrl.text, '0812-8899-8737');
+
+        await tester.enterText(find.byType(TextField), '+6281288998737');
+        expect(ctrl.text, '0812-8899-8737');
+      },
+    );
+
+    testWidgets(
+      'Back navigation pops 1 screen at a time without double-pop and asks confirmation before exiting',
+      (WidgetTester tester) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        final repo = KomplekRepository.createPilotDemo();
+        final nav = AppNavigationController();
+        await tester.pumpWidget(
+          JagaKomplekApp(repository: repo, navController: nav),
+        );
+        await tester.pumpAndSettle();
+
+        // Build a 3-deep stack: Beranda -> Bayar -> Upload Bukti
+        nav.push(AppRoute.wargaBayar);
+        await tester.pumpAndSettle();
+        nav.push(AppRoute.wargaUploadBukti);
+        await tester.pumpAndSettle();
+        expect(nav.stack.length, 3);
+
+        // First system back pops ONLY Upload Bukti -> Bayar (no double-pop!)
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(nav.currentRoute, AppRoute.wargaBayar);
+        expect(nav.stack.length, 2);
+
+        // Second system back pops Bayar -> Beranda
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(nav.currentRoute, AppRoute.wargaHome);
+        expect(nav.stack.length, 1);
+
+        // Switching bottom tabs preserves full backstack:
+        // Beranda -> Tagihan -> Lapor -> Lainnya
+        nav.selectWargaTab(1);
+        await tester.pumpAndSettle();
+        nav.selectWargaTab(2);
+        await tester.pumpAndSettle();
+        nav.selectWargaTab(3);
+        await tester.pumpAndSettle();
+        expect(nav.stack, <AppRoute>[
+          AppRoute.wargaHome,
+          AppRoute.wargaTagihan,
+          AppRoute.wargaKeluhan,
+          AppRoute.wargaProfil,
+        ]);
+
+        // Back pops in reverse visited order without showing exit dialog
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(nav.currentRoute, AppRoute.wargaKeluhan);
+        expect(
+          find.byKey(const ValueKey<String>('exit_app_dialog')),
+          findsNothing,
+        );
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(nav.currentRoute, AppRoute.wargaTagihan);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(nav.currentRoute, AppRoute.wargaHome);
+        expect(
+          find.byKey(const ValueKey<String>('exit_app_dialog')),
+          findsNothing,
+        );
+
+        // Deep-linked non-home screen (depth 1) returns to Home instead of exit dialog
+        nav.go(AppRoute.wargaKas);
+        await tester.pumpAndSettle();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(nav.currentRoute, AppRoute.wargaHome);
+        expect(
+          find.byKey(const ValueKey<String>('exit_app_dialog')),
+          findsNothing,
+        );
+
+        // Pengurus section switching preserves section backstack; exit dialog only on Home section
+        repo.switchDemoAccount(
+          repo.demoAccounts.firstWhere((u) => u.hasCommitteeRole),
+          mode: AppMode.pengurus,
+        );
+        nav.go(AppRoute.pengurusDashboard);
+        await tester.pumpAndSettle();
+        nav.selectAdminSection('Keuangan & laporan');
+        await tester.pumpAndSettle();
+        nav.selectAdminSection('Rumah & warga');
+        await tester.pumpAndSettle();
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(nav.currentAdminSection, 'Keuangan & laporan');
+        expect(
+          find.byKey(const ValueKey<String>('exit_app_dialog')),
+          findsNothing,
+        );
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(
+          nav.currentAdminSection,
+          AppNavigationController.defaultAdminSection,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('exit_app_dialog')),
+          findsNothing,
+        );
+
+        // Return to Warga Home and verify exit confirmation dialog appears ONLY on Home
+        repo.switchDemoAccount(
+          repo.demoAccounts.firstWhere((u) => u.id == 'user_budi'),
+          mode: AppMode.warga,
+        );
+        nav.go(AppRoute.wargaHome);
+        await tester.pumpAndSettle();
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey<String>('exit_app_dialog')),
+          findsOneWidget,
+        );
+        expect(find.text('Keluar dari aplikasi?'), findsOneWidget);
+        expect(
+          find.text('Yakin mau keluar dari aplikasi Jaga Komplek?'),
+          findsOneWidget,
+        );
+
+        // Cancel stays in app
+        await tester.tap(find.byKey(const ValueKey<String>('exit_cancel_btn')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey<String>('exit_app_dialog')),
+          findsNothing,
+        );
+        expect(nav.currentRoute, AppRoute.wargaHome);
+      },
+    );
+
+    testWidgets(
+      'Push and pop transitions use opaque Cupertino slide without FadeTransition ghosting',
+      (WidgetTester tester) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        final repo = KomplekRepository.createPilotDemo();
+        final nav = AppNavigationController();
+        await tester.pumpWidget(
+          JagaKomplekApp(repository: repo, navController: nav),
+        );
+        await tester.pumpAndSettle();
+
+        // Push Kas komplek from Beranda
+        nav.push(AppRoute.wargaKas);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 120));
+
+        // Mid-push: strictly ONE persistent bottom NavigationBar (never 2 sliding
+        // copies!), and it sits OUTSIDE the inner Navigator's transition!
+        expect(find.byType(NavigationBar), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(ClipRect).first,
+            matching: find.byType(NavigationBar),
+          ),
+          findsNothing,
+        );
+
+        // Mid-push route wrapper uses opaque Cupertino slide, never FadeTransition
+        expect(
+          find.ancestor(
+            of: find.byType(ComplexCashView),
+            matching: find.byType(CupertinoPageTransition),
+          ),
+          findsAtLeastNWidgets(1),
+        );
+        expect(
+          find.ancestor(
+            of: find.byType(ComplexCashView),
+            matching: find.byType(FadeTransition),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.ancestor(
+            of: find.byType(WargaHomeView),
+            matching: find.byType(FadeTransition),
+          ),
+          findsNothing,
+        );
+
+        await tester.pumpAndSettle();
+        expect(find.text('Kas komplek'), findsOneWidget);
+        expect(find.byType(NavigationBar), findsOneWidget);
+
+        // Hardware Back pops Kas komplek declaratively (identical to AppBar back)
+        // so nav.stack updates IMMEDIATELY and mid-transition rebuilds never re-push it.
+        await tester.binding.handlePopRoute();
+        expect(nav.stack.length, 1);
+        expect(nav.currentRoute, AppRoute.wargaHome);
+
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 120));
+
+        // Mid-pop: still strictly ONE stationary NavigationBar
+        expect(find.byType(NavigationBar), findsOneWidget);
+
+        // Trigger a mid-transition repository rebuild; must NOT re-push Kas komplek
+        repo.toggleWhatsappReminder(!repo.currentUser.whatsappReminderEnabled);
+        await tester.pump(const Duration(milliseconds: 60));
+
+        expect(
+          find.ancestor(
+            of: find.byType(ComplexCashView),
+            matching: find.byType(CupertinoPageTransition),
+          ),
+          findsAtLeastNWidgets(1),
+        );
+        expect(
+          find.ancestor(
+            of: find.byType(ComplexCashView),
+            matching: find.byType(FadeTransition),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.ancestor(
+            of: find.byType(WargaHomeView),
+            matching: find.byType(FadeTransition),
+          ),
+          findsNothing,
+        );
+
+        await tester.pumpAndSettle();
+        expect(nav.currentRoute, AppRoute.wargaHome);
+        expect(find.byType(ComplexCashView), findsNothing);
+
+        // Hardware Back on Home opens exit dialog; pressing Back again dismisses ONLY the dialog
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey<String>('exit_app_dialog')),
+          findsOneWidget,
+        );
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey<String>('exit_app_dialog')),
+          findsNothing,
+        );
+        expect(nav.currentRoute, AppRoute.wargaHome);
+      },
+    );
+
+    testWidgets(
+      'Photographed gang rows on SatpamHome open Gang Photo Gallery & full-screen viewer',
+      (WidgetTester tester) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        final fakeMedia = _FakeDeviceMediaOcrService();
+        final repo = KomplekRepository.createPilotDemo(
+          mediaOcrService: fakeMedia,
+          locationService: const _FakeLocationService(),
+        );
+        repo.switchDemoAccount(
+          repo.demoAccounts.firstWhere((u) => u.id == 'user_darto'),
+        );
+        final nav = AppNavigationController(initialRoute: AppRoute.satpamHome);
+        await tester.pumpWidget(
+          JagaKomplekApp(repository: repo, navController: nav),
+        );
+        await tester.pumpAndSettle();
+
+        // Tap photographed gang (Gang Melati has 3/3 demo photos)
+        final melatiRow = find.byKey(
+          const ValueKey<String>('gang_row_cp_melati'),
+        );
+        await tester.ensureVisible(melatiRow);
+        await tester.tap(melatiRow);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Foto Patroli · Gang Melati'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey<String>('gang_photos_grid_cp_melati')),
+          findsOneWidget,
+        );
+
+        // Tap first photo thumbnail to open full-screen zoom viewer
+        final firstPhoto = repo.patrolRounds.first.photos.firstWhere(
+          (p) => p.checkpointId == 'cp_melati',
+        );
+        await tester.tap(
+          find.byKey(
+            ValueKey<String>(
+              'gang_sheet_thumb_${firstPhoto.clientOperationId}',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey<String>('photo_viewer_dialog')),
+          findsOneWidget,
+        );
+
+        // Close viewer cleanly
+        await tester.tap(
+          find.byKey(const ValueKey<String>('photo_viewer_close_btn')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey<String>('photo_viewer_dialog')),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      'Photo-required menus capture & persist photos (ExtraActivity, ReportComplaint, GuardComplaintTask)',
+      (WidgetTester tester) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        final fakeMedia = _FakeDeviceMediaOcrService();
+        final repo = KomplekRepository.createPilotDemo(
+          mediaOcrService: fakeMedia,
+          locationService: const _FakeLocationService(),
+        );
+        repo.switchDemoAccount(
+          repo.demoAccounts.firstWhere((u) => u.id == 'user_darto'),
+        );
+        final nav = AppNavigationController(
+          initialRoute: AppRoute.satpamAktivitas,
+        );
+        await tester.pumpWidget(
+          JagaKomplekApp(repository: repo, navController: nav),
+        );
+        await tester.pumpAndSettle();
+
+        // Capture Before & After photos for ExtraActivity
+        await tester.tap(
+          find.byKey(
+            const ValueKey<String>('extra_activity_before_camera_btn'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final afterBtn = find.byKey(
+          const ValueKey<String>('extra_activity_after_camera_btn'),
+        );
+        await tester.ensureVisible(afterBtn);
+        await tester.tap(afterBtn);
+        await tester.pumpAndSettle();
+
+        final submitActBtn = find.byKey(
+          const ValueKey<String>('extra_activity_submit_btn'),
+        );
+        await tester.ensureVisible(submitActBtn);
+        await tester.tap(submitActBtn);
+        await tester.pumpAndSettle();
+
+        expect(repo.extraActivities.first.beforePhotoBytes, isNotNull);
+        expect(repo.extraActivities.first.afterPhotoBytes, isNotNull);
+
+        // Allow floating snackbar to dismiss before switching screens
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+
+        // Switch to Warga ReportComplaint -> attach before photo & submit
+        repo.switchDemoAccount(
+          repo.demoAccounts.firstWhere((u) => u.id == 'user_budi'),
+        );
+        nav.go(AppRoute.wargaLapor);
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.byKey(const ValueKey<String>('complaint_desc_field')),
+          'Lampu taman blok A mati sejak semalam.',
+        );
+        final compPhotoBtn = find.byKey(
+          const ValueKey<String>('complaint_photo_camera_btn'),
+        );
+        await tester.ensureVisible(compPhotoBtn);
+        await tester.tap(compPhotoBtn);
+        await tester.pumpAndSettle();
+
+        final compSubmitBtn = find.byKey(
+          const ValueKey<String>('complaint_submit_btn'),
+        );
+        await tester.ensureVisible(compSubmitBtn);
+        await tester.tap(compSubmitBtn);
+        await tester.pumpAndSettle();
+
+        final createdComplaint = repo.complaints.first;
+        expect(createdComplaint.beforePhotoBytes, isNotNull);
+
+        // Switch to Satpam GuardComplaintTasks -> capture real after photo & resolve
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        repo.switchDemoAccount(
+          repo.demoAccounts.firstWhere((u) => u.id == 'user_darto'),
+        );
+        nav.go(AppRoute.satpamTugasKeluhan);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Ambil foto sesudah & selesaikan').first);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(
+            ValueKey<String>(
+              'guard_complaint_after_cam_${createdComplaint.id}',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(
+            ValueKey<String>('guard_complaint_submit_${createdComplaint.id}'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final resolved = repo.complaints.firstWhere(
+          (c) => c.id == createdComplaint.id,
+        );
+        expect(resolved.afterPhotoBytes, isNotNull);
+        expect(resolved.hasAfterPhoto, isTrue);
       },
     );
   });

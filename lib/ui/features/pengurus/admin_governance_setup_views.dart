@@ -6,6 +6,7 @@ import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 
 /// P19-Kelola-keluhan + P21-Kirim-pengumuman.
@@ -114,6 +115,86 @@ class _AdminComplaintsAnnouncementsSectionState
     );
   }
 
+  void _openCompleteComplaintDialog(BuildContext context, Complaint c) {
+    final repo = widget.repository;
+    final noteCtrl = TextEditingController();
+    Uint8List? afterPhotoBytes;
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          title: Text('Selesaikan keluhan (${c.visibleHouseLabel})'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                AppPhotoPickerCard(
+                  title: 'Foto sesudah (after)',
+                  subtitle: 'Wajib lampirkan bukti foto penyelesaian.',
+                  mediaOcrService: repo.mediaOcrService,
+                  isDemoMode: repo.isDemoMode,
+                  photoBytes: afterPhotoBytes,
+                  requiredPhoto: true,
+                  cameraButtonKey: ValueKey<String>(
+                    'admin_complaint_after_cam_${c.id}',
+                  ),
+                  galleryButtonKey: ValueKey<String>(
+                    'admin_complaint_after_gal_${c.id}',
+                  ),
+                  demoSeedTag: 'admin_complaint_after_${c.id}',
+                  onPhotoChanged: (bytes) =>
+                      setModalState(() => afterPhotoBytes = bytes),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: noteCtrl,
+                  inputFormatters: AppInputFormatters.note,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Catatan penyelesaian',
+                    hintText: 'Contoh: Sudah diperbaiki dan berfungsi normal',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final res = repo.completeComplaintTask(
+                  complaintId: c.id,
+                  actorName: repo.currentUser.fullName,
+                  resolutionNote: noteCtrl.text.trim().isEmpty
+                      ? 'Diselesaikan pengurus dengan foto after.'
+                      : noteCtrl.text,
+                  hasAfterPhoto: afterPhotoBytes != null,
+                  afterPhotoBytes: afterPhotoBytes,
+                );
+                if (res.isFailure) {
+                  _showMessage(
+                    context,
+                    res.errorOrNull!.message,
+                    isError: true,
+                  );
+                  return;
+                }
+                Navigator.of(ctx).pop();
+                _showMessage(context, 'Keluhan diselesaikan.');
+              },
+              child: const Text('Tandai selesai'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final repo = widget.repository;
@@ -209,34 +290,77 @@ class _AdminComplaintsAnnouncementsSectionState
                           fontWeight: FontWeight.w700,
                         ),
                       ),
+                    if (c.hasBeforePhoto ||
+                        c.hasAfterPhoto ||
+                        c.beforePhotoBytes != null ||
+                        c.afterPhotoBytes != null) ...<Widget>[
+                      const SizedBox(height: 8),
+                      Builder(
+                        builder: (context) {
+                          final items = <PhotoGalleryItem>[
+                            if (c.hasBeforePhoto || c.beforePhotoBytes != null)
+                              PhotoGalleryItem(
+                                title: 'Foto sebelum · ${c.category.label}',
+                                subtitle: c.description,
+                                imageBytes: c.beforePhotoBytes,
+                                badgeLabel: 'Sebelum',
+                                badgeTone: SemanticTone.neutral,
+                              ),
+                            if (c.hasAfterPhoto || c.afterPhotoBytes != null)
+                              PhotoGalleryItem(
+                                title: 'Foto sesudah · ${c.category.label}',
+                                subtitle: c.description,
+                                imageBytes: c.afterPhotoBytes,
+                                badgeLabel: 'Sesudah',
+                              ),
+                          ];
+                          return Row(
+                            children: <Widget>[
+                              for (
+                                var i = 0;
+                                i < items.length;
+                                i++
+                              ) ...<Widget>[
+                                if (i > 0) const SizedBox(width: 8),
+                                Expanded(
+                                  child: AppPhotoThumbnail(
+                                    height: 82,
+                                    imageBytes: items[i].imageBytes,
+                                    label: items[i].badgeLabel ?? 'Foto',
+                                    badgeLabel: items[i].badgeLabel,
+                                    badgeTone: items[i].badgeTone,
+                                    onTap: () => AppPhotoViewerDialog.show(
+                                      context,
+                                      items: items,
+                                      initialIndex: i,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          );
+                        },
+                      ),
+                    ],
                     if (c.status != ComplaintStatus.resolved && !isAuditor)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: Wrap(
                           spacing: 8,
+                          runSpacing: 8,
                           children: <Widget>[
                             OutlinedButton(
                               onPressed: () => _openAssignDialog(context, c),
                               child: const Text('Tugaskan ke satpam'),
                             ),
-                            FilledButton(
-                              onPressed: () {
-                                final res = repo.completeComplaintTask(
-                                  complaintId: c.id,
-                                  actorName: repo.currentUser.fullName,
-                                  resolutionNote:
-                                      'Diselesaikan pengurus dengan foto after.',
-                                  hasAfterPhoto: true,
-                                );
-                                _showMessage(
-                                  context,
-                                  res.isFailure
-                                      ? res.errorOrNull!.message
-                                      : 'Keluhan diselesaikan.',
-                                  isError: res.isFailure,
-                                );
-                              },
-                              child: const Text('Selesaikan (foto after)'),
+                            FilledButton.icon(
+                              onPressed: () =>
+                                  _openCompleteComplaintDialog(context, c),
+                              icon: const Icon(
+                                Icons.camera_alt_outlined,
+                                size: 16,
+                              ),
+                              label: const Text('Selesaikan (foto after)'),
                             ),
                           ],
                         ),

@@ -91,15 +91,24 @@ class ComplexInfoView extends StatelessWidget {
                       numLink.title,
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
-                    subtitle: Text(numLink.subtitle ?? numLink.targetValue),
+                    subtitle: Text(
+                      AppInputValidators.formatIndonesianPhone(
+                        numLink.subtitle ?? numLink.targetValue,
+                      ),
+                      style: const TextStyle(
+                        fontFeatures: <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                    ),
                     trailing: const Icon(Icons.phone_forwarded, size: 18),
                     onTap: () {
+                      final formatted =
+                          AppInputValidators.formatIndonesianPhone(
+                            numLink.targetValue,
+                          );
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Menghubungi ${numLink.targetValue}...',
-                          ),
-                        ),
+                        SnackBar(content: Text('Menghubungi $formatted...')),
                       );
                     },
                   ),
@@ -330,6 +339,15 @@ class HouseProfileView extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 13,
                       color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'WhatsApp: ${AppInputValidators.formatIndonesianPhone(user.phone)}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                      fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -573,11 +591,11 @@ class HouseProfileView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            AppSecondaryButton(
+            AppDangerButton(
               key: const ValueKey<String>('switch_account_btn'),
               label: 'Ganti akun / keluar',
-              icon: Icons.logout,
-              onPressed: () => nav.go(AppRoute.login),
+              icon: Icons.logout_rounded,
+              onPressed: () => nav.push(AppRoute.login),
             ),
           ],
         ),

@@ -41,6 +41,7 @@ final class AppColors {
   static const Color dangerCardDeep = Color(0xFF6F1610);
   static const Color dangerBg = Color(0xFFFDE5DF);
   static const Color dangerSurface = Color(0xFFFDECEA);
+  static const Color dangerBorderSoft = Color(0xFFF0B4AE);
   static const Color dangerBorder = Color(0xFFB42318);
   static const Color dangerText = Color(0xFF912018);
   static const Color dangerOnCardMuted = Color(0xFFFBD9D3);
@@ -167,17 +168,53 @@ final class AppTypography {
 final class AppButtonStyles {
   const AppButtonStyles._();
 
-  /// Red-bordered outlined button for reject / destructive actions (e.g. "Tolak").
+  /// Soft pink-red tinted outlined button with red text for negative /
+  /// destructive actions (e.g. "Tolak", "Tetap dipotong", "Batalkan").
   static ButtonStyle destructiveOutlined() {
     return OutlinedButton.styleFrom(
       minimumSize: const Size(0, 48),
       foregroundColor: AppColors.dangerText,
-      backgroundColor: AppColors.surface,
-      side: const BorderSide(color: AppColors.dangerBorder, width: 1.5),
+      backgroundColor: AppColors.dangerSurface,
+      side: const BorderSide(color: AppColors.dangerBorder, width: 1.4),
       overlayColor: AppColors.dangerBg,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
       ),
+      textStyle: const TextStyle(
+        fontFamily: AppTheme.fontFamily,
+        fontFamilyFallback: AppTheme.fontFamilyFallback,
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+  }
+
+  /// Solid red filled button for confirming destructive actions (e.g. "Ya, keluar").
+  static ButtonStyle destructiveFilled() {
+    return FilledButton.styleFrom(
+      minimumSize: const Size(0, 46),
+      backgroundColor: AppColors.dangerBorder,
+      foregroundColor: Colors.white,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+      ),
+      textStyle: const TextStyle(
+        fontFamily: AppTheme.fontFamily,
+        fontFamilyFallback: AppTheme.fontFamilyFallback,
+        fontSize: 14,
+        fontWeight: FontWeight.w800,
+      ),
+    );
+  }
+
+  /// Compact red text button for inline destructive actions (e.g. "Hapus foto").
+  static ButtonStyle destructiveText() {
+    return TextButton.styleFrom(
+      minimumSize: const Size(0, 44),
+      foregroundColor: AppColors.dangerText,
+      overlayColor: AppColors.dangerSurface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       textStyle: const TextStyle(
         fontFamily: AppTheme.fontFamily,
         fontFamilyFallback: AppTheme.fontFamilyFallback,
@@ -226,16 +263,16 @@ final class AppTheme {
     );
 
     return base.copyWith(
-      // Smooth, consistent screen changes on every platform (web/PWA included)
-      // instead of the abrupt default slide.
+      // Opaque Cupertino horizontal slide transitions on all platforms: zero
+      // opacity fade, zero transparent ghosting / double-exposure on push & pop.
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: <TargetPlatform, PageTransitionsBuilder>{
-          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-          TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),
-          TargetPlatform.macOS: FadeForwardsPageTransitionsBuilder(),
-          TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
-          TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
-          TargetPlatform.fuchsia: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: CupertinoPageTransitionsBuilder(),
         },
       ),
       splashFactory: InkRipple.splashFactory,

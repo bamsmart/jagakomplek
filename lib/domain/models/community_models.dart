@@ -77,6 +77,8 @@ class Complaint {
     this.locationLabel,
     this.hasBeforePhoto = true,
     this.hasAfterPhoto = false,
+    this.beforePhotoBytes,
+    this.afterPhotoBytes,
     this.assignedGuardId,
     this.assignedGuardName,
     this.mergedIntoComplaintId,
@@ -96,6 +98,8 @@ class Complaint {
   final String? locationLabel;
   final bool hasBeforePhoto;
   final bool hasAfterPhoto;
+  final Uint8List? beforePhotoBytes;
+  final Uint8List? afterPhotoBytes;
   final String? assignedGuardId;
   final String? assignedGuardName;
   final String? mergedIntoComplaintId;
@@ -106,6 +110,8 @@ class Complaint {
   Complaint copyWith({
     ComplaintStatus? status,
     bool? hasAfterPhoto,
+    Uint8List? beforePhotoBytes,
+    Uint8List? afterPhotoBytes,
     String? assignedGuardId,
     String? assignedGuardName,
     String? mergedIntoComplaintId,
@@ -125,6 +131,8 @@ class Complaint {
       locationLabel: locationLabel,
       hasBeforePhoto: hasBeforePhoto,
       hasAfterPhoto: hasAfterPhoto ?? this.hasAfterPhoto,
+      beforePhotoBytes: beforePhotoBytes ?? this.beforePhotoBytes,
+      afterPhotoBytes: afterPhotoBytes ?? this.afterPhotoBytes,
       assignedGuardId: assignedGuardId ?? this.assignedGuardId,
       assignedGuardName: assignedGuardName ?? this.assignedGuardName,
       mergedIntoComplaintId:
@@ -411,6 +419,7 @@ class AccountReconciliation {
     required this.bankStatementBalanceIdr,
     required this.appBalanceIdr,
     required this.hasPhysicalCashPhoto,
+    this.cashPhotoBytes,
     this.varianceNote,
     this.auditorCheckedBy,
     this.checkedAtWib,
@@ -423,6 +432,7 @@ class AccountReconciliation {
   final int bankStatementBalanceIdr;
   final int appBalanceIdr;
   final bool hasPhysicalCashPhoto;
+  final Uint8List? cashPhotoBytes;
   final String? varianceNote;
   final String? auditorCheckedBy;
   final DateTime? checkedAtWib;
@@ -432,6 +442,7 @@ class AccountReconciliation {
   AccountReconciliation copyWith({
     int? bankStatementBalanceIdr,
     bool? hasPhysicalCashPhoto,
+    Uint8List? cashPhotoBytes,
     String? varianceNote,
     String? auditorCheckedBy,
     DateTime? checkedAtWib,
@@ -445,6 +456,7 @@ class AccountReconciliation {
           bankStatementBalanceIdr ?? this.bankStatementBalanceIdr,
       appBalanceIdr: appBalanceIdr,
       hasPhysicalCashPhoto: hasPhysicalCashPhoto ?? this.hasPhysicalCashPhoto,
+      cashPhotoBytes: cashPhotoBytes ?? this.cashPhotoBytes,
       varianceNote: varianceNote ?? this.varianceNote,
       auditorCheckedBy: auditorCheckedBy ?? this.auditorCheckedBy,
       checkedAtWib: checkedAtWib ?? this.checkedAtWib,

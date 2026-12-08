@@ -10,6 +10,7 @@ import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
@@ -160,7 +161,7 @@ class LoginView extends StatelessWidget {
                             satpam,
                             mode: AppMode.warga,
                           );
-                          nav.go(AppRoute.satpamMasukShift);
+                          nav.push(AppRoute.satpamMasukShift);
                         },
                       ),
                       const SizedBox(height: 10),
@@ -216,7 +217,7 @@ class LoginView extends StatelessWidget {
                             account,
                             mode: AppMode.warga,
                           );
-                          nav.go(AppRoute.satpamMasukShift);
+                          nav.push(AppRoute.satpamMasukShift);
                         } else if (account.hasCommitteeRole) {
                           repository.switchDemoAccount(
                             account,
@@ -416,7 +417,11 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
         title: const Text('Masuk shift satpam'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => widget.nav.go(AppRoute.login),
+          onPressed: () {
+            if (!widget.nav.pop()) {
+              widget.nav.go(AppRoute.login);
+            }
+          },
         ),
       ),
       body: MobileResponsiveFrame(
@@ -527,23 +532,23 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                     ],
                     const SizedBox(height: 12),
                     if (_selfieBytes != null) ...<Widget>[
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
-                        child: SizedBox(
-                          height: 140,
-                          width: double.infinity,
-                          child: Image.memory(
-                            _selfieBytes!,
-                            // Decode at preview size, not 1600 px: ~0.5 MB RAM instead of ~7 MB.
-                            cacheWidth: 720,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => const ColoredBox(
-                              color: AppColors.surfaceSubtle,
-                              child: Center(
-                                child: Text('Selfie pos siap diverifikasi'),
-                              ),
+                      AppPhotoThumbnail(
+                        height: 148,
+                        imageBytes: _selfieBytes,
+                        label: 'Selfie awal shift',
+                        subtitle: 'Ketuk untuk perbesar',
+                        badgeLabel: 'Selfie pos',
+                        onTap: () => AppPhotoViewerDialog.show(
+                          context,
+                          items: <PhotoGalleryItem>[
+                            PhotoGalleryItem(
+                              title: 'Selfie masuk shift',
+                              subtitle: 'Bukti kehadiran satpam di pos komplek',
+                              imageBytes: _selfieBytes,
+                              badgeLabel: 'Terlampir',
+                              accentIcon: Icons.camera_front_rounded,
                             ),
-                          ),
+                          ],
                         ),
                       ),
                       const SizedBox(height: 8),

@@ -10,6 +10,7 @@ import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 
 /// P15-Kas-rekening + P16-Input-pengeluaran + P17-Rekonsiliasi + P18-Tutup-buku-laporan.
@@ -43,7 +44,7 @@ class _AdminFinanceReportsSectionState
     String selectedAccId = repo.bankAccounts.first.id;
     String category = 'Operasional pos';
     final formKey = GlobalKey<FormState>();
-    bool hasReceiptPhoto = true;
+    Uint8List? receiptPhotoBytes;
 
     showDialog<void>(
       context: context,
@@ -139,20 +140,32 @@ class _AdminFinanceReportsSectionState
                         hintText: 'Contoh: Perbaikan palang portal gerbang',
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Lampirkan foto nota/kuitansi (wajib)'),
-                      value: hasReceiptPhoto,
-                      onChanged: (v) =>
-                          setModalState(() => hasReceiptPhoto = v),
+                    const SizedBox(height: 12),
+                    AppPhotoPickerCard(
+                      title: 'Foto nota / kuitansi',
+                      subtitle: 'Wajib lampirkan bukti nota pengeluaran.',
+                      mediaOcrService: repo.mediaOcrService,
+                      isDemoMode: repo.isDemoMode,
+                      photoBytes: receiptPhotoBytes,
+                      requiredPhoto: true,
+                      cameraButtonKey: const ValueKey<String>(
+                        'expense_receipt_camera_btn',
+                      ),
+                      galleryButtonKey: const ValueKey<String>(
+                        'expense_receipt_gallery_btn',
+                      ),
+                      demoSeedTag: 'expense_receipt',
+                      onPhotoChanged: (bytes) =>
+                          setModalState(() => receiptPhotoBytes = bytes),
                     ),
-                    if (needsSecondApproval)
+                    if (needsSecondApproval) ...<Widget>[
+                      const SizedBox(height: 8),
                       StatusPill(
                         label:
                             'Nominal > ${RupiahFormatter.format(repo.config.expenseDualApprovalThresholdIdr)}: butuh persetujuan pengurus kedua',
                         tone: SemanticTone.warning,
                       ),
+                    ],
                   ],
                 ),
               ),
@@ -171,9 +184,9 @@ class _AdminFinanceReportsSectionState
                     category: category,
                     amountIdr: parsedAmount,
                     description: descCtrl.text,
-                    hasReceiptPhoto: hasReceiptPhoto,
+                    hasReceiptPhoto: receiptPhotoBytes != null,
+                    receiptPhotoBytes: receiptPhotoBytes,
                   );
-                  Navigator.of(ctx).pop();
                   if (res.isFailure) {
                     _showMessage(
                       context,
@@ -182,6 +195,7 @@ class _AdminFinanceReportsSectionState
                     );
                     return;
                   }
+                  Navigator.of(ctx).pop();
                   final saved = res.valueOrNull!;
                   _showMessage(
                     context,
@@ -435,78 +449,94 @@ class _AdminFinanceReportsSectionState
       text: RupiahFormatter.formatDigits(repo.bankAccounts.first.balanceIdr),
     );
     final noteCtrl = TextEditingController();
-    bool cashPhoto = true;
+    Uint8List? cashPhotoBytes;
 
     showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => AlertDialog(
           title: const Text('Rekonsiliasi saldo (P17)'),
-          content: Form(
-            key: formKey,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                DropdownButtonFormField<String>(
-                  initialValue: accountId,
-                  decoration: const InputDecoration(
-                    labelText: 'Pilih rekening',
-                  ),
-                  items: repo.bankAccounts
-                      .map(
-                        (a) => DropdownMenuItem<String>(
-                          value: a.id,
-                          child: Text(a.bankName),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) {
-                      final acc = repo.bankAccounts.firstWhere(
-                        (a) => a.id == v,
-                      );
-                      setModalState(() {
-                        accountId = v;
-                        balCtrl.text = RupiahFormatter.formatDigits(
-                          acc.balanceIdr,
+          content: SingleChildScrollView(
+            child: Form(
+              key: formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  DropdownButtonFormField<String>(
+                    initialValue: accountId,
+                    decoration: const InputDecoration(
+                      labelText: 'Pilih rekening',
+                    ),
+                    items: repo.bankAccounts
+                        .map(
+                          (a) => DropdownMenuItem<String>(
+                            value: a.id,
+                            child: Text(a.bankName),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) {
+                        final acc = repo.bankAccounts.firstWhere(
+                          (a) => a.id == v,
                         );
-                      });
-                    }
-                  },
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: balCtrl,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: const <TextInputFormatter>[
-                    RupiahInputFormatter(),
-                  ],
-                  validator: (v) => AppInputValidators.validateRupiahAmount(
-                    v,
-                    fieldName: 'Saldo mutasi',
-                    allowZero: true,
+                        setModalState(() {
+                          accountId = v;
+                          balCtrl.text = RupiahFormatter.formatDigits(
+                            acc.balanceIdr,
+                          );
+                        });
+                      }
+                    },
                   ),
-                  decoration: const InputDecoration(
-                    labelText: 'Saldo mutasi bank / hitung fisik',
-                    prefixText: 'Rp ',
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: balCtrl,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: const <TextInputFormatter>[
+                      RupiahInputFormatter(),
+                    ],
+                    validator: (v) => AppInputValidators.validateRupiahAmount(
+                      v,
+                      fieldName: 'Saldo mutasi',
+                      allowZero: true,
+                    ),
+                    decoration: const InputDecoration(
+                      labelText: 'Saldo mutasi bank / hitung fisik',
+                      prefixText: 'Rp ',
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: noteCtrl,
-                  inputFormatters: AppInputFormatters.note,
-                  decoration: const InputDecoration(
-                    labelText: 'Catatan selisih (bila ada)',
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: noteCtrl,
+                    inputFormatters: AppInputFormatters.note,
+                    decoration: const InputDecoration(
+                      labelText: 'Catatan selisih (bila ada)',
+                    ),
                   ),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Foto bukti kas / saldo bank terlampir'),
-                  value: cashPhoto,
-                  onChanged: (v) => setModalState(() => cashPhoto = v),
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  AppPhotoPickerCard(
+                    title: 'Foto bukti kas / saldo bank',
+                    subtitle:
+                        'Lampirkan tangkapan layar saldo atau foto kas fisik.',
+                    mediaOcrService: repo.mediaOcrService,
+                    isDemoMode: repo.isDemoMode,
+                    photoBytes: cashPhotoBytes,
+                    requiredPhoto: true,
+                    cameraButtonKey: const ValueKey<String>(
+                      'reconcile_photo_camera_btn',
+                    ),
+                    galleryButtonKey: const ValueKey<String>(
+                      'reconcile_photo_gallery_btn',
+                    ),
+                    demoSeedTag: 'reconcile_cash',
+                    onPhotoChanged: (bytes) =>
+                        setModalState(() => cashPhotoBytes = bytes),
+                  ),
+                ],
+              ),
             ),
           ),
           actions: <Widget>[
@@ -517,11 +547,20 @@ class _AdminFinanceReportsSectionState
             FilledButton(
               onPressed: () {
                 if (!formKey.currentState!.validate()) return;
+                if (cashPhotoBytes == null) {
+                  _showMessage(
+                    context,
+                    'Lampirkan foto bukti kas atau saldo bank terlebih dahulu.',
+                    isError: true,
+                  );
+                  return;
+                }
                 final amount = RupiahFormatter.parseDigits(balCtrl.text);
                 final res = repo.submitReconciliation(
                   accountId: accountId,
                   bankStatementBalanceIdr: amount,
-                  hasPhysicalCashPhoto: cashPhoto,
+                  hasPhysicalCashPhoto: true,
+                  cashPhotoBytes: cashPhotoBytes,
                   varianceNote: noteCtrl.text,
                 );
                 Navigator.of(ctx).pop();
@@ -760,6 +799,31 @@ class _AdminFinanceReportsSectionState
                                 : AppColors.brandGreen,
                           ),
                         ),
+                        if (tx.type == TransactionType.expense &&
+                            (tx.hasReceiptPhoto ||
+                                tx.receiptPhotoBytes != null))
+                          TextButton.icon(
+                            onPressed: () => AppPhotoViewerDialog.show(
+                              context,
+                              items: <PhotoGalleryItem>[
+                                PhotoGalleryItem(
+                                  title: 'Nota · ${tx.description}',
+                                  subtitle:
+                                      '${RupiahFormatter.format(tx.amountIdr)} · ${tx.category}',
+                                  metaLine:
+                                      'Diinput oleh ${tx.inputByName} · ${WibDateTime.formatDayMonthYear(tx.txDateWib)}',
+                                  imageBytes: tx.receiptPhotoBytes,
+                                  badgeLabel: 'Nota',
+                                  accentIcon: Icons.receipt_long_rounded,
+                                ),
+                              ],
+                            ),
+                            icon: const Icon(
+                              Icons.receipt_long_outlined,
+                              size: 15,
+                            ),
+                            label: const Text('Lihat nota'),
+                          ),
                         if (tx.isWaitingSecondApproval && !isAuditor)
                           TextButton(
                             onPressed: () {
@@ -853,6 +917,30 @@ class _AdminFinanceReportsSectionState
                           const StatusPill(
                             label: 'Belum ditandai Pemeriksa Kas',
                             tone: SemanticTone.neutral,
+                          ),
+                        if (rec.hasPhysicalCashPhoto ||
+                            rec.cashPhotoBytes != null)
+                          OutlinedButton.icon(
+                            onPressed: () => AppPhotoViewerDialog.show(
+                              context,
+                              items: <PhotoGalleryItem>[
+                                PhotoGalleryItem(
+                                  title: 'Bukti saldo · ${rec.accountLabel}',
+                                  subtitle:
+                                      'Saldo bank/fisik: ${RupiahFormatter.format(rec.bankStatementBalanceIdr)}',
+                                  metaLine:
+                                      'Saldo aplikasi: ${RupiahFormatter.format(rec.appBalanceIdr)}',
+                                  imageBytes: rec.cashPhotoBytes,
+                                  badgeLabel: 'Rekonsiliasi',
+                                  accentIcon: Icons.account_balance_outlined,
+                                ),
+                              ],
+                            ),
+                            icon: const Icon(
+                              Icons.photo_library_outlined,
+                              size: 15,
+                            ),
+                            label: const Text('Lihat bukti'),
                           ),
                         if (canAuditCheck && rec.auditorCheckedBy == null)
                           OutlinedButton(

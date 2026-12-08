@@ -5,11 +5,11 @@ import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
-import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
@@ -34,35 +34,7 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
   ComplaintCategory _category = ComplaintCategory.lampuJalan;
   final TextEditingController _descController = TextEditingController();
   bool _isAnonymous = false;
-  bool _isPickingPhoto = false;
   Uint8List? _photoBytes;
-  String? _photoError;
-
-  Future<void> _attachPhoto({required bool fromCamera}) async {
-    if (_isPickingPhoto) return;
-    setState(() {
-      _isPickingPhoto = true;
-      _photoError = null;
-    });
-    try {
-      final result = fromCamera
-          ? await widget.repository.mediaOcrService.capturePhoto()
-          : await widget.repository.mediaOcrService.pickImageFromGallery();
-      if (!mounted) return;
-      setState(() {
-        _isPickingPhoto = false;
-        if (result != null) {
-          _photoBytes = result.bytes;
-        }
-      });
-    } on MediaOcrException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _isPickingPhoto = false;
-        _photoError = e.message;
-      });
-    }
-  }
 
   @override
   void dispose() {
@@ -139,69 +111,20 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
               ),
             ),
             const SizedBox(height: 12),
-            AppSurfaceCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  const Text(
-                    'Foto kondisi (opsional)',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _isPickingPhoto
-                              ? null
-                              : () => _attachPhoto(fromCamera: true),
-                          icon: const Icon(Icons.camera_alt_outlined, size: 18),
-                          label: const Text('Ambil foto'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _isPickingPhoto
-                              ? null
-                              : () => _attachPhoto(fromCamera: false),
-                          icon: const Icon(
-                            Icons.photo_library_outlined,
-                            size: 18,
-                          ),
-                          label: const Text('Galeri'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (_photoError != null) ...<Widget>[
-                    const SizedBox(height: 8),
-                    StatusPill(label: _photoError!, tone: SemanticTone.danger),
-                  ],
-                  if (_photoBytes != null) ...<Widget>[
-                    const SizedBox(height: 10),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: SizedBox(
-                        height: 150,
-                        width: double.infinity,
-                        child: Image.memory(
-                          _photoBytes!,
-                          // Decode at preview size, not 1600 px: ~0.5 MB RAM instead of ~7 MB.
-                          cacheWidth: 720,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => const ColoredBox(
-                            color: AppColors.surfaceSubtle,
-                            child: Center(
-                              child: Text('Foto keluhan terlampir'),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
+            AppPhotoPickerCard(
+              title: 'Foto kondisi sebelum (before)',
+              subtitle: 'Foto membantu satpam & pengurus langsung cek lokasi.',
+              mediaOcrService: widget.repository.mediaOcrService,
+              isDemoMode: widget.repository.isDemoMode,
+              photoBytes: _photoBytes,
+              cameraButtonKey: const ValueKey<String>(
+                'complaint_photo_camera_btn',
               ),
+              galleryButtonKey: const ValueKey<String>(
+                'complaint_photo_gallery_btn',
+              ),
+              demoSeedTag: 'complaint_before',
+              onPhotoChanged: (bytes) => setState(() => _photoBytes = bytes),
             ),
             const SizedBox(height: 12),
             AppSurfaceCard(
@@ -230,6 +153,7 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
                   category: _category,
                   description: _descController.text,
                   isAnonymous: _isAnonymous,
+                  beforePhotoBytes: _photoBytes,
                 );
                 if (res.isFailure) {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -240,7 +164,7 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Laporan diterima pengurus.')),
                 );
-                widget.nav.go(AppRoute.wargaKeluhan);
+                widget.nav.replaceTop(AppRoute.wargaKeluhan);
               },
             ),
           ],
@@ -427,7 +351,7 @@ class EmergencyActiveView extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               AppPrimaryButton(
-                label: 'Telepon Pos Satpam (0812 0000 1111)',
+                label: 'Telepon Pos Satpam (0812-0000-1111)',
                 icon: Icons.call,
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -447,9 +371,12 @@ class EmergencyActiveView extends StatelessWidget {
                   );
                 },
               ),
-              const SizedBox(height: 16),
-              TextButton(
+              const SizedBox(height: 12),
+              AppDangerButton(
                 key: const ValueKey<String>('cancel_emergency_btn'),
+                label: 'Batalkan (salah tekan)',
+                icon: Icons.cancel_outlined,
+                height: 48,
                 onPressed: () {
                   repository.cancelEmergencyFalseAlarm();
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -461,13 +388,6 @@ class EmergencyActiveView extends StatelessWidget {
                   );
                   nav.go(AppRoute.wargaHome);
                 },
-                child: const Text(
-                  'Batalkan (salah tekan)',
-                  style: TextStyle(
-                    color: AppColors.dangerText,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
               ),
             ],
           ),

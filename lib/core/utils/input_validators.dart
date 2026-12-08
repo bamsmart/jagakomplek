@@ -83,6 +83,27 @@ final class AppInputValidators {
     return compact;
   }
 
+  /// Formats an Indonesian phone number for readable display (`0812-8899-8737`).
+  ///
+  /// Short emergency codes (e.g. `112`, `110`) and non-numeric strings are
+  /// returned as-is.
+  static String formatIndonesianPhone(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '';
+    final normalized = normalizeIndonesianPhone(trimmed);
+    if (!RegExp(r'^\d+$').hasMatch(normalized) || normalized.length <= 6) {
+      return trimmed;
+    }
+    final buffer = StringBuffer();
+    for (var i = 0; i < normalized.length; i++) {
+      if (i > 0 && i % 4 == 0) {
+        buffer.write('-');
+      }
+      buffer.write(normalized[i]);
+    }
+    return buffer.toString();
+  }
+
   /// Validates Indonesian mobile/landline phone numbers:
   /// accepts `08...`, `+628...`, `628...`, or `02x...`–`09x...` with 10–14 digits.
   static String? validateIndonesianPhone(

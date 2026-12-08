@@ -123,11 +123,17 @@ class AppNavigationController extends ChangeNotifier {
     : _stack = <AppRoute>[initialRoute],
       hasCustomInitialRoute = initialRoute != AppRoute.wargaHome;
 
+  static const String defaultAdminSection = 'Perlu tindakan';
+
   final bool hasCustomInitialRoute;
   final List<AppRoute> _stack;
+  final List<String> _adminSectionStack = <String>[defaultAdminSection];
+  String? _selectedPatrolCheckpointId;
 
   List<AppRoute> get stack => List<AppRoute>.unmodifiable(_stack);
   AppRoute get currentRoute => _stack.last;
+  String get currentAdminSection => _adminSectionStack.last;
+  String? get selectedPatrolCheckpointId => _selectedPatrolCheckpointId;
 
   /// Top-level Warga tab index (max 4 bottom nav items per UX rules).
   int get wargaTabIndex {
@@ -148,7 +154,50 @@ class AppNavigationController extends ChangeNotifier {
     };
   }
 
+  /// True for Warga routes hosted inside the persistent bottom-navigation shell.
+  /// Standalone full-screen flows (`wargaDaftar`, `wargaMenunggu`, `wargaDarurat`)
+  /// sit outside the shell on the root [Navigator].
+  static bool isWargaShellRoute(AppRoute route) {
+    final path = route.path;
+    if (!path.startsWith('/warga')) return false;
+    return route != AppRoute.wargaDaftar &&
+        route != AppRoute.wargaMenunggu &&
+        route != AppRoute.wargaDarurat;
+  }
+
+  /// True ONLY on a role's Home screen (or unauthenticated root Login) where
+  /// pressing Back with no remaining backstack should prompt to exit the app.
+  bool get isHomeRoute {
+    return currentRoute == AppRoute.wargaHome ||
+        currentRoute == AppRoute.satpamHome ||
+        currentRoute == AppRoute.pengurusDashboard ||
+        currentRoute == AppRoute.login;
+  }
+
+  /// Fallback Home route when the stack has only 1 entry and it is NOT a home
+  /// route (e.g. opened directly via deep link).
+  AppRoute get fallbackHomeRoute {
+    final path = currentRoute.path;
+    if (path == '/satpam/masuk-shift' ||
+        path == '/warga/daftar' ||
+        path == '/warga/menunggu') {
+      return AppRoute.login;
+    }
+    if (path.startsWith('/satpam')) return AppRoute.satpamHome;
+    if (path.startsWith('/pengurus')) return AppRoute.pengurusDashboard;
+    return AppRoute.wargaHome;
+  }
+
   void go(AppRoute route) {
+    if (route == AppRoute.pengurusDashboard) {
+      _adminSectionStack
+        ..clear()
+        ..add(defaultAdminSection);
+    }
+    if (_stack.length == 1 && _stack.first == route) {
+      notifyListeners();
+      return;
+    }
     _stack
       ..clear()
       ..add(route);
@@ -161,6 +210,35 @@ class AppNavigationController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Replaces only the top route while preserving the backstack underneath
+  /// (e.g. submitting a form replaces the form with the resulting list).
+  void replaceTop(AppRoute route) {
+    if (_stack.isEmpty) {
+      _stack.add(route);
+    } else if (_stack.length == 1) {
+      _stack[0] = route;
+    } else {
+      _stack.removeLast();
+      _stack.remove(route);
+      _stack.add(route);
+    }
+    notifyListeners();
+  }
+
+  /// Opens the patrol camera screen optionally pre-selecting a specific gang.
+  void openPatrolCamera({String? checkpointId}) {
+    _selectedPatrolCheckpointId = checkpointId;
+    if (_stack.last == AppRoute.satpamPatroli) {
+      notifyListeners();
+      return;
+    }
+    push(AppRoute.satpamPatroli);
+  }
+
+  void clearSelectedPatrolCheckpoint() {
+    _selectedPatrolCheckpointId = null;
+  }
+
   bool pop() {
     if (_stack.length <= 1) return false;
     _stack.removeLast();
@@ -168,6 +246,17 @@ class AppNavigationController extends ChangeNotifier {
     return true;
   }
 
+  /// Reconciles Navigator's `onDidRemovePage` without double-popping when
+  /// [pop] or [go] already mutated [_stack].
+  void syncRemovedPath(String path) {
+    if (_stack.length > 1 && _stack.last.path == path) {
+      _stack.removeLast();
+      notifyListeners();
+    }
+  }
+
+  /// Switches Warga bottom-navigation tabs while preserving the backstack so
+  /// pressing Back returns to the last visited screen before reaching Beranda.
   void selectWargaTab(int index) {
     final target = switch (index) {
       0 => AppRoute.wargaHome,
@@ -176,7 +265,47 @@ class AppNavigationController extends ChangeNotifier {
       3 => AppRoute.wargaProfil,
       _ => AppRoute.wargaHome,
     };
-    go(target);
+    if (target == AppRoute.wargaHome) {
+      go(AppRoute.wargaHome);
+      return;
+    }
+    if (_stack.last == target) return;
+    if (_stack.isEmpty || _stack.first != AppRoute.wargaHome) {
+      _stack.insert(0, AppRoute.wargaHome);
+    }
+    _stack.remove(target);
+    _stack.add(target);
+    notifyListeners();
+  }
+
+  /// Tracks Pengurus dashboard section history so Back navigates through
+  /// visited sections before prompting to exit on the Home section.
+  void selectAdminSection(String section) {
+    if (section == defaultAdminSection) {
+      if (_adminSectionStack.length == 1 &&
+          _adminSectionStack.first == defaultAdminSection) {
+        return;
+      }
+      _adminSectionStack
+        ..clear()
+        ..add(defaultAdminSection);
+      notifyListeners();
+      return;
+    }
+    if (_adminSectionStack.last == section) return;
+    _adminSectionStack.remove(section);
+    _adminSectionStack.add(section);
+    notifyListeners();
+  }
+
+  bool popAdminSection() {
+    if (currentRoute != AppRoute.pengurusDashboard ||
+        _adminSectionStack.length <= 1) {
+      return false;
+    }
+    _adminSectionStack.removeLast();
+    notifyListeners();
+    return true;
   }
 }
 

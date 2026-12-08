@@ -248,6 +248,65 @@ class AppSecondaryButton extends StatelessWidget {
   }
 }
 
+/// Full-width soft pink-red button with red text & icon for logout, cancel,
+/// delete, and other negative/destructive actions.
+class AppDangerButton extends StatelessWidget {
+  const AppDangerButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.height = 52,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: height,
+      child: OutlinedButton(
+        onPressed: onPressed == null
+            ? null
+            : () {
+                HapticFeedback.lightImpact();
+                onPressed!();
+              },
+        style: OutlinedButton.styleFrom(
+          backgroundColor: AppColors.dangerSurface,
+          foregroundColor: AppColors.dangerText,
+          overlayColor: AppColors.dangerBg,
+          side: const BorderSide(color: AppColors.dangerBorderSoft, width: 1.3),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: AppTheme.fontFamily,
+            fontFamilyFallback: AppTheme.fontFamilyFallback,
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (icon != null) ...<Widget>[
+              Icon(icon, size: 19, color: AppColors.dangerText),
+              const SizedBox(width: 8),
+            ],
+            Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Centers mobile-focused screens cleanly on wide tablets/desktops (`maxWidth: 480`)
 /// and automatically honors Android 15–17 edge-to-edge bottom/horizontal system bars.
 class MobileResponsiveFrame extends StatelessWidget {

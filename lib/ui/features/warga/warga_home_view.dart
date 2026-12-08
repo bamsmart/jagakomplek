@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
@@ -174,12 +175,15 @@ class WargaHomeView extends StatelessWidget {
               state: guardCard,
               onCallTap: () {
                 HapticFeedback.lightImpact();
+                final formattedPhone = AppInputValidators.formatIndonesianPhone(
+                  guardCard.phoneToCall,
+                );
                 ScaffoldMessenger.of(context)
                   ..hideCurrentSnackBar()
                   ..showSnackBar(
                     SnackBar(
                       content: Text(
-                        'Menghubungi ${guardCard.phoneToCall} (${guardCard.phoneLabel})...',
+                        'Menghubungi $formattedPhone (${guardCard.phoneLabel})...',
                       ),
                     ),
                   );
@@ -634,10 +638,13 @@ class _CurrentGuardCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      state.subtitle,
+                      '${state.subtitle} · ${AppInputValidators.formatIndonesianPhone(state.phoneToCall)}',
                       style: const TextStyle(
                         fontSize: 12,
                         color: AppColors.textSecondary,
+                        fontFeatures: <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
                       ),
                     ),
                   ],
@@ -653,7 +660,8 @@ class _CurrentGuardCard extends StatelessWidget {
               ),
               const SizedBox(width: 4),
               Tooltip(
-                message: state.phoneLabel,
+                message:
+                    '${state.phoneLabel} (${AppInputValidators.formatIndonesianPhone(state.phoneToCall)})',
                 child: AppPressable(
                   onTap: onCallTap,
                   borderRadius: BorderRadius.circular(22),

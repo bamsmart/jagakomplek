@@ -4,8 +4,95 @@ import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
-/// Shared shell for Warga screens with max 4 bottom navigation items
-/// (`Beranda`, `Tagihan`, `Lapor`, `Lainnya`).
+/// Persistent outer shell hosting the Warga bottom [NavigationBar] once so all
+/// Warga pages transition smoothly *inside* the viewport above the bar without
+/// sliding or duplicating the bottom navigation bar across pages.
+class WargaPersistentShell extends StatelessWidget {
+  const WargaPersistentShell({
+    super.key,
+    required this.nav,
+    required this.child,
+  });
+
+  final AppNavigationController nav;
+  final Widget child;
+
+  static bool isInside(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<_WargaShellScope>() !=
+        null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _WargaShellScope(
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: child,
+        bottomNavigationBar: DecoratedBox(
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            border: Border(top: BorderSide(color: AppColors.border)),
+          ),
+          child: NavigationBar(
+            key: const ValueKey<String>('warga_bottom_nav'),
+            selectedIndex: nav.wargaTabIndex,
+            onDestinationSelected: (index) {
+              HapticFeedback.selectionClick();
+              nav.selectWargaTab(index);
+            },
+            destinations: const <NavigationDestination>[
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(
+                  Icons.home_rounded,
+                  color: AppColors.brandGreen,
+                ),
+                label: 'Beranda',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.receipt_long_outlined),
+                selectedIcon: Icon(
+                  Icons.receipt_long_rounded,
+                  color: AppColors.brandGreen,
+                ),
+                label: 'Tagihan',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.chat_bubble_outline_rounded),
+                selectedIcon: Icon(
+                  Icons.chat_bubble_rounded,
+                  color: AppColors.brandGreen,
+                ),
+                label: 'Lapor',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.grid_view_outlined),
+                selectedIcon: Icon(
+                  Icons.grid_view_rounded,
+                  color: AppColors.brandGreen,
+                ),
+                label: 'Lainnya',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WargaShellScope extends InheritedWidget {
+  const _WargaShellScope({required super.child});
+
+  @override
+  bool updateShouldNotify(_WargaShellScope oldWidget) => false;
+}
+
+/// Page scaffold for Warga screens (`AppBar` + responsive content body).
+/// When rendered inside [WargaPersistentShell], it omits `bottomNavigationBar`
+/// so the page lives cleanly inside the persistent bottom-navigation shell.
+/// When opened standalone outside the Warga shell (e.g. `Pasang aplikasi`
+/// pushed from Login), it renders cleanly without attaching a Warga bottom bar.
 class WargaShell extends StatelessWidget {
   const WargaShell({
     super.key,
@@ -24,12 +111,14 @@ class WargaShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final insideShell = WargaPersistentShell.isInside(context);
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: title == null
           ? null
           : AppBar(
               title: Text(title!),
+              automaticallyImplyLeading: showBackButton,
               leading: showBackButton
                   ? IconButton(
                       icon: const Icon(Icons.arrow_back_rounded),
@@ -45,55 +134,8 @@ class WargaShell extends StatelessWidget {
             ),
       body: SafeArea(
         top: title == null,
-        child: MobileResponsiveFrame(child: body),
-      ),
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
-        child: NavigationBar(
-          key: const ValueKey<String>('warga_bottom_nav'),
-          selectedIndex: nav.wargaTabIndex,
-          onDestinationSelected: (index) {
-            HapticFeedback.selectionClick();
-            nav.selectWargaTab(index);
-          },
-          destinations: const <NavigationDestination>[
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(
-                Icons.home_rounded,
-                color: AppColors.brandGreen,
-              ),
-              label: 'Beranda',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.receipt_long_outlined),
-              selectedIcon: Icon(
-                Icons.receipt_long_rounded,
-                color: AppColors.brandGreen,
-              ),
-              label: 'Tagihan',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.chat_bubble_outline_rounded),
-              selectedIcon: Icon(
-                Icons.chat_bubble_rounded,
-                color: AppColors.brandGreen,
-              ),
-              label: 'Lapor',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.grid_view_outlined),
-              selectedIcon: Icon(
-                Icons.grid_view_rounded,
-                color: AppColors.brandGreen,
-              ),
-              label: 'Lainnya',
-            ),
-          ],
-        ),
+        bottom: !insideShell,
+        child: MobileResponsiveFrame(safeAreaBottom: !insideShell, child: body),
       ),
     );
   }
