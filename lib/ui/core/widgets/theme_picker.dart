@@ -61,12 +61,12 @@ class _ThemeOption extends StatelessWidget {
         child: InkWell(
           key: ValueKey<String>('theme_option_${variant.id}'),
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+          borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
           child: Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: selected ? AppColors.primarySoft : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+              borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
               border: Border.all(
                 color: selected ? AppColors.primary : AppColors.border,
                 width: selected ? 2 : 1,

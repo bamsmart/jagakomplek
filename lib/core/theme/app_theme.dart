@@ -406,7 +406,7 @@ final class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: headline(20),
+        titleTextStyle: headline(18),
       ),
       textTheme: base.textTheme
           .apply(fontFamily: body, fontFamilyFallback: fontFamilyFallback)

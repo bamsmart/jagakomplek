@@ -130,7 +130,22 @@ class WargaShell extends StatelessWidget {
               automaticallyImplyLeading: showBackButton,
               leading: showBackButton
                   ? IconButton(
-                      icon: const Icon(Icons.arrow_back_rounded),
+                      tooltip: 'Kembali',
+                      // A small round back button, like the bell on Beranda.
+                      icon: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Icon(
+                          Icons.arrow_back_rounded,
+                          size: 18,
+                          color: AppColors.darkInk,
+                        ),
+                      ),
                       onPressed: () {
                         HapticFeedback.selectionClick();
                         if (!nav.pop()) {

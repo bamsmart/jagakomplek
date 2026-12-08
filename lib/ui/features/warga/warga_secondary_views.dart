@@ -575,16 +575,28 @@ class AnnouncementsView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
+                    AppTintedIcon(
+                      icon: index == 0
+                          ? Icons.campaign_rounded
+                          : Icons.payments_outlined,
+                      size: 36,
+                      iconSize: 18,
+                      borderRadius: AppSpacing.r(10),
+                    ),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         a.title,
-                        style: const TextStyle(
+                        style: TextStyle(
+                          fontFamily: AppTypography.displayFont,
                           fontSize: 15,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     StatusPill(
                       label: read ? 'Dibaca' : 'Baru',
                       tone: read ? SemanticTone.neutral : SemanticTone.success,
@@ -601,17 +613,26 @@ class AnnouncementsView extends StatelessWidget {
                     color: AppColors.textSecondary,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 Wrap(
-                  spacing: 4,
-                  runSpacing: 4,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: <Widget>[
                     if (!read)
-                      TextButton(
+                      FilledButton.icon(
+                        style: _pillButton(
+                          AppColors.primary,
+                          AppColors.onPrimary,
+                        ),
                         onPressed: () => repository.markAnnouncementRead(a.id),
-                        child: const Text('Tandai dibaca'),
+                        icon: const Icon(Icons.check_rounded, size: 16),
+                        label: const Text('Tandai dibaca'),
                       ),
-                    TextButton.icon(
+                    FilledButton.icon(
+                      style: _pillButton(
+                        AppColors.iconPlate,
+                        AppColors.iconPlateInk,
+                      ),
                       onPressed: () {
                         Clipboard.setData(
                           ClipboardData(
@@ -941,3 +962,15 @@ class WargaCommunityHubView extends StatelessWidget {
     );
   }
 }
+
+/// Compact pill action used on announcement cards.
+ButtonStyle _pillButton(Color bg, Color fg) => FilledButton.styleFrom(
+  backgroundColor: bg,
+  foregroundColor: fg,
+  minimumSize: const Size(0, 38),
+  padding: const EdgeInsets.symmetric(horizontal: 14),
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(AppSpacing.pill),
+  ),
+  textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+);

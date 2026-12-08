@@ -393,7 +393,7 @@ class AppShape {
   static const AppShape kawung = AppShape(
     cardRadius: 20,
     heroRadius: 24,
-    buttonRadius: 16,
+    buttonRadius: 26,
     inputRadius: 14,
     cardBorderWidth: 1,
     cardShadow: <BoxShadow>[

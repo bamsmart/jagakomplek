@@ -220,7 +220,7 @@ class WargaHomeView extends StatelessWidget {
               children: <Widget>[
                 _QuickTile(
                   key: const ValueKey<String>('quick_tagihan'),
-                  icon: Icons.calendar_month_rounded,
+                  icon: Icons.receipt_long_outlined,
                   label: 'Tagihan',
                   onTap: () => nav.push(AppRoute.wargaTagihan),
                 ),
@@ -249,86 +249,64 @@ class WargaHomeView extends StatelessWidget {
             ),
             if (latestAnnouncement != null) ...<Widget>[
               const SizedBox(height: 14),
-              AppSurfaceCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        AppTintedIcon(
-                          icon: Icons.campaign_rounded,
-                          size: 32,
-                          iconSize: 17,
-                          borderRadius: AppSpacing.r(10),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            latestAnnouncement.title,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.1,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        StatusPill(
-                          label:
-                              latestAnnouncement.readHouseIds.contains(house.id)
-                              ? 'Dibaca'
-                              : 'Baru',
-                          tone:
-                              latestAnnouncement.readHouseIds.contains(house.id)
-                              ? SemanticTone.neutral
-                              : SemanticTone.success,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      latestAnnouncement.metaLine ?? latestAnnouncement.body,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textSecondary,
+              // One calm card: icon, title, status and a single meta line.
+              // Tap opens all announcements (read / share actions live there).
+              AppPressable(
+                key: const ValueKey<String>('home_announcement_card'),
+                borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  nav.push(AppRoute.wargaPengumuman);
+                },
+                child: AppSurfaceCard(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      AppTintedIcon(
+                        icon: Icons.campaign_rounded,
+                        size: 40,
+                        borderRadius: AppSpacing.r(10),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    const Divider(),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 4,
-                      runSpacing: 4,
-                      children: <Widget>[
-                        TextButton(
-                          onPressed: () {
-                            HapticFeedback.selectionClick();
-                            repository.markAnnouncementRead(
-                              latestAnnouncement.id,
-                            );
-                            ScaffoldMessenger.of(context)
-                              ..hideCurrentSnackBar()
-                              ..showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Pengumuman ditandai sudah dibaca.',
-                                  ),
-                                ),
-                              );
-                          },
-                          child: const Text('Tandai dibaca'),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              latestAnnouncement.title,
+                              style: TextStyle(
+                                fontFamily: AppTypography.displayFont,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.1,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              latestAnnouncement.metaLine ??
+                                  latestAnnouncement.body,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
                         ),
-                        TextButton(
-                          onPressed: () => nav.push(AppRoute.wargaPengumuman),
-                          child: const Text('Semua pengumuman'),
-                        ),
-                        TextButton(
-                          onPressed: () => nav.push(AppRoute.wargaInfo),
-                          child: const Text('Info komplek →'),
-                        ),
-                      ],
-                    ),
-                  ],
+                      ),
+                      const SizedBox(width: 8),
+                      StatusPill(
+                        label:
+                            latestAnnouncement.readHouseIds.contains(house.id)
+                            ? 'Dibaca'
+                            : 'Baru',
+                        tone: latestAnnouncement.readHouseIds.contains(house.id)
+                            ? SemanticTone.neutral
+                            : SemanticTone.success,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

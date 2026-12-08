@@ -8,6 +8,7 @@ import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
@@ -179,6 +180,20 @@ class _GuardRatingViewState extends State<GuardRatingView> {
     super.dispose();
   }
 
+  /// The shift a guard works most often in the schedule, so residents can
+  /// tell who they are rating ("Shift pagi · 06.00–14.00").
+  ShiftConfig? _usualShiftOf(String guardId) {
+    final counts = <String, (ShiftConfig, int)>{};
+    for (final a in widget.repository.shiftAssignments) {
+      if (a.guardId != guardId || a.isWeeklyOffSlot) continue;
+      final key = a.shiftConfig.label;
+      final prev = counts[key];
+      counts[key] = (a.shiftConfig, (prev?.$2 ?? 0) + 1);
+    }
+    if (counts.isEmpty) return null;
+    return counts.values.reduce((x, y) => y.$2 > x.$2 ? y : x).$1;
+  }
+
   @override
   Widget build(BuildContext context) {
     final permanentGuards = widget.repository.guards
@@ -206,12 +221,43 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(
-                        guard.fullName,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                        ),
+                      Row(
+                        children: <Widget>[
+                          GuardPortrait(
+                            initials: guard.initials,
+                            photoBytes: guard.photoBytes,
+                            size: 44,
+                            viewerTitle: guard.fullName,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  guard.fullName,
+                                  style: TextStyle(
+                                    fontFamily: AppTypography.displayFont,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                if (_usualShiftOf(guard.id)
+                                    case final shift?) ...<Widget>[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Shift ${shift.label.toLowerCase()} · ${shift.timeRangeLabel}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.textSecondary,
+                                      fontFeatures: AppTypography.tabular,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 8),
                       Row(

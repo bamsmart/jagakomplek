@@ -97,12 +97,11 @@ class GuardPortrait extends StatelessWidget {
 
   Widget _initials() {
     final variant = AppThemeController.instance.variant;
-    final bg = variant == AppThemeVariant.papanPos
-        ? AppColors.darkInk
-        : AppColors.primarySoft;
-    final fg = variant == AppThemeVariant.papanPos
-        ? AppColors.accent
-        : AppColors.primary;
+    final (bg, fg) = switch (variant) {
+      AppThemeVariant.papanPos => (AppColors.darkInk, AppColors.accent),
+      AppThemeVariant.kawung => (AppColors.iconPlate, AppColors.iconPlateInk),
+      AppThemeVariant.bukuKas => (AppColors.primarySoft, AppColors.primary),
+    };
     return ColoredBox(
       color: bg,
       child: Center(
