@@ -1,5 +1,34 @@
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 
+/// Batas panjang input teks yang dipakai bersama oleh form (UI) dan
+/// repository, supaya data tetap ringkas di HP murah dan di database gratis.
+final class AppTextLimits {
+  const AppTextLimits._();
+
+  /// Nama orang (warga, penyewa, satpam, pengurus).
+  static const int personName = 60;
+
+  /// Judul / label pendek (nama iuran, judul pengumuman, jenis kendaraan).
+  static const int shortText = 80;
+
+  /// Catatan singkat (alasan, keterangan transaksi, catatan jaga).
+  static const int note = 300;
+
+  /// Teks panjang (isi keluhan, isi pengumuman, saran aplikasi).
+  static const int longText = 1000;
+
+  /// Nomor HP (dengan spasi/tanda hubung) dan email.
+  static const int phone = 20;
+  static const int email = 80;
+
+  /// Tempelan CSV (mutasi bank / data rumah), kira-kira 1.000 baris.
+  static const int csvPaste = 60000;
+
+  /// Rupiah: 12 digit = maksimal Rp999 miliar, jauh dari batas `int`.
+  static const int rupiahDigits = 12;
+  static const int maxRupiahIdr = 999999999999;
+}
+
 /// Centralized, deterministic Indonesian form & domain validators for Jaga Komplek.
 ///
 /// Each `validate*` method returns `null` when valid, or an actionable Indonesian
@@ -16,6 +45,31 @@ final class AppInputValidators {
   );
 
   static final RegExp _sixDigitPinRegex = RegExp(r'^\d{6}$');
+
+  static final RegExp _controlChars = RegExp(
+    r'[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\uFEFF]',
+  );
+  static final RegExp _horizontalSpaces = RegExp(r'[ \t]+');
+  static final RegExp _manyNewlines = RegExp(r'\n{3,}');
+
+  /// Membersihkan teks bebas sebelum disimpan: buang karakter kontrol /
+  /// tak terlihat, rapikan spasi ganda, maksimal 1 baris kosong berturut-turut,
+  /// trim, lalu potong ke [maxLength] karakter.
+  static String sanitizeText(String? raw, {int? maxLength}) {
+    var text = (raw ?? '')
+        .replaceAll('\r\n', '\n')
+        .replaceAll('\r', '\n')
+        .replaceAll(_controlChars, '')
+        .split('\n')
+        .map((line) => line.replaceAll(_horizontalSpaces, ' ').trim())
+        .join('\n')
+        .replaceAll(_manyNewlines, '\n\n')
+        .trim();
+    if (maxLength != null && text.length > maxLength) {
+      text = text.substring(0, maxLength).trimRight();
+    }
+    return text;
+  }
 
   /// Normalizes Indonesian phone input (`+62 812-3456-7890` -> `081234567890`).
   static String normalizeIndonesianPhone(String raw) {
@@ -62,7 +116,9 @@ final class AppInputValidators {
     if (trimmed.isEmpty) {
       return required ? '$fieldName wajib diisi.' : null;
     }
-    if (trimmed.contains('..') || !_emailRegex.hasMatch(trimmed)) {
+    if (trimmed.length > AppTextLimits.email ||
+        trimmed.contains('..') ||
+        !_emailRegex.hasMatch(trimmed)) {
       return 'Format $fieldName tidak valid (contoh: nama@email.com).';
     }
     return null;
@@ -73,6 +129,7 @@ final class AppInputValidators {
     String? raw, {
     String fieldName = 'Nama lengkap',
     int minLength = 3,
+    int maxLength = AppTextLimits.personName,
   }) {
     final trimmed = raw?.trim() ?? '';
     if (trimmed.isEmpty) {
@@ -81,8 +138,14 @@ final class AppInputValidators {
     if (trimmed.length < minLength) {
       return '$fieldName minimal $minLength karakter.';
     }
+    if (trimmed.length > maxLength) {
+      return '$fieldName maksimal $maxLength karakter.';
+    }
     if (!RegExp(r'[a-zA-Z]').hasMatch(trimmed)) {
       return '$fieldName harus mengandung huruf.';
+    }
+    if (RegExp(r'[0-9<>{}\[\]@#$%^*=_|\\~`]').hasMatch(trimmed)) {
+      return '$fieldName hanya boleh berisi huruf, spasi, titik, koma, atau tanda petik.';
     }
     return null;
   }
@@ -126,6 +189,10 @@ final class AppInputValidators {
     if (trimmed.isEmpty) {
       return '$fieldName wajib diisi.';
     }
+    final digitCount = trimmed.replaceAll(RegExp(r'[^0-9]'), '').length;
+    if (digitCount > AppTextLimits.rupiahDigits) {
+      return '$fieldName terlalu besar (maksimal ${RupiahFormatter.format(AppTextLimits.maxRupiahIdr)}).';
+    }
     final amount = RupiahFormatter.tryParseDigits(trimmed);
     if (amount == null) {
       return '$fieldName harus berupa angka yang valid.';
@@ -148,6 +215,7 @@ final class AppInputValidators {
     String? raw, {
     required String fieldName,
     int minLength = 1,
+    int? maxLength,
   }) {
     final trimmed = raw?.trim() ?? '';
     if (trimmed.isEmpty) {
@@ -155,6 +223,22 @@ final class AppInputValidators {
     }
     if (trimmed.length < minLength) {
       return '$fieldName minimal $minLength karakter.';
+    }
+    if (maxLength != null && trimmed.length > maxLength) {
+      return '$fieldName maksimal $maxLength karakter.';
+    }
+    return null;
+  }
+
+  /// Validates optional free text: empty is fine, but not longer than [maxLength].
+  static String? validateOptionalText(
+    String? raw, {
+    required String fieldName,
+    required int maxLength,
+  }) {
+    final trimmed = raw?.trim() ?? '';
+    if (trimmed.length > maxLength) {
+      return '$fieldName maksimal $maxLength karakter.';
     }
     return null;
   }

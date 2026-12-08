@@ -9,6 +9,7 @@ import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
+import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
@@ -964,6 +965,8 @@ class _UploadProofViewState extends State<UploadProofView> {
                         color: AppColors.surfaceSubtle,
                         child: Image.memory(
                           _capturedBytes!,
+                          // Decode at preview size, not 1600 px: ~0.5 MB RAM instead of ~7 MB.
+                          cacheWidth: 720,
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) => const Center(
                             child: Column(
@@ -1076,6 +1079,7 @@ class _UploadProofViewState extends State<UploadProofView> {
             const SizedBox(height: 14),
             TextField(
               controller: _noteController,
+              inputFormatters: AppInputFormatters.note,
               decoration: const InputDecoration(
                 labelText: 'Catatan (opsional)',
                 hintText: 'Misal: bayar sekalian bulan depan',

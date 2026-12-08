@@ -8,6 +8,7 @@ import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
+import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
@@ -56,6 +57,7 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
               const SizedBox(height: 10),
               TextField(
                 controller: explanationCtrl,
+                inputFormatters: AppInputFormatters.note,
                 maxLines: 3,
                 decoration: const InputDecoration(
                   labelText: 'Penjelasan singkat untuk koordinator',
@@ -392,6 +394,7 @@ class GuardComplaintTasksView extends StatelessWidget {
               ),
               TextField(
                 controller: notesCtrl,
+                inputFormatters: AppInputFormatters.note,
                 maxLines: 2,
                 decoration: const InputDecoration(
                   labelText: 'Catatan penyelesaian',
@@ -650,6 +653,7 @@ class _GuardEmergencyViewState extends State<GuardEmergencyView> {
                     const SizedBox(height: 12),
                     TextField(
                       controller: _notesCtrl,
+                      inputFormatters: AppInputFormatters.note,
                       maxLines: 3,
                       decoration: const InputDecoration(
                         labelText: 'Catatan penanganan di lapangan',
@@ -1082,6 +1086,7 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
                           const SizedBox(height: 10),
                           TextFormField(
                             controller: _reasonCtrl,
+                            inputFormatters: AppInputFormatters.note,
                             validator: (v) =>
                                 AppInputValidators.validateRequiredText(
                                   v,

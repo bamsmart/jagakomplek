@@ -262,7 +262,7 @@ class LoginView extends StatelessWidget {
                                   ),
                                   Text(
                                     account.hasCommitteeRole
-                                        ? 'Pengurus (${account.committeePositions.first.name}) · Rumah ${account.houseIds.first.replaceAll('house_', '')}'
+                                        ? 'Pengurus (${account.committeePositions.first.label}) · Rumah ${account.houseIds.first.replaceAll('house_', '')}'
                                         : account.primaryRole == AppRole.satpam
                                         ? 'Satpam · PIN demo 123456'
                                         : 'Warga · Rumah ${account.houseIds.first.replaceAll('house_', '')}',
@@ -326,6 +326,8 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
     try {
       final result = await widget.repository.mediaOcrService.capturePhoto(
         preferFrontCamera: true,
+        maxDimension: DeviceMediaOcrService.patrolMaxDimension,
+        jpegQuality: DeviceMediaOcrService.patrolJpegQuality,
       );
       if (!mounted) return;
       if (result == null) {
@@ -532,6 +534,8 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                           width: double.infinity,
                           child: Image.memory(
                             _selfieBytes!,
+                            // Decode at preview size, not 1600 px: ~0.5 MB RAM instead of ~7 MB.
+                            cacheWidth: 720,
                             fit: BoxFit.cover,
                             errorBuilder: (_, _, _) => const ColoredBox(
                               color: AppColors.surfaceSubtle,

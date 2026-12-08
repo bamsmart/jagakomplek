@@ -4,6 +4,7 @@ import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
+import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
@@ -96,6 +97,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                       TextFormField(
                         key: const ValueKey<String>('reg_name_field'),
                         controller: _nameController,
+                        inputFormatters: AppInputFormatters.personName,
                         textCapitalization: TextCapitalization.words,
                         validator: AppInputValidators.validateFullName,
                         decoration: const InputDecoration(
@@ -107,6 +109,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                       TextFormField(
                         key: const ValueKey<String>('reg_phone_field'),
                         controller: _phoneController,
+                        inputFormatters: AppInputFormatters.phone,
                         keyboardType: TextInputType.phone,
                         validator: (v) =>
                             AppInputValidators.validateIndonesianPhone(
@@ -122,6 +125,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                       TextFormField(
                         key: const ValueKey<String>('reg_email_field'),
                         controller: _emailController,
+                        inputFormatters: AppInputFormatters.email,
                         keyboardType: TextInputType.emailAddress,
                         validator: (v) => AppInputValidators.validateEmail(v),
                         decoration: const InputDecoration(
@@ -364,6 +368,7 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
                     const SizedBox(height: 14),
                     TextFormField(
                       controller: _nameController,
+                      inputFormatters: AppInputFormatters.personName,
                       textCapitalization: TextCapitalization.words,
                       validator: (v) => AppInputValidators.validateFullName(
                         v,
@@ -377,6 +382,7 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _phoneController,
+                      inputFormatters: AppInputFormatters.phone,
                       keyboardType: TextInputType.phone,
                       validator: (v) =>
                           AppInputValidators.validateIndonesianPhone(
@@ -391,6 +397,7 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _emailController,
+                      inputFormatters: AppInputFormatters.email,
                       keyboardType: TextInputType.emailAddress,
                       validator: (v) => AppInputValidators.validateEmail(v),
                       decoration: const InputDecoration(

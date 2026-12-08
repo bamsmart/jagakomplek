@@ -12,6 +12,7 @@ import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
+import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
@@ -612,7 +613,10 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
     });
 
     try {
-      final captured = await widget.repository.mediaOcrService.capturePhoto();
+      final captured = await widget.repository.mediaOcrService.capturePhoto(
+        maxDimension: DeviceMediaOcrService.patrolMaxDimension,
+        jpegQuality: DeviceMediaOcrService.patrolJpegQuality,
+      );
       if (!mounted) return;
       if (captured == null) {
         setState(() {
@@ -861,6 +865,8 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                     if (_lastPhotoBytes != null)
                       Image.memory(
                         _lastPhotoBytes!,
+                        // Decode at preview size, not 1600 px: ~0.5 MB RAM instead of ~7 MB.
+                        cacheWidth: 720,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) => const SizedBox.shrink(),
                       ),
@@ -1034,6 +1040,7 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
               const SizedBox(height: 14),
               TextField(
                 controller: _notesController,
+                inputFormatters: AppInputFormatters.note,
                 maxLines: 3,
                 decoration: const InputDecoration(
                   labelText: 'Keterangan singkat',
@@ -1171,6 +1178,7 @@ class _LeaveSwapViewState extends State<LeaveSwapView> {
               const SizedBox(height: 14),
               TextField(
                 controller: _reasonController,
+                inputFormatters: AppInputFormatters.note,
                 maxLines: 3,
                 decoration: const InputDecoration(
                   labelText: 'Alasan pengajuan',
@@ -1522,6 +1530,7 @@ class _GateOperationsViewState extends State<GateOperationsView> {
               const SizedBox(height: 8),
               TextField(
                 controller: _logNotesController,
+                inputFormatters: AppInputFormatters.note,
                 decoration: const InputDecoration(
                   labelText: 'Tambah catatan jaga',
                   hintText:

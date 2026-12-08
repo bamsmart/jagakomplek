@@ -5,6 +5,7 @@ import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
+import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
@@ -228,6 +229,7 @@ class _GuardRatingViewState extends State<GuardRatingView> {
             ],
             TextField(
               controller: _commentController,
+              inputFormatters: AppInputFormatters.note,
               decoration: const InputDecoration(
                 labelText: 'Masukan atau apresiasi (opsional)',
               ),
@@ -240,18 +242,20 @@ class _GuardRatingViewState extends State<GuardRatingView> {
               onPressed: _stars.isEmpty
                   ? null
                   : () {
-                      widget.repository.submitGuardRatings(
+                      final res = widget.repository.submitGuardRatings(
                         starsByGuardId: _stars,
                         comment: _commentController.text,
                       );
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
+                        SnackBar(
                           content: Text(
-                            'Terima kasih! Penilaian satpam sudah tercatat.',
+                            res.isSuccess
+                                ? 'Terima kasih! Penilaian satpam sudah tercatat.'
+                                : res.errorOrNull!.message,
                           ),
                         ),
                       );
-                      widget.nav.go(AppRoute.wargaHome);
+                      if (res.isSuccess) widget.nav.go(AppRoute.wargaHome);
                     },
             ),
           ],
@@ -375,6 +379,7 @@ class HouseProfileView extends StatelessWidget {
                               children: <Widget>[
                                 TextFormField(
                                   controller: plateCtrl,
+                                  inputFormatters: AppInputFormatters.plate,
                                   textCapitalization:
                                       TextCapitalization.characters,
                                   validator:
@@ -387,6 +392,7 @@ class HouseProfileView extends StatelessWidget {
                                 const SizedBox(height: 8),
                                 TextFormField(
                                   controller: labelCtrl,
+                                  inputFormatters: AppInputFormatters.shortText,
                                   validator: (v) =>
                                       AppInputValidators.validateRequiredText(
                                         v,

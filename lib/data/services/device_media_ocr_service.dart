@@ -38,9 +38,20 @@ class MediaOcrException implements Exception {
 /// Abstraction over device camera capture, gallery picker, and on-device OCR
 /// so UI flows work with real Android hardware and stay 100% testable in widget tests.
 abstract interface class DeviceMediaOcrService {
+  /// Default compression: sharp enough for OCR of transfer receipts (~200 KB).
+  static const int defaultMaxDimension = 1600;
+  static const int defaultJpegQuality = 82;
+
+  /// Patrol & selfie photos only prove presence: ~70–120 KB per photo keeps
+  /// storage, upload quota and RAM low on cheap guard phones.
+  static const int patrolMaxDimension = 1024;
+  static const int patrolJpegQuality = 70;
+
   Future<CapturedMediaResult?> capturePhoto({
     bool preferFrontCamera = false,
     bool runOcr = false,
+    int maxDimension = defaultMaxDimension,
+    int jpegQuality = defaultJpegQuality,
   });
 
   Future<CapturedMediaResult?> pickImageFromGallery({bool runOcr = false});
@@ -66,15 +77,17 @@ class PlatformMediaOcrService implements DeviceMediaOcrService {
   Future<CapturedMediaResult?> capturePhoto({
     bool preferFrontCamera = false,
     bool runOcr = false,
+    int maxDimension = DeviceMediaOcrService.defaultMaxDimension,
+    int jpegQuality = DeviceMediaOcrService.defaultJpegQuality,
   }) async {
     try {
-      final raw = await _channel.invokeMapMethod<String, dynamic>(
-        'capturePhoto',
-        <String, dynamic>{
-          'preferFrontCamera': preferFrontCamera,
-          'runOcr': runOcr,
-        },
-      );
+      final raw = await _channel
+          .invokeMapMethod<String, dynamic>('capturePhoto', <String, dynamic>{
+            'preferFrontCamera': preferFrontCamera,
+            'runOcr': runOcr,
+            'maxDimension': maxDimension,
+            'jpegQuality': jpegQuality,
+          });
       return _decodeMediaMap(raw);
     } on MissingPluginException {
       throw const MediaOcrException(

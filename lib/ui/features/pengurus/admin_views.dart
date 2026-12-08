@@ -528,7 +528,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                           Text(
                             <String>[
                               user.fullName,
-                              ...user.committeePositions.map((p) => p.name),
+                              ...user.committeePositions.map((p) => p.label),
                             ].join(' · '),
                             style: Theme.of(context).textTheme.bodySmall,
                           ),

@@ -532,6 +532,8 @@ class _FakeDeviceMediaOcrService implements DeviceMediaOcrService {
   Future<CapturedMediaResult?> capturePhoto({
     bool preferFrontCamera = false,
     bool runOcr = false,
+    int maxDimension = DeviceMediaOcrService.defaultMaxDimension,
+    int jpegQuality = DeviceMediaOcrService.defaultJpegQuality,
   }) async {
     cameraCalls++;
     return CapturedMediaResult(

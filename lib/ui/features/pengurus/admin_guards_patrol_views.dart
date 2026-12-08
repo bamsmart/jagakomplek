@@ -6,6 +6,7 @@ import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
+import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 
@@ -43,6 +44,7 @@ class _AdminGuardsAndPatrolSectionState
               children: <Widget>[
                 TextFormField(
                   controller: nameCtrl,
+                  inputFormatters: AppInputFormatters.personName,
                   textCapitalization: TextCapitalization.words,
                   validator: (v) => AppInputValidators.validateFullName(
                     v,
@@ -56,6 +58,7 @@ class _AdminGuardsAndPatrolSectionState
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: phoneCtrl,
+                  inputFormatters: AppInputFormatters.phone,
                   keyboardType: TextInputType.phone,
                   validator: (v) => AppInputValidators.validateIndonesianPhone(
                     v,
@@ -175,7 +178,7 @@ class _AdminGuardsAndPatrolSectionState
                         ),
                         const SizedBox(width: 8),
                         StatusPill(
-                          label: r.status.name,
+                          label: r.status.label,
                           tone:
                               r.status == PatrolRoundStatus.valid ||
                                   r.status == PatrolRoundStatus.excusedIncident

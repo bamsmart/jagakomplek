@@ -1,9 +1,35 @@
 import 'package:flutter/foundation.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 
-enum ComplaintCategory { lampuJalan, sampah, jalanRusak, keamanan, lainnya }
+enum ComplaintCategory {
+  lampuJalan,
+  sampah,
+  jalanRusak,
+  keamanan,
+  lainnya;
 
-enum ComplaintStatus { received, inProgress, resolved, rejected }
+  String get label => switch (this) {
+    ComplaintCategory.lampuJalan => 'Lampu jalan',
+    ComplaintCategory.sampah => 'Sampah',
+    ComplaintCategory.jalanRusak => 'Jalan rusak',
+    ComplaintCategory.keamanan => 'Keamanan',
+    ComplaintCategory.lainnya => 'Lainnya',
+  };
+}
+
+enum ComplaintStatus {
+  received,
+  inProgress,
+  resolved,
+  rejected;
+
+  String get label => switch (this) {
+    ComplaintStatus.received => 'Diterima',
+    ComplaintStatus.inProgress => 'Diproses',
+    ComplaintStatus.resolved => 'Selesai',
+    ComplaintStatus.rejected => 'Ditolak',
+  };
+}
 
 enum EmergencyType { maling, kebakaran, medis, lainnya }
 

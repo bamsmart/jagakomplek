@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -83,7 +84,7 @@ class KomplekRepository extends ChangeNotifier {
        _houses = houses,
        _bankAccounts = bankAccounts,
        _feeComponents = feeComponents,
-       _bills = bills,
+       _billStore = bills,
        _payments = payments,
        _bankMutations = bankMutations,
        _guards = guards,
@@ -1345,7 +1346,19 @@ class KomplekRepository extends ChangeNotifier {
   final List<House> _houses;
   final List<BankAccount> _bankAccounts;
   final List<FeeComponent> _feeComponents;
-  List<BillItem> _bills;
+  List<BillItem> _billStore;
+
+  /// Every bill change goes through this setter so the per-month status index
+  /// below is rebuilt lazily instead of rescanning all bills for every house.
+  List<BillItem> get _bills => _billStore;
+  set _bills(List<BillItem> value) {
+    _billStore = value;
+    _houseStatusIndex.clear();
+  }
+
+  /// `isoMonth -> houseId -> aggregate status`, built once per month on demand.
+  final Map<String, Map<String, BillStatus>> _houseStatusIndex =
+      <String, Map<String, BillStatus>>{};
   final List<PaymentSubmission> _payments;
   final List<BankMutationEntry> _bankMutations;
   final List<GuardProfile> _guards;
@@ -1381,75 +1394,82 @@ class KomplekRepository extends ChangeNotifier {
   int _setupCompletedSteps = 8;
   final Set<String> _lockedRatingMonths = <String>{};
   final Set<String> _paidPayslipKeys = <String>{};
+  final Set<String> _ratedHouseMonthKeys = <String>{};
+
+  /// Batas durasi iuran tambahan (cicilan) supaya tagihan tidak meledak.
+  static const int maxAdHocInstallmentMonths = 24;
   String? selectedComplaintId;
   EmergencyAlert? activeEmergencyAlert;
 
   ComplexConfig get config => _config;
   UserAccount get currentUser => _currentUser;
   List<UserAccount> get demoAccounts =>
-      List<UserAccount>.unmodifiable(_demoAccounts);
+      UnmodifiableListView<UserAccount>(_demoAccounts);
   AppMode get activeMode => _activeMode;
-  List<House> get houses => List<House>.unmodifiable(_houses);
+  List<House> get houses => UnmodifiableListView<House>(_houses);
   List<BankAccount> get bankAccounts =>
-      List<BankAccount>.unmodifiable(_bankAccounts);
+      UnmodifiableListView<BankAccount>(_bankAccounts);
   List<FeeComponent> get feeComponents =>
-      List<FeeComponent>.unmodifiable(_feeComponents);
-  List<BillItem> get bills => List<BillItem>.unmodifiable(_bills);
+      UnmodifiableListView<FeeComponent>(_feeComponents);
+  List<BillItem> get bills => UnmodifiableListView<BillItem>(_bills);
   List<PaymentSubmission> get payments =>
-      List<PaymentSubmission>.unmodifiable(_payments);
+      UnmodifiableListView<PaymentSubmission>(_payments);
   List<BankMutationEntry> get bankMutations =>
-      List<BankMutationEntry>.unmodifiable(_bankMutations);
-  List<GuardProfile> get guards => List<GuardProfile>.unmodifiable(_guards);
+      UnmodifiableListView<BankMutationEntry>(_bankMutations);
+  List<GuardProfile> get guards => UnmodifiableListView<GuardProfile>(_guards);
   List<ShiftConfig> get shiftConfigs =>
-      List<ShiftConfig>.unmodifiable(_shiftConfigs);
+      UnmodifiableListView<ShiftConfig>(_shiftConfigs);
   List<ShiftAssignment> get shiftAssignments =>
-      List<ShiftAssignment>.unmodifiable(_shiftAssignments);
+      UnmodifiableListView<ShiftAssignment>(_shiftAssignments);
   List<ShiftAttendance> get attendances =>
-      List<ShiftAttendance>.unmodifiable(_attendances);
+      UnmodifiableListView<ShiftAttendance>(_attendances);
   List<ShiftOffer> get shiftOffers =>
-      List<ShiftOffer>.unmodifiable(_shiftOffers);
+      UnmodifiableListView<ShiftOffer>(_shiftOffers);
   List<Checkpoint> get checkpoints =>
-      List<Checkpoint>.unmodifiable(_checkpoints);
+      UnmodifiableListView<Checkpoint>(_checkpoints);
   List<PatrolRound> get patrolRounds =>
-      List<PatrolRound>.unmodifiable(_patrolRounds);
+      UnmodifiableListView<PatrolRound>(_patrolRounds);
   List<ExtraActivitySubmission> get extraActivities =>
-      List<ExtraActivitySubmission>.unmodifiable(_extraActivities);
+      UnmodifiableListView<ExtraActivitySubmission>(_extraActivities);
   List<PointLedgerEntry> get pointLedger =>
-      List<PointLedgerEntry>.unmodifiable(_pointLedger);
+      UnmodifiableListView<PointLedgerEntry>(_pointLedger);
   List<GuardMonthlyRatingSummary> get guardRatings =>
-      List<GuardMonthlyRatingSummary>.unmodifiable(_guardRatings);
+      UnmodifiableListView<GuardMonthlyRatingSummary>(_guardRatings);
   List<TransactionEntry> get transactions =>
-      List<TransactionEntry>.unmodifiable(_transactions);
-  List<Complaint> get complaints => List<Complaint>.unmodifiable(_complaints);
+      UnmodifiableListView<TransactionEntry>(_transactions);
+  List<Complaint> get complaints =>
+      UnmodifiableListView<Complaint>(_complaints);
   List<Announcement> get announcements =>
-      List<Announcement>.unmodifiable(_announcements);
-  List<ComplexLink> get links => List<ComplexLink>.unmodifiable(_links);
+      UnmodifiableListView<Announcement>(_announcements);
+  List<ComplexLink> get links => UnmodifiableListView<ComplexLink>(_links);
   List<GuestVisit> get guestVisits =>
-      List<GuestVisit>.unmodifiable(_guestVisits);
-  List<PackageItem> get packages => List<PackageItem>.unmodifiable(_packages);
+      UnmodifiableListView<GuestVisit>(_guestVisits);
+  List<PackageItem> get packages =>
+      UnmodifiableListView<PackageItem>(_packages);
   List<LogbookEntry> get logbookEntries =>
-      List<LogbookEntry>.unmodifiable(_logbookEntries);
+      UnmodifiableListView<LogbookEntry>(_logbookEntries);
   List<AuditLogEntry> get auditLogs =>
-      List<AuditLogEntry>.unmodifiable(_auditLogs);
+      UnmodifiableListView<AuditLogEntry>(_auditLogs);
   List<ResidentRegistrationRequest> get registrationRequests =>
-      List<ResidentRegistrationRequest>.unmodifiable(_registrationRequests);
-  List<VehicleInfo> get vehicles => List<VehicleInfo>.unmodifiable(_vehicles);
+      UnmodifiableListView<ResidentRegistrationRequest>(_registrationRequests);
+  List<VehicleInfo> get vehicles =>
+      UnmodifiableListView<VehicleInfo>(_vehicles);
   List<PaymentDispute> get paymentDisputes =>
-      List<PaymentDispute>.unmodifiable(_paymentDisputes);
+      UnmodifiableListView<PaymentDispute>(_paymentDisputes);
   List<PublishedFinancialReport> get publishedReports =>
-      List<PublishedFinancialReport>.unmodifiable(_publishedReports);
+      UnmodifiableListView<PublishedFinancialReport>(_publishedReports);
   List<PatrolDispute> get patrolDisputes =>
-      List<PatrolDispute>.unmodifiable(_patrolDisputes);
+      UnmodifiableListView<PatrolDispute>(_patrolDisputes);
   List<EntrustedHouseEntry> get entrustedHouses =>
-      List<EntrustedHouseEntry>.unmodifiable(_entrustedHouses);
+      UnmodifiableListView<EntrustedHouseEntry>(_entrustedHouses);
   List<CashAdvance> get cashAdvances =>
-      List<CashAdvance>.unmodifiable(_cashAdvances);
+      UnmodifiableListView<CashAdvance>(_cashAdvances);
   List<AppFeedbackItem> get feedbackItems =>
-      List<AppFeedbackItem>.unmodifiable(_feedbackItems);
+      UnmodifiableListView<AppFeedbackItem>(_feedbackItems);
   List<AccountReconciliation> get reconciliations =>
-      List<AccountReconciliation>.unmodifiable(_reconciliations);
+      UnmodifiableListView<AccountReconciliation>(_reconciliations);
   List<HandoverRecord> get handovers =>
-      List<HandoverRecord>.unmodifiable(_handovers);
+      UnmodifiableListView<HandoverRecord>(_handovers);
   NotificationPreference get notificationPreference => _notificationPreference;
   bool get initialSetupLocked => _initialSetupLocked;
   int get setupCompletedSteps => _setupCompletedSteps;
@@ -1466,6 +1486,23 @@ class KomplekRepository extends ChangeNotifier {
   }
 
   DateTime get nowWib => _clock();
+
+  static AppFailure<T> _fail<T>(String code, String message) =>
+      AppFailure<T>(AppException(code: code, message: message));
+
+  GuardProfile? _guardById(String id) {
+    for (final g in _guards) {
+      if (g.id == id) return g;
+    }
+    return null;
+  }
+
+  House? _houseById(String id) {
+    for (final h in _houses) {
+      if (h.id == id) return h;
+    }
+    return null;
+  }
 
   AppResult<void> _requireActiveCommitteeWriter() {
     if (_currentUser.isAuditorOnly) {
@@ -1560,12 +1597,30 @@ class KomplekRepository extends ChangeNotifier {
       }
     }
 
-    final cleanName = fullName.trim();
-    final cleanPhone = AppInputValidators.normalizeIndonesianPhone(phone);
-    final house = _houses.firstWhere(
-      (h) => h.id == houseId,
-      orElse: () => _houses.first,
+    final cleanName = AppInputValidators.sanitizeText(
+      fullName,
+      maxLength: AppTextLimits.personName,
     );
+    final cleanPhone = AppInputValidators.normalizeIndonesianPhone(phone);
+    final house = _houseById(houseId);
+    if (house == null) {
+      return _fail(
+        'HOUSE_NOT_FOUND',
+        'Nomor rumah tidak ditemukan. Pilih rumah dari daftar.',
+      );
+    }
+    final alreadyPending = _registrationRequests.any(
+      (r) =>
+          r.status == RegistrationStatus.pending &&
+          r.houseId == house.id &&
+          r.phone == cleanPhone,
+    );
+    if (alreadyPending) {
+      return _fail(
+        'DUPLICATE_REGISTRATION',
+        'Pendaftaran dengan nomor ini untuk Rumah ${house.displayLabel} masih menunggu persetujuan pengurus.',
+      );
+    }
     final req = ResidentRegistrationRequest(
       id: 'reg_${DateTime.now().microsecondsSinceEpoch}',
       fullName: cleanName,
@@ -1599,6 +1654,12 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
     final current = _registrationRequests[idx];
+    if (current.status != RegistrationStatus.pending) {
+      return _fail(
+        'ALREADY_REVIEWED',
+        'Pendaftaran ${current.fullName} sudah diproses sebelumnya.',
+      );
+    }
     final updated = current.copyWith(
       status: approve
           ? RegistrationStatus.approved
@@ -1665,6 +1726,13 @@ class KomplekRepository extends ChangeNotifier {
         AppException(code: 'INVALID_PHONE', message: phoneError),
       );
     }
+    final today = DateTime(nowWib.year, nowWib.month, nowWib.day);
+    if (leaseEndDateWib.isBefore(today)) {
+      return _fail(
+        'INVALID_LEASE_END',
+        'Tanggal akhir sewa sudah lewat. Pilih tanggal hari ini atau setelahnya.',
+      );
+    }
     final cleanEmail = tenantEmail.trim();
     if (cleanEmail.isNotEmpty) {
       final emailError = AppInputValidators.validateEmail(cleanEmail);
@@ -1721,12 +1789,18 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
     final normalized = GuestVisit.normalizePlate(plate);
+    if (_vehicles.any((v) => v.plateNormalized == normalized)) {
+      return _fail('DUPLICATE_PLATE', 'Nomor polisi ini sudah terdaftar.');
+    }
     final vehicle = VehicleInfo(
       id: 'veh_${DateTime.now().microsecondsSinceEpoch}',
       houseId: currentHouse.id,
       plateNormalized: normalized,
       vehicleType: vehicleType,
-      label: label.trim(),
+      label: AppInputValidators.sanitizeText(
+        label,
+        maxLength: AppTextLimits.shortText,
+      ),
     );
     _vehicles.insert(0, vehicle);
     notifyListeners();
@@ -1753,6 +1827,53 @@ class KomplekRepository extends ChangeNotifier {
     required Uint8List? proofImageBytes,
     String? note,
   }) {
+    if (_houseById(house.id) == null) {
+      return _fail('HOUSE_NOT_FOUND', 'Rumah tidak ditemukan.');
+    }
+    if (selectedMonths.isEmpty) {
+      return _fail(
+        'NO_MONTH_SELECTED',
+        'Pilih minimal satu bulan tagihan yang dibayar.',
+      );
+    }
+    if (totalTransferIdr <= 0 ||
+        totalTransferIdr > AppTextLimits.maxRupiahIdr) {
+      return _fail('INVALID_AMOUNT', 'Nominal transfer tidak valid.');
+    }
+    if (!_bankAccounts.any((a) => a.id == bankAccountId)) {
+      return _fail(
+        'ACCOUNT_NOT_FOUND',
+        'Rekening tujuan tidak ditemukan. Pilih ulang rekening.',
+      );
+    }
+    // Cegah kirim ganda (tombol ditekan dua kali / bulan yang sudah dibayar).
+    final blockedMonths = <BillingMonth>{
+      for (final b in _bills)
+        if (b.houseId == house.id &&
+            selectedMonths.contains(b.month) &&
+            (b.status == BillStatus.pendingVerification ||
+                b.status == BillStatus.paid))
+          b.month,
+    };
+    final payableMonths = <BillingMonth>{
+      for (final b in _bills)
+        if (b.houseId == house.id &&
+            selectedMonths.contains(b.month) &&
+            b.status == BillStatus.unpaid)
+          b.month,
+    };
+    if (payableMonths.isEmpty) {
+      return _fail(
+        blockedMonths.isEmpty ? 'NO_UNPAID_BILL' : 'ALREADY_SUBMITTED',
+        blockedMonths.isEmpty
+            ? 'Tidak ada tagihan belum lunas pada bulan yang dipilih.'
+            : 'Bukti untuk bulan ini sudah dikirim dan sedang/selesai diverifikasi.',
+      );
+    }
+    final cleanNote = AppInputValidators.sanitizeText(
+      note,
+      maxLength: AppTextLimits.note,
+    );
     final parsedOcr = rawOcrText != null
         ? BankOcrNormalizer.parse(rawOcrText)
         : null;
@@ -1788,7 +1909,7 @@ class KomplekRepository extends ChangeNotifier {
       ocrStatusLabel: parsedOcr?.status == OcrTransferStatus.inProgress
           ? 'Dalam proses'
           : 'Berhasil',
-      note: note,
+      note: cleanNote.isEmpty ? null : cleanNote,
     );
 
     final check = billingEngine.evaluateProofAndMutationMatch(
@@ -1804,7 +1925,9 @@ class KomplekRepository extends ChangeNotifier {
 
     _payments.insert(0, submission);
     _bills = _bills.map((bill) {
-      if (bill.houseId == house.id && selectedMonths.contains(bill.month)) {
+      if (bill.houseId == house.id &&
+          selectedMonths.contains(bill.month) &&
+          bill.status == BillStatus.unpaid) {
         return bill.copyWith(status: BillStatus.pendingVerification);
       }
       return bill;
@@ -1843,7 +1966,10 @@ class KomplekRepository extends ChangeNotifier {
     final updated = result.valueOrNull!;
     _payments[idx] = updated;
 
-    final house = _houses.firstWhere((h) => h.id == payment.houseId);
+    final house = _houseById(payment.houseId);
+    if (house == null) {
+      return _fail('HOUSE_NOT_FOUND', 'Rumah pembayaran tidak ditemukan.');
+    }
     if (approve) {
       final allocation = billingEngine.allocateMultiMonthPayment(
         house: house,
@@ -1910,19 +2036,35 @@ class KomplekRepository extends ChangeNotifier {
     required String paymentId,
     required String reason,
   }) {
-    final cleanReason = reason.trim();
-    if (cleanReason.isEmpty) {
-      return const AppFailure(
-        AppException(
-          code: 'EMPTY_REASON',
-          message: 'Alasan sanggahan wajib diisi.',
-        ),
+    final cleanReason = AppInputValidators.sanitizeText(
+      reason,
+      maxLength: AppTextLimits.note,
+    );
+    if (cleanReason.length < 10) {
+      return _fail(
+        'EMPTY_REASON',
+        'Jelaskan alasan sanggahan minimal 10 karakter.',
       );
     }
-    final payment = _payments.firstWhere(
-      (p) => p.id == paymentId,
-      orElse: () => _payments.first,
-    );
+    PaymentSubmission? payment;
+    for (final p in _payments) {
+      if (p.id == paymentId) payment = p;
+    }
+    if (payment == null) {
+      return _fail('NOT_FOUND', 'Pembayaran tidak ditemukan.');
+    }
+    if (payment.status != PaymentStatus.rejected) {
+      return _fail(
+        'NOT_REJECTED',
+        'Sanggahan hanya untuk pembayaran yang ditolak.',
+      );
+    }
+    if (_paymentDisputes.any((d) => d.paymentId == payment!.id)) {
+      return _fail(
+        'DUPLICATE_DISPUTE',
+        'Sanggahan untuk pembayaran ini sudah dikirim. Tunggu jawaban bendahara.',
+      );
+    }
     final dispute = PaymentDispute(
       id: 'pdisp_${DateTime.now().microsecondsSinceEpoch}',
       paymentId: payment.id,
@@ -2047,7 +2189,10 @@ class KomplekRepository extends ChangeNotifier {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
 
-    final house = _houses.firstWhere((h) => h.id == houseId);
+    final house = _houseById(houseId);
+    if (house == null) {
+      return _fail('HOUSE_NOT_FOUND', 'Rumah tidak ditemukan.');
+    }
     final unpaid = _bills
         .where(
           (b) =>
@@ -2066,7 +2211,19 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
     final total = unpaid.fold<int>(0, (s, b) => s + b.remainingIdr);
-    final cashAcc = _bankAccounts.firstWhere((a) => a.isCashRegister);
+    BankAccount? cashAcc;
+    for (final a in _bankAccounts) {
+      if (a.isCashRegister) {
+        cashAcc = a;
+        break;
+      }
+    }
+    if (cashAcc == null) {
+      return _fail(
+        'NO_CASH_ACCOUNT',
+        'Belum ada akun Kas tunai. Tambahkan di Pengaturan rekening dulu.',
+      );
+    }
 
     final submission = PaymentSubmission(
       id: 'cash_${DateTime.now().microsecondsSinceEpoch}',
@@ -2098,7 +2255,7 @@ class KomplekRepository extends ChangeNotifier {
     );
     _bills = alloc.updatedBills;
 
-    final accIdx = _bankAccounts.indexWhere((a) => a.id == cashAcc.id);
+    final accIdx = _bankAccounts.indexWhere((a) => a.id == cashAcc!.id);
     _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
       balanceIdr: _bankAccounts[accIdx].balanceIdr + total,
     );
@@ -2127,6 +2284,23 @@ class KomplekRepository extends ChangeNotifier {
     return AppSuccess(submission);
   }
 
+  /// Reads a Rupiah amount from one CSV cell, ignoring cents: `1.250.000,00`,
+  /// `1,250,000.00`, `Rp 150.123` and `150123` all become whole Rupiah.
+  /// Returns `null` when no digits or the value is unrealistically large.
+  static int? parseMutationAmount(String cell) {
+    var text = cell.trim().replaceAll(
+      RegExp(r'rp|idr|\s|cr|db', caseSensitive: false),
+      '',
+    );
+    // Drop a trailing 2-digit decimal part (",00" / ".00").
+    text = text.replaceFirst(RegExp(r'[.,]\d{2}$'), '');
+    final digits = text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty || digits.length > AppTextLimits.rupiahDigits) {
+      return null;
+    }
+    return int.tryParse(digits);
+  }
+
   /// Imports CSV lines (`nominal;keterangan` or `nominal,keterangan`), appends mutations,
   /// and automatically flags & matches pending submissions.
   AppResult<({int importedCount, int matchedCount})> importBankMutationsCsv({
@@ -2150,14 +2324,26 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
 
+    if (!_bankAccounts.any((a) => a.id == bankAccountId)) {
+      return _fail('ACCOUNT_NOT_FOUND', 'Rekening mutasi tidak ditemukan.');
+    }
+    if (csvText.length > AppTextLimits.csvPaste) {
+      return _fail(
+        'CSV_TOO_LARGE',
+        'Data terlalu besar. Tempel paling banyak sekitar 1.000 baris sekali impor.',
+      );
+    }
+
     var imported = 0;
     for (final line in lines) {
       final parts = line.contains(';') ? line.split(';') : line.split(',');
-      final digits = parts.first.replaceAll(RegExp(r'[^0-9]'), '');
-      final amount = int.tryParse(digits);
+      final amount = parseMutationAmount(parts.first);
       if (amount == null || amount <= 0) continue;
       final desc = parts.length > 1
-          ? parts.sublist(1).join(' ').trim()
+          ? AppInputValidators.sanitizeText(
+              parts.sublist(1).join(' '),
+              maxLength: AppTextLimits.note,
+            )
           : 'Mutasi CSV';
       _bankMutations.insert(
         0,
@@ -2170,6 +2356,13 @@ class KomplekRepository extends ChangeNotifier {
         ),
       );
       imported++;
+    }
+
+    if (imported == 0) {
+      return _fail(
+        'NO_VALID_ROW',
+        'Tidak ada baris dengan nominal yang terbaca. Contoh format: 150.123;TRSF DARI BUDI',
+      );
     }
 
     var matched = 0;
@@ -2206,7 +2399,9 @@ class KomplekRepository extends ChangeNotifier {
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
 
     final idx = _feeComponents.indexWhere((c) => c.id == componentId);
-    if (idx == -1 || newAmountIdr <= 0) {
+    if (idx == -1 ||
+        newAmountIdr <= 0 ||
+        newAmountIdr > AppTextLimits.maxRupiahIdr) {
       return const AppFailure(
         AppException(
           code: 'INVALID_RATE',
@@ -2268,12 +2463,24 @@ class KomplekRepository extends ChangeNotifier {
         ),
       );
     }
+    if (installmentMonths > maxAdHocInstallmentMonths) {
+      return _fail(
+        'INVALID_ADHOC',
+        'Durasi cicilan maksimal $maxAdHocInstallmentMonths bulan.',
+      );
+    }
+    if (monthlyAmountIdr > AppTextLimits.maxRupiahIdr) {
+      return _fail('INVALID_ADHOC', 'Nominal per bulan terlalu besar.');
+    }
 
     final compId = 'comp_${DateTime.now().microsecondsSinceEpoch}';
     final comp = FeeComponent(
       id: compId,
       complexId: _config.complexId,
-      name: name.trim(),
+      name: AppInputValidators.sanitizeText(
+        name,
+        maxLength: AppTextLimits.shortText,
+      ),
       isRoutine: false,
       billableStatuses: targetStatuses.isEmpty
           ? <HouseStatus>{HouseStatus.occupied, HouseStatus.rented}
@@ -2325,7 +2532,9 @@ class KomplekRepository extends ChangeNotifier {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
 
-    if (amountIdr <= 0 || description.trim().isEmpty) {
+    if (amountIdr <= 0 ||
+        amountIdr > AppTextLimits.maxRupiahIdr ||
+        description.trim().isEmpty) {
       return const AppFailure(
         AppException(
           code: 'INVALID_EXPENSE',
@@ -2342,7 +2551,10 @@ class KomplekRepository extends ChangeNotifier {
       category: category,
       amountIdr: amountIdr,
       txDateWib: nowWib,
-      description: description.trim(),
+      description: AppInputValidators.sanitizeText(
+        description,
+        maxLength: AppTextLimits.note,
+      ),
       inputByUserId: _currentUser.id,
       inputByName: _currentUser.fullName,
       hasReceiptPhoto: hasReceiptPhoto,
@@ -2378,7 +2590,9 @@ class KomplekRepository extends ChangeNotifier {
   }) {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
-    if (amountIdr <= 0 || description.trim().isEmpty) {
+    if (amountIdr <= 0 ||
+        amountIdr > AppTextLimits.maxRupiahIdr ||
+        description.trim().isEmpty) {
       return const AppFailure(
         AppException(
           code: 'INVALID_INCOME',
@@ -2442,6 +2656,12 @@ class KomplekRepository extends ChangeNotifier {
     }
     final fromAcc = _bankAccounts[fromIdx];
     final toAcc = _bankAccounts[toIdx];
+    if (amountIdr > fromAcc.balanceIdr) {
+      return _fail(
+        'INSUFFICIENT_BALANCE',
+        'Saldo ${fromAcc.bankName} hanya ${RupiahFormatter.format(fromAcc.balanceIdr)}. Nominal transfer melebihi saldo.',
+      );
+    }
     _bankAccounts[fromIdx] = fromAcc.copyWith(
       balanceIdr: fromAcc.balanceIdr - amountIdr,
     );
@@ -2511,7 +2731,17 @@ class KomplekRepository extends ChangeNotifier {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
 
-    final acc = _bankAccounts.firstWhere((a) => a.id == accountId);
+    BankAccount? acc;
+    for (final a in _bankAccounts) {
+      if (a.id == accountId) acc = a;
+    }
+    if (acc == null) {
+      return _fail('ACCOUNT_NOT_FOUND', 'Rekening tidak ditemukan.');
+    }
+    if (bankStatementBalanceIdr < 0 ||
+        bankStatementBalanceIdr > AppTextLimits.maxRupiahIdr) {
+      return _fail('INVALID_AMOUNT', 'Saldo mutasi/hitung fisik tidak valid.');
+    }
     final rec = AccountReconciliation(
       id: 'rec_${DateTime.now().microsecondsSinceEpoch}',
       periodMonth: BillingMonth.fromDateTime(nowWib),
@@ -2520,7 +2750,12 @@ class KomplekRepository extends ChangeNotifier {
       bankStatementBalanceIdr: bankStatementBalanceIdr,
       appBalanceIdr: acc.balanceIdr,
       hasPhysicalCashPhoto: hasPhysicalCashPhoto,
-      varianceNote: varianceNote?.trim(),
+      varianceNote: varianceNote == null
+          ? null
+          : AppInputValidators.sanitizeText(
+              varianceNote,
+              maxLength: AppTextLimits.note,
+            ),
     );
     _reconciliations.removeWhere((r) => r.accountId == accountId);
     _reconciliations.insert(0, rec);
@@ -2796,7 +3031,19 @@ class KomplekRepository extends ChangeNotifier {
         ),
       );
     }
-    final guard = _guards.firstWhere((g) => g.id == guardId);
+    final guard = _guardById(guardId);
+    if (guard == null) {
+      return _fail('GUARD_NOT_FOUND', 'Data satpam tidak ditemukan.');
+    }
+    final hasOpenDispute = _patrolDisputes.any(
+      (d) => d.roundId == roundId && d.isApproved == null,
+    );
+    if (hasOpenDispute) {
+      return _fail(
+        'DUPLICATE_DISPUTE',
+        'Sanggahan untuk ronde ini sudah dikirim dan menunggu keputusan koordinator.',
+      );
+    }
     final rIdx = _patrolRounds.indexWhere((r) => r.id == roundId);
     if (rIdx != -1) {
       _patrolRounds[rIdx] = _patrolRounds[rIdx].copyWith(
@@ -2809,7 +3056,10 @@ class KomplekRepository extends ChangeNotifier {
       guardId: guardId,
       guardName: guard.fullName,
       reasonCategory: reasonCategory,
-      explanation: explanation.trim(),
+      explanation: AppInputValidators.sanitizeText(
+        explanation,
+        maxLength: AppTextLimits.note,
+      ),
       submittedAtWib: nowWib,
     );
     _patrolDisputes.insert(0, dispute);
@@ -2839,6 +3089,12 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
     final current = _patrolDisputes[idx];
+    if (current.isApproved != null) {
+      return _fail(
+        'ALREADY_DECIDED',
+        'Sanggahan ini sudah diputuskan sebelumnya.',
+      );
+    }
     final updated = current.copyWith(
       isApproved: accept,
       decidedByName: _currentUser.fullName,
@@ -2871,6 +3127,16 @@ class KomplekRepository extends ChangeNotifier {
   }) {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    final cleanNote = AppInputValidators.sanitizeText(
+      note,
+      maxLength: AppTextLimits.note,
+    );
+    if (cleanNote.length < 5) {
+      return _fail(
+        'EMPTY_NOTE',
+        'Tulis catatan buku patroli kertas (minimal 5 karakter), misalnya jam dan paraf.',
+      );
+    }
     final rIdx = _patrolRounds.indexWhere((r) => r.id == roundId);
     if (rIdx == -1) {
       return const AppFailure(
@@ -2884,7 +3150,7 @@ class KomplekRepository extends ChangeNotifier {
     final updated = _patrolRounds[rIdx].copyWith(
       status: PatrolRoundStatus.valid,
       isPaperFallback: true,
-      flagReason: 'Input susulan buku patroli kertas: ${note.trim()}',
+      flagReason: 'Input susulan buku patroli kertas: $cleanNote',
     );
     _patrolRounds[rIdx] = updated;
     _appendAudit(
@@ -2979,8 +3245,11 @@ class KomplekRepository extends ChangeNotifier {
       nowWib: nowWib,
     );
     if (res.isFailure) return res;
+    final guard = _guardById(guardId);
+    if (guard == null) {
+      return _fail('GUARD_NOT_FOUND', 'Data satpam tidak ditemukan.');
+    }
     _shiftOffers[idx] = res.valueOrNull!;
-    final guard = _guards.firstWhere((g) => g.id == guardId);
     _appendAudit(
       module: 'shift_offers',
       action: '${guard.fullName} mengambil tawaran shift',
@@ -3011,6 +3280,14 @@ class KomplekRepository extends ChangeNotifier {
         ),
       );
     }
+    if (_shiftOffers[idx].status != ShiftOfferStatus.claimed) {
+      return _fail(
+        'NOT_CLAIMED',
+        _shiftOffers[idx].status == ShiftOfferStatus.approved
+            ? 'Pengganti shift ini sudah disetujui.'
+            : 'Belum ada satpam yang mengambil tawaran shift ini.',
+      );
+    }
     final updated = _shiftOffers[idx].copyWith(
       status: ShiftOfferStatus.approved,
       approvedByUserId: _currentUser.id,
@@ -3031,7 +3308,10 @@ class KomplekRepository extends ChangeNotifier {
     required int amountIdr,
     required String reason,
   }) {
-    final guard = _guards.firstWhere((g) => g.id == guardId);
+    final guard = _guardById(guardId);
+    if (guard == null) {
+      return _fail('GUARD_NOT_FOUND', 'Data satpam tidak ditemukan.');
+    }
     final check = financeEngine.validateCashAdvanceRequest(
       guard: guard,
       requestedAmountIdr: amountIdr,
@@ -3051,7 +3331,10 @@ class KomplekRepository extends ChangeNotifier {
       guardId: guardId,
       amountIdr: amountIdr,
       remainingIdr: amountIdr,
-      reason: reason.trim(),
+      reason: AppInputValidators.sanitizeText(
+        reason,
+        maxLength: AppTextLimits.note,
+      ),
       isActive: false,
     );
     _cashAdvances.insert(0, adv);
@@ -3078,6 +3361,10 @@ class KomplekRepository extends ChangeNotifier {
           message: 'Pengajuan kasbon tidak ditemukan.',
         ),
       );
+    }
+    if (_cashAdvances[idx].isActive ||
+        _cashAdvances[idx].approvedByUserId != null) {
+      return _fail('ALREADY_APPROVED', 'Kasbon ini sudah disetujui.');
     }
     final updated = _cashAdvances[idx].copyWith(
       isActive: true,
@@ -3107,6 +3394,13 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
     final current = _extraActivities[idx];
+    if (current.status == ApprovalStatus.approved ||
+        current.status == ApprovalStatus.rejected) {
+      return _fail(
+        'ALREADY_DECIDED',
+        'Aktivitas ini sudah diputuskan, poin tidak dihitung dua kali.',
+      );
+    }
     final updated = current.copyWith(
       status: approve ? ApprovalStatus.approved : ApprovalStatus.rejected,
       approvedByUserId: _currentUser.id,
@@ -3146,6 +3440,18 @@ class KomplekRepository extends ChangeNotifier {
   }) {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    if (stars.isNaN || stars < 1 || stars > 5) {
+      return _fail('INVALID_STARS', 'Nilai bintang harus 1 sampai 5.');
+    }
+    if (isRatingMonthLocked(month)) {
+      return _fail(
+        'RATING_LOCKED',
+        'Nilai ${month.label} sudah dikunci untuk slip gaji.',
+      );
+    }
+    if (_guardById(guardId) == null) {
+      return _fail('GUARD_NOT_FOUND', 'Data satpam tidak ditemukan.');
+    }
     final idx = _guardRatings.indexWhere(
       (r) => r.guardId == guardId && r.periodMonth == month,
     );
@@ -3182,8 +3488,16 @@ class KomplekRepository extends ChangeNotifier {
   AppResult<void> recordPayrollPaid(String guardId, BillingMonth month) {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
-    _paidPayslipKeys.add('${guardId}_${month.isoMonth}');
-    final guard = _guards.firstWhere((g) => g.id == guardId);
+    final guard = _guardById(guardId);
+    if (guard == null) {
+      return _fail('GUARD_NOT_FOUND', 'Data satpam tidak ditemukan.');
+    }
+    if (!_paidPayslipKeys.add('${guardId}_${month.isoMonth}')) {
+      return _fail(
+        'ALREADY_PAID',
+        'Gaji ${guard.fullName} ${month.label} sudah tercatat dibayar.',
+      );
+    }
     _appendAudit(
       module: 'payroll',
       action: 'Catat pembayaran gaji ${guard.fullName} (${month.label})',
@@ -3221,8 +3535,27 @@ class KomplekRepository extends ChangeNotifier {
         AppException(code: 'INVALID_PHONE', message: phoneError),
       );
     }
-    final cleanName = fullName.trim();
+    if (baseSalaryIdr < 0 ||
+        reserveShiftRateIdr < 0 ||
+        baseSalaryIdr > AppTextLimits.maxRupiahIdr ||
+        reserveShiftRateIdr > AppTextLimits.maxRupiahIdr) {
+      return _fail('INVALID_SALARY', 'Gaji atau tarif shift tidak valid.');
+    }
+    final cleanName = AppInputValidators.sanitizeText(
+      fullName,
+      maxLength: AppTextLimits.personName,
+    );
     final cleanPhone = AppInputValidators.normalizeIndonesianPhone(phone);
+    if (_guards.any(
+      (g) =>
+          g.isActive &&
+          AppInputValidators.normalizeIndonesianPhone(g.phone) == cleanPhone,
+    )) {
+      return _fail(
+        'DUPLICATE_PHONE',
+        'Nomor HP ini sudah dipakai satpam lain.',
+      );
+    }
     final parts = cleanName.split(' ').where((p) => p.isNotEmpty).toList();
     final initials = parts.length >= 2
         ? '${parts[0][0]}${parts[1][0]}'.toUpperCase()
@@ -3279,6 +3612,16 @@ class KomplekRepository extends ChangeNotifier {
     required String description,
     required bool isAnonymous,
   }) {
+    final cleanDescription = AppInputValidators.sanitizeText(
+      description,
+      maxLength: AppTextLimits.longText,
+    );
+    if (cleanDescription.length < 10) {
+      return _fail(
+        'INVALID_COMPLAINT',
+        'Ceritakan keluhan minimal 10 karakter supaya petugas paham masalahnya.',
+      );
+    }
     final house = currentHouse;
     if (isAnonymous) {
       final anonCount = _complaints
@@ -3308,7 +3651,7 @@ class KomplekRepository extends ChangeNotifier {
       houseLabel: house.displayLabel,
       reporterUserId: _currentUser.id,
       category: category,
-      description: description.trim(),
+      description: cleanDescription,
       isAnonymous: isAnonymous,
       status: ComplaintStatus.received,
       createdAtWib: nowWib,
@@ -3341,8 +3684,15 @@ class KomplekRepository extends ChangeNotifier {
         AppException(code: 'NOT_FOUND', message: 'Keluhan tidak ditemukan.'),
       );
     }
-    final guard = _guards.firstWhere((g) => g.id == guardId);
+    final guard = _guardById(guardId);
+    if (guard == null) {
+      return _fail('GUARD_NOT_FOUND', 'Data satpam tidak ditemukan.');
+    }
     final current = _complaints[idx];
+    if (current.status == ComplaintStatus.resolved ||
+        current.status == ComplaintStatus.rejected) {
+      return _fail('COMPLAINT_CLOSED', 'Keluhan ini sudah ditutup.');
+    }
     final updated = current.copyWith(
       status: ComplaintStatus.inProgress,
       assignedGuardId: guard.id,
@@ -3391,6 +3741,9 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
     final current = _complaints[idx];
+    if (current.status == ComplaintStatus.resolved) {
+      return _fail('COMPLAINT_CLOSED', 'Keluhan ini sudah diselesaikan.');
+    }
     final updated = current.copyWith(
       status: ComplaintStatus.resolved,
       hasAfterPhoto: true,
@@ -3510,11 +3863,20 @@ class KomplekRepository extends ChangeNotifier {
         ),
       );
     }
+    if (title.trim().length > AppTextLimits.shortText) {
+      return _fail(
+        'INVALID_ANNOUNCEMENT',
+        'Judul pengumuman maksimal ${AppTextLimits.shortText} karakter.',
+      );
+    }
     final item = Announcement(
       id: 'ann_${DateTime.now().microsecondsSinceEpoch}',
       complexId: _config.complexId,
-      title: title.trim(),
-      body: body.trim(),
+      title: AppInputValidators.sanitizeText(title),
+      body: AppInputValidators.sanitizeText(
+        body,
+        maxLength: AppTextLimits.longText,
+      ),
       audienceLabel: audienceLabel,
       publishedAtWib: nowWib,
       publishedByName: _currentUser.fullName,
@@ -3550,7 +3912,10 @@ class KomplekRepository extends ChangeNotifier {
       houseLabel: currentHouse.displayLabel,
       category: category,
       satisfactionScore: satisfactionScore.clamp(1, 5),
-      description: description.trim(),
+      description: AppInputValidators.sanitizeText(
+        description,
+        maxLength: AppTextLimits.longText,
+      ),
       submittedAtWib: nowWib,
     );
     _feedbackItems.insert(0, item);
@@ -3597,6 +3962,19 @@ class KomplekRepository extends ChangeNotifier {
   }) {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    final nameError = AppInputValidators.validateFullName(
+      toOfficerName,
+      fieldName: 'Nama pengurus penerus',
+    );
+    if (nameError != null) {
+      return _fail('INVALID_HANDOVER', nameError);
+    }
+    if (_handovers.any((h) => h.completedAtWib == null)) {
+      return _fail(
+        'HANDOVER_IN_PROGRESS',
+        'Masih ada serah terima yang belum selesai. Selesaikan dulu sebelum membuat yang baru.',
+      );
+    }
     final totalBalance = _bankAccounts.fold<int>(0, (s, a) => s + a.balanceIdr);
     final rec = HandoverRecord(
       id: 'ho_${DateTime.now().microsecondsSinceEpoch}',
@@ -3609,7 +3987,10 @@ class KomplekRepository extends ChangeNotifier {
       verifiedBalanceIdr: totalBalance,
       varianceNote: varianceNote.trim().isEmpty
           ? 'Tidak ada selisih'
-          : varianceNote.trim(),
+          : AppInputValidators.sanitizeText(
+              varianceNote,
+              maxLength: AppTextLimits.note,
+            ),
       outgoingConfirmed: true,
     );
     _handovers.insert(0, rec);
@@ -3667,18 +4048,49 @@ class KomplekRepository extends ChangeNotifier {
         ),
       );
     }
+    if (csvText.length > AppTextLimits.csvPaste) {
+      return _fail(
+        'CSV_TOO_LARGE',
+        'Data terlalu besar. Impor paling banyak sekitar 1.000 rumah sekali jalan.',
+      );
+    }
     var validCount = 0;
-    for (final row in rows) {
-      final cols = row.contains(';') ? row.split(';') : row.split(',');
-      if (cols.length < 3) {
-        return AppFailure(
-          AppException(
-            code: 'INVALID_ROW',
-            message: 'Format baris salah: "$row". Gunakan Blok,Nomor,Gang.',
-          ),
+    final seen = <String>{};
+    for (var i = 0; i < rows.length; i++) {
+      final row = rows[i];
+      final lineNo = i + 1;
+      final cols = (row.contains(';') ? row.split(';') : row.split(','))
+          .map((c) => c.trim())
+          .toList();
+      if (lineNo == 1 && cols.first.toLowerCase() == 'blok') {
+        continue; // baris judul template Excel
+      }
+      if (cols.length < 3 || cols.take(3).any((c) => c.isEmpty)) {
+        return _fail(
+          'INVALID_ROW',
+          'Baris $lineNo salah: "$row". Isi lengkap Blok,Nomor,Gang.',
+        );
+      }
+      if (!RegExp(r'^[0-9]{1,4}[A-Za-z]?$').hasMatch(cols[1])) {
+        return _fail(
+          'INVALID_ROW',
+          'Baris $lineNo: nomor rumah "${cols[1]}" harus angka (contoh 15 atau 15A).',
+        );
+      }
+      final key = '${cols[0].toUpperCase()}-${cols[1].toUpperCase()}';
+      if (!seen.add(key)) {
+        return _fail(
+          'DUPLICATE_ROW',
+          'Baris $lineNo: rumah $key tertulis dua kali.',
         );
       }
       validCount++;
+    }
+    if (validCount == 0) {
+      return _fail(
+        'EMPTY_IMPORT',
+        'Belum ada baris data rumah di bawah judul.',
+      );
     }
     _setupCompletedSteps = 10;
     _appendAudit(
@@ -3766,10 +4178,32 @@ class KomplekRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  void submitGuardRatings({
+  AppResult<void> submitGuardRatings({
     required Map<String, int> starsByGuardId,
     String? comment,
   }) {
+    final month = lastClosedPayrollMonth;
+    if (isRatingMonthLocked(month)) {
+      return _fail(
+        'RATING_LOCKED',
+        'Penilaian ${month.label} sudah ditutup pengurus.',
+      );
+    }
+    final ratingKey = '${currentHouse.id}_${month.isoMonth}';
+    if (_ratedHouseMonthKeys.contains(ratingKey)) {
+      return _fail(
+        'ALREADY_RATED',
+        'Rumah ${currentHouse.displayLabel} sudah memberi nilai untuk ${month.label}. Terima kasih!',
+      );
+    }
+    if (starsByGuardId.isEmpty ||
+        starsByGuardId.values.any((v) => v < 1 || v > 5)) {
+      return _fail(
+        'INVALID_STARS',
+        'Beri 1 sampai 5 bintang untuk tiap satpam.',
+      );
+    }
+    _ratedHouseMonthKeys.add(ratingKey);
     for (final entry in starsByGuardId.entries) {
       final idx = _guardRatings.indexWhere(
         (r) =>
@@ -3786,21 +4220,45 @@ class KomplekRepository extends ChangeNotifier {
       }
     }
     notifyListeners();
+    return const AppSuccess<void>(null);
   }
 
+  /// Whether the active house already rated guards for the open rating month.
+  bool get hasRatedGuardsThisPeriod => _ratedHouseMonthKeys.contains(
+    '${currentHouse.id}_${lastClosedPayrollMonth.isoMonth}',
+  );
+
   /// Resolves aggregate status for a house in a specific [month].
+  ///
+  /// O(1) after the first call per month: statuses for all houses are indexed
+  /// in a single pass over the bills (was O(houses × bills) per screen).
   BillStatus houseStatusForMonth(String houseId, BillingMonth month) {
-    final monthBills = _bills
-        .where((b) => b.houseId == houseId && b.month == month)
-        .toList();
-    if (monthBills.isEmpty) return BillStatus.exempt;
-    if (monthBills.every((b) => b.status == BillStatus.paid)) {
-      return BillStatus.paid;
+    final index = _houseStatusIndex.putIfAbsent(
+      month.isoMonth,
+      () => _buildHouseStatusIndex(month),
+    );
+    return index[houseId] ?? BillStatus.exempt;
+  }
+
+  Map<String, BillStatus> _buildHouseStatusIndex(BillingMonth month) {
+    final allPaid = <String, bool>{};
+    final anyPending = <String, bool>{};
+    for (final b in _billStore) {
+      if (b.month != month) continue;
+      allPaid[b.houseId] =
+          (allPaid[b.houseId] ?? true) && b.status == BillStatus.paid;
+      if (b.status == BillStatus.pendingVerification) {
+        anyPending[b.houseId] = true;
+      }
     }
-    if (monthBills.any((b) => b.status == BillStatus.pendingVerification)) {
-      return BillStatus.pendingVerification;
-    }
-    return BillStatus.unpaid;
+    return <String, BillStatus>{
+      for (final houseId in allPaid.keys)
+        houseId: allPaid[houseId]!
+            ? BillStatus.paid
+            : (anyPending[houseId] ?? false)
+            ? BillStatus.pendingVerification
+            : BillStatus.unpaid,
+    };
   }
 
   ({int paidCount, int pendingCount, int unpaidCount, int activeHouseCount})

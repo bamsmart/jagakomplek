@@ -7,16 +7,49 @@ enum CommitteePosition {
   bendahara,
   koordinatorKeamanan,
   sekretaris,
-  pemeriksaKas,
+  pemeriksaKas;
+
+  /// Nama jabatan untuk ditampilkan ke pengguna.
+  String get label => switch (this) {
+    CommitteePosition.ketua => 'Ketua',
+    CommitteePosition.bendahara => 'Bendahara',
+    CommitteePosition.koordinatorKeamanan => 'Koordinator Keamanan',
+    CommitteePosition.sekretaris => 'Sekretaris',
+    CommitteePosition.pemeriksaKas => 'Pemeriksa Kas',
+  };
 }
 
 enum AppMode { warga, pengurus }
 
-enum HouseStatus { occupied, rented, vacant }
+enum HouseStatus {
+  occupied,
+  rented,
+  vacant;
+
+  /// Status rumah dalam bahasa sehari-hari.
+  String get label => switch (this) {
+    HouseStatus.occupied => 'Dihuni',
+    HouseStatus.rented => 'Disewa',
+    HouseStatus.vacant => 'Kosong',
+  };
+}
 
 enum VacantFeeMode { securityOnly, exempt, full }
 
-enum HouseMemberType { owner, tenant, family, heirRepresentative }
+enum HouseMemberType {
+  owner,
+  tenant,
+  family,
+  heirRepresentative;
+
+  /// Peran anggota rumah untuk ditampilkan.
+  String get label => switch (this) {
+    HouseMemberType.owner => 'Pemilik',
+    HouseMemberType.tenant => 'Penyewa',
+    HouseMemberType.family => 'Keluarga',
+    HouseMemberType.heirRepresentative => 'Wakil ahli waris',
+  };
+}
 
 enum RegistrationStatus { pending, approved, rejected }
 

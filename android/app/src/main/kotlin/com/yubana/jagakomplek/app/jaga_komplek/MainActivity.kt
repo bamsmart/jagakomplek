@@ -37,6 +37,8 @@ class MainActivity : FlutterActivity() {
         private const val REQUEST_PICK_IMAGE = 9103
         private const val MAX_IMAGE_DIMENSION = 1600
         private const val JPEG_QUALITY = 82
+        private const val MIN_IMAGE_DIMENSION = 480
+        private const val CACHE_MAX_AGE_MS = 3L * 24 * 60 * 60 * 1000
     }
 
     private val workerExecutor: ExecutorService = Executors.newSingleThreadExecutor()
@@ -49,9 +51,13 @@ class MainActivity : FlutterActivity() {
     private var pendingPhotoUri: Uri? = null
     private var pendingPreferFrontCamera: Boolean = false
     private var pendingRunOcr: Boolean = false
+    private var pendingMaxDimension: Int = MAX_IMAGE_DIMENSION
+    private var pendingJpegQuality: Int = JPEG_QUALITY
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Low-storage phones: drop photo copies older than 3 days from the cache.
+        workerExecutor.execute { pruneOldCachedPhotos() }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL_NAME)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -71,6 +77,7 @@ class MainActivity : FlutterActivity() {
         pendingResult = result
         pendingPreferFrontCamera = call.argument<Boolean>("preferFrontCamera") ?: false
         pendingRunOcr = call.argument<Boolean>("runOcr") ?: false
+        readCompressionArgs(call)
 
         val hasCameraPerm = ContextCompat.checkSelfPermission(
             this,
@@ -138,6 +145,7 @@ class MainActivity : FlutterActivity() {
         }
         pendingResult = result
         pendingRunOcr = call.argument<Boolean>("runOcr") ?: false
+        readCompressionArgs(call)
 
         try {
             val pickIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -236,6 +244,8 @@ class MainActivity : FlutterActivity() {
         val result = pendingResult ?: return
         val runOcr = pendingRunOcr
         val capturedFile = pendingPhotoFile
+        val maxDimension = pendingMaxDimension
+        val jpegQuality = pendingJpegQuality
 
         if (resultCode != Activity.RESULT_OK) {
             capturedFile?.delete()
@@ -254,6 +264,8 @@ class MainActivity : FlutterActivity() {
                 sourceUri = Uri.fromFile(capturedFile),
                 tempSourceFileToDelete = capturedFile,
                 runOcr = runOcr,
+                maxDimension = maxDimension,
+                jpegQuality = jpegQuality,
                 result = result,
             )
         } else if (requestCode == REQUEST_PICK_IMAGE) {
@@ -267,6 +279,8 @@ class MainActivity : FlutterActivity() {
                 sourceUri = selectedUri,
                 tempSourceFileToDelete = null,
                 runOcr = runOcr,
+                maxDimension = maxDimension,
+                jpegQuality = jpegQuality,
                 result = result,
             )
         }
@@ -276,6 +290,8 @@ class MainActivity : FlutterActivity() {
         sourceUri: Uri,
         tempSourceFileToDelete: File?,
         runOcr: Boolean,
+        maxDimension: Int,
+        jpegQuality: Int,
         result: MethodChannel.Result,
     ) {
         workerExecutor.execute {
@@ -290,12 +306,16 @@ class MainActivity : FlutterActivity() {
                 } ?: throw IllegalStateException("Tidak dapat membaca berkas gambar.")
                 tempSourceFileToDelete?.delete()
 
-                val compressedBytes = compressAndOrientJpeg(cachedOriginal)
+                val compressedBytes =
+                    compressAndOrientJpeg(cachedOriginal, maxDimension, jpegQuality)
                 val finalFile = File(dir, "img_${System.currentTimeMillis()}.jpg")
                 FileOutputStream(finalFile).use { it.write(compressedBytes) }
+                // The full-resolution copy is no longer needed: OCR reads the
+                // compressed file (decoding a 48 MP original can run a 2 GB phone
+                // out of memory).
+                cachedOriginal.delete()
 
                 if (!runOcr) {
-                    cachedOriginal.delete()
                     runOnUiThread {
                         result.success(
                             mapOf(
@@ -308,13 +328,12 @@ class MainActivity : FlutterActivity() {
                     return@execute
                 }
 
-                // Run ML Kit OCR on the higher-resolution source for accurate bank receipt text.
+                // 1600 px is plenty for bank-receipt text and keeps memory low.
                 val inputImage =
-                    InputImage.fromFilePath(this@MainActivity, Uri.fromFile(cachedOriginal))
+                    InputImage.fromFilePath(this@MainActivity, Uri.fromFile(finalFile))
                 runTextRecognition(
                     inputImage = inputImage,
                     onSuccess = { recognizedText ->
-                        cachedOriginal.delete()
                         runOnUiThread {
                             result.success(
                                 mapOf(
@@ -326,7 +345,6 @@ class MainActivity : FlutterActivity() {
                         }
                     },
                     onError = { _ ->
-                        cachedOriginal.delete()
                         runOnUiThread {
                             result.success(
                                 mapOf(
@@ -368,13 +386,34 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    private fun compressAndOrientJpeg(file: File): ByteArray {
+    private fun readCompressionArgs(call: MethodCall) {
+        pendingMaxDimension = (call.argument<Int>("maxDimension") ?: MAX_IMAGE_DIMENSION)
+            .coerceIn(MIN_IMAGE_DIMENSION, MAX_IMAGE_DIMENSION)
+        pendingJpegQuality = (call.argument<Int>("jpegQuality") ?: JPEG_QUALITY)
+            .coerceIn(50, 95)
+    }
+
+    private fun pruneOldCachedPhotos() {
+        runCatching {
+            val dir = File(cacheDir, "captured_photos")
+            val cutoff = System.currentTimeMillis() - CACHE_MAX_AGE_MS
+            dir.listFiles()?.forEach { f ->
+                if (f.isFile && f.lastModified() < cutoff) f.delete()
+            }
+        }
+    }
+
+    private fun compressAndOrientJpeg(
+        file: File,
+        maxDimension: Int = MAX_IMAGE_DIMENSION,
+        jpegQuality: Int = JPEG_QUALITY,
+    ): ByteArray {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.absolutePath, bounds)
 
         var sampleSize = 1
         val maxSide = maxOf(bounds.outWidth, bounds.outHeight)
-        while (maxSide / sampleSize > MAX_IMAGE_DIMENSION * 2) {
+        while (maxSide / sampleSize > maxDimension * 2) {
             sampleSize *= 2
         }
 
@@ -400,8 +439,8 @@ class MainActivity : FlutterActivity() {
         }
 
         val longest = maxOf(bitmap.width, bitmap.height)
-        val scale = if (longest > MAX_IMAGE_DIMENSION) {
-            MAX_IMAGE_DIMENSION.toFloat() / longest.toFloat()
+        val scale = if (longest > maxDimension) {
+            maxDimension.toFloat() / longest.toFloat()
         } else {
             1f
         }
@@ -427,7 +466,7 @@ class MainActivity : FlutterActivity() {
         }
 
         val stream = ByteArrayOutputStream()
-        bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, stream)
+        bitmap.compress(Bitmap.CompressFormat.JPEG, jpegQuality, stream)
         bitmap.recycle()
         return stream.toByteArray()
     }
@@ -438,6 +477,8 @@ class MainActivity : FlutterActivity() {
         pendingPhotoUri = null
         pendingPreferFrontCamera = false
         pendingRunOcr = false
+        pendingMaxDimension = MAX_IMAGE_DIMENSION
+        pendingJpegQuality = JPEG_QUALITY
     }
 
     override fun onDestroy() {
