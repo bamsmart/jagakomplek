@@ -29,7 +29,7 @@ class WargaPersistentShell extends StatelessWidget {
         backgroundColor: AppColors.background,
         body: child,
         bottomNavigationBar: DecoratedBox(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.surface,
             border: Border(top: BorderSide(color: AppColors.border)),
           ),
@@ -40,36 +40,36 @@ class WargaPersistentShell extends StatelessWidget {
               HapticFeedback.selectionClick();
               nav.selectWargaTab(index);
             },
-            destinations: const <NavigationDestination>[
+            destinations: <NavigationDestination>[
               NavigationDestination(
-                icon: Icon(Icons.home_outlined),
+                icon: const Icon(Icons.home_outlined),
                 selectedIcon: Icon(
                   Icons.home_rounded,
-                  color: AppColors.brandGreen,
+                  color: AppColors.primary,
                 ),
                 label: 'Beranda',
               ),
               NavigationDestination(
-                icon: Icon(Icons.receipt_long_outlined),
+                icon: const Icon(Icons.receipt_long_outlined),
                 selectedIcon: Icon(
                   Icons.receipt_long_rounded,
-                  color: AppColors.brandGreen,
+                  color: AppColors.primary,
                 ),
                 label: 'Tagihan',
               ),
               NavigationDestination(
-                icon: Icon(Icons.chat_bubble_outline_rounded),
+                icon: const Icon(Icons.chat_bubble_outline_rounded),
                 selectedIcon: Icon(
                   Icons.chat_bubble_rounded,
-                  color: AppColors.brandGreen,
+                  color: AppColors.primary,
                 ),
                 label: 'Lapor',
               ),
               NavigationDestination(
-                icon: Icon(Icons.grid_view_outlined),
+                icon: const Icon(Icons.grid_view_outlined),
                 selectedIcon: Icon(
                   Icons.grid_view_rounded,
-                  color: AppColors.brandGreen,
+                  color: AppColors.primary,
                 ),
                 label: 'Lainnya',
               ),

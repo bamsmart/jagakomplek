@@ -231,16 +231,16 @@ class ComplaintListView extends StatelessWidget {
                           children: <Widget>[
                             Text(
                               c.visibleHouseLabel,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
-                                color: AppColors.brandGreen,
+                                color: AppColors.primary,
                               ),
                             ),
                             if (c.locationLabel != null)
                               Text(
                                 '· ${c.locationLabel}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   color: AppColors.textSecondary,
                                 ),
@@ -263,7 +263,7 @@ class ComplaintListView extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     'Dilaporkan ${WibDateTime.formatDayMonthYear(c.createdAtWib)} · Foto before ${c.hasAfterPhoto ? '+ after' : 'tersedia'}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       color: AppColors.textSecondary,
                     ),
@@ -339,7 +339,7 @@ class EmergencyActiveView extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'Lokasi rumah dan nama sudah dikirim otomatis ke HP pos satpam dan pengurus.',
                       style: TextStyle(
                         fontSize: 13,

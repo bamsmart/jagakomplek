@@ -486,7 +486,7 @@ class _AppPhotoViewerDialogState extends State<AppPhotoViewerDialog> {
                           height: 6,
                           decoration: BoxDecoration(
                             color: active
-                                ? AppColors.brandGreen
+                                ? AppColors.primary
                                 : Colors.white.withValues(alpha: 0.35),
                             borderRadius: BorderRadius.circular(99),
                           ),
@@ -676,10 +676,10 @@ class _AppPhotoPickerCardState extends State<AppPhotoPickerCard> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: hasPhoto ? AppColors.brandGreenSoft : AppColors.surfaceSubtle,
+        color: hasPhoto ? AppColors.primarySoft : AppColors.surfaceSubtle,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: hasPhoto ? AppColors.brandGreen : AppColors.border,
+          color: hasPhoto ? AppColors.primary : AppColors.border,
         ),
       ),
       child: Column(
@@ -693,7 +693,7 @@ class _AppPhotoPickerCardState extends State<AppPhotoPickerCard> {
                     : Icons.photo_camera_outlined,
                 size: 18,
                 color: hasPhoto
-                    ? AppColors.brandGreen
+                    ? AppColors.primary
                     : AppColors.textSecondary,
               ),
               const SizedBox(width: 8),
@@ -723,7 +723,7 @@ class _AppPhotoPickerCardState extends State<AppPhotoPickerCard> {
             const SizedBox(height: 4),
             Text(
               widget.subtitle!,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 color: AppColors.textSecondary,
               ),
@@ -788,7 +788,7 @@ class _AppPhotoPickerCardState extends State<AppPhotoPickerCard> {
                   style: IconButton.styleFrom(
                     backgroundColor: AppColors.dangerSurface,
                     foregroundColor: AppColors.dangerText,
-                    side: const BorderSide(color: AppColors.dangerBorderSoft),
+                    side: BorderSide(color: AppColors.dangerBorderSoft),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -798,7 +798,7 @@ class _AppPhotoPickerCardState extends State<AppPhotoPickerCard> {
                     widget.onPhotoChanged(null);
                     setState(() => _statusMessage = null);
                   },
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.delete_outline_rounded,
                     color: AppColors.dangerText,
                   ),
@@ -810,7 +810,7 @@ class _AppPhotoPickerCardState extends State<AppPhotoPickerCard> {
             const SizedBox(height: 6),
             Text(
               _statusMessage!,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 color: AppColors.dangerText,
                 fontWeight: FontWeight.w600,

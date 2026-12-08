@@ -56,7 +56,7 @@ class ComplexCashView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Text(
+                  Text(
                     'Total kas komplek saat ini',
                     style: TextStyle(
                       fontSize: 13,
@@ -109,7 +109,7 @@ class ComplexCashView extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        const Text(
+                        Text(
                           'Masuk Des',
                           style: TextStyle(
                             fontSize: 12,
@@ -119,7 +119,7 @@ class ComplexCashView extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           RupiahFormatter.format(summary.incomeInPeriodIdr),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
                             color: AppColors.successText,
@@ -135,7 +135,7 @@ class ComplexCashView extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        const Text(
+                        Text(
                           'Keluar Des',
                           style: TextStyle(
                             fontSize: 12,
@@ -145,7 +145,7 @@ class ComplexCashView extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           RupiahFormatter.format(summary.expenseInPeriodIdr),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
                             color: AppColors.dangerText,
@@ -201,7 +201,7 @@ class ComplexCashView extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     'Titipan iuran bulan depan: ${RupiahFormatter.format(summary.prepaidFutureDuesIdr)} (terpisah dari kas berjalan)',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       color: AppColors.textSecondary,
                     ),
@@ -246,7 +246,7 @@ class ComplexCashView extends StatelessWidget {
                             ),
                             Text(
                               '${tx.category} · ${WibDateTime.formatDayMonthYear(tx.txDateWib)}${tx.isWaitingSecondApproval ? ' · Menunggu persetujuan ketua' : ''}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 color: AppColors.textSecondary,
                               ),
@@ -256,7 +256,7 @@ class ComplexCashView extends StatelessWidget {
                       ),
                       Text(
                         RupiahFormatter.format(tx.amountIdr),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
                           color: AppColors.dangerText,
@@ -325,7 +325,7 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
           children: <Widget>[
             Text(
               'Periode ${period.label} · Hanya menampilkan nomor rumah dan status.',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 color: AppColors.textSecondary,
               ),

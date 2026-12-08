@@ -284,9 +284,9 @@ class _AdminComplaintsAnnouncementsSectionState
                     if (c.assignedGuardName != null)
                       Text(
                         'Ditugaskan ke: ${c.assignedGuardName}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.brandGreen,
+                          color: AppColors.primary,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -499,7 +499,7 @@ class _AdminComplaintsAnnouncementsSectionState
                     const SizedBox(height: 4),
                     Text(
                       '${a.publishedByName} · Dibaca ${a.readHouseIds.length} rumah',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         color: AppColors.textSecondary,
                       ),
@@ -590,7 +590,7 @@ class _AdminGovernanceSettingsSectionState
                               u.committeePositions
                                   .map((p) => p.label)
                                   .join(', '),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 color: AppColors.textSecondary,
                               ),
@@ -620,7 +620,7 @@ class _AdminGovernanceSettingsSectionState
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 '1. Pilih penerus · 2. Cek saldo rekening · 3. Catat berita acara · 4. Pengurus baru konfirmasi · 5. Alihkan rekening & hak akses.',
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
               ),
@@ -1058,7 +1058,7 @@ class _AdminSystemAndSetupSectionState
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Hanya tersedia untuk Ketua dan Bendahara sebagai cadangan portabel lintas layanan.',
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
               ),

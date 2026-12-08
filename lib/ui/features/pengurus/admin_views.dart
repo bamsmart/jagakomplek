@@ -154,7 +154,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                   key: const ValueKey<String>('accept_matched_btn'),
                   onPressed: () => _acceptAllMatched(pendingPayments),
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.brandGreen,
+                    backgroundColor: AppColors.primary,
                   ),
                   icon: const Icon(Icons.done_all_rounded, size: 18),
                   label: const Text('Terima yang cocok'),
@@ -163,7 +163,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
         ),
         const SizedBox(height: 12),
         if (pendingPayments.isEmpty)
-          const AppSurfaceCard(
+          AppSurfaceCard(
             child: Text(
               'Semua pembayaran masuk sudah diverifikasi.',
               style: TextStyle(color: AppColors.textSecondary),
@@ -188,15 +188,15 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.brandGreenSoft,
+                            color: AppColors.primarySoft,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             p.houseLabel,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.brandGreen,
+                              color: AppColors.primary,
                             ),
                           ),
                         ),
@@ -230,7 +230,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                       children: <Widget>[
                         Text(
                           RupiahFormatter.format(p.totalTransferIdr),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
                             color: AppColors.darkInk,
@@ -241,7 +241,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                         Expanded(
                           child: Text(
                             p.months.map((m) => m.shortLabel).join(', '),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: AppColors.textSecondary,
@@ -255,7 +255,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
                           p.suspiciousReason!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: AppColors.dangerText,
@@ -310,7 +310,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                             child: FilledButton(
                               key: ValueKey<String>('approve_payment_${p.id}'),
                               style: FilledButton.styleFrom(
-                                backgroundColor: AppColors.brandGreen,
+                                backgroundColor: AppColors.primary,
                               ),
                               onPressed: () => _verifyOne(p.id, true),
                               child: const Text('Terima'),
@@ -371,7 +371,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                         ),
                         Text(
                           offer.reason,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: AppColors.textSecondary,
                           ),
@@ -411,7 +411,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
               backgroundColor: AppColors.warningBg,
               child: Row(
                 children: <Widget>[
-                  const Icon(
+                  Icon(
                     Icons.gps_off_rounded,
                     color: AppColors.warningText,
                   ),
@@ -419,7 +419,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                   Expanded(
                     child: Text(
                       'Ronde ${r.window.roundNumber}: ${r.flagReason ?? 'Perlu pemeriksaan GPS'}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: AppColors.warningText,
                       ),
@@ -446,7 +446,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
         ),
         const SizedBox(height: 10),
         if (waitingSecondApprovalTx.isEmpty)
-          const AppSurfaceCard(
+          AppSurfaceCard(
             child: Text(
               'Tidak ada pengeluaran menunggu persetujuan kedua.',
               style: TextStyle(color: AppColors.textSecondary),
@@ -474,7 +474,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                           ),
                           Text(
                             'Diinput oleh ${tx.inputByName}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               color: AppColors.textSecondary,
                             ),
@@ -703,7 +703,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                               width: 38,
                               height: 38,
                               decoration: BoxDecoration(
-                                color: AppColors.brandGreen,
+                                color: AppColors.primary,
                                 borderRadius: BorderRadius.circular(11),
                               ),
                               child: const Icon(
@@ -729,7 +729,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                                     widget.repository.config.complexName,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: AppColors.textOnDarkMuted,
                                       fontSize: 12,
                                     ),
@@ -788,7 +788,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                                                       vertical: 2,
                                                     ),
                                                 decoration: BoxDecoration(
-                                                  color: AppColors.accentGold,
+                                                  color: AppColors.accent,
                                                   borderRadius:
                                                       BorderRadius.circular(
                                                         999,
@@ -796,9 +796,9 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                                                 ),
                                                 child: Text(
                                                   '$actionNeededCount',
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     color:
-                                                        AppColors.accentGoldInk,
+                                                        AppColors.accentInk,
                                                     fontSize: 11,
                                                     fontWeight: FontWeight.w800,
                                                     fontFeatures:
@@ -818,12 +818,12 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(11),
                                 ),
-                                leading: const Icon(
+                                leading: Icon(
                                   Icons.history_edu_rounded,
                                   size: 18,
                                   color: AppColors.textOnDarkMuted,
                                 ),
-                                title: const Text(
+                                title: Text(
                                   'Log Audit',
                                   style: TextStyle(
                                     color: AppColors.textOnDarkMuted,
@@ -837,7 +837,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                             ],
                           ),
                         ),
-                        const Divider(color: AppColors.darkBorder),
+                        Divider(color: AppColors.darkBorder),
                         const SizedBox(height: 10),
                         OutlinedButton.icon(
                           key: const ValueKey<String>('admin_to_warga_btn'),
@@ -847,7 +847,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                           },
                           style: OutlinedButton.styleFrom(
                             foregroundColor: Colors.white,
-                            side: const BorderSide(color: AppColors.darkBorder),
+                            side: BorderSide(color: AppColors.darkBorder),
                           ),
                           icon: const Icon(Icons.home_outlined, size: 18),
                           label: const Text('Beralih ke mode warga'),
@@ -929,13 +929,13 @@ class _KpiBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = highlighted ? Colors.white : AppColors.darkInk;
     final muted = highlighted
-        ? AppColors.brandGreenTint
+        ? AppColors.primaryTint
         : AppColors.textSecondary;
     return AppSurfaceCard(
       padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
-      backgroundColor: highlighted ? AppColors.brandGreen : AppColors.surface,
-      borderColor: highlighted ? AppColors.brandGreen : AppColors.border,
-      shadows: highlighted ? AppShadows.heroGreen : AppShadows.card,
+      backgroundColor: highlighted ? AppColors.primary : AppColors.surface,
+      borderColor: highlighted ? AppColors.primary : AppColors.border,
+      shadows: highlighted ? AppShadows.heroPrimary : AppShadows.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -1007,8 +1007,8 @@ class AuditLogView extends StatelessWidget {
               maxWidth: AppSpacing.adminMaxContentWidth,
             ),
             child: logs.isEmpty
-                ? const Padding(
-                    padding: EdgeInsets.all(20),
+                ? Padding(
+                    padding: const EdgeInsets.all(20),
                     child: AppSurfaceCard(
                       child: Text(
                         'Belum ada catatan audit aktivitas.',
@@ -1036,7 +1036,7 @@ class AuditLogView extends StatelessWidget {
                                 Expanded(
                                   child: Text(
                                     '${entry.actorName} · ${WibDateTime.formatDayMonthYear(entry.occurredAtWib)} ${WibDateTime.formatClock(entry.occurredAtWib)} WIB',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                       color: AppColors.textSecondary,
@@ -1049,7 +1049,7 @@ class AuditLogView extends StatelessWidget {
                             const SizedBox(height: 8),
                             Text(
                               entry.action,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.darkInk,
@@ -1058,7 +1058,7 @@ class AuditLogView extends StatelessWidget {
                             const SizedBox(height: 6),
                             Text(
                               'Perubahan: ${entry.oldValue} → ${entry.newValue}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 color: AppColors.textSecondary,
                                 fontFeatures: AppTypography.tabular,

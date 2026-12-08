@@ -237,10 +237,10 @@ class AppEmptyState extends StatelessWidget {
           Container(
             width: 112,
             height: 112,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: RadialGradient(
-                colors: <Color>[AppColors.brandGreenTint, AppColors.background],
+                colors: <Color>[AppColors.primaryTint, AppColors.background],
                 stops: <double>[0.35, 1],
               ),
             ),
@@ -248,19 +248,19 @@ class AppEmptyState extends StatelessWidget {
             child: Container(
               width: 68,
               height: 68,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.surface,
                 shape: BoxShape.circle,
                 boxShadow: AppShadows.card,
               ),
-              child: Icon(icon, size: 32, color: AppColors.brandGreen),
+              child: Icon(icon, size: 32, color: AppColors.primary),
             ),
           ),
           const SizedBox(height: 18),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
               color: AppColors.darkInk,
@@ -272,7 +272,7 @@ class AppEmptyState extends StatelessWidget {
             Text(
               message!,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 height: 1.45,
                 color: AppColors.textSecondary,

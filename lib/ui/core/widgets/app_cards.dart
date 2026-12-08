@@ -7,23 +7,28 @@ class AppSurfaceCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(14),
-    this.borderColor = AppColors.border,
-    this.borderWidth = 1,
-    this.backgroundColor = AppColors.surface,
-    this.borderRadius = AppSpacing.cardRadius,
-    this.shadows = AppShadows.card,
+    this.borderColor,
+    this.borderWidth,
+    this.backgroundColor,
+    this.borderRadius,
+    this.shadows,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
-  final Color borderColor;
-  final double borderWidth;
-  final Color backgroundColor;
-  final double borderRadius;
-  final List<BoxShadow> shadows;
+  final Color? borderColor;
+  final double? borderWidth;
+  final Color? backgroundColor;
+  final double? borderRadius;
+  final List<BoxShadow>? shadows;
 
   @override
   Widget build(BuildContext context) {
+    final borderColor = this.borderColor ?? AppColors.border;
+    final borderWidth = this.borderWidth ?? AppSpacing.cardBorderWidth;
+    final backgroundColor = this.backgroundColor ?? AppColors.surface;
+    final borderRadius = this.borderRadius ?? AppSpacing.cardRadius;
+    final shadows = this.shadows ?? AppShadows.card;
     final radius = BorderRadius.circular(borderRadius);
     // A real Material surface (not a painted box) so ripples from ListTile,
     // InkWell and buttons inside the card stay visible instead of being
@@ -49,22 +54,24 @@ class AppTintedIcon extends StatelessWidget {
   const AppTintedIcon({
     super.key,
     required this.icon,
-    this.backgroundColor = AppColors.brandGreenSoft,
-    this.iconColor = AppColors.brandGreen,
+    this.backgroundColor,
+    this.iconColor,
     this.size = 38,
     this.iconSize = 20,
     this.borderRadius = 11,
   });
 
   final IconData icon;
-  final Color backgroundColor;
-  final Color iconColor;
+  final Color? backgroundColor;
+  final Color? iconColor;
   final double size;
   final double iconSize;
   final double borderRadius;
 
   @override
   Widget build(BuildContext context) {
+    final backgroundColor = this.backgroundColor ?? AppColors.primarySoft;
+    final iconColor = this.iconColor ?? AppColors.primary;
     return Container(
       width: size,
       height: size,
@@ -99,7 +106,7 @@ class AppSectionHeader extends StatelessWidget {
             children: <Widget>[
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
                   color: AppColors.darkInk,
@@ -110,7 +117,7 @@ class AppSectionHeader extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   subtitle!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     color: AppColors.textSecondary,
                   ),
@@ -132,8 +139,8 @@ class AppPrimaryButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.trailingIcon,
-    this.backgroundColor = AppColors.brandGreen,
-    this.foregroundColor = Colors.white,
+    this.backgroundColor,
+    this.foregroundColor,
     this.height = 52,
   });
 
@@ -141,12 +148,14 @@ class AppPrimaryButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final IconData? icon;
   final IconData? trailingIcon;
-  final Color backgroundColor;
-  final Color foregroundColor;
+  final Color? backgroundColor;
+  final Color? foregroundColor;
   final double height;
 
   @override
   Widget build(BuildContext context) {
+    final backgroundColor = this.backgroundColor ?? AppColors.primary;
+    final foregroundColor = this.foregroundColor ?? AppColors.onPrimary;
     return SizedBox(
       width: double.infinity,
       height: height,
@@ -164,7 +173,7 @@ class AppPrimaryButton extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
           ),
-          textStyle: const TextStyle(
+          textStyle: TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontFamilyFallback: AppTheme.fontFamilyFallback,
             fontSize: 15,
@@ -221,11 +230,11 @@ class AppSecondaryButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           backgroundColor: AppColors.surface,
           foregroundColor: AppColors.darkInk,
-          side: const BorderSide(color: AppColors.inputBorder),
+          side: BorderSide(color: AppColors.inputBorder),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
           ),
-          textStyle: const TextStyle(
+          textStyle: TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontFamilyFallback: AppTheme.fontFamilyFallback,
             fontSize: 15,
@@ -280,11 +289,11 @@ class AppDangerButton extends StatelessWidget {
           backgroundColor: AppColors.dangerSurface,
           foregroundColor: AppColors.dangerText,
           overlayColor: AppColors.dangerBg,
-          side: const BorderSide(color: AppColors.dangerBorderSoft, width: 1.3),
+          side: BorderSide(color: AppColors.dangerBorderSoft, width: 1.3),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
           ),
-          textStyle: const TextStyle(
+          textStyle: TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontFamilyFallback: AppTheme.fontFamilyFallback,
             fontSize: 15,

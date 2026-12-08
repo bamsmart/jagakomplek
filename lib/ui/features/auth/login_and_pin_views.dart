@@ -38,16 +38,16 @@ class LoginView extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: <Color>[
-                        AppColors.brandGreen,
-                        AppColors.brandGreenDeep,
+                        AppColors.primary,
+                        AppColors.primaryDeep,
                       ],
                     ),
                     borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
-                    boxShadow: AppShadows.heroGreen,
+                    boxShadow: AppShadows.heroPrimary,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,8 +83,8 @@ class LoginView extends StatelessWidget {
                                 ),
                                 Text(
                                   repository.config.complexName,
-                                  style: const TextStyle(
-                                    color: AppColors.brandGreenTint,
+                                  style: TextStyle(
+                                    color: AppColors.primaryTint,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -95,12 +95,12 @@ class LoginView extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      const Text(
+                      Text(
                         'Patroli satpam terpantau, iuran tercatat, warga tenang.',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.brandGreenTint,
+                          color: AppColors.primaryTint,
                           height: 1.35,
                         ),
                       ),
@@ -121,7 +121,7 @@ class LoginView extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      const Text(
+                      Text(
                         'Gunakan akun Google tanpa kata sandi tambahan.',
                         style: TextStyle(
                           fontSize: 13,
@@ -196,7 +196,7 @@ class LoginView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 18),
-                const Text(
+                Text(
                   'Coba peran uji coba pilot',
                   style: TextStyle(
                     fontSize: 13,
@@ -236,8 +236,8 @@ class LoginView extends StatelessWidget {
                         child: Row(
                           children: <Widget>[
                             CircleAvatar(
-                              backgroundColor: AppColors.brandGreenSoft,
-                              foregroundColor: AppColors.brandGreen,
+                              backgroundColor: AppColors.primarySoft,
+                              foregroundColor: AppColors.primary,
                               child: Text(
                                 account.fullName.characters
                                     .take(2)
@@ -267,7 +267,7 @@ class LoginView extends StatelessWidget {
                                         : account.primaryRole == AppRole.satpam
                                         ? 'Satpam · PIN demo 123456'
                                         : 'Warga · Rumah ${account.houseIds.first.replaceAll('house_', '')}',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       color: AppColors.textSecondary,
                                     ),
@@ -275,7 +275,7 @@ class LoginView extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            const Icon(
+                            Icon(
                               Icons.chevron_right,
                               color: AppColors.textSecondary,
                             ),
@@ -452,7 +452,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                       ).textTheme.titleLarge?.copyWith(color: Colors.white),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       'Minimal 3 ronde patroli (setiap 3 jam · toleransi 15 mnt)',
                       style: TextStyle(
                         fontSize: 13,

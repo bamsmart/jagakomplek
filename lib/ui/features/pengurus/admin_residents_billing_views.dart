@@ -81,7 +81,7 @@ class _AdminHousesResidentsSectionState
               if (house.agreementNote != null)
                 Text(
                   'Catatan: ${house.agreementNote}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     color: AppColors.textSecondary,
                   ),
@@ -293,7 +293,7 @@ class _AdminHousesResidentsSectionState
         const SizedBox(height: 12),
         if (_tab == 'Menunggu') ...<Widget>[
           if (pendingRegs.isEmpty)
-            const AppSurfaceCard(
+            AppSurfaceCard(
               child: Text(
                 'Tidak ada pendaftaran warga/penyewa yang menunggu persetujuan.',
                 style: TextStyle(color: AppColors.textSecondary),
@@ -330,7 +330,7 @@ class _AdminHousesResidentsSectionState
                       const SizedBox(height: 4),
                       Text(
                         'WA: ${AppInputValidators.formatIndonesianPhone(reg.phone)} · ${reg.memberType.label}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           color: AppColors.textSecondary,
                         ),
@@ -364,7 +364,7 @@ class _AdminHousesResidentsSectionState
                             child: FilledButton(
                               key: ValueKey<String>('approve_reg_${reg.id}'),
                               style: FilledButton.styleFrom(
-                                backgroundColor: AppColors.brandGreen,
+                                backgroundColor: AppColors.primary,
                               ),
                               onPressed: () {
                                 final res = widget.repository
@@ -408,7 +408,7 @@ class _AdminHousesResidentsSectionState
                 _searchQuery.isEmpty
                     ? 'Belum ada rumah pada filter ini.'
                     : 'Tidak ada rumah atau warga yang cocok dengan "$_searchQuery".',
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: AppColors.textSecondary),
               ),
             ),
           for (final h in filteredHouses.take(_houseLimit))
@@ -421,8 +421,8 @@ class _AdminHousesResidentsSectionState
                   child: Row(
                     children: <Widget>[
                       CircleAvatar(
-                        backgroundColor: AppColors.brandGreenSoft,
-                        foregroundColor: AppColors.brandGreen,
+                        backgroundColor: AppColors.primarySoft,
+                        foregroundColor: AppColors.primary,
                         child: Text(
                           h.displayLabel,
                           style: const TextStyle(
@@ -444,7 +444,7 @@ class _AdminHousesResidentsSectionState
                             ),
                             Text(
                               '${h.status.label}${h.isMergedChild ? ' · Digabung' : ''}${h.isRegisteredInApp ? '' : ' · Belum daftar aplikasi'}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 color: AppColors.textSecondary,
                               ),
@@ -698,7 +698,7 @@ class _AdminDuesAndMutationsSectionState
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Format: nominal;keterangan per baris. Otomatis mencocokkan kode unik pembayaran warga.',
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
               ),
@@ -715,7 +715,7 @@ class _AdminDuesAndMutationsSectionState
               FilledButton.icon(
                 key: const ValueKey<String>('import_mutations_btn'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.brandGreen,
+                  backgroundColor: AppColors.primary,
                 ),
                 onPressed: () {
                   final res = widget.repository.importBankMutationsCsv(
@@ -780,7 +780,7 @@ class _AdminDuesAndMutationsSectionState
                         ),
                         Text(
                           'Tarif aktif: ${RupiahFormatter.format(c.rates.last.amountIdr)} · Berlaku ${c.rates.last.effectiveMonth.shortLabel}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: AppColors.textSecondary,
                           ),

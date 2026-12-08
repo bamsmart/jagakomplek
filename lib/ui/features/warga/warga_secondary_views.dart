@@ -123,7 +123,7 @@ class PaymentHistoryView extends StatelessWidget {
                 if (p.receiptNumber != null)
                   Text(
                     'Kuitansi: ${p.receiptNumber} · Verifikator: ${p.verifiedByName ?? '-'}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       color: AppColors.textSecondary,
                     ),
@@ -159,7 +159,7 @@ class PaymentHistoryView extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     'Alasan tolak: ${p.rejectionReason}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       color: AppColors.dangerText,
                     ),
@@ -259,16 +259,16 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                         ),
                         Text(
                           'Saldo akhir: ${RupiahFormatter.format(rep.endingBalanceIdr)}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w800,
-                            color: AppColors.brandGreen,
+                            color: AppColors.primary,
                           ),
                         ),
                         if (rep.notes != null) ...<Widget>[
                           const SizedBox(height: 4),
                           Text(
                             rep.notes!,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               color: AppColors.textSecondary,
                             ),
@@ -328,7 +328,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                         ),
                         Text(
                           'Mulai ${comp.startMonth?.label ?? '-'}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: AppColors.textSecondary,
                           ),
@@ -383,9 +383,9 @@ class ComplaintDetailView extends StatelessWidget {
                       Expanded(
                         child: Text(
                           c.visibleHouseLabel,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w800,
-                            color: AppColors.brandGreen,
+                            color: AppColors.primary,
                           ),
                         ),
                       ),
@@ -507,10 +507,10 @@ class ComplaintDetailView extends StatelessWidget {
                     children: <Widget>[
                       Text(
                         '${h.actorName} · ${WibDateTime.formatDayMonthYear(h.atWib)} ${WibDateTime.formatClock(h.atWib)} WIB',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.brandGreen,
+                          color: AppColors.primary,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -599,7 +599,7 @@ class AnnouncementsView extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   'Oleh ${a.publishedByName} · ${a.readHouseIds.length} rumah sudah baca',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     color: AppColors.textSecondary,
                   ),
@@ -686,7 +686,7 @@ class CitizenActivenessView extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: AppColors.brandGreen,
+                color: AppColors.primary,
                 borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
               ),
               child: Column(
@@ -694,7 +694,7 @@ class CitizenActivenessView extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     'Rumah ${house.displayLabel} · Desember 2026',
-                    style: const TextStyle(color: AppColors.brandGreenTint),
+                    style: TextStyle(color: AppColors.primaryTint),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -710,9 +710,9 @@ class CitizenActivenessView extends StatelessWidget {
                     score.isEligibleForWin
                         ? 'Memenuhi syarat program apresiasi warga aktif'
                         : 'Rumah pengurus / dalam jeda pemenang tidak ikut undian',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.brandGreenTint,
+                      color: AppColors.primaryTint,
                     ),
                   ),
                 ],
@@ -812,7 +812,7 @@ class _AppFeedbackViewState extends State<AppFeedbackView> {
                     val <= _score
                         ? Icons.star_rounded
                         : Icons.star_border_rounded,
-                    color: AppColors.accentGold,
+                    color: AppColors.accent,
                     size: 32,
                   ),
                 );
@@ -927,9 +927,9 @@ class WargaCommunityHubView extends StatelessWidget {
                   return AppSurfaceCard(
                     child: ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(
+                      leading: Icon(
                         Icons.groups_outlined,
-                        color: AppColors.brandGreen,
+                        color: AppColors.primary,
                       ),
                       title: Text(
                         mod.$1,

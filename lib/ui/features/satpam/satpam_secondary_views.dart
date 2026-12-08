@@ -125,10 +125,10 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              const AppSurfaceCard(
+              AppSurfaceCard(
                 borderColor: AppColors.warningBorder,
                 backgroundColor: AppColors.warningBg,
-                child: Column(
+                child: const Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
@@ -191,7 +191,7 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           '${r.photos.length} foto tercatat${r.flagReason != null ? ' · ${r.flagReason}' : ''}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: AppColors.textSecondary,
                           ),
@@ -308,7 +308,7 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                           ),
                           Text(
                             d.explanation,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               color: AppColors.textSecondary,
                             ),
@@ -400,7 +400,7 @@ class EntrustedHousesView extends StatelessWidget {
                         if (e.notes != null)
                           Text(
                             e.notes!,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               color: AppColors.textSecondary,
                             ),
@@ -676,9 +676,9 @@ class GuardComplaintTasksView extends StatelessWidget {
                       Expanded(
                         child: Text(
                           '${c.visibleHouseLabel}${c.locationLabel != null ? ' · ${c.locationLabel}' : ''}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w800,
-                            color: AppColors.brandGreen,
+                            color: AppColors.primary,
                           ),
                         ),
                       ),
@@ -796,7 +796,7 @@ class _GuardEmergencyViewState extends State<GuardEmergencyView> {
                         tone: SemanticTone.success,
                       ),
                       const SizedBox(height: 10),
-                      const Text(
+                      Text(
                         'Bila warga menahan tombol darurat 2 detik, layar ini otomatis berbunyi keras dan menampilkan nomor rumah serta telepon warga.',
                         style: TextStyle(
                           fontSize: 13,
@@ -842,7 +842,7 @@ class _GuardEmergencyViewState extends State<GuardEmergencyView> {
                           const SizedBox(height: 4),
                           Text(
                             'Diterima pukul ${WibDateTime.formatClock(alert.triggeredAtWib)} WIB',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.dangerOnCardMuted,
                             ),
                           ),
@@ -965,7 +965,7 @@ class GuardScheduleAndOffersView extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               if (openOffers.isEmpty)
-                const AppSurfaceCard(
+                AppSurfaceCard(
                   child: Text(
                     'Belum ada tawaran shift terbuka saat ini.',
                     style: TextStyle(color: AppColors.textSecondary),
@@ -976,7 +976,7 @@ class GuardScheduleAndOffersView extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: AppSurfaceCard(
-                      borderColor: AppColors.brandGreen,
+                      borderColor: AppColors.primary,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
@@ -987,7 +987,7 @@ class GuardScheduleAndOffersView extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             o.reason,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               color: AppColors.textSecondary,
                             ),
@@ -1067,7 +1067,7 @@ class GuardScheduleAndOffersView extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             a.note!,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               color: AppColors.warningText,
                             ),
@@ -1168,7 +1168,7 @@ class GuardPointsAndRatingView extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       'Perkiraan bonus bulan ini: ${RupiahFormatter.format(estBonus)} (maks ${RupiahFormatter.format(repository.config.maxMonthlyBonusIdr)})',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         color: AppColors.onlineDot,
                         fontWeight: FontWeight.w700,
@@ -1276,7 +1276,7 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
                       style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       'Dipotong otomatis dari slip gaji bulan berjalan.',
                       style: TextStyle(
                         fontSize: 12,
@@ -1378,7 +1378,7 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
                                 ),
                                 Text(
                                   a.reason,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
                                     color: AppColors.textSecondary,
                                   ),

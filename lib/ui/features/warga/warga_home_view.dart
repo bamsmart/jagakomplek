@@ -66,7 +66,7 @@ class WargaHomeView extends StatelessWidget {
                     children: <Widget>[
                       Text(
                         _greetingForWib(repository.nowWib),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: AppColors.textSecondary,
@@ -104,7 +104,7 @@ class WargaHomeView extends StatelessWidget {
                     child: Stack(
                       alignment: Alignment.center,
                       children: <Widget>[
-                        const Icon(
+                        Icon(
                           Icons.notifications_none_rounded,
                           size: 20,
                           color: AppColors.darkInk,
@@ -142,17 +142,17 @@ class WargaHomeView extends StatelessWidget {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: AppColors.brandGreenSoft,
+                      color: AppColors.primarySoft,
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.brandGreenTint),
+                      border: Border.all(color: AppColors.primaryTint),
                     ),
                     alignment: Alignment.center,
                     child: Text(
                       house.displayLabel,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.brandGreen,
+                        color: AppColors.primary,
                       ),
                     ),
                   ),
@@ -276,7 +276,7 @@ class WargaHomeView extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       latestAnnouncement.metaLine ?? latestAnnouncement.body,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         color: AppColors.textSecondary,
                       ),
@@ -361,17 +361,17 @@ class _DuesHeroCard extends StatelessWidget {
     final isPaid = houseStatus == BillStatus.paid;
     final isPending = houseStatus == BillStatus.pendingVerification;
     final gradientColors = isPaid
-        ? const <Color>[AppColors.brandGreen, AppColors.brandGreenDeep]
+        ? <Color>[AppColors.primary, AppColors.primaryDeep]
         : isPending
         ? const <Color>[Color(0xFFB7791F), Color(0xFF8C5A12)]
-        : const <Color>[AppColors.dangerCard, AppColors.dangerCardDeep];
+        : <Color>[AppColors.dangerCard, AppColors.dangerCardDeep];
     final shadows = isPaid
-        ? AppShadows.heroGreen
+        ? AppShadows.heroPrimary
         : isPending
         ? AppShadows.heroAmber
         : AppShadows.heroCrimson;
     final mutedColor = isPaid
-        ? AppColors.brandGreenTint
+        ? AppColors.primaryTint
         : AppColors.dangerOnCardMuted;
 
     final ratio = activeHouseCount == 0
@@ -529,8 +529,8 @@ class _DuesHeroCard extends StatelessWidget {
                         ? 'Lihat rincian tagihan'
                         : 'Bayar sekarang',
                     trailingIcon: Icons.arrow_forward_rounded,
-                    backgroundColor: AppColors.accentGold,
-                    foregroundColor: AppColors.accentGoldInk,
+                    backgroundColor: AppColors.accent,
+                    foregroundColor: AppColors.accentInk,
                     height: 48,
                     onPressed: onPayTap,
                   ),
@@ -569,7 +569,7 @@ class _CurrentGuardCard extends StatelessWidget {
                 Container(
                   width: 8,
                   height: 8,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.onlineDot,
                     shape: BoxShape.circle,
                   ),
@@ -579,7 +579,7 @@ class _CurrentGuardCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   state.headline,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textSecondary,
@@ -609,17 +609,17 @@ class _CurrentGuardCard extends StatelessWidget {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: AppColors.brandGreenSoft,
+                  color: AppColors.primarySoft,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.brandGreenTint),
+                  border: Border.all(color: AppColors.primaryTint),
                 ),
                 alignment: Alignment.center,
                 child: Text(
                   state.guardInitials ?? 'POS',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
-                    color: AppColors.brandGreen,
+                    color: AppColors.primary,
                   ),
                 ),
               ),
@@ -639,11 +639,11 @@ class _CurrentGuardCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       '${state.subtitle} · ${AppInputValidators.formatIndonesianPhone(state.phoneToCall)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         color: AppColors.textSecondary,
                         fontFeatures: <FontFeature>[
-                          FontFeature.tabularFigures(),
+                          const FontFeature.tabularFigures(),
                         ],
                       ),
                     ),
@@ -653,7 +653,7 @@ class _CurrentGuardCard extends StatelessWidget {
               IconButton(
                 onPressed: onInfoTap,
                 tooltip: 'CCTV & Nomor Penting',
-                icon: const Icon(
+                icon: Icon(
                   Icons.videocam_outlined,
                   color: AppColors.textSecondary,
                 ),
@@ -668,8 +668,8 @@ class _CurrentGuardCard extends StatelessWidget {
                   child: Container(
                     width: 44,
                     height: 44,
-                    decoration: const BoxDecoration(
-                      color: AppColors.brandGreen,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
@@ -739,7 +739,7 @@ class _GuestApprovalCard extends StatelessWidget {
             FilledButton(
               onPressed: onAllow,
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.brandGreen,
+                backgroundColor: AppColors.primary,
               ),
               child: const Text('Izinkan'),
             ),
@@ -782,7 +782,7 @@ class _QuickTile extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: AppColors.darkInk,

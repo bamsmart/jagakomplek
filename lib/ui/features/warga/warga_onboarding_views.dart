@@ -86,7 +86,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      const Text(
+                      Text(
                         'Pilih nomor rumah dan peran penghuni. Pengurus akan mencocokkan dengan daftar komplek.',
                         style: TextStyle(
                           fontSize: 13,
@@ -269,7 +269,7 @@ class PendingApprovalView extends StatelessWidget {
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Ketua atau Sekretaris akan memeriksa data Anda. Jika disetujui, semua fitur iuran dan keamanan langsung aktif.',
                       style: TextStyle(
                         fontSize: 13,
@@ -358,7 +358,7 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    const Text(
+                    Text(
                       'Selama masa sewa aktif, penyewa dapat melihat tagihan bulanan dan mengakses tombol darurat pos satpam.',
                       style: TextStyle(
                         fontSize: 13,
@@ -427,7 +427,7 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
                     const SizedBox(height: 8),
                     Text(
                       'Berakhir sekitar: ${WibDateTime.formatDayMonthYear(endDate)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         color: AppColors.textSecondary,
                       ),

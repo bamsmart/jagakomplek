@@ -59,20 +59,58 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # Plus Jakarta Sans (SIL OFL 1.1) dibundel agar tampilan sama di semua HP
-  # dan tidak bergantung pada font bawaan perangkat / unduhan internet.
+  # Font tema (semua SIL OFL 1.1) dibundel agar tampilan sama di semua HP
+  # dan tidak bergantung pada unduhan internet. Lihat assets/fonts/OFL.txt.
   fonts:
-    - family: Plus Jakarta Sans
+    - family: Bricolage Grotesque
       fonts:
-        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+        - asset: assets/fonts/BricolageGrotesque-400.ttf
           weight: 400
-        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+        - asset: assets/fonts/BricolageGrotesque-500.ttf
           weight: 500
-        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+        - asset: assets/fonts/BricolageGrotesque-600.ttf
           weight: 600
-        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+        - asset: assets/fonts/BricolageGrotesque-700.ttf
           weight: 700
-        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+        - asset: assets/fonts/BricolageGrotesque-800.ttf
+          weight: 800
+    - family: IBM Plex Sans
+      fonts:
+        - asset: assets/fonts/IBMPlexSans-400.ttf
+          weight: 400
+        - asset: assets/fonts/IBMPlexSans-500.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSans-600.ttf
+          weight: 600
+        - asset: assets/fonts/IBMPlexSans-700.ttf
+          weight: 700
+    - family: IBM Plex Mono
+      fonts:
+        - asset: assets/fonts/IBMPlexMono-400.ttf
+          weight: 400
+        - asset: assets/fonts/IBMPlexMono-600.ttf
+          weight: 600
+    - family: Newsreader
+      fonts:
+        - asset: assets/fonts/Newsreader-400.ttf
+          weight: 400
+        - asset: assets/fonts/Newsreader-600.ttf
+          weight: 600
+    - family: Barlow
+      fonts:
+        - asset: assets/fonts/Barlow-400.ttf
+          weight: 400
+        - asset: assets/fonts/Barlow-500.ttf
+          weight: 500
+        - asset: assets/fonts/Barlow-600.ttf
+          weight: 600
+        - asset: assets/fonts/Barlow-700.ttf
+          weight: 700
+    - family: Barlow Condensed
+      fonts:
+        - asset: assets/fonts/BarlowCondensed-700.ttf
+          weight: 700
+        - asset: assets/fonts/BarlowCondensed-800.ttf
           weight: 800
 
   # To add assets to your application, add an assets section, like this:

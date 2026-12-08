@@ -254,7 +254,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                   ),
                   const SizedBox(height: 12),
                   if (bills.isEmpty)
-                    const Text(
+                    Text(
                       'Belum ada tagihan diterbitkan untuk bulan ini.',
                       style: TextStyle(color: AppColors.textSecondary),
                     )
@@ -278,7 +278,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                                   if (item.installmentNote != null)
                                     Text(
                                       item.installmentNote!,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12,
                                         color: AppColors.textSecondary,
                                       ),
@@ -321,8 +321,8 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                       key: const ValueKey<String>('tagihan_bayar_btn'),
                       label:
                           'Bayar sekarang (${RupiahFormatter.format(totalRemaining)})',
-                      backgroundColor: AppColors.accentGold,
-                      foregroundColor: AppColors.accentGoldInk,
+                      backgroundColor: AppColors.accent,
+                      foregroundColor: AppColors.accentInk,
                       onPressed: () {
                         final subtotal = totalRemaining;
                         final transfer = widget.repository.billingEngine
@@ -409,7 +409,7 @@ class _ReceiptSheet extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Diverifikasi oleh: Rina Wulandari (Bendahara)',
                   style: TextStyle(
                     fontSize: 13,
@@ -531,7 +531,7 @@ class _PayDuesViewState extends State<PayDuesView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Text(
+                  Text(
                     'Bulan yang dibayar',
                     style: TextStyle(
                       fontSize: 12,
@@ -552,7 +552,7 @@ class _PayDuesViewState extends State<PayDuesView> {
                   const SizedBox(height: 6),
                   Text(
                     'Subtotal iuran: ${RupiahFormatter.format(subtotal)} · Kode unik rumah ${house.displayLabel}: +Rp${house.uniqueCode}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       color: AppColors.textSecondary,
                     ),
@@ -574,7 +574,7 @@ class _PayDuesViewState extends State<PayDuesView> {
                   borderRadius: BorderRadius.circular(18),
                   child: AppSurfaceCard(
                     borderColor: acc.id == _selectedAccountId
-                        ? AppColors.brandGreen
+                        ? AppColors.primary
                         : AppColors.border,
                     borderWidth: acc.id == _selectedAccountId ? 2 : 1,
                     child: Row(
@@ -584,7 +584,7 @@ class _PayDuesViewState extends State<PayDuesView> {
                               ? Icons.radio_button_checked
                               : Icons.radio_button_unchecked,
                           color: acc.id == _selectedAccountId
-                              ? AppColors.brandGreen
+                              ? AppColors.primary
                               : AppColors.textSecondary,
                         ),
                         const SizedBox(width: 10),
@@ -601,7 +601,7 @@ class _PayDuesViewState extends State<PayDuesView> {
                               ),
                               Text(
                                 '${acc.holderName} (${acc.holderRoleLabel})',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   color: AppColors.textSecondary,
                                 ),
@@ -619,7 +619,7 @@ class _PayDuesViewState extends State<PayDuesView> {
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
+                gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: <Color>[AppColors.darkInk, AppColors.darkInkElevated],
@@ -631,7 +631,7 @@ class _PayDuesViewState extends State<PayDuesView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Text(
+                  Text(
                     'Transfer persis nominal ini',
                     style: TextStyle(
                       fontSize: 13,
@@ -668,7 +668,7 @@ class _PayDuesViewState extends State<PayDuesView> {
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.white,
                           backgroundColor: AppColors.darkSurfaceSecondary,
-                          side: const BorderSide(color: AppColors.darkBorder),
+                          side: BorderSide(color: AppColors.darkBorder),
                         ),
                         icon: const Icon(Icons.copy_rounded, size: 16),
                         label: const Text('Salin'),
@@ -678,7 +678,7 @@ class _PayDuesViewState extends State<PayDuesView> {
                   const SizedBox(height: 8),
                   Text(
                     'Tujuan: ${selectedAcc.bankName} a.n. ${selectedAcc.holderName}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       color: AppColors.textOnDarkMuted,
                     ),
@@ -857,10 +857,10 @@ class _UploadProofViewState extends State<UploadProofView> {
                   const SizedBox(height: 4),
                   Text(
                     'Total transfer: ${RupiahFormatter.format(draft.totalTransferIdr)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.brandGreen,
+                      color: AppColors.primary,
                       fontFeatures: AppTypography.tabular,
                     ),
                   ),
@@ -877,9 +877,9 @@ class _UploadProofViewState extends State<UploadProofView> {
                 children: <Widget>[
                   Row(
                     children: <Widget>[
-                      const Icon(
+                      Icon(
                         Icons.document_scanner_outlined,
-                        color: AppColors.brandGreen,
+                        color: AppColors.primary,
                       ),
                       const SizedBox(width: 8),
                       const Expanded(
@@ -1019,7 +1019,7 @@ class _UploadProofViewState extends State<UploadProofView> {
                       const SizedBox(height: 6),
                       Text(
                         'Perhatian: nominal OCR (${RupiahFormatter.format(parsed.amountIdr!)}) berbeda dengan tagihan (${RupiahFormatter.format(draft.totalTransferIdr)}).',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: AppColors.warningText,
@@ -1040,7 +1040,7 @@ class _UploadProofViewState extends State<UploadProofView> {
                           _ocrRawText!.trim(),
                           maxLines: 4,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             color: AppColors.textSecondary,
                           ),
@@ -1052,13 +1052,13 @@ class _UploadProofViewState extends State<UploadProofView> {
                       hasRealPhoto
                           ? 'Foto asli terlampir (${(_capturedBytes!.lengthInBytes / 1024).toStringAsFixed(0)} KB). Bendahara tetap mencocokkan dengan mutasi rekening.'
                           : 'Mode lampiran demo aktif. Ketuk Galeri atau Kamera untuk memindai bukti transfer asli.',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         color: AppColors.textSecondary,
                       ),
                     ),
                   ] else
-                    const Text(
+                    Text(
                       'Pilih screenshot dari galeri atau foto bukti transfer terlebih dahulu.',
                       style: TextStyle(
                         fontSize: 12,

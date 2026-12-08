@@ -36,6 +36,9 @@ void main() {
   );
   // Patrol photos queued offline survive an app restart.
   unawaited(repository.syncQueue.restore());
+  // The household's chosen theme (Kawung, Buku Kas, Papan Pos) is restored
+  // from the device; until it loads the default Kawung theme is shown.
+  unawaited(AppThemeController.instance.restore());
   runApp(JagaKomplekApp(repository: repository));
 }
 
@@ -70,10 +73,25 @@ class _JagaKomplekAppState extends State<JagaKomplekApp> {
       paymentDraft: _paymentDraft,
     );
     _routeInformationParser = AppRouteInformationParser();
+    AppThemeController.instance.addListener(_onThemeChanged);
+  }
+
+  /// Theme tokens are read statically, so every element is rebuilt when the
+  /// household switches theme. Navigation and form state are preserved.
+  void _onThemeChanged() {
+    if (!mounted) return;
+    setState(() {});
+    void rebuild(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(rebuild);
+    }
+
+    (context as Element).visitChildren(rebuild);
   }
 
   @override
   void dispose() {
+    AppThemeController.instance.removeListener(_onThemeChanged);
     _paymentDraft.dispose();
     _routerDelegate.dispose();
     super.dispose();
@@ -197,7 +215,7 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
         context: ctx,
         builder: (dialogContext) => AlertDialog(
           key: const ValueKey<String>('exit_app_dialog'),
-          icon: const Icon(
+          icon: Icon(
             Icons.exit_to_app_rounded,
             color: AppColors.dangerBorder,
             size: 32,

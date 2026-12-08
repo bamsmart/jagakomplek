@@ -626,7 +626,7 @@ class _AdminFinanceReportsSectionState
                 borderColor: AppColors.warningBorder,
                 child: Row(
                   children: <Widget>[
-                    const Icon(
+                    Icon(
                       Icons.warning_amber_rounded,
                       color: AppColors.warningText,
                     ),
@@ -634,7 +634,7 @@ class _AdminFinanceReportsSectionState
                     Expanded(
                       child: Text(
                         'Kas tunai melebihi batas ${RupiahFormatter.format(repo.config.cashRegisterMaxIdr)}. Segera setor ke rekening komplek.',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
                           color: AppColors.warningText,
                         ),
@@ -670,7 +670,7 @@ class _AdminFinanceReportsSectionState
                               ),
                               Text(
                                 '${acc.accountNumberMasked} · a.n. ${acc.holderName}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   color: AppColors.textSecondary,
                                 ),
@@ -688,7 +688,7 @@ class _AdminFinanceReportsSectionState
                 const Divider(),
                 Row(
                   children: <Widget>[
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Dana tersedia (dikurangi bayar di muka)',
                         style: TextStyle(
@@ -701,9 +701,9 @@ class _AdminFinanceReportsSectionState
                       RupiahFormatter.format(
                         summary.totalBalanceIdr - summary.prepaidFutureDuesIdr,
                       ),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        color: AppColors.brandGreen,
+                        color: AppColors.primary,
                       ),
                     ),
                   ],
@@ -765,7 +765,7 @@ class _AdminFinanceReportsSectionState
                           ),
                           Text(
                             '${tx.category} · ${WibDateTime.formatDayMonthYear(tx.txDateWib)} · ${tx.inputByName}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               color: AppColors.textSecondary,
                             ),
@@ -796,7 +796,7 @@ class _AdminFinanceReportsSectionState
                             fontFeatures: AppTypography.tabular,
                             color: tx.type == TransactionType.expense
                                 ? AppColors.dangerText
-                                : AppColors.brandGreen,
+                                : AppColors.primary,
                           ),
                         ),
                         if (tx.type == TransactionType.expense &&
@@ -891,7 +891,7 @@ class _AdminFinanceReportsSectionState
                     const SizedBox(height: 4),
                     Text(
                       'Saldo aplikasi: ${RupiahFormatter.format(rec.appBalanceIdr)} · Saldo bank/fisik: ${RupiahFormatter.format(rec.bankStatementBalanceIdr)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         color: AppColors.textSecondary,
                       ),
@@ -980,7 +980,7 @@ class _AdminFinanceReportsSectionState
                 const SizedBox(height: 4),
                 Text(
                   'Masuk: ${RupiahFormatter.format(summary.incomeInPeriodIdr)} · Keluar: ${RupiahFormatter.format(summary.expenseInPeriodIdr)} · Saldo akhir: ${RupiahFormatter.format(summary.totalBalanceIdr)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     color: AppColors.textSecondary,
                   ),
@@ -1004,7 +1004,7 @@ class _AdminFinanceReportsSectionState
                           );
                         },
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.brandGreen,
+                    backgroundColor: AppColors.primary,
                   ),
                   icon: const Icon(Icons.publish, size: 18),
                   label: const Text('Tutup buku & terbitkan laporan ke warga'),

@@ -191,7 +191,7 @@ class _AdminGuardsAndPatrolSectionState
                     const SizedBox(height: 4),
                     Text(
                       '${r.photos.length} foto · ${WibDateTime.formatClock(r.window.windowStartWib)}–${WibDateTime.formatClock(r.window.toleranceEndWib)} WIB',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         color: AppColors.textSecondary,
                       ),
@@ -199,7 +199,7 @@ class _AdminGuardsAndPatrolSectionState
                     if (r.flagReason != null)
                       Text(
                         r.flagReason!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           color: AppColors.dangerText,
                         ),
@@ -361,7 +361,7 @@ class _AdminGuardsAndPatrolSectionState
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Rotasi Pagi -> Siang -> Malam tiap pekan, slot libur otomatis diisi cadangan, validasi maks 16 jam & 8 jam istirahat.',
                   style: TextStyle(
                     fontSize: 12,
@@ -372,7 +372,7 @@ class _AdminGuardsAndPatrolSectionState
                 FilledButton.icon(
                   key: const ValueKey<String>('generate_schedule_btn'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.brandGreen,
+                    backgroundColor: AppColors.primary,
                   ),
                   onPressed: () {
                     final res = repo.generateAndPublishMonthlySchedule(
@@ -416,7 +416,7 @@ class _AdminGuardsAndPatrolSectionState
                           ),
                           Text(
                             o.reason,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               color: AppColors.textSecondary,
                             ),
@@ -481,7 +481,7 @@ class _AdminGuardsAndPatrolSectionState
           const SizedBox(height: 6),
           Text(
             'Catatan internal pengurus: potongan ronde terlewat dibatasi maks ${repo.config.missedRoundDeductionCapPercent}% gaji pokok.',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               color: AppColors.textSecondary,
             ),
@@ -515,14 +515,14 @@ class _AdminGuardsAndPatrolSectionState
                                 '${recap.extraShifts > 0 ? ' +${_fmtShifts(recap.extraShifts)} pengganti' : ''}'
                                 ' · Ronde ${recap.validPatrolRounds} valid, ${recap.missedPatrolRounds} terlewat'
                                 '${recap.absentShifts > 0 ? ' · ${_fmtShifts(recap.absentShifts)} tidak masuk' : ''}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   color: AppColors.textSecondary,
                                 ),
                               ),
                               Text(
                                 'Bersih: ${RupiahFormatter.format(slip.netPayIdr)} · Bonus ${RupiahFormatter.format(slip.bonusIdr)} · Potongan ${RupiahFormatter.format(slip.patrolDeductionAppliedIdr)}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   color: AppColors.textSecondary,
                                 ),
@@ -611,7 +611,7 @@ class _AdminGuardsAndPatrolSectionState
                               ),
                               Text(
                                 '${r.citizenStars.length} suara warga · Koordinator ${r.coordinatorStars} ★',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   color: AppColors.textSecondary,
                                 ),
@@ -662,7 +662,7 @@ class _AdminGuardsAndPatrolSectionState
                           ),
                           Text(
                             act.notes,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               color: AppColors.textSecondary,
                             ),

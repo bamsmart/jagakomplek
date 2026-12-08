@@ -128,7 +128,7 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: <Widget>[
-                      const Icon(
+                      Icon(
                         Icons.warning_amber_rounded,
                         color: AppColors.dangerText,
                         size: 20,
@@ -143,7 +143,7 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
                               : 'DARURAT · tahan 2 detik',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
                             color: AppColors.dangerText,

@@ -1,52 +1,68 @@
 import 'package:flutter/material.dart';
+import 'package:jaga_komplek/core/theme/app_palettes.dart';
+import 'package:jaga_komplek/core/theme/app_theme_controller.dart';
 
-/// Design tokens extracted from `docs/desain/screens/*.dc.html` and elevated
-/// with multi-layer depth, tabular numerals, and expressive M3 surfaces.
+export 'package:jaga_komplek/core/theme/app_palettes.dart';
+export 'package:jaga_komplek/core/theme/app_theme_controller.dart';
+
+/// Semantic color tokens. Every getter reads the palette of the theme the
+/// household picked (Kawung, Buku Kas or Papan Pos), so one widget tree
+/// renders all three directions without per-screen branching.
 final class AppColors {
   const AppColors._();
 
-  static const Color background = Color(0xFFF5F6F2);
-  static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceSubtle = Color(0xFFEEF1EF);
+  static AppPalette get _p => AppThemeController.instance.palette;
 
-  static const Color brandGreen = Color(0xFF1B5E47);
-  static const Color brandGreenDeep = Color(0xFF144836);
-  static const Color brandGreenSoft = Color(0xFFE3EFEA);
-  static const Color brandGreenTint = Color(0xFFCFE5DC);
+  static Color get background => _p.background;
+  static Color get surface => _p.surface;
+  static Color get surfaceSubtle => _p.surfaceSubtle;
 
-  static const Color darkInk = Color(0xFF14201B);
-  static const Color darkInkElevated = Color(0xFF1E2D27);
-  static const Color darkSurfaceSecondary = Color(0xFF26322D);
-  static const Color darkBorder = Color(0xFF33403B);
-  static const Color textSecondary = Color(0xFF4F5C56);
-  static const Color textMuted = Color(0xFF9AA6A0);
-  static const Color textOnDarkMuted = Color(0xFFB8C4BF);
+  static Color get primary => _p.primary;
+  static Color get primaryDeep => _p.primaryDeep;
+  static Color get primarySoft => _p.primarySoft;
+  static Color get primaryTint => _p.primaryTint;
+  static Color get onPrimary => _p.onPrimary;
 
-  static const Color border = Color(0xFFE3E7E3);
-  static const Color inputBorder = Color(0xFFC4CDC8);
+  static Color get darkInk => _p.darkInk;
+  static Color get darkInkElevated => _p.darkInkElevated;
+  static Color get darkSurfaceSecondary => _p.darkSurfaceSecondary;
+  static Color get darkBorder => _p.darkBorder;
+  static Color get textSecondary => _p.textSecondary;
+  static Color get textMuted => _p.textMuted;
+  static Color get textOnDarkMuted => _p.textOnDarkMuted;
 
-  static const Color accentGold = Color(0xFFF2B544);
-  static const Color accentGoldInk = Color(0xFF2A1D05);
+  static Color get border => _p.border;
+  static Color get inputBorder => _p.inputBorder;
 
-  static const Color successBg = Color(0xFFDDF0E6);
-  static const Color successBorder = Color(0xFF2E7D5B);
-  static const Color successText = Color(0xFF1E6B4C);
-  static const Color onlineDot = Color(0xFF4ADE80);
+  static Color get accent => _p.accent;
+  static Color get accentInk => _p.accentInk;
 
-  static const Color warningBg = Color(0xFFFFF1D6);
-  static const Color warningBorder = Color(0xFFB7791F);
-  static const Color warningText = Color(0xFF7A4A0A);
+  static Color get successBg => _p.successBg;
+  static Color get successBorder => _p.successBorder;
+  static Color get successText => _p.successText;
+  static Color get onlineDot => _p.onlineDot;
 
-  static const Color dangerCard = Color(0xFF8F1F17);
-  static const Color dangerCardDeep = Color(0xFF6F1610);
-  static const Color dangerBg = Color(0xFFFDE5DF);
-  static const Color dangerSurface = Color(0xFFFDECEA);
-  static const Color dangerBorderSoft = Color(0xFFF0B4AE);
-  static const Color dangerBorder = Color(0xFFB42318);
-  static const Color dangerText = Color(0xFF912018);
-  static const Color dangerOnCardMuted = Color(0xFFFBD9D3);
-  static const Color dangerPillBg = Color(0xFFFFE7DC);
-  static const Color dangerPillText = Color(0xFF9A2F0B);
+  static Color get warningBg => _p.warningBg;
+  static Color get warningBorder => _p.warningBorder;
+  static Color get warningText => _p.warningText;
+
+  static Color get dangerCard => _p.dangerCard;
+  static Color get dangerCardDeep => _p.dangerCardDeep;
+  static Color get dangerBg => _p.dangerBg;
+  static Color get dangerSurface => _p.dangerSurface;
+  static Color get dangerBorderSoft => _p.dangerBorderSoft;
+  static Color get dangerBorder => _p.dangerBorder;
+  static Color get dangerText => _p.dangerText;
+  static Color get dangerOnCardMuted => _p.dangerOnCardMuted;
+  static Color get dangerPillBg => _p.dangerPillBg;
+  static Color get dangerPillText => _p.dangerPillText;
+
+  static Color get heroUnpaid => _p.heroUnpaid;
+  static Color get heroPaid => _p.heroPaid;
+  static Color get heroPending => _p.heroPending;
+  static Color get heroAmount => _p.heroAmount;
+  static Color get heroMuted => _p.heroMuted;
+  static Color get motif => _p.motif;
 
   static const Color whatsAppGreen = Color(0xFF1FA855);
 }
@@ -61,64 +77,35 @@ final class AppSpacing {
   static const double xl = 20;
   static const double xxl = 24;
 
-  static const double cardRadius = 20;
-  static const double heroRadius = 24;
-  static const double buttonRadius = 16;
+  static AppShape get _s => AppThemeController.instance.shape;
+
+  static double get cardRadius => _s.cardRadius;
+  static double get heroRadius => _s.heroRadius;
+  static double get buttonRadius => _s.buttonRadius;
+  static double get inputRadius => _s.inputRadius;
+  static double get cardBorderWidth => _s.cardBorderWidth;
 
   static const double mobileMaxContentWidth = 480;
   static const double adminMaxContentWidth = 1180;
   static const double wideBreakpoint = 840;
 }
 
-/// Brand-tinted multi-layer shadows matching `.dc.html` elevation specs.
+/// Depth per theme. Buku Kas and Papan Pos are flat by design (ink rules and
+/// thick borders carry the hierarchy); Kawung keeps a 1px "paper edge".
 final class AppShadows {
   const AppShadows._();
 
-  static const List<BoxShadow> card = <BoxShadow>[
-    BoxShadow(color: Color(0x0D143C2D), blurRadius: 2, offset: Offset(0, 1)),
-    BoxShadow(
-      color: Color(0x1E143C2D),
-      blurRadius: 24,
-      spreadRadius: -14,
-      offset: Offset(0, 10),
-    ),
-  ];
+  static List<BoxShadow> get card =>
+      AppThemeController.instance.shape.cardShadow;
+  static List<BoxShadow> get hero =>
+      AppThemeController.instance.shape.heroShadow;
 
-  static const List<BoxShadow> heroCrimson = <BoxShadow>[
-    BoxShadow(
-      color: Color(0x528F1F17),
-      blurRadius: 26,
-      spreadRadius: -10,
-      offset: Offset(0, 14),
-    ),
-  ];
-
-  static const List<BoxShadow> heroGreen = <BoxShadow>[
-    BoxShadow(
-      color: Color(0x521B5E47),
-      blurRadius: 24,
-      spreadRadius: -10,
-      offset: Offset(0, 12),
-    ),
-  ];
-
-  static const List<BoxShadow> heroAmber = <BoxShadow>[
-    BoxShadow(
-      color: Color(0x47B7791F),
-      blurRadius: 24,
-      spreadRadius: -10,
-      offset: Offset(0, 12),
-    ),
-  ];
-
-  static const List<BoxShadow> heroDark = <BoxShadow>[
-    BoxShadow(
-      color: Color(0x3D14201B),
-      blurRadius: 26,
-      spreadRadius: -10,
-      offset: Offset(0, 12),
-    ),
-  ];
+  // Legacy names kept so feature code reads naturally; all map to the flat
+  // hero depth of the active theme.
+  static List<BoxShadow> get heroCrimson => hero;
+  static List<BoxShadow> get heroPrimary => hero;
+  static List<BoxShadow> get heroAmber => hero;
+  static List<BoxShadow> get heroDark => hero;
 }
 
 final class AppTypography {
@@ -128,64 +115,92 @@ final class AppTypography {
     FontFeature.tabularFigures(),
   ];
 
-  static TextStyle displayAmount({
-    Color color = Colors.white,
-    double fontSize = 32,
-  }) {
+  static AppShape get _s => AppThemeController.instance.shape;
+
+  static String get displayFont => _s.displayFont;
+  static String get labelFont => _s.labelFont;
+
+  /// Large money amounts on hero cards.
+  static TextStyle displayAmount({Color? color, double fontSize = 32}) {
+    final condensed = AppThemeController.instance.variant ==
+        AppThemeVariant.papanPos;
     return TextStyle(
-      fontSize: fontSize,
-      fontWeight: FontWeight.w800,
-      color: color,
-      letterSpacing: -0.6,
+      fontFamily: _s.displayFont,
+      fontFamilyFallback: AppTheme.fontFamilyFallback,
+      fontSize: condensed ? fontSize * 1.3 : fontSize * 1.12,
+      fontWeight: _s.displayWeight,
+      color: color ?? AppColors.heroAmount,
+      letterSpacing: _s.displayLetterSpacing,
+      height: 1.0,
+      fontFeatures: tabular,
+    );
+  }
+
+  static TextStyle kpiValue({Color? color, double fontSize = 26}) {
+    final condensed = AppThemeController.instance.variant ==
+        AppThemeVariant.papanPos;
+    return TextStyle(
+      fontFamily: _s.displayFont,
+      fontFamilyFallback: AppTheme.fontFamilyFallback,
+      fontSize: condensed ? fontSize * 1.2 : fontSize,
+      fontWeight: _s.displayWeight,
+      color: color ?? AppColors.darkInk,
+      letterSpacing: _s.displayLetterSpacing * 0.6,
       height: 1.1,
       fontFeatures: tabular,
     );
   }
 
-  static TextStyle kpiValue({
-    Color color = AppColors.darkInk,
-    double fontSize = 26,
-  }) {
-    return TextStyle(
-      fontSize: fontSize,
-      fontWeight: FontWeight.w800,
-      color: color,
-      letterSpacing: -0.4,
-      height: 1.15,
-      fontFeatures: tabular,
-    );
-  }
-
-  static const TextStyle overline = TextStyle(
-    fontSize: 11,
-    fontWeight: FontWeight.w800,
-    letterSpacing: 0.6,
+  /// Small caps-like section label (mono in Buku Kas, condensed in Papan Pos).
+  static TextStyle get overline => TextStyle(
+    fontFamily: _s.labelFont,
+    fontFamilyFallback: AppTheme.fontFamilyFallback,
+    fontSize: AppThemeController.instance.variant == AppThemeVariant.papanPos
+        ? 13
+        : 11,
+    fontWeight: FontWeight.w700,
+    letterSpacing: AppThemeController.instance.variant == AppThemeVariant.kawung
+        ? 0.2
+        : 1.0,
     color: AppColors.textSecondary,
   );
+
+  /// Labels are written in caps for Buku Kas and Papan Pos.
+  static String label(String text) =>
+      AppThemeController.instance.variant == AppThemeVariant.kawung
+      ? text
+      : text.toUpperCase();
 }
 
 /// Reusable semantic button styles across Jaga Komplek.
 final class AppButtonStyles {
   const AppButtonStyles._();
 
-  /// Soft pink-red tinted outlined button with red text for negative /
-  /// destructive actions (e.g. "Tolak", "Tetap dipotong", "Batalkan").
+  static TextStyle _buttonText(FontWeight weight) => TextStyle(
+    fontFamily: AppTheme.fontFamily,
+    fontFamilyFallback: AppTheme.fontFamilyFallback,
+    fontSize: AppThemeController.instance.variant == AppThemeVariant.papanPos
+        ? 15
+        : 14,
+    fontWeight: weight,
+  );
+
+  /// Outlined red-text button for negative / destructive actions
+  /// (e.g. "Tolak", "Tetap dipotong", "Batalkan").
   static ButtonStyle destructiveOutlined() {
     return OutlinedButton.styleFrom(
       minimumSize: const Size(0, 48),
       foregroundColor: AppColors.dangerText,
       backgroundColor: AppColors.dangerSurface,
-      side: const BorderSide(color: AppColors.dangerBorder, width: 1.4),
+      side: BorderSide(
+        color: AppColors.dangerBorder,
+        width: AppSpacing.cardBorderWidth > 1 ? 2 : 1.4,
+      ),
       overlayColor: AppColors.dangerBg,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
       ),
-      textStyle: const TextStyle(
-        fontFamily: AppTheme.fontFamily,
-        fontFamilyFallback: AppTheme.fontFamilyFallback,
-        fontSize: 14,
-        fontWeight: FontWeight.w700,
-      ),
+      textStyle: _buttonText(FontWeight.w700),
     );
   }
 
@@ -199,12 +214,7 @@ final class AppButtonStyles {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
       ),
-      textStyle: const TextStyle(
-        fontFamily: AppTheme.fontFamily,
-        fontFamilyFallback: AppTheme.fontFamilyFallback,
-        fontSize: 14,
-        fontWeight: FontWeight.w800,
-      ),
+      textStyle: _buttonText(FontWeight.w800),
     );
   }
 
@@ -214,13 +224,10 @@ final class AppButtonStyles {
       minimumSize: const Size(0, 44),
       foregroundColor: AppColors.dangerText,
       overlayColor: AppColors.dangerSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      textStyle: const TextStyle(
-        fontFamily: AppTheme.fontFamily,
-        fontFamilyFallback: AppTheme.fontFamilyFallback,
-        fontSize: 14,
-        fontWeight: FontWeight.w700,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
       ),
+      textStyle: _buttonText(FontWeight.w700),
     );
   }
 }
@@ -228,30 +235,44 @@ final class AppButtonStyles {
 final class AppTheme {
   const AppTheme._();
 
-  static const String fontFamily = 'Plus Jakarta Sans';
-  static const List<String> fontFamilyFallback = _fontFallback;
+  /// Body font of the active theme.
+  static String get fontFamily => AppThemeController.instance.shape.bodyFont;
 
-  static const List<String> _fontFallback = <String>[
-    'Plus Jakarta Sans',
-    'SF Pro Text',
-    'Inter',
-    'Roboto',
-  ];
+  static const List<String> fontFamilyFallback = <String>['Roboto'];
 
   static ThemeData buildTheme() {
+    final shape = AppThemeController.instance.shape;
+    final body = shape.bodyFont;
+    final display = shape.displayFont;
+    final isSign = AppThemeController.instance.variant ==
+        AppThemeVariant.papanPos;
+    final borderW = shape.cardBorderWidth;
+
+    TextStyle headline(double size) => TextStyle(
+      fontFamily: display,
+      fontFamilyFallback: fontFamilyFallback,
+      fontSize: isSign ? size * 1.15 : size,
+      fontWeight: shape.displayWeight,
+      color: AppColors.darkInk,
+      letterSpacing: shape.displayLetterSpacing * 0.5,
+      height: 1.15,
+    );
+
     final base = ThemeData(
       useMaterial3: true,
-      fontFamily: 'Plus Jakarta Sans',
-      fontFamilyFallback: _fontFallback,
+      fontFamily: body,
+      fontFamilyFallback: fontFamilyFallback,
       scaffoldBackgroundColor: AppColors.background,
-      colorScheme: const ColorScheme.light(
-        primary: AppColors.brandGreen,
-        primaryContainer: AppColors.brandGreenSoft,
-        onPrimaryContainer: AppColors.brandGreen,
-        secondary: AppColors.accentGold,
-        onSecondary: AppColors.accentGoldInk,
-        secondaryContainer: AppColors.brandGreenSoft,
-        onSecondaryContainer: AppColors.brandGreen,
+      colorScheme: ColorScheme.light(
+        primary: AppColors.primary,
+        onPrimary: AppColors.onPrimary,
+        primaryContainer: AppColors.primarySoft,
+        onPrimaryContainer: AppColors.primary,
+        secondary: AppColors.accent,
+        onSecondary: AppColors.accentInk,
+        secondaryContainer: AppColors.primarySoft,
+        onSecondaryContainer: AppColors.primary,
+        surface: AppColors.background,
         surfaceContainerLowest: AppColors.surface,
         surfaceContainerLow: AppColors.surfaceSubtle,
         onSurface: AppColors.darkInk,
@@ -260,6 +281,13 @@ final class AppTheme {
         outlineVariant: AppColors.border,
         error: AppColors.dangerBorder,
       ),
+    );
+
+    final buttonText = TextStyle(
+      fontFamily: body,
+      fontFamilyFallback: fontFamilyFallback,
+      fontSize: isSign ? 16 : 14,
+      fontWeight: FontWeight.w700,
     );
 
     return base.copyWith(
@@ -286,115 +314,89 @@ final class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: const Size(0, 44),
-          foregroundColor: AppColors.brandGreen,
+          foregroundColor: AppColors.primary,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(shape.buttonRadius),
           ),
-          textStyle: const TextStyle(
-            fontFamily: AppTheme.fontFamily,
-            fontFamilyFallback: AppTheme.fontFamilyFallback,
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-          ),
+          textStyle: buttonText,
         ),
       ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: AppColors.background,
         foregroundColor: AppColors.darkInk,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: TextStyle(
-          fontFamily: 'Plus Jakarta Sans',
-          fontFamilyFallback: _fontFallback,
-          fontSize: 20,
-          fontWeight: FontWeight.w800,
-          color: AppColors.darkInk,
-          letterSpacing: -0.3,
-        ),
+        titleTextStyle: headline(20),
       ),
       textTheme: base.textTheme
           .copyWith(
-            headlineMedium: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-              color: AppColors.darkInk,
-              letterSpacing: -0.4,
-            ),
-            titleLarge: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-              color: AppColors.darkInk,
-              letterSpacing: -0.3,
-            ),
-            titleMedium: const TextStyle(
+            headlineMedium: headline(24),
+            titleLarge: headline(20),
+            titleMedium: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: AppColors.darkInk,
               letterSpacing: -0.1,
             ),
-            bodyLarge: const TextStyle(
+            bodyLarge: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
               color: AppColors.darkInk,
               height: 1.45,
             ),
-            bodyMedium: const TextStyle(
+            bodyMedium: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
               color: AppColors.darkInk,
               height: 1.4,
             ),
-            bodySmall: const TextStyle(
+            bodySmall: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,
               color: AppColors.textSecondary,
               height: 1.35,
             ),
           )
-          .apply(
-            fontFamily: 'Plus Jakarta Sans',
-            fontFamilyFallback: _fontFallback,
-          ),
+          .apply(fontFamily: body, fontFamilyFallback: fontFamilyFallback),
       cardTheme: CardThemeData(
         color: AppColors.surface,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-          side: const BorderSide(color: AppColors.border),
+          borderRadius: BorderRadius.circular(shape.cardRadius),
+          side: BorderSide(color: AppColors.border, width: borderW),
         ),
       ),
-      dividerTheme: const DividerThemeData(
-        color: AppColors.surfaceSubtle,
+      dividerTheme: DividerThemeData(
+        color: isSign ? AppColors.surfaceSubtle : AppColors.border,
         thickness: 1,
         space: 1,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.darkInk,
-        contentTextStyle: const TextStyle(
-          fontFamily: AppTheme.fontFamily,
+        contentTextStyle: TextStyle(
+          fontFamily: body,
           color: Colors.white,
           fontSize: 13,
           fontWeight: FontWeight.w600,
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        elevation: 4,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(shape.buttonRadius),
+        ),
+        elevation: 0,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, 48),
           padding: const EdgeInsets.symmetric(horizontal: 20),
+          backgroundColor: AppColors.primary,
+          foregroundColor: AppColors.onPrimary,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+            borderRadius: BorderRadius.circular(shape.buttonRadius),
           ),
-          textStyle: const TextStyle(
-            fontFamily: AppTheme.fontFamily,
-            fontFamilyFallback: AppTheme.fontFamilyFallback,
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-          ),
+          textStyle: buttonText,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -403,26 +405,28 @@ final class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           foregroundColor: AppColors.darkInk,
           backgroundColor: AppColors.surface,
-          side: const BorderSide(color: AppColors.inputBorder),
+          side: BorderSide(
+            color: isSign ? AppColors.darkInk : AppColors.inputBorder,
+            width: borderW,
+          ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+            borderRadius: BorderRadius.circular(shape.buttonRadius),
           ),
-          textStyle: const TextStyle(
-            fontFamily: AppTheme.fontFamily,
-            fontFamilyFallback: AppTheme.fontFamilyFallback,
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-          ),
+          textStyle: buttonText,
         ),
       ),
-      chipTheme: const ChipThemeData(
+      chipTheme: ChipThemeData(
         backgroundColor: AppColors.surface,
-        selectedColor: AppColors.brandGreenSoft,
-        checkmarkColor: AppColors.brandGreen,
+        selectedColor: AppColors.primarySoft,
+        checkmarkColor: AppColors.primary,
         surfaceTintColor: Colors.transparent,
-        side: BorderSide(color: AppColors.border),
-        shape: StadiumBorder(),
-        padding: EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        side: BorderSide(color: AppColors.border, width: borderW),
+        shape: shape.cardRadius >= 16
+            ? const StadiumBorder()
+            : RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(shape.buttonRadius),
+              ),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         labelStyle: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w700,
@@ -431,54 +435,67 @@ final class AppTheme {
         secondaryLabelStyle: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w800,
-          color: AppColors.brandGreen,
+          color: AppColors.primary,
         ),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
+      bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(shape.heroRadius),
+          ),
         ),
       ),
-      navigationBarTheme: const NavigationBarThemeData(
+      navigationBarTheme: NavigationBarThemeData(
         height: 72,
         elevation: 0,
-        backgroundColor: AppColors.surface,
+        backgroundColor: isSign ? AppColors.darkInk : AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: AppColors.brandGreenSoft,
-        indicatorShape: StadiumBorder(),
+        indicatorColor: isSign ? AppColors.accent : AppColors.primarySoft,
+        indicatorShape: shape.cardRadius >= 16
+            ? const StadiumBorder()
+            : RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(shape.buttonRadius),
+              ),
         iconTheme: WidgetStateProperty<IconThemeData?>.fromMap(
           <WidgetStatesConstraint, IconThemeData?>{
             WidgetState.selected: IconThemeData(
               size: 26,
-              color: AppColors.brandGreen,
+              color: isSign ? AppColors.accentInk : AppColors.primary,
             ),
             WidgetState.any: IconThemeData(
               size: 24,
-              color: AppColors.textSecondary,
+              color: isSign ? AppColors.textOnDarkMuted : AppColors.textSecondary,
             ),
           },
         ),
         labelTextStyle: WidgetStateProperty<TextStyle?>.fromMap(
           <WidgetStatesConstraint, TextStyle?>{
             WidgetState.selected: TextStyle(
+              fontFamily: shape.labelFont,
               fontSize: 12,
               fontWeight: FontWeight.w800,
-              color: AppColors.brandGreen,
+              color: isSign ? AppColors.accent : AppColors.primary,
             ),
             WidgetState.any: TextStyle(
+              fontFamily: shape.labelFont,
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
+              color: isSign ? AppColors.textOnDarkMuted : AppColors.textSecondary,
             ),
           },
         ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(shape.heroRadius),
+          side: borderW > 1
+              ? BorderSide(color: AppColors.darkInk, width: borderW)
+              : BorderSide.none,
+        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -488,29 +505,26 @@ final class AppTheme {
           vertical: 16,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.inputBorder),
+          borderRadius: BorderRadius.circular(shape.inputRadius),
+          borderSide: BorderSide(color: AppColors.inputBorder, width: borderW),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.inputBorder),
+          borderRadius: BorderRadius.circular(shape.inputRadius),
+          borderSide: BorderSide(color: AppColors.inputBorder, width: borderW),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.brandGreen, width: 2),
+          borderRadius: BorderRadius.circular(shape.inputRadius),
+          borderSide: BorderSide(color: AppColors.primary, width: 2),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(
-            color: AppColors.dangerBorder,
-            width: 1.5,
-          ),
+          borderRadius: BorderRadius.circular(shape.inputRadius),
+          borderSide: BorderSide(color: AppColors.dangerBorder, width: 1.5),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.dangerBorder, width: 2),
+          borderRadius: BorderRadius.circular(shape.inputRadius),
+          borderSide: BorderSide(color: AppColors.dangerBorder, width: 2),
         ),
-        errorStyle: const TextStyle(
+        errorStyle: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
           color: AppColors.dangerText,

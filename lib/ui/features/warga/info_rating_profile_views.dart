@@ -53,9 +53,9 @@ class ComplexInfoView extends StatelessWidget {
                 child: AppSurfaceCard(
                   child: ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.videocam_outlined,
-                      color: AppColors.brandGreen,
+                      color: AppColors.primary,
                     ),
                     title: Text(
                       link.title,
@@ -83,7 +83,7 @@ class ComplexInfoView extends StatelessWidget {
                 child: AppSurfaceCard(
                   child: ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.call_outlined,
                       color: AppColors.dangerText,
                     ),
@@ -193,7 +193,7 @@ class _GuardRatingViewState extends State<GuardRatingView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            const Text(
+            Text(
               'Penilaian warga memengaruhi bonus bulanan satpam. Nilai hanya berlaku untuk satpam yang benar-benar bertugas.',
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
@@ -225,7 +225,7 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                               starVal <= current
                                   ? Icons.star_rounded
                                   : Icons.star_border_rounded,
-                              color: AppColors.accentGold,
+                              color: AppColors.accent,
                               size: 30,
                             ),
                           );
@@ -336,7 +336,7 @@ class HouseProfileView extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     '${house.gang} · Penghuni: ${house.residentNames.join(', ')}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       color: AppColors.textSecondary,
                     ),
@@ -344,10 +344,10 @@ class HouseProfileView extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     'WhatsApp: ${AppInputValidators.formatIndonesianPhone(user.phone)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       color: AppColors.textSecondary,
-                      fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
+                      fontFeatures: <FontFeature>[const FontFeature.tabularFigures()],
                     ),
                   ),
                   const SizedBox(height: 10),

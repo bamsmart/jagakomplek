@@ -1,0 +1,68 @@
+import 'package:flutter/foundation.dart';
+import 'package:jaga_komplek/core/theme/app_palettes.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Holds the household's chosen visual theme and persists it on the device.
+///
+/// Tokens in `AppColors`, `AppSpacing`, `AppShadows` and `AppTypography` read
+/// from [instance], and the app root rebuilds the whole tree when it changes.
+class AppThemeController extends ChangeNotifier {
+  AppThemeController._();
+
+  static final AppThemeController instance = AppThemeController._();
+
+  static const String _prefsKey = 'app_theme_variant';
+
+  AppThemeVariant _variant = AppThemeVariant.kawung;
+
+  AppThemeVariant get variant => _variant;
+
+  AppPalette get palette => paletteOf(_variant);
+
+  AppShape get shape => shapeOf(_variant);
+
+  static AppPalette paletteOf(AppThemeVariant v) => switch (v) {
+    AppThemeVariant.kawung => AppPalette.kawung,
+    AppThemeVariant.bukuKas => AppPalette.bukuKas,
+    AppThemeVariant.papanPos => AppPalette.papanPos,
+  };
+
+  static AppShape shapeOf(AppThemeVariant v) => switch (v) {
+    AppThemeVariant.kawung => AppShape.kawung,
+    AppThemeVariant.bukuKas => AppShape.bukuKas,
+    AppThemeVariant.papanPos => AppShape.papanPos,
+  };
+
+  /// Restores the saved choice. Safe to call before `runApp`.
+  Future<void> restore() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = AppThemeVariant.fromId(prefs.getString(_prefsKey));
+      if (saved != _variant) {
+        _variant = saved;
+        notifyListeners();
+      }
+    } on Object {
+      // Storage unavailable (tests, private browsing): keep the default.
+    }
+  }
+
+  Future<void> select(AppThemeVariant variant) async {
+    if (variant == _variant) return;
+    _variant = variant;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefsKey, variant.id);
+    } on Object {
+      // Not persisted, but the session still uses the new theme.
+    }
+  }
+
+  /// Test hook: switch without touching storage.
+  @visibleForTesting
+  void debugSet(AppThemeVariant variant) {
+    _variant = variant;
+    notifyListeners();
+  }
+}
