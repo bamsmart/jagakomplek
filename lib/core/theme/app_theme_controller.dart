@@ -14,6 +14,7 @@ class AppThemeController extends ChangeNotifier {
   static const String _prefsKey = 'app_theme_variant';
 
   AppThemeVariant _variant = AppThemeVariant.kawung;
+  int _mutationVersion = 0;
 
   AppThemeVariant get variant => _variant;
 
@@ -35,8 +36,11 @@ class AppThemeController extends ChangeNotifier {
 
   /// Restores the saved choice. Safe to call before `runApp`.
   Future<void> restore() async {
+    final versionAtStart = _mutationVersion;
     try {
       final prefs = await SharedPreferences.getInstance();
+      // Do not overwrite a theme the user explicitly picked while storage loaded.
+      if (_mutationVersion != versionAtStart) return;
       final saved = AppThemeVariant.fromId(prefs.getString(_prefsKey));
       if (saved != _variant) {
         _variant = saved;
@@ -49,6 +53,7 @@ class AppThemeController extends ChangeNotifier {
 
   Future<void> select(AppThemeVariant variant) async {
     if (variant == _variant) return;
+    _mutationVersion++;
     _variant = variant;
     notifyListeners();
     try {
@@ -62,6 +67,7 @@ class AppThemeController extends ChangeNotifier {
   /// Test hook: switch without touching storage.
   @visibleForTesting
   void debugSet(AppThemeVariant variant) {
+    _mutationVersion++;
     _variant = variant;
     notifyListeners();
   }

@@ -3,10 +3,12 @@ import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
@@ -195,127 +197,164 @@ class _GuardRatingViewState extends State<GuardRatingView> {
 
   @override
   Widget build(BuildContext context) {
+    final period = widget.repository.lastClosedPayrollMonth;
+    final alreadyRated = widget.repository.hasRatedGuardsThisPeriod;
     final permanentGuards = widget.repository.guards
-        .where((g) => g.guardType == GuardType.permanent)
+        .where((g) => g.guardType == GuardType.permanent && g.isActive)
         .toList();
 
     return WargaShell(
       nav: widget.nav,
-      title: 'Rating satpam November',
+      title: 'Rating satpam ${period.fullName}',
       showBackButton: true,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(
-              'Penilaian warga memengaruhi bonus bulanan satpam. Nilai hanya berlaku untuk satpam yang benar-benar bertugas.',
-              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 14),
-            for (final guard in permanentGuards) ...<Widget>[
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: AppSurfaceCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          GuardPortrait(
-                            initials: guard.initials,
-                            photoBytes: guard.photoBytes,
-                            size: 44,
-                            viewerTitle: guard.fullName,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Text(
-                                  guard.fullName,
-                                  style: TextStyle(
-                                    fontFamily: AppTypography.displayFont,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                if (_usualShiftOf(guard.id)
-                                    case final shift?) ...<Widget>[
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Shift ${shift.label.toLowerCase()} · ${shift.timeRangeLabel}',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.textSecondary,
-                                      fontFeatures: AppTypography.tabular,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: List<Widget>.generate(5, (i) {
-                          final starVal = i + 1;
-                          final current = _stars[guard.id] ?? 0;
-                          return IconButton(
-                            onPressed: () {
-                              setState(() => _stars[guard.id] = starVal);
-                            },
-                            icon: Icon(
-                              starVal <= current
-                                  ? Icons.star_rounded
-                                  : Icons.star_border_rounded,
-                              color: AppColors.rating,
-                              size: 30,
-                            ),
-                          );
-                        }),
-                      ),
-                    ],
-                  ),
+      body: permanentGuards.isEmpty
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: AppEmptyState(
+                  icon: Icons.shield_outlined,
+                  title: 'Belum ada satpam terdaftar',
+                  message:
+                      'Daftar satpam untuk penilaian bulanan akan muncul setelah pengurus menambahkan satpam.',
                 ),
               ),
-            ],
-            TextField(
-              controller: _commentController,
-              inputFormatters: AppInputFormatters.note,
-              decoration: const InputDecoration(
-                labelText: 'Masukan atau apresiasi (opsional)',
+            )
+          : SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  if (alreadyRated) ...<Widget>[
+                    const StatusPill(
+                      label: 'Rumah Anda sudah mengirim penilaian periode ini',
+                      tone: SemanticTone.success,
+                      icon: Icons.check_circle_outline,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  Text(
+                    'Penilaian warga memengaruhi bonus bulanan satpam. Nilai hanya berlaku untuk satpam yang benar-benar bertugas.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  for (final guard in permanentGuards) ...<Widget>[
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: AppSurfaceCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Row(
+                              children: <Widget>[
+                                GuardPortrait(
+                                  initials: guard.initials,
+                                  photoBytes: guard.photoBytes,
+                                  size: 44,
+                                  viewerTitle: guard.fullName,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        guard.fullName,
+                                        style: TextStyle(
+                                          fontFamily: AppTypography.displayFont,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      if (_usualShiftOf(guard.id)
+                                          case final shift?) ...<Widget>[
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          'Shift ${shift.label.toLowerCase()} · ${shift.timeRangeLabel}',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: AppColors.textSecondary,
+                                            fontFeatures: AppTypography.tabular,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: List<Widget>.generate(5, (i) {
+                                final starVal = i + 1;
+                                final current = _stars[guard.id] ?? 0;
+                                return IconButton(
+                                  tooltip: '$starVal bintang',
+                                  onPressed: alreadyRated
+                                      ? null
+                                      : () {
+                                          setState(
+                                            () => _stars[guard.id] = starVal,
+                                          );
+                                        },
+                                  icon: Icon(
+                                    starVal <= current
+                                        ? Icons.star_rounded
+                                        : Icons.star_border_rounded,
+                                    color: AppColors.rating,
+                                    size: 30,
+                                  ),
+                                );
+                              }),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                  TextField(
+                    controller: _commentController,
+                    enabled: !alreadyRated,
+                    inputFormatters: AppInputFormatters.note,
+                    decoration: const InputDecoration(
+                      labelText: 'Masukan atau apresiasi (opsional)',
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  AppPrimaryButton(
+                    key: const ValueKey<String>('submit_rating_btn'),
+                    label: alreadyRated
+                        ? 'Penilaian sudah terkirim'
+                        : 'Kirim rating satpam',
+                    icon: Icons.check_circle_outline,
+                    onPressed: alreadyRated || _stars.isEmpty
+                        ? null
+                        : () {
+                            final res = widget.repository.submitGuardRatings(
+                              starsByGuardId: _stars,
+                              comment: _commentController.text,
+                            );
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  res.isSuccess
+                                      ? 'Terima kasih! Penilaian satpam sudah tercatat.'
+                                      : res.errorOrNull!.message,
+                                ),
+                              ),
+                            );
+                            if (res.isSuccess) {
+                              widget.nav.go(AppRoute.wargaHome);
+                            }
+                          },
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-            AppPrimaryButton(
-              key: const ValueKey<String>('submit_rating_btn'),
-              label: 'Kirim rating satpam',
-              icon: Icons.check_circle_outline,
-              onPressed: _stars.isEmpty
-                  ? null
-                  : () {
-                      final res = widget.repository.submitGuardRatings(
-                        starsByGuardId: _stars,
-                        comment: _commentController.text,
-                      );
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            res.isSuccess
-                                ? 'Terima kasih! Penilaian satpam sudah tercatat.'
-                                : res.errorOrNull!.message,
-                          ),
-                        ),
-                      );
-                      if (res.isSuccess) widget.nav.go(AppRoute.wargaHome);
-                    },
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -336,16 +375,20 @@ class HouseProfileView extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = repository.currentUser;
     final house = repository.currentHouse;
+    final period = BillingMonth.fromWib(repository.nowWib);
+    final isPaidCurrentMonth =
+        repository.houseStatusForMonth(house.id, period) == BillStatus.paid;
+    final rated = repository.hasRatedGuardsThisPeriod;
     final activeness = repository.financeEngine.calculateCitizenActiveness(
       house: house,
-      periodMonth: BillingMonth.fromDateTime(repository.nowWib),
-      ratedAllGuardsInWindow: true,
-      ratedWithinFirst24Hours: true,
-      ratingCompletedAtWib: WibDateTime.wib(2026, 12, 1, 10),
+      periodMonth: period,
+      ratedAllGuardsInWindow: rated,
+      ratedWithinFirst24Hours: rated,
+      ratingCompletedAtWib: rated ? repository.nowWib : null,
       houseComplaintsInMonth: repository.complaints
           .where((c) => c.houseId == house.id)
           .toList(),
-      paidDuesByTenth: false,
+      paidDuesByTenth: isPaidCurrentMonth,
       attendedEventsCount: 1,
       isCommitteeHouse: user.hasCommitteeRole,
       recentWonMonths: const <BillingMonth>[],
@@ -552,7 +595,10 @@ class HouseProfileView extends StatelessWidget {
                             ),
                           ],
                         ),
-                      );
+                      ).whenComplete(() {
+                        plateCtrl.dispose();
+                        labelCtrl.dispose();
+                      });
                     },
                     icon: const Icon(Icons.directions_car_outlined, size: 16),
                     label: const Text('Tambah kendaraan'),

@@ -54,14 +54,17 @@ final class RupiahFormatter {
   /// Parses formatted Rupiah digit strings (`"10.000"`) into [int], defaulting to `0`.
   static int parseDigits(String raw) => tryParseDigits(raw) ?? 0;
 
-  /// Compact display matching design cards: `7,2 jt`, `400 rb`.
+  /// Compact display matching design cards: `7,2 jt`, `10 jt`, `400 rb`.
   static String formatCompact(int amountIdr) {
     final abs = amountIdr.abs();
     final prefix = amountIdr < 0 ? '−' : '';
     if (abs >= 1000000) {
       final millions = abs / 1000000.0;
-      final formatted = millions.toStringAsFixed(millions % 1 == 0 ? 0 : 2);
-      return '$prefix${formatted.replaceAll('.', ',').replaceFirst(RegExp(r',?0+$'), '')} jt';
+      var formatted = millions.toStringAsFixed(2).replaceAll('.', ',');
+      formatted = formatted
+          .replaceFirst(RegExp(r'0+$'), '')
+          .replaceFirst(RegExp(r',$'), '');
+      return '$prefix$formatted jt';
     }
     if (abs >= 1000) {
       final thousands = (abs / 1000).round();

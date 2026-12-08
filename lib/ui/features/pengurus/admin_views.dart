@@ -7,6 +7,7 @@ import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
+import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
@@ -75,12 +76,20 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
     if (mounted) setState(() {});
   }
 
-  void _verifyOne(String paymentId, bool approve) {
+  void _verifyOne(
+    String paymentId,
+    bool approve, {
+    String? rejectionReason,
+  }) {
     HapticFeedback.lightImpact();
     final res = widget.repository.verifyPayment(
       paymentId: paymentId,
       approve: approve,
-      rejectionReason: approve ? null : 'Mutasi rekening belum cocok',
+      rejectionReason: approve
+          ? null
+          : (rejectionReason?.trim().isNotEmpty ?? false)
+          ? rejectionReason!.trim()
+          : 'Mutasi rekening belum cocok',
     );
     if (res.isFailure) {
       ScaffoldMessenger.of(context)
@@ -104,6 +113,81 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
           ),
         ),
       );
+  }
+
+  void _openRejectPaymentDialog(PaymentSubmission payment) {
+    const presets = <String>[
+      'Mutasi rekening belum cocok',
+      'Nominal transfer berbeda',
+      'Bukti buram / terpotong',
+      'Bukti sudah pernah dipakai',
+    ];
+    var selectedReason = presets.first;
+    final noteCtrl = TextEditingController();
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          title: Text('Tolak bukti Rumah ${payment.houseLabel}?'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  'Alasan penolakan akan ditampilkan ke warga agar dapat mengirim ulang atau menyanggah.',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: presets.map((reason) {
+                    return ChoiceChip(
+                      label: Text(reason, style: const TextStyle(fontSize: 12)),
+                      selected: selectedReason == reason,
+                      onSelected: (_) =>
+                          setModalState(() => selectedReason = reason),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: noteCtrl,
+                  inputFormatters: AppInputFormatters.note,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Catatan tambahan (opsional)',
+                    hintText: 'Contoh: Kurang kode unik Rp12',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              style: AppButtonStyles.destructiveFilled(),
+              onPressed: () {
+                final extra = noteCtrl.text.trim();
+                final finalReason = extra.isEmpty
+                    ? selectedReason
+                    : '$selectedReason · $extra';
+                Navigator.of(ctx).pop();
+                _verifyOne(payment.id, false, rejectionReason: finalReason);
+              },
+              child: const Text('Ya, tolak'),
+            ),
+          ],
+        ),
+      ),
+    ).whenComplete(noteCtrl.dispose);
   }
 
   void _acceptAllMatched(List<PaymentSubmission> pending) {
@@ -309,7 +393,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                             child: OutlinedButton(
                               key: ValueKey<String>('reject_payment_${p.id}'),
                               style: AppButtonStyles.destructiveOutlined(),
-                              onPressed: () => _verifyOne(p.id, false),
+                              onPressed: () => _openRejectPaymentDialog(p),
                               child: const Text('Tolak'),
                             ),
                           ),
@@ -516,7 +600,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
   Widget build(BuildContext context) {
     final user = widget.repository.currentUser;
     final isAuditor = user.isAuditorOnly;
-    final period = BillingMonth.fromDateTime(widget.repository.nowWib);
+    final period = BillingMonth.fromWib(widget.repository.nowWib);
     final progress = widget.repository.collectionProgressForMonth(period);
     final pendingPayments = widget.repository.payments
         .where((p) => p.status == PaymentStatus.pending)

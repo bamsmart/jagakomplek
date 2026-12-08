@@ -237,7 +237,8 @@ final class FinanceAndPayrollEngine {
     required ComplexConfig config,
   }) {
     final double finalScore;
-    if (rating.citizenStars.length < config.minCitizenVotesForWeightedRating) {
+    if (rating.citizenStars.isEmpty ||
+        rating.citizenStars.length < config.minCitizenVotesForWeightedRating) {
       finalScore = rating.coordinatorStars;
     } else {
       final citizenAvg =

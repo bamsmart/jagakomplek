@@ -188,8 +188,9 @@ final class ImageHasher {
     if (hexA.length != 16 || hexB.length != 16) return 64;
     var dist = 0;
     for (var offset = 0; offset < 16; offset += 8) {
-      final a = int.parse(hexA.substring(offset, offset + 8), radix: 16);
-      final b = int.parse(hexB.substring(offset, offset + 8), radix: 16);
+      final a = int.tryParse(hexA.substring(offset, offset + 8), radix: 16);
+      final b = int.tryParse(hexB.substring(offset, offset + 8), radix: 16);
+      if (a == null || b == null) return 64;
       var xor = a ^ b;
       while (xor != 0) {
         dist += xor & 1;

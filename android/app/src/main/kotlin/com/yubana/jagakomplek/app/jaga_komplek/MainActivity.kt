@@ -42,8 +42,25 @@ class MainActivity : FlutterActivity() {
     }
 
     private val workerExecutor: ExecutorService = Executors.newSingleThreadExecutor()
-    private val textRecognizer: TextRecognizer by lazy {
-        TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+
+    @Volatile
+    private var textRecognizer: TextRecognizer? = null
+
+    private fun getOrCreateTextRecognizer(): TextRecognizer {
+        return textRecognizer ?: synchronized(this) {
+            textRecognizer ?: TextRecognition.getClient(
+                TextRecognizerOptions.DEFAULT_OPTIONS,
+            ).also { textRecognizer = it }
+        }
+    }
+
+    private fun replyOnUiThread(block: () -> Unit) {
+        if (isDestroyed || isFinishing) return
+        runOnUiThread {
+            if (!isDestroyed && !isFinishing) {
+                runCatching(block)
+            }
+        }
     }
 
     private var pendingResult: MethodChannel.Result? = null
@@ -86,7 +103,7 @@ class MainActivity : FlutterActivity() {
         try {
             startActivity(Intent.createChooser(send, "Bagikan lewat"))
             result.success(true)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             result.success(false)
         }
     }
@@ -200,6 +217,7 @@ class MainActivity : FlutterActivity() {
         val bytes = call.argument<ByteArray>("bytes")
 
         workerExecutor.execute {
+            var decodedBitmap: Bitmap? = null
             try {
                 val inputImage = when {
                     !filePath.isNullOrBlank() && File(filePath).exists() ->
@@ -207,26 +225,38 @@ class MainActivity : FlutterActivity() {
                     bytes != null && bytes.isNotEmpty() -> {
                         val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                             ?: throw IllegalArgumentException("Gambar tidak dapat didekode.")
+                        decodedBitmap = bmp
                         InputImage.fromBitmap(bmp, 0)
                     }
                     else -> throw IllegalArgumentException("Data gambar kosong.")
                 }
 
+                val bitmapToRecycle = decodedBitmap
                 runTextRecognition(
                     inputImage = inputImage,
                     onSuccess = { text ->
-                        runOnUiThread {
+                        if (bitmapToRecycle != null && !bitmapToRecycle.isRecycled) {
+                            bitmapToRecycle.recycle()
+                        }
+                        replyOnUiThread {
                             result.success(mapOf("rawText" to text))
                         }
                     },
                     onError = { err ->
-                        runOnUiThread {
+                        if (bitmapToRecycle != null && !bitmapToRecycle.isRecycled) {
+                            bitmapToRecycle.recycle()
+                        }
+                        replyOnUiThread {
                             result.error("OCR_FAILED", "Gagal membaca teks OCR: $err", null)
                         }
                     },
                 )
             } catch (e: Exception) {
-                runOnUiThread {
+                val bmp = decodedBitmap
+                if (bmp != null && !bmp.isRecycled) {
+                    bmp.recycle()
+                }
+                replyOnUiThread {
                     result.error("OCR_FAILED", "Gagal memproses gambar OCR: ${e.message}", null)
                 }
             }
@@ -290,7 +320,7 @@ class MainActivity : FlutterActivity() {
                 jpegQuality = jpegQuality,
                 result = result,
             )
-        } else if (requestCode == REQUEST_PICK_IMAGE) {
+        } else {
             clearPending()
             val selectedUri = data?.data
             if (selectedUri == null) {
@@ -317,28 +347,23 @@ class MainActivity : FlutterActivity() {
         result: MethodChannel.Result,
     ) {
         workerExecutor.execute {
+            val dir = File(cacheDir, "captured_photos").apply { mkdirs() }
+            val cachedOriginal = File(dir, "src_${System.currentTimeMillis()}.jpg")
             try {
                 // Copy into app cache so ML Kit and compression work reliably with scoped storage URIs.
-                val dir = File(cacheDir, "captured_photos").apply { mkdirs() }
-                val cachedOriginal = File(dir, "src_${System.currentTimeMillis()}.jpg")
                 contentResolver.openInputStream(sourceUri)?.use { input ->
                     FileOutputStream(cachedOriginal).use { output ->
                         input.copyTo(output)
                     }
                 } ?: throw IllegalStateException("Tidak dapat membaca berkas gambar.")
-                tempSourceFileToDelete?.delete()
 
                 val compressedBytes =
                     compressAndOrientJpeg(cachedOriginal, maxDimension, jpegQuality)
                 val finalFile = File(dir, "img_${System.currentTimeMillis()}.jpg")
                 FileOutputStream(finalFile).use { it.write(compressedBytes) }
-                // The full-resolution copy is no longer needed: OCR reads the
-                // compressed file (decoding a 48 MP original can run a 2 GB phone
-                // out of memory).
-                cachedOriginal.delete()
 
                 if (!runOcr) {
-                    runOnUiThread {
+                    replyOnUiThread {
                         result.success(
                             mapOf(
                                 "bytes" to compressedBytes,
@@ -356,7 +381,7 @@ class MainActivity : FlutterActivity() {
                 runTextRecognition(
                     inputImage = inputImage,
                     onSuccess = { recognizedText ->
-                        runOnUiThread {
+                        replyOnUiThread {
                             result.success(
                                 mapOf(
                                     "bytes" to compressedBytes,
@@ -367,7 +392,7 @@ class MainActivity : FlutterActivity() {
                         }
                     },
                     onError = { _ ->
-                        runOnUiThread {
+                        replyOnUiThread {
                             result.success(
                                 mapOf(
                                     "bytes" to compressedBytes,
@@ -379,13 +404,16 @@ class MainActivity : FlutterActivity() {
                     },
                 )
             } catch (e: Exception) {
-                runOnUiThread {
+                replyOnUiThread {
                     result.error(
                         "IMAGE_DECODE_FAILED",
                         "Gagal memproses foto: ${e.message}",
                         null,
                     )
                 }
+            } finally {
+                tempSourceFileToDelete?.delete()
+                cachedOriginal.delete()
             }
         }
     }
@@ -395,7 +423,7 @@ class MainActivity : FlutterActivity() {
         onSuccess: (String) -> Unit,
         onError: (String) -> Unit,
     ) {
-        textRecognizer.process(inputImage)
+        getOrCreateTextRecognizer().process(inputImage)
             .addOnSuccessListener { visionText ->
                 val sortedLines = visionText.textBlocks
                     .sortedBy { it.boundingBox?.top ?: Int.MAX_VALUE }
@@ -443,54 +471,68 @@ class MainActivity : FlutterActivity() {
         var bitmap = BitmapFactory.decodeFile(file.absolutePath, decodeOpts)
             ?: throw IllegalStateException("Format gambar tidak didukung.")
 
-        // Normalize EXIF orientation so portrait camera photos render upright.
-        val rotationDegrees = try {
-            when (
+        try {
+            // Normalize EXIF orientation (including mirrored orientations) so photos render upright.
+            val orientation = try {
                 ExifInterface(file.absolutePath).getAttributeInt(
                     ExifInterface.TAG_ORIENTATION,
                     ExifInterface.ORIENTATION_NORMAL,
                 )
-            ) {
-                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-                else -> 0f
+            } catch (_: Exception) {
+                ExifInterface.ORIENTATION_NORMAL
             }
-        } catch (_: Exception) {
-            0f
-        }
 
-        val longest = maxOf(bitmap.width, bitmap.height)
-        val scale = if (longest > maxDimension) {
-            maxDimension.toFloat() / longest.toFloat()
-        } else {
-            1f
-        }
-
-        if (rotationDegrees != 0f || scale < 1f) {
-            val matrix = Matrix().apply {
-                if (scale < 1f) postScale(scale, scale)
-                if (rotationDegrees != 0f) postRotate(rotationDegrees)
+            val longest = maxOf(bitmap.width, bitmap.height)
+            val scale = if (longest > maxDimension) {
+                maxDimension.toFloat() / longest.toFloat()
+            } else {
+                1f
             }
-            val transformed = Bitmap.createBitmap(
-                bitmap,
-                0,
-                0,
-                bitmap.width,
-                bitmap.height,
-                matrix,
-                true,
-            )
-            if (transformed != bitmap) {
+
+            val needsOrientation = orientation != ExifInterface.ORIENTATION_NORMAL &&
+                orientation != ExifInterface.ORIENTATION_UNDEFINED
+            if (needsOrientation || scale < 1f) {
+                val matrix = Matrix().apply {
+                    if (scale < 1f) postScale(scale, scale)
+                    when (orientation) {
+                        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> postScale(-1f, 1f)
+                        ExifInterface.ORIENTATION_ROTATE_180 -> postRotate(180f)
+                        ExifInterface.ORIENTATION_FLIP_VERTICAL -> postScale(1f, -1f)
+                        ExifInterface.ORIENTATION_TRANSPOSE -> {
+                            postRotate(90f)
+                            postScale(-1f, 1f)
+                        }
+                        ExifInterface.ORIENTATION_ROTATE_90 -> postRotate(90f)
+                        ExifInterface.ORIENTATION_TRANSVERSE -> {
+                            postRotate(270f)
+                            postScale(-1f, 1f)
+                        }
+                        ExifInterface.ORIENTATION_ROTATE_270 -> postRotate(270f)
+                    }
+                }
+                val transformed = Bitmap.createBitmap(
+                    bitmap,
+                    0,
+                    0,
+                    bitmap.width,
+                    bitmap.height,
+                    matrix,
+                    true,
+                )
+                if (transformed != bitmap) {
+                    bitmap.recycle()
+                    bitmap = transformed
+                }
+            }
+
+            val stream = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.JPEG, jpegQuality, stream)
+            return stream.toByteArray()
+        } finally {
+            if (!bitmap.isRecycled) {
                 bitmap.recycle()
-                bitmap = transformed
             }
         }
-
-        val stream = ByteArrayOutputStream()
-        bitmap.compress(Bitmap.CompressFormat.JPEG, jpegQuality, stream)
-        bitmap.recycle()
-        return stream.toByteArray()
     }
 
     private fun clearPending() {
@@ -504,8 +546,12 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
-        super.onDestroy()
+        clearPending()
         workerExecutor.shutdown()
-        runCatching { textRecognizer.close() }
+        textRecognizer?.let { recognizer ->
+            runCatching { recognizer.close() }
+        }
+        textRecognizer = null
+        super.onDestroy()
     }
 }

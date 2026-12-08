@@ -32,10 +32,10 @@ class AppSurfaceCard extends StatelessWidget {
     final radius = BorderRadius.circular(borderRadius);
     // A real Material surface (not a painted box) so ripples from ListTile,
     // InkWell and buttons inside the card stay visible instead of being
-    // hidden underneath the card background.
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOutCubic,
+    // hidden underneath the card background. Uses DecoratedBox instead of
+    // AnimatedContainer to avoid per-card AnimationController overhead on
+    // low-RAM devices.
+    return DecoratedBox(
       decoration: BoxDecoration(borderRadius: radius, boxShadow: shadows),
       child: Material(
         color: backgroundColor,
@@ -381,14 +381,18 @@ Future<T?> showAppModalBottomSheet<T>({
       ),
     ),
     builder: (sheetContext) {
-      final media = MediaQuery.of(sheetContext);
+      final viewInsetsBottom = MediaQuery.viewInsetsOf(sheetContext).bottom;
+      final viewportHeight = MediaQuery.sizeOf(sheetContext).height;
       return SafeArea(
         top: false,
         child: Padding(
-          padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+          padding: EdgeInsets.only(bottom: viewInsetsBottom),
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: media.size.height * 0.86),
-            child: SingleChildScrollView(child: builder(sheetContext)),
+            constraints: BoxConstraints(maxHeight: viewportHeight * 0.86),
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: builder(sheetContext),
+            ),
           ),
         ),
       );

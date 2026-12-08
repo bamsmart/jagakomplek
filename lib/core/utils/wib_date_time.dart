@@ -6,9 +6,20 @@ class BillingMonth implements Comparable<BillingMonth> {
   const BillingMonth(this.year, this.month)
     : assert(month >= 1 && month <= 12, 'Bulan harus 1–12');
 
+  /// Converts a real system/UTC [DateTime] to WIB before extracting the month.
+  ///
+  /// For timestamps that are ALREADY WIB wall-clock (e.g. `repo.nowWib` or
+  /// `WibDateTime.wib(...)`), use [BillingMonth.fromWib] so the +7h offset is
+  /// never applied twice.
   factory BillingMonth.fromDateTime(DateTime dt) {
     final wib = WibDateTime.toWib(dt);
     return BillingMonth(wib.year, wib.month);
+  }
+
+  /// Extracts year & month directly from a WIB wall-clock [DateTime]
+  /// (such as `repo.nowWib` or `WibDateTime.wib(...)`) without re-shifting +7h.
+  factory BillingMonth.fromWib(DateTime wibWallTime) {
+    return BillingMonth(wibWallTime.year, wibWallTime.month);
   }
 
   factory BillingMonth.fromIso(String iso) {
@@ -16,7 +27,12 @@ class BillingMonth implements Comparable<BillingMonth> {
     if (parts.length < 2) {
       throw FormatException('Format bulan tidak valid: $iso');
     }
-    return BillingMonth(int.parse(parts[0]), int.parse(parts[1]));
+    final year = int.parse(parts[0]);
+    final month = int.parse(parts[1]);
+    if (month < 1 || month > 12) {
+      throw FormatException('Bulan harus 1–12: $iso');
+    }
+    return BillingMonth(year, month);
   }
 
   final int year;

@@ -43,7 +43,7 @@ class _AdminHousesResidentsSectionState
   }
 
   void _openHouseDetail(BuildContext context, House house) {
-    final currentMonth = BillingMonth.fromDateTime(widget.repository.nowWib);
+    final currentMonth = BillingMonth.fromWib(widget.repository.nowWib);
     HouseStatus selectedStatus = house.status;
     VacantFeeMode selectedVacant = house.vacantFeeMode;
     String? mergeTargetId;
@@ -246,7 +246,7 @@ class _AdminHousesResidentsSectionState
     final pendingRegs = widget.repository.registrationRequests
         .where((r) => r.status == RegistrationStatus.pending)
         .toList();
-    final currentMonth = BillingMonth.fromDateTime(widget.repository.nowWib);
+    final currentMonth = BillingMonth.fromWib(widget.repository.nowWib);
 
     final filteredHouses = widget.repository.houses.where((h) {
       if (_searchQuery.isNotEmpty &&
@@ -563,7 +563,7 @@ class _AdminDuesAndMutationsSectionState
               final res = widget.repository.applyRateChangeProposal(
                 componentId: comp.id,
                 newAmountIdr: amt,
-                effectiveMonth: const BillingMonth(2026, 12),
+                effectiveMonth: BillingMonth.fromWib(widget.repository.nowWib),
               );
               Navigator.of(ctx).pop();
               ScaffoldMessenger.of(context).showSnackBar(
@@ -580,7 +580,7 @@ class _AdminDuesAndMutationsSectionState
           ),
         ],
       ),
-    );
+    ).whenComplete(rateCtrl.dispose);
   }
 
   void _openAdHocDialog(BuildContext context) {
@@ -655,7 +655,9 @@ class _AdminDuesAndMutationsSectionState
                 final res = widget.repository.createAdHocFee(
                   name: nameCtrl.text,
                   monthlyAmountIdr: amt,
-                  startMonth: const BillingMonth(2027, 1),
+                  startMonth: BillingMonth.fromWib(
+                    widget.repository.nowWib,
+                  ).addMonths(1),
                   installmentMonths: months,
                   targetStatuses: <HouseStatus>{
                     HouseStatus.occupied,
@@ -678,7 +680,10 @@ class _AdminDuesAndMutationsSectionState
           ],
         ),
       ),
-    );
+    ).whenComplete(() {
+      nameCtrl.dispose();
+      amtCtrl.dispose();
+    });
   }
 
   @override

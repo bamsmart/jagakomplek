@@ -6,6 +6,8 @@ import 'package:jaga_komplek/core/platform/system_bars.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/features/auth/login_and_pin_views.dart';
 import 'package:jaga_komplek/ui/features/onboarding/onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_views.dart';
@@ -24,6 +26,10 @@ import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Keep decoded image cache bounded for 2–3 GB RAM Android phones.
+  PaintingBinding.instance.imageCache
+    ..maximumSize = 80
+    ..maximumSizeBytes = 32 << 20;
   // Edge-to-edge on every Android version (enforced from Android 15).
   await AppSystemBars.init();
   final repository = KomplekRepository.createPilotDemo(
@@ -57,6 +63,7 @@ class JagaKomplekApp extends StatefulWidget {
 class _JagaKomplekAppState extends State<JagaKomplekApp> {
   late final AppSession _session = AppSession(widget.repository);
   late AppNavigationController _nav = widget.navController;
+  bool _ownsNav = false;
 
   @override
   void initState() {
@@ -66,15 +73,27 @@ class _JagaKomplekAppState extends State<JagaKomplekApp> {
 
   void _onSessionChanged() {
     if (!mounted) return;
+    final previousOwnedNav = _ownsNav ? _nav : null;
     setState(() {
       _nav = AppNavigationController(initialRoute: _session.initialRoute);
+      _ownsNav = true;
     });
+    // Dispose the previous internally-owned controller after the frame so
+    // the old _ComplexApp has unsubscribed cleanly.
+    if (previousOwnedNav != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        previousOwnedNav.dispose();
+      });
+    }
   }
 
   @override
   void dispose() {
     _session.removeListener(_onSessionChanged);
     _session.dispose();
+    if (_ownsNav) {
+      _nav.dispose();
+    }
     super.dispose();
   }
 
@@ -156,10 +175,19 @@ class _ComplexAppState extends State<_ComplexApp> {
       title: 'Jaga Komplek',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.buildTheme(),
-      // Default system bar style; bottom bars annotate their own color.
-      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: AppSystemBars.overlayStyle(),
-        child: child ?? const SizedBox.shrink(),
+      // Default system bar style + tap-outside keyboard dismiss + bounded text
+      // scaling so lansia large-font settings stay legible without clipping.
+      builder: (context, child) => MediaQuery.withClampedTextScaling(
+        minScaleFactor: 0.9,
+        maxScaleFactor: 1.35,
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: AppSystemBars.overlayStyle(),
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+            child: child ?? const SizedBox.shrink(),
+          ),
+        ),
       ),
       routerDelegate: _routerDelegate,
       routeInformationParser: _routeInformationParser,
@@ -307,6 +335,14 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
   }
 
   Widget _buildScreenForRoute(AppRoute route) {
+    if (!AppRouteGuard.canAccess(
+      route,
+      user: repository.currentUser,
+      isDemoMode: repository.isDemoMode,
+      hasActiveGuard: repository.currentGuard != null,
+    )) {
+      return _UnauthorizedRouteView(route: route, nav: nav);
+    }
     return switch (route.path) {
       '/masuk' => LoginView(repository: repository, nav: nav),
       '/mulai' => CreateComplexView(repository: repository, nav: nav),
@@ -560,5 +596,48 @@ class _ModalRouteObserver extends NavigatorObserver {
     if (newRoute != null && _isImperative(newRoute)) {
       _imperativeRoutes.add(newRoute);
     }
+  }
+}
+
+class _UnauthorizedRouteView extends StatelessWidget {
+  const _UnauthorizedRouteView({required this.route, required this.nav});
+
+  final AppRoute route;
+  final AppNavigationController nav;
+
+  @override
+  Widget build(BuildContext context) {
+    final isGuardRoute = route.path.startsWith('/satpam');
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: MobileResponsiveFrame(
+        safeAreaTop: true,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: AppEmptyState(
+              icon: Icons.lock_outline_rounded,
+              title: isGuardRoute
+                  ? 'Khusus petugas jaga'
+                  : 'Khusus pengurus komplek',
+              message: isGuardRoute
+                  ? 'Masuk shift terlebih dahulu dengan PIN satpam untuk membuka halaman patroli.'
+                  : 'Akun Anda tidak memiliki akses pengurus untuk membuka halaman ini.',
+              action: AppPrimaryButton(
+                label: isGuardRoute
+                    ? 'Masuk shift satpam'
+                    : 'Kembali ke beranda',
+                icon: isGuardRoute
+                    ? Icons.badge_outlined
+                    : Icons.home_outlined,
+                onPressed: () => nav.go(
+                  isGuardRoute ? AppRoute.satpamMasukShift : AppRoute.wargaHome,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

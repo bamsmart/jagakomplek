@@ -38,6 +38,11 @@ class GuardPortrait extends StatelessWidget {
         ? Image.memory(
             photoBytes!,
             fit: BoxFit.cover,
+            // Decode the selfie near the size it is shown, not at full camera
+            // resolution (a 56pt avatar needs a few hundred px, not 3000).
+            // Twice the box keeps landscape shots sharp under BoxFit.cover.
+            cacheWidth: (2 * height * MediaQuery.devicePixelRatioOf(context))
+                .ceil(),
             gaplessPlayback: true,
             errorBuilder: (_, _, _) => _initials(),
           )

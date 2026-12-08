@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
@@ -133,16 +135,22 @@ class _AppFadeSlideInState extends State<AppFadeSlideIn>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _curve;
+  bool _settled = false;
 
   @override
   void initState() {
     super.initState();
     final delayMs = AppMotion.stagger.inMilliseconds * widget.index.clamp(0, 8);
     final totalMs = AppMotion.entrance.inMilliseconds + delayMs;
-    _controller = AnimationController(
-      vsync: this,
-      duration: Duration(milliseconds: totalMs),
-    );
+    _controller =
+        AnimationController(
+          vsync: this,
+          duration: Duration(milliseconds: totalMs),
+        )..addStatusListener((status) {
+          if (status == AnimationStatus.completed && !_settled && mounted) {
+            setState(() => _settled = true);
+          }
+        });
     _curve = CurvedAnimation(
       parent: _controller,
       curve: Interval(delayMs / totalMs, 1, curve: AppMotion.emphasized),
@@ -155,8 +163,9 @@ class _AppFadeSlideInState extends State<AppFadeSlideIn>
     if (_controller.isDismissed) {
       if (AppMotion.reduced(context)) {
         _controller.value = 1;
+        _settled = true;
       } else {
-        _controller.forward();
+        unawaited(_controller.forward());
       }
     }
   }
@@ -169,19 +178,20 @@ class _AppFadeSlideInState extends State<AppFadeSlideIn>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _curve,
-      child: widget.child,
-      builder: (context, child) {
-        final t = _curve.value;
-        return Opacity(
-          opacity: t,
-          child: Transform.translate(
-            offset: Offset(0, (1 - t) * widget.offsetY),
-            child: child,
-          ),
-        );
-      },
+    // Once the entrance finishes, drop FadeTransition and RepaintBoundary so
+    // settled dashboards do not hold extra raster cache layers on 2 GB phones.
+    if (_settled) return widget.child;
+    return FadeTransition(
+      opacity: _curve,
+      child: AnimatedBuilder(
+        animation: _curve,
+        child: widget.child,
+        builder: (context, child) {
+          final dy = (1 - _curve.value) * widget.offsetY;
+          if (dy == 0) return child!;
+          return Transform.translate(offset: Offset(0, dy), child: child);
+        },
+      ),
     );
   }
 }

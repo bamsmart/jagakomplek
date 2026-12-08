@@ -11,6 +11,7 @@ import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
@@ -97,7 +98,7 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ).whenComplete(explanationCtrl.dispose);
   }
 
   @override
@@ -530,7 +531,7 @@ class EntrustedHousesView extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ).whenComplete(noteCtrl.dispose);
   }
 }
 
@@ -623,7 +624,7 @@ class GuardComplaintTasksView extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ).whenComplete(notesCtrl.dispose);
   }
 
   @override
@@ -642,10 +643,22 @@ class GuardComplaintTasksView extends StatelessWidget {
         ),
       ),
       body: MobileResponsiveFrame(
-        child: ListView.separated(
-          padding: const EdgeInsets.all(16),
-          itemCount: tasks.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 10),
+        child: tasks.isEmpty
+            ? const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: AppEmptyState(
+                    icon: Icons.task_alt_outlined,
+                    title: 'Tidak ada tugas keluhan aktif',
+                    message:
+                        'Keluhan warga yang ditugaskan pengurus ke satpam akan muncul di sini.',
+                  ),
+                ),
+              )
+            : ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: tasks.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (context, index) {
             final c = tasks[index];
             final resolved = c.status == ComplaintStatus.resolved;

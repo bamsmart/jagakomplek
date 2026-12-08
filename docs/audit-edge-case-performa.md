@@ -59,3 +59,61 @@ Legenda: ✅ sudah diperbaiki di PR ini · ⏳ rekomendasi berikutnya
 ## Belum bisa diverifikasi di sini
 
 - Perubahan `MainActivity.kt` (kompresi per jenis foto, OCR dari file terkompres, pembersihan cache) belum dikompilasi di lingkungan ini (tanpa Android SDK). Mohon jalankan `flutter build apk` dan coba ambil foto patroli + bukti transfer di HP.
+
+---
+
+## Lapis 2 & Lapis 3 — Sanitasi Mendalam & Kesiapan Pra-Backend
+
+Tanggal: 8 Des 2026 · Fokus: edge case lintas komplek, performa HP RAM 2–3 GB, validasi form, UX intuitif, dan fondasi sebelum integrasi Database (Supabase/Firebase), Google Auth, Google Drive Backup, & Cloud Storage.
+
+### A. Edge Case & Integritas Data (Lapis 2–3)
+
+| # | Temuan | Status |
+|---|--------|--------|
+| 32 | `RupiahFormatter.formatCompact(10000000)` menampilkan `'1 jt'` karena regex memangkas nol angka bulat. | ✅ diperbaiki (`10 jt`, `100 jt`, `7,2 jt`) |
+| 33 | `BillingMonth.fromDateTime(repo.nowWib)` menggeser +7 jam dua kali → periode lompat ke bulan depan jam 17.00–23.59 WIB di akhir bulan. | ✅ diganti `BillingMonth.fromWib` di seluruh `lib/` + validasi bulan 1–12 di `fromIso` |
+| 34 | Pembayaran tunai pengurus (`recordCashPaymentByCommittee`) tidak mengurangi `creditBalanceIdr` → saldo titipan tak habis-habis. | ✅ diperbaiki |
+| 35 | Foto bukti nyata tanpa teks OCR mendaur ulang nomor referensi demo `'4482910'` & status OCR `'Gagal'` tidak ditandai mencurigakan. | ✅ diperbaiki di `submitPayment` & `BillingEngine` |
+| 36 | Penolakan pembayaran mengembalikan semua tagihan bulan tsb termasuk yang sudah `paid`/`exempt`; indeks status rumah menganggap `exempt` sebagai `unpaid`. | ✅ diperbaiki |
+| 37 | Data demo hardcoded bocor ke komplek baru (`prepaidFutureDuesIdr: 400000`, laporan tahunan `2026` & `Rp86.400.000`, judul `Rating satpam November`, kalender `2026/2027`, `Pak Darto`, `0812-0000-1111`, jadwal `Desember`). | ✅ seluruhnya dihitung dinamis dari state repository & jam WIB |
+| 38 | Warga non-pengurus di Web/PWA bisa mengetik URL `/pengurus` atau `/satpam` langsung; akun demo muncul di luar mode demo. | ✅ ditambah `AppRouteGuard` (aktif saat produksi `!isDemoMode`) + gate akun demo di `LoginView` |
+| 39 | `submitGuardRatings` gagal menyimpan rating di komplek baru tanpa seed rating; CSV rumah tidak mendeteksi duplikat ternormalisasi (`A-1` vs `A-01`). | ✅ diperbaiki |
+| 40 | `ScheduleAndPatrolEngine` menerima shift bertumpuk (`gap < 0`); `GeoMath` bisa `NaN` di koordinat antipodal; `ImageHasher` lempar `FormatException` pada string non-hex. | ✅ diperbaiki |
+
+### B. Performa HP Murah, Memory Safety, & Native Android (Lapis 2–3)
+
+| # | Temuan | Status |
+|---|--------|--------|
+| 41 | `AppSurfaceCard` memakai `AnimatedContainer` di setiap kartu (alokasi `State` + `AnimationController` per kartu di list). | ✅ diganti `DecoratedBox` tanpa overhead animasi implisit |
+| 42 | `AppFadeSlideIn` menahan `FadeTransition` + `RepaintBoundary` permanen setelah animasi selesai. | ✅ dilepas otomatis saat animasi selesai (`_settled`) |
+| 43 | `showAppModalBottomSheet` memakai `MediaQuery.of(...)` penuh; `ImageCache` default Flutter (100 MB) terlalu boros untuk HP RAM 2 GB. | ✅ ganti `viewInsetsOf`/`sizeOf` + batas `ImageCache` 80 item / 32 MB di `main.dart` |
+| 44 | Kebocoran `TextEditingController` pada 15+ dialog, `AppNavigationController` internal saat pindah sesi, serta `textRecognizer` di `MainActivity.kt` yang terinisialisasi saat `onDestroy()`. | ✅ semua controller di-dispose via `.whenComplete(...)`, `MainActivity.kt` pakai `@Volatile` + `finally` cleanup & EXIF penuh |
+
+### C. Validasi Form & UX Intuitif (Lapis 2–3)
+
+| # | Temuan | Status |
+|---|--------|--------|
+| 45 | Tombol **Tolak** pembayaran di Panel Pengurus langsung menolak dalam 1 ketukan tanpa konfirmasi & selalu memakai 1 alasan baku. | ✅ dialog konfirmasi penolakan dengan chip alasan cepat + catatan opsional |
+| 46 | Keyboard virtual tidak otomatis tertutup saat tap area kosong / drag scroll; skala font lansia (150–200%) berisiko membuat chip/kartu overflow. | ✅ global tap-to-unfocus, `keyboardDismissBehavior: onDrag`, & `MediaQuery.withClampedTextScaling(0.9..1.35)` |
+| 47 | Form `JoinWithCodeView`, `LeaveSwapView`, & `GateOperationsView` masih `TextField` mentah tanpa validasi inline / umpan balik kosong; layar kosong (keluhan, tugas satpam, riwayat bayar, rating) tampil polos. | ✅ validasi inline `Form` + `AppEmptyState` konsisten |
+| 48 | Double-tap pada tombol kamera patroli & OCR bukti transfer, serta multi-touch pada tombol darurat 2 detik (`HoldEmergencyButton`). | ✅ guard `_isCapturing`/`_isScanning` & pelacakan `_activePointerId` |
+
+### D. Celah Wajib Ditutup Saat Menyambung Backend (Database / Firebase / Google Auth / Drive / Storage)
+
+1. **Idempotensi & Anti-Duplikasi Offline**: Gunakan [`IdempotencyKeyGenerator`](../lib/core/utils/idempotency_key.dart) sebagai `client_idempotency_key` (`UNIQUE` di DB) untuk setiap `submitPayment`, `capturePatrolPhoto`, `recordExpense`, dan `submitComplaint` agar retry jaringan lemah tidak pernah menggandakan transaksi.
+2. **Isolasi Multi-Tenant (`complex_id`) & Server-Side Authority**:
+   - Semua query & RLS/Security Rules wajib memfilter `complex_id` dari klaim JWT/membership server, **bukan** percaya payload klien.
+   - Timestamp resmi (`submitted_at`, `captured_at_server`, `verified_at`), nomor kuitansi, dan saldo kas wajib dihitung/divalidasi di sisi server (RPC/Cloud Function/trigger) untuk mencegah manipulasi jam HP.
+3. **Auth & Keamanan PIN Satpam**:
+   - Migrasi `PinAuthService` dari SHA-256 + memori lokal ke **Argon2id/bcrypt/PBKDF2 + per-guard salt** di server dengan rate-limiting & lockout persisten di DB (bukan hilang saat reinstall/clear storage).
+   - Aktifkan **Firebase App Check** (Play Integrity di Android, reCAPTCHA Enterprise di Web) + binding token Google Sign-In ke `auth.uid`.
+4. **Media Storage & Retensi Foto (Cloud Storage + Google Drive Backup)**:
+   - Jangan pernah simpan `Uint8List` foto mentah di dokumen DB/Firestore atau `SharedPreferences`: antrean offline wajib menyimpan **path file lokal** (di `ApplicationSupportDirectory`, bukan `cacheDir` yang bisa dihapus OS sewaktu-waktu!) lalu upload via **signed URL** ke bucket privat (`complexes/{complexId}/patrol/...` dan `payments/...`) dengan lifecycle rule otomatis (mis. kompres/arsip ke Google Drive bulanan & hapus raw > 90 hari agar tetap di free tier).
+   - Validasi MIME type + batas ukuran file (`<= 500 KB` bukti transfer, `<= 200 KB` foto patroli) di Storage Rules.
+5. **Dekoupling Repository & Rebuilds**:
+   - Pecah `KomplekRepository` (5.000+ baris) menjadi 4 repository asinkron (`BillingRepository`, `PatrolScheduleRepository`, `FinanceRepository`, `CommunityRepository`) dengan `Stream`/pagination (cursor limit 30 baris per halaman untuk riwayat transaksi, log audit, dan daftar rumah > 200 unit).
+   - Pindahkan `ImageHasher.computeSignatures` ke `compute()` (isolate) begitu metode repository berubah menjadi `Future<AppResult<T>>`.
+6. **Upload Foto Web/PWA (iPhone/Safari)** & **Backup Otomatis**:
+   - Implementasikan fallback `file_picker` / `<input type="file" accept="image/*" capture="environment">` pada `DeviceMediaOcrService` untuk Web/PWA.
+   - Jadwalkan backup CSV/JSON + PDF laporan bulanan ke Google Drive melalui Service Account / OAuth refresh token di sisi server (Cloud Scheduler / Supabase Edge Function), bukan kredensial di aplikasi klien.
+

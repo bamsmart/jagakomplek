@@ -6,8 +6,11 @@ import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
+import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
@@ -66,7 +69,7 @@ class PaymentHistoryView extends StatelessWidget {
           ),
         ],
       ),
-    );
+    ).whenComplete(controller.dispose);
   }
 
   @override
@@ -78,9 +81,43 @@ class PaymentHistoryView extends StatelessWidget {
 
     return WargaShell(
       nav: nav,
-      title: 'Riwayat pembayaran ${house.displayLabel}',
+      title: 'Riwayat pembayaran',
+      titleBadge: house.displayLabel,
       showBackButton: true,
-      body: ListView.separated(
+      body: list.isEmpty
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: AppSurfaceCard(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
+                        Icons.receipt_long_outlined,
+                        size: 36,
+                        color: AppColors.textMuted,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Belum ada riwayat pembayaran',
+                        style: AppTypography.title(16, weight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Bukti transfer atau pembayaran tunai rumah Anda akan muncul di sini.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          : ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: list.length,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
@@ -102,10 +139,7 @@ class PaymentHistoryView extends StatelessWidget {
                     Expanded(
                       child: Text(
                         p.months.map((m) => m.shortLabel).join(', '),
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: AppTypography.title(16, weight: FontWeight.w700),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -196,9 +230,33 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
 
   @override
   Widget build(BuildContext context) {
+    final period = BillingMonth.fromWib(widget.repository.nowWib);
+    final annualLabel = 'Tahunan ${period.year}';
     final reports = widget.repository.publishedReports;
     final adHocComponents = widget.repository.feeComponents
         .where((c) => !c.isRoutine)
+        .toList();
+    final yearlyIncomeIdr = widget.repository.transactions
+        .where(
+          (t) =>
+              t.txDateWib.year == period.year &&
+              t.type == TransactionType.income,
+        )
+        .fold<int>(0, (s, t) => s + t.amountIdr);
+    final yearlyExpenseIdr = widget.repository.transactions
+        .where(
+          (t) =>
+              t.txDateWib.year == period.year &&
+              t.type == TransactionType.expense,
+        )
+        .fold<int>(0, (s, t) => s + t.amountIdr);
+    final currentBalanceIdr = widget.repository.bankAccounts.fold<int>(
+      0,
+      (s, a) => s + a.balanceIdr,
+    );
+    final auditors = reports
+        .expand((r) => r.auditorCheckedBy)
+        .toSet()
         .toList();
 
     return WargaShell(
@@ -212,99 +270,122 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
           children: <Widget>[
             Wrap(
               spacing: 8,
-              children: <String>['Bulanan', 'Tahunan 2026', 'Iuran tambahan']
-                  .map((t) {
-                    return ChoiceChip(
-                      label: Text(t),
-                      selected: _tab == t,
-                      onSelected: (_) => setState(() => _tab = t),
-                    );
-                  })
-                  .toList(),
+              children: <String>['Bulanan', annualLabel, 'Iuran tambahan'].map((
+                t,
+              ) {
+                return ChoiceChip(
+                  label: Text(t),
+                  selected: _tab == t,
+                  onSelected: (_) => setState(() => _tab = t),
+                );
+              }).toList(),
             ),
             const SizedBox(height: 14),
             if (_tab == 'Bulanan') ...<Widget>[
-              for (final rep in reports)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: AppSurfaceCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Row(
-                          children: <Widget>[
-                            Expanded(
-                              child: Text(
-                                'Laporan ${rep.periodMonth.label}',
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
+              if (reports.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 28),
+                  child: AppEmptyState(
+                    icon: Icons.summarize_outlined,
+                    title: 'Belum ada laporan bulanan',
+                    message:
+                        'Laporan tutup buku bulanan dari bendahara akan muncul di sini setelah diterbitkan.',
+                  ),
+                )
+              else
+                for (final rep in reports)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: AppSurfaceCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: Text(
+                                  'Laporan ${rep.periodMonth.label}',
+                                  style: AppTypography.title(
+                                    17,
+                                    weight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            if (rep.auditorCheckedBy.isNotEmpty)
-                              const StatusPill(
-                                label: 'Diperiksa kas',
-                                tone: SemanticTone.success,
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Masuk: ${RupiahFormatter.format(rep.totalIncomeIdr)} · Keluar: ${RupiahFormatter.format(rep.totalExpenseIdr)}',
-                        ),
-                        Text(
-                          'Saldo akhir: ${RupiahFormatter.format(rep.endingBalanceIdr)}',
-                          style: AppTypography.amount(
-                            fontSize: 14,
-                            color: AppColors.primary,
+                              const SizedBox(width: 8),
+                              if (rep.auditorCheckedBy.isNotEmpty)
+                                const StatusPill(
+                                  label: 'Diperiksa kas',
+                                  tone: SemanticTone.success,
+                                ),
+                            ],
                           ),
-                        ),
-                        if (rep.notes != null) ...<Widget>[
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 8),
                           Text(
-                            rep.notes!,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
+                            'Masuk: ${RupiahFormatter.format(rep.totalIncomeIdr)} · Keluar: ${RupiahFormatter.format(rep.totalExpenseIdr)}',
+                          ),
+                          Text(
+                            'Saldo akhir: ${RupiahFormatter.format(rep.endingBalanceIdr)}',
+                            style: AppTypography.amount(
+                              fontSize: 14,
+                              color: AppColors.primary,
                             ),
                           ),
+                          if (rep.notes != null) ...<Widget>[
+                            const SizedBox(height: 4),
+                            Text(
+                              rep.notes!,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
-                ),
-            ] else if (_tab == 'Tahunan 2026') ...<Widget>[
-              const AppSurfaceCard(
-                padding: EdgeInsets.all(16),
+            ] else if (_tab == annualLabel) ...<Widget>[
+              AppSurfaceCard(
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      'Ringkasan Tahunan 2026',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      'Ringkasan Tahunan ${period.year}',
+                      style: AppTypography.title(17, weight: FontWeight.w700),
                     ),
-                    SizedBox(height: 8),
+                    const SizedBox(height: 8),
                     Text(
-                      'Total penerimaan iuran rutin & ad-hoc: Rp86.400.000\n'
-                      'Total pengeluaran operasional & keamanan: Rp73.950.000\n'
-                      'Saldo kas komplek akhir Des 2026: Rp12.450.000',
-                      style: TextStyle(fontSize: 13, height: 1.5),
+                      'Total penerimaan tercatat: ${RupiahFormatter.format(yearlyIncomeIdr)}\n'
+                      'Total pengeluaran & gaji tercatat: ${RupiahFormatter.format(yearlyExpenseIdr)}\n'
+                      'Saldo kas komplek saat ini: ${RupiahFormatter.format(currentBalanceIdr)}',
+                      style: const TextStyle(fontSize: 13, height: 1.5),
                     ),
-                    SizedBox(height: 10),
+                    const SizedBox(height: 10),
                     StatusPill(
-                      label: 'Diaudit 1 Pemeriksa Kas · Pak Bambang',
-                      tone: SemanticTone.success,
+                      label: auditors.isEmpty
+                          ? 'Menunggu pemeriksaan Pemeriksa Kas'
+                          : 'Diaudit ${auditors.length} Pemeriksa Kas · ${auditors.join(', ')}',
+                      tone: auditors.isEmpty
+                          ? SemanticTone.warning
+                          : SemanticTone.success,
                     ),
                   ],
                 ),
               ),
             ] else ...<Widget>[
-              for (final comp in adHocComponents)
+              if (adHocComponents.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 28),
+                  child: AppEmptyState(
+                    icon: Icons.savings_outlined,
+                    title: 'Belum ada iuran tambahan',
+                    message:
+                        'Iuran non-rutin seperti perbaikan jalan atau acara komplek akan tampil di sini.',
+                  ),
+                )
+              else
+                for (final comp in adHocComponents)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: AppSurfaceCard(
@@ -313,9 +394,9 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                       children: <Widget>[
                         Text(
                           comp.name,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
+                          style: AppTypography.title(
+                            16,
+                            weight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -355,6 +436,25 @@ class ComplaintDetailView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (repository.complaints.isEmpty) {
+      return WargaShell(
+        nav: nav,
+        title: 'Detail keluhan',
+        showBackButton: true,
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: AppSurfaceCard(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                'Belum ada keluhan yang tercatat.',
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final targetId = repository.selectedComplaintId;
     final c = repository.complaints.firstWhere(
       (item) => item.id == targetId,
@@ -398,10 +498,7 @@ class ComplaintDetailView extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     c.description,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: AppTypography.title(17, weight: FontWeight.w700),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -676,16 +773,20 @@ class CitizenActivenessView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final house = repository.currentHouse;
+    final period = BillingMonth.fromWib(repository.nowWib);
+    final isPaidCurrentMonth =
+        repository.houseStatusForMonth(house.id, period) == BillStatus.paid;
+    final rated = repository.hasRatedGuardsThisPeriod;
     final score = repository.financeEngine.calculateCitizenActiveness(
       house: house,
-      periodMonth: BillingMonth.fromDateTime(repository.nowWib),
-      ratedAllGuardsInWindow: true,
-      ratedWithinFirst24Hours: true,
-      ratingCompletedAtWib: WibDateTime.wib(2026, 12, 1, 10),
+      periodMonth: period,
+      ratedAllGuardsInWindow: rated,
+      ratedWithinFirst24Hours: rated,
+      ratingCompletedAtWib: rated ? repository.nowWib : null,
       houseComplaintsInMonth: repository.complaints
           .where((c) => c.houseId == house.id)
           .toList(),
-      paidDuesByTenth: false,
+      paidDuesByTenth: isPaidCurrentMonth,
       attendedEventsCount: 1,
       isCommitteeHouse: repository.currentUser.hasCommitteeRole,
       recentWonMonths: const <BillingMonth>[],
@@ -701,53 +802,45 @@ class CitizenActivenessView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
-              ),
+            AppDarkHero(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(
-                    'Rumah ${house.displayLabel} · Desember 2026',
-                    style: TextStyle(color: AppColors.primaryTint),
-                  ),
-                  const SizedBox(height: 4),
+                  HeroOverline('Rumah ${house.displayLabel} · ${period.label}'),
+                  const SizedBox(height: 6),
                   Text(
                     '${score.totalPoints} / 45 poin',
-                    style: const TextStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
+                    style: AppTypography.displayAmount(
+                      color: AppColors.amountOnDark,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 12),
+                  AppProgressBar(value: score.totalPoints / 45),
+                  const SizedBox(height: 12),
                   Text(
                     score.isEligibleForWin
                         ? 'Memenuhi syarat program apresiasi warga aktif'
                         : 'Rumah pengurus / dalam jeda pemenang tidak ikut undian',
                     style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.primaryTint,
+                      fontSize: 13,
+                      color: AppColors.textOnDarkMuted,
                     ),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 14),
-            const AppSurfaceCard(
-              padding: EdgeInsets.all(16),
+            AppSurfaceCard(
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
                     'Cara menghitung poin bulanan',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                    style: AppTypography.title(16, weight: FontWeight.w700),
                   ),
-                  SizedBox(height: 8),
-                  Text(
+                  const SizedBox(height: 8),
+                  const Text(
                     '• Rating semua satpam tgl 1–7: +10 poin (+5 jika 24 jam pertama)\n'
                     '• Bayar iuran maksimal tgl 10: +5 poin\n'
                     '• Laporan keluhan valid non-anonim: +5 poin (maks 15)\n'

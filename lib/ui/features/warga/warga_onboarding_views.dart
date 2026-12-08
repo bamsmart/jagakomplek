@@ -89,10 +89,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                     children: <Widget>[
                       Text(
                         widget.repository.config.complexName,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: AppTypography.title(17, weight: FontWeight.w700),
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -350,7 +347,8 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
 
     return WargaShell(
       nav: widget.nav,
-      title: 'Daftarkan penyewa ${house.displayLabel}',
+      title: 'Daftarkan penyewa',
+      titleBadge: house.displayLabel,
       showBackButton: true,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

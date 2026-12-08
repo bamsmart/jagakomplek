@@ -1950,6 +1950,15 @@ class KomplekRepository extends ChangeNotifier {
         ? totalTransferIdr - house.uniqueCode
         : totalTransferIdr;
 
+    final hasRealProof = proofImageBytes != null;
+    final ocrStatusLabel = switch (parsedOcr?.status) {
+      OcrTransferStatus.succeeded => 'Berhasil',
+      OcrTransferStatus.inProgress => 'Dalam proses',
+      OcrTransferStatus.failed => 'Gagal',
+      OcrTransferStatus.unknown ||
+      null => hasRealProof ? 'Perlu cek manual' : 'Berhasil',
+    };
+
     var submission = PaymentSubmission(
       id: 'pay_${DateTime.now().microsecondsSinceEpoch}',
       complexId: _config.complexId,
@@ -1966,12 +1975,13 @@ class KomplekRepository extends ChangeNotifier {
       proofSha256: sha256,
       proofPerceptualSig: sig,
       proofImageBytes: proofImageBytes,
-      bankReference: parsedOcr?.referenceNumber ?? '4482910',
-      ocrAmountIdr: parsedOcr?.amountIdr ?? totalTransferIdr,
-      ocrDateText: parsedOcr?.dateText ?? '7 Des 2026',
-      ocrStatusLabel: parsedOcr?.status == OcrTransferStatus.inProgress
-          ? 'Dalam proses'
-          : 'Berhasil',
+      bankReference: parsedOcr?.referenceNumber ??
+          (hasRealProof ? null : '4482910'),
+      ocrAmountIdr: parsedOcr?.amountIdr ??
+          (hasRealProof ? null : totalTransferIdr),
+      ocrDateText: parsedOcr?.dateText ??
+          (hasRealProof ? null : WibDateTime.formatDayMonthYear(nowWib)),
+      ocrStatusLabel: ocrStatusLabel,
       note: cleanNote.isEmpty ? null : cleanNote,
     );
 
@@ -2026,13 +2036,13 @@ class KomplekRepository extends ChangeNotifier {
     );
     if (result.isFailure) return result;
 
-    final updated = result.valueOrNull!;
-    _payments[idx] = updated;
-
     final house = _houseById(payment.houseId);
     if (house == null) {
       return _fail('HOUSE_NOT_FOUND', 'Rumah pembayaran tidak ditemukan.');
     }
+
+    final updated = result.valueOrNull!;
+    _payments[idx] = updated;
     if (approve) {
       final allocation = billingEngine.allocateMultiMonthPayment(
         house: house,
@@ -2076,7 +2086,8 @@ class KomplekRepository extends ChangeNotifier {
     } else {
       _bills = _bills.map((bill) {
         if (bill.houseId == payment.houseId &&
-            payment.months.contains(bill.month)) {
+            payment.months.contains(bill.month) &&
+            bill.status == BillStatus.pendingVerification) {
           return bill.copyWith(status: BillStatus.unpaid);
         }
         return bill;
@@ -2162,10 +2173,16 @@ class KomplekRepository extends ChangeNotifier {
       subtotalIdr: subtotal,
       house: house,
     );
+    final primaryBank = _bankAccounts
+        .where((a) => a.isActive && !a.isCashRegister)
+        .firstOrNull;
+    final destination = primaryBank != null
+        ? 'ke ${primaryBank.bankName} ${primaryBank.accountNumberMasked} a.n. ${primaryBank.holderName}'
+        : 'atau tunai ke pengurus';
     return 'Yth. Bapak/Ibu Rumah ${house.displayLabel} (${_config.complexName}), '
         'tagihan iuran ${month.label} sebesar ${RupiahFormatter.format(subtotal)}. '
         'Mohon transfer tepat ${RupiahFormatter.format(exactTransfer)} (sudah termasuk kode unik rumah ${house.uniqueCodeFormatted}) '
-        'ke BCA •••• 4821 a.n. Rina Wulandari sebelum tgl 10. Terima kasih.';
+        '$destination sebelum tgl 10. Terima kasih.';
   }
 
   AppResult<House> updateHouseStatus({
@@ -2317,6 +2334,13 @@ class KomplekRepository extends ChangeNotifier {
       explicitMonthsOrder: <BillingMonth>[month],
     );
     _bills = alloc.updatedBills;
+
+    final hIdx = _houses.indexWhere((h) => h.id == house.id);
+    if (hIdx != -1) {
+      _houses[hIdx] = _houses[hIdx].copyWith(
+        creditBalanceIdr: alloc.remainingCreditBalanceIdr,
+      );
+    }
 
     final accIdx = _bankAccounts.indexWhere((a) => a.id == cashAcc!.id);
     _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
@@ -2606,6 +2630,10 @@ class KomplekRepository extends ChangeNotifier {
         ),
       );
     }
+    final accIdx = _bankAccounts.indexWhere((a) => a.id == bankAccountId);
+    if (accIdx == -1) {
+      return _fail('ACCOUNT_NOT_FOUND', 'Rekening pengeluaran tidak ditemukan.');
+    }
 
     final raw = TransactionEntry(
       id: 'tx_${DateTime.now().microsecondsSinceEpoch}',
@@ -2631,12 +2659,9 @@ class KomplekRepository extends ChangeNotifier {
     final saved = validated.valueOrNull!;
 
     _transactions.insert(0, saved);
-    final accIdx = _bankAccounts.indexWhere((a) => a.id == bankAccountId);
-    if (accIdx != -1) {
-      _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
-        balanceIdr: _bankAccounts[accIdx].balanceIdr - amountIdr,
-      );
-    }
+    _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
+      balanceIdr: _bankAccounts[accIdx].balanceIdr - amountIdr,
+    );
     _appendAudit(
       module: 'transactions',
       action: 'Input pengeluaran ${saved.description}',
@@ -2655,15 +2680,23 @@ class KomplekRepository extends ChangeNotifier {
   }) {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    final cleanDesc = AppInputValidators.sanitizeText(
+      description,
+      maxLength: AppTextLimits.note,
+    );
     if (amountIdr <= 0 ||
         amountIdr > AppTextLimits.maxRupiahIdr ||
-        description.trim().isEmpty) {
+        cleanDesc.isEmpty) {
       return const AppFailure(
         AppException(
           code: 'INVALID_INCOME',
           message: 'Nominal dan keterangan pemasukan wajib diisi.',
         ),
       );
+    }
+    final accIdx = _bankAccounts.indexWhere((a) => a.id == bankAccountId);
+    if (accIdx == -1) {
+      return _fail('ACCOUNT_NOT_FOUND', 'Rekening pemasukan tidak ditemukan.');
     }
     final entry = TransactionEntry(
       id: 'tx_${DateTime.now().microsecondsSinceEpoch}',
@@ -2673,17 +2706,14 @@ class KomplekRepository extends ChangeNotifier {
       category: category,
       amountIdr: amountIdr,
       txDateWib: nowWib,
-      description: description.trim(),
+      description: cleanDesc,
       inputByUserId: _currentUser.id,
       inputByName: _currentUser.fullName,
     );
     _transactions.insert(0, entry);
-    final accIdx = _bankAccounts.indexWhere((a) => a.id == bankAccountId);
-    if (accIdx != -1) {
-      _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
-        balanceIdr: _bankAccounts[accIdx].balanceIdr + amountIdr,
-      );
-    }
+    _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
+      balanceIdr: _bankAccounts[accIdx].balanceIdr + amountIdr,
+    );
     _appendAudit(
       module: 'transactions',
       action: 'Input pemasukan $category (${entry.description})',
@@ -2734,6 +2764,10 @@ class KomplekRepository extends ChangeNotifier {
       balanceIdr: toAcc.balanceIdr + amountIdr,
     );
 
+    final cleanNote = AppInputValidators.sanitizeText(
+      note,
+      maxLength: AppTextLimits.note,
+    );
     _transactions.insert(
       0,
       TransactionEntry(
@@ -2745,7 +2779,7 @@ class KomplekRepository extends ChangeNotifier {
         amountIdr: amountIdr,
         txDateWib: nowWib,
         description:
-            'Transfer ${fromAcc.bankName} -> ${toAcc.bankName}: ${note.trim().isEmpty ? 'Setoran kas' : note.trim()}',
+            'Transfer ${fromAcc.bankName} -> ${toAcc.bankName}: ${cleanNote.isEmpty ? 'Setoran kas' : cleanNote}',
         inputByUserId: _currentUser.id,
         inputByName: _currentUser.fullName,
       ),
@@ -2810,7 +2844,7 @@ class KomplekRepository extends ChangeNotifier {
     }
     final rec = AccountReconciliation(
       id: 'rec_${DateTime.now().microsecondsSinceEpoch}',
-      periodMonth: BillingMonth.fromDateTime(nowWib),
+      periodMonth: BillingMonth.fromWib(nowWib),
       accountId: acc.id,
       accountLabel: '${acc.bankName} (${acc.holderName})',
       bankStatementBalanceIdr: bankStatementBalanceIdr,
@@ -3488,7 +3522,7 @@ class KomplekRepository extends ChangeNotifier {
         PointLedgerEntry(
           id: 'pt_${DateTime.now().microsecondsSinceEpoch}',
           guardId: current.guardId,
-          periodMonth: BillingMonth.fromDateTime(nowWib),
+          periodMonth: BillingMonth.fromWib(nowWib),
           entryType: PointEntryType.extraActivity,
           pointsDelta: current.pointsAwarded,
           deductionIdr: 0,
@@ -3808,6 +3842,10 @@ class KomplekRepository extends ChangeNotifier {
         current.status == ComplaintStatus.rejected) {
       return _fail('COMPLAINT_CLOSED', 'Keluhan ini sudah ditutup.');
     }
+    final cleanNote = AppInputValidators.sanitizeText(
+      note,
+      maxLength: AppTextLimits.note,
+    );
     final updated = current.copyWith(
       status: ComplaintStatus.inProgress,
       assignedGuardId: guard.id,
@@ -3818,8 +3856,8 @@ class KomplekRepository extends ChangeNotifier {
           status: ComplaintStatus.inProgress,
           actorName: _currentUser.fullName,
           atWib: nowWib,
-          note: note?.trim().isNotEmpty == true
-              ? note!.trim()
+          note: cleanNote.isNotEmpty
+              ? cleanNote
               : 'Ditugaskan ke ${guard.fullName}',
         ),
       ],
@@ -3860,6 +3898,10 @@ class KomplekRepository extends ChangeNotifier {
     if (current.status == ComplaintStatus.resolved) {
       return _fail('COMPLAINT_CLOSED', 'Keluhan ini sudah diselesaikan.');
     }
+    final cleanResolution = AppInputValidators.sanitizeText(
+      resolutionNote,
+      maxLength: AppTextLimits.note,
+    );
     final updated = current.copyWith(
       status: ComplaintStatus.resolved,
       hasAfterPhoto: true,
@@ -3870,9 +3912,9 @@ class KomplekRepository extends ChangeNotifier {
           status: ComplaintStatus.resolved,
           actorName: actorName,
           atWib: nowWib,
-          note: resolutionNote.trim().isEmpty
+          note: cleanResolution.isEmpty
               ? 'Diselesaikan dengan foto after'
-              : resolutionNote.trim(),
+              : cleanResolution,
         ),
       ],
     );
@@ -3892,6 +3934,10 @@ class KomplekRepository extends ChangeNotifier {
     final idx = _complaints.indexWhere((c) => c.id == complaintId);
     if (idx == -1) return;
     final current = _complaints[idx];
+    final cleanReason = AppInputValidators.sanitizeText(
+      reason,
+      maxLength: AppTextLimits.note,
+    );
     _complaints[idx] = current.copyWith(
       status: ComplaintStatus.inProgress,
       history: <ComplaintHistoryItem>[
@@ -3901,11 +3947,20 @@ class KomplekRepository extends ChangeNotifier {
           actorName: _currentUser.fullName,
           atWib: nowWib,
           note:
-              'Dibuka ulang oleh warga: ${reason.trim().isEmpty ? 'Belum tuntas' : reason.trim()}',
+              'Dibuka ulang oleh warga: ${cleanReason.isEmpty ? 'Belum tuntas' : cleanReason}',
         ),
       ],
     );
     notifyListeners();
+  }
+
+  String _activeEmergencyGuardName() {
+    final active = currentGuardDisplayState().guardName;
+    if (active != null && active.isNotEmpty) return active;
+    final current = currentGuard;
+    if (current != null) return current.fullName;
+    if (_guards.isNotEmpty) return _guards.first.fullName;
+    return 'Petugas jaga';
   }
 
   EmergencyAlert triggerEmergency({EmergencyType? type}) {
@@ -3916,7 +3971,7 @@ class KomplekRepository extends ChangeNotifier {
       triggeredAtWib: nowWib,
       status: EmergencyStatus.guardResponding,
       incidentType: type ?? EmergencyType.medis,
-      respondingGuardName: 'Pak Darto',
+      respondingGuardName: _activeEmergencyGuardName(),
       respondedAtWib: nowWib,
     );
     activeEmergencyAlert = alert;
@@ -3930,21 +3985,26 @@ class KomplekRepository extends ChangeNotifier {
   }) {
     if (activeEmergencyAlert == null) return;
     final alert = activeEmergencyAlert!;
+    final responder = alert.respondingGuardName ?? _activeEmergencyGuardName();
+    final cleanNotes = AppInputValidators.sanitizeText(
+      notes,
+      maxLength: AppTextLimits.note,
+    );
     _appendAudit(
       module: 'emergency',
       action: 'Darurat Rumah ${alert.houseLabel} (${category.name}) ditangani',
       oldValue: 'Aktif',
-      newValue: notes.trim().isEmpty ? 'Selesai ditangani' : notes.trim(),
-      actorOverride: 'Pak Darto',
+      newValue: cleanNotes.isEmpty ? 'Selesai ditangani' : cleanNotes,
+      actorOverride: responder,
     );
     _logbookEntries.insert(
       0,
       LogbookEntry(
         id: 'log_emg_${DateTime.now().microsecondsSinceEpoch}',
-        guardName: 'Pak Darto',
+        guardName: responder,
         entryType: 'darurat',
         notes:
-            'Penanganan darurat Rumah ${alert.houseLabel} (${category.name}): ${notes.trim().isEmpty ? 'Situasi aman terkendali' : notes.trim()}',
+            'Penanganan darurat Rumah ${alert.houseLabel} (${category.name}): ${cleanNotes.isEmpty ? 'Situasi aman terkendali' : cleanNotes}',
         occurredAtWib: nowWib,
       ),
     );
@@ -4133,6 +4193,12 @@ class KomplekRepository extends ChangeNotifier {
         ),
       );
     }
+    if (_handovers[idx].incomingConfirmed) {
+      return _fail(
+        'ALREADY_COMPLETED',
+        'Serah terima ini sudah selesai sebelumnya.',
+      );
+    }
     final completed = _handovers[idx].copyWith(
       step: 5,
       incomingConfirmed: true,
@@ -4194,7 +4260,14 @@ class KomplekRepository extends ChangeNotifier {
           'Baris $lineNo: nomor rumah "${cols[1]}" harus angka (contoh 15 atau 15A).',
         );
       }
-      final key = '${cols[0].toUpperCase()}-${cols[1].toUpperCase()}';
+      final normalized = KomplekOnboarding.normalizeAddress(cols[0], cols[1]);
+      if (normalized == null) {
+        return _fail(
+          'INVALID_ROW',
+          'Baris $lineNo: blok atau nomor rumah "${cols[0]}-${cols[1]}" tidak valid.',
+        );
+      }
+      final key = '${normalized.block}-${normalized.number}';
       if (!seen.add(key)) {
         return _fail(
           'DUPLICATE_ROW',
@@ -4360,6 +4433,15 @@ class KomplekRepository extends ChangeNotifier {
           citizenStars: <int>[...existing.citizenStars, entry.value],
           coordinatorStars: existing.coordinatorStars,
         );
+      } else if (_guardById(entry.key) != null) {
+        _guardRatings.add(
+          GuardMonthlyRatingSummary(
+            guardId: entry.key,
+            periodMonth: lastClosedPayrollMonth,
+            citizenStars: <int>[entry.value],
+            coordinatorStars: 4.0,
+          ),
+        );
       }
     }
     notifyListeners();
@@ -4387,7 +4469,7 @@ class KomplekRepository extends ChangeNotifier {
     final allPaid = <String, bool>{};
     final anyPending = <String, bool>{};
     for (final b in _billStore) {
-      if (b.month != month) continue;
+      if (b.month != month || b.status == BillStatus.exempt) continue;
       allPaid[b.houseId] =
           (allPaid[b.houseId] ?? true) && b.status == BillStatus.paid;
       if (b.status == BillStatus.pendingVerification) {
@@ -4825,13 +4907,26 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
 
+    final guard = _guardById(guardId);
+    if (guard == null) {
+      return _fail('GUARD_NOT_FOUND', 'Data satpam tidak ditemukan.');
+    }
+    final cleanActivityType = AppInputValidators.sanitizeText(
+      activityType,
+      maxLength: AppTextLimits.shortText,
+    );
+    final cleanNotes = AppInputValidators.sanitizeText(
+      notes,
+      maxLength: AppTextLimits.note,
+    );
+
     final submission = ExtraActivitySubmission(
       id: 'act_${DateTime.now().microsecondsSinceEpoch}',
       guardId: guardId,
-      activityType: activityType,
+      activityType: cleanActivityType.isEmpty ? activityType : cleanActivityType,
       activityDateWib: nowWib,
       pointsAwarded: _config.pointsPerExtraActivity,
-      notes: notes.trim(),
+      notes: cleanNotes,
       hasBeforeAndAfterPhotos:
           beforePhotoBytes != null && afterPhotoBytes != null,
       beforePhotoBytes: beforePhotoBytes,
@@ -4844,12 +4939,13 @@ class KomplekRepository extends ChangeNotifier {
       PointLedgerEntry(
         id: 'pt_${DateTime.now().microsecondsSinceEpoch}',
         guardId: guardId,
-        periodMonth: BillingMonth.fromDateTime(nowWib),
+        periodMonth: BillingMonth.fromWib(nowWib),
         entryType: PointEntryType.extraActivity,
         pointsDelta: _config.pointsPerExtraActivity,
         deductionIdr: 0,
         occurredAtWib: nowWib,
-        description: '$activityType (+${_config.pointsPerExtraActivity} poin)',
+        description:
+            '${submission.activityType} (+${_config.pointsPerExtraActivity} poin)',
       ),
     );
     notifyListeners();
@@ -4863,7 +4959,10 @@ class KomplekRepository extends ChangeNotifier {
     required String reason,
     String? targetGuardId,
   }) {
-    final cleanReason = reason.trim();
+    final cleanReason = AppInputValidators.sanitizeText(
+      reason,
+      maxLength: AppTextLimits.note,
+    );
     if (cleanReason.isEmpty) {
       return const AppFailure(
         AppException(
@@ -4873,11 +4972,27 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
 
-    final guard = _guards.firstWhere((g) => g.id == guardId);
-    final tomorrowAssign = _shiftAssignments.firstWhere(
-      (a) => a.guardId == guardId && a.shiftDateWib.day == 8,
-      orElse: () => _shiftAssignments.last,
-    );
+    final guard = _guardById(guardId);
+    if (guard == null) {
+      return _fail('GUARD_NOT_FOUND', 'Data satpam tidak ditemukan.');
+    }
+    if (_shiftAssignments.isEmpty) {
+      return _fail(
+        'NO_ASSIGNMENT',
+        'Belum ada jadwal shift untuk diajukan izin atau tukar.',
+      );
+    }
+    final upcomingForGuard =
+        _shiftAssignments
+            .where((a) => a.guardId == guardId && a.startWib.isAfter(nowWib))
+            .toList()
+          ..sort((a, b) => a.startWib.compareTo(b.startWib));
+    final tomorrowAssign = upcomingForGuard.isNotEmpty
+        ? upcomingForGuard.first
+        : _shiftAssignments
+                  .where((a) => a.guardId == guardId)
+                  .lastOrNull ??
+              _shiftAssignments.last;
 
     final offer = ShiftOffer(
       id: 'offer_${DateTime.now().microsecondsSinceEpoch}',
@@ -4916,9 +5031,15 @@ class KomplekRepository extends ChangeNotifier {
         id: 'log_${DateTime.now().microsecondsSinceEpoch}',
         guardName: guardName,
         entryType: 'catatan',
-        notes: notes.trim(),
+        notes: AppInputValidators.sanitizeText(
+          notes,
+          maxLength: AppTextLimits.note,
+        ),
         occurredAtWib: nowWib,
-        inventorySummary: inventorySummary.trim(),
+        inventorySummary: AppInputValidators.sanitizeText(
+          inventorySummary,
+          maxLength: AppTextLimits.note,
+        ),
       ),
     );
     notifyListeners();
@@ -4968,14 +5089,10 @@ class KomplekRepository extends ChangeNotifier {
         .where((att) => att.logoutAtWib == null)
         .firstOrNull;
     final assign = activeAtt != null
-        ? _shiftAssignments.firstWhere(
-            (a) => a.id == activeAtt.assignmentId,
-            orElse: () => _shiftAssignments.first,
-          )
+        ? _assignmentById(activeAtt.assignmentId) ??
+              _shiftAssignments.firstOrNull
         : null;
-    final guard = activeAtt != null
-        ? _guards.firstWhere((g) => g.id == activeAtt.guardId)
-        : null;
+    final guard = activeAtt != null ? _guardById(activeAtt.guardId) : null;
     return scheduleEngine.resolveCurrentGuardCard(
       currentAssignment: assign,
       activeAttendance: activeAtt,
@@ -4984,7 +5101,9 @@ class KomplekRepository extends ChangeNotifier {
       coordinatorPhone: '081200000003',
       postPhone: '081200001111',
       emergencyNumber: '112',
-      offlineUpdatedAtLabel: syncQueue.isOnline ? null : '15.38',
+      offlineUpdatedAtLabel: syncQueue.isOnline
+          ? null
+          : WibDateTime.formatClock(syncQueue.lastSyncedAtWib ?? nowWib),
     );
   }
 }

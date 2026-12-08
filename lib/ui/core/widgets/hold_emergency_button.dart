@@ -25,6 +25,7 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
   late final AnimationController _controller;
   Timer? _holdTimer;
   Timer? _hintTimer;
+  int? _activePointerId;
   Offset? _downPosition;
   bool _showTapHint = false;
   bool _triggeredInHold = false;
@@ -42,6 +43,14 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
   }
 
   @override
+  void didUpdateWidget(covariant HoldEmergencyButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.holdDuration != widget.holdDuration) {
+      _controller.duration = widget.holdDuration;
+    }
+  }
+
+  @override
   void dispose() {
     _holdTimer?.cancel();
     _hintTimer?.cancel();
@@ -53,14 +62,17 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
     if (_triggeredInHold || !mounted) return;
     _triggeredInHold = true;
     _holdTimer?.cancel();
+    _activePointerId = null;
     _downPosition = null;
     HapticFeedback.heavyImpact();
     widget.onTriggered();
     _controller.reset();
   }
 
-  void _startHold(Offset position) {
+  void _startHold(int pointerId, Offset position) {
+    if (_activePointerId != null) return;
     _holdTimer?.cancel();
+    _activePointerId = pointerId;
     _downPosition = position;
     _triggeredInHold = false;
     HapticFeedback.selectionClick();
@@ -69,15 +81,18 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
     _holdTimer = Timer(widget.holdDuration, _fireTrigger);
   }
 
-  void _handleMove(Offset position) {
+  void _handleMove(int pointerId, Offset position) {
+    if (_activePointerId != pointerId) return;
     final start = _downPosition;
     if (start != null && (position - start).distance > 18) {
-      _cancelHold();
+      _cancelHold(pointerId);
     }
   }
 
-  void _cancelHold() {
+  void _cancelHold(int pointerId) {
+    if (_activePointerId != pointerId) return;
     _holdTimer?.cancel();
+    _activePointerId = null;
     _downPosition = null;
     if (_controller.isAnimating && !_triggeredInHold) {
       _controller.reset();
@@ -91,15 +106,22 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
 
   @override
   Widget build(BuildContext context) {
+    final totalSeconds = (widget.holdDuration.inMilliseconds / 1000)
+        .ceil()
+        .clamp(1, 60);
     return Listener(
-      onPointerDown: (e) => _startHold(e.position),
-      onPointerMove: (e) => _handleMove(e.position),
-      onPointerUp: (_) => _cancelHold(),
-      onPointerCancel: (_) => _cancelHold(),
+      onPointerDown: (e) => _startHold(e.pointer, e.position),
+      onPointerMove: (e) => _handleMove(e.pointer, e.position),
+      onPointerUp: (e) => _cancelHold(e.pointer),
+      onPointerCancel: (e) => _cancelHold(e.pointer),
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, _) {
           final progress = _controller.value;
+          final remainingSeconds =
+              ((1 - progress) * (widget.holdDuration.inMilliseconds / 1000))
+                  .ceil()
+                  .clamp(1, totalSeconds);
           return Container(
             height: 52,
             width: double.infinity,
@@ -137,10 +159,10 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
                       Flexible(
                         child: Text(
                           progress > 0
-                              ? 'Menahan darurat... (${((1 - progress) * 2).ceil()} dtk)'
+                              ? 'Menahan darurat... ($remainingSeconds dtk)'
                               : _showTapHint
-                              ? 'Tahan 2 detik tanpa dilepas'
-                              : 'DARURAT · tahan 2 detik',
+                              ? 'Tahan $totalSeconds detik tanpa dilepas'
+                              : 'DARURAT · tahan $totalSeconds detik',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

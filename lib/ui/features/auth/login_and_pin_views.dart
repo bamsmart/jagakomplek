@@ -187,96 +187,98 @@ class LoginView extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 _StartCard(nav: nav),
-                const SizedBox(height: 22),
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        'Coba peran uji coba pilot',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textSecondary,
+                if (repository.isDemoMode) ...<Widget>[
+                  const SizedBox(height: 22),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          'Coba peran uji coba pilot',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ),
-                    ),
-                    const StatusPill(
-                      label: 'Mode uji coba',
-                      tone: SemanticTone.warning,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                for (final account in accounts) ...<Widget>[
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: AppPressable(
-                      key: ValueKey<String>('demo_account_${account.id}'),
-                      borderRadius: BorderRadius.circular(
-                        AppSpacing.cardRadius,
+                      const StatusPill(
+                        label: 'Mode uji coba',
+                        tone: SemanticTone.warning,
                       ),
-                      onTap: () => _openAccount(account),
-                      child: AppSurfaceCard(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  for (final account in accounts) ...<Widget>[
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: AppPressable(
+                        key: ValueKey<String>('demo_account_${account.id}'),
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.cardRadius,
                         ),
-                        child: Row(
-                          children: <Widget>[
-                            Container(
-                              width: 42,
-                              height: 42,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: AppColors.iconPlate,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Text(
-                                account.fullName.characters
-                                    .take(2)
-                                    .toString()
-                                    .toUpperCase(),
-                                style: TextStyle(
-                                  fontFamily: AppTypography.labelFont,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13,
-                                  color: AppColors.iconPlateInk,
+                        onTap: () => _openAccount(account),
+                        child: AppSurfaceCard(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          child: Row(
+                            children: <Widget>[
+                              Container(
+                                width: 42,
+                                height: 42,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: AppColors.iconPlate,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Text(
+                                  account.fullName.characters
+                                      .take(2)
+                                      .toString()
+                                      .toUpperCase(),
+                                  style: TextStyle(
+                                    fontFamily: AppTypography.labelFont,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                    color: AppColors.iconPlateInk,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(
-                                    account.fullName,
-                                    style: TextStyle(
-                                      fontFamily: AppTypography.displayFont,
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    Text(
+                                      account.fullName,
+                                      style: TextStyle(
+                                        fontFamily: AppTypography.displayFont,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    _accountSubtitle(account),
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.textSecondary,
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      _accountSubtitle(account),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textSecondary,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              color: AppColors.textSecondary,
-                            ),
-                          ],
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                color: AppColors.textSecondary,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ],
             ),
@@ -1130,7 +1132,13 @@ class _SelfieDisc extends StatelessWidget {
                 boxShadow: AppShadows.card,
               ),
               child: hasPhoto
-                  ? Image.memory(bytes!, fit: BoxFit.cover)
+                  ? Image.memory(
+                      bytes!,
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true,
+                      cacheWidth: (120 * MediaQuery.devicePixelRatioOf(context))
+                          .ceil(),
+                    )
                   : Icon(
                       captured
                           ? Icons.how_to_reg_rounded

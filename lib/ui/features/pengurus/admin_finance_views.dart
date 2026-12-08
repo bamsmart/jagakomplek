@@ -5,6 +5,7 @@ import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
@@ -40,6 +41,14 @@ class _AdminFinanceReportsSectionState
 
   void _openExpenseDialog(BuildContext context) {
     final repo = widget.repository;
+    if (repo.bankAccounts.isEmpty) {
+      _showMessage(
+        context,
+        'Belum ada rekening atau kas tunai yang terdaftar.',
+        isError: true,
+      );
+      return;
+    }
     final amountCtrl = TextEditingController();
     final descCtrl = TextEditingController();
     String selectedAccId = repo.bankAccounts.first.id;
@@ -211,11 +220,22 @@ class _AdminFinanceReportsSectionState
           );
         },
       ),
-    );
+    ).whenComplete(() {
+      amountCtrl.dispose();
+      descCtrl.dispose();
+    });
   }
 
   void _openOtherIncomeDialog(BuildContext context) {
     final repo = widget.repository;
+    if (repo.bankAccounts.isEmpty) {
+      _showMessage(
+        context,
+        'Belum ada rekening atau kas tunai yang terdaftar.',
+        isError: true,
+      );
+      return;
+    }
     final formKey = GlobalKey<FormState>();
     final amountCtrl = TextEditingController();
     final descCtrl = TextEditingController();
@@ -329,7 +349,10 @@ class _AdminFinanceReportsSectionState
           ],
         ),
       ),
-    );
+    ).whenComplete(() {
+      amountCtrl.dispose();
+      descCtrl.dispose();
+    });
   }
 
   void _openTransferDialog(BuildContext context) {
@@ -439,11 +462,22 @@ class _AdminFinanceReportsSectionState
           ],
         ),
       ),
-    );
+    ).whenComplete(() {
+      amountCtrl.dispose();
+      noteCtrl.dispose();
+    });
   }
 
   void _openReconcileDialog(BuildContext context) {
     final repo = widget.repository;
+    if (repo.bankAccounts.isEmpty) {
+      _showMessage(
+        context,
+        'Belum ada rekening atau kas tunai yang terdaftar.',
+        isError: true,
+      );
+      return;
+    }
     final formKey = GlobalKey<FormState>();
     String accountId = repo.bankAccounts.first.id;
     final balCtrl = TextEditingController(
@@ -480,9 +514,10 @@ class _AdminFinanceReportsSectionState
                         .toList(),
                     onChanged: (v) {
                       if (v != null) {
-                        final acc = repo.bankAccounts.firstWhere(
-                          (a) => a.id == v,
-                        );
+                        final acc = repo.bankAccounts
+                            .where((a) => a.id == v)
+                            .firstOrNull;
+                        if (acc == null) return;
                         setModalState(() {
                           accountId = v;
                           balCtrl.text = RupiahFormatter.formatDigits(
@@ -578,7 +613,10 @@ class _AdminFinanceReportsSectionState
           ],
         ),
       ),
-    );
+    ).whenComplete(() {
+      balCtrl.dispose();
+      noteCtrl.dispose();
+    });
   }
 
   @override
@@ -586,12 +624,23 @@ class _AdminFinanceReportsSectionState
     final repo = widget.repository;
     final user = repo.currentUser;
     final isAuditor = user.isAuditorOnly;
-    final currentMonth = BillingMonth.fromDateTime(repo.nowWib);
+    final currentMonth = BillingMonth.fromWib(repo.nowWib);
+    final futurePaidBillsIdr = repo.bills
+        .where(
+          (b) =>
+              b.status == BillStatus.paid &&
+              b.month.compareTo(currentMonth) > 0,
+        )
+        .fold<int>(0, (s, b) => s + b.amountIdr);
+    final totalCreditBalanceIdr = repo.houses.fold<int>(
+      0,
+      (s, h) => s + h.creditBalanceIdr,
+    );
     final summary = repo.financeEngine.summarizeFinances(
       accounts: repo.bankAccounts,
       transactions: repo.transactions,
       periodMonth: currentMonth,
-      prepaidFutureDuesIdr: 400000,
+      prepaidFutureDuesIdr: futurePaidBillsIdr + totalCreditBalanceIdr,
       config: repo.config,
     );
     final canAuditCheck =

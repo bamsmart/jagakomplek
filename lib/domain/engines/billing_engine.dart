@@ -300,15 +300,21 @@ final class BillingEngine {
     final reasons = <String>[];
 
     // 1. Check duplicate image (exact SHA-256 or perceptual similarity) or reference
+    final candidateRef = candidate.bankReference?.trim().toUpperCase();
+    var refDupFound = false;
+    var imgDupFound = false;
     for (final old in historicalSubmissions) {
       if (old.id == candidate.id) continue;
-      if (candidate.bankReference != null &&
-          candidate.bankReference!.isNotEmpty &&
-          old.bankReference == candidate.bankReference) {
+      final oldRef = old.bankReference?.trim().toUpperCase();
+      if (!refDupFound &&
+          candidateRef != null &&
+          candidateRef.isNotEmpty &&
+          oldRef == candidateRef) {
         reasons.add('Nomor referensi pernah dipakai (${old.houseLabel})');
-        break;
+        refDupFound = true;
       }
-      if (candidate.proofSha256 != null &&
+      if (!imgDupFound &&
+          candidate.proofSha256 != null &&
           candidate.proofPerceptualSig != null &&
           old.proofSha256 != null &&
           old.proofPerceptualSig != null) {
@@ -322,15 +328,20 @@ final class BillingEngine {
           reasons.add(
             'Gambar bukti identik/mirip dengan kiriman ${old.houseLabel}',
           );
-          break;
+          imgDupFound = true;
         }
       }
+      if (refDupFound && imgDupFound) break;
     }
 
     // 2. Check OCR status & amount consistency
-    if (candidate.ocrStatusLabel != null &&
-        candidate.ocrStatusLabel!.toLowerCase().contains('proses')) {
+    final lowerOcrStatus = candidate.ocrStatusLabel?.toLowerCase() ?? '';
+    if (lowerOcrStatus.contains('proses')) {
       reasons.add('Bukti masih berstatus "dalam proses"');
+    } else if (lowerOcrStatus.contains('gagal') ||
+        lowerOcrStatus.contains('batal') ||
+        lowerOcrStatus.contains('failed')) {
+      reasons.add('Bukti berstatus "gagal" atau dibatalkan');
     }
     if (candidate.ocrAmountIdr != null &&
         candidate.ocrAmountIdr != candidate.totalTransferIdr) {
@@ -396,8 +407,12 @@ final class BillingEngine {
     }
 
     if (approve) {
+      final shortId = (payment.id.length >= 4
+              ? payment.id.substring(0, 4)
+              : payment.id.padRight(4, '0'))
+          .toUpperCase();
       final receipt =
-          'KWT-${nowWib.year}${nowWib.month.toString().padLeft(2, '0')}-${payment.houseLabel.replaceAll('-', '')}-${payment.id.substring(0, 4).toUpperCase()}';
+          'KWT-${nowWib.year}${nowWib.month.toString().padLeft(2, '0')}-${payment.houseLabel.replaceAll('-', '')}-$shortId';
       return AppSuccess(
         payment.copyWith(
           status: PaymentStatus.approved,

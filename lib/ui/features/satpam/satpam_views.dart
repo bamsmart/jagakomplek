@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/geo_math.dart';
+import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
@@ -768,6 +769,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
     required bool simulateDuplicate,
     required bool simulateFastTap,
   }) {
+    if (_isCapturing) return;
     final round = _activeRound();
     if (round == null) {
       setState(() {
@@ -777,6 +779,10 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
       });
       return;
     }
+    setState(() {
+      _isCapturing = true;
+      _statusMessage = null;
+    });
     _captureCounter++;
     final Uint8List bytes;
     if (simulateDuplicate && round.photos.isNotEmpty) {
@@ -1477,6 +1483,7 @@ class LeaveSwapView extends StatefulWidget {
 }
 
 class _LeaveSwapViewState extends State<LeaveSwapView> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   String _requestType = 'Tukar shift';
   String? _targetGuardId;
   final TextEditingController _reasonController = TextEditingController();
@@ -1519,84 +1526,95 @@ class _LeaveSwapViewState extends State<LeaveSwapView> {
       ),
       body: MobileResponsiveFrame(
         child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: <String>['Tukar shift', 'Izin', 'Sakit'].map((t) {
-                  return ChoiceChip(
-                    label: Text(t),
-                    selected: _requestType == t,
-                    onSelected: (_) => setState(() => _requestType = t),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 14),
-              const Text(
-                'Tawarkan ke pengganti (cadangan diprioritaskan)',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: candidates.map((g) {
-                  final label = g.guardType == GuardType.reserve
-                      ? '${g.fullName} (Cadangan)'
-                      : g.fullName;
-                  return ChoiceChip(
-                    label: Text(label),
-                    selected: _targetGuardId == g.id,
-                    onSelected: (_) => setState(() => _targetGuardId = g.id),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: _reasonController,
-                inputFormatters: AppInputFormatters.note,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Alasan pengajuan',
-                  hintText: 'Contoh: Acara keluarga di luar kota',
-                ),
-              ),
-              const SizedBox(height: 16),
-              AppPrimaryButton(
-                label: 'Kirim pengajuan',
-                icon: Icons.send_outlined,
-                onPressed: () {
-                  final guardId = widget.repository.currentGuard?.id;
-                  if (guardId == null) {
-                    _showNeedCheckIn(context);
-                    return;
-                  }
-                  final res = widget.repository.requestLeaveOrSwap(
-                    guardId: guardId,
-                    requestType: _requestType,
-                    reason: _reasonController.text,
-                    targetGuardId: _targetGuardId,
-                  );
-                  if (res.isFailure) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(res.errorOrNull!.message)),
+          child: Form(
+            key: _formKey,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <String>['Tukar shift', 'Izin', 'Sakit'].map((t) {
+                    return ChoiceChip(
+                      label: Text(t),
+                      selected: _requestType == t,
+                      onSelected: (_) => setState(() => _requestType = t),
                     );
-                    return;
-                  }
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Pengajuan dikirim ke pengganti dan koordinator.',
+                  }).toList(),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'Tawarkan ke pengganti (cadangan diprioritaskan)',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: candidates.map((g) {
+                    final label = g.guardType == GuardType.reserve
+                        ? '${g.fullName} (Cadangan)'
+                        : g.fullName;
+                    return ChoiceChip(
+                      label: Text(label),
+                      selected: _targetGuardId == g.id,
+                      onSelected: (_) => setState(() => _targetGuardId = g.id),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _reasonController,
+                  inputFormatters: AppInputFormatters.note,
+                  maxLines: 3,
+                  validator: (v) => AppInputValidators.validateRequiredText(
+                    v,
+                    fieldName: 'Alasan pengajuan',
+                    minLength: 5,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Alasan pengajuan',
+                    hintText: 'Contoh: Acara keluarga di luar kota',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                AppPrimaryButton(
+                  label: 'Kirim pengajuan',
+                  icon: Icons.send_outlined,
+                  onPressed: () {
+                    if (!(_formKey.currentState?.validate() ?? false)) return;
+                    final guardId = widget.repository.currentGuard?.id;
+                    if (guardId == null) {
+                      _showNeedCheckIn(context);
+                      return;
+                    }
+                    final res = widget.repository.requestLeaveOrSwap(
+                      guardId: guardId,
+                      requestType: _requestType,
+                      reason: _reasonController.text,
+                      targetGuardId: _targetGuardId,
+                    );
+                    if (res.isFailure) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(res.errorOrNull!.message)),
+                      );
+                      return;
+                    }
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Pengajuan dikirim ke pengganti dan koordinator.',
+                        ),
                       ),
-                    ),
-                  );
-                  widget.nav.go(AppRoute.satpamHome);
-                },
-              ),
-            ],
+                    );
+                    widget.nav.go(AppRoute.satpamHome);
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1924,7 +1942,14 @@ class _GateOperationsViewState extends State<GateOperationsView> {
                 icon: Icons.edit_note,
                 height: 44,
                 onPressed: () {
-                  if (_logNotesController.text.trim().isEmpty) return;
+                  if (_logNotesController.text.trim().isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Tulis catatan jaga terlebih dahulu.'),
+                      ),
+                    );
+                    return;
+                  }
                   widget.repository.createLogbookEntry(
                     guardName:
                         widget.repository.currentGuard?.fullName ?? 'Satpam',
@@ -1932,6 +1957,11 @@ class _GateOperationsViewState extends State<GateOperationsView> {
                     inventorySummary: 'HT (2) Baik · Senter (2) Baik',
                   );
                   _logNotesController.clear();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Catatan tersimpan di buku mutasi.'),
+                    ),
+                  );
                 },
               ),
               const SizedBox(height: 10),

@@ -153,7 +153,17 @@ class _AdminGuardsAndPatrolSectionState
           ],
         ),
       ),
-    );
+    ).whenComplete(() {
+      nameCtrl.dispose();
+      phoneCtrl.dispose();
+    });
+  }
+
+  String _guardName(KomplekRepository repo, String guardId) {
+    for (final g in repo.guards) {
+      if (g.id == guardId) return g.fullName;
+    }
+    return 'Satpam';
   }
 
   @override
@@ -204,7 +214,7 @@ class _AdminGuardsAndPatrolSectionState
                       children: <Widget>[
                         Expanded(
                           child: Text(
-                            'Ronde ${r.window.roundNumber} · ${repo.guards.firstWhere((g) => g.id == r.guardId).fullName}',
+                            'Ronde ${r.window.roundNumber} · ${_guardName(repo, r.guardId)}',
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                         ),
@@ -400,27 +410,34 @@ class _AdminGuardsAndPatrolSectionState
                   ),
                 ),
                 const SizedBox(height: 10),
-                FilledButton.icon(
-                  key: const ValueKey<String>('generate_schedule_btn'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                  ),
-                  onPressed: () {
-                    final res = repo.generateAndPublishMonthlySchedule(
-                      month: const BillingMonth(2026, 12),
-                    );
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          res.isFailure
-                              ? res.errorOrNull!.message
-                              : 'Jadwal Desember diterbitkan (${res.valueOrNull!.assignments.length} shift, selisih malam ${res.valueOrNull!.nightShiftDiff}).',
-                        ),
+                Builder(
+                  builder: (context) {
+                    final currentPeriod = BillingMonth.fromWib(repo.nowWib);
+                    return FilledButton.icon(
+                      key: const ValueKey<String>('generate_schedule_btn'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                      ),
+                      onPressed: () {
+                        final res = repo.generateAndPublishMonthlySchedule(
+                          month: currentPeriod,
+                        );
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              res.isFailure
+                                  ? res.errorOrNull!.message
+                                  : 'Jadwal ${currentPeriod.fullName} diterbitkan (${res.valueOrNull!.assignments.length} shift, selisih malam ${res.valueOrNull!.nightShiftDiff}).',
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.auto_fix_high, size: 18),
+                      label: Text(
+                        'Generate & terbitkan jadwal ${currentPeriod.fullName}',
                       ),
                     );
                   },
-                  icon: const Icon(Icons.auto_fix_high, size: 18),
-                  label: const Text('Generate & terbitkan jadwal Desember'),
                 ),
               ],
             ),
@@ -481,7 +498,7 @@ class _AdminGuardsAndPatrolSectionState
                   children: <Widget>[
                     Expanded(
                       child: Text(
-                        'Kasbon ${repo.guards.firstWhere((g) => g.id == adv.guardId).fullName}: ${RupiahFormatter.format(adv.amountIdr)} (${adv.reason})',
+                        'Kasbon ${_guardName(repo, adv.guardId)}: ${RupiahFormatter.format(adv.amountIdr)} (${adv.reason})',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -496,10 +513,13 @@ class _AdminGuardsAndPatrolSectionState
         ] else if (_subTab == 'Satpam & Slip gaji') ...<Widget>[
           Row(
             children: <Widget>[
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Daftar satpam & slip gaji November (P12/P13)',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                  'Daftar satpam & slip gaji ${period.fullName} (P12/P13)',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               OutlinedButton.icon(
@@ -646,7 +666,10 @@ class _AdminGuardsAndPatrolSectionState
               child: AppSurfaceCard(
                 child: Builder(
                   builder: (context) {
-                    final g = repo.guards.firstWhere((e) => e.id == r.guardId);
+                    final g = repo.guards
+                        .where((e) => e.id == r.guardId)
+                        .firstOrNull;
+                    if (g == null) return const SizedBox.shrink();
                     final calc = repo.financeEngine.calculateRatingMultiplier(
                       rating: r,
                       config: repo.config,

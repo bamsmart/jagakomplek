@@ -69,8 +69,18 @@ class BillsCalendarView extends StatefulWidget {
 }
 
 class _BillsCalendarViewState extends State<BillsCalendarView> {
-  int _selectedYear = 2026;
-  BillingMonth _selectedMonth = const BillingMonth(2026, 12);
+  late int _baseYear;
+  late int _selectedYear;
+  late BillingMonth _selectedMonth;
+
+  @override
+  void initState() {
+    super.initState();
+    final current = BillingMonth.fromWib(widget.repository.nowWib);
+    _baseYear = current.year;
+    _selectedYear = current.year;
+    _selectedMonth = current;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -195,22 +205,27 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: <Widget>[
                       ChoiceChip(
-                        label: const Text('2026'),
-                        selected: _selectedYear == 2026,
+                        label: Text('$_baseYear'),
+                        selected: _selectedYear == _baseYear,
                         onSelected: (_) {
+                          final nowMonth = BillingMonth.fromWib(
+                            widget.repository.nowWib,
+                          );
                           setState(() {
-                            _selectedYear = 2026;
-                            _selectedMonth = const BillingMonth(2026, 12);
+                            _selectedYear = _baseYear;
+                            _selectedMonth = nowMonth.year == _baseYear
+                                ? nowMonth
+                                : BillingMonth(_baseYear, 12);
                           });
                         },
                       ),
                       ChoiceChip(
-                        label: const Text('2027'),
-                        selected: _selectedYear == 2027,
+                        label: Text('${_baseYear + 1}'),
+                        selected: _selectedYear == _baseYear + 1,
                         onSelected: (_) {
                           setState(() {
-                            _selectedYear = 2027;
-                            _selectedMonth = const BillingMonth(2027, 1);
+                            _selectedYear = _baseYear + 1;
+                            _selectedMonth = BillingMonth(_baseYear + 1, 1);
                           });
                         },
                       ),
@@ -247,10 +262,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                         ),
                     itemBuilder: (context, index) {
                       final m = BillingMonth(_selectedYear, index + 1);
-                      final status = widget.repository.houseStatusForMonth(
-                        house.id,
-                        m,
-                      );
+                      final status = yearStatuses[m]!;
                       final isSelected = m == _selectedMonth;
 
                       final (
@@ -932,6 +944,7 @@ class _UploadProofViewState extends State<UploadProofView> {
   }
 
   Future<void> _acquireProof({required bool fromCamera}) async {
+    if (_isScanning) return;
     setState(() {
       _isScanning = true;
       _mediaError = null;
@@ -964,6 +977,7 @@ class _UploadProofViewState extends State<UploadProofView> {
   }
 
   Future<void> _rescanOcr() async {
+    if (_isScanning) return;
     final bytes = _capturedBytes;
     if (bytes == null) return;
     setState(() {
@@ -996,9 +1010,12 @@ class _UploadProofViewState extends State<UploadProofView> {
     final hasRealPhoto = _capturedBytes != null;
     final hasProof =
         hasRealPhoto || (widget.repository.isDemoMode && _proofAttached);
+    final nowDateLabel = WibDateTime.formatDayMonthYear(
+      widget.repository.nowWib,
+    );
     final effectiveOcrText = hasRealPhoto
         ? (_ocrRawText ?? '')
-        : 'Transfer Berhasil\nRp ${RupiahFormatter.formatDigits(draft.totalTransferIdr)}\n7 Des 2026\nRef: 4482910';
+        : 'Transfer Berhasil\nRp ${RupiahFormatter.formatDigits(draft.totalTransferIdr)}\n$nowDateLabel\nRef: 4482910';
     final parsed = BankOcrNormalizer.parse(effectiveOcrText);
 
     final amountMismatch =
@@ -1036,10 +1053,7 @@ class _UploadProofViewState extends State<UploadProofView> {
                 children: <Widget>[
                   Text(
                     'Rumah ${house.displayLabel} · ${draft.selectedMonths.map((m) => m.shortLabel).join(', ')}',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: AppTypography.title(16, weight: FontWeight.w700),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -1196,7 +1210,7 @@ class _UploadProofViewState extends State<UploadProofView> {
                   if (hasProof) ...<Widget>[
                     StatusPill(
                       label: parsed.amountIdr != null
-                          ? '${RupiahFormatter.format(parsed.amountIdr!)} · ${parsed.dateText ?? (hasRealPhoto ? 'Tanggal tidak terbaca' : '7 Des 2026')} · Ref ${parsed.referenceNumber ?? '-'} · $statusLabel'
+                          ? '${RupiahFormatter.format(parsed.amountIdr!)} · ${parsed.dateText ?? (hasRealPhoto ? 'Tanggal tidak terbaca' : nowDateLabel)} · Ref ${parsed.referenceNumber ?? '-'} · $statusLabel'
                           : 'Teks nominal belum terbaca otomatis · Bendahara akan verifikasi manual',
                       tone: ocrTone,
                     ),
@@ -1277,10 +1291,24 @@ class _UploadProofViewState extends State<UploadProofView> {
                               '${house.id}-${draft.totalTransferIdr}-${DateTime.now().microsecondsSinceEpoch}',
                             ),
                           );
+                      final hasDraftAcc = widget.repository.bankAccounts.any(
+                        (a) => a.id == draft.selectedBankAccountId,
+                      );
+                      final fallbackAccId =
+                          widget.repository.bankAccounts
+                              .where((a) => !a.isCashRegister && a.isActive)
+                              .map((a) => a.id)
+                              .firstOrNull ??
+                          widget.repository.bankAccounts
+                              .map((a) => a.id)
+                              .firstOrNull ??
+                          draft.selectedBankAccountId;
                       final res = widget.repository.submitPayment(
                         house: house,
                         selectedMonths: draft.selectedMonths,
-                        bankAccountId: draft.selectedBankAccountId,
+                        bankAccountId: hasDraftAcc
+                            ? draft.selectedBankAccountId
+                            : fallbackAccId,
                         totalTransferIdr: draft.totalTransferIdr,
                         rawOcrText: effectiveOcrText,
                         proofImageBytes: proofBytes,

@@ -121,7 +121,7 @@ class _AdminComplaintsAnnouncementsSectionState
           ],
         ),
       ),
-    );
+    ).whenComplete(noteCtrl.dispose);
   }
 
   void _openCompleteComplaintDialog(BuildContext context, Complaint c) {
@@ -201,7 +201,7 @@ class _AdminComplaintsAnnouncementsSectionState
           ],
         ),
       ),
-    );
+    ).whenComplete(noteCtrl.dispose);
   }
 
   @override

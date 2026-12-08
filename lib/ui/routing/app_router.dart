@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jaga_komplek/domain/models/user_role.dart';
 
 /// Declarative route definitions matching clean Web URLs (`/warga/...`, `/satpam/...`, `/pengurus/...`).
 @immutable
@@ -216,6 +217,9 @@ class AppNavigationController extends ChangeNotifier {
 
   void push(AppRoute route) {
     if (_stack.last == route) return;
+    // Keep every page key unique inside Navigator.pages by promoting an
+    // existing route instead of creating duplicate ValueKey(route.path) entries.
+    _stack.remove(route);
     _stack.add(route);
     notifyListeners();
   }
@@ -342,5 +346,32 @@ class AppRouteInformationParser extends RouteInformationParser<AppRoute> {
   @override
   RouteInformation restoreRouteInformation(AppRoute configuration) {
     return RouteInformation(uri: Uri.parse(configuration.path));
+  }
+}
+
+/// Client-side role guard for Web/PWA URLs and deep links (paired with backend
+/// RLS when connected to Supabase/Firebase).
+///
+/// In pilot demo mode (`isDemoMode: true`), role exploration stays open for
+/// demos and automated visual audits; in production mode (`isDemoMode: false`),
+/// committee and guard routes strictly require matching credentials.
+final class AppRouteGuard {
+  const AppRouteGuard._();
+
+  static bool canAccess(
+    AppRoute route, {
+    required UserAccount user,
+    required bool isDemoMode,
+    bool hasActiveGuard = false,
+  }) {
+    if (isDemoMode) return true;
+    final path = route.path;
+    if (path.startsWith('/pengurus')) {
+      return user.hasCommitteeRole;
+    }
+    if (path.startsWith('/satpam') && path != AppRoute.satpamMasukShift.path) {
+      return user.primaryRole == AppRole.satpam || hasActiveGuard;
+    }
+    return true;
   }
 }

@@ -39,18 +39,27 @@ class OfflineSyncItem {
     final type = SyncOperationType.values
         .where((t) => t.name == json['type'])
         .firstOrNull;
-    final capturedAt = DateTime.tryParse(json['capturedAt'] as String? ?? '');
+    final capturedAtRaw = json['capturedAt'];
+    final capturedAt = capturedAtRaw is String
+        ? DateTime.tryParse(capturedAtRaw)
+        : null;
     final id = json['id'];
-    if (type == null || capturedAt == null || id is! String) return null;
+    if (type == null || capturedAt == null || id is! String || id.isEmpty) {
+      return null;
+    }
+    final rawPayload = json['payload'];
+    final payload = rawPayload is Map
+        ? rawPayload.map(
+            (key, value) => MapEntry<String, dynamic>(key.toString(), value),
+          )
+        : const <String, dynamic>{};
     return OfflineSyncItem(
       clientOperationId: id,
       type: type,
-      payload: Map<String, dynamic>.from(
-        json['payload'] as Map? ?? const <String, dynamic>{},
-      ),
+      payload: payload,
       clientCapturedAtWib: capturedAt,
-      deviceUptimeMs: json['uptimeMs'] as int? ?? 0,
-      retryCount: json['retry'] as int? ?? 0,
+      deviceUptimeMs: (json['uptimeMs'] as num?)?.toInt() ?? 0,
+      retryCount: (json['retry'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -119,8 +128,15 @@ class OfflineSyncQueue extends ChangeNotifier {
       items: List<OfflineSyncItem>.of(_pending),
       receipts: recent,
     );
-    // Serialize writes so an older snapshot never overwrites a newer one.
-    _saveChain = _saveChain.then((_) => store.save(snapshot));
+    // Serialize writes so an older snapshot never overwrites a newer one, and
+    // swallow errors so one failed write never permanently stalls the chain.
+    _saveChain = _saveChain.then((_) async {
+      try {
+        await store.save(snapshot);
+      } catch (e) {
+        debugPrint('Offline queue persist error: $e');
+      }
+    });
     unawaited(_saveChain);
   }
 

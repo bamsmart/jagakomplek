@@ -37,7 +37,7 @@ class WargaHomeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final house = repository.currentHouse;
-    final currentMonth = BillingMonth.fromDateTime(repository.nowWib);
+    final currentMonth = BillingMonth.fromWib(repository.nowWib);
     final monthBills = repository.bills
         .where((b) => b.houseId == house.id && b.month == currentMonth)
         .toList();

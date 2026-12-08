@@ -26,12 +26,21 @@ class ComplexCashView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final period = BillingMonth.fromDateTime(repository.nowWib);
+    final period = BillingMonth.fromWib(repository.nowWib);
+    final futurePaidBillsIdr = repository.bills
+        .where(
+          (b) => b.status == BillStatus.paid && b.month.compareTo(period) > 0,
+        )
+        .fold<int>(0, (s, b) => s + b.amountIdr);
+    final totalCreditBalanceIdr = repository.houses.fold<int>(
+      0,
+      (s, h) => s + h.creditBalanceIdr,
+    );
     final summary = repository.financeEngine.summarizeFinances(
       accounts: repository.bankAccounts,
       transactions: repository.transactions,
       periodMonth: period,
-      prepaidFutureDuesIdr: 400000,
+      prepaidFutureDuesIdr: futurePaidBillsIdr + totalCreditBalanceIdr,
       config: repository.config,
     );
     final progress = repository.collectionProgressForMonth(period);
@@ -335,7 +344,7 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
   @override
   Widget build(BuildContext context) {
     final repo = widget.repository;
-    final period = BillingMonth.fromDateTime(repo.nowWib);
+    final period = BillingMonth.fromWib(repo.nowWib);
     final me = repo.currentHouse;
     final activeHouses = repo.houses
         .where(

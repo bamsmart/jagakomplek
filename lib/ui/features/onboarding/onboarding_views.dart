@@ -76,6 +76,7 @@ class _CreateComplexViewState extends State<CreateComplexView> {
       cleaningFeeIdr: cleaning,
       mediaOcrService: widget.repository.mediaOcrService,
       locationService: widget.repository.locationService,
+      offlineQueueStorage: widget.repository.syncQueue.storage,
     );
     session.openComplex(repo);
   }
@@ -243,6 +244,7 @@ class JoinWithCodeView extends StatefulWidget {
 }
 
 class _JoinWithCodeViewState extends State<JoinWithCodeView> {
+  final GlobalKey<FormState> _committeeFormKey = GlobalKey<FormState>();
   final TextEditingController _code = TextEditingController();
   final TextEditingController _name = TextEditingController();
   final TextEditingController _phone = TextEditingController();
@@ -315,6 +317,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
   }
 
   void _acceptCommittee() {
+    if (!(_committeeFormKey.currentState?.validate() ?? false)) return;
     final res = widget.repository.acceptCommitteeInvite(
       code: _invite!.code,
       fullName: _name.text,
@@ -329,6 +332,11 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
   }
 
   void _acceptGuard() {
+    final pinErr = AppInputValidators.validatePin(_pin.text);
+    if (pinErr != null) {
+      setState(() => _error = pinErr);
+      return;
+    }
     if (_pin.text != _pinRepeat.text) {
       setState(() => _error = 'PIN dan ulangi PIN belum sama.');
       return;
@@ -367,6 +375,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       ),
       body: MobileResponsiveFrame(
         child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           child: AppSurfaceCard(
             padding: const EdgeInsets.all(18),
@@ -420,8 +429,13 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     TextField(
       key: const ValueKey<String>('join_code_field'),
       controller: _code,
+      inputFormatters: AppInputFormatters.note,
       textCapitalization: TextCapitalization.characters,
+      textInputAction: TextInputAction.done,
       autocorrect: false,
+      onChanged: (_) {
+        if (_error != null) setState(() => _error = null);
+      },
       onSubmitted: (_) => _next(),
       decoration: const InputDecoration(
         labelText: 'Link atau kode undangan',
@@ -464,20 +478,46 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       ),
     ),
     const SizedBox(height: 14),
-    TextField(
-      key: const ValueKey<String>('join_name_field'),
-      controller: _name,
-      textCapitalization: TextCapitalization.words,
-      inputFormatters: AppInputFormatters.personName,
-      decoration: const InputDecoration(labelText: 'Nama Anda'),
-    ),
-    const SizedBox(height: 12),
-    TextField(
-      key: const ValueKey<String>('join_phone_field'),
-      controller: _phone,
-      keyboardType: TextInputType.phone,
-      inputFormatters: AppInputFormatters.phone,
-      decoration: const InputDecoration(labelText: 'Nomor WhatsApp (opsional)'),
+    Form(
+      key: _committeeFormKey,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          TextFormField(
+            key: const ValueKey<String>('join_name_field'),
+            controller: _name,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
+            inputFormatters: AppInputFormatters.personName,
+            validator: (v) =>
+                AppInputValidators.validateFullName(v, fieldName: 'Nama Anda'),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            decoration: const InputDecoration(labelText: 'Nama Anda'),
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            key: const ValueKey<String>('join_phone_field'),
+            controller: _phone,
+            keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.done,
+            inputFormatters: AppInputFormatters.phone,
+            validator: (v) => AppInputValidators.validateIndonesianPhone(
+              v,
+              fieldName: 'Nomor WhatsApp',
+              required: false,
+            ),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            decoration: const InputDecoration(
+              labelText: 'Nomor WhatsApp (opsional)',
+            ),
+          ),
+        ],
+      ),
     ),
     const SizedBox(height: 16),
     AppPrimaryButton(

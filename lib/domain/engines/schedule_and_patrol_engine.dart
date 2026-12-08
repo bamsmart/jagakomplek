@@ -183,8 +183,16 @@ final class ScheduleAndPatrolEngine {
       if (prevEnd == null) {
         consecutiveHours = current.shiftConfig.durationHours;
       } else {
-        final gapHours = current.startWib.difference(prevEnd).inHours;
-        if (gapHours == 0) {
+        final gapMinutes = current.startWib.difference(prevEnd).inMinutes;
+        if (gapMinutes < 0) {
+          return const AppFailure(
+            AppException(
+              code: 'OVERLAPPING_SHIFT',
+              message: 'Satpam sudah terjadwal pada jam yang sama.',
+            ),
+          );
+        }
+        if (gapMinutes == 0) {
           consecutiveHours += current.shiftConfig.durationHours;
           if (consecutiveHours > 16) {
             return const AppFailure(
@@ -196,7 +204,7 @@ final class ScheduleAndPatrolEngine {
             );
           }
         } else {
-          if (consecutiveHours >= 16 && gapHours < 8) {
+          if (consecutiveHours >= 16 && gapMinutes < 8 * 60) {
             return const AppFailure(
               AppException(
                 code: 'MIN_REST_VIOLATION',

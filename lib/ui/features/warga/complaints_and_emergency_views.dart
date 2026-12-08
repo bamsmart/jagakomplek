@@ -202,10 +202,27 @@ class ComplaintListView extends StatelessWidget {
           filled: true,
         ),
       ],
-      body: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-        itemCount: complaints.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
+      body: complaints.isEmpty
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: AppEmptyState(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  title: 'Belum ada keluhan warga',
+                  message:
+                      'Laporkan lampu jalan mati, sampah, atau kendala lingkungan agar cepat ditangani satpam dan pengurus.',
+                  action: AppPrimaryButton(
+                    label: 'Buat laporan pertama',
+                    icon: Icons.add,
+                    onPressed: () => nav.push(AppRoute.wargaLapor),
+                  ),
+                ),
+              ),
+            )
+          : ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+              itemCount: complaints.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
           final c = complaints[index];
           final (String statusLabel, SemanticTone tone) = switch (c.status) {
@@ -346,7 +363,7 @@ class EmergencyActiveView extends StatelessWidget {
                     const SizedBox(height: 10),
                     Text(
                       alert != null
-                          ? '${alert.respondingGuardName ?? 'Pak Darto'} sedang menuju Rumah ${alert.houseLabel}'
+                          ? '${alert.respondingGuardName ?? 'Satpam jaga'} sedang menuju Rumah ${alert.houseLabel}'
                           : 'Satpam terdekat menuju rumah Anda',
                       style: const TextStyle(
                         fontSize: 22,
@@ -366,12 +383,27 @@ class EmergencyActiveView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              AppPrimaryButton(
-                label: 'Telepon Pos Satpam (0812-0000-1111)',
-                icon: Icons.call,
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Menghubungi pos satpam...')),
+              Builder(
+                builder: (context) {
+                  final guardPhone =
+                      repository.currentGuard?.phone ??
+                      repository.guards
+                          .where((g) => g.isActive && g.phone.isNotEmpty)
+                          .map((g) => g.phone)
+                          .firstOrNull;
+                  final phoneSuffix = guardPhone == null || guardPhone.isEmpty
+                      ? ''
+                      : ' (${AppInputValidators.formatIndonesianPhone(guardPhone)})';
+                  return AppPrimaryButton(
+                    label: 'Telepon Pos Satpam$phoneSuffix',
+                    icon: Icons.call,
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Menghubungi pos satpam...'),
+                        ),
+                      );
+                    },
                   );
                 },
               ),
