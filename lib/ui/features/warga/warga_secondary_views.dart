@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
@@ -37,10 +38,9 @@ class PaymentHistoryView extends StatelessWidget {
           controller: controller,
           inputFormatters: AppInputFormatters.note,
           maxLines: 3,
-          decoration: const InputDecoration(
-            labelText: 'Jelaskan bukti Anda',
-            hintText:
-                'Contoh: Sudah transfer ke BCA Rina jam 10.12 WIB ref 8821',
+          decoration: InputDecoration(
+            labelText: ctx.l10n.fieldExplainProof,
+            hintText: ctx.l10n.hintExplainProof,
           ),
         ),
         actions: <Widget>[
@@ -81,7 +81,7 @@ class PaymentHistoryView extends StatelessWidget {
 
     return WargaShell(
       nav: nav,
-      title: 'Riwayat pembayaran',
+      title: context.l10n.paymentHistoryTitle,
       titleBadge: house.displayLabel,
       showBackButton: true,
       body: list.isEmpty
@@ -108,7 +108,7 @@ class PaymentHistoryView extends StatelessWidget {
                         'Bukti transfer atau pembayaran tunai rumah Anda akan muncul di sini.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -118,94 +118,109 @@ class PaymentHistoryView extends StatelessWidget {
               ),
             )
           : ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: list.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (context, index) {
-          final p = list[index];
-          final (String label, SemanticTone tone) = switch (p.status) {
-            PaymentStatus.approved => ('Lunas', SemanticTone.success),
-            PaymentStatus.pending => ('Menunggu', SemanticTone.warning),
-            PaymentStatus.rejected => ('Ditolak', SemanticTone.danger),
-            PaymentStatus.underpaid => ('Kurang bayar', SemanticTone.danger),
-            PaymentStatus.reversed => ('Dibatalkan', SemanticTone.neutral),
-          };
-          return AppSurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        p.months.map((m) => m.shortLabel).join(', '),
-                        style: AppTypography.title(16, weight: FontWeight.w700),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    StatusPill(label: label, tone: tone),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Transfer ${RupiahFormatter.format(p.totalTransferIdr)} · ${WibDateTime.formatDayMonthYear(p.submittedAtWib)}',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+              padding: const EdgeInsets.all(16),
+              itemCount: list.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                final p = list[index];
+                final (String label, SemanticTone tone) = switch (p.status) {
+                  PaymentStatus.approved => ('Lunas', SemanticTone.success),
+                  PaymentStatus.pending => ('Menunggu', SemanticTone.warning),
+                  PaymentStatus.rejected => ('Ditolak', SemanticTone.danger),
+                  PaymentStatus.underpaid => (
+                    'Kurang bayar',
+                    SemanticTone.danger,
                   ),
-                ),
-                if (p.receiptNumber != null)
-                  Text(
-                    'Kuitansi: ${p.receiptNumber} · Verifikator: ${p.verifiedByName ?? '-'}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
+                  PaymentStatus.reversed => (
+                    'Dibatalkan',
+                    SemanticTone.neutral,
                   ),
-                if (p.proofImageBytes != null ||
-                    p.proofSha256 != null) ...<Widget>[
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: OutlinedButton.icon(
-                      onPressed: () => AppPhotoViewerDialog.show(
-                        context,
-                        items: <PhotoGalleryItem>[
-                          PhotoGalleryItem(
-                            title: 'Bukti transfer ${p.houseLabel}',
-                            subtitle:
-                                '${p.months.map((m) => m.shortLabel).join(', ')} · ${RupiahFormatter.format(p.totalTransferIdr)}',
-                            metaLine:
-                                'Dikirim ${WibDateTime.formatDayMonthYear(p.submittedAtWib)} · Ref ${p.bankReference ?? '-'}',
-                            imageBytes: p.proofImageBytes,
-                            badgeLabel: label,
-                            badgeTone: tone,
-                            accentIcon: Icons.receipt_long_rounded,
+                };
+                return AppSurfaceCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              p.months.map((m) => m.shortLabel).join(', '),
+                              style: AppTypography.title(
+                                16,
+                                weight: FontWeight.w700,
+                              ),
+                            ),
                           ),
+                          const SizedBox(width: 8),
+                          StatusPill(label: label, tone: tone),
                         ],
                       ),
-                      icon: const Icon(Icons.receipt_long_outlined, size: 16),
-                      label: const Text('Lihat bukti transfer'),
-                    ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Transfer ${RupiahFormatter.format(p.totalTransferIdr)} · ${WibDateTime.formatDayMonthYear(p.submittedAtWib)}',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (p.receiptNumber != null)
+                        Text(
+                          'Kuitansi: ${p.receiptNumber} · Verifikator: ${p.verifiedByName ?? '-'}',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      if (p.proofImageBytes != null ||
+                          p.proofSha256 != null) ...<Widget>[
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: OutlinedButton.icon(
+                            onPressed: () => AppPhotoViewerDialog.show(
+                              context,
+                              items: <PhotoGalleryItem>[
+                                PhotoGalleryItem(
+                                  title: 'Bukti transfer ${p.houseLabel}',
+                                  subtitle:
+                                      '${p.months.map((m) => m.shortLabel).join(', ')} · ${RupiahFormatter.format(p.totalTransferIdr)}',
+                                  metaLine:
+                                      'Dikirim ${WibDateTime.formatDayMonthYear(p.submittedAtWib)} · Ref ${p.bankReference ?? '-'}',
+                                  imageBytes: p.proofImageBytes,
+                                  badgeLabel: label,
+                                  badgeTone: tone,
+                                  accentIcon: Icons.receipt_long_rounded,
+                                ),
+                              ],
+                            ),
+                            icon: const Icon(
+                              Icons.receipt_long_outlined,
+                              size: 16,
+                            ),
+                            label: const Text('Lihat bukti transfer'),
+                          ),
+                        ),
+                      ],
+                      if (p.rejectionReason != null) ...<Widget>[
+                        const SizedBox(height: 6),
+                        Text(
+                          'Alasan tolak: ${p.rejectionReason}',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.dangerText,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        OutlinedButton(
+                          onPressed: () => _openDisputeDialog(context, p),
+                          child: const Text('Sanggah penolakan (W12)'),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
-                if (p.rejectionReason != null) ...<Widget>[
-                  const SizedBox(height: 6),
-                  Text(
-                    'Alasan tolak: ${p.rejectionReason}',
-                    style: TextStyle(fontSize: 12, color: AppColors.dangerText),
-                  ),
-                  const SizedBox(height: 6),
-                  OutlinedButton(
-                    onPressed: () => _openDisputeDialog(context, p),
-                    child: const Text('Sanggah penolakan (W12)'),
-                  ),
-                ],
-              ],
+                );
+              },
             ),
-          );
-        },
-      ),
     );
   }
 }
@@ -254,14 +269,11 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
       0,
       (s, a) => s + a.balanceIdr,
     );
-    final auditors = reports
-        .expand((r) => r.auditorCheckedBy)
-        .toSet()
-        .toList();
+    final auditors = reports.expand((r) => r.auditorCheckedBy).toSet().toList();
 
     return WargaShell(
       nav: widget.nav,
-      title: 'Laporan keuangan & iuran tambahan',
+      title: context.l10n.financeAndSpecialDuesTitle,
       showBackButton: true,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -283,11 +295,11 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
             const SizedBox(height: 14),
             if (_tab == 'Bulanan') ...<Widget>[
               if (reports.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 28),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 28),
                   child: AppEmptyState(
                     icon: Icons.summarize_outlined,
-                    title: 'Belum ada laporan bulanan',
+                    title: context.l10n.noMonthlyReportsTitle,
                     message:
                         'Laporan tutup buku bulanan dari bendahara akan muncul di sini setelah diterbitkan.',
                   ),
@@ -335,7 +347,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                             Text(
                               rep.notes!,
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -359,7 +371,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                       'Total penerimaan tercatat: ${RupiahFormatter.format(yearlyIncomeIdr)}\n'
                       'Total pengeluaran & gaji tercatat: ${RupiahFormatter.format(yearlyExpenseIdr)}\n'
                       'Saldo kas komplek saat ini: ${RupiahFormatter.format(currentBalanceIdr)}',
-                      style: const TextStyle(fontSize: 13, height: 1.5),
+                      style: const TextStyle(fontSize: 14, height: 1.5),
                     ),
                     const SizedBox(height: 10),
                     StatusPill(
@@ -375,46 +387,46 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
               ),
             ] else ...<Widget>[
               if (adHocComponents.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 28),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 28),
                   child: AppEmptyState(
                     icon: Icons.savings_outlined,
-                    title: 'Belum ada iuran tambahan',
+                    title: context.l10n.noSpecialDuesTitle,
                     message:
                         'Iuran non-rutin seperti perbaikan jalan atau acara komplek akan tampil di sini.',
                   ),
                 )
               else
                 for (final comp in adHocComponents)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: AppSurfaceCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          comp.name,
-                          style: AppTypography.title(
-                            16,
-                            weight: FontWeight.w700,
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: AppSurfaceCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            comp.name,
+                            style: AppTypography.title(
+                              16,
+                              weight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Cicilan ${comp.installmentMonths ?? 1} bulan × ${RupiahFormatter.format(comp.rates.last.amountIdr)} / bulan',
-                          style: const TextStyle(fontSize: 13),
-                        ),
-                        Text(
-                          'Mulai ${comp.startMonth?.label ?? '-'}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
+                          const SizedBox(height: 4),
+                          Text(
+                            'Cicilan ${comp.installmentMonths ?? 1} bulan × ${RupiahFormatter.format(comp.rates.last.amountIdr)} / bulan',
+                            style: const TextStyle(fontSize: 14),
                           ),
-                        ),
-                      ],
+                          Text(
+                            'Mulai ${comp.startMonth?.label ?? '-'}',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
             ],
           ],
         ),
@@ -439,7 +451,7 @@ class ComplaintDetailView extends StatelessWidget {
     if (repository.complaints.isEmpty) {
       return WargaShell(
         nav: nav,
-        title: 'Detail keluhan',
+        title: context.l10n.complaintDetailTitle,
         showBackButton: true,
         body: Center(
           child: Padding(
@@ -463,7 +475,7 @@ class ComplaintDetailView extends StatelessWidget {
 
     return WargaShell(
       nav: nav,
-      title: 'Detail keluhan',
+      title: context.l10n.complaintDetailTitle,
       showBackButton: true,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -578,7 +590,7 @@ class ComplaintDetailView extends StatelessWidget {
                     Text(
                       'Petugas ditugaskan: ${c.assignedGuardName}',
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -602,7 +614,7 @@ class ComplaintDetailView extends StatelessWidget {
                       Text(
                         '${h.actorName} · ${WibDateTime.formatDayMonthYear(h.atWib)} ${WibDateTime.formatClock(h.atWib)} WIB',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: AppColors.primary,
                         ),
@@ -616,7 +628,7 @@ class ComplaintDetailView extends StatelessWidget {
             if (c.status == ComplaintStatus.resolved) ...<Widget>[
               const SizedBox(height: 8),
               AppSecondaryButton(
-                label: 'Masalah belum tuntas? Buka ulang',
+                label: context.l10n.reopenComplaintBtn,
                 icon: Icons.refresh,
                 onPressed: () {
                   repository.reopenComplaint(
@@ -641,7 +653,7 @@ class ComplaintDetailView extends StatelessWidget {
 }
 
 /// W22-Pengumuman: Dedicated announcements list with read tracking & WhatsApp share text.
-class AnnouncementsView extends StatelessWidget {
+class AnnouncementsView extends StatefulWidget {
   const AnnouncementsView({
     super.key,
     required this.repository,
@@ -652,20 +664,54 @@ class AnnouncementsView extends StatelessWidget {
   final AppNavigationController nav;
 
   @override
+  State<AnnouncementsView> createState() => _AnnouncementsViewState();
+}
+
+/// Filter for the announcement list: null = Semua, true = Baru, false = Dibaca.
+class _AnnouncementsViewState extends State<AnnouncementsView> {
+  bool? _unreadOnly;
+
+  @override
   Widget build(BuildContext context) {
+    final repository = widget.repository;
+    final nav = widget.nav;
     final houseId = repository.currentHouse.id;
-    final list = repository.announcements;
+    final all = repository.announcements;
+    bool isRead(Announcement a) => a.readHouseIds.contains(houseId);
+    final unread = all.where((a) => !isRead(a)).length;
+    final list = switch (_unreadOnly) {
+      null => all,
+      true => all.where((a) => !isRead(a)).toList(),
+      false => all.where(isRead).toList(),
+    };
 
     return WargaShell(
       nav: nav,
-      title: 'Pengumuman komplek',
+      title: context.l10n.announcementsTitle,
       showBackButton: true,
       body: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: list.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        itemCount: list.length + 1,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
-          final a = list[index];
+          if (index == 0) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: AppFilterChips<bool?>(
+                selected: _unreadOnly,
+                onSelected: (v) => setState(() => _unreadOnly = v),
+                options: <AppFilterOption<bool?>>[
+                  AppFilterOption<bool?>(null, 'Semua (${all.length})'),
+                  AppFilterOption<bool?>(true, 'Baru ($unread)'),
+                  AppFilterOption<bool?>(
+                    false,
+                    'Dibaca (${all.length - unread})',
+                  ),
+                ],
+              ),
+            );
+          }
+          final a = list[index - 1];
           final read = a.readHouseIds.contains(houseId);
           return AppSurfaceCard(
             child: Column(
@@ -675,38 +721,37 @@ class AnnouncementsView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     AppTintedIcon(
-                      icon: index == 0
-                          ? Icons.campaign_rounded
-                          : Icons.payments_outlined,
-                      size: 36,
-                      iconSize: 18,
-                      borderRadius: AppSpacing.r(10),
+                      icon: _iconFor(a.title),
+                      size: 40,
+                      borderRadius: AppSpacing.r(8),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         a.title,
-                        style: TextStyle(
-                          fontFamily: AppTypography.displayFont,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: AppTypography.title(17, weight: FontWeight.w700),
                       ),
                     ),
                     const SizedBox(width: 8),
                     StatusPill(
                       label: read ? 'Dibaca' : 'Baru',
                       tone: read ? SemanticTone.neutral : SemanticTone.success,
+                      icon: read
+                          ? Icons.info_outline_rounded
+                          : Icons.check_circle_outline_rounded,
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
-                Text(a.body, style: const TextStyle(fontSize: 13)),
-                const SizedBox(height: 6),
+                const SizedBox(height: 10),
+                Text(
+                  a.body,
+                  style: const TextStyle(fontSize: 14, height: 1.45),
+                ),
+                const SizedBox(height: 8),
                 Text(
                   'Oleh ${a.publishedByName} · ${a.readHouseIds.length} rumah sudah baca',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -725,10 +770,18 @@ class AnnouncementsView extends StatelessWidget {
                         icon: const Icon(Icons.check_rounded, size: 16),
                         label: const Text('Tandai dibaca'),
                       ),
-                    FilledButton.icon(
-                      style: _pillButton(
-                        AppColors.iconPlate,
-                        AppColors.iconPlateInk,
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: AppColors.surfaceSubtle,
+                        foregroundColor: AppColors.textPrimary,
+                        side: BorderSide(color: AppColors.border),
+                        minimumSize: const Size(0, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        shape: const StadiumBorder(),
+                        textStyle: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       onPressed: () {
                         Clipboard.setData(
@@ -756,6 +809,17 @@ class AnnouncementsView extends StatelessWidget {
         },
       ),
     );
+  }
+
+  static IconData _iconFor(String title) {
+    final t = title.toLowerCase();
+    if (t.contains('iuran') || t.contains('bayar')) {
+      return Icons.payments_outlined;
+    }
+    if (t.contains('keamanan') || t.contains('satpam')) {
+      return Icons.shield_outlined;
+    }
+    return Icons.campaign_outlined;
   }
 }
 
@@ -795,7 +859,7 @@ class CitizenActivenessView extends StatelessWidget {
 
     return WargaShell(
       nav: nav,
-      title: 'Skor Warga Aktif',
+      title: context.l10n.activeResidentScoreTitle,
       showBackButton: true,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -822,7 +886,7 @@ class CitizenActivenessView extends StatelessWidget {
                         ? 'Memenuhi syarat program apresiasi warga aktif'
                         : 'Rumah pengurus / dalam jeda pemenang tidak ikut undian',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 14,
                       color: AppColors.textOnDarkMuted,
                     ),
                   ),
@@ -845,7 +909,7 @@ class CitizenActivenessView extends StatelessWidget {
                     '• Bayar iuran maksimal tgl 10: +5 poin\n'
                     '• Laporan keluhan valid non-anonim: +5 poin (maks 15)\n'
                     '• Hadir kegiatan warga (kerja bakti): +5 poin (maks 10)',
-                    style: TextStyle(fontSize: 13, height: 1.5),
+                    style: TextStyle(fontSize: 14, height: 1.5),
                   ),
                 ],
               ),
@@ -887,7 +951,7 @@ class _AppFeedbackViewState extends State<AppFeedbackView> {
   Widget build(BuildContext context) {
     return WargaShell(
       nav: widget.nav,
-      title: 'Laporkan masalah & saran',
+      title: context.l10n.feedbackTitle,
       showBackButton: true,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -912,7 +976,7 @@ class _AppFeedbackViewState extends State<AppFeedbackView> {
             const SizedBox(height: 12),
             const Text(
               'Seberapa puas Anda dengan aplikasi Jaga Komplek?',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
             Row(
               children: List<Widget>.generate(5, (i) {
@@ -933,14 +997,14 @@ class _AppFeedbackViewState extends State<AppFeedbackView> {
               controller: _controller,
               inputFormatters: AppInputFormatters.longText,
               maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: 'Ceritakan kendala atau masukan',
-                hintText: 'Contoh: Tombol bayar sudah mudah digunakan',
+              decoration: InputDecoration(
+                labelText: context.l10n.fieldDescribeIssueOrFeedback,
+                hintText: context.l10n.hintAppFeedbackExample,
               ),
             ),
             const SizedBox(height: 16),
             AppPrimaryButton(
-              label: 'Kirim ke developer & pengurus',
+              label: context.l10n.sendToDevAndAdminBtn,
               icon: Icons.send_outlined,
               onPressed: () {
                 final res = widget.repository.submitAppFeedback(
@@ -1007,7 +1071,7 @@ class WargaCommunityHubView extends StatelessWidget {
 
     return WargaShell(
       nav: nav,
-      title: 'Modul komunitas warga',
+      title: context.l10n.communityModulesTitle,
       showBackButton: true,
       body: Padding(
         padding: const EdgeInsets.all(16),
@@ -1025,7 +1089,7 @@ class WargaCommunityHubView extends StatelessWidget {
                     SizedBox(height: 10),
                     Text(
                       'Modul tambahan warga (Voting, Lomba Gang, Pinjam Barang, Usaha Warga, Ronda, Titip Rumah) saat ini belum diaktifkan oleh pengurus selama masa pilot.',
-                      style: TextStyle(fontSize: 13, height: 1.5),
+                      style: TextStyle(fontSize: 14, height: 1.5),
                     ),
                   ],
                 ),
@@ -1065,5 +1129,5 @@ ButtonStyle _pillButton(Color bg, Color fg) => FilledButton.styleFrom(
   shape: RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(AppSpacing.pill),
   ),
-  textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+  textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
 );

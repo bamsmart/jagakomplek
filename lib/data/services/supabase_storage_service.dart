@@ -1,0 +1,126 @@
+import 'package:flutter/foundation.dart';
+import 'package:jaga_komplek/core/result/app_result.dart';
+import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Private Supabase Storage bucket names matching migration `0008` (F5.1–F5.4).
+final class StorageBuckets {
+  const StorageBuckets._();
+
+  static const String patrolPhotos = 'patrol-photos';
+  static const String selfies = 'selfies';
+  static const String paymentProofs = 'payment-proofs';
+  static const String expenseReceipts = 'expense-receipts';
+  static const String complaints = 'complaints';
+  static const String avatars = 'avatars';
+}
+
+@immutable
+class _CachedSignedUrl {
+  const _CachedSignedUrl({required this.url, required this.expiresAtUtc});
+
+  final String url;
+  final DateTime expiresAtUtc;
+
+  bool isValidAt(DateTime nowUtc) =>
+      nowUtc.isBefore(expiresAtUtc.subtract(const Duration(seconds: 60)));
+}
+
+/// Uploads compressed JPEG evidence into complex-scoped private Storage buckets
+/// (`{complex_id}/{yyyy}/{mm}/{id}.jpg`) and caches short-lived signed URLs
+/// (F5.1–F5.4).
+class SupabaseStorageService {
+  SupabaseStorageService(this._client);
+
+  final SupabaseClient _client;
+  final Map<String, _CachedSignedUrl> _signedUrlCache =
+      <String, _CachedSignedUrl>{};
+
+  static String buildScopedPath({
+    required String complexId,
+    required DateTime timestampUtc,
+    required String objectName,
+    String? ownerUserId,
+  }) {
+    final year = timestampUtc.year.toString().padLeft(4, '0');
+    final month = timestampUtc.month.toString().padLeft(2, '0');
+    final safeName = objectName
+        .replaceAll(RegExp(r'\.\.+'), '_')
+        .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+    final trimmedOwner = ownerUserId?.trim() ?? '';
+    if (trimmedOwner.isNotEmpty) {
+      final safeOwner = trimmedOwner
+          .replaceAll(RegExp(r'\.\.+'), '_')
+          .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+      return '$complexId/$safeOwner/$year/$month/$safeName';
+    }
+    return '$complexId/$year/$month/$safeName';
+  }
+
+  Future<AppResult<String>> uploadJpeg({
+    required String bucket,
+    required String complexId,
+    required String objectName,
+    required Uint8List bytes,
+    DateTime? timestampUtc,
+    String? ownerUserId,
+  }) async {
+    if (bytes.isEmpty) {
+      return const AppFailure<String>(
+        AppException(
+          code: 'EMPTY_IMAGE',
+          message: 'Foto kosong. Silakan ambil foto ulang.',
+        ),
+      );
+    }
+    final path = buildScopedPath(
+      complexId: complexId,
+      timestampUtc: (timestampUtc ?? DateTime.now()).toUtc(),
+      objectName: objectName.endsWith('.jpg') ? objectName : '$objectName.jpg',
+      ownerUserId: ownerUserId,
+    );
+    try {
+      await _client.storage
+          .from(bucket)
+          .uploadBinary(
+            path,
+            bytes,
+            fileOptions: const FileOptions(
+              contentType: 'image/jpeg',
+              upsert: true,
+            ),
+          );
+      return AppSuccess<String>(path);
+    } catch (err) {
+      return AppFailure<String>(SupabaseErrorMapper.map(err));
+    }
+  }
+
+  /// Creates or returns a cached signed URL valid for [expiresInSeconds].
+  Future<AppResult<String>> getSignedUrl({
+    required String bucket,
+    required String path,
+    int expiresInSeconds = 1800,
+  }) async {
+    final cacheKey = '$bucket::$path';
+    final nowUtc = DateTime.now().toUtc();
+    final cached = _signedUrlCache[cacheKey];
+    if (cached != null && cached.isValidAt(nowUtc)) {
+      return AppSuccess<String>(cached.url);
+    }
+    try {
+      final url = await _client.storage
+          .from(bucket)
+          .createSignedUrl(path, expiresInSeconds);
+      _signedUrlCache[cacheKey] = _CachedSignedUrl(
+        url: url,
+        expiresAtUtc: nowUtc.add(Duration(seconds: expiresInSeconds)),
+      );
+      return AppSuccess<String>(url);
+    } catch (err) {
+      return AppFailure<String>(SupabaseErrorMapper.map(err));
+    }
+  }
+
+  void clearCache() => _signedUrlCache.clear();
+}

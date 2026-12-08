@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/ui/core/formatters/phone_input_formatter.dart';
+import 'package:jaga_komplek/ui/core/formatters/plate_input_formatter.dart';
 
 /// Shared keyboard-level guards for form fields: stop over-long or
 /// wrong-type input while typing/pasting, before validators run.
@@ -22,9 +23,9 @@ abstract final class AppInputFormatters {
     LengthLimitingTextInputFormatter(AppTextLimits.email),
   ];
 
-  /// Vehicle plate (`B 1234 ABC`): letters, digits and spaces only.
+  /// Vehicle plate formatted live as `B 1026 EZP`.
   static final List<TextInputFormatter> plate = <TextInputFormatter>[
-    FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9\s]')),
+    const PlateNumberInputFormatter(),
     LengthLimitingTextInputFormatter(12),
   ];
 

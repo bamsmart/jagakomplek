@@ -2,18 +2,22 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/share_service.dart';
+import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
+import 'package:jaga_komplek/ui/routing/app_session.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 /// "Mulai pakai": the four steps that make a new complex usable, at the top of
@@ -57,7 +61,7 @@ class AdminStartCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             'Semua dari HP ini. Tidak perlu Excel.',
-            style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 12),
           ClipRRect(
@@ -134,7 +138,7 @@ class _StepRow extends StatelessWidget {
                 Text(
                   step.hint,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -187,7 +191,7 @@ class AdminLaterTasksCard extends StatelessWidget {
           ),
           subtitle: Text(
             'Opsional. Warga dan satpam sudah bisa memakai aplikasi.',
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
           children: <Widget>[
             for (final task in pending)
@@ -209,7 +213,7 @@ class AdminLaterTasksCard extends StatelessWidget {
                           Text(
                             task.id.hint,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               color: AppColors.textSecondary,
                             ),
                           ),
@@ -305,7 +309,7 @@ class _SheetTitle extends StatelessWidget {
         Text(
           subtitle,
           style: TextStyle(
-            fontSize: 13,
+            fontSize: 14,
             color: AppColors.textSecondary,
             height: 1.4,
           ),
@@ -340,14 +344,14 @@ class _CodeBox extends StatelessWidget {
             style: AppTypography.mono(
               fontSize: 24,
               fontWeight: FontWeight.w700,
-              color: AppColors.darkInk,
+              color: AppColors.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
           SelectableText(
             link,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
         ],
       ),
@@ -504,6 +508,8 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
   final TextEditingController _phone = TextEditingController();
   GuardPhoneMode _mode = GuardPhoneMode.postShared;
   GuardEnrollment? _last;
+  RemotePosPairingCode? _posPairingCode;
+  bool _busy = false;
   String? _error;
 
   @override
@@ -513,7 +519,87 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
     super.dispose();
   }
 
-  void _add() {
+  Future<void> _generatePosQrCode() async {
+    if (_busy) return;
+    final cloudAuth = AppSessionScope.maybeOf(context)?.cloudAuth;
+    if (cloudAuth == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final res = await cloudAuth.rpcGateway.createPosPairingCode();
+      if (!mounted) return;
+      if (res.isFailure) {
+        setState(() => _error = res.errorOrNull!.message);
+        return;
+      }
+      setState(() => _posPairingCode = res.valueOrNull);
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  Future<void> _add() async {
+    if (_busy) return;
+    final cloudAuth = AppSessionScope.maybeOf(context)?.cloudAuth;
+    if (!widget.repository.isDemoMode && cloudAuth != null) {
+      setState(() {
+        _busy = true;
+        _error = null;
+      });
+      try {
+        final remoteRes = await cloudAuth.rpcGateway.addGuardQuick(
+          fullName: _name.text.trim(),
+          phone: _phone.text.trim(),
+          phoneMode: _mode == GuardPhoneMode.personal
+              ? 'personal'
+              : 'post_shared',
+        );
+        if (!mounted) return;
+        if (remoteRes.isFailure) {
+          setState(() => _error = remoteRes.errorOrNull!.message);
+          return;
+        }
+        final added = remoteRes.valueOrNull!;
+        final localRes = widget.repository.addGuardQuick(
+          fullName: _name.text,
+          phone: _phone.text,
+          phoneMode: _mode,
+        );
+        final localGuard = localRes.valueOrNull?.guard;
+        setState(() {
+          if (localGuard != null) {
+            _last = GuardEnrollment(
+              guard: localGuard,
+              initialPin: added.initialPin ?? localRes.valueOrNull?.initialPin,
+              invite: added.inviteCode == null
+                  ? localRes.valueOrNull?.invite
+                  : ComplexInvite(
+                      code: added.inviteCode!,
+                      kind: InviteKind.satpam,
+                      createdAtWib: widget.repository.nowWib,
+                      expiresAtWib: widget.repository.nowWib.add(
+                        const Duration(days: 7),
+                      ),
+                      createdByName: widget.repository.currentUser.fullName,
+                      guardId: added.guardId,
+                    ),
+            );
+          }
+          _name.clear();
+          _phone.clear();
+        });
+        return;
+      } finally {
+        if (mounted) {
+          setState(() => _busy = false);
+        }
+      }
+    }
+
     final res = widget.repository.addGuardQuick(
       fullName: _name.text,
       phone: _phone.text,
@@ -529,7 +615,32 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
     });
   }
 
-  void _newPin(GuardProfile g) {
+  Future<void> _newPin(GuardProfile g) async {
+    if (_busy) return;
+    final cloudAuth = AppSessionScope.maybeOf(context)?.cloudAuth;
+    if (!widget.repository.isDemoMode && cloudAuth != null) {
+      setState(() {
+        _busy = true;
+        _error = null;
+      });
+      try {
+        final remoteRes = await cloudAuth.rpcGateway.resetGuardPin(g.id);
+        if (!mounted) return;
+        if (remoteRes.isFailure) {
+          setState(() => _error = remoteRes.errorOrNull!.message);
+          return;
+        }
+        setState(() {
+          _last = GuardEnrollment(guard: g, initialPin: remoteRes.valueOrNull);
+        });
+        return;
+      } finally {
+        if (mounted) {
+          setState(() => _busy = false);
+        }
+      }
+    }
+
     final res = widget.repository.regenerateGuardPin(g.id);
     setState(() {
       _error = res.errorOrNull?.message;
@@ -553,6 +664,9 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
     final repo = widget.repository;
     final guards = repo.guards.where((g) => g.isActive).toList();
     final last = _last;
+    final isCloudMode =
+        !repo.isDemoMode && AppSessionScope.maybeOf(context)?.cloudAuth != null;
+    final pairing = _posPairingCode;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -573,7 +687,7 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
               repo.isGuardPostDevice
                   ? 'Aktif. Taruh HP ini di pos satpam.'
                   : 'Nyalakan di HP yang akan ditaruh di pos.',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
             value: repo.isGuardPostDevice,
             onChanged: (v) {
@@ -582,13 +696,74 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
             },
           ),
         ),
+        if (isCloudMode) ...<Widget>[
+          const SizedBox(height: 12),
+          AppSurfaceCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                const Text(
+                  'Pasangkan HP pos lain lewat QR (F3.1)',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Buat kode sekali pakai (berlaku 10 menit) lalu masukkan atau pindai di layar Masuk Shift pada HP pos satpam.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                AppSecondaryButton(
+                  key: const ValueKey<String>('generate_pos_qr_btn'),
+                  label: _busy
+                      ? 'Membuat kode QR...'
+                      : 'Buat kode QR HP pos (10 mnt)',
+                  icon: Icons.qr_code_2_rounded,
+                  onPressed: _busy ? null : _generatePosQrCode,
+                ),
+                if (pairing != null) ...<Widget>[
+                  const SizedBox(height: 12),
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: QrImageView(
+                        key: const ValueKey<String>('pos_pairing_qr'),
+                        data: 'jagakomplek://pos/${pairing.code}',
+                        size: 168,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: SelectableText(
+                      pairing.code,
+                      key: const ValueKey<String>('pos_pairing_code_text'),
+                      style: AppTypography.mono(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         TextField(
           key: const ValueKey<String>('guard_quick_name_field'),
           controller: _name,
           textCapitalization: TextCapitalization.words,
           inputFormatters: AppInputFormatters.personName,
-          decoration: const InputDecoration(labelText: 'Nama satpam'),
+          decoration: InputDecoration(labelText: context.l10n.fieldGuardName),
         ),
         const SizedBox(height: 10),
         Wrap(
@@ -617,14 +792,19 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
             controller: _phone,
             keyboardType: TextInputType.phone,
             inputFormatters: AppInputFormatters.phone,
-            decoration: const InputDecoration(
-              labelText: 'Nomor WA satpam (opsional)',
+            decoration: InputDecoration(
+              labelText: context.l10n.fieldGuardWhatsappOptional,
+              suffixIcon: ContactPickerIconButton(
+                mediaService: widget.repository.mediaOcrService,
+                phoneController: _phone,
+                nameController: _name,
+              ),
             ),
           ),
           const SizedBox(height: 6),
           Text(
             'Satpam membuat PIN sendiri lewat link. Pengingat patroli dan tawaran tukar shift masuk ke HP-nya. Tetap wajib selfie dan berada di area komplek saat masuk shift.',
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
         ],
         const SizedBox(height: 12),
@@ -660,14 +840,14 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
                 style: AppTypography.mono(
                   fontSize: 28,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.darkInk,
+                  color: AppColors.textPrimary,
                 ),
               ),
             ),
             const SizedBox(height: 6),
             Text(
               'Berikan langsung ke satpam. PIN ini hanya tampil sekali; kalau lupa, buat PIN baru.',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 8),
             AppSecondaryButton(
@@ -781,7 +961,7 @@ class _InviteResidentsSheet extends StatelessWidget {
           pending == 0
               ? 'Pendaftaran yang masuk muncul di Perlu tindakan. Cukup ketuk Setujui; rumah yang belum ada otomatis ditambahkan.'
               : '$pending pendaftaran menunggu persetujuan di Rumah & warga.',
-          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
         ),
       ],
     );
@@ -858,9 +1038,9 @@ class _CheckpointSheetState extends State<_CheckpointSheet> {
           controller: _name,
           textCapitalization: TextCapitalization.words,
           inputFormatters: AppInputFormatters.shortText,
-          decoration: const InputDecoration(
-            labelText: 'Nama titik',
-            hintText: 'Contoh: Gang Mawar',
+          decoration: InputDecoration(
+            labelText: context.l10n.fieldCheckpointName,
+            hintText: context.l10n.hintCheckpointName,
           ),
         ),
         const SizedBox(height: 12),
@@ -961,9 +1141,9 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
           controller: _bank,
           textCapitalization: TextCapitalization.characters,
           inputFormatters: AppInputFormatters.shortText,
-          decoration: const InputDecoration(
-            labelText: 'Nama bank',
-            hintText: 'Contoh: BCA',
+          decoration: InputDecoration(
+            labelText: context.l10n.fieldBankName,
+            hintText: context.l10n.hintBankName,
           ),
         ),
         const SizedBox(height: 10),
@@ -975,7 +1155,9 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
             FilteringTextInputFormatter.digitsOnly,
             LengthLimitingTextInputFormatter(20),
           ],
-          decoration: const InputDecoration(labelText: 'Nomor rekening'),
+          decoration: InputDecoration(
+            labelText: context.l10n.fieldAccountNumber,
+          ),
         ),
         const SizedBox(height: 10),
         TextField(
@@ -983,7 +1165,9 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
           controller: _holder,
           textCapitalization: TextCapitalization.words,
           inputFormatters: AppInputFormatters.personName,
-          decoration: const InputDecoration(labelText: 'Atas nama'),
+          decoration: InputDecoration(
+            labelText: context.l10n.fieldAccountHolder,
+          ),
         ),
         const SizedBox(height: 12),
         AppPrimaryButton(

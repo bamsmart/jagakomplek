@@ -42,7 +42,7 @@ Autentikasi
 [~] 1.6  Login Google untuk warga dan pengurus (Supabase Auth — UI & session flow selesai, butuh kredensial OAuth cloud).
 [x] 1.7  Login satpam: HP terdaftar (QR dari pengurus) + PIN 6 digit + selfie awal shift.
 [x] 1.8  Aturan PIN: kunci setelah 5x salah, reset oleh koordinator, ganti PIN sendiri, notifikasi "Shift Anda dimulai" + tombol "Bukan saya".
-[ ] 1.9  Sidik jari/wajah untuk satpam di HP pribadi.
+[x] 1.9  Sidik jari/wajah untuk satpam di HP pribadi (local_auth, PR 13).
 
 Kerangka aplikasi
 [x] 1.10 Kerangka Flutter: routing per peran (warga, satpam, pengurus), state management, tema dasar sederhana.
@@ -54,7 +54,7 @@ Kerangka aplikasi
 Otomasi dan operasional
 [~] 1.15 CI GitHub Actions: lint, tes, build APK/PWA/web, deploy ke Cloudflare Pages.
 [ ] 1.16 Backup harian database ke Google Drive (GitHub Actions) + uji pulihkan.
-[ ] 1.17 Peringatan ke developer bila tugas terjadwal gagal.
+[x] 1.17 Peringatan ke developer bila tugas terjadwal gagal (issue GitHub ops-alert).
 [x] 1.18 Halaman "Kesehatan sistem & kapasitas" (P29: kuota gratis, umpan balik warga).
 
 

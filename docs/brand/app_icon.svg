@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1A2756"/><stop offset="1" stop-color="#021141"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E6B65C"/><stop offset="1" stop-color="#C98F2E"/></linearGradient> <g id="kawung"><ellipse cx="0" cy="-26" rx="14" ry="22"/><ellipse cx="0" cy="26" rx="14" ry="22"/><ellipse cx="-26" cy="0" rx="22" ry="14"/><ellipse cx="26" cy="0" rx="22" ry="14"/></g></defs>
+<rect width="1024" height="1024" fill="#FCF9F2"/>
+<g fill="#D9A144" opacity="0.14"><use href="#kawung" x="150" y="150"/><use href="#kawung" x="874" y="150"/><use href="#kawung" x="150" y="874"/><use href="#kawung" x="874" y="874"/></g>
+<path d="M512 230 L800 470 L752 470 L752 790 L272 790 L272 470 L224 470 Z" fill="url(#bg)"/>
+<rect x="250" y="452" width="524" height="0" fill="none"/>
+<!-- lencana perisai -->
+<path d="M512 470 L640 512 C642 610 616 700 512 770 C408 700 382 610 384 512 Z" fill="url(#gold)"/>
+<path d="M512 500 L614 534 C614 612 594 682 512 738 C430 682 410 612 410 534 Z" fill="#021141"/>
+<path d="M462 616 l36 36 l70 -74" stroke="#FCF9F2" stroke-width="30" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

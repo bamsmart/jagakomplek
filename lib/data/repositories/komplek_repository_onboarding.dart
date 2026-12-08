@@ -15,10 +15,15 @@ KomplekRepository _buildNewComplex({
   required DeviceLocationService locationService,
   required DateTime Function()? clock,
   required OfflineQueueStorage? offlineQueueStorage,
+  bool isDemoMode = true,
+  String? complexIdOverride,
+  String? joinCodeOverride,
+  String? founderUserIdOverride,
 }) {
   final effectiveClock = clock ?? (() => WibDateTime.toWib(DateTime.now()));
   final now = effectiveClock();
-  final complexId = 'complex_${now.microsecondsSinceEpoch}';
+  final complexId =
+      complexIdOverride ?? 'complex_${now.microsecondsSinceEpoch}';
   final cleanName = AppInputValidators.sanitizeText(
     complexName,
     maxLength: AppTextLimits.shortText,
@@ -27,7 +32,7 @@ KomplekRepository _buildNewComplex({
     founderName,
     maxLength: AppTextLimits.personName,
   );
-  const founderId = 'user_founder';
+  final founderId = founderUserIdOverride ?? 'user_founder';
 
   final houses = <House>[];
   final founderHouseIds = <String>[];
@@ -196,9 +201,8 @@ KomplekRepository _buildNewComplex({
       ),
     ],
     clock: effectiveClock,
-    // Still in-memory until the shared server is connected.
-    isDemoMode: true,
-    joinCode: KomplekOnboarding.generateCode(6),
+    isDemoMode: isDemoMode,
+    joinCode: joinCodeOverride ?? KomplekOnboarding.generateCode(6),
     // A phone becomes the post phone only when a committee member says so.
     isGuardPostDevice: false,
   );

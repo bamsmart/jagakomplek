@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 
 /// Emergency red button requiring a continuous 2-second hold (`DARURAT · tahan 2 detik`)
@@ -159,10 +160,16 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
                       Flexible(
                         child: Text(
                           progress > 0
-                              ? 'Menahan darurat... ($remainingSeconds dtk)'
+                              ? AppStrings.current.emergencyHoldingLabel(
+                                  remainingSeconds,
+                                )
                               : _showTapHint
-                              ? 'Tahan $totalSeconds detik tanpa dilepas'
-                              : 'DARURAT · tahan $totalSeconds detik',
+                              ? AppStrings.current.emergencyTapHint(
+                                  totalSeconds,
+                                )
+                              : AppStrings.current.emergencyIdleLabel(
+                                  totalSeconds,
+                                ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

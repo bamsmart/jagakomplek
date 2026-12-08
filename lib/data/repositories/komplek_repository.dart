@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:math';
@@ -11,6 +12,7 @@ import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
+import 'package:jaga_komplek/data/services/offline_photo_store.dart';
 import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
 import 'package:jaga_komplek/data/services/pin_auth_service.dart';
 import 'package:jaga_komplek/domain/engines/billing_engine.dart';
@@ -147,6 +149,10 @@ class KomplekRepository extends ChangeNotifier {
     DeviceLocationService locationService = const GeolocatorLocationService(),
     DateTime Function()? clock,
     OfflineQueueStorage? offlineQueueStorage,
+    bool isDemoMode = true,
+    String? complexId,
+    String? joinCode,
+    String? founderUserId,
   }) => _buildNewComplex(
     complexName: complexName,
     founderName: founderName,
@@ -160,6 +166,10 @@ class KomplekRepository extends ChangeNotifier {
     locationService: locationService,
     clock: clock,
     offlineQueueStorage: offlineQueueStorage,
+    isDemoMode: isDemoMode,
+    complexIdOverride: complexId,
+    joinCodeOverride: joinCode,
+    founderUserIdOverride: founderUserId,
   );
 
   /// Creates realistic pilot dataset matching `docs/rancangan` & `.dc.html` screens:
@@ -170,6 +180,7 @@ class KomplekRepository extends ChangeNotifier {
     DeviceLocationService locationService = const GeolocatorLocationService(),
     DateTime Function()? clock,
     OfflineQueueStorage? offlineQueueStorage,
+    bool isDemoMode = true,
   }) {
     const complexId = '11111111-1111-1111-1111-111111111111';
     const config = ComplexConfig(
@@ -1352,8 +1363,8 @@ class KomplekRepository extends ChangeNotifier {
       entrustedHouses: entrustedHouses,
       feedbackItems: feedbackItems,
       reconciliations: reconciliations,
-      clock: clock ?? _demoClock(),
-      isDemoMode: true,
+      clock: clock ?? (isDemoMode ? _demoClock() : null),
+      isDemoMode: isDemoMode,
     ).._dismissedSetupTasks.addAll(SetupTaskId.values);
   }
 
@@ -1451,6 +1462,190 @@ class KomplekRepository extends ChangeNotifier {
   String? selectedComplaintId;
   EmergencyAlert? activeEmergencyAlert;
 
+  OfflinePhotoBlobStore? _offlinePhotoBlobStore;
+  Future<AppResult<void>> Function(OfflineSyncItem item)? _cloudOfflineFlusher;
+  Future<AppResult<void>> Function(String? attendanceId)?
+  _onCloudUnauthorizedShiftReported;
+  Future<AppResult<void>> Function(
+    PaymentSubmission payment,
+    bool approve,
+    String? rejectionReason,
+  )?
+  _onCloudVerifyPayment;
+  Future<AppResult<void>> Function(
+    String requestId,
+    bool approve,
+    String? rejectionNote,
+  )?
+  _onCloudReviewRegistration;
+  Future<AppResult<String>> Function(EmergencyAlert alert)?
+  _onCloudTriggerEmergency;
+  Future<AppResult<void>> Function(
+    String alertId,
+    String status,
+    String? resolutionNote,
+  )?
+  _onCloudResolveEmergency;
+  Future<AppResult<String>> Function(Announcement announcement)?
+  _onCloudPublishAnnouncement;
+  Future<AppResult<String>> Function(Complaint complaint)?
+  _onCloudSubmitComplaint;
+  Future<AppResult<String>> Function(
+    String clientOperationId,
+    TransactionEntry expense,
+  )?
+  _onCloudRecordExpense;
+  void Function(AppException error)? _onCloudWriteFailure;
+  int _remoteHydrationEpoch = 0;
+  final Map<String, Future<String>> _pendingBlobWrites =
+      <String, Future<String>>{};
+  final Random _uuidRandom = Random();
+
+  void _reportCloudWriteFailure(AppException error) {
+    _onCloudWriteFailure?.call(error);
+  }
+
+  String _generateOperationUuid() {
+    final bytes = List<int>.generate(16, (_) => _uuidRandom.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    String hex(int b) => b.toRadixString(16).padLeft(2, '0');
+    final h = bytes.map(hex).join();
+    return '${h.substring(0, 8)}-${h.substring(8, 12)}-'
+        '${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20, 32)}';
+  }
+
+  /// Connects live Supabase Storage + PostgREST/RPC callbacks to this
+  /// repository instance (`F4.3`–`F4.9`, Gelombang 3 optimistic rollback).
+  void attachCloudSync({
+    OfflinePhotoBlobStore? offlinePhotoBlobStore,
+    Future<AppResult<void>> Function(OfflineSyncItem item)? cloudOfflineFlusher,
+    Future<AppResult<void>> Function(String? attendanceId)?
+    onCloudUnauthorizedShiftReported,
+    Future<AppResult<void>> Function(
+      PaymentSubmission payment,
+      bool approve,
+      String? rejectionReason,
+    )?
+    onCloudVerifyPayment,
+    Future<AppResult<void>> Function(
+      String requestId,
+      bool approve,
+      String? rejectionNote,
+    )?
+    onCloudReviewRegistration,
+    Future<AppResult<String>> Function(EmergencyAlert alert)?
+    onCloudTriggerEmergency,
+    Future<AppResult<void>> Function(
+      String alertId,
+      String status,
+      String? resolutionNote,
+    )?
+    onCloudResolveEmergency,
+    Future<AppResult<String>> Function(Announcement announcement)?
+    onCloudPublishAnnouncement,
+    Future<AppResult<String>> Function(Complaint complaint)?
+    onCloudSubmitComplaint,
+    Future<AppResult<String>> Function(
+      String clientOperationId,
+      TransactionEntry expense,
+    )?
+    onCloudRecordExpense,
+    void Function(AppException error)? onCloudWriteFailure,
+    String? boundGuardId,
+    String? activeGuardId,
+  }) {
+    _offlinePhotoBlobStore = offlinePhotoBlobStore;
+    _cloudOfflineFlusher = cloudOfflineFlusher;
+    _onCloudUnauthorizedShiftReported = onCloudUnauthorizedShiftReported;
+    _onCloudVerifyPayment = onCloudVerifyPayment;
+    _onCloudReviewRegistration = onCloudReviewRegistration;
+    _onCloudTriggerEmergency = onCloudTriggerEmergency;
+    _onCloudResolveEmergency = onCloudResolveEmergency;
+    _onCloudPublishAnnouncement = onCloudPublishAnnouncement;
+    _onCloudSubmitComplaint = onCloudSubmitComplaint;
+    _onCloudRecordExpense = onCloudRecordExpense;
+    _onCloudWriteFailure = onCloudWriteFailure;
+    if (boundGuardId != null) _boundGuardId = boundGuardId;
+    if (activeGuardId != null) _activeGuardId = activeGuardId;
+  }
+
+  /// Applies a freshly fetched remote complex snapshot IN-PLACE onto this
+  /// repository instance (`F4.8`). Updating collections in-place lets Realtime
+  /// events refresh dashboards, emergency alerts, and active-guard cards
+  /// WITHOUT replacing the `KomplekRepository` object or resetting active
+  /// navigation, backstack, or open user forms.
+  void applyRemoteHydration(KomplekRepository fresh) {
+    _remoteHydrationEpoch++;
+    _config = fresh._config;
+    _currentUser = fresh._currentUser;
+    _joinCode = fresh._joinCode;
+    _isGuardPostDevice = fresh._isGuardPostDevice;
+    _demoAccounts
+      ..clear()
+      ..addAll(fresh._demoAccounts);
+    _houses
+      ..clear()
+      ..addAll(fresh._houses);
+    _bankAccounts
+      ..clear()
+      ..addAll(fresh._bankAccounts);
+    _feeComponents
+      ..clear()
+      ..addAll(fresh._feeComponents);
+    _bills = List<BillItem>.of(fresh._bills);
+    _payments
+      ..clear()
+      ..addAll(fresh._payments);
+    _guards
+      ..clear()
+      ..addAll(fresh._guards);
+    _shiftConfigs
+      ..clear()
+      ..addAll(fresh._shiftConfigs);
+    _shiftAssignments
+      ..clear()
+      ..addAll(fresh._shiftAssignments);
+    _attendances
+      ..clear()
+      ..addAll(fresh._attendances);
+    _shiftOffers
+      ..clear()
+      ..addAll(fresh._shiftOffers);
+    _checkpoints
+      ..clear()
+      ..addAll(fresh._checkpoints);
+    _patrolRounds
+      ..clear()
+      ..addAll(fresh._patrolRounds);
+    _transactions
+      ..clear()
+      ..addAll(fresh._transactions);
+    _complaints
+      ..clear()
+      ..addAll(fresh._complaints);
+    _announcements
+      ..clear()
+      ..addAll(fresh._announcements);
+    _links
+      ..clear()
+      ..addAll(fresh._links);
+    _auditLogs
+      ..clear()
+      ..addAll(fresh._auditLogs);
+    _registrationRequests
+      ..clear()
+      ..addAll(fresh._registrationRequests);
+    activeEmergencyAlert = fresh.activeEmergencyAlert;
+    if (fresh._boundGuardId != null) {
+      _boundGuardId = fresh._boundGuardId;
+    }
+    if (fresh._activeGuardId != null) {
+      _activeGuardId = fresh._activeGuardId;
+    }
+    notifyListeners();
+  }
+
   ComplexConfig get config => _config;
   UserAccount get currentUser => _currentUser;
   List<UserAccount> get demoAccounts =>
@@ -1536,6 +1731,17 @@ class KomplekRepository extends ChangeNotifier {
       _paidPayslipKeys.contains('${guardId}_${m.isoMonth}');
 
   House get currentHouse {
+    if (_houses.isEmpty) {
+      return House(
+        id: 'house_unassigned',
+        complexId: _config.complexId,
+        block: '-',
+        number: '-',
+        gang: '-',
+        uniqueCode: 0,
+        status: HouseStatus.vacant,
+      );
+    }
     final id = _currentUser.houseIds.isNotEmpty
         ? _currentUser.houseIds.first
         : 'house_A12';
@@ -1721,6 +1927,12 @@ class KomplekRepository extends ChangeNotifier {
         'Pendaftaran ${current.fullName} sudah diproses sebelumnya.',
       );
     }
+    final prevRequests = List<ResidentRegistrationRequest>.of(
+      _registrationRequests,
+    );
+    final prevHouses = List<House>.of(_houses);
+    final epoch = _remoteHydrationEpoch;
+
     final updated = current.copyWith(
       status: approve
           ? RegistrationStatus.approved
@@ -1759,6 +1971,25 @@ class KomplekRepository extends ChangeNotifier {
       oldValue: 'Menunggu',
       newValue: approve ? 'Disetujui' : 'Ditolak',
     );
+    final cloudReview = _onCloudReviewRegistration;
+    if (cloudReview != null) {
+      unawaited(
+        cloudReview(requestId, approve, rejectionNote).then((res) {
+          if (res.isFailure) {
+            if (_remoteHydrationEpoch == epoch) {
+              _registrationRequests
+                ..clear()
+                ..addAll(prevRequests);
+              _houses
+                ..clear()
+                ..addAll(prevHouses);
+              notifyListeners();
+            }
+            _reportCloudWriteFailure(res.errorOrNull!);
+          }
+        }),
+      );
+    }
     notifyListeners();
     return AppSuccess(updated);
   }
@@ -1888,6 +2119,7 @@ class KomplekRepository extends ChangeNotifier {
     required String? rawOcrText,
     required Uint8List? proofImageBytes,
     String? note,
+    ImageSignatures? proofSignatures,
   }) {
     if (_houseById(house.id) == null) {
       return _fail('HOUSE_NOT_FOUND', 'Rumah tidak ditemukan.');
@@ -1939,12 +2171,13 @@ class KomplekRepository extends ChangeNotifier {
     final parsedOcr = rawOcrText != null
         ? BankOcrNormalizer.parse(rawOcrText)
         : null;
-    final sha256 = proofImageBytes != null
-        ? ImageHasher.sha256Hex(proofImageBytes)
-        : null;
-    final sig = proofImageBytes != null
-        ? ImageHasher.perceptualSignatureHex(proofImageBytes)
-        : null;
+    final proofHashes =
+        proofSignatures ??
+        (proofImageBytes != null
+            ? ImageHasher.computeSignaturesSync(proofImageBytes)
+            : null);
+    final sha256 = proofHashes?.sha256;
+    final sig = proofHashes?.perceptualSig;
 
     final baseAmount = totalTransferIdr > house.uniqueCode
         ? totalTransferIdr - house.uniqueCode
@@ -1975,11 +2208,12 @@ class KomplekRepository extends ChangeNotifier {
       proofSha256: sha256,
       proofPerceptualSig: sig,
       proofImageBytes: proofImageBytes,
-      bankReference: parsedOcr?.referenceNumber ??
-          (hasRealProof ? null : '4482910'),
-      ocrAmountIdr: parsedOcr?.amountIdr ??
-          (hasRealProof ? null : totalTransferIdr),
-      ocrDateText: parsedOcr?.dateText ??
+      bankReference:
+          parsedOcr?.referenceNumber ?? (hasRealProof ? null : '4482910'),
+      ocrAmountIdr:
+          parsedOcr?.amountIdr ?? (hasRealProof ? null : totalTransferIdr),
+      ocrDateText:
+          parsedOcr?.dateText ??
           (hasRealProof ? null : WibDateTime.formatDayMonthYear(nowWib)),
       ocrStatusLabel: ocrStatusLabel,
       note: cleanNote.isEmpty ? null : cleanNote,
@@ -2006,8 +2240,386 @@ class KomplekRepository extends ChangeNotifier {
       return bill;
     }).toList();
 
+    if (_cloudOfflineFlusher != null || !syncQueue.isOnline) {
+      final opId = _generateOperationUuid();
+      String? blobRef;
+      if (_offlinePhotoBlobStore != null &&
+          proofImageBytes != null &&
+          proofImageBytes.isNotEmpty) {
+        blobRef = OfflinePhotoBlobStore.referenceForOperation(opId);
+        _pendingBlobWrites[opId] = _offlinePhotoBlobStore!.writeBytes(
+          opId,
+          proofImageBytes,
+        );
+      }
+      syncQueue.enqueue(
+        OfflineSyncItem(
+          clientOperationId: opId,
+          type: SyncOperationType.paymentProof,
+          payload: <String, dynamic>{
+            'houseId': house.id,
+            'submittedByUserId': _currentUser.id,
+            'bankAccountId': bankAccountId,
+            'billingMonthsIso': <String>[
+              for (final m in selectedMonths)
+                '${m.year.toString().padLeft(4, '0')}-${m.month.toString().padLeft(2, '0')}-01',
+            ],
+            'baseAmountIdr': submission.baseAmountIdr,
+            'uniqueCodeIdr': submission.uniqueCodeIdr,
+            'totalTransferIdr': submission.totalTransferIdr,
+            'photoBlobRef': ?blobRef,
+            if (submission.proofSha256 != null)
+              'proofSha256': submission.proofSha256,
+            if (submission.proofPerceptualSig != null)
+              'proofDhash': submission.proofPerceptualSig,
+            if (submission.bankReference != null)
+              'bankReference': submission.bankReference,
+            if (submission.ocrAmountIdr != null)
+              'ocrAmountIdr': submission.ocrAmountIdr,
+            if (submission.ocrStatusLabel != null)
+              'ocrStatusKeyword': submission.ocrStatusLabel,
+          },
+          clientCapturedAtWib: nowWib,
+          deviceUptimeMs: 0,
+          isOfflineQueued: !syncQueue.isOnline,
+        ),
+      );
+      if (syncQueue.isOnline && _cloudOfflineFlusher != null) {
+        unawaited(flushOfflineSync(forceOnline: false));
+      }
+    }
+
     notifyListeners();
     return AppSuccess(submission);
+  }
+
+  /// Submits multiple transfer receipt photos in a single grouped verification
+  /// packet (`#13`):
+  /// - Deduplicates identical photos within the batch via SHA-256
+  /// - Flags reused historical receipts or manual OCR nominal edits for admin review
+  /// - Smart FIFO allocation across oldest unpaid months when [selectedMonths] is empty
+  /// - Sends as ONE grouped submission so Bendahara approves the whole batch in 1 tap.
+  AppResult<PaymentSubmission> submitBatchPayment({
+    required House house,
+    required String bankAccountId,
+    required List<ReceiptProofItem> receipts,
+    List<BillingMonth> selectedMonths = const <BillingMonth>[],
+    String? note,
+  }) {
+    if (_houseById(house.id) == null) {
+      return _fail('HOUSE_NOT_FOUND', 'Rumah tidak ditemukan.');
+    }
+    if (receipts.isEmpty) {
+      return _fail(
+        'EMPTY_BATCH',
+        'Pilih minimal 1 foto struk pembayaran terlebih dahulu.',
+      );
+    }
+    if (receipts.length > 10) {
+      return _fail(
+        'BATCH_TOO_LARGE',
+        'Maksimal 10 foto struk dalam satu paket pengiriman.',
+      );
+    }
+    if (!_bankAccounts.any((a) => a.id == bankAccountId)) {
+      return _fail(
+        'ACCOUNT_NOT_FOUND',
+        'Rekening tujuan tidak ditemukan. Pilih ulang rekening.',
+      );
+    }
+
+    // Check internal duplicate photos and invalid amounts.
+    final seenHashes = <String>{};
+    var combinedTotalIdr = 0;
+    var manualEditCount = 0;
+    for (final item in receipts) {
+      if (item.userAmountIdr <= 0 ||
+          item.userAmountIdr > AppTextLimits.maxRupiahIdr) {
+        return _fail(
+          'INVALID_RECEIPT_AMOUNT',
+          'Setiap struk harus memiliki nominal valid (> Rp0).',
+        );
+      }
+      if (!seenHashes.add(item.sha256)) {
+        return _fail(
+          'DUPLICATE_IN_BATCH',
+          'Ada foto struk yang sama dipilih lebih dari sekali. Hapus duplikatnya terlebih dahulu.',
+        );
+      }
+      combinedTotalIdr += item.userAmountIdr;
+      if (item.wasManuallyEdited) {
+        manualEditCount++;
+      }
+    }
+
+    // Historical SHA-256 reuse check across single & previous batch items.
+    final historicalHashes = <String>{
+      for (final p in _payments) ...<String>[
+        if (p.proofSha256 != null) p.proofSha256!,
+        for (final r in p.receiptItems) r.sha256,
+      ],
+    };
+    final reusedCount = receipts
+        .where((r) => historicalHashes.contains(r.sha256))
+        .length;
+
+    // Determine payable months (explicit selection or FIFO oldest unpaid bills).
+    final unpaidBills =
+        _bills
+            .where(
+              (b) => b.houseId == house.id && b.status == BillStatus.unpaid,
+            )
+            .toList()
+          ..sort((a, b) => a.month.compareTo(b.month));
+
+    final targetMonths = <BillingMonth>[];
+    if (selectedMonths.isNotEmpty) {
+      for (final m in selectedMonths) {
+        if (unpaidBills.any((b) => b.month == m) && !targetMonths.contains(m)) {
+          targetMonths.add(m);
+        }
+      }
+    } else {
+      var remaining = combinedTotalIdr;
+      for (final bill in unpaidBills) {
+        if (targetMonths.isEmpty ||
+            targetMonths.contains(bill.month) ||
+            remaining >= bill.amountIdr) {
+          if (!targetMonths.contains(bill.month)) {
+            targetMonths.add(bill.month);
+          }
+          remaining -= bill.amountIdr;
+          if (remaining <= 0) break;
+        }
+      }
+    }
+
+    if (targetMonths.isEmpty) {
+      return _fail(
+        'NO_UNPAID_BILL',
+        'Tidak ada tagihan belum lunas yang bisa dipasangkan dengan paket struk ini.',
+      );
+    }
+
+    final cleanNote = AppInputValidators.sanitizeText(
+      note,
+      maxLength: AppTextLimits.note,
+    );
+    final first = receipts.first;
+    final combinedRefs = receipts
+        .map((r) => r.bankReference)
+        .whereType<String>()
+        .where((s) => s.trim().isNotEmpty)
+        .toList();
+    final combinedOcrTotal = receipts.every((r) => r.ocrAmountIdr != null)
+        ? receipts.fold<int>(0, (sum, r) => sum + (r.ocrAmountIdr ?? 0))
+        : null;
+
+    final reasons = <String>[];
+    if (reusedCount > 0) {
+      reasons.add(
+        '$reusedCount foto struk sudah pernah dikirim sebelumnya (cek duplikat)',
+      );
+    }
+    if (manualEditCount > 0) {
+      reasons.add(
+        'Nominal OCR diubah manual pada $manualEditCount struk — mohon cocokan dengan foto',
+      );
+    }
+
+    final baseAmount = combinedTotalIdr > house.uniqueCode
+        ? combinedTotalIdr - house.uniqueCode
+        : combinedTotalIdr;
+
+    var submission = PaymentSubmission(
+      id: 'pay_batch_${DateTime.now().microsecondsSinceEpoch}',
+      complexId: _config.complexId,
+      houseId: house.id,
+      houseLabel: house.displayLabel,
+      submittedByUserId: _currentUser.id,
+      submittedByName: _currentUser.fullName,
+      bankAccountId: bankAccountId,
+      months: targetMonths,
+      baseAmountIdr: baseAmount,
+      uniqueCodeIdr: house.uniqueCode,
+      totalTransferIdr: combinedTotalIdr,
+      submittedAtWib: nowWib,
+      proofSha256: first.sha256,
+      proofPerceptualSig: ImageHasher.perceptualSignatureHex(first.imageBytes),
+      proofImageBytes: first.imageBytes,
+      bankReference: combinedRefs.isEmpty ? null : combinedRefs.join(', '),
+      ocrAmountIdr: combinedOcrTotal,
+      ocrDateText: first.ocrDateText,
+      ocrStatusLabel: 'Paket ${receipts.length} struk',
+      isFlaggedSuspicious: reasons.isNotEmpty,
+      suspiciousReason: reasons.isEmpty ? null : reasons.join('; '),
+      note: cleanNote.isEmpty
+          ? 'Paket gabungan ${receipts.length} struk transfer'
+          : cleanNote,
+      receiptItems: List<ReceiptProofItem>.unmodifiable(receipts),
+    );
+
+    final check = billingEngine.evaluateProofAndMutationMatch(
+      candidate: submission,
+      historicalSubmissions: _payments,
+      bankMutations: _bankMutations,
+    );
+    final mergedReasons = <String>[
+      ...reasons,
+      ...check.reasons.where((r) => !reasons.contains(r)),
+    ];
+    submission = submission.copyWith(
+      isFlaggedSuspicious: mergedReasons.isNotEmpty,
+      suspiciousReason: mergedReasons.isEmpty ? null : mergedReasons.join('; '),
+      mutationMatched: check.mutationMatched,
+    );
+
+    _payments.insert(0, submission);
+    _bills = _bills.map((bill) {
+      if (bill.houseId == house.id &&
+          targetMonths.contains(bill.month) &&
+          bill.status == BillStatus.unpaid) {
+        return bill.copyWith(status: BillStatus.pendingVerification);
+      }
+      return bill;
+    }).toList();
+
+    if (_cloudOfflineFlusher != null || !syncQueue.isOnline) {
+      final opId = _generateOperationUuid();
+      String? blobRef;
+      if (_offlinePhotoBlobStore != null && first.imageBytes.isNotEmpty) {
+        blobRef = OfflinePhotoBlobStore.referenceForOperation(opId);
+        _pendingBlobWrites[opId] = _offlinePhotoBlobStore!.writeBytes(
+          opId,
+          first.imageBytes,
+        );
+      }
+      syncQueue.enqueue(
+        OfflineSyncItem(
+          clientOperationId: opId,
+          type: SyncOperationType.paymentProof,
+          payload: <String, dynamic>{
+            'houseId': house.id,
+            'submittedByUserId': _currentUser.id,
+            'bankAccountId': bankAccountId,
+            'billingMonthsIso': <String>[
+              for (final m in targetMonths)
+                '${m.year.toString().padLeft(4, '0')}-${m.month.toString().padLeft(2, '0')}-01',
+            ],
+            'baseAmountIdr': submission.baseAmountIdr,
+            'uniqueCodeIdr': submission.uniqueCodeIdr,
+            'totalTransferIdr': submission.totalTransferIdr,
+            'receiptCount': receipts.length,
+            'photoBlobRef': ?blobRef,
+            'proofSha256': first.sha256,
+            if (submission.bankReference != null)
+              'bankReference': submission.bankReference,
+            if (submission.ocrAmountIdr != null)
+              'ocrAmountIdr': submission.ocrAmountIdr,
+            'ocrStatusKeyword': submission.ocrStatusLabel,
+          },
+          clientCapturedAtWib: nowWib,
+          deviceUptimeMs: 0,
+          isOfflineQueued: !syncQueue.isOnline,
+        ),
+      );
+      if (syncQueue.isOnline && _cloudOfflineFlusher != null) {
+        unawaited(flushOfflineSync(forceOnline: false));
+      }
+    }
+
+    notifyListeners();
+    return AppSuccess(submission);
+  }
+
+  /// Generates an Excel-safe UTF-8 BOM CSV snapshot of the entire complex
+  /// (houses/dues, cash ledger, and guard shift logs) as an instant offline
+  /// disaster-recovery backup (`#2`, `#3`).
+  String exportFullBackupCsv() {
+    String csvCell(String raw) {
+      var safe = raw.replaceAll('\r', ' ').replaceAll('\n', ' ').trim();
+      if (safe.isNotEmpty &&
+          (safe.startsWith('=') ||
+              safe.startsWith('+') ||
+              safe.startsWith('-') ||
+              safe.startsWith('@'))) {
+        safe = "'$safe";
+      }
+      return '"${safe.replaceAll('"', '""')}"';
+    }
+
+    final buf = StringBuffer('\uFEFF');
+    buf.writeln(
+      '${csvCell('BACKUP JAGA KOMPLEK')},${csvCell(_config.complexName)},${csvCell('Tanggal WIB')},${csvCell(WibDateTime.formatDayMonthYear(nowWib))}',
+    );
+    buf.writeln();
+
+    // Section 1: Houses & Dues Status
+    final currentMonth = BillingMonth.fromWib(nowWib);
+    buf.writeln('SECTION,RUMAH_DAN_TAGIHAN');
+    buf.writeln(
+      'Rumah,Gang,Penghuni,Status Hunian,Status Bulan Ini,Saldo Deposit (Rp),Jumlah Bulan Belum Lunas',
+    );
+    for (final h in _houses) {
+      final statusNow = houseStatusForMonth(h.id, currentMonth);
+      final unpaidCount = _bills
+          .where((b) => b.houseId == h.id && b.status == BillStatus.unpaid)
+          .length;
+      buf.writeln(
+        <String>[
+          csvCell(h.displayLabel),
+          csvCell(h.gang),
+          csvCell(h.residentNames.join('; ')),
+          csvCell(h.status.label),
+          csvCell(statusNow.name),
+          csvCell(h.creditBalanceIdr.toString()),
+          csvCell(unpaidCount.toString()),
+        ].join(','),
+      );
+    }
+    buf.writeln();
+
+    // Section 2: Cash Transactions
+    buf.writeln('SECTION,TRANSAKSI_KAS');
+    buf.writeln(
+      'Tanggal WIB,Rekening,Jenis,Kategori,Nominal (Rp),Keterangan,Dicatat Oleh',
+    );
+    final accNames = <String, String>{
+      for (final a in _bankAccounts) a.id: a.bankName,
+    };
+    for (final tx in _transactions) {
+      buf.writeln(
+        <String>[
+          csvCell(WibDateTime.formatDayMonthYear(tx.txDateWib)),
+          csvCell(accNames[tx.bankAccountId] ?? tx.bankAccountId),
+          csvCell(tx.type.name),
+          csvCell(tx.category),
+          csvCell(tx.amountIdr.toString()),
+          csvCell(tx.description),
+          csvCell(tx.inputByName),
+        ].join(','),
+      );
+    }
+    buf.writeln();
+
+    // Section 3: Guard Attendance & Patrol Summary
+    buf.writeln('SECTION,ABSENSI_SATPAM');
+    buf.writeln('ID Absensi,ID Satpam,Penugasan,Jam Masuk WIB,Status');
+    for (final att in _attendances) {
+      buf.writeln(
+        <String>[
+          csvCell(att.id),
+          csvCell(att.guardId),
+          csvCell(att.assignmentId),
+          csvCell(
+            '${WibDateTime.formatDayMonthYear(att.loginAtWib)} ${WibDateTime.formatClock(att.loginAtWib)}',
+          ),
+          csvCell(att.logoutAtWib == null ? 'Aktif' : 'Selesai'),
+        ].join(','),
+      );
+    }
+
+    return buf.toString();
   }
 
   /// Committee verification with non-self-approval guardrail + immutable audit entry.
@@ -2041,6 +2653,13 @@ class KomplekRepository extends ChangeNotifier {
       return _fail('HOUSE_NOT_FOUND', 'Rumah pembayaran tidak ditemukan.');
     }
 
+    final prevPayment = payment;
+    final prevBills = List<BillItem>.of(_bills);
+    final prevHouses = List<House>.of(_houses);
+    final prevAccounts = List<BankAccount>.of(_bankAccounts);
+    final epoch = _remoteHydrationEpoch;
+    String? createdTxId;
+
     final updated = result.valueOrNull!;
     _payments[idx] = updated;
     if (approve) {
@@ -2068,10 +2687,11 @@ class KomplekRepository extends ChangeNotifier {
               _bankAccounts[accIdx].balanceIdr + payment.totalTransferIdr,
         );
       }
+      createdTxId = 'tx_${DateTime.now().microsecondsSinceEpoch}';
       _transactions.insert(
         0,
         TransactionEntry(
-          id: 'tx_${DateTime.now().microsecondsSinceEpoch}',
+          id: createdTxId,
           complexId: _config.complexId,
           bankAccountId: payment.bankAccountId,
           type: TransactionType.income,
@@ -2101,6 +2721,33 @@ class KomplekRepository extends ChangeNotifier {
       oldValue: 'Menunggu',
       newValue: approve ? 'Lunas' : 'Ditolak',
     );
+    final cloudVerify = _onCloudVerifyPayment;
+    if (cloudVerify != null) {
+      unawaited(
+        cloudVerify(updated, approve, rejectionReason).then((res) {
+          if (res.isFailure) {
+            if (_remoteHydrationEpoch == epoch) {
+              final pIdx = _payments.indexWhere((p) => p.id == prevPayment.id);
+              if (pIdx != -1) {
+                _payments[pIdx] = prevPayment;
+              }
+              _bills = prevBills;
+              _houses
+                ..clear()
+                ..addAll(prevHouses);
+              _bankAccounts
+                ..clear()
+                ..addAll(prevAccounts);
+              if (createdTxId != null) {
+                _transactions.removeWhere((t) => t.id == createdTxId);
+              }
+              notifyListeners();
+            }
+            _reportCloudWriteFailure(res.errorOrNull!);
+          }
+        }),
+      );
+    }
 
     notifyListeners();
     return AppSuccess(updated);
@@ -2632,7 +3279,10 @@ class KomplekRepository extends ChangeNotifier {
     }
     final accIdx = _bankAccounts.indexWhere((a) => a.id == bankAccountId);
     if (accIdx == -1) {
-      return _fail('ACCOUNT_NOT_FOUND', 'Rekening pengeluaran tidak ditemukan.');
+      return _fail(
+        'ACCOUNT_NOT_FOUND',
+        'Rekening pengeluaran tidak ditemukan.',
+      );
     }
 
     final raw = TransactionEntry(
@@ -2658,9 +3308,13 @@ class KomplekRepository extends ChangeNotifier {
     if (validated.isFailure) return validated;
     final saved = validated.valueOrNull!;
 
+    final prevAccount = _bankAccounts[accIdx];
+    final epoch = _remoteHydrationEpoch;
+    final opId = _generateOperationUuid();
+
     _transactions.insert(0, saved);
-    _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
-      balanceIdr: _bankAccounts[accIdx].balanceIdr - amountIdr,
+    _bankAccounts[accIdx] = prevAccount.copyWith(
+      balanceIdr: prevAccount.balanceIdr - amountIdr,
     );
     _appendAudit(
       module: 'transactions',
@@ -2668,6 +3322,35 @@ class KomplekRepository extends ChangeNotifier {
       oldValue: '-',
       newValue: RupiahFormatter.format(amountIdr),
     );
+    final cloudExpense = _onCloudRecordExpense;
+    if (cloudExpense != null) {
+      unawaited(
+        cloudExpense(opId, saved).then((res) {
+          if (res.isSuccess) {
+            final serverId = res.valueOrNull!;
+            final txIdx = _transactions.indexWhere((t) => t.id == saved.id);
+            if (txIdx != -1) {
+              _transactions[txIdx] = _transactions[txIdx].copyWith(
+                id: serverId,
+              );
+              notifyListeners();
+            }
+          } else {
+            if (_remoteHydrationEpoch == epoch) {
+              _transactions.removeWhere((t) => t.id == saved.id);
+              final aIdx = _bankAccounts.indexWhere(
+                (a) => a.id == prevAccount.id,
+              );
+              if (aIdx != -1) {
+                _bankAccounts[aIdx] = prevAccount;
+              }
+              notifyListeners();
+            }
+            _reportCloudWriteFailure(res.errorOrNull!);
+          }
+        }),
+      );
+    }
     notifyListeners();
     return AppSuccess(saved);
   }
@@ -2998,6 +3681,7 @@ class KomplekRepository extends ChangeNotifier {
     String? filePath,
     bool isMockLocation = false,
     int deviceUptimeMs = 500000,
+    ImageSignatures? signatures,
   }) {
     final roundIdx = _patrolRounds.indexWhere((r) => r.id == roundId);
     if (roundIdx == -1) {
@@ -3010,10 +3694,11 @@ class KomplekRepository extends ChangeNotifier {
     }
 
     final round = _patrolRounds[roundIdx];
-    final sha = ImageHasher.sha256Hex(imageBytes);
-    final sig = ImageHasher.perceptualSignatureHex(imageBytes);
-    final opId =
-        'op_${roundId}_${checkpoint.id}_${capturedAtWib.microsecondsSinceEpoch}';
+    // Caller may hash off the UI thread first (ImageHasher.computeSignatures).
+    final hashes = signatures ?? ImageHasher.computeSignaturesSync(imageBytes);
+    final sha = hashes.sha256;
+    final sig = hashes.perceptualSig;
+    final opId = _generateOperationUuid();
 
     final candidate = PatrolPhotoCapture(
       clientOperationId: opId,
@@ -3095,7 +3780,15 @@ class KomplekRepository extends ChangeNotifier {
       _creditCompletedRound(round);
     }
 
-    if (!syncQueue.isOnline) {
+    if (_cloudOfflineFlusher != null || !syncQueue.isOnline) {
+      String? blobRef;
+      if (_offlinePhotoBlobStore != null && imageBytes.isNotEmpty) {
+        blobRef = OfflinePhotoBlobStore.referenceForOperation(opId);
+        _pendingBlobWrites[opId] = _offlinePhotoBlobStore!.writeBytes(
+          opId,
+          imageBytes,
+        );
+      }
       syncQueue.enqueue(
         OfflineSyncItem(
           clientOperationId: opId,
@@ -3103,10 +3796,14 @@ class KomplekRepository extends ChangeNotifier {
           // Self-contained record so it can be sent after an app restart.
           payload: <String, dynamic>{
             'roundId': roundId,
+            'assignmentId': round.assignmentId,
+            'roundNumber': round.window.roundNumber,
             'checkpointId': checkpoint.id,
             'guardId': guardId,
+            'photoBlobRef': ?blobRef,
             'photoSha256': saved.photoSha256,
             'photoPerceptualSig': saved.photoPerceptualSig,
+            'photoDhash': saved.photoPerceptualSig,
             'latitude': latitude,
             'longitude': longitude,
             'gpsAccuracyMeters': gpsAccuracyMeters,
@@ -3115,8 +3812,12 @@ class KomplekRepository extends ChangeNotifier {
           },
           clientCapturedAtWib: capturedAtWib,
           deviceUptimeMs: deviceUptimeMs,
+          isOfflineQueued: !syncQueue.isOnline,
         ),
       );
+      if (syncQueue.isOnline && _cloudOfflineFlusher != null) {
+        unawaited(flushOfflineSync(forceOnline: false));
+      }
     }
 
     notifyListeners();
@@ -3815,7 +4516,35 @@ class KomplekRepository extends ChangeNotifier {
       ],
     );
 
+    final epoch = _remoteHydrationEpoch;
     _complaints.insert(0, created);
+    final cloudComplaint = _onCloudSubmitComplaint;
+    if (cloudComplaint != null) {
+      unawaited(
+        cloudComplaint(created).then((res) {
+          if (res.isSuccess) {
+            final serverId = res.valueOrNull!;
+            final cIdx = _complaints.indexWhere((c) => c.id == created.id);
+            if (cIdx != -1) {
+              _complaints[cIdx] = _complaints[cIdx].copyWith(id: serverId);
+              if (selectedComplaintId == created.id) {
+                selectedComplaintId = serverId;
+              }
+              notifyListeners();
+            }
+          } else {
+            if (_remoteHydrationEpoch == epoch) {
+              _complaints.removeWhere((c) => c.id == created.id);
+              if (selectedComplaintId == created.id) {
+                selectedComplaintId = null;
+              }
+              notifyListeners();
+            }
+            _reportCloudWriteFailure(res.errorOrNull!);
+          }
+        }),
+      );
+    }
     notifyListeners();
     return AppSuccess(created);
   }
@@ -3975,6 +4704,32 @@ class KomplekRepository extends ChangeNotifier {
       respondedAtWib: nowWib,
     );
     activeEmergencyAlert = alert;
+    final cloudTrigger = _onCloudTriggerEmergency;
+    if (cloudTrigger != null) {
+      unawaited(
+        cloudTrigger(alert).then((res) {
+          if (res.isSuccess) {
+            final serverId = res.valueOrNull!;
+            if (activeEmergencyAlert?.id == alert.id) {
+              activeEmergencyAlert = activeEmergencyAlert!.copyWith(
+                id: serverId,
+              );
+              notifyListeners();
+            }
+          } else {
+            // Keep the local emergency panel visible so the resident can tap
+            // direct Phone/WhatsApp buttons immediately even if cloud failed.
+            _reportCloudWriteFailure(
+              AppException(
+                code: res.errorOrNull!.code,
+                message:
+                    '${res.errorOrNull!.message} Gunakan tombol telepon/WA langsung di layar darurat.',
+              ),
+            );
+          }
+        }),
+      );
+    }
     notifyListeners();
     return alert;
   }
@@ -3985,6 +4740,7 @@ class KomplekRepository extends ChangeNotifier {
   }) {
     if (activeEmergencyAlert == null) return;
     final alert = activeEmergencyAlert!;
+    final epoch = _remoteHydrationEpoch;
     final responder = alert.respondingGuardName ?? _activeEmergencyGuardName();
     final cleanNotes = AppInputValidators.sanitizeText(
       notes,
@@ -4009,11 +4765,28 @@ class KomplekRepository extends ChangeNotifier {
       ),
     );
     activeEmergencyAlert = null;
+    final cloudResolve = _onCloudResolveEmergency;
+    if (cloudResolve != null && !alert.id.startsWith('emg_')) {
+      unawaited(
+        cloudResolve(alert.id, 'resolved', cleanNotes).then((res) {
+          if (res.isFailure) {
+            if (_remoteHydrationEpoch == epoch &&
+                activeEmergencyAlert == null) {
+              activeEmergencyAlert = alert;
+              notifyListeners();
+            }
+            _reportCloudWriteFailure(res.errorOrNull!);
+          }
+        }),
+      );
+    }
     notifyListeners();
   }
 
   void cancelEmergencyFalseAlarm() {
     if (activeEmergencyAlert == null) return;
+    final alert = activeEmergencyAlert!;
+    final epoch = _remoteHydrationEpoch;
     _appendAudit(
       module: 'emergency',
       action: 'Batalkan panggilan darurat (${currentHouse.displayLabel})',
@@ -4021,6 +4794,23 @@ class KomplekRepository extends ChangeNotifier {
       newValue: 'Dibatalkan (salah tekan)',
     );
     activeEmergencyAlert = null;
+    final cloudResolve = _onCloudResolveEmergency;
+    if (cloudResolve != null && !alert.id.startsWith('emg_')) {
+      unawaited(
+        cloudResolve(alert.id, 'false_alarm_cancelled', 'Salah tekan').then((
+          res,
+        ) {
+          if (res.isFailure) {
+            if (_remoteHydrationEpoch == epoch &&
+                activeEmergencyAlert == null) {
+              activeEmergencyAlert = alert;
+              notifyListeners();
+            }
+            _reportCloudWriteFailure(res.errorOrNull!);
+          }
+        }),
+      );
+    }
     notifyListeners();
   }
 
@@ -4046,6 +4836,7 @@ class KomplekRepository extends ChangeNotifier {
         'Judul pengumuman maksimal ${AppTextLimits.shortText} karakter.',
       );
     }
+    final epoch = _remoteHydrationEpoch;
     final item = Announcement(
       id: 'ann_${DateTime.now().microsecondsSinceEpoch}',
       complexId: _config.complexId,
@@ -4067,6 +4858,29 @@ class KomplekRepository extends ChangeNotifier {
       oldValue: '-',
       newValue: audienceLabel,
     );
+    final cloudPublish = _onCloudPublishAnnouncement;
+    if (cloudPublish != null) {
+      unawaited(
+        cloudPublish(item).then((res) {
+          if (res.isSuccess) {
+            final serverId = res.valueOrNull!;
+            final aIdx = _announcements.indexWhere((a) => a.id == item.id);
+            if (aIdx != -1) {
+              _announcements[aIdx] = _announcements[aIdx].copyWith(
+                id: serverId,
+              );
+              notifyListeners();
+            }
+          } else {
+            if (_remoteHydrationEpoch == epoch) {
+              _announcements.removeWhere((a) => a.id == item.id);
+              notifyListeners();
+            }
+            _reportCloudWriteFailure(res.errorOrNull!);
+          }
+        }),
+      );
+    }
     notifyListeners();
     return AppSuccess(item);
   }
@@ -4397,6 +5211,7 @@ class KomplekRepository extends ChangeNotifier {
   AppResult<void> submitGuardRatings({
     required Map<String, int> starsByGuardId,
     String? comment,
+    Map<String, String>? commentsByGuardId,
   }) {
     final month = lastClosedPayrollMonth;
     if (isRatingMonthLocked(month)) {
@@ -4421,6 +5236,10 @@ class KomplekRepository extends ChangeNotifier {
     }
     _ratedHouseMonthKeys.add(ratingKey);
     for (final entry in starsByGuardId.entries) {
+      final note = AppInputValidators.sanitizeText(
+        commentsByGuardId?[entry.key] ?? '',
+      );
+      final notes = note.isEmpty ? const <String>[] : <String>[note];
       final idx = _guardRatings.indexWhere(
         (r) =>
             r.guardId == entry.key && r.periodMonth == lastClosedPayrollMonth,
@@ -4432,6 +5251,8 @@ class KomplekRepository extends ChangeNotifier {
           periodMonth: existing.periodMonth,
           citizenStars: <int>[...existing.citizenStars, entry.value],
           coordinatorStars: existing.coordinatorStars,
+          isLocked: existing.isLocked,
+          citizenComments: <String>[...existing.citizenComments, ...notes],
         );
       } else if (_guardById(entry.key) != null) {
         _guardRatings.add(
@@ -4440,6 +5261,7 @@ class KomplekRepository extends ChangeNotifier {
             periodMonth: lastClosedPayrollMonth,
             citizenStars: <int>[entry.value],
             coordinatorStars: 4.0,
+            citizenComments: notes,
           ),
         );
       }
@@ -4630,6 +5452,8 @@ class KomplekRepository extends ChangeNotifier {
     required String enteredPin,
     required bool selfieCaptured,
     Uint8List? selfieBytes,
+    bool skipLocalPinCheck = false,
+    String? serverAttendanceId,
   }) {
     GuardProfile? guard;
     for (final g in _guards) {
@@ -4643,12 +5467,14 @@ class KomplekRepository extends ChangeNotifier {
         ),
       );
     }
-    final pinCheck = pinAuthService.verifyPin(
-      guardId: guardId,
-      enteredPin: enteredPin,
-    );
-    if (pinCheck.isFailure) {
-      return AppFailure(pinCheck.errorOrNull!);
+    if (!skipLocalPinCheck) {
+      final pinCheck = pinAuthService.verifyPin(
+        guardId: guardId,
+        enteredPin: enteredPin,
+      );
+      if (pinCheck.isFailure) {
+        return AppFailure(pinCheck.errorOrNull!);
+      }
     }
     if (!selfieCaptured) {
       return const AppFailure(
@@ -4702,7 +5528,9 @@ class KomplekRepository extends ChangeNotifier {
     }
 
     final attendance = ShiftAttendance(
-      id: 'att_${DateTime.now().microsecondsSinceEpoch}',
+      id: (serverAttendanceId != null && serverAttendanceId.trim().isNotEmpty)
+          ? serverAttendanceId.trim()
+          : 'att_${DateTime.now().microsecondsSinceEpoch}',
       assignmentId: assignment.id,
       guardId: guardId,
       loginAtWib: nowWib,
@@ -4720,6 +5548,88 @@ class KomplekRepository extends ChangeNotifier {
     );
     notifyListeners();
     return AppSuccess(attendance);
+  }
+
+  /// "Bukan saya" shift hijack protection (`F3.7` / `1.8`): immediately ends
+  /// the disputed attendance, locks the guard's PIN so it cannot be reused
+  /// until coordinator reset, logs an immutable audit entry, and alerts the
+  /// backend if connected.
+  AppResult<ShiftAttendance> reportUnauthorizedShiftCheckIn({
+    String? attendanceId,
+    bool notifyCloud = true,
+  }) {
+    final me = currentGuard;
+    var targetIdx = -1;
+
+    if (attendanceId != null && attendanceId.trim().isNotEmpty) {
+      targetIdx = _attendances.lastIndexWhere(
+        (a) => a.id == attendanceId.trim(),
+      );
+    }
+    if (targetIdx == -1 && me != null) {
+      targetIdx = _attendances.lastIndexWhere(
+        (a) => a.guardId == me.id && a.logoutAtWib == null,
+      );
+      if (targetIdx == -1) {
+        targetIdx = _attendances.lastIndexWhere((a) => a.guardId == me.id);
+      }
+    }
+    if (targetIdx == -1) {
+      targetIdx = _attendances.lastIndexWhere((a) => a.logoutAtWib == null);
+    }
+
+    if (targetIdx == -1) {
+      return const AppFailure(
+        AppException(
+          code: 'NO_ACTIVE_ATTENDANCE',
+          message: 'Tidak ada sesi masuk shift aktif yang dapat disanggah.',
+        ),
+      );
+    }
+
+    final target = _attendances[targetIdx];
+    final guard = _guardById(target.guardId);
+    final prevActiveGuardId = _activeGuardId;
+    final prevPinRecord = pinAuthService.recordFor(target.guardId);
+    final epoch = _remoteHydrationEpoch;
+
+    final updated = target.copyWith(
+      logoutAtWib: target.logoutAtWib ?? nowWib,
+      shiftFraction: 0,
+    );
+    _attendances[targetIdx] = updated;
+    if (_activeGuardId == target.guardId) {
+      _activeGuardId = null;
+    }
+    pinAuthService.lockGuardPin(target.guardId);
+    _appendAudit(
+      module: 'satpam',
+      action: 'Sanggah masuk shift (Bukan saya) — PIN dikunci otomatis',
+      oldValue: 'Aktif di pos',
+      newValue: 'Disanggah & PIN terkunci',
+      actorOverride: guard?.fullName ?? _currentUser.fullName,
+    );
+    final cloudHijack = _onCloudUnauthorizedShiftReported;
+    if (notifyCloud && cloudHijack != null) {
+      unawaited(
+        cloudHijack(target.id).then((res) {
+          if (res.isFailure) {
+            if (_remoteHydrationEpoch == epoch) {
+              final aIdx = _attendances.indexWhere((a) => a.id == target.id);
+              if (aIdx != -1) {
+                _attendances[aIdx] = target;
+              }
+              _activeGuardId = prevActiveGuardId;
+              pinAuthService.restoreRecord(target.guardId, prevPinRecord);
+              notifyListeners();
+            }
+            _reportCloudWriteFailure(res.errorOrNull!);
+          }
+        }),
+      );
+    }
+    notifyListeners();
+    return AppSuccess(updated);
   }
 
   /// Adds a completed round to the guard's attendance for that shift, so the
@@ -4804,6 +5714,27 @@ class KomplekRepository extends ChangeNotifier {
       validPatrolRounds: validRounds,
       missedPatrolRounds: missedRounds,
     );
+  }
+
+  /// Guards who actually worked at least one shift (regular or substitute/extra)
+  /// during [month], sorted by total shifts worked descending (P1.5 / 5.7).
+  List<({GuardProfile guard, GuardAttendanceRecap recap})>
+  guardsEligibleForRating(BillingMonth month) {
+    final eligible = <({GuardProfile guard, GuardAttendanceRecap recap})>[];
+    for (final guard in _guards) {
+      final recap = attendanceRecapFor(guard.id, month);
+      if (recap.attendedShifts + recap.extraShifts > 0) {
+        eligible.add((guard: guard, recap: recap));
+      }
+    }
+    eligible.sort((a, b) {
+      final totalA = a.recap.attendedShifts + a.recap.extraShifts;
+      final totalB = b.recap.attendedShifts + b.recap.extraShifts;
+      final cmp = totalB.compareTo(totalA);
+      if (cmp != 0) return cmp;
+      return a.guard.fullName.compareTo(b.guard.fullName);
+    });
+    return eligible;
   }
 
   /// Payslip computed from the real recap (no hand-typed shift counts).
@@ -4923,7 +5854,9 @@ class KomplekRepository extends ChangeNotifier {
     final submission = ExtraActivitySubmission(
       id: 'act_${DateTime.now().microsecondsSinceEpoch}',
       guardId: guardId,
-      activityType: cleanActivityType.isEmpty ? activityType : cleanActivityType,
+      activityType: cleanActivityType.isEmpty
+          ? activityType
+          : cleanActivityType,
       activityDateWib: nowWib,
       pointsAwarded: _config.pointsPerExtraActivity,
       notes: cleanNotes,
@@ -4989,9 +5922,7 @@ class KomplekRepository extends ChangeNotifier {
           ..sort((a, b) => a.startWib.compareTo(b.startWib));
     final tomorrowAssign = upcomingForGuard.isNotEmpty
         ? upcomingForGuard.first
-        : _shiftAssignments
-                  .where((a) => a.guardId == guardId)
-                  .lastOrNull ??
+        : _shiftAssignments.where((a) => a.guardId == guardId).lastOrNull ??
               _shiftAssignments.last;
 
     final offer = ShiftOffer(
@@ -5073,14 +6004,79 @@ class KomplekRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<AppResult<int>> flushOfflineSync() async {
-    syncQueue.setOnline(true);
+  Future<AppResult<int>> flushOfflineSync({bool forceOnline = true}) async {
+    if (_pendingBlobWrites.isNotEmpty) {
+      final writes = List<Future<String>>.from(_pendingBlobWrites.values);
+      _pendingBlobWrites.clear();
+      await Future.wait<String>(writes);
+    }
+    if (forceOnline) {
+      syncQueue.setOnline(true);
+    }
     final res = await syncQueue.flush(
-      sendFn: (_) async => const AppSuccess<void>(null),
+      sendFn:
+          _cloudOfflineFlusher ?? ((_) async => const AppSuccess<void>(null)),
       nowWib: nowWib,
     );
     notifyListeners();
     return res;
+  }
+
+  String _resolveCoordinatorPhone() {
+    for (final link in _links) {
+      final t = '${link.title} ${link.subtitle ?? ''}'.toLowerCase();
+      if ((link.category == 'darurat' ||
+              link.category == 'kontak' ||
+              link.category == 'whatsapp') &&
+          (t.contains('koordinator') ||
+              t.contains('keamanan') ||
+              t.contains('ketua'))) {
+        final v = link.targetValue.trim();
+        if (v.isNotEmpty) return v;
+      }
+    }
+    for (final user in _demoAccounts) {
+      if (user.committeePositions.contains(
+            CommitteePosition.koordinatorKeamanan,
+          ) &&
+          user.phone.trim().isNotEmpty) {
+        return user.phone.trim();
+      }
+    }
+    for (final user in _demoAccounts) {
+      if (user.committeePositions.contains(CommitteePosition.ketua) &&
+          user.phone.trim().isNotEmpty) {
+        return user.phone.trim();
+      }
+    }
+    if (isDemoMode) return '081200000003';
+    return _currentUser.phone.trim().isNotEmpty
+        ? _currentUser.phone.trim()
+        : '112';
+  }
+
+  String _resolvePostPhone() {
+    for (final link in _links) {
+      final t = '${link.title} ${link.subtitle ?? ''}'.toLowerCase();
+      if (t.contains('pos') || t.contains('satpam')) {
+        final v = link.targetValue.trim();
+        if (v.isNotEmpty) return v;
+      }
+    }
+    for (final g in _guards) {
+      if (g.isActive &&
+          g.phoneMode == GuardPhoneMode.postShared &&
+          g.phone.trim().isNotEmpty) {
+        return g.phone.trim();
+      }
+    }
+    for (final g in _guards) {
+      if (g.isActive && g.phone.trim().isNotEmpty) {
+        return g.phone.trim();
+      }
+    }
+    if (isDemoMode) return '081200001111';
+    return _resolveCoordinatorPhone();
   }
 
   /// Resolves the live `"Satpam bertugas sekarang"` state strictly from attendance.
@@ -5098,8 +6094,8 @@ class KomplekRepository extends ChangeNotifier {
       activeAttendance: activeAtt,
       activeGuard: guard,
       holdingPreviousGuard: null,
-      coordinatorPhone: '081200000003',
-      postPhone: '081200001111',
+      coordinatorPhone: _resolveCoordinatorPhone(),
+      postPhone: _resolvePostPhone(),
       emergencyNumber: '112',
       offlineUpdatedAtLabel: syncQueue.isOnline
           ? null

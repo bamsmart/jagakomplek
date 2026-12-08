@@ -5,7 +5,13 @@ import 'package:flutter/foundation.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-enum SyncOperationType { patrolPhoto, extraActivity, guestVisit, logbook }
+enum SyncOperationType {
+  patrolPhoto,
+  extraActivity,
+  guestVisit,
+  logbook,
+  paymentProof,
+}
 
 @immutable
 class OfflineSyncItem {
@@ -16,6 +22,9 @@ class OfflineSyncItem {
     required this.clientCapturedAtWib,
     required this.deviceUptimeMs,
     this.retryCount = 0,
+    this.isOfflineQueued = false,
+    this.lastErrorCode,
+    this.lastErrorMessage,
   });
 
   final String clientOperationId;
@@ -25,6 +34,11 @@ class OfflineSyncItem {
   final int deviceUptimeMs;
   final int retryCount;
 
+  /// True when captured while offline so the UI and server mark it "dikirim offline" (F4.9).
+  final bool isOfflineQueued;
+  final String? lastErrorCode;
+  final String? lastErrorMessage;
+
   Map<String, dynamic> toJson() => <String, dynamic>{
     'id': clientOperationId,
     'type': type.name,
@@ -32,6 +46,9 @@ class OfflineSyncItem {
     'capturedAt': clientCapturedAtWib.toIso8601String(),
     'uptimeMs': deviceUptimeMs,
     'retry': retryCount,
+    'offline': isOfflineQueued,
+    if (lastErrorCode != null) 'errCode': lastErrorCode,
+    if (lastErrorMessage != null) 'errMsg': lastErrorMessage,
   };
 
   static OfflineSyncItem? fromJson(Object? json) {
@@ -60,31 +77,53 @@ class OfflineSyncItem {
       clientCapturedAtWib: capturedAt,
       deviceUptimeMs: (json['uptimeMs'] as num?)?.toInt() ?? 0,
       retryCount: (json['retry'] as num?)?.toInt() ?? 0,
+      isOfflineQueued: json['offline'] == true,
+      lastErrorCode: json['errCode'] as String?,
+      lastErrorMessage: json['errMsg'] as String?,
     );
   }
 
-  OfflineSyncItem incrementRetry() => OfflineSyncItem(
+  OfflineSyncItem incrementRetry({String? errorCode, String? errorMessage}) =>
+      OfflineSyncItem(
+        clientOperationId: clientOperationId,
+        type: type,
+        payload: payload,
+        clientCapturedAtWib: clientCapturedAtWib,
+        deviceUptimeMs: deviceUptimeMs,
+        retryCount: retryCount + 1,
+        isOfflineQueued: isOfflineQueued,
+        lastErrorCode: errorCode ?? lastErrorCode,
+        lastErrorMessage: errorMessage ?? lastErrorMessage,
+      );
+
+  OfflineSyncItem resetRetry() => OfflineSyncItem(
     clientOperationId: clientOperationId,
     type: type,
     payload: payload,
     clientCapturedAtWib: clientCapturedAtWib,
     deviceUptimeMs: deviceUptimeMs,
-    retryCount: retryCount + 1,
+    isOfflineQueued: isOfflineQueued,
   );
 }
 
-/// Idempotent offline-first queue for guard patrol photos & gate logs (Task 1.11 & 4.18).
+/// Idempotent offline-first queue for guard patrol photos, payment proofs, and
+/// gate logs (Task 1.11, 4.18, F4.9).
 ///
 /// Tracks `clientOperationId` receipts so flaky signal retries never create
-/// duplicate patrol records or duplicate guard points.
+/// duplicate records, and quarantines permanently invalid items into
+/// [failedItems] so head-of-line errors never stall newer photos behind them.
 class OfflineSyncQueue extends ChangeNotifier {
-  OfflineSyncQueue({this.storage});
+  OfflineSyncQueue({this.storage, this.maxRetries = 8});
 
   /// Optional device storage so queued items survive an app restart while
   /// offline (Task 1.11 / P1.3). `null` keeps the queue in memory only.
   final OfflineQueueStorage? storage;
 
+  /// Transient retries allowed before moving an item into [failedItems].
+  final int maxRetries;
+
   final List<OfflineSyncItem> _pending = <OfflineSyncItem>[];
+  final List<OfflineSyncItem> _failed = <OfflineSyncItem>[];
   final Set<String> _acknowledgedReceipts = <String>{};
   bool _isOnline = true;
   bool _isSyncing = false;
@@ -92,10 +131,54 @@ class OfflineSyncQueue extends ChangeNotifier {
 
   List<OfflineSyncItem> get pendingItems =>
       List<OfflineSyncItem>.unmodifiable(_pending);
+  List<OfflineSyncItem> get failedItems =>
+      List<OfflineSyncItem>.unmodifiable(_failed);
   int get pendingCount => _pending.length;
+  int get deadLetterCount => _failed.length;
   bool get isOnline => _isOnline;
   bool get isSyncing => _isSyncing;
   DateTime? get lastSyncedAtWib => _lastSyncedAtWib;
+
+  /// Error codes that will never succeed on automatic retry and should be
+  /// quarantined immediately so later queued photos keep syncing.
+  static const Set<String> permanentErrorCodes = <String>{
+    'DUPLICATE_PATROL_PHOTO',
+    'DUPLICATE_PAYMENT_PROOF',
+    'ROUND_NOT_FOUND',
+    'FORBIDDEN',
+    'INVALID_INPUT',
+    'HOUSE_NOT_FOUND',
+    'PAYMENT_NOT_FOUND',
+    'ALREADY_CHECKED_IN',
+  };
+
+  /// Error codes representing network unavailability or temporary server pause.
+  static bool isNetworkErrorCode(String code) {
+    final upper = code.toUpperCase();
+    return upper == 'NETWORK_OFFLINE' ||
+        upper == 'OFFLINE' ||
+        upper == 'SUPABASE_PAUSED' ||
+        upper == 'TIMEOUT';
+  }
+
+  static bool isPermanentError(AppException error) =>
+      permanentErrorCodes.contains(error.code.toUpperCase());
+
+  /// Exponential backoff delay for retrying failed offline uploads (2s → 4s →
+  /// 8s → ... capped at 5 minutes, F4.9).
+  static Duration backoffDelayForRetry(int retryCount) {
+    if (retryCount <= 0) return const Duration(seconds: 2);
+    final clampedShift = retryCount > 8 ? 8 : retryCount;
+    final seconds = 2 * (1 << clampedShift);
+    final capped = seconds > 300 ? 300 : seconds;
+    return Duration(seconds: capped);
+  }
+
+  /// Next suggested backoff delay based on the head pending item's retry count.
+  Duration get nextBackoffDelay {
+    if (_pending.isEmpty) return const Duration(seconds: 2);
+    return backoffDelayForRetry(_pending.first.retryCount);
+  }
 
   /// Loads items saved before the app was closed. Safe to call once at start.
   Future<int> restore() async {
@@ -112,7 +195,14 @@ class OfflineSyncQueue extends ChangeNotifier {
       _pending.add(item);
       added++;
     }
-    if (added > 0) notifyListeners();
+    for (final failed in snapshot.failedItems) {
+      if (_acknowledgedReceipts.contains(failed.clientOperationId)) continue;
+      if (_failed.any((e) => e.clientOperationId == failed.clientOperationId)) {
+        continue;
+      }
+      _failed.add(failed);
+    }
+    if (added > 0 || snapshot.failedItems.isNotEmpty) notifyListeners();
     return added;
   }
 
@@ -127,6 +217,7 @@ class OfflineSyncQueue extends ChangeNotifier {
     final snapshot = OfflineQueueSnapshot(
       items: List<OfflineSyncItem>.of(_pending),
       receipts: recent,
+      failedItems: List<OfflineSyncItem>.of(_failed),
     );
     // Serialize writes so an older snapshot never overwrites a newer one, and
     // swallow errors so one failed write never permanently stalls the chain.
@@ -164,7 +255,29 @@ class OfflineSyncQueue extends ChangeNotifier {
     return true;
   }
 
+  /// Moves quarantined dead-letter items back to the pending queue so the user
+  /// can manually retry after fixing a permission/setup issue.
+  int retryFailedItems() {
+    if (_failed.isEmpty) return 0;
+    final moved = _failed.length;
+    for (final item in _failed) {
+      if (!_pending.any((e) => e.clientOperationId == item.clientOperationId)) {
+        _pending.add(item.resetRetry());
+      }
+    }
+    _failed.clear();
+    _persist();
+    notifyListeners();
+    return moved;
+  }
+
   /// Flushes queued operations in FIFO order using [sendFn].
+  ///
+  /// - Permanent errors (or items exceeding [maxRetries]) are quarantined into
+  ///   [failedItems] so subsequent valid photos continue syncing without
+  ///   head-of-line blocking.
+  /// - Transient/network errors increment retry count and pause the batch so
+  ///   the backoff scheduler retries once connectivity stabilizes.
   Future<AppResult<int>> flush({
     required Future<AppResult<void>> Function(OfflineSyncItem item) sendFn,
     required DateTime nowWib,
@@ -194,8 +307,21 @@ class OfflineSyncQueue extends ChangeNotifier {
 
         final res = await sendFn(item);
         if (res.isFailure) {
-          _pending[0] = item.incrementRetry();
-          return AppFailure(res.errorOrNull!);
+          final err = res.errorOrNull!;
+          final updated = item.incrementRetry(
+            errorCode: err.code,
+            errorMessage: err.message,
+          );
+          if (isPermanentError(err) || updated.retryCount >= maxRetries) {
+            _pending.removeAt(0);
+            _failed.add(updated);
+            continue;
+          }
+          _pending[0] = updated;
+          if (isNetworkErrorCode(err.code)) {
+            _isOnline = false;
+          }
+          return AppFailure(err);
         }
 
         _acknowledgedReceipts.add(item.clientOperationId);
@@ -216,10 +342,15 @@ class OfflineSyncQueue extends ChangeNotifier {
 /// What is written to device storage for the offline queue.
 @immutable
 class OfflineQueueSnapshot {
-  const OfflineQueueSnapshot({required this.items, required this.receipts});
+  const OfflineQueueSnapshot({
+    required this.items,
+    required this.receipts,
+    this.failedItems = const <OfflineSyncItem>[],
+  });
 
   final List<OfflineSyncItem> items;
   final List<String> receipts;
+  final List<OfflineSyncItem> failedItems;
 }
 
 /// Device storage contract for [OfflineSyncQueue].
@@ -254,7 +385,16 @@ class SharedPrefsOfflineQueueStorage implements OfflineQueueStorage {
           (decoded['receipts'] as List<dynamic>? ?? const <dynamic>[])
               .whereType<String>()
               .toList();
-      return OfflineQueueSnapshot(items: items, receipts: receipts);
+      final failed =
+          (decoded['failedItems'] as List<dynamic>? ?? const <dynamic>[])
+              .map(OfflineSyncItem.fromJson)
+              .whereType<OfflineSyncItem>()
+              .toList();
+      return OfflineQueueSnapshot(
+        items: items,
+        receipts: receipts,
+        failedItems: failed,
+      );
     } catch (e) {
       // Corrupt or unavailable storage must never block the app.
       debugPrint('Offline queue restore failed: $e');
@@ -274,6 +414,7 @@ class SharedPrefsOfflineQueueStorage implements OfflineQueueStorage {
         jsonEncode(<String, dynamic>{
           'items': snapshot.items.map((e) => e.toJson()).toList(),
           'receipts': snapshot.receipts,
+          'failedItems': snapshot.failedItems.map((e) => e.toJson()).toList(),
         }),
       );
     } catch (e) {

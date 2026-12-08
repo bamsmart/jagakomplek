@@ -108,6 +108,7 @@ class Complaint {
   String get visibleHouseLabel => isAnonymous ? 'Anonim' : houseLabel;
 
   Complaint copyWith({
+    String? id,
     ComplaintStatus? status,
     bool? hasAfterPhoto,
     Uint8List? beforePhotoBytes,
@@ -118,7 +119,7 @@ class Complaint {
     List<ComplaintHistoryItem>? history,
   }) {
     return Complaint(
-      id: id,
+      id: id ?? this.id,
       complexId: complexId,
       houseId: houseId,
       houseLabel: houseLabel,
@@ -168,9 +169,9 @@ class Announcement {
   final Set<String> readHouseIds;
   final String? metaLine;
 
-  Announcement copyWith({Set<String>? readHouseIds}) {
+  Announcement copyWith({String? id, Set<String>? readHouseIds}) {
     return Announcement(
-      id: id,
+      id: id ?? this.id,
       complexId: complexId,
       title: title,
       body: body,
@@ -209,6 +210,7 @@ class EmergencyAlert {
   final String? resolutionNote;
 
   EmergencyAlert copyWith({
+    String? id,
     EmergencyType? incidentType,
     EmergencyStatus? status,
     String? respondingGuardName,
@@ -216,7 +218,7 @@ class EmergencyAlert {
     String? resolutionNote,
   }) {
     return EmergencyAlert(
-      id: id,
+      id: id ?? this.id,
       houseId: houseId,
       houseLabel: houseLabel,
       triggeredAtWib: triggeredAtWib,

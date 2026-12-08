@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
@@ -8,6 +11,7 @@ import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
@@ -41,6 +45,7 @@ class _CreateComplexViewState extends State<CreateComplexView> {
     text: RupiahFormatter.formatDigits(100000),
   );
   String? _error;
+  bool _submitting = false;
 
   @override
   void dispose() {
@@ -53,12 +58,13 @@ class _CreateComplexViewState extends State<CreateComplexView> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_submitting) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final security = RupiahFormatter.parseDigits(_securityFee.text);
     final cleaning = RupiahFormatter.parseDigits(_cleaningFee.text);
     if (security + cleaning <= 0) {
-      setState(() => _error = 'Isi minimal satu iuran bulanan.');
+      setState(() => _error = context.l10n.valAtLeastOneFee);
       return;
     }
     final session = AppSessionScope.maybeOf(context);
@@ -66,7 +72,53 @@ class _CreateComplexViewState extends State<CreateComplexView> {
       setState(() => _error = 'Aplikasi belum siap. Tutup lalu buka lagi.');
       return;
     }
-    HapticFeedback.mediumImpact();
+    unawaited(HapticFeedback.mediumImpact());
+
+    final cloudAuth = session.cloudAuth;
+    if (!widget.repository.isDemoMode && cloudAuth != null) {
+      setState(() {
+        _submitting = true;
+        _error = null;
+      });
+      try {
+        final createdRes = await cloudAuth.rpcGateway.createComplex(
+          complexName: _complexName.text.trim(),
+          founderName: _founderName.text.trim(),
+          securityFeeIdr: security,
+          cleaningFeeIdr: cleaning,
+        );
+        if (!mounted) return;
+        if (createdRes.isFailure) {
+          setState(() => _error = createdRes.errorOrNull!.message);
+          return;
+        }
+        final created = createdRes.valueOrNull!;
+        unawaited(session.refreshCloudMemberships());
+        final repo = KomplekRepository.createNewComplex(
+          complexName: _complexName.text,
+          founderName: _founderName.text,
+          founderEmail: cloudAuth.currentFirebaseUser?.email ?? '',
+          founderBlock: _block.text,
+          founderNumber: _number.text,
+          securityFeeIdr: security,
+          cleaningFeeIdr: cleaning,
+          mediaOcrService: widget.repository.mediaOcrService,
+          locationService: widget.repository.locationService,
+          offlineQueueStorage: widget.repository.syncQueue.storage,
+          isDemoMode: false,
+          complexId: created.complexId,
+          joinCode: created.joinCode,
+          founderUserId: created.founderUserId,
+        );
+        session.openComplex(repo);
+        return;
+      } finally {
+        if (mounted) {
+          setState(() => _submitting = false);
+        }
+      }
+    }
+
     final repo = KomplekRepository.createNewComplex(
       complexName: _complexName.text,
       founderName: _founderName.text,
@@ -83,10 +135,11 @@ class _CreateComplexViewState extends State<CreateComplexView> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Buat komplek baru'),
+        title: Text(l10n.createComplexTitle),
         leading: AppRoundBackButton(
           onPressed: () {
             if (!widget.nav.pop()) widget.nav.go(AppRoute.login);
@@ -110,7 +163,7 @@ class _CreateComplexViewState extends State<CreateComplexView> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       Text(
-                        'Cukup isi ini, sisanya bisa nanti',
+                        l10n.createComplexHeadline,
                         style: TextStyle(
                           fontFamily: AppTypography.displayFont,
                           fontSize: 18,
@@ -120,9 +173,9 @@ class _CreateComplexViewState extends State<CreateComplexView> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Anda menjadi Ketua. Rekening, saldo awal, titik patroli, dan aturan lain bisa dilengkapi kapan saja.',
+                        l10n.createComplexSubtitle,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           color: AppColors.textSecondary,
                           height: 1.4,
                         ),
@@ -134,11 +187,11 @@ class _CreateComplexViewState extends State<CreateComplexView> {
                         textCapitalization: TextCapitalization.words,
                         inputFormatters: AppInputFormatters.shortText,
                         validator: (v) => (v ?? '').trim().length < 3
-                            ? 'Nama komplek minimal 3 huruf.'
+                            ? l10n.valComplexNameMin
                             : null,
-                        decoration: const InputDecoration(
-                          labelText: 'Nama komplek',
-                          hintText: 'Contoh: Perumahan Griya Asri',
+                        decoration: InputDecoration(
+                          labelText: l10n.fieldComplexName,
+                          hintText: l10n.hintComplexName,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -149,11 +202,11 @@ class _CreateComplexViewState extends State<CreateComplexView> {
                         inputFormatters: AppInputFormatters.personName,
                         validator: (v) => AppInputValidators.validateFullName(
                           v,
-                          fieldName: 'Nama Anda',
+                          fieldName: l10n.fieldYourName,
                         ),
-                        decoration: const InputDecoration(
-                          labelText: 'Nama Anda',
-                          hintText: 'Sesuai akun Google',
+                        decoration: InputDecoration(
+                          labelText: l10n.fieldYourName,
+                          hintText: l10n.hintGoogleAccountName,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -161,11 +214,10 @@ class _CreateComplexViewState extends State<CreateComplexView> {
                         block: _block,
                         number: _number,
                         keyPrefix: 'create',
-                        helper:
-                            'Rumah Anda sendiri. Pengurus juga warga dan ikut bayar iuran.',
+                        helper: l10n.helperFounderHouse,
                       ),
                       const SizedBox(height: 16),
-                      const _FieldTitle('Iuran per rumah per bulan'),
+                      _FieldTitle(l10n.sectionMonthlyDuesPerHouse),
                       const SizedBox(height: 8),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -174,7 +226,7 @@ class _CreateComplexViewState extends State<CreateComplexView> {
                             child: _FeeField(
                               fieldKey: 'create_fee_security_field',
                               controller: _securityFee,
-                              label: 'Keamanan',
+                              label: l10n.securityCategory,
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -182,16 +234,16 @@ class _CreateComplexViewState extends State<CreateComplexView> {
                             child: _FeeField(
                               fieldKey: 'create_fee_cleaning_field',
                               controller: _cleaningFee,
-                              label: 'Kebersihan',
+                              label: l10n.cleaningCategory,
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Tagihan pertama terbit bulan depan. Isi 0 kalau tidak ada.',
+                        l10n.helperFirstBillNextMonth,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -201,7 +253,7 @@ class _CreateComplexViewState extends State<CreateComplexView> {
                           _error!,
                           style: TextStyle(
                             color: AppColors.dangerText,
-                            fontSize: 13,
+                            fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -209,9 +261,11 @@ class _CreateComplexViewState extends State<CreateComplexView> {
                       const SizedBox(height: 18),
                       AppPrimaryButton(
                         key: const ValueKey<String>('create_submit_btn'),
-                        label: 'Buat komplek',
+                        label: _submitting
+                            ? l10n.btnCreatingComplex
+                            : l10n.btnCreateComplex,
                         icon: Icons.check_rounded,
-                        onPressed: _submit,
+                        onPressed: _submitting ? null : _submit,
                       ),
                     ],
                   ),
@@ -254,6 +308,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
   ComplexInvite? _invite;
   String? _error;
   bool _consumedPending = false;
+  bool _submitting = false;
 
   @override
   void didChangeDependencies() {
@@ -278,7 +333,78 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     super.dispose();
   }
 
-  void _next() {
+  String _extractCleanCode(String raw) {
+    final trimmed = raw.trim();
+    final lastSlash = trimmed.lastIndexOf('/');
+    final segment = lastSlash >= 0 ? trimmed.substring(lastSlash + 1) : trimmed;
+    return segment.trim().toUpperCase();
+  }
+
+  Future<void> _next() async {
+    if (_submitting) return;
+    final session = AppSessionScope.maybeOf(context);
+    final cleanCode = _extractCleanCode(_code.text);
+    final rpc = session?.effectiveRpcGateway;
+    if (!widget.repository.isDemoMode && rpc != null) {
+      if (cleanCode.length < 4) {
+        setState(
+          () => _error =
+              'Masukkan kode komplek (6 karakter) atau kode undangan dari pengurus.',
+        );
+        return;
+      }
+      unawaited(HapticFeedback.selectionClick());
+      if (cleanCode.length <= 6) {
+        setState(() {
+          _submitting = true;
+          _error = null;
+        });
+        try {
+          final dirRes = await rpc.lookupComplexServer(cleanCode);
+          if (!mounted) return;
+          if (dirRes.isSuccess) {
+            final entry = dirRes.valueOrNull!;
+            if (!entry.found) {
+              setState(
+                () => _error =
+                    'Kode komplek "$cleanCode" tidak ditemukan. Periksa kembali kodenya.',
+              );
+              return;
+            }
+            if (entry.isDedicatedServer &&
+                entry.supabaseUrl.isNotEmpty &&
+                entry.supabaseUrl != session!.environment.supabaseUrl) {
+              setState(
+                () => _error =
+                    'Komplek ${entry.complexName} berjalan di server khusus (${entry.supabaseUrl}). Buka tautan resmi komplek Anda.',
+              );
+              return;
+            }
+          }
+          session!.activeJoinCode = cleanCode;
+          setState(() => _error = null);
+          widget.nav.push(AppRoute.wargaDaftar);
+          return;
+        } finally {
+          if (mounted) {
+            setState(() => _submitting = false);
+          }
+        }
+      }
+      setState(() {
+        _invite = ComplexInvite(
+          code: cleanCode,
+          kind: InviteKind.pengurus,
+          createdAtWib: widget.repository.nowWib,
+          expiresAtWib: widget.repository.nowWib.add(const Duration(days: 7)),
+          createdByName: 'Pengurus',
+        );
+        _stage = _JoinStage.pengurus;
+        _error = null;
+      });
+      return;
+    }
+
     final invite = widget.repository.findInvite(_code.text);
     if (invite == null) {
       setState(
@@ -296,7 +422,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       );
       return;
     }
-    HapticFeedback.selectionClick();
+    unawaited(HapticFeedback.selectionClick());
     switch (invite.kind) {
       case InviteKind.warga:
         setState(() => _error = null);
@@ -316,8 +442,42 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     }
   }
 
-  void _acceptCommittee() {
+  Future<void> _acceptCommittee() async {
+    if (_submitting) return;
     if (!(_committeeFormKey.currentState?.validate() ?? false)) return;
+    final session = AppSessionScope.maybeOf(context);
+    final cloudAuth = session?.cloudAuth;
+    if (!widget.repository.isDemoMode && cloudAuth != null) {
+      setState(() {
+        _submitting = true;
+        _error = null;
+      });
+      try {
+        final res = await cloudAuth.rpcGateway.acceptCommitteeInvite(
+          code: _invite!.code,
+          fullName: _name.text.trim(),
+          phone: _phone.text.trim(),
+        );
+        if (!mounted) return;
+        if (res.isFailure) {
+          setState(() => _error = res.errorOrNull!.message);
+          return;
+        }
+        await session!.refreshCloudMemberships();
+        final hydrateRes = await session.hydrateActiveCloudComplex();
+        if (!mounted) return;
+        unawaited(HapticFeedback.mediumImpact());
+        if (hydrateRes.isFailure) {
+          widget.nav.go(AppRoute.pengurusDashboard);
+        }
+        return;
+      } finally {
+        if (mounted) {
+          setState(() => _submitting = false);
+        }
+      }
+    }
+
     final res = widget.repository.acceptCommitteeInvite(
       code: _invite!.code,
       fullName: _name.text,
@@ -327,20 +487,55 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       setState(() => _error = res.errorOrNull!.message);
       return;
     }
-    HapticFeedback.mediumImpact();
+    unawaited(HapticFeedback.mediumImpact());
     widget.nav.go(AppRoute.pengurusDashboard);
   }
 
-  void _acceptGuard() {
+  Future<void> _acceptGuard() async {
+    if (_submitting) return;
     final pinErr = AppInputValidators.validatePin(_pin.text);
     if (pinErr != null) {
       setState(() => _error = pinErr);
       return;
     }
     if (_pin.text != _pinRepeat.text) {
-      setState(() => _error = 'PIN dan ulangi PIN belum sama.');
+      setState(() => _error = context.l10n.valPinMismatch);
       return;
     }
+    final session = AppSessionScope.maybeOf(context);
+    final cloudAuth = session?.cloudAuth;
+    if (!widget.repository.isDemoMode && cloudAuth != null) {
+      setState(() {
+        _submitting = true;
+        _error = null;
+      });
+      try {
+        final uid =
+            cloudAuth.currentFirebaseUser?.uid ??
+            'pos_${DateTime.now().millisecondsSinceEpoch}';
+        final res = await cloudAuth.rpcGateway.acceptGuardInvite(
+          code: _invite!.code,
+          newPin: _pin.text,
+          deviceFingerprint: uid,
+        );
+        if (!mounted) return;
+        if (res.isFailure) {
+          setState(() => _error = res.errorOrNull!.message);
+          return;
+        }
+        await session!.refreshCloudMemberships();
+        await session.hydrateActiveCloudComplex();
+        if (!mounted) return;
+        unawaited(HapticFeedback.mediumImpact());
+        widget.nav.go(AppRoute.satpamMasukShift);
+        return;
+      } finally {
+        if (mounted) {
+          setState(() => _submitting = false);
+        }
+      }
+    }
+
     final res = widget.repository.acceptGuardInvite(
       code: _invite!.code,
       newPin: _pin.text,
@@ -349,7 +544,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       setState(() => _error = res.errorOrNull!.message);
       return;
     }
-    HapticFeedback.mediumImpact();
+    unawaited(HapticFeedback.mediumImpact());
     widget.nav.go(AppRoute.satpamMasukShift);
   }
 
@@ -359,7 +554,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Gabung lewat undangan'),
+        title: Text(context.l10n.joinByInviteTitle),
         leading: AppRoundBackButton(
           onPressed: () {
             if (_stage != _JoinStage.enterCode) {
@@ -394,7 +589,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
                     key: const ValueKey<String>('join_error_text'),
                     style: TextStyle(
                       color: AppColors.dangerText,
-                      fontSize: 13,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -409,7 +604,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
 
   List<Widget> _codeStage() => <Widget>[
     Text(
-      'Tempel link atau ketik kode',
+      context.l10n.joinCodeHeadline,
       style: TextStyle(
         fontFamily: AppTypography.displayFont,
         fontSize: 18,
@@ -418,9 +613,9 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     ),
     const SizedBox(height: 4),
     Text(
-      'Link dikirim pengurus lewat WhatsApp. Warga juga bisa memindai poster QR di pos.',
+      context.l10n.joinCodeSubtitle,
       style: TextStyle(
-        fontSize: 13,
+        fontSize: 14,
         color: AppColors.textSecondary,
         height: 1.4,
       ),
@@ -437,24 +632,24 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
         if (_error != null) setState(() => _error = null);
       },
       onSubmitted: (_) => _next(),
-      decoration: const InputDecoration(
-        labelText: 'Link atau kode undangan',
-        hintText: 'Contoh: K7MP4QRA',
-        prefixIcon: Icon(Icons.link_rounded),
+      decoration: InputDecoration(
+        labelText: context.l10n.fieldInviteLinkOrCode,
+        hintText: context.l10n.hintInviteCode,
+        prefixIcon: const Icon(Icons.link_rounded),
       ),
     ),
     const SizedBox(height: 16),
     AppPrimaryButton(
       key: const ValueKey<String>('join_next_btn'),
-      label: 'Lanjut',
+      label: context.l10n.next,
       icon: Icons.arrow_forward_rounded,
       onPressed: _next,
     ),
   ];
 
   List<Widget> _committeeStage(KomplekRepository repo) => <Widget>[
-    const StatusPill(
-      label: 'Undangan pengurus',
+    StatusPill(
+      label: context.l10n.committeeInviteBadge,
       tone: SemanticTone.success,
       icon: Icons.verified_outlined,
     ),
@@ -472,7 +667,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     Text(
       'Dari ${_invite!.createdByName}. Anda tetap tercatat sebagai warga dan bisa beralih ke mode pengurus di profil.',
       style: TextStyle(
-        fontSize: 13,
+        fontSize: 14,
         color: AppColors.textSecondary,
         height: 1.4,
       ),
@@ -490,12 +685,14 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
             inputFormatters: AppInputFormatters.personName,
-            validator: (v) =>
-                AppInputValidators.validateFullName(v, fieldName: 'Nama Anda'),
+            validator: (v) => AppInputValidators.validateFullName(
+              v,
+              fieldName: context.l10n.fieldYourName,
+            ),
             onChanged: (_) {
               if (_error != null) setState(() => _error = null);
             },
-            decoration: const InputDecoration(labelText: 'Nama Anda'),
+            decoration: InputDecoration(labelText: context.l10n.fieldYourName),
           ),
           const SizedBox(height: 12),
           TextFormField(
@@ -506,14 +703,22 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
             inputFormatters: AppInputFormatters.phone,
             validator: (v) => AppInputValidators.validateIndonesianPhone(
               v,
-              fieldName: 'Nomor WhatsApp',
+              fieldName: context.l10n.fieldWhatsappOptional,
               required: false,
             ),
             onChanged: (_) {
               if (_error != null) setState(() => _error = null);
             },
-            decoration: const InputDecoration(
-              labelText: 'Nomor WhatsApp (opsional)',
+            decoration: InputDecoration(
+              labelText: context.l10n.fieldWhatsappOptional,
+              suffixIcon: ContactPickerIconButton(
+                mediaService: widget.repository.mediaOcrService,
+                phoneController: _phone,
+                nameController: _name,
+                onPicked: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
+              ),
             ),
           ),
         ],
@@ -522,7 +727,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     const SizedBox(height: 16),
     AppPrimaryButton(
       key: const ValueKey<String>('join_accept_btn'),
-      label: 'Gabung sebagai ${_invite!.position!.label}',
+      label: context.l10n.btnJoinAsPosition(_invite!.position!.label),
       icon: Icons.check_rounded,
       onPressed: _acceptCommittee,
     ),
@@ -534,8 +739,8 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
         .map((g) => g.fullName)
         .firstOrNull;
     return <Widget>[
-      const StatusPill(
-        label: 'HP pribadi satpam',
+      StatusPill(
+        label: context.l10n.guardPersonalPhoneBadge,
         tone: SemanticTone.success,
         icon: Icons.phone_android_rounded,
       ),
@@ -552,23 +757,27 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       Text(
         'PIN ini untuk masuk shift. HP ini akan terikat ke Anda, jadi tidak perlu memilih nama lagi. Saat masuk shift tetap wajib selfie dan berada di area komplek.',
         style: TextStyle(
-          fontSize: 13,
+          fontSize: 14,
           color: AppColors.textSecondary,
           height: 1.4,
         ),
       ),
       const SizedBox(height: 14),
-      _PinField(fieldKey: 'join_pin_field', controller: _pin, label: 'PIN'),
+      _PinField(
+        fieldKey: 'join_pin_field',
+        controller: _pin,
+        label: context.l10n.pinLabel,
+      ),
       const SizedBox(height: 12),
       _PinField(
         fieldKey: 'join_pin_repeat_field',
         controller: _pinRepeat,
-        label: 'Ulangi PIN',
+        label: context.l10n.repeatPinLabel,
       ),
       const SizedBox(height: 16),
       AppPrimaryButton(
         key: const ValueKey<String>('join_guard_btn'),
-        label: 'Simpan PIN',
+        label: context.l10n.savePinBtn,
         icon: Icons.lock_outline_rounded,
         onPressed: _acceptGuard,
       ),
@@ -587,7 +796,10 @@ class _StepStrip extends StatelessWidget {
     return Row(
       children: <Widget>[
         StatusPill(
-          label: 'Langkah ${current + 1} dari ${OnboardingStep.values.length}',
+          label: context.l10n.onboardingStepProgress(
+            current + 1,
+            OnboardingStep.values.length,
+          ),
           tone: SemanticTone.neutral,
           icon: Icons.flag_outlined,
         ),
@@ -616,7 +828,7 @@ class _FieldTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
   );
 }
 
@@ -639,8 +851,9 @@ class _FeeField extends StatelessWidget {
       keyboardType: TextInputType.number,
       inputFormatters: const <TextInputFormatter>[RupiahInputFormatter()],
       style: const TextStyle(fontFeatures: AppTypography.tabular),
-      validator: (v) =>
-          RupiahFormatter.tryParseDigits(v ?? '') == null ? 'Isi angka' : null,
+      validator: (v) => RupiahFormatter.tryParseDigits(v ?? '') == null
+          ? context.l10n.valEnterDigits
+          : null,
       decoration: InputDecoration(labelText: label, prefixText: 'Rp '),
     );
   }
@@ -697,6 +910,7 @@ class AddressFields extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -712,10 +926,11 @@ class AddressFields extends StatelessWidget {
                 inputFormatters: <TextInputFormatter>[
                   LengthLimitingTextInputFormatter(10),
                 ],
-                validator: (v) => (v ?? '').trim().isEmpty ? 'Isi blok' : null,
-                decoration: const InputDecoration(
-                  labelText: 'Blok',
-                  hintText: 'A',
+                validator: (v) =>
+                    (v ?? '').trim().isEmpty ? l10n.valFillBlock : null,
+                decoration: InputDecoration(
+                  labelText: l10n.fieldBlock,
+                  hintText: l10n.hintBlock,
                 ),
               ),
             ),
@@ -735,11 +950,11 @@ class AddressFields extends StatelessWidget {
                           v ?? '',
                         ) ==
                         null
-                    ? 'Contoh 12 atau 12A'
+                    ? l10n.valHouseNumberHint
                     : null,
-                decoration: const InputDecoration(
-                  labelText: 'Nomor rumah',
-                  hintText: '12',
+                decoration: InputDecoration(
+                  labelText: l10n.fieldHouseNumber,
+                  hintText: l10n.hintHouseNumber,
                 ),
               ),
             ),
@@ -749,7 +964,7 @@ class AddressFields extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             helper!,
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
         ],
       ],

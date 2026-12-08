@@ -8,13 +8,16 @@ import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/domain/engines/billing_engine.dart';
 import 'package:jaga_komplek/domain/engines/schedule_and_patrol_engine.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
+import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
+import 'package:jaga_komplek/ui/features/warga/bills_and_payment_views.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
 KomplekRepository _repoAs(CommitteePosition position) {
@@ -510,16 +513,19 @@ void main() {
       },
     );
 
-    test('GeoMath.distanceMeters aman untuk koordinat antipodal (tanpa NaN)', () {
-      final dist = GeoMath.distanceMeters(
-        lat1: 0,
-        lon1: 0,
-        lat2: 0,
-        lon2: 180,
-      );
-      expect(dist.isFinite, isTrue);
-      expect(dist, greaterThan(20000000));
-    });
+    test(
+      'GeoMath.distanceMeters aman untuk koordinat antipodal (tanpa NaN)',
+      () {
+        final dist = GeoMath.distanceMeters(
+          lat1: 0,
+          lon1: 0,
+          lat2: 0,
+          lon2: 180,
+        );
+        expect(dist.isFinite, isTrue);
+        expect(dist, greaterThan(20000000));
+      },
+    );
 
     test('ImageHasher.hammingDistance aman untuk string non-hex', () {
       expect(
@@ -571,47 +577,49 @@ void main() {
         );
         expect(check.isFlaggedSuspicious, isTrue);
         expect(
-          check.reasons.any((r) => r.contains('Nomor referensi pernah dipakai')),
+          check.reasons.any(
+            (r) => r.contains('Nomor referensi pernah dipakai'),
+          ),
           isTrue,
         );
-        expect(
-          check.reasons.any((r) => r.contains('gagal')),
-          isTrue,
-        );
+        expect(check.reasons.any((r) => r.contains('gagal')), isTrue);
       },
     );
 
-    test('ScheduleAndPatrolEngine menolak shift bertumpuk (OVERLAPPING_SHIFT)', () {
-      const engine = ScheduleAndPatrolEngine();
-      const pagi = ShiftConfig(
-        code: ShiftCode.pagi,
-        label: 'Pagi',
-        startHour: 6,
-        endHour: 14,
-      );
-      final day = WibDateTime.wib(2026, 12, 10);
-      final existing = ShiftAssignment(
-        id: 's1',
-        complexId: 'cx',
-        shiftDateWib: day,
-        shiftConfig: pagi,
-        guardId: 'g1',
-      );
-      final overlapping = ShiftAssignment(
-        id: 's2',
-        complexId: 'cx',
-        shiftDateWib: day,
-        shiftConfig: pagi,
-        guardId: 'g1',
-      );
-      final res = engine.validateAssignmentLimits(
-        guardId: 'g1',
-        candidate: overlapping,
-        existingAssignments: <ShiftAssignment>[existing],
-      );
-      expect(res.isFailure, isTrue);
-      expect(res.errorOrNull!.code, 'OVERLAPPING_SHIFT');
-    });
+    test(
+      'ScheduleAndPatrolEngine menolak shift bertumpuk (OVERLAPPING_SHIFT)',
+      () {
+        const engine = ScheduleAndPatrolEngine();
+        const pagi = ShiftConfig(
+          code: ShiftCode.pagi,
+          label: 'Pagi',
+          startHour: 6,
+          endHour: 14,
+        );
+        final day = WibDateTime.wib(2026, 12, 10);
+        final existing = ShiftAssignment(
+          id: 's1',
+          complexId: 'cx',
+          shiftDateWib: day,
+          shiftConfig: pagi,
+          guardId: 'g1',
+        );
+        final overlapping = ShiftAssignment(
+          id: 's2',
+          complexId: 'cx',
+          shiftDateWib: day,
+          shiftConfig: pagi,
+          guardId: 'g1',
+        );
+        final res = engine.validateAssignmentLimits(
+          guardId: 'g1',
+          candidate: overlapping,
+          existingAssignments: <ShiftAssignment>[existing],
+        );
+        expect(res.isFailure, isTrue);
+        expect(res.errorOrNull!.code, 'OVERLAPPING_SHIFT');
+      },
+    );
 
     test(
       'submitPayment foto nyata tanpa OCR tidak mendaur ulang ref demo dan menandai OCR Gagal',
@@ -682,18 +690,37 @@ void main() {
         final summary = repo.guardRatings.where((r) => r.guardId == guardId);
         expect(summary.length, 1);
         expect(summary.first.citizenStars, const <int>[5]);
+        expect(summary.first.citizenComments, isEmpty);
       },
     );
+
+    test('komentar rating tersimpan per satpam, komentar kosong diabaikan', () {
+      final repo = KomplekRepository.createPilotDemo();
+      final eligible = repo.guardsEligibleForRating(
+        repo.lastClosedPayrollMonth,
+      );
+      expect(eligible.length, greaterThanOrEqualTo(2));
+      final a = eligible[0].guard.id;
+      final b = eligible[1].guard.id;
+      final res = repo.submitGuardRatings(
+        starsByGuardId: <String, int>{a: 5, b: 3},
+        commentsByGuardId: <String, String>{a: '  Sigap buka portal ', b: ' '},
+      );
+      expect(res.isSuccess, isTrue);
+      GuardMonthlyRatingSummary of(String id) => repo.guardRatings.firstWhere(
+        (r) => r.guardId == id && r.periodMonth == repo.lastClosedPayrollMonth,
+      );
+      expect(of(a).citizenComments.last, 'Sigap buka portal');
+      expect(of(b).citizenComments, isNot(contains(' ')));
+      expect(of(b).citizenComments, isNot(contains('')));
+    });
 
     test('AppNavigationController.push menduplikasi-bersih rute yang sama', () {
       final nav = AppNavigationController();
       nav.push(AppRoute.wargaKas);
       nav.push(AppRoute.wargaInfo);
       nav.push(AppRoute.wargaKas);
-      expect(
-        nav.stack.where((r) => r == AppRoute.wargaKas).length,
-        1,
-      );
+      expect(nav.stack.where((r) => r == AppRoute.wargaKas).length, 1);
       expect(nav.currentRoute, AppRoute.wargaKas);
       nav.dispose();
     });
@@ -775,8 +802,80 @@ void main() {
       };
       expect(keys.length, 100);
       for (final key in keys) {
-        expect(RegExp(r'^pay_[a-z0-9]+_[a-z0-9]{4}_[0-9a-f]{12}$').hasMatch(key), isTrue);
+        expect(
+          RegExp(r'^pay_[a-z0-9]+_[a-z0-9]{4}_[0-9a-f]{12}$').hasMatch(key),
+          isTrue,
+        );
       }
+    });
+
+    test(
+      'guardsEligibleForRating hanya menampilkan satpam yang benar-benar bertugas pada bulan itu',
+      () {
+        final demo = KomplekRepository.createPilotDemo();
+        final nov = demo.lastClosedPayrollMonth;
+        final eligibleDemo = demo.guardsEligibleForRating(nov);
+        expect(eligibleDemo, isNotEmpty);
+        for (final item in eligibleDemo) {
+          expect(
+            item.recap.attendedShifts + item.recap.extraShifts,
+            greaterThan(0),
+          );
+        }
+
+        // Komplek baru belum punya catatan kehadiran -> daftar rating kosong.
+        final fresh = KomplekRepository.createNewComplex(
+          complexName: 'Komplek Kosong',
+          founderName: 'Pak Ketua',
+          founderBlock: 'A',
+          founderNumber: '01',
+        );
+        fresh.addGuardProfile(
+          fullName: 'Pak Baru',
+          phone: '081234567899',
+          guardType: GuardType.permanent,
+          baseSalaryIdr: 2000000,
+          reserveShiftRateIdr: 120000,
+        );
+        expect(
+          fresh.guardsEligibleForRating(fresh.lastClosedPayrollMonth),
+          isEmpty,
+        );
+      },
+    );
+
+    test(
+      'PaymentDraftController.forRepository memakai jam aktif & rekening komplek (tanpa tanggal tertanam)',
+      () {
+        final demo = KomplekRepository.createPilotDemo();
+        final draft = PaymentDraftController.forRepository(demo);
+        expect(draft.selectedMonths, <BillingMonth>[
+          BillingMonth.fromWib(demo.nowWib),
+        ]);
+        expect(draft.selectedBankAccountId, demo.bankAccounts.first.id);
+        draft.dispose();
+      },
+    );
+
+    test('BackendEnvironment membedakan mode demo vs produksi dengan aman', () {
+      const unconfigured = BackendEnvironment(
+        supabaseUrl: '',
+        supabasePublishableKey: '',
+        demoModeFlag: false,
+      );
+      expect(unconfigured.isConfigured, isFalse);
+      expect(unconfigured.isDemoMode, isTrue);
+      expect(unconfigured.isProductionBackendReady, isFalse);
+
+      const production = BackendEnvironment(
+        supabaseUrl: 'https://example.supabase.co',
+        supabasePublishableKey: 'sb_publishable_test',
+        demoModeFlag: false,
+      );
+      expect(production.isConfigured, isTrue);
+      expect(production.isDemoMode, isFalse);
+      expect(production.isProductionBackendReady, isTrue);
+      expect(production.supabaseAnonKey, 'sb_publishable_test');
     });
   });
 }

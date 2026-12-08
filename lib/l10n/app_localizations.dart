@@ -1,0 +1,2492 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_bew.dart';
+import 'app_localizations_en.dart';
+import 'app_localizations_id.dart';
+import 'app_localizations_jv.dart';
+import 'app_localizations_su.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('bew'),
+    Locale('en'),
+    Locale('id'),
+    Locale('jv'),
+    Locale('su'),
+  ];
+
+  /// Application display title
+  ///
+  /// In id, this message translates to:
+  /// **'Jaga Komplek'**
+  String get appTitle;
+
+  /// No description provided for @greetingMorning.
+  ///
+  /// In id, this message translates to:
+  /// **'Selamat pagi,'**
+  String get greetingMorning;
+
+  /// No description provided for @greetingAfternoon.
+  ///
+  /// In id, this message translates to:
+  /// **'Selamat siang,'**
+  String get greetingAfternoon;
+
+  /// No description provided for @greetingEvening.
+  ///
+  /// In id, this message translates to:
+  /// **'Selamat sore,'**
+  String get greetingEvening;
+
+  /// No description provided for @greetingNight.
+  ///
+  /// In id, this message translates to:
+  /// **'Selamat malam,'**
+  String get greetingNight;
+
+  /// No description provided for @back.
+  ///
+  /// In id, this message translates to:
+  /// **'Kembali'**
+  String get back;
+
+  /// No description provided for @cancel.
+  ///
+  /// In id, this message translates to:
+  /// **'Batal'**
+  String get cancel;
+
+  /// No description provided for @close.
+  ///
+  /// In id, this message translates to:
+  /// **'Tutup'**
+  String get close;
+
+  /// No description provided for @retry.
+  ///
+  /// In id, this message translates to:
+  /// **'Coba Ulang'**
+  String get retry;
+
+  /// No description provided for @skip.
+  ///
+  /// In id, this message translates to:
+  /// **'Lewati'**
+  String get skip;
+
+  /// No description provided for @next.
+  ///
+  /// In id, this message translates to:
+  /// **'Lanjut'**
+  String get next;
+
+  /// No description provided for @startNow.
+  ///
+  /// In id, this message translates to:
+  /// **'Mulai Sekarang'**
+  String get startNow;
+
+  /// No description provided for @seeAll.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat semua'**
+  String get seeAll;
+
+  /// No description provided for @exitAppTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Keluar dari aplikasi?'**
+  String get exitAppTitle;
+
+  /// No description provided for @exitAppMessage.
+  ///
+  /// In id, this message translates to:
+  /// **'Yakin mau keluar dari aplikasi Jaga Komplek?'**
+  String get exitAppMessage;
+
+  /// No description provided for @exitAppConfirm.
+  ///
+  /// In id, this message translates to:
+  /// **'Ya, keluar'**
+  String get exitAppConfirm;
+
+  /// No description provided for @offlineModeBanner.
+  ///
+  /// In id, this message translates to:
+  /// **'Mode offline · Menampilkan data terakhir tersimpan'**
+  String get offlineModeBanner;
+
+  /// No description provided for @failedQueueBanner.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} kiriman offline gagal permanen.'**
+  String failedQueueBanner(int count);
+
+  /// No description provided for @languageSectionTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Bahasa aplikasi'**
+  String get languageSectionTitle;
+
+  /// No description provided for @languageSectionSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih bahasa paling seru & nyaman dibaca (ID, EN, Jawa, Sunda, Betawi).'**
+  String get languageSectionSubtitle;
+
+  /// No description provided for @languageChangedId.
+  ///
+  /// In id, this message translates to:
+  /// **'Bahasa diubah ke Bahasa Indonesia'**
+  String get languageChangedId;
+
+  /// No description provided for @languageChangedEn.
+  ///
+  /// In id, this message translates to:
+  /// **'Language switched to English'**
+  String get languageChangedEn;
+
+  /// No description provided for @languageChangedJv.
+  ///
+  /// In id, this message translates to:
+  /// **'Basa diganti dadi Basa Jawa — sugeng rawuh!'**
+  String get languageChangedJv;
+
+  /// No description provided for @languageChangedSu.
+  ///
+  /// In id, this message translates to:
+  /// **'Basa digentos jadi Basa Sunda — wilujeng sumping!'**
+  String get languageChangedSu;
+
+  /// No description provided for @languageChangedBew.
+  ///
+  /// In id, this message translates to:
+  /// **'Bahase diganti jadi Betawi Jakarte — monggo, Bang/Mpok!'**
+  String get languageChangedBew;
+
+  /// No description provided for @themeSectionTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Tampilan aplikasi'**
+  String get themeSectionTitle;
+
+  /// No description provided for @themeSectionSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih gaya yang paling nyaman dibaca. Hanya di HP ini.'**
+  String get themeSectionSubtitle;
+
+  /// No description provided for @introSlide1Badge.
+  ///
+  /// In id, this message translates to:
+  /// **'1 · KEAMANAN POS'**
+  String get introSlide1Badge;
+
+  /// No description provided for @introSlide1Title.
+  ///
+  /// In id, this message translates to:
+  /// **'Patroli Satpam Terpantau Real-Time'**
+  String get introSlide1Title;
+
+  /// No description provided for @introSlide1Subtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto patroli bertanda GPS & jam asli anti-titip absen, lengkap dengan log tamu dan gerbang.'**
+  String get introSlide1Subtitle;
+
+  /// No description provided for @introSlide1Highlight1.
+  ///
+  /// In id, this message translates to:
+  /// **'Selfie masuk shift & proteksi PIN \"Bukan saya\"'**
+  String get introSlide1Highlight1;
+
+  /// No description provided for @introSlide1Highlight2.
+  ///
+  /// In id, this message translates to:
+  /// **'Tetap jalan walau sinyal pos hilang (offline-first)'**
+  String get introSlide1Highlight2;
+
+  /// No description provided for @introSlide2Badge.
+  ///
+  /// In id, this message translates to:
+  /// **'2 · IURAN & KAS'**
+  String get introSlide2Badge;
+
+  /// No description provided for @introSlide2Title.
+  ///
+  /// In id, this message translates to:
+  /// **'Iuran Tercatat, Arus Kas Transparan'**
+  String get introSlide2Title;
+
+  /// No description provided for @introSlide2Subtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Upload banyak struk sekaligus dengan baca otomatis OCR, lengkap dengan grafik deteksi kejanggalan kas.'**
+  String get introSlide2Subtitle;
+
+  /// No description provided for @introSlide2Highlight1.
+  ///
+  /// In id, this message translates to:
+  /// **'Bukti bayar & kuitansi digital langsung di HP warga'**
+  String get introSlide2Highlight1;
+
+  /// No description provided for @introSlide2Highlight2.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengingat iuran otomatis tiap 12:30 WIB sampai lunas'**
+  String get introSlide2Highlight2;
+
+  /// No description provided for @introSlide3Badge.
+  ///
+  /// In id, this message translates to:
+  /// **'3 · WARGA TENANG'**
+  String get introSlide3Badge;
+
+  /// No description provided for @introSlide3Title.
+  ///
+  /// In id, this message translates to:
+  /// **'Tanggap Darurat 1 Ketukan & Info Komplek'**
+  String get introSlide3Title;
+
+  /// No description provided for @introSlide3Subtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Panggil satpam jaga seketika saat darurat, pantau pengumuman penting, dan lapor keluhan dengan mudah.'**
+  String get introSlide3Subtitle;
+
+  /// No description provided for @introSlide3Highlight1.
+  ///
+  /// In id, this message translates to:
+  /// **'Alarm darurat langsung bunyi di HP Pos & Pengurus'**
+  String get introSlide3Highlight1;
+
+  /// No description provided for @introSlide3Highlight2.
+  ///
+  /// In id, this message translates to:
+  /// **'Dirancang super mudah, nyaman dibaca segala usia'**
+  String get introSlide3Highlight2;
+
+  /// No description provided for @loginTagline.
+  ///
+  /// In id, this message translates to:
+  /// **'Patroli satpam terpantau, iuran tercatat, warga tenang.'**
+  String get loginTagline;
+
+  /// No description provided for @signInCardTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Masuk sebagai Warga / Pengurus'**
+  String get signInCardTitle;
+
+  /// No description provided for @signInCardSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Gunakan akun Google Anda untuk akses cepat tanpa kata sandi tambahan.'**
+  String get signInCardSubtitle;
+
+  /// No description provided for @signInGoogle.
+  ///
+  /// In id, this message translates to:
+  /// **'Lanjutkan dengan Google'**
+  String get signInGoogle;
+
+  /// No description provided for @signingInGoogle.
+  ///
+  /// In id, this message translates to:
+  /// **'Menghubungkan akun Google...'**
+  String get signingInGoogle;
+
+  /// No description provided for @orGuardDivider.
+  ///
+  /// In id, this message translates to:
+  /// **'atau masuk petugas'**
+  String get orGuardDivider;
+
+  /// No description provided for @guardShiftMode.
+  ///
+  /// In id, this message translates to:
+  /// **'Masuk sebagai Satpam (PIN 6 digit)'**
+  String get guardShiftMode;
+
+  /// No description provided for @registerHousePill.
+  ///
+  /// In id, this message translates to:
+  /// **'Daftarkan rumah'**
+  String get registerHousePill;
+
+  /// No description provided for @installAppPill.
+  ///
+  /// In id, this message translates to:
+  /// **'Pasang aplikasi'**
+  String get installAppPill;
+
+  /// No description provided for @firstTimeTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Baru pertama kali?'**
+  String get firstTimeTitle;
+
+  /// No description provided for @firstTimeSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengurus membuat komplek dalam 2 menit. Pengurus lain, satpam, dan warga cukup membuka link undangan.'**
+  String get firstTimeSubtitle;
+
+  /// No description provided for @createComplex.
+  ///
+  /// In id, this message translates to:
+  /// **'Buat komplek baru'**
+  String get createComplex;
+
+  /// No description provided for @joinComplex.
+  ///
+  /// In id, this message translates to:
+  /// **'Punya link undangan? Gabung'**
+  String get joinComplex;
+
+  /// No description provided for @demoRoleWarga.
+  ///
+  /// In id, this message translates to:
+  /// **'Warga'**
+  String get demoRoleWarga;
+
+  /// No description provided for @demoRoleSatpam.
+  ///
+  /// In id, this message translates to:
+  /// **'Satpam'**
+  String get demoRoleSatpam;
+
+  /// No description provided for @demoRolePengurus.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengurus'**
+  String get demoRolePengurus;
+
+  /// No description provided for @navHome.
+  ///
+  /// In id, this message translates to:
+  /// **'Beranda'**
+  String get navHome;
+
+  /// No description provided for @navBills.
+  ///
+  /// In id, this message translates to:
+  /// **'Tagihan'**
+  String get navBills;
+
+  /// No description provided for @navReport.
+  ///
+  /// In id, this message translates to:
+  /// **'Lapor'**
+  String get navReport;
+
+  /// No description provided for @navMore.
+  ///
+  /// In id, this message translates to:
+  /// **'Lainnya'**
+  String get navMore;
+
+  /// No description provided for @switchToAdmin.
+  ///
+  /// In id, this message translates to:
+  /// **'Panel Pengurus'**
+  String get switchToAdmin;
+
+  /// No description provided for @switchToResident.
+  ///
+  /// In id, this message translates to:
+  /// **'Mode Warga'**
+  String get switchToResident;
+
+  /// No description provided for @duesForMonth.
+  ///
+  /// In id, this message translates to:
+  /// **'Iuran {monthLabel}'**
+  String duesForMonth(String monthLabel);
+
+  /// No description provided for @statusPaid.
+  ///
+  /// In id, this message translates to:
+  /// **'Lunas'**
+  String get statusPaid;
+
+  /// No description provided for @statusPendingShort.
+  ///
+  /// In id, this message translates to:
+  /// **'Menunggu'**
+  String get statusPendingShort;
+
+  /// No description provided for @statusUnpaidShort.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum bayar'**
+  String get statusUnpaidShort;
+
+  /// No description provided for @statusUnpaidTiny.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum'**
+  String get statusUnpaidTiny;
+
+  /// No description provided for @heroPaidTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Iuran bulan ini lunas'**
+  String get heroPaidTitle;
+
+  /// No description provided for @heroPendingTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Menunggu verifikasi bendahara'**
+  String get heroPendingTitle;
+
+  /// No description provided for @heroPaidSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Terima kasih sudah menjaga komplek tetap aman & bersih.'**
+  String get heroPaidSubtitle;
+
+  /// No description provided for @heroPendingSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Bukti transfer Anda sedang dicocokkan dengan mutasi rekening.'**
+  String get heroPendingSubtitle;
+
+  /// No description provided for @heroUnpaidSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah Anda termasuk {unpaidCount} rumah yang belum bayar bulan ini.'**
+  String heroUnpaidSubtitle(int unpaidCount);
+
+  /// No description provided for @housesPaidProgress.
+  ///
+  /// In id, this message translates to:
+  /// **'{paidCount} dari {activeHouseCount} rumah sudah lunas'**
+  String housesPaidProgress(int paidCount, int activeHouseCount);
+
+  /// No description provided for @viewStatusLink.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat status'**
+  String get viewStatusLink;
+
+  /// No description provided for @payNow.
+  ///
+  /// In id, this message translates to:
+  /// **'Bayar sekarang'**
+  String get payNow;
+
+  /// No description provided for @payShort.
+  ///
+  /// In id, this message translates to:
+  /// **'Bayar'**
+  String get payShort;
+
+  /// No description provided for @viewBillDetails.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat rincian tagihan'**
+  String get viewBillDetails;
+
+  /// No description provided for @quickTileBills.
+  ///
+  /// In id, this message translates to:
+  /// **'Tagihan'**
+  String get quickTileBills;
+
+  /// No description provided for @quickTileReport.
+  ///
+  /// In id, this message translates to:
+  /// **'Lapor'**
+  String get quickTileReport;
+
+  /// No description provided for @quickTileCash.
+  ///
+  /// In id, this message translates to:
+  /// **'Kas'**
+  String get quickTileCash;
+
+  /// No description provided for @quickTileRating.
+  ///
+  /// In id, this message translates to:
+  /// **'Rating'**
+  String get quickTileRating;
+
+  /// No description provided for @announcementRead.
+  ///
+  /// In id, this message translates to:
+  /// **'Dibaca'**
+  String get announcementRead;
+
+  /// No description provided for @announcementNew.
+  ///
+  /// In id, this message translates to:
+  /// **'Baru'**
+  String get announcementNew;
+
+  /// No description provided for @emergencyIdleLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'DARURAT · tahan {totalSeconds} detik'**
+  String emergencyIdleLabel(int totalSeconds);
+
+  /// No description provided for @emergencyTapHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Tahan {totalSeconds} detik tanpa dilepas'**
+  String emergencyTapHint(int totalSeconds);
+
+  /// No description provided for @emergencyHoldingLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Menahan darurat... ({remainingSeconds} dtk)'**
+  String emergencyHoldingLabel(int remainingSeconds);
+
+  /// No description provided for @kasTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Kas komplek'**
+  String get kasTitle;
+
+  /// No description provided for @totalCashNow.
+  ///
+  /// In id, this message translates to:
+  /// **'Total kas komplek saat ini'**
+  String get totalCashNow;
+
+  /// No description provided for @cashInLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Penerimaan'**
+  String get cashInLabel;
+
+  /// No description provided for @cashOutLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengeluaran'**
+  String get cashOutLabel;
+
+  /// No description provided for @cashInShort.
+  ///
+  /// In id, this message translates to:
+  /// **'Masuk'**
+  String get cashInShort;
+
+  /// No description provided for @cashOutShort.
+  ///
+  /// In id, this message translates to:
+  /// **'Keluar'**
+  String get cashOutShort;
+
+  /// No description provided for @cashBalanceLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Saldo Kas'**
+  String get cashBalanceLabel;
+
+  /// No description provided for @cashflowChartTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Grafik Arus Kas & Deteksi Kejanggalan'**
+  String get cashflowChartTitle;
+
+  /// No description provided for @cashflowHealthyBadge.
+  ///
+  /// In id, this message translates to:
+  /// **'Arus Kas Sehat'**
+  String get cashflowHealthyBadge;
+
+  /// No description provided for @cashflowAlertBadge.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} Perlu Cek'**
+  String cashflowAlertBadge(int count);
+
+  /// No description provided for @cashflowTapMonthHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Ketuk bulan di bawah untuk melihat detail penerimaan, pengeluaran, dan saldo akhir kas.'**
+  String get cashflowTapMonthHint;
+
+  /// No description provided for @cashflowSummaryMonth.
+  ///
+  /// In id, this message translates to:
+  /// **'Ringkasan {fullMonthName}'**
+  String cashflowSummaryMonth(String fullMonthName);
+
+  /// No description provided for @adminPanelTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Panel Pengurus'**
+  String get adminPanelTitle;
+
+  /// No description provided for @adminVerifyTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Verifikasi bukti transfer'**
+  String get adminVerifyTitle;
+
+  /// No description provided for @adminVerifySubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Cocokkan transfer warga dengan mutasi rekening'**
+  String get adminVerifySubtitle;
+
+  /// No description provided for @acceptMatchedBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Terima yang cocok'**
+  String get acceptMatchedBtn;
+
+  /// No description provided for @adminSectionActionCenter.
+  ///
+  /// In id, this message translates to:
+  /// **'Perlu tindakan'**
+  String get adminSectionActionCenter;
+
+  /// No description provided for @adminSectionHousesResidents.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah & warga'**
+  String get adminSectionHousesResidents;
+
+  /// No description provided for @adminSectionDuesMutations.
+  ///
+  /// In id, this message translates to:
+  /// **'Iuran & mutasi'**
+  String get adminSectionDuesMutations;
+
+  /// No description provided for @adminSectionSchedulePatrol.
+  ///
+  /// In id, this message translates to:
+  /// **'Jadwal & patroli'**
+  String get adminSectionSchedulePatrol;
+
+  /// No description provided for @adminSectionFinanceReports.
+  ///
+  /// In id, this message translates to:
+  /// **'Keuangan & laporan'**
+  String get adminSectionFinanceReports;
+
+  /// No description provided for @adminSectionComplaintsNotices.
+  ///
+  /// In id, this message translates to:
+  /// **'Keluhan & pengumuman'**
+  String get adminSectionComplaintsNotices;
+
+  /// No description provided for @adminSectionCommitteeSettings.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengurus & pengaturan'**
+  String get adminSectionCommitteeSettings;
+
+  /// No description provided for @adminSectionSystemSetup.
+  ///
+  /// In id, this message translates to:
+  /// **'Sistem & setup'**
+  String get adminSectionSystemSetup;
+
+  /// No description provided for @billsHouseTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Tagihan rumah'**
+  String get billsHouseTitle;
+
+  /// No description provided for @historyBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Riwayat'**
+  String get historyBtn;
+
+  /// No description provided for @payDuesTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Bayar iuran'**
+  String get payDuesTitle;
+
+  /// No description provided for @uploadProofTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Kirim bukti transfer'**
+  String get uploadProofTitle;
+
+  /// No description provided for @alreadyTransferredBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Saya sudah transfer, kirim bukti'**
+  String get alreadyTransferredBtn;
+
+  /// No description provided for @viewDigitalReceiptBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat kuitansi digital'**
+  String get viewDigitalReceiptBtn;
+
+  /// No description provided for @officialReceiptBadge.
+  ///
+  /// In id, this message translates to:
+  /// **'Kuitansi Resmi · Terverifikasi'**
+  String get officialReceiptBadge;
+
+  /// No description provided for @sendProofBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Kirim bukti'**
+  String get sendProofBtn;
+
+  /// No description provided for @sendBatchReceiptsBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Kirim Paket {count} Struk'**
+  String sendBatchReceiptsBtn(int count);
+
+  /// No description provided for @reportComplaintTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Lapor keluhan'**
+  String get reportComplaintTitle;
+
+  /// No description provided for @complaintsListTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Keluhan warga'**
+  String get complaintsListTitle;
+
+  /// No description provided for @reportNewBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Lapor baru'**
+  String get reportNewBtn;
+
+  /// No description provided for @noComplaintsTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada keluhan warga'**
+  String get noComplaintsTitle;
+
+  /// No description provided for @createFirstReportBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Buat laporan pertama'**
+  String get createFirstReportBtn;
+
+  /// No description provided for @submitReportBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Kirim laporan'**
+  String get submitReportBtn;
+
+  /// No description provided for @beforePhotoTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto kondisi sebelum (before)'**
+  String get beforePhotoTitle;
+
+  /// No description provided for @beforePhotoSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto membantu satpam & pengurus langsung cek lokasi.'**
+  String get beforePhotoSubtitle;
+
+  /// No description provided for @afterPhotoTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto sesudah (after)'**
+  String get afterPhotoTitle;
+
+  /// No description provided for @afterPhotoSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Wajib ambil bukti foto setelah masalah ditangani.'**
+  String get afterPhotoSubtitle;
+
+  /// No description provided for @sirenActiveBadge.
+  ///
+  /// In id, this message translates to:
+  /// **'SIRINE POS & KOORDINATOR AKTIF'**
+  String get sirenActiveBadge;
+
+  /// No description provided for @callGuardPost.
+  ///
+  /// In id, this message translates to:
+  /// **'Telepon Pos Satpam{phoneSuffix}'**
+  String callGuardPost(String phoneSuffix);
+
+  /// No description provided for @callEmergency112.
+  ///
+  /// In id, this message translates to:
+  /// **'Telepon 112 (Ambulans / Damkar / Polisi)'**
+  String get callEmergency112;
+
+  /// No description provided for @cancelFalseAlarmBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Batalkan (salah tekan)'**
+  String get cancelFalseAlarmBtn;
+
+  /// No description provided for @infoCctvTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Info & CCTV komplek'**
+  String get infoCctvTitle;
+
+  /// No description provided for @guardRatingTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Rating satpam {period}'**
+  String guardRatingTitle(String period);
+
+  /// No description provided for @noGuardsOnDutyTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada satpam bertugas di {period}'**
+  String noGuardsOnDutyTitle(String period);
+
+  /// No description provided for @alreadyRatedNotice.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah Anda sudah mengirim penilaian periode ini'**
+  String get alreadyRatedNotice;
+
+  /// No description provided for @profileMoreTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Profil & menu lainnya'**
+  String get profileMoreTitle;
+
+  /// No description provided for @switchToAdminMode.
+  ///
+  /// In id, this message translates to:
+  /// **'Beralih ke Mode Pengurus'**
+  String get switchToAdminMode;
+
+  /// No description provided for @menuCashAndReports.
+  ///
+  /// In id, this message translates to:
+  /// **'Kas & laporan keuangan komplek'**
+  String get menuCashAndReports;
+
+  /// No description provided for @menuPaymentHistory.
+  ///
+  /// In id, this message translates to:
+  /// **'Riwayat bayar & kuitansi'**
+  String get menuPaymentHistory;
+
+  /// No description provided for @menuAllHousesStatus.
+  ///
+  /// In id, this message translates to:
+  /// **'Status iuran semua rumah'**
+  String get menuAllHousesStatus;
+
+  /// No description provided for @menuAllHousesCount.
+  ///
+  /// In id, this message translates to:
+  /// **'Status iuran {count} rumah'**
+  String menuAllHousesCount(int count);
+
+  /// No description provided for @menuAllAnnouncements.
+  ///
+  /// In id, this message translates to:
+  /// **'Semua pengumuman komplek'**
+  String get menuAllAnnouncements;
+
+  /// No description provided for @menuCctvAndContacts.
+  ///
+  /// In id, this message translates to:
+  /// **'CCTV, grup WA & nomor penting'**
+  String get menuCctvAndContacts;
+
+  /// No description provided for @menuMonthlyGuardRating.
+  ///
+  /// In id, this message translates to:
+  /// **'Rating satpam bulanan'**
+  String get menuMonthlyGuardRating;
+
+  /// No description provided for @menuRegisterTenant.
+  ///
+  /// In id, this message translates to:
+  /// **'Daftarkan penyewa rumah'**
+  String get menuRegisterTenant;
+
+  /// No description provided for @menuNotificationSettings.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengaturan notifikasi'**
+  String get menuNotificationSettings;
+
+  /// No description provided for @menuReportIssue.
+  ///
+  /// In id, this message translates to:
+  /// **'Laporkan masalah & saran'**
+  String get menuReportIssue;
+
+  /// No description provided for @menuInstallGuide.
+  ///
+  /// In id, this message translates to:
+  /// **'Panduan pasang aplikasi ke layar utama'**
+  String get menuInstallGuide;
+
+  /// No description provided for @menuSwitchAccount.
+  ///
+  /// In id, this message translates to:
+  /// **'Ganti akun / keluar'**
+  String get menuSwitchAccount;
+
+  /// No description provided for @allHousesStatusTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Status iuran semua rumah'**
+  String get allHousesStatusTitle;
+
+  /// No description provided for @registerTenantTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Daftarkan penyewa'**
+  String get registerTenantTitle;
+
+  /// No description provided for @notificationSettingsTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengaturan notifikasi'**
+  String get notificationSettingsTitle;
+
+  /// No description provided for @installGuideTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pasang aplikasi ke layar utama'**
+  String get installGuideTitle;
+
+  /// No description provided for @waitingAdminApprovalBadge.
+  ///
+  /// In id, this message translates to:
+  /// **'Menunggu persetujuan pengurus'**
+  String get waitingAdminApprovalBadge;
+
+  /// No description provided for @backToLoginDemoBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Kembali ke Masuk / Uji coba demo'**
+  String get backToLoginDemoBtn;
+
+  /// No description provided for @paymentHistoryTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Riwayat pembayaran'**
+  String get paymentHistoryTitle;
+
+  /// No description provided for @financeAndSpecialDuesTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Laporan keuangan & iuran tambahan'**
+  String get financeAndSpecialDuesTitle;
+
+  /// No description provided for @noMonthlyReportsTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada laporan bulanan'**
+  String get noMonthlyReportsTitle;
+
+  /// No description provided for @noSpecialDuesTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada iuran tambahan'**
+  String get noSpecialDuesTitle;
+
+  /// No description provided for @complaintDetailTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Detail keluhan'**
+  String get complaintDetailTitle;
+
+  /// No description provided for @reopenComplaintBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Masalah belum tuntas? Buka ulang'**
+  String get reopenComplaintBtn;
+
+  /// No description provided for @announcementsTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengumuman komplek'**
+  String get announcementsTitle;
+
+  /// No description provided for @activeResidentScoreTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Skor Warga Aktif'**
+  String get activeResidentScoreTitle;
+
+  /// No description provided for @feedbackTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Laporkan masalah & saran'**
+  String get feedbackTitle;
+
+  /// No description provided for @sendToDevAndAdminBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Kirim ke developer & pengurus'**
+  String get sendToDevAndAdminBtn;
+
+  /// No description provided for @communityModulesTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Modul komunitas warga'**
+  String get communityModulesTitle;
+
+  /// No description provided for @guardPostTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pos Satpam'**
+  String get guardPostTitle;
+
+  /// No description provided for @noRoundYet.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada ronde'**
+  String get noRoundYet;
+
+  /// No description provided for @patrolRoundLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Patroli Ronde {roundNumber}'**
+  String patrolRoundLabel(int roundNumber);
+
+  /// No description provided for @notCheckedInShift.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum masuk shift'**
+  String get notCheckedInShift;
+
+  /// No description provided for @notOnDuty.
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak bertugas'**
+  String get notOnDuty;
+
+  /// No description provided for @noCheckpointsYet.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada pos patroli'**
+  String get noCheckpointsYet;
+
+  /// No description provided for @askAdminAddCheckpoint.
+  ///
+  /// In id, this message translates to:
+  /// **'Minta pengurus menambahkan titik pos terlebih dahulu'**
+  String get askAdminAddCheckpoint;
+
+  /// No description provided for @photoCheckpointBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto {checkpointName}'**
+  String photoCheckpointBtn(String checkpointName);
+
+  /// No description provided for @roundCompleteLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'{roundLabel} lengkap'**
+  String roundCompleteLabel(String roundLabel);
+
+  /// No description provided for @guardMenuShiftSchedule.
+  ///
+  /// In id, this message translates to:
+  /// **'Jadwal shift & tawaran ganti'**
+  String get guardMenuShiftSchedule;
+
+  /// No description provided for @guardMenuPatrolHistory.
+  ///
+  /// In id, this message translates to:
+  /// **'Riwayat patroli & sanggahan'**
+  String get guardMenuPatrolHistory;
+
+  /// No description provided for @guardMenuEntrustedHouses.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah titipan (rahasia pos)'**
+  String get guardMenuEntrustedHouses;
+
+  /// No description provided for @guardMenuComplaints.
+  ///
+  /// In id, this message translates to:
+  /// **'Tugas keluhan warga'**
+  String get guardMenuComplaints;
+
+  /// No description provided for @guardMenuExtraActivity.
+  ///
+  /// In id, this message translates to:
+  /// **'Lapor aktivitas tambahan (+5 poin)'**
+  String get guardMenuExtraActivity;
+
+  /// No description provided for @guardMenuShiftSwap.
+  ///
+  /// In id, this message translates to:
+  /// **'Tukar shift / Ajukan izin'**
+  String get guardMenuShiftSwap;
+
+  /// No description provided for @guardMenuPayslip.
+  ///
+  /// In id, this message translates to:
+  /// **'Slip gaji bulanan'**
+  String get guardMenuPayslip;
+
+  /// No description provided for @guardMenuCashAdvance.
+  ///
+  /// In id, this message translates to:
+  /// **'Ajukan kasbon'**
+  String get guardMenuCashAdvance;
+
+  /// No description provided for @guardMenuEmergency.
+  ///
+  /// In id, this message translates to:
+  /// **'Penanganan darurat pos'**
+  String get guardMenuEmergency;
+
+  /// No description provided for @guardMenuRules.
+  ///
+  /// In id, this message translates to:
+  /// **'Aturan tugas & poin satpam'**
+  String get guardMenuRules;
+
+  /// No description provided for @guardSwitchAccountBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Ganti akun / keluar pos'**
+  String get guardSwitchAccountBtn;
+
+  /// No description provided for @patrolCameraTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Kamera Patroli · {checkpointName}'**
+  String patrolCameraTitle(String checkpointName);
+
+  /// No description provided for @extraActivityTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Lapor aktivitas tambahan'**
+  String get extraActivityTitle;
+
+  /// No description provided for @shiftSwapTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Tukar shift / Ajukan izin'**
+  String get shiftSwapTitle;
+
+  /// No description provided for @payslipTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Slip gaji bulanan'**
+  String get payslipTitle;
+
+  /// No description provided for @gateAndLogbookTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pos gerbang & buku mutasi'**
+  String get gateAndLogbookTitle;
+
+  /// No description provided for @pointsAndRatingTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Poin & rating bulan ini'**
+  String get pointsAndRatingTitle;
+
+  /// No description provided for @cashAdvanceTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Ajukan kasbon'**
+  String get cashAdvanceTitle;
+
+  /// No description provided for @guardRulesTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Aturan tugas & poin satpam'**
+  String get guardRulesTitle;
+
+  /// No description provided for @submitRequestBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Kirim pengajuan'**
+  String get submitRequestBtn;
+
+  /// No description provided for @submitCashAdvanceBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Kirim pengajuan kasbon'**
+  String get submitCashAdvanceBtn;
+
+  /// No description provided for @saveToLogbookBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan ke buku mutasi'**
+  String get saveToLogbookBtn;
+
+  /// No description provided for @notMeLockPinBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Bukan saya (Kunci PIN)'**
+  String get notMeLockPinBtn;
+
+  /// No description provided for @takeThisShiftBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Ambil shift ini'**
+  String get takeThisShiftBtn;
+
+  /// No description provided for @markHandledAndLogBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Tandai selesai ditangani & catat mutasi'**
+  String get markHandledAndLogBtn;
+
+  /// No description provided for @activeEmergencyAlarmBadge.
+  ///
+  /// In id, this message translates to:
+  /// **'ALARM DARURAT AKTIF'**
+  String get activeEmergencyAlarmBadge;
+
+  /// No description provided for @noActiveEmergencyLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak ada panggilan darurat aktif saat ini'**
+  String get noActiveEmergencyLabel;
+
+  /// No description provided for @noActiveComplaintsTask.
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak ada tugas keluhan aktif'**
+  String get noActiveComplaintsTask;
+
+  /// No description provided for @proportionalBaseSalary.
+  ///
+  /// In id, this message translates to:
+  /// **'Gaji pokok proporsional'**
+  String get proportionalBaseSalary;
+
+  /// No description provided for @patrolDeduction.
+  ///
+  /// In id, this message translates to:
+  /// **'Potongan patroli'**
+  String get patrolDeduction;
+
+  /// No description provided for @netTakeHomePay.
+  ///
+  /// In id, this message translates to:
+  /// **'Total diterima bersih'**
+  String get netTakeHomePay;
+
+  /// No description provided for @adminShiftPatrolApprovalTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Persetujuan pengganti shift & patroli ditandai'**
+  String get adminShiftPatrolApprovalTitle;
+
+  /// No description provided for @adminDualApprovalExpenseTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengeluaran butuh persetujuan pengurus kedua (>Rp1 jt)'**
+  String get adminDualApprovalExpenseTitle;
+
+  /// No description provided for @adminTotalCash.
+  ///
+  /// In id, this message translates to:
+  /// **'Total kas'**
+  String get adminTotalCash;
+
+  /// No description provided for @adminPendingTransfers.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} bukti transfer'**
+  String adminPendingTransfers(int count);
+
+  /// No description provided for @adminUnpaidCount.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} belum bayar'**
+  String adminUnpaidCount(int count);
+
+  /// No description provided for @createComplexTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Buat komplek baru'**
+  String get createComplexTitle;
+
+  /// No description provided for @joinByInviteTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Gabung lewat undangan'**
+  String get joinByInviteTitle;
+
+  /// No description provided for @securityCategory.
+  ///
+  /// In id, this message translates to:
+  /// **'Keamanan'**
+  String get securityCategory;
+
+  /// No description provided for @cleaningCategory.
+  ///
+  /// In id, this message translates to:
+  /// **'Kebersihan'**
+  String get cleaningCategory;
+
+  /// No description provided for @committeeInviteBadge.
+  ///
+  /// In id, this message translates to:
+  /// **'Undangan pengurus'**
+  String get committeeInviteBadge;
+
+  /// No description provided for @guardPersonalPhoneBadge.
+  ///
+  /// In id, this message translates to:
+  /// **'HP pribadi satpam'**
+  String get guardPersonalPhoneBadge;
+
+  /// No description provided for @pinLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'PIN'**
+  String get pinLabel;
+
+  /// No description provided for @repeatPinLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Ulangi PIN'**
+  String get repeatPinLabel;
+
+  /// No description provided for @savePinBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan PIN'**
+  String get savePinBtn;
+
+  /// No description provided for @onboardingStepProgress.
+  ///
+  /// In id, this message translates to:
+  /// **'Langkah {current} dari {total}'**
+  String onboardingStepProgress(int current, int total);
+
+  /// No description provided for @valRequired.
+  ///
+  /// In id, this message translates to:
+  /// **'{fieldName} wajib diisi.'**
+  String valRequired(String fieldName);
+
+  /// No description provided for @valMinChars.
+  ///
+  /// In id, this message translates to:
+  /// **'{fieldName} minimal {minLength} karakter.'**
+  String valMinChars(String fieldName, int minLength);
+
+  /// No description provided for @valMaxChars.
+  ///
+  /// In id, this message translates to:
+  /// **'{fieldName} maksimal {maxLength} karakter.'**
+  String valMaxChars(String fieldName, int maxLength);
+
+  /// No description provided for @valPhoneChars.
+  ///
+  /// In id, this message translates to:
+  /// **'{fieldName} hanya boleh berisi angka, spasi, +, atau tanda hubung.'**
+  String valPhoneChars(String fieldName);
+
+  /// No description provided for @valPhoneInvalid.
+  ///
+  /// In id, this message translates to:
+  /// **'Format {fieldName} tidak valid (gunakan 08... atau +628..., 10–14 digit).'**
+  String valPhoneInvalid(String fieldName);
+
+  /// No description provided for @valEmailInvalid.
+  ///
+  /// In id, this message translates to:
+  /// **'Format {fieldName} tidak valid (contoh: nama@email.com).'**
+  String valEmailInvalid(String fieldName);
+
+  /// No description provided for @valNameNeedLetter.
+  ///
+  /// In id, this message translates to:
+  /// **'{fieldName} harus mengandung huruf.'**
+  String valNameNeedLetter(String fieldName);
+
+  /// No description provided for @valNameChars.
+  ///
+  /// In id, this message translates to:
+  /// **'{fieldName} hanya boleh berisi huruf, spasi, titik, koma, atau tanda petik.'**
+  String valNameChars(String fieldName);
+
+  /// No description provided for @valPlateRequired.
+  ///
+  /// In id, this message translates to:
+  /// **'Nomor polisi wajib diisi.'**
+  String get valPlateRequired;
+
+  /// No description provided for @valPlateInvalid.
+  ///
+  /// In id, this message translates to:
+  /// **'Format nomor polisi tidak valid (contoh: B 1234 ABC).'**
+  String get valPlateInvalid;
+
+  /// No description provided for @valPinRequired.
+  ///
+  /// In id, this message translates to:
+  /// **'PIN 6 digit wajib diisi.'**
+  String get valPinRequired;
+
+  /// No description provided for @valPinSixDigits.
+  ///
+  /// In id, this message translates to:
+  /// **'PIN harus 6 digit angka.'**
+  String get valPinSixDigits;
+
+  /// No description provided for @valAmountTooBig.
+  ///
+  /// In id, this message translates to:
+  /// **'{fieldName} terlalu besar (maksimal {maxFormatted}).'**
+  String valAmountTooBig(String fieldName, String maxFormatted);
+
+  /// No description provided for @valAmountInvalid.
+  ///
+  /// In id, this message translates to:
+  /// **'{fieldName} harus berupa angka yang valid.'**
+  String valAmountInvalid(String fieldName);
+
+  /// No description provided for @valAmountPositive.
+  ///
+  /// In id, this message translates to:
+  /// **'{fieldName} harus lebih dari Rp0.'**
+  String valAmountPositive(String fieldName);
+
+  /// No description provided for @valAmountMin.
+  ///
+  /// In id, this message translates to:
+  /// **'{fieldName} minimal {minFormatted}.'**
+  String valAmountMin(String fieldName, String minFormatted);
+
+  /// No description provided for @valAmountMax.
+  ///
+  /// In id, this message translates to:
+  /// **'{fieldName} maksimal {maxFormatted}.'**
+  String valAmountMax(String fieldName, String maxFormatted);
+
+  /// No description provided for @valComplexNameMin.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama komplek minimal 3 huruf.'**
+  String get valComplexNameMin;
+
+  /// No description provided for @valFillBlock.
+  ///
+  /// In id, this message translates to:
+  /// **'Isi blok'**
+  String get valFillBlock;
+
+  /// No description provided for @valHouseNumberHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh 12 atau 12A'**
+  String get valHouseNumberHint;
+
+  /// No description provided for @valEnterDigits.
+  ///
+  /// In id, this message translates to:
+  /// **'Isi angka'**
+  String get valEnterDigits;
+
+  /// No description provided for @valAtLeastOneFee.
+  ///
+  /// In id, this message translates to:
+  /// **'Isi minimal satu iuran bulanan.'**
+  String get valAtLeastOneFee;
+
+  /// No description provided for @valPinMismatch.
+  ///
+  /// In id, this message translates to:
+  /// **'PIN dan ulangi PIN belum sama.'**
+  String get valPinMismatch;
+
+  /// No description provided for @pickFromContactsTooltip.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih dari Kontak HP'**
+  String get pickFromContactsTooltip;
+
+  /// No description provided for @photoZoomViewLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat'**
+  String get photoZoomViewLabel;
+
+  /// No description provided for @createComplexHeadline.
+  ///
+  /// In id, this message translates to:
+  /// **'Cukup isi ini, sisanya bisa nanti'**
+  String get createComplexHeadline;
+
+  /// No description provided for @createComplexSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Anda menjadi Ketua. Rekening, saldo awal, titik patroli, dan aturan lain bisa dilengkapi kapan saja.'**
+  String get createComplexSubtitle;
+
+  /// No description provided for @fieldComplexName.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama komplek'**
+  String get fieldComplexName;
+
+  /// No description provided for @hintComplexName.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Perumahan Griya Asri'**
+  String get hintComplexName;
+
+  /// No description provided for @fieldYourName.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama Anda'**
+  String get fieldYourName;
+
+  /// No description provided for @hintGoogleAccountName.
+  ///
+  /// In id, this message translates to:
+  /// **'Sesuai akun Google'**
+  String get hintGoogleAccountName;
+
+  /// No description provided for @helperFounderHouse.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah Anda sendiri. Pengurus juga warga dan ikut bayar iuran.'**
+  String get helperFounderHouse;
+
+  /// No description provided for @sectionMonthlyDuesPerHouse.
+  ///
+  /// In id, this message translates to:
+  /// **'Iuran per rumah per bulan'**
+  String get sectionMonthlyDuesPerHouse;
+
+  /// No description provided for @helperFirstBillNextMonth.
+  ///
+  /// In id, this message translates to:
+  /// **'Tagihan pertama terbit bulan depan. Isi 0 kalau tidak ada.'**
+  String get helperFirstBillNextMonth;
+
+  /// No description provided for @btnCreatingComplex.
+  ///
+  /// In id, this message translates to:
+  /// **'Membuat komplek...'**
+  String get btnCreatingComplex;
+
+  /// No description provided for @btnCreateComplex.
+  ///
+  /// In id, this message translates to:
+  /// **'Buat komplek'**
+  String get btnCreateComplex;
+
+  /// No description provided for @fieldBlock.
+  ///
+  /// In id, this message translates to:
+  /// **'Blok'**
+  String get fieldBlock;
+
+  /// No description provided for @hintBlock.
+  ///
+  /// In id, this message translates to:
+  /// **'A'**
+  String get hintBlock;
+
+  /// No description provided for @fieldHouseNumber.
+  ///
+  /// In id, this message translates to:
+  /// **'Nomor rumah'**
+  String get fieldHouseNumber;
+
+  /// No description provided for @hintHouseNumber.
+  ///
+  /// In id, this message translates to:
+  /// **'12'**
+  String get hintHouseNumber;
+
+  /// No description provided for @joinCodeHeadline.
+  ///
+  /// In id, this message translates to:
+  /// **'Tempel link atau ketik kode'**
+  String get joinCodeHeadline;
+
+  /// No description provided for @joinCodeSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Link dikirim pengurus lewat WhatsApp. Warga juga bisa memindai poster QR di pos.'**
+  String get joinCodeSubtitle;
+
+  /// No description provided for @fieldInviteLinkOrCode.
+  ///
+  /// In id, this message translates to:
+  /// **'Link atau kode undangan'**
+  String get fieldInviteLinkOrCode;
+
+  /// No description provided for @hintInviteCode.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: K7MP4QRA'**
+  String get hintInviteCode;
+
+  /// No description provided for @fieldWhatsappOptional.
+  ///
+  /// In id, this message translates to:
+  /// **'Nomor WhatsApp (opsional)'**
+  String get fieldWhatsappOptional;
+
+  /// No description provided for @btnJoinAsPosition.
+  ///
+  /// In id, this message translates to:
+  /// **'Gabung sebagai {position}'**
+  String btnJoinAsPosition(String position);
+
+  /// No description provided for @fieldPosQrCode.
+  ///
+  /// In id, this message translates to:
+  /// **'Kode QR HP pos (8 karakter)'**
+  String get fieldPosQrCode;
+
+  /// No description provided for @hintEnterSixDigitPin.
+  ///
+  /// In id, this message translates to:
+  /// **'Masukkan 6 digit PIN'**
+  String get hintEnterSixDigitPin;
+
+  /// No description provided for @fieldComplexCode.
+  ///
+  /// In id, this message translates to:
+  /// **'Kode komplek'**
+  String get fieldComplexCode;
+
+  /// No description provided for @hintComplexCode.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: MELATI'**
+  String get hintComplexCode;
+
+  /// No description provided for @fieldFullNameKtp.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama lengkap sesuai KTP'**
+  String get fieldFullNameKtp;
+
+  /// No description provided for @hintPersonNameExample.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Hendro Kusuma'**
+  String get hintPersonNameExample;
+
+  /// No description provided for @fieldActiveWhatsapp.
+  ///
+  /// In id, this message translates to:
+  /// **'Nomor WhatsApp aktif'**
+  String get fieldActiveWhatsapp;
+
+  /// No description provided for @hintPhoneExample.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: 0812-8899-8737'**
+  String get hintPhoneExample;
+
+  /// No description provided for @fieldActiveEmailOptional.
+  ///
+  /// In id, this message translates to:
+  /// **'Email aktif (opsional)'**
+  String get fieldActiveEmailOptional;
+
+  /// No description provided for @hintEmailExample.
+  ///
+  /// In id, this message translates to:
+  /// **'nama@email.com'**
+  String get hintEmailExample;
+
+  /// No description provided for @fieldTenantName.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama penyewa'**
+  String get fieldTenantName;
+
+  /// No description provided for @hintTenantName.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Mas Rizky'**
+  String get hintTenantName;
+
+  /// No description provided for @fieldTenantPhone.
+  ///
+  /// In id, this message translates to:
+  /// **'Nomor HP / WhatsApp penyewa'**
+  String get fieldTenantPhone;
+
+  /// No description provided for @fieldTenantEmailOptional.
+  ///
+  /// In id, this message translates to:
+  /// **'Email penyewa (opsional)'**
+  String get fieldTenantEmailOptional;
+
+  /// No description provided for @hintTenantEmail.
+  ///
+  /// In id, this message translates to:
+  /// **'penyewa@email.com'**
+  String get hintTenantEmail;
+
+  /// No description provided for @fieldReceiptAmount.
+  ///
+  /// In id, this message translates to:
+  /// **'Nominal struk ini'**
+  String get fieldReceiptAmount;
+
+  /// No description provided for @fieldNoteOptional.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan (opsional)'**
+  String get fieldNoteOptional;
+
+  /// No description provided for @hintPayNextMonth.
+  ///
+  /// In id, this message translates to:
+  /// **'Misal: bayar sekalian bulan depan'**
+  String get hintPayNextMonth;
+
+  /// No description provided for @fieldDescribeComplaint.
+  ///
+  /// In id, this message translates to:
+  /// **'Ceritakan keluhan'**
+  String get fieldDescribeComplaint;
+
+  /// No description provided for @hintDescribeComplaint.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Lampu jalan dekat blok B mati sejak kemarin malam'**
+  String get hintDescribeComplaint;
+
+  /// No description provided for @fieldFeedbackOptional.
+  ///
+  /// In id, this message translates to:
+  /// **'Masukan atau apresiasi (opsional)'**
+  String get fieldFeedbackOptional;
+
+  /// No description provided for @guardCommentLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Komentar untuk {name} (opsional)'**
+  String guardCommentLabel(String name);
+
+  /// No description provided for @guardCommentHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: ramah, sigap bantu buka portal'**
+  String get guardCommentHint;
+
+  /// No description provided for @fieldLicensePlate.
+  ///
+  /// In id, this message translates to:
+  /// **'Nomor polisi'**
+  String get fieldLicensePlate;
+
+  /// No description provided for @hintLicensePlate.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: B 1026 EZP'**
+  String get hintLicensePlate;
+
+  /// No description provided for @fieldVehicleTypeNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Jenis / warna kendaraan (opsional)'**
+  String get fieldVehicleTypeNote;
+
+  /// No description provided for @hintSearchHouse.
+  ///
+  /// In id, this message translates to:
+  /// **'Cari nomor rumah (mis. {exampleHouse})…'**
+  String hintSearchHouse(String exampleHouse);
+
+  /// No description provided for @fieldExplainProof.
+  ///
+  /// In id, this message translates to:
+  /// **'Jelaskan bukti Anda'**
+  String get fieldExplainProof;
+
+  /// No description provided for @hintExplainProof.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Sudah transfer dari BCA a.n. Budi tanggal 5'**
+  String get hintExplainProof;
+
+  /// No description provided for @fieldDescribeIssueOrFeedback.
+  ///
+  /// In id, this message translates to:
+  /// **'Ceritakan kendala atau masukan'**
+  String get fieldDescribeIssueOrFeedback;
+
+  /// No description provided for @hintAppFeedbackExample.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Tombol bayar sudah mudah digunakan'**
+  String get hintAppFeedbackExample;
+
+  /// No description provided for @fieldShortNotes.
+  ///
+  /// In id, this message translates to:
+  /// **'Keterangan singkat'**
+  String get fieldShortNotes;
+
+  /// No description provided for @hintGateBulbExample.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Ganti bohlam gerbang sisi selatan'**
+  String get hintGateBulbExample;
+
+  /// No description provided for @fieldRequestReason.
+  ///
+  /// In id, this message translates to:
+  /// **'Alasan pengajuan'**
+  String get fieldRequestReason;
+
+  /// No description provided for @hintFamilyEventExample.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Acara keluarga di luar kota'**
+  String get hintFamilyEventExample;
+
+  /// No description provided for @fieldAddLogbookNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Tambah catatan jaga'**
+  String get fieldAddLogbookNote;
+
+  /// No description provided for @hintLogbookExample.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Portal gerbang lancar, HT & senter lengkap'**
+  String get hintLogbookExample;
+
+  /// No description provided for @fieldCoordinatorExplanation.
+  ///
+  /// In id, this message translates to:
+  /// **'Penjelasan singkat untuk koordinator'**
+  String get fieldCoordinatorExplanation;
+
+  /// No description provided for @hintRainHelpExample.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Hujan deras dan membantu warga kunci gerbang'**
+  String get hintRainHelpExample;
+
+  /// No description provided for @fieldConditionNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan kondisi'**
+  String get fieldConditionNote;
+
+  /// No description provided for @hintHouseConditionExample.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Pagar terkunci rapat, lampu teras menyala'**
+  String get hintHouseConditionExample;
+
+  /// No description provided for @fieldResolutionNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan penyelesaian'**
+  String get fieldResolutionNote;
+
+  /// No description provided for @hintLampFixedExample.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Lampu sudah diganti dan menyala normal'**
+  String get hintLampFixedExample;
+
+  /// No description provided for @fieldFieldHandlingNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan penanganan di lapangan'**
+  String get fieldFieldHandlingNote;
+
+  /// No description provided for @hintAmbulanceCoordExample.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Sudah koordinasi ambulans & keluarga'**
+  String get hintAmbulanceCoordExample;
+
+  /// No description provided for @fieldCashAdvanceAmount.
+  ///
+  /// In id, this message translates to:
+  /// **'Jumlah kasbon'**
+  String get fieldCashAdvanceAmount;
+
+  /// No description provided for @hintCashAdvanceAmount.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: 500.000'**
+  String get hintCashAdvanceAmount;
+
+  /// No description provided for @fieldCashAdvancePurpose.
+  ///
+  /// In id, this message translates to:
+  /// **'Keperluan'**
+  String get fieldCashAdvancePurpose;
+
+  /// No description provided for @hintCashAdvancePurpose.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Biaya sekolah anak'**
+  String get hintCashAdvancePurpose;
+
+  /// No description provided for @fieldFromAccount.
+  ///
+  /// In id, this message translates to:
+  /// **'Dari rekening'**
+  String get fieldFromAccount;
+
+  /// No description provided for @fieldToAccount.
+  ///
+  /// In id, this message translates to:
+  /// **'Ke rekening'**
+  String get fieldToAccount;
+
+  /// No description provided for @fieldDestinationAccount.
+  ///
+  /// In id, this message translates to:
+  /// **'Rekening tujuan'**
+  String get fieldDestinationAccount;
+
+  /// No description provided for @fieldSelectAccount.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih rekening'**
+  String get fieldSelectAccount;
+
+  /// No description provided for @fieldCategory.
+  ///
+  /// In id, this message translates to:
+  /// **'Kategori'**
+  String get fieldCategory;
+
+  /// No description provided for @fieldAmount.
+  ///
+  /// In id, this message translates to:
+  /// **'Nominal'**
+  String get fieldAmount;
+
+  /// No description provided for @hintAmountLarge.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: 1.250.000'**
+  String get hintAmountLarge;
+
+  /// No description provided for @hintAmountMedium.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: 250.000'**
+  String get hintAmountMedium;
+
+  /// No description provided for @hintAmountMillion.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: 1.000.000'**
+  String get hintAmountMillion;
+
+  /// No description provided for @fieldDescription.
+  ///
+  /// In id, this message translates to:
+  /// **'Keterangan'**
+  String get fieldDescription;
+
+  /// No description provided for @hintPortalRepair.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Perbaikan palang portal gerbang'**
+  String get hintPortalRepair;
+
+  /// No description provided for @fieldNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan'**
+  String get fieldNote;
+
+  /// No description provided for @fieldBankOrCashBalance.
+  ///
+  /// In id, this message translates to:
+  /// **'Saldo mutasi bank / hitung fisik'**
+  String get fieldBankOrCashBalance;
+
+  /// No description provided for @fieldDiscrepancyNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan selisih (bila ada)'**
+  String get fieldDiscrepancyNote;
+
+  /// No description provided for @fieldSelectGuard.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih satpam'**
+  String get fieldSelectGuard;
+
+  /// No description provided for @fieldInstructionForGuard.
+  ///
+  /// In id, this message translates to:
+  /// **'Arahan untuk satpam'**
+  String get fieldInstructionForGuard;
+
+  /// No description provided for @hintFixedNormal.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Sudah diperbaiki dan berfungsi normal'**
+  String get hintFixedNormal;
+
+  /// No description provided for @fieldAnnouncementTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Judul pengumuman'**
+  String get fieldAnnouncementTitle;
+
+  /// No description provided for @fieldAnnouncementBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Isi pengumuman'**
+  String get fieldAnnouncementBody;
+
+  /// No description provided for @fieldPosition.
+  ///
+  /// In id, this message translates to:
+  /// **'Jabatan'**
+  String get fieldPosition;
+
+  /// No description provided for @fieldSuccessorAdminName.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama pengurus penerus'**
+  String get fieldSuccessorAdminName;
+
+  /// No description provided for @fieldBalanceVerificationNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan verifikasi saldo / selisih'**
+  String get fieldBalanceVerificationNote;
+
+  /// No description provided for @hintCsvHouses.
+  ///
+  /// In id, this message translates to:
+  /// **'A,15,Gang Melati'**
+  String get hintCsvHouses;
+
+  /// No description provided for @fieldFullName.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama lengkap'**
+  String get fieldFullName;
+
+  /// No description provided for @hintGuardName.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Pak Agus'**
+  String get hintGuardName;
+
+  /// No description provided for @fieldPhoneNumber.
+  ///
+  /// In id, this message translates to:
+  /// **'Nomor HP'**
+  String get fieldPhoneNumber;
+
+  /// No description provided for @fieldGuardName.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama satpam'**
+  String get fieldGuardName;
+
+  /// No description provided for @fieldGuardWhatsappOptional.
+  ///
+  /// In id, this message translates to:
+  /// **'Nomor WA satpam (opsional)'**
+  String get fieldGuardWhatsappOptional;
+
+  /// No description provided for @fieldCheckpointName.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama titik'**
+  String get fieldCheckpointName;
+
+  /// No description provided for @hintCheckpointName.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Gang Mawar'**
+  String get hintCheckpointName;
+
+  /// No description provided for @fieldBankName.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama bank'**
+  String get fieldBankName;
+
+  /// No description provided for @hintBankName.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: BCA'**
+  String get hintBankName;
+
+  /// No description provided for @fieldAccountNumber.
+  ///
+  /// In id, this message translates to:
+  /// **'Nomor rekening'**
+  String get fieldAccountNumber;
+
+  /// No description provided for @fieldAccountHolder.
+  ///
+  /// In id, this message translates to:
+  /// **'Atas nama'**
+  String get fieldAccountHolder;
+
+  /// No description provided for @fieldMergePrimaryHouse.
+  ///
+  /// In id, this message translates to:
+  /// **'Gabung ke rumah utama (2 kavling = 1)'**
+  String get fieldMergePrimaryHouse;
+
+  /// No description provided for @fieldSearchHouseOrResident.
+  ///
+  /// In id, this message translates to:
+  /// **'Cari nomor rumah atau nama warga'**
+  String get fieldSearchHouseOrResident;
+
+  /// No description provided for @fieldNewMonthlyRate.
+  ///
+  /// In id, this message translates to:
+  /// **'Tarif baru per bulan'**
+  String get fieldNewMonthlyRate;
+
+  /// No description provided for @hintNewMonthlyRate.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: 120.000'**
+  String get hintNewMonthlyRate;
+
+  /// No description provided for @fieldDuesName.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama iuran'**
+  String get fieldDuesName;
+
+  /// No description provided for @fieldMonthlyAmountPerHouse.
+  ///
+  /// In id, this message translates to:
+  /// **'Nominal per rumah per bulan'**
+  String get fieldMonthlyAmountPerHouse;
+
+  /// No description provided for @hintSpecialDuesAmount.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: 50.000'**
+  String get hintSpecialDuesAmount;
+
+  /// No description provided for @fieldPasteBankCsv.
+  ///
+  /// In id, this message translates to:
+  /// **'Tempel CSV / mutasi rekening BCA'**
+  String get fieldPasteBankCsv;
+
+  /// No description provided for @fieldAdditionalNoteOptional.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan tambahan (opsional)'**
+  String get fieldAdditionalNoteOptional;
+
+  /// No description provided for @hintUniqueCodeShortfall.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Kurang kode unik Rp12'**
+  String get hintUniqueCodeShortfall;
+
+  /// No description provided for @takeFacePhotoTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Ambil foto wajah'**
+  String get takeFacePhotoTitle;
+
+  /// No description provided for @takeFacePhotoSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Wajah menghadap kamera, tanpa topi/masker'**
+  String get takeFacePhotoSubtitle;
+
+  /// No description provided for @pickFromGalleryTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih dari galeri'**
+  String get pickFromGalleryTitle;
+
+  /// No description provided for @guardCheckInTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Masuk shift satpam'**
+  String get guardCheckInTitle;
+
+  /// No description provided for @dialogRecordExpenseTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Catat pengeluaran (P16)'**
+  String get dialogRecordExpenseTitle;
+
+  /// No description provided for @dialogRecordOtherIncomeTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Catat pemasukan lain (P15)'**
+  String get dialogRecordOtherIncomeTitle;
+
+  /// No description provided for @dialogAccountTransferTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Transfer antar rekening (P16)'**
+  String get dialogAccountTransferTitle;
+
+  /// No description provided for @dialogReconcileBalanceTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Rekonsiliasi saldo (P17)'**
+  String get dialogReconcileBalanceTitle;
+
+  /// No description provided for @dialogAssignToGuardTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Tugaskan ke satpam (P19)'**
+  String get dialogAssignToGuardTitle;
+
+  /// No description provided for @markImportantAnnouncement.
+  ///
+  /// In id, this message translates to:
+  /// **'Tandai pengumuman penting'**
+  String get markImportantAnnouncement;
+
+  /// No description provided for @flagCommunityVoting.
+  ///
+  /// In id, this message translates to:
+  /// **'Kegiatan & Voting warga'**
+  String get flagCommunityVoting;
+
+  /// No description provided for @flagGateGuestbook.
+  ///
+  /// In id, this message translates to:
+  /// **'Buku tamu di pos gerbang'**
+  String get flagGateGuestbook;
+
+  /// No description provided for @flagEntrustedHouses.
+  ///
+  /// In id, this message translates to:
+  /// **'Titip Rumah'**
+  String get flagEntrustedHouses;
+
+  /// No description provided for @flagNeighborHelp.
+  ///
+  /// In id, this message translates to:
+  /// **'Tolong-menolong & Pinjam Barang'**
+  String get flagNeighborHelp;
+
+  /// No description provided for @flagResidentDirectory.
+  ///
+  /// In id, this message translates to:
+  /// **'Usaha Warga (Direktori)'**
+  String get flagResidentDirectory;
+
+  /// No description provided for @flagGangCompetition.
+  ///
+  /// In id, this message translates to:
+  /// **'Lomba Gang & Hadiah Warga Teraktif'**
+  String get flagGangCompetition;
+
+  /// No description provided for @flagNightWatchNews.
+  ///
+  /// In id, this message translates to:
+  /// **'Ronda Warga & Kabar Warga'**
+  String get flagNightWatchNews;
+
+  /// No description provided for @flagCommitteeAppreciation.
+  ///
+  /// In id, this message translates to:
+  /// **'Apresiasi Pengurus (Warga ke Pengurus)'**
+  String get flagCommitteeAppreciation;
+
+  /// No description provided for @dialogAddGuardTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Tambah satpam (P12)'**
+  String get dialogAddGuardTitle;
+
+  /// No description provided for @dialogCreateSpecialDuesTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Buat iuran tambahan (P08)'**
+  String get dialogCreateSpecialDuesTitle;
+
+  /// No description provided for @adminAuditLogTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Log Audit Pengurus'**
+  String get adminAuditLogTitle;
+
+  /// No description provided for @dialogNotYouCheckInTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Bukan Anda yang masuk shift?'**
+  String get dialogNotYouCheckInTitle;
+
+  /// No description provided for @cashAdvanceShortTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Kasbon'**
+  String get cashAdvanceShortTitle;
+
+  /// No description provided for @dialogAddVehicleTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Tambah kendaraan rumah'**
+  String get dialogAddVehicleTitle;
+
+  /// No description provided for @dialogDeleteAccountTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus akun & data pribadi?'**
+  String get dialogDeleteAccountTitle;
+
+  /// No description provided for @registerHouseTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Daftarkan rumah Anda'**
+  String get registerHouseTitle;
+
+  /// No description provided for @waitingApprovalTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Menunggu persetujuan'**
+  String get waitingApprovalTitle;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['bew', 'en', 'id', 'jv', 'su'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'bew':
+      return AppLocalizationsBew();
+    case 'en':
+      return AppLocalizationsEn();
+    case 'id':
+      return AppLocalizationsId();
+    case 'jv':
+      return AppLocalizationsJv();
+    case 'su':
+      return AppLocalizationsSu();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

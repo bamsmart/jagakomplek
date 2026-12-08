@@ -407,10 +407,11 @@ final class BillingEngine {
     }
 
     if (approve) {
-      final shortId = (payment.id.length >= 4
-              ? payment.id.substring(0, 4)
-              : payment.id.padRight(4, '0'))
-          .toUpperCase();
+      final shortId =
+          (payment.id.length >= 4
+                  ? payment.id.substring(0, 4)
+                  : payment.id.padRight(4, '0'))
+              .toUpperCase();
       final receipt =
           'KWT-${nowWib.year}${nowWib.month.toString().padLeft(2, '0')}-${payment.houseLabel.replaceAll('-', '')}-$shortId';
       return AppSuccess(

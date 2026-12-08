@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
@@ -76,11 +77,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
     if (mounted) setState(() {});
   }
 
-  void _verifyOne(
-    String paymentId,
-    bool approve, {
-    String? rejectionReason,
-  }) {
+  void _verifyOne(String paymentId, bool approve, {String? rejectionReason}) {
     HapticFeedback.lightImpact();
     final res = widget.repository.verifyPayment(
       paymentId: paymentId,
@@ -137,7 +134,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                 Text(
                   'Alasan penolakan akan ditampilkan ke warga agar dapat mengirim ulang atau menyanggah.',
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 14,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -147,7 +144,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                   runSpacing: 6,
                   children: presets.map((reason) {
                     return ChoiceChip(
-                      label: Text(reason, style: const TextStyle(fontSize: 12)),
+                      label: Text(reason, style: const TextStyle(fontSize: 14)),
                       selected: selectedReason == reason,
                       onSelected: (_) =>
                           setModalState(() => selectedReason = reason),
@@ -159,9 +156,9 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                   controller: noteCtrl,
                   inputFormatters: AppInputFormatters.note,
                   maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Catatan tambahan (opsional)',
-                    hintText: 'Contoh: Kurang kode unik Rp12',
+                  decoration: InputDecoration(
+                    labelText: ctx.l10n.fieldAdditionalNoteOptional,
+                    hintText: ctx.l10n.hintUniqueCodeShortfall,
                   ),
                 ),
               ],
@@ -238,8 +235,8 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
           const SizedBox(height: 18),
         ],
         AppSectionHeader(
-          title: 'Verifikasi bukti transfer',
-          subtitle: 'Cocokkan transfer warga dengan mutasi rekening',
+          title: AppStrings.current.adminVerifyTitle,
+          subtitle: AppStrings.current.adminVerifySubtitle,
           trailing:
               (!isAuditor &&
                   pendingPayments.any(
@@ -252,7 +249,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                     backgroundColor: AppColors.primary,
                   ),
                   icon: const Icon(Icons.done_all_rounded, size: 18),
-                  label: const Text('Terima yang cocok'),
+                  label: Text(AppStrings.current.acceptMatchedBtn),
                 )
               : null,
         ),
@@ -291,7 +288,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                           child: Text(
                             p.houseLabel,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               fontWeight: FontWeight.w800,
                               color: AppColors.primary,
                             ),
@@ -334,7 +331,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                           child: Text(
                             p.months.map((m) => m.shortLabel).join(', '),
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: AppColors.textSecondary,
                             ),
@@ -342,13 +339,33 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                         ),
                       ],
                     ),
+                    if (p.isMultiReceipt) ...<Widget>[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: <Widget>[
+                          StatusPill(
+                            label: 'Paket ${p.receiptCount} Struk',
+                            tone: SemanticTone.neutral,
+                            icon: Icons.collections_outlined,
+                          ),
+                          if (p.hasManualOcrEdits)
+                            const StatusPill(
+                              label: 'Ada nominal diubah manual',
+                              tone: SemanticTone.warning,
+                              icon: Icons.edit_note_rounded,
+                            ),
+                        ],
+                      ),
+                    ],
                     if (p.suspiciousReason != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
                           p.suspiciousReason!,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: AppColors.dangerText,
                           ),
@@ -361,28 +378,59 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                         key: ValueKey<String>('view_payment_proof_${p.id}'),
                         onPressed: () => AppPhotoViewerDialog.show(
                           context,
-                          items: <PhotoGalleryItem>[
-                            PhotoGalleryItem(
-                              title: 'Bukti transfer · Rumah ${p.houseLabel}',
-                              subtitle:
-                                  '${RupiahFormatter.format(p.totalTransferIdr)} · ${p.months.map((m) => m.shortLabel).join(', ')}',
-                              metaLine:
-                                  'Pengirim: ${p.submittedByName} · Ref: ${p.bankReference ?? '-'} · OCR: ${p.ocrStatusLabel ?? '-'}',
-                              imageBytes: p.proofImageBytes,
-                              badgeLabel: p.mutationMatched
-                                  ? 'Cocok mutasi'
-                                  : 'Cek manual',
-                              badgeTone: p.isFlaggedSuspicious
-                                  ? SemanticTone.danger
-                                  : (p.mutationMatched
-                                        ? SemanticTone.success
-                                        : SemanticTone.warning),
-                              accentIcon: Icons.receipt_long_rounded,
-                            ),
-                          ],
+                          items: p.receiptItems.isNotEmpty
+                              ? <PhotoGalleryItem>[
+                                  for (
+                                    var i = 0;
+                                    i < p.receiptItems.length;
+                                    i++
+                                  )
+                                    PhotoGalleryItem(
+                                      title:
+                                          'Struk #${i + 1}/${p.receiptItems.length} · Rumah ${p.houseLabel}',
+                                      subtitle:
+                                          'Nominal: ${RupiahFormatter.format(p.receiptItems[i].userAmountIdr)}${p.receiptItems[i].wasManuallyEdited ? ' (OCR: ${RupiahFormatter.format(p.receiptItems[i].ocrAmountIdr!)})' : ''}',
+                                      metaLine:
+                                          'Tanggal: ${p.receiptItems[i].ocrDateText ?? '-'} · Ref: ${p.receiptItems[i].bankReference ?? '-'}',
+                                      imageBytes: p.receiptItems[i].imageBytes,
+                                      badgeLabel:
+                                          p.receiptItems[i].wasManuallyEdited
+                                          ? 'Diedit manual'
+                                          : p.receiptItems[i].ocrStatusLabel,
+                                      badgeTone:
+                                          p.receiptItems[i].wasManuallyEdited
+                                          ? SemanticTone.warning
+                                          : SemanticTone.success,
+                                      accentIcon: Icons.receipt_long_rounded,
+                                    ),
+                                ]
+                              : <PhotoGalleryItem>[
+                                  PhotoGalleryItem(
+                                    title:
+                                        'Bukti transfer · Rumah ${p.houseLabel}',
+                                    subtitle:
+                                        '${RupiahFormatter.format(p.totalTransferIdr)} · ${p.months.map((m) => m.shortLabel).join(', ')}',
+                                    metaLine:
+                                        'Pengirim: ${p.submittedByName} · Ref: ${p.bankReference ?? '-'} · OCR: ${p.ocrStatusLabel ?? '-'}',
+                                    imageBytes: p.proofImageBytes,
+                                    badgeLabel: p.mutationMatched
+                                        ? 'Cocok mutasi'
+                                        : 'Cek manual',
+                                    badgeTone: p.isFlaggedSuspicious
+                                        ? SemanticTone.danger
+                                        : (p.mutationMatched
+                                              ? SemanticTone.success
+                                              : SemanticTone.warning),
+                                    accentIcon: Icons.receipt_long_rounded,
+                                  ),
+                                ],
                         ),
                         icon: const Icon(Icons.receipt_long_outlined, size: 16),
-                        label: const Text('Lihat bukti transfer'),
+                        label: Text(
+                          p.isMultiReceipt
+                              ? 'Lihat ${p.receiptCount} struk'
+                              : 'Lihat bukti transfer',
+                        ),
                       ),
                     ),
                     if (!isAuditor) ...<Widget>[
@@ -405,7 +453,9 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                                 backgroundColor: AppColors.primary,
                               ),
                               onPressed: () => _verifyOne(p.id, true),
-                              child: const Text('Terima'),
+                              child: Text(
+                                p.isMultiReceipt ? 'Setujui Paket' : 'Terima',
+                              ),
                             ),
                           ),
                         ],
@@ -443,9 +493,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
           ),
         ],
         const SizedBox(height: 16),
-        const AppSectionHeader(
-          title: 'Persetujuan pengganti shift & patroli ditandai',
-        ),
+        AppSectionHeader(title: context.l10n.adminShiftPatrolApprovalTitle),
         const SizedBox(height: 10),
         for (final offer in claimedOffers)
           Padding(
@@ -464,7 +512,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                         Text(
                           offer.reason,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             color: AppColors.textSecondary,
                           ),
                         ),
@@ -530,9 +578,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
             ),
           ),
         const SizedBox(height: 16),
-        const AppSectionHeader(
-          title: 'Pengeluaran butuh persetujuan pengurus kedua (>Rp1 jt)',
-        ),
+        AppSectionHeader(title: context.l10n.adminDualApprovalExpenseTitle),
         const SizedBox(height: 10),
         if (waitingSecondApprovalTx.isEmpty)
           AppSurfaceCard(
@@ -561,7 +607,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                           Text(
                             'Diinput oleh ${tx.inputByName}',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               color: AppColors.textSecondary,
                             ),
                           ),
@@ -674,7 +720,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(
-                            'Panel Pengurus · ${widget.repository.config.complexName}',
+                            '${AppStrings.current.adminPanelTitle} · ${widget.repository.config.complexName}',
                             style: isWide
                                 ? Theme.of(context).textTheme.headlineMedium
                                 : Theme.of(context).textTheme.titleLarge,
@@ -700,7 +746,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                           widget.nav.go(AppRoute.wargaHome);
                         },
                         icon: const Icon(Icons.home_outlined, size: 16),
-                        label: const Text('Mode warga'),
+                        label: Text(AppStrings.current.switchToResident),
                       ),
                   ],
                 ),
@@ -721,7 +767,9 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                       children: <Widget>[
                         for (final s in _sections) ...<Widget>[
                           ChoiceChip(
-                            label: Text(s),
+                            label: Text(
+                              AppStrings.current.adminSectionLabel(s),
+                            ),
                             selected: _section == s,
                             onSelected: (_) {
                               HapticFeedback.selectionClick();
@@ -744,19 +792,23 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                   isWide: isWide,
                   children: <Widget>[
                     _KpiBox(
-                      title: 'Perlu tindakan',
+                      title: context.l10n.adminSectionActionCenter,
                       value: '$actionNeededCount',
-                      subtitle: '${pendingPayments.length} bukti transfer',
+                      subtitle: context.l10n.adminPendingTransfers(
+                        pendingPayments.length,
+                      ),
                       highlighted: actionNeededCount > 0,
                     ),
                     _KpiBox(
-                      title: 'Iuran ${period.shortName}',
+                      title: context.l10n.duesForMonth(period.shortName),
                       value:
                           '${progress.paidCount}/${progress.activeHouseCount}',
-                      subtitle: '${progress.unpaidCount} belum bayar',
+                      subtitle: context.l10n.adminUnpaidCount(
+                        progress.unpaidCount,
+                      ),
                     ),
                     _KpiBox(
-                      title: 'Total kas',
+                      title: context.l10n.adminTotalCash,
                       value: RupiahFormatter.formatCompact(totalBalance),
                       subtitle: RupiahFormatter.format(totalBalance),
                     ),
@@ -819,7 +871,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       color: AppColors.textOnDarkMuted,
-                                      fontSize: 12,
+                                      fontSize: 14,
                                     ),
                                   ),
                                 ],
@@ -858,13 +910,14 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                                           children: <Widget>[
                                             Expanded(
                                               child: Text(
-                                                s,
+                                                AppStrings.current
+                                                    .adminSectionLabel(s),
                                                 style: TextStyle(
                                                   color: _section == s
                                                       ? Colors.white
                                                       : AppColors
                                                             .textOnDarkMuted,
-                                                  fontSize: 13,
+                                                  fontSize: 14,
                                                   fontWeight: _section == s
                                                       ? FontWeight.w800
                                                       : FontWeight.w600,
@@ -890,7 +943,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                                                   '$actionNeededCount',
                                                   style: TextStyle(
                                                     color: AppColors.accentInk,
-                                                    fontSize: 11,
+                                                    fontSize: 14,
                                                     fontWeight: FontWeight.w800,
                                                     fontFeatures:
                                                         AppTypography.tabular,
@@ -920,7 +973,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                                   'Log Audit',
                                   style: TextStyle(
                                     color: AppColors.textOnDarkMuted,
-                                    fontSize: 13,
+                                    fontSize: 14,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -1021,7 +1074,7 @@ class _KpiBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = highlighted ? Colors.white : AppColors.darkInk;
+    final fg = highlighted ? Colors.white : AppColors.textPrimary;
     final muted = highlighted ? AppColors.primaryTint : AppColors.textSecondary;
     return AppSurfaceCard(
       padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
@@ -1038,7 +1091,7 @@ class _KpiBox extends StatelessWidget {
               title,
               maxLines: 1,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: muted,
               ),
@@ -1056,7 +1109,7 @@ class _KpiBox extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               color: muted,
               fontFeatures: AppTypography.tabular,
             ),
@@ -1081,7 +1134,7 @@ class AuditLogView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Log Audit Pengurus'),
+        title: Text(context.l10n.adminAuditLogTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () {
@@ -1129,7 +1182,7 @@ class AuditLogView extends StatelessWidget {
                                   child: Text(
                                     '${entry.actorName} · ${WibDateTime.formatDayMonthYear(entry.occurredAtWib)} ${WibDateTime.formatClock(entry.occurredAtWib)} WIB',
                                     style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: 14,
                                       fontWeight: FontWeight.w600,
                                       color: AppColors.textSecondary,
                                       fontFeatures: AppTypography.tabular,
@@ -1144,14 +1197,14 @@ class AuditLogView extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w800,
-                                color: AppColors.darkInk,
+                                color: AppColors.textPrimary,
                               ),
                             ),
                             const SizedBox(height: 6),
                             Text(
                               'Perubahan: ${entry.oldValue} → ${entry.newValue}',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 color: AppColors.textSecondary,
                                 fontFeatures: AppTypography.tabular,
                               ),

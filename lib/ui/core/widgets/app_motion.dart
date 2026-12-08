@@ -267,7 +267,7 @@ class AppEmptyState extends StatelessWidget {
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: AppColors.darkInk,
+              color: AppColors.textPrimary,
               letterSpacing: -0.2,
             ),
           ),

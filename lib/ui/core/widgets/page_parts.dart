@@ -50,7 +50,7 @@ class HeroOverline extends StatelessWidget {
       text,
       style: TextStyle(
         fontFamily: AppTypography.labelFont,
-        fontSize: 13,
+        fontSize: 14,
         fontWeight: FontWeight.w600,
         color: AppColors.accent,
       ),
@@ -121,7 +121,7 @@ class AppPillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = filled ? AppColors.onPrimary : AppColors.darkInk;
+    final fg = filled ? AppColors.onPrimary : AppColors.textPrimary;
     final radius = BorderRadius.circular(AppSpacing.buttonRadius);
     return Material(
       color: filled ? AppColors.primary : AppColors.surface,
@@ -174,7 +174,7 @@ class AppPillButton extends StatelessWidget {
 
 /// Grey chip with a monospace label: house numbers and number plates.
 class MonoTag extends StatelessWidget {
-  const MonoTag(this.text, {super.key, this.fontSize = 12.5});
+  const MonoTag(this.text, {super.key, this.fontSize = 14});
 
   final String text;
   final double fontSize;
@@ -193,7 +193,169 @@ class MonoTag extends StatelessWidget {
         style: AppTypography.mono(
           fontSize: fontSize,
           fontWeight: FontWeight.w700,
-          color: AppColors.darkInk,
+          color: AppColors.textPrimary,
+        ),
+      ),
+    );
+  }
+}
+
+/// One option in an [AppFilterChips] row.
+class AppFilterOption<T> {
+  const AppFilterOption(this.value, this.label);
+
+  final T value;
+  final String label;
+}
+
+/// Row of pill filters ("Semua (2)", "Diproses (1)"). The selected pill is
+/// filled with the primary colour and carries a check mark.
+class AppFilterChips<T> extends StatelessWidget {
+  const AppFilterChips({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<AppFilterOption<T>> options;
+  final T selected;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: <Widget>[
+        for (final o in options)
+          _FilterPill(
+            label: o.label,
+            selected: o.value == selected,
+            onTap: () => onSelected(o.value),
+          ),
+      ],
+    );
+  }
+}
+
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? AppColors.onPrimary : AppColors.textSecondary;
+    final radius = BorderRadius.circular(AppSpacing.buttonRadius);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? AppColors.primary : AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: selected
+              ? BorderSide.none
+              : BorderSide(color: AppColors.border),
+        ),
+        child: InkWell(
+          borderRadius: radius,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 36),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (selected) ...<Widget>[
+                    Icon(Icons.check_rounded, size: 16, color: fg),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontFamily: AppTypography.labelFont,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: fg,
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Navy pill floating action button ("Lapor baru").
+class AppPillFab extends StatelessWidget {
+  const AppPillFab({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(AppSpacing.buttonRadius);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: AppShadows.hero,
+      ),
+      child: Material(
+        color: AppColors.primary,
+        borderRadius: radius,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onPressed();
+          },
+          child: SizedBox(
+            height: 48,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(icon, size: 20, color: AppColors.onPrimary),
+                  const SizedBox(width: 10),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontFamily: AppTypography.labelFont,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.onPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

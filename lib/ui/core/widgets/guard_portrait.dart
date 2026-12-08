@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:flutter/material.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
@@ -143,14 +144,14 @@ Future<Uint8List?> pickGuardFacePhoto(
           ListTile(
             key: const Key('guard_photo_camera'),
             leading: const Icon(Icons.photo_camera_front_outlined),
-            title: const Text('Ambil foto wajah'),
-            subtitle: const Text('Wajah menghadap kamera, tanpa topi/masker'),
+            title: Text(ctx.l10n.takeFacePhotoTitle),
+            subtitle: Text(ctx.l10n.takeFacePhotoSubtitle),
             onTap: () => Navigator.of(ctx).pop('camera'),
           ),
           ListTile(
             key: const Key('guard_photo_gallery'),
             leading: const Icon(Icons.photo_library_outlined),
-            title: const Text('Pilih dari galeri'),
+            title: Text(ctx.l10n.pickFromGalleryTitle),
             onTap: () => Navigator.of(ctx).pop('gallery'),
           ),
           if (hasPhoto)

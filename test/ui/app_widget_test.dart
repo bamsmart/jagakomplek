@@ -311,10 +311,14 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
 
-        // Open October (paid) and tap digital receipt modal sheet
-        await tester.tap(
-          find.byKey(const ValueKey<String>('calendar_month_2026-10')),
+        // Open October (paid) and tap digital receipt modal sheet. The
+        // pinned "Bayar sekarang" bar sits under the grid, so scroll first.
+        final octTile = find.byKey(
+          const ValueKey<String>('calendar_month_2026-10'),
         );
+        await tester.ensureVisible(octTile);
+        await tester.pumpAndSettle();
+        await tester.tap(octTile);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         final receiptBtn = find.text('Lihat kuitansi digital');
@@ -442,22 +446,18 @@ void main() {
         expect(side?.color, AppColors.dangerBorder);
         expect(bg, AppColors.dangerSurface);
 
-        // Verify Warga "Ganti akun / keluar" logout button uses pink-red danger styling
+        // Warga "Ganti akun / keluar": white outlined pill with red text
+        // (Melati Asri design system).
         nav.go(AppRoute.wargaProfil);
         await tester.pumpAndSettle();
         final logoutFinder = find.byKey(
           const ValueKey<String>('switch_account_btn'),
         );
         await tester.ensureVisible(logoutFinder);
-        final logoutOutlined = tester.widget<OutlinedButton>(
-          find.descendant(
-            of: logoutFinder,
-            matching: find.byType(OutlinedButton),
-          ),
-        );
+        final logoutOutlined = tester.widget<OutlinedButton>(logoutFinder);
         expect(
           logoutOutlined.style?.backgroundColor?.resolve(<WidgetState>{}),
-          AppColors.dangerSurface,
+          AppColors.surface,
         );
         expect(
           logoutOutlined.style?.foregroundColor?.resolve(<WidgetState>{}),
@@ -1069,6 +1069,21 @@ class _FakeDeviceMediaOcrService implements DeviceMediaOcrService {
   }
 
   @override
+  Future<List<CapturedMediaResult>> pickMultipleImagesFromGallery({
+    bool runOcr = true,
+    int maxCount = 10,
+  }) async {
+    final first = await pickImageFromGallery(runOcr: runOcr);
+    return first == null
+        ? const <CapturedMediaResult>[]
+        : <CapturedMediaResult>[first];
+  }
+
+  @override
+  Future<PickedContact?> pickContact() async =>
+      const PickedContact(name: 'Budi Santoso', phone: '081288998737');
+
+  @override
   Future<String> recognizeText({
     required Uint8List imageBytes,
     String? filePath,
@@ -1076,6 +1091,9 @@ class _FakeDeviceMediaOcrService implements DeviceMediaOcrService {
     recognizeCalls++;
     return 'Transfer Berhasil\nRp. 200.012,00\n07/12/2026\nNo. Referensi 99887766';
   }
+
+  @override
+  Future<CapturedMediaResult?> recoverLostPhoto() async => null;
 }
 
 /// GPS fix standing in Gang Kenanga (the gang still missing photos in the demo).

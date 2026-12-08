@@ -10,11 +10,15 @@ class StatusPill extends StatelessWidget {
     required this.label,
     required this.tone,
     this.icon,
+    this.showIcon = true,
   });
 
   final String label;
   final SemanticTone tone;
   final IconData? icon;
+
+  /// Plain text chip ("Utama", "80%") without the leading status glyph.
+  final bool showIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -48,9 +52,8 @@ class StatusPill extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
         fontFamily: style == PillStyle.soft ? null : AppTypography.labelFont,
-        fontSize: style == PillStyle.solid
-            ? 13
-            : (style == PillStyle.stamp ? 11 : 12),
+        // P2.3: minimal 14 px agar status Lunas/Belum terbaca lansia.
+        fontSize: 14,
         fontWeight: FontWeight.w700,
         color: fg,
         letterSpacing: style == PillStyle.soft ? -0.1 : 0.8,
@@ -80,8 +83,10 @@ class StatusPill extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Icon(icon ?? defaultIcon, size: 12, color: stampColor),
-                const SizedBox(width: 4),
+                if (showIcon) ...<Widget>[
+                  Icon(icon ?? defaultIcon, size: 12, color: stampColor),
+                  const SizedBox(width: 4),
+                ],
                 Flexible(
                   child: DefaultTextStyle.merge(
                     style: TextStyle(color: stampColor),
@@ -91,7 +96,7 @@ class StatusPill extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: AppTypography.labelFont,
-                        fontSize: 11,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: stampColor,
                         letterSpacing: 0.8,
@@ -110,7 +115,10 @@ class StatusPill extends StatelessWidget {
           SemanticTone.success => (AppColors.successBorder, Colors.white),
           SemanticTone.warning => (AppColors.accent, AppColors.accentInk),
           SemanticTone.danger => (AppColors.dangerBorder, Colors.white),
-          SemanticTone.neutral => (AppColors.surfaceSubtle, AppColors.darkInk),
+          SemanticTone.neutral => (
+            AppColors.surfaceSubtle,
+            AppColors.textPrimary,
+          ),
         };
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -121,8 +129,10 @@ class StatusPill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Icon(icon ?? defaultIcon, size: 14, color: ink),
-              const SizedBox(width: 4),
+              if (showIcon) ...<Widget>[
+                Icon(icon ?? defaultIcon, size: 14, color: ink),
+                const SizedBox(width: 4),
+              ],
               Flexible(
                 child: DefaultTextStyle.merge(
                   style: TextStyle(color: ink),
@@ -147,8 +157,10 @@ class StatusPill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Icon(icon ?? defaultIcon, size: 13, color: fg),
-              const SizedBox(width: 5),
+              if (showIcon) ...<Widget>[
+                Icon(icon ?? defaultIcon, size: 13, color: fg),
+                const SizedBox(width: 5),
+              ],
               Flexible(child: text),
             ],
           ),

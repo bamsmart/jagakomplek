@@ -10,6 +10,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.net.Uri
 import android.os.Build
+import android.provider.ContactsContract
 import android.provider.MediaStore
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -19,7 +20,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -29,16 +30,26 @@ import java.io.FileOutputStream
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     companion object {
         private const val CHANNEL_NAME = "com.yubana.jagakomplek/media_ocr"
         private const val REQUEST_CAMERA_PERMISSION = 9101
         private const val REQUEST_CAPTURE_PHOTO = 9102
         private const val REQUEST_PICK_IMAGE = 9103
+        private const val REQUEST_PICK_CONTACT = 9104
+        private const val REQUEST_PICK_MULTIPLE_IMAGES = 9105
+        private const val MAX_MULTI_PICK = 10
         private const val MAX_IMAGE_DIMENSION = 1600
         private const val JPEG_QUALITY = 82
         private const val MIN_IMAGE_DIMENSION = 480
         private const val CACHE_MAX_AGE_MS = 3L * 24 * 60 * 60 * 1000
+        private const val CAMERA_RECOVERY_PREFS = "jk_camera_recovery_v1"
+        private const val KEY_PENDING_PATH = "pending_photo_path"
+        private const val KEY_PENDING_OCR = "pending_run_ocr"
+        private const val KEY_PENDING_MAX_DIM = "pending_max_dim"
+        private const val KEY_PENDING_QUALITY = "pending_quality"
+        private const val KEY_PENDING_TS = "pending_ts"
+        private const val RECOVERY_MAX_AGE_MS = 30L * 60 * 1000
     }
 
     private val workerExecutor: ExecutorService = Executors.newSingleThreadExecutor()
@@ -68,6 +79,7 @@ class MainActivity : FlutterActivity() {
     private var pendingPhotoUri: Uri? = null
     private var pendingPreferFrontCamera: Boolean = false
     private var pendingRunOcr: Boolean = false
+    private var pendingMaxMultiPick: Int = MAX_MULTI_PICK
     private var pendingMaxDimension: Int = MAX_IMAGE_DIMENSION
     private var pendingJpegQuality: Int = JPEG_QUALITY
 
@@ -80,7 +92,13 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "capturePhoto" -> handleCapturePhoto(call, result)
                     "pickImage" -> handlePickImage(call, result)
+                    "pickMultipleImages" -> handlePickMultipleImages(call, result)
+                    "pickContact" -> handlePickContact(result)
                     "recognizeText" -> handleRecognizeText(call, result)
+                    // Recovers a camera capture if Android killed the process on 2–3 GB RAM phones.
+                    "recoverLostPhoto" -> handleRecoverLostPhoto(result)
+                    // Permanent app internal storage directory (not OS-evictable cacheDir).
+                    "getPersistentFilesDir" -> result.success(filesDir.absolutePath)
                     // Lets Dart pick system bar colors the OS version can draw.
                     "sdkInt" -> result.success(Build.VERSION.SDK_INT)
                     // Invite links and guard PINs are shared straight to WhatsApp.
@@ -156,6 +174,7 @@ class MainActivity : FlutterActivity() {
 
             pendingPhotoFile = photoFile
             pendingPhotoUri = photoUri
+            savePendingCameraState(photoFile)
 
             captureIntent.putExtra(MediaStore.EXTRA_OUTPUT, photoUri)
             captureIntent.addFlags(
@@ -209,6 +228,66 @@ class MainActivity : FlutterActivity() {
         } catch (e: Exception) {
             clearPending()
             result.error("GALLERY_ERROR", "Gagal membuka galeri foto: ${e.message}", null)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun handlePickMultipleImages(call: MethodCall, result: MethodChannel.Result) {
+        if (pendingResult != null) {
+            result.error("BUSY", "Operasi kamera/galeri lain sedang berlangsung.", null)
+            return
+        }
+        pendingResult = result
+        pendingRunOcr = call.argument<Boolean>("runOcr") ?: true
+        val maxCount = (call.argument<Int>("maxCount") ?: MAX_MULTI_PICK).coerceIn(1, MAX_MULTI_PICK)
+        pendingMaxMultiPick = maxCount
+        readCompressionArgs(call)
+
+        try {
+            val pickIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val photoPicker = Intent(MediaStore.ACTION_PICK_IMAGES).apply {
+                    type = "image/*"
+                    putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, maxCount)
+                }
+                if (photoPicker.resolveActivity(packageManager) != null) {
+                    photoPicker
+                } else {
+                    Intent(Intent.ACTION_GET_CONTENT).apply {
+                        type = "image/*"
+                        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                    }
+                }
+            } else {
+                Intent(Intent.ACTION_GET_CONTENT).apply {
+                    type = "image/*"
+                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                }
+            }
+            startActivityForResult(pickIntent, REQUEST_PICK_MULTIPLE_IMAGES)
+        } catch (e: Exception) {
+            clearPending()
+            result.error("GALLERY_ERROR", "Gagal membuka galeri multi-foto: ${e.message}", null)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun handlePickContact(result: MethodChannel.Result) {
+        if (pendingResult != null) {
+            result.error("BUSY", "Operasi lain sedang berlangsung.", null)
+            return
+        }
+        pendingResult = result
+        try {
+            val contactIntent = Intent(
+                Intent.ACTION_PICK,
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            )
+            startActivityForResult(contactIntent, REQUEST_PICK_CONTACT)
+        } catch (e: Exception) {
+            clearPending()
+            result.error("CONTACT_ERROR", "Gagal membuka daftar kontak HP: ${e.message}", null)
         }
     }
 
@@ -289,52 +368,219 @@ class MainActivity : FlutterActivity() {
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != REQUEST_CAPTURE_PHOTO && requestCode != REQUEST_PICK_IMAGE) {
+        if (requestCode != REQUEST_CAPTURE_PHOTO &&
+            requestCode != REQUEST_PICK_IMAGE &&
+            requestCode != REQUEST_PICK_CONTACT &&
+            requestCode != REQUEST_PICK_MULTIPLE_IMAGES
+        ) {
             return
         }
 
-        val result = pendingResult ?: return
+        val result = pendingResult
+        if (result == null) {
+            if (requestCode == REQUEST_CAPTURE_PHOTO && resultCode != Activity.RESULT_OK) {
+                clearPendingCameraState(deleteFile = true)
+            }
+            return
+        }
         val runOcr = pendingRunOcr
+        val maxMultiPick = pendingMaxMultiPick
         val capturedFile = pendingPhotoFile
         val maxDimension = pendingMaxDimension
         val jpegQuality = pendingJpegQuality
 
         if (resultCode != Activity.RESULT_OK) {
             capturedFile?.delete()
+            clearPendingCameraState(deleteFile = false)
             clearPending()
             result.success(null)
             return
         }
 
-        if (requestCode == REQUEST_CAPTURE_PHOTO) {
-            clearPending()
-            if (capturedFile == null || !capturedFile.exists() || capturedFile.length() == 0L) {
-                result.error("CAMERA_EMPTY", "Foto kamera tidak tersimpan.", null)
-                return
+        when (requestCode) {
+            REQUEST_PICK_CONTACT -> {
+                clearPending()
+                val contactUri = data?.data
+                if (contactUri == null) {
+                    result.success(null)
+                    return
+                }
+                readPickedContact(contactUri, result)
             }
-            processImageUri(
-                sourceUri = Uri.fromFile(capturedFile),
-                tempSourceFileToDelete = capturedFile,
-                runOcr = runOcr,
-                maxDimension = maxDimension,
-                jpegQuality = jpegQuality,
-                result = result,
-            )
-        } else {
-            clearPending()
-            val selectedUri = data?.data
-            if (selectedUri == null) {
-                result.success(null)
-                return
+            REQUEST_PICK_MULTIPLE_IMAGES -> {
+                clearPending()
+                val uris = mutableListOf<Uri>()
+                val clip = data?.clipData
+                if (clip != null) {
+                    val count = clip.itemCount.coerceAtMost(maxMultiPick)
+                    for (i in 0 until count) {
+                        clip.getItemAt(i)?.uri?.let { uris.add(it) }
+                    }
+                } else {
+                    data?.data?.let { uris.add(it) }
+                }
+                if (uris.isEmpty()) {
+                    result.success(emptyList<Map<String, Any?>>())
+                    return
+                }
+                processMultipleImageUris(
+                    uris = uris,
+                    runOcr = runOcr,
+                    maxDimension = maxDimension,
+                    jpegQuality = jpegQuality,
+                    result = result,
+                )
             }
-            processImageUri(
-                sourceUri = selectedUri,
-                tempSourceFileToDelete = null,
-                runOcr = runOcr,
-                maxDimension = maxDimension,
-                jpegQuality = jpegQuality,
-                result = result,
-            )
+            REQUEST_CAPTURE_PHOTO -> {
+                clearPendingCameraState(deleteFile = false)
+                clearPending()
+                if (capturedFile == null || !capturedFile.exists() || capturedFile.length() == 0L) {
+                    result.error("CAMERA_EMPTY", "Foto kamera tidak tersimpan.", null)
+                    return
+                }
+                processImageUri(
+                    sourceUri = Uri.fromFile(capturedFile),
+                    tempSourceFileToDelete = capturedFile,
+                    runOcr = runOcr,
+                    maxDimension = maxDimension,
+                    jpegQuality = jpegQuality,
+                    result = result,
+                )
+            }
+            else -> {
+                clearPending()
+                val selectedUri = data?.data
+                if (selectedUri == null) {
+                    result.success(null)
+                    return
+                }
+                processImageUri(
+                    sourceUri = selectedUri,
+                    tempSourceFileToDelete = null,
+                    runOcr = runOcr,
+                    maxDimension = maxDimension,
+                    jpegQuality = jpegQuality,
+                    result = result,
+                )
+            }
+        }
+    }
+
+    private fun readPickedContact(contactUri: Uri, result: MethodChannel.Result) {
+        workerExecutor.execute {
+            try {
+                val projection = arrayOf(
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                    ContactsContract.CommonDataKinds.Phone.NUMBER,
+                )
+                var name = ""
+                var phone = ""
+                contentResolver.query(contactUri, projection, null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val nameIdx = cursor.getColumnIndex(
+                            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                        )
+                        val numIdx = cursor.getColumnIndex(
+                            ContactsContract.CommonDataKinds.Phone.NUMBER,
+                        )
+                        if (nameIdx >= 0) name = cursor.getString(nameIdx).orEmpty().trim()
+                        if (numIdx >= 0) phone = cursor.getString(numIdx).orEmpty().trim()
+                    }
+                }
+                val normalized = normalizeIndonesianPhone(phone)
+                replyOnUiThread {
+                    result.success(mapOf("name" to name, "phone" to normalized))
+                }
+            } catch (e: Exception) {
+                replyOnUiThread {
+                    result.error("CONTACT_READ_ERROR", "Gagal membaca kontak: ${e.message}", null)
+                }
+            }
+        }
+    }
+
+    private fun normalizeIndonesianPhone(raw: String): String {
+        val digits = raw.filter { it.isDigit() }
+        return when {
+            digits.startsWith("620") && digits.length >= 11 -> digits.substring(2)
+            digits.startsWith("62") && digits.length >= 10 -> "0${digits.substring(2)}"
+            digits.startsWith("8") && digits.length >= 9 -> "0$digits"
+            else -> digits
+        }
+    }
+
+    private fun processMultipleImageUris(
+        uris: List<Uri>,
+        runOcr: Boolean,
+        maxDimension: Int,
+        jpegQuality: Int,
+        result: MethodChannel.Result,
+    ) {
+        workerExecutor.execute {
+            val dir = File(cacheDir, "captured_photos").apply { mkdirs() }
+            val items = mutableListOf<Map<String, Any?>>()
+            var lastError: Exception? = null
+            for ((index, uri) in uris.withIndex()) {
+                val cachedOriginal = File(dir, "msrc_${System.currentTimeMillis()}_$index.jpg")
+                try {
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        FileOutputStream(cachedOriginal).use { output ->
+                            input.copyTo(output)
+                        }
+                    } ?: continue
+
+                    val compressedBytes =
+                        compressAndOrientJpeg(cachedOriginal, maxDimension, jpegQuality)
+                    val finalFile = File(dir, "mimg_${System.currentTimeMillis()}_$index.jpg")
+                    FileOutputStream(finalFile).use { it.write(compressedBytes) }
+
+                    var ocrText: String? = null
+                    if (runOcr) {
+                        val latch = java.util.concurrent.CountDownLatch(1)
+                        val inputImage = InputImage.fromFilePath(
+                            this@MainActivity,
+                            Uri.fromFile(finalFile),
+                        )
+                        runTextRecognition(
+                            inputImage = inputImage,
+                            onSuccess = { text ->
+                                ocrText = text
+                                latch.countDown()
+                            },
+                            onError = { _ ->
+                                ocrText = ""
+                                latch.countDown()
+                            },
+                        )
+                        latch.await(10, java.util.concurrent.TimeUnit.SECONDS)
+                    }
+                    items.add(
+                        mapOf(
+                            "bytes" to compressedBytes,
+                            "filePath" to finalFile.absolutePath,
+                            "ocrText" to ocrText,
+                        ),
+                    )
+                } catch (e: Exception) {
+                    // Isolate single corrupt/unreadable photo so valid receipts still succeed.
+                    lastError = e
+                } finally {
+                    cachedOriginal.delete()
+                }
+            }
+            if (items.isEmpty() && lastError != null) {
+                replyOnUiThread {
+                    result.error(
+                        "MULTI_IMAGE_FAILED",
+                        "Gagal memproses beberapa foto: ${lastError.message}",
+                        null,
+                    )
+                }
+            } else {
+                replyOnUiThread {
+                    result.success(items)
+                }
+            }
         }
     }
 
@@ -535,12 +781,69 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun savePendingCameraState(photoFile: File) {
+        runCatching {
+            getSharedPreferences(CAMERA_RECOVERY_PREFS, MODE_PRIVATE)
+                .edit()
+                .putString(KEY_PENDING_PATH, photoFile.absolutePath)
+                .putBoolean(KEY_PENDING_OCR, pendingRunOcr)
+                .putInt(KEY_PENDING_MAX_DIM, pendingMaxDimension)
+                .putInt(KEY_PENDING_QUALITY, pendingJpegQuality)
+                .putLong(KEY_PENDING_TS, System.currentTimeMillis())
+                .apply()
+        }
+    }
+
+    private fun clearPendingCameraState(deleteFile: Boolean) {
+        runCatching {
+            val prefs = getSharedPreferences(CAMERA_RECOVERY_PREFS, MODE_PRIVATE)
+            if (deleteFile) {
+                val path = prefs.getString(KEY_PENDING_PATH, null)
+                if (!path.isNullOrBlank()) {
+                    File(path).delete()
+                }
+            }
+            prefs.edit().clear().apply()
+        }
+    }
+
+    private fun handleRecoverLostPhoto(result: MethodChannel.Result) {
+        val prefs = getSharedPreferences(CAMERA_RECOVERY_PREFS, MODE_PRIVATE)
+        val path = prefs.getString(KEY_PENDING_PATH, null)
+        val ts = prefs.getLong(KEY_PENDING_TS, 0L)
+        val runOcr = prefs.getBoolean(KEY_PENDING_OCR, false)
+        val maxDim = prefs.getInt(KEY_PENDING_MAX_DIM, MAX_IMAGE_DIMENSION)
+        val quality = prefs.getInt(KEY_PENDING_QUALITY, JPEG_QUALITY)
+
+        if (path.isNullOrBlank()) {
+            result.success(null)
+            return
+        }
+        val file = File(path)
+        val isExpired = System.currentTimeMillis() - ts > RECOVERY_MAX_AGE_MS
+        if (isExpired || !file.exists() || file.length() == 0L) {
+            clearPendingCameraState(deleteFile = true)
+            result.success(null)
+            return
+        }
+        clearPendingCameraState(deleteFile = false)
+        processImageUri(
+            sourceUri = Uri.fromFile(file),
+            tempSourceFileToDelete = file,
+            runOcr = runOcr,
+            maxDimension = maxDim,
+            jpegQuality = quality,
+            result = result,
+        )
+    }
+
     private fun clearPending() {
         pendingResult = null
         pendingPhotoFile = null
         pendingPhotoUri = null
         pendingPreferFrontCamera = false
         pendingRunOcr = false
+        pendingMaxMultiPick = MAX_MULTI_PICK
         pendingMaxDimension = MAX_IMAGE_DIMENSION
         pendingJpegQuality = JPEG_QUALITY
     }

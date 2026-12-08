@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
@@ -51,6 +52,7 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
           (c) =>
               c.houseId == house.id &&
               c.isAnonymous &&
+              c.createdAtWib.year == widget.repository.nowWib.year &&
               c.createdAtWib.month == widget.repository.nowWib.month,
         )
         .length;
@@ -58,9 +60,10 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
         (widget.repository.config.maxAnonymousComplaintsPerMonth - usedAnon)
             .clamp(0, 10);
 
+    final l10n = context.l10n;
     return WargaShell(
       nav: widget.nav,
-      title: 'Lapor keluhan',
+      title: l10n.reportComplaintTitle,
       showBackButton: true,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -69,7 +72,7 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
           children: <Widget>[
             const Text(
               'Kategori masalah',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -97,24 +100,31 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
               child: TextFormField(
                 key: const ValueKey<String>('complaint_desc_field'),
                 controller: _descController,
+                autofocus: true,
+                textCapitalization: TextCapitalization.sentences,
                 inputFormatters: AppInputFormatters.longText,
-                maxLines: 4,
+                minLines: 4,
+                maxLines: 6,
+                textAlignVertical: TextAlignVertical.top,
+                onChanged: (_) => setState(() {}),
                 validator: (v) => AppInputValidators.validateRequiredText(
                   v,
                   fieldName: 'Deskripsi keluhan',
                   minLength: 10,
                 ),
-                decoration: const InputDecoration(
-                  labelText: 'Ceritakan keluhan',
-                  hintText:
-                      'Contoh: Lampu depan rumah A-10 mati sejak kemarin.',
+                decoration: InputDecoration(
+                  labelText: l10n.fieldDescribeComplaint,
+                  hintText: l10n.hintDescribeComplaint,
+                  // Label & hint start at the top-left, like a note pad.
+                  alignLabelWithHint: true,
+                  floatingLabelBehavior: FloatingLabelBehavior.always,
                 ),
               ),
             ),
             const SizedBox(height: 12),
             AppPhotoPickerCard(
-              title: 'Foto kondisi sebelum (before)',
-              subtitle: 'Foto membantu satpam & pengurus langsung cek lokasi.',
+              title: l10n.beforePhotoTitle,
+              subtitle: l10n.beforePhotoSubtitle,
               mediaOcrService: widget.repository.mediaOcrService,
               isDemoMode: widget.repository.isDemoMode,
               photoBytes: _photoBytes,
@@ -133,40 +143,50 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
                 contentPadding: EdgeInsets.zero,
                 value: _isAnonymous,
                 onChanged: (v) => setState(() => _isAnonymous = v),
-                title: const Text(
+                title: Text(
                   'Kirim tanpa nama (anonim)',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                  style: AppTypography.title(15, weight: FontWeight.w700),
                 ),
                 subtitle: Text(
                   'Nomor rumah & gang tidak ditampilkan · sisa jatah $remainingAnon kali bulan ini',
-                  style: const TextStyle(fontSize: 12),
+                  style: const TextStyle(fontSize: 14),
                 ),
               ),
             ),
             const SizedBox(height: 18),
             AppPrimaryButton(
               key: const ValueKey<String>('complaint_submit_btn'),
-              label: 'Kirim laporan',
+              label: l10n.submitReportBtn,
               icon: Icons.send_outlined,
-              onPressed: () {
-                if (!_formKey.currentState!.validate()) return;
-                final res = widget.repository.submitComplaint(
-                  category: _category,
-                  description: _descController.text,
-                  isAnonymous: _isAnonymous,
-                  beforePhotoBytes: _photoBytes,
-                );
-                if (res.isFailure) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(res.errorOrNull!.message)),
-                  );
-                  return;
-                }
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Laporan diterima pengurus.')),
-                );
-                widget.nav.replaceTop(AppRoute.wargaKeluhan);
-              },
+              onPressed:
+                  AppInputValidators.validateRequiredText(
+                        _descController.text,
+                        fieldName: 'Deskripsi keluhan',
+                        minLength: 10,
+                      ) ==
+                      null
+                  ? () {
+                      if (!_formKey.currentState!.validate()) return;
+                      final res = widget.repository.submitComplaint(
+                        category: _category,
+                        description: _descController.text,
+                        isAnonymous: _isAnonymous,
+                        beforePhotoBytes: _photoBytes,
+                      );
+                      if (res.isFailure) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(res.errorOrNull!.message)),
+                        );
+                        return;
+                      }
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Laporan diterima pengurus.'),
+                        ),
+                      );
+                      widget.nav.replaceTop(AppRoute.wargaKeluhan);
+                    }
+                  : null,
             ),
           ],
         ),
@@ -176,7 +196,7 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
 }
 
 /// W18-Keluhan-warga: List of resident complaints with status history & before/after flag.
-class ComplaintListView extends StatelessWidget {
+class ComplaintListView extends StatefulWidget {
   const ComplaintListView({
     super.key,
     required this.repository,
@@ -187,32 +207,46 @@ class ComplaintListView extends StatelessWidget {
   final AppNavigationController nav;
 
   @override
-  Widget build(BuildContext context) {
-    final complaints = repository.complaints;
+  State<ComplaintListView> createState() => _ComplaintListViewState();
+}
 
+class _ComplaintListViewState extends State<ComplaintListView> {
+  /// null = Semua.
+  ComplaintStatus? _filter;
+
+  @override
+  Widget build(BuildContext context) {
+    final repository = widget.repository;
+    final nav = widget.nav;
+    final all = repository.complaints;
+    int count(ComplaintStatus s) => all.where((c) => c.status == s).length;
+    final complaints = _filter == null
+        ? all
+        : all.where((c) => c.status == _filter).toList();
+
+    final l10n = context.l10n;
     return WargaShell(
       nav: nav,
-      title: 'Keluhan warga',
-      actions: <Widget>[
-        AppPillButton(
-          key: const ValueKey<String>('lapor_baru_btn'),
-          onPressed: () => nav.push(AppRoute.wargaLapor),
-          icon: Icons.add,
-          label: 'Lapor baru',
-          filled: true,
-        ),
-      ],
-      body: complaints.isEmpty
+      title: l10n.complaintsListTitle,
+      floatingActionButton: all.isEmpty
+          ? null
+          : AppPillFab(
+              key: const ValueKey<String>('lapor_baru_btn'),
+              onPressed: () => nav.push(AppRoute.wargaLapor),
+              icon: Icons.add,
+              label: l10n.reportNewBtn,
+            ),
+      body: all.isEmpty
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: AppEmptyState(
                   icon: Icons.chat_bubble_outline_rounded,
-                  title: 'Belum ada keluhan warga',
+                  title: l10n.noComplaintsTitle,
                   message:
                       'Laporkan lampu jalan mati, sampah, atau kendala lingkungan agar cepat ditangani satpam dan pengurus.',
                   action: AppPrimaryButton(
-                    label: 'Buat laporan pertama',
+                    label: l10n.createFirstReportBtn,
                     icon: Icons.add,
                     onPressed: () => nav.push(AppRoute.wargaLapor),
                   ),
@@ -220,95 +254,145 @@ class ComplaintListView extends StatelessWidget {
               ),
             )
           : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-              itemCount: complaints.length,
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 96),
+              itemCount: complaints.length + 1,
               separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (context, index) {
-          final c = complaints[index];
-          final (String statusLabel, SemanticTone tone) = switch (c.status) {
-            ComplaintStatus.received => ('Diterima', SemanticTone.neutral),
-            ComplaintStatus.inProgress => ('Diproses', SemanticTone.warning),
-            ComplaintStatus.resolved => ('Selesai', SemanticTone.success),
-            ComplaintStatus.rejected => ('Ditolak', SemanticTone.danger),
-          };
-          final statusIcon = switch (c.status) {
-            ComplaintStatus.received => Icons.inbox_outlined,
-            ComplaintStatus.inProgress => Icons.schedule,
-            ComplaintStatus.resolved => Icons.check_circle,
-            ComplaintStatus.rejected => Icons.cancel,
-          };
-          return AppPressable(
-            onTap: () {
-              repository.selectedComplaintId = c.id;
-              nav.push(AppRoute.wargaKeluhanDetail);
-            },
-            borderRadius: BorderRadius.circular(AppSpacing.r(18)),
-            child: AppSurfaceCard(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      MonoTag(c.visibleHouseLabel),
-                      if (c.locationLabel != null) ...<Widget>[
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            c.locationLabel!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13.5,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: AppFilterChips<ComplaintStatus?>(
+                      selected: _filter,
+                      onSelected: (v) => setState(() => _filter = v),
+                      options: <AppFilterOption<ComplaintStatus?>>[
+                        AppFilterOption<ComplaintStatus?>(
+                          null,
+                          'Semua (${all.length})',
+                        ),
+                        for (final s in <ComplaintStatus>[
+                          ComplaintStatus.inProgress,
+                          ComplaintStatus.received,
+                          ComplaintStatus.resolved,
+                          ComplaintStatus.rejected,
+                        ])
+                          if (count(s) > 0)
+                            AppFilterOption<ComplaintStatus?>(
+                              s,
+                              '${_statusLabel(s)} (${count(s)})',
+                            ),
+                      ],
+                    ),
+                  );
+                }
+                final c = complaints[index - 1];
+                final (
+                  String statusLabel,
+                  SemanticTone tone,
+                ) = switch (c.status) {
+                  ComplaintStatus.received => (
+                    'Diterima',
+                    SemanticTone.neutral,
+                  ),
+                  ComplaintStatus.inProgress => (
+                    'Diproses',
+                    SemanticTone.warning,
+                  ),
+                  ComplaintStatus.resolved => ('Selesai', SemanticTone.success),
+                  ComplaintStatus.rejected => ('Ditolak', SemanticTone.danger),
+                };
+                final statusIcon = switch (c.status) {
+                  ComplaintStatus.received => Icons.inbox_outlined,
+                  ComplaintStatus.inProgress => Icons.schedule,
+                  ComplaintStatus.resolved => Icons.check_circle,
+                  ComplaintStatus.rejected => Icons.cancel,
+                };
+                return AppPressable(
+                  onTap: () {
+                    repository.selectedComplaintId = c.id;
+                    nav.push(AppRoute.wargaKeluhanDetail);
+                  },
+                  borderRadius: BorderRadius.circular(AppSpacing.r(18)),
+                  child: AppSurfaceCard(
+                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
+                          children: <Widget>[
+                            MonoTag(c.visibleHouseLabel),
+                            if (c.locationLabel != null) ...<Widget>[
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  c.locationLabel!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ] else
+                              const Spacer(),
+                            const SizedBox(width: 8),
+                            StatusPill(
+                              label: statusLabel,
+                              tone: tone,
+                              icon: statusIcon,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          c.description,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.title(
+                            17,
+                            weight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: <Widget>[
+                            Icon(
+                              Icons.photo_camera_outlined,
+                              size: 15,
                               color: AppColors.textSecondary,
                             ),
-                          ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'Dilaporkan ${WibDateTime.formatDayMonthYear(c.createdAtWib)} · Foto before ${c.hasAfterPhoto ? '+ after' : 'tersedia'}',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 22,
+                              color: AppColors.textSecondary,
+                            ),
+                          ],
                         ),
-                      ] else
-                        const Spacer(),
-                      const SizedBox(width: 8),
-                      StatusPill(
-                        label: statusLabel,
-                        tone: tone,
-                        icon: statusIcon,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    c.description,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.title(18, weight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: <Widget>[
-                      Icon(
-                        Icons.photo_camera_outlined,
-                        size: 15,
-                        color: AppColors.textSecondary,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          'Dilaporkan ${WibDateTime.formatDayMonthYear(c.createdAtWib)} · Foto before ${c.hasAfterPhoto ? '+ after' : 'tersedia'}',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                );
+              },
             ),
-          );
-        },
-      ),
     );
   }
+
+  static String _statusLabel(ComplaintStatus s) => switch (s) {
+    ComplaintStatus.received => 'Diterima',
+    ComplaintStatus.inProgress => 'Diproses',
+    ComplaintStatus.resolved => 'Selesai',
+    ComplaintStatus.rejected => 'Ditolak',
+  };
 }
 
 /// W20-Darurat-aktif: Active emergency alert screen with responding guard timeline
@@ -356,8 +440,8 @@ class EmergencyActiveView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    const StatusPill(
-                      label: 'SIRINE POS & KOORDINATOR AKTIF',
+                    StatusPill(
+                      label: context.l10n.sirenActiveBadge,
                       tone: SemanticTone.warning,
                     ),
                     const SizedBox(height: 10),
@@ -375,7 +459,7 @@ class EmergencyActiveView extends StatelessWidget {
                     Text(
                       'Lokasi rumah dan nama sudah dikirim otomatis ke HP pos satpam dan pengurus.',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         color: AppColors.dangerOnCardMuted,
                       ),
                     ),
@@ -395,7 +479,7 @@ class EmergencyActiveView extends StatelessWidget {
                       ? ''
                       : ' (${AppInputValidators.formatIndonesianPhone(guardPhone)})';
                   return AppPrimaryButton(
-                    label: 'Telepon Pos Satpam$phoneSuffix',
+                    label: context.l10n.callGuardPost(phoneSuffix),
                     icon: Icons.call,
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -409,7 +493,7 @@ class EmergencyActiveView extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               AppSecondaryButton(
-                label: 'Telepon 112 (Ambulans / Damkar / Polisi)',
+                label: context.l10n.callEmergency112,
                 icon: Icons.local_hospital_outlined,
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -422,7 +506,7 @@ class EmergencyActiveView extends StatelessWidget {
               const SizedBox(height: 12),
               AppDangerButton(
                 key: const ValueKey<String>('cancel_emergency_btn'),
-                label: 'Batalkan (salah tekan)',
+                label: context.l10n.cancelFalseAlarmBtn,
                 icon: Icons.cancel_outlined,
                 height: 48,
                 onPressed: () {

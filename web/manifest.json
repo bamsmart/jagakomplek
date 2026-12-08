@@ -3,8 +3,8 @@
   "short_name": "Jaga Komplek",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#F5F6F2",
-  "theme_color": "#1B5E47",
+  "background_color": "#FCF9F2",
+  "theme_color": "#021141",
   "description": "Patroli satpam terpantau, iuran tercatat, warga tenang",
   "prefer_related_applications": false,
   "icons": [

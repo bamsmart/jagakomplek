@@ -1,0 +1,687 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:jaga_komplek/core/result/app_result.dart';
+import 'package:jaga_komplek/core/utils/image_hasher.dart';
+import 'package:jaga_komplek/data/services/offline_photo_store.dart';
+import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
+import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
+import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Page envelope for long Supabase lists (transactions, payments, patrol rounds — F4.10).
+@immutable
+class PagedResult<T> {
+  const PagedResult({
+    required this.items,
+    required this.page,
+    required this.pageSize,
+    required this.hasMore,
+  });
+
+  final List<T> items;
+  final int page;
+  final int pageSize;
+  final bool hasMore;
+}
+
+/// Raw complex snapshot loaded from Supabase PostgREST tables for initial sync
+/// (F4.3–F4.7).
+@immutable
+class RemoteComplexSnapshot {
+  const RemoteComplexSnapshot({
+    required this.complexId,
+    required this.houses,
+    required this.registrationRequests,
+    required this.bankAccounts,
+    required this.feeComponents,
+    required this.guards,
+    required this.checkpoints,
+    required this.announcements,
+    required this.complaints,
+    required this.configurations,
+    this.users = const <Map<String, dynamic>>[],
+    this.houseMembers = const <Map<String, dynamic>>[],
+    this.feeRates = const <Map<String, dynamic>>[],
+    this.bills = const <Map<String, dynamic>>[],
+    this.payments = const <Map<String, dynamic>>[],
+    this.guardRates = const <Map<String, dynamic>>[],
+    this.shifts = const <Map<String, dynamic>>[],
+    this.shiftAssignments = const <Map<String, dynamic>>[],
+    this.shiftOffers = const <Map<String, dynamic>>[],
+    this.attendances = const <Map<String, dynamic>>[],
+    this.patrolRounds = const <Map<String, dynamic>>[],
+    this.patrolPhotos = const <Map<String, dynamic>>[],
+    this.transactions = const <Map<String, dynamic>>[],
+    this.openingBalances = const <Map<String, dynamic>>[],
+    this.links = const <Map<String, dynamic>>[],
+    this.emergencyAlerts = const <Map<String, dynamic>>[],
+    this.auditLogs = const <Map<String, dynamic>>[],
+  });
+
+  final String complexId;
+  final List<Map<String, dynamic>> houses;
+  final List<Map<String, dynamic>> registrationRequests;
+  final List<Map<String, dynamic>> bankAccounts;
+  final List<Map<String, dynamic>> feeComponents;
+  final List<Map<String, dynamic>> guards;
+  final List<Map<String, dynamic>> checkpoints;
+  final List<Map<String, dynamic>> announcements;
+  final List<Map<String, dynamic>> complaints;
+  final Map<String, dynamic> configurations;
+  final List<Map<String, dynamic>> users;
+  final List<Map<String, dynamic>> houseMembers;
+  final List<Map<String, dynamic>> feeRates;
+  final List<Map<String, dynamic>> bills;
+  final List<Map<String, dynamic>> payments;
+  final List<Map<String, dynamic>> guardRates;
+  final List<Map<String, dynamic>> shifts;
+  final List<Map<String, dynamic>> shiftAssignments;
+  final List<Map<String, dynamic>> shiftOffers;
+  final List<Map<String, dynamic>> attendances;
+  final List<Map<String, dynamic>> patrolRounds;
+  final List<Map<String, dynamic>> patrolPhotos;
+  final List<Map<String, dynamic>> transactions;
+  final List<Map<String, dynamic>> openingBalances;
+  final List<Map<String, dynamic>> links;
+  final List<Map<String, dynamic>> emergencyAlerts;
+  final List<Map<String, dynamic>> auditLogs;
+}
+
+/// Scoped Realtime event types strictly limited to the 3 free-tier-safe tables
+/// (`attendance`, `emergency_alerts`, `payments` — F4.8).
+enum ComplexLiveEventKind {
+  activeGuardChanged,
+  emergencyChanged,
+  paymentChanged,
+}
+
+@immutable
+class ComplexLiveEvent {
+  const ComplexLiveEvent({
+    required this.kind,
+    required this.complexId,
+    required this.record,
+  });
+
+  final ComplexLiveEventKind kind;
+  final String complexId;
+  final Map<String, dynamic> record;
+}
+
+/// Concrete Supabase PostgREST, Paging, Scoped Realtime, and Offline Flush
+/// gateway (F4.3–F4.10).
+class SupabaseDataGateway {
+  SupabaseDataGateway(
+    this._client, {
+    required this.rpcGateway,
+    required this.storageService,
+    OfflinePhotoBlobStore? photoBlobStore,
+  }) : photoBlobStore = photoBlobStore ?? OfflinePhotoBlobStore.createDefault();
+
+  /// Tables whose secret columns are not readable by `authenticated`
+  /// (migration 0015). `select=*` on them fails with 42501, so the client must
+  /// request only the granted columns. Keep in sync with 0015 section 4.
+  @visibleForTesting
+  static const Map<String, String> restrictedSelectColumns = <String, String>{
+    // Hidden: pin_hash.
+    'guards':
+        'id,complex_id,user_id,guard_type,phone_mode,failed_pin_attempts,'
+        'pin_locked_until,join_date,end_date,is_active,pin_locked_at,'
+        'pin_updated_at',
+    // Hidden: qr_secret.
+    'checkpoints':
+        'id,complex_id,name,latitude,longitude,radius_meters,sort_order,'
+        'is_active',
+    // Hidden: auth_uid.
+    'users':
+        'id,complex_id,full_name,phone,email,primary_role,is_approved,'
+        'is_active,whatsapp_reminder_enabled,last_active_at,created_at',
+  };
+
+  final SupabaseClient _client;
+  final SupabaseRpcGateway rpcGateway;
+  final SupabaseStorageService storageService;
+  final OfflinePhotoBlobStore photoBlobStore;
+
+  RealtimeChannel? _activeChannel;
+
+  /// Loads core complex tables in parallel for the active `complex_id` (F4.3–F4.7).
+  Future<AppResult<RemoteComplexSnapshot>> fetchComplexSnapshot(
+    String complexId,
+  ) {
+    return _guard(() async {
+      final results = await Future.wait<List<Map<String, dynamic>>>(<
+        Future<List<Map<String, dynamic>>>
+      >[
+        _selectList('houses', complexId: complexId, orderBy: 'block'),
+        _selectListOptional(
+          'registration_requests',
+          complexId: complexId,
+          orderBy: 'created_at',
+          ascending: false,
+        ),
+        _selectList(
+          'bank_accounts',
+          complexId: complexId,
+          orderBy: 'bank_name',
+        ),
+        _selectList('fee_components', complexId: complexId, orderBy: 'name'),
+        _selectList('guards', complexId: complexId),
+        _selectList('checkpoints', complexId: complexId, orderBy: 'sort_order'),
+        _selectListOptional(
+          'announcements',
+          complexId: complexId,
+          orderBy: 'published_at',
+          ascending: false,
+          limit: 30,
+        ),
+        _selectListOptional(
+          'complaints',
+          complexId: complexId,
+          orderBy: 'created_at',
+          ascending: false,
+          limit: 30,
+        ),
+        _selectListOptional('configurations', complexId: complexId),
+        _selectListOptional('users', complexId: complexId),
+        _selectListOptional('house_members', complexId: complexId),
+        _selectListOptional('fee_rates', complexId: complexId),
+        _selectListOptional(
+          'bills',
+          complexId: complexId,
+          orderBy: 'billing_month',
+          ascending: false,
+          limit: 500,
+        ),
+        _selectListOptional(
+          'payments',
+          complexId: complexId,
+          orderBy: 'created_at',
+          ascending: false,
+          limit: 100,
+        ),
+        _selectListOptional('guard_rates', complexId: complexId),
+        _selectListOptional('shifts', complexId: complexId),
+        _selectListOptional(
+          'shift_assignments',
+          complexId: complexId,
+          orderBy: 'shift_date',
+          ascending: false,
+          limit: 240,
+        ),
+        _selectListOptional(
+          'shift_offers',
+          complexId: complexId,
+          orderBy: 'created_at',
+          ascending: false,
+          limit: 40,
+        ),
+        _selectListOptional(
+          'attendance',
+          complexId: complexId,
+          orderBy: 'login_at',
+          ascending: false,
+          limit: 120,
+        ),
+        _selectListOptional(
+          'patrol_rounds',
+          complexId: complexId,
+          orderBy: 'window_start',
+          ascending: false,
+          limit: 120,
+        ),
+        _selectListOptional(
+          'patrol_photos',
+          complexId: complexId,
+          orderBy: 'client_captured_at',
+          ascending: false,
+          limit: 360,
+        ),
+        _selectListOptional(
+          'transactions',
+          complexId: complexId,
+          orderBy: 'tx_date',
+          ascending: false,
+          limit: 100,
+        ),
+        _selectListOptional('opening_balances', complexId: complexId),
+        _selectListOptional(
+          'links',
+          complexId: complexId,
+          orderBy: 'sort_order',
+        ),
+        _selectListOptional(
+          'emergency_alerts',
+          complexId: complexId,
+          orderBy: 'created_at',
+          ascending: false,
+          limit: 10,
+        ),
+        _selectListOptional(
+          'audit_logs',
+          complexId: complexId,
+          orderBy: 'created_at',
+          ascending: false,
+          limit: 60,
+        ),
+      ]);
+
+      final configMap = <String, dynamic>{};
+      for (final row in results[8]) {
+        final key = row['config_key'];
+        if (key is String && key.isNotEmpty) {
+          configMap[key] = row['config_value'];
+        }
+      }
+
+      return RemoteComplexSnapshot(
+        complexId: complexId,
+        houses: results[0],
+        registrationRequests: results[1],
+        bankAccounts: results[2],
+        feeComponents: results[3],
+        guards: results[4],
+        checkpoints: results[5],
+        announcements: results[6],
+        complaints: results[7],
+        configurations: configMap,
+        users: results[9],
+        houseMembers: results[10],
+        feeRates: results[11],
+        bills: results[12],
+        payments: results[13],
+        guardRates: results[14],
+        shifts: results[15],
+        shiftAssignments: results[16],
+        shiftOffers: results[17],
+        attendances: results[18],
+        patrolRounds: results[19],
+        patrolPhotos: results[20],
+        transactions: results[21],
+        openingBalances: results[22],
+        links: results[23],
+        emergencyAlerts: results[24],
+        auditLogs: results[25],
+      );
+    });
+  }
+
+  /// Paged transactions query (`F4.10`).
+  Future<AppResult<PagedResult<Map<String, dynamic>>>> fetchTransactionsPage({
+    required String complexId,
+    int page = 0,
+    int pageSize = 25,
+  }) => _fetchPagedTable(
+    table: 'transactions',
+    complexId: complexId,
+    orderBy: 'tx_date',
+    page: page,
+    pageSize: pageSize,
+  );
+
+  /// Paged payments history query (`F4.10`).
+  Future<AppResult<PagedResult<Map<String, dynamic>>>> fetchPaymentsPage({
+    required String complexId,
+    int page = 0,
+    int pageSize = 25,
+  }) => _fetchPagedTable(
+    table: 'payments',
+    complexId: complexId,
+    orderBy: 'created_at',
+    page: page,
+    pageSize: pageSize,
+  );
+
+  /// Paged patrol rounds query (`F4.10`).
+  Future<AppResult<PagedResult<Map<String, dynamic>>>> fetchPatrolRoundsPage({
+    required String complexId,
+    int page = 0,
+    int pageSize = 20,
+  }) => _fetchPagedTable(
+    table: 'patrol_rounds',
+    complexId: complexId,
+    orderBy: 'window_start',
+    page: page,
+    pageSize: pageSize,
+  );
+
+  /// Subscribes one multiplexed Realtime channel scoped to `complex_id` for
+  /// ONLY the 3 time-critical surfaces: active guard, emergency alerts, and
+  /// payment verification status (`F4.8`).
+  Stream<ComplexLiveEvent> subscribeComplexLiveEvents(String complexId) {
+    final controller = StreamController<ComplexLiveEvent>.broadcast();
+    unawaited(unsubscribeLiveEvents());
+
+    final channel = _client.channel('complex_live_$complexId')
+      ..onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'attendance',
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'complex_id',
+          value: complexId,
+        ),
+        callback: (payload) {
+          if (!controller.isClosed) {
+            controller.add(
+              ComplexLiveEvent(
+                kind: ComplexLiveEventKind.activeGuardChanged,
+                complexId: complexId,
+                record: payload.newRecord,
+              ),
+            );
+          }
+        },
+      )
+      ..onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'emergency_alerts',
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'complex_id',
+          value: complexId,
+        ),
+        callback: (payload) {
+          if (!controller.isClosed) {
+            controller.add(
+              ComplexLiveEvent(
+                kind: ComplexLiveEventKind.emergencyChanged,
+                complexId: complexId,
+                record: payload.newRecord,
+              ),
+            );
+          }
+        },
+      )
+      ..onPostgresChanges(
+        event: PostgresChangeEvent.update,
+        schema: 'public',
+        table: 'payments',
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'complex_id',
+          value: complexId,
+        ),
+        callback: (payload) {
+          if (!controller.isClosed) {
+            controller.add(
+              ComplexLiveEvent(
+                kind: ComplexLiveEventKind.paymentChanged,
+                complexId: complexId,
+                record: payload.newRecord,
+              ),
+            );
+          }
+        },
+      )
+      ..subscribe();
+
+    _activeChannel = channel;
+    controller.onCancel = () {
+      unawaited(unsubscribeLiveEvents());
+    };
+    return controller.stream;
+  }
+
+  Future<void> unsubscribeLiveEvents() async {
+    final existing = _activeChannel;
+    _activeChannel = null;
+    if (existing != null) {
+      await _client.removeChannel(existing);
+    }
+  }
+
+  /// Converts arbitrary operation IDs (e.g. `op-pay-1`) into deterministic
+  /// RFC-4122 UUIDs so Postgres `UUID` RPC arguments never reject legacy IDs.
+  static String normalizeOperationUuid(String raw) {
+    final trimmed = raw.trim().toLowerCase();
+    final uuidPattern = RegExp(
+      r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+    );
+    if (uuidPattern.hasMatch(trimmed)) return trimmed;
+    final hex = ImageHasher.sha256Hex(
+      Uint8List.fromList(utf8.encode('op:$trimmed')),
+    );
+    return '${hex.substring(0, 8)}-'
+        '${hex.substring(8, 12)}-'
+        '5${hex.substring(13, 16)}-'
+        'a${hex.substring(17, 20)}-'
+        '${hex.substring(20, 32)}';
+  }
+
+  /// Sends one queued offline operation idempotently to Supabase Storage + RPC
+  /// (`F4.9`). Deletes the local photo blob once confirmed.
+  Future<AppResult<void>> flushOfflineItem({
+    required String complexId,
+    required OfflineSyncItem item,
+  }) async {
+    final normalizedOpId = normalizeOperationUuid(item.clientOperationId);
+    if (item.type == SyncOperationType.patrolPhoto) {
+      final p = item.payload;
+      final localBlobRef = p['photoBlobRef'] as String?;
+      var uploadedPath = (p['photoUrl'] as String?) ?? '';
+
+      if (localBlobRef != null && localBlobRef.isNotEmpty) {
+        final bytes = await photoBlobStore.readBytes(localBlobRef);
+        if (bytes != null && bytes.isNotEmpty) {
+          final upRes = await storageService.uploadJpeg(
+            bucket: StorageBuckets.patrolPhotos,
+            complexId: complexId,
+            objectName: '$normalizedOpId.jpg',
+            bytes: bytes,
+            timestampUtc: item.clientCapturedAtWib.toUtc(),
+          );
+          if (upRes.isFailure) {
+            return AppFailure<void>(upRes.errorOrNull!);
+          }
+          uploadedPath = upRes.valueOrNull!;
+        }
+      }
+
+      final rawRoundId = (p['roundId'] as String?) ?? '';
+      final normalizedRoundId = rawRoundId.trim().isEmpty
+          ? normalizeOperationUuid(
+              'round:${p['assignmentId'] ?? ''}:${p['roundNumber'] ?? 1}',
+            )
+          : normalizeOperationUuid(rawRoundId);
+      final rawAssignmentId = (p['assignmentId'] as String?)?.trim();
+      final rpcRes = await rpcGateway.submitPatrolPhotoIdempotent(
+        clientOperationId: normalizedOpId,
+        roundId: normalizedRoundId,
+        checkpointId: (p['checkpointId'] as String?) ?? '',
+        guardId: (p['guardId'] as String?) ?? '',
+        photoUrl: uploadedPath,
+        photoSha256: (p['photoSha256'] as String?) ?? '',
+        photoDhash:
+            (p['photoDhash'] as String?) ??
+            (p['photoPerceptualSig'] as String?) ??
+            '',
+        latitude: (p['latitude'] as num?)?.toDouble() ?? 0,
+        longitude: (p['longitude'] as num?)?.toDouble() ?? 0,
+        gpsAccuracyMeters: (p['gpsAccuracyMeters'] as num?)?.toDouble() ?? 0,
+        isMockLocation: p['isMockLocation'] == true,
+        deviceUptimeMs: item.deviceUptimeMs,
+        clientCapturedAtUtc: item.clientCapturedAtWib.toUtc(),
+        isOfflineQueued: item.isOfflineQueued,
+        assignmentId: rawAssignmentId != null && rawAssignmentId.isNotEmpty
+            ? rawAssignmentId
+            : null,
+        roundNumber: (p['roundNumber'] as num?)?.toInt(),
+      );
+      if (rpcRes.isFailure) {
+        return AppFailure<void>(rpcRes.errorOrNull!);
+      }
+      if (localBlobRef != null && localBlobRef.isNotEmpty) {
+        await photoBlobStore.delete(localBlobRef);
+      }
+      return const AppSuccess<void>(null);
+    }
+
+    if (item.type == SyncOperationType.paymentProof) {
+      final p = item.payload;
+      final localBlobRef = p['photoBlobRef'] as String?;
+      var uploadedPath = (p['proofUrl'] as String?) ?? '';
+      final submittedByUserId = (p['submittedByUserId'] as String?)?.trim();
+
+      if (localBlobRef != null && localBlobRef.isNotEmpty) {
+        final bytes = await photoBlobStore.readBytes(localBlobRef);
+        if (bytes != null && bytes.isNotEmpty) {
+          final upRes = await storageService.uploadJpeg(
+            bucket: StorageBuckets.paymentProofs,
+            complexId: complexId,
+            ownerUserId: submittedByUserId,
+            objectName: '$normalizedOpId.jpg',
+            bytes: bytes,
+            timestampUtc: item.clientCapturedAtWib.toUtc(),
+          );
+          if (upRes.isFailure) {
+            return AppFailure<void>(upRes.errorOrNull!);
+          }
+          uploadedPath = upRes.valueOrNull!;
+        }
+      }
+
+      final rawMonths = p['billingMonthsIso'];
+      final monthsIso = rawMonths is List
+          ? rawMonths.whereType<String>().toList()
+          : const <String>[];
+
+      final rpcRes = await rpcGateway.submitPaymentIdempotent(
+        clientOperationId: normalizedOpId,
+        houseId: (p['houseId'] as String?) ?? '',
+        bankAccountId: (p['bankAccountId'] as String?) ?? '',
+        billingMonthsIso: monthsIso,
+        baseAmountIdr: (p['baseAmountIdr'] as num?)?.toInt() ?? 0,
+        uniqueCodeIdr: (p['uniqueCodeIdr'] as num?)?.toInt() ?? 0,
+        totalTransferIdr: (p['totalTransferIdr'] as num?)?.toInt() ?? 0,
+        proofUrl: uploadedPath.isEmpty ? null : uploadedPath,
+        proofSha256: p['proofSha256'] as String?,
+        proofDhash: p['proofDhash'] as String?,
+        bankReference: p['bankReference'] as String?,
+        ocrAmountIdr: (p['ocrAmountIdr'] as num?)?.toInt(),
+        ocrDateIso: p['ocrDateIso'] as String?,
+        ocrStatusKeyword: p['ocrStatusKeyword'] as String?,
+        clientRecordedAtUtc: item.clientCapturedAtWib.toUtc(),
+      );
+      if (rpcRes.isFailure) {
+        return AppFailure<void>(rpcRes.errorOrNull!);
+      }
+      if (localBlobRef != null && localBlobRef.isNotEmpty) {
+        await photoBlobStore.delete(localBlobRef);
+      }
+      return const AppSuccess<void>(null);
+    }
+
+    if (item.type == SyncOperationType.extraActivity ||
+        item.type == SyncOperationType.guestVisit ||
+        item.type == SyncOperationType.logbook) {
+      final eventType = switch (item.type) {
+        SyncOperationType.extraActivity => 'extra_activity',
+        SyncOperationType.guestVisit => 'guest_visit',
+        SyncOperationType.logbook => 'logbook',
+        _ => 'event',
+      };
+      final res = await rpcGateway.submitOfflineGateEventIdempotent(
+        clientOperationId: normalizedOpId,
+        eventType: eventType,
+        payload: item.payload,
+        clientRecordedAtUtc: item.clientCapturedAtWib.toUtc(),
+      );
+      if (res.isFailure) {
+        return AppFailure<void>(res.errorOrNull!);
+      }
+      return const AppSuccess<void>(null);
+    }
+
+    return const AppSuccess<void>(null);
+  }
+
+  Future<List<Map<String, dynamic>>> _selectListOptional(
+    String table, {
+    required String complexId,
+    String? orderBy,
+    bool ascending = true,
+    int? limit,
+  }) async {
+    try {
+      return await _selectList(
+        table,
+        complexId: complexId,
+        orderBy: orderBy,
+        ascending: ascending,
+        limit: limit,
+      );
+    } catch (_) {
+      return const <Map<String, dynamic>>[];
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _selectList(
+    String table, {
+    required String complexId,
+    String? orderBy,
+    bool ascending = true,
+    int? limit,
+  }) async {
+    PostgrestTransformBuilder<PostgrestList> query = _client
+        .from(table)
+        .select(restrictedSelectColumns[table] ?? '*')
+        .eq('complex_id', complexId);
+    if (orderBy != null) {
+      query = query.order(orderBy, ascending: ascending);
+    }
+    if (limit != null) {
+      query = query.limit(limit);
+    }
+    final rows = await query;
+    return rows.map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<AppResult<PagedResult<Map<String, dynamic>>>> _fetchPagedTable({
+    required String table,
+    required String complexId,
+    required String orderBy,
+    required int page,
+    required int pageSize,
+  }) {
+    return _guard(() async {
+      final safePage = page < 0 ? 0 : page;
+      final safeSize = pageSize.clamp(5, 100);
+      final from = safePage * safeSize;
+      // Request one extra row to determine `hasMore` without a COUNT(*) scan.
+      final to = from + safeSize;
+      final dynamic raw = await _client
+          .from(table)
+          .select(restrictedSelectColumns[table] ?? '*')
+          .eq('complex_id', complexId)
+          .order(orderBy, ascending: false)
+          .range(from, to);
+      final list = raw is List
+          ? raw
+                .whereType<Map<dynamic, dynamic>>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList()
+          : <Map<String, dynamic>>[];
+      final hasMore = list.length > safeSize;
+      final trimmed = hasMore ? list.sublist(0, safeSize) : list;
+      return PagedResult<Map<String, dynamic>>(
+        items: trimmed,
+        page: safePage,
+        pageSize: safeSize,
+        hasMore: hasMore,
+      );
+    });
+  }
+
+  Future<AppResult<T>> _guard<T>(Future<T> Function() action) async {
+    try {
+      return AppSuccess<T>(await action());
+    } catch (err) {
+      return AppFailure<T>(SupabaseErrorMapper.map(err));
+    }
+  }
+}

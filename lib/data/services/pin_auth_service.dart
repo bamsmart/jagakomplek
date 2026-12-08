@@ -161,4 +161,26 @@ class PinAuthService {
       pinSha256: hashPin(guardId, newPin),
     );
   }
+
+  /// Immediately locks a guard's PIN (e.g. when the guard taps "Bukan saya" on
+  /// an unauthorized shift check-in notification — F3.7).
+  void lockGuardPin(String guardId) {
+    final existing = _records[guardId];
+    _records[guardId] = GuardPinRecord(
+      guardId: guardId,
+      pinSha256: existing?.pinSha256 ?? '',
+      failedAttempts: maxFailedAttempts,
+      isLocked: true,
+    );
+  }
+
+  /// Restores a previously captured PIN record (used when rolling back an
+  /// optimistic local lock after a cloud RPC rejection).
+  void restoreRecord(String guardId, GuardPinRecord? previous) {
+    if (previous == null) {
+      _records.remove(guardId);
+    } else {
+      _records[guardId] = previous;
+    }
+  }
 }

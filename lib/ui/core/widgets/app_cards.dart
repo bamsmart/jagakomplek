@@ -110,7 +110,7 @@ class AppSectionHeader extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.darkInk,
+                  color: AppColors.textPrimary,
                   letterSpacing: -0.2,
                 ),
               ),
@@ -119,7 +119,7 @@ class AppSectionHeader extends StatelessWidget {
                 Text(
                   subtitle!,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -237,7 +237,7 @@ class AppSecondaryButton extends StatelessWidget {
               },
         style: OutlinedButton.styleFrom(
           backgroundColor: AppColors.surface,
-          foregroundColor: AppColors.darkInk,
+          foregroundColor: AppColors.textPrimary,
           side: BorderSide(color: AppColors.inputBorder),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
@@ -425,7 +425,7 @@ class AppRoundBackButton extends StatelessWidget {
         child: Icon(
           Icons.arrow_back_rounded,
           size: 18,
-          color: AppColors.darkInk,
+          color: AppColors.textPrimary,
         ),
       ),
     );

@@ -7,6 +7,93 @@ on:
     branches: [main, master]
 
 jobs:
+  security-secrets:
+    name: Secret Scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan for leaked secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Guard against hardcoded API keys & native secret configs
+        run: |
+          if git ls-files --error-unmatch android/app/google-services.json >/dev/null 2>&1; then
+            echo "ERROR: android/app/google-services.json must not be tracked in Git."
+            exit 1
+          fi
+          if git grep -nE 'AIza[0-9A-Za-z_-]{20,}|eyJhbGciOi|sb_secret_|-----BEGIN (RSA |EC )?PRIVATE KEY-----\s*[A-Za-z0-9+/]{12,}' -- ':!.github/workflows/ci.yml'; then
+            echo "ERROR: Potential secret detected in tracked files."
+            exit 1
+          fi
+          echo "OK: Zero tracked secrets detected."
+
+  verify-supabase-sql:
+    name: Verify Supabase Migrations & Firebase Identity Guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure migrations >= 0006 never use UUID-only auth.uid()
+        run: |
+          for f in supabase/migrations/000[6-9]*.sql supabase/migrations/00[1-9]*.sql; do
+            [ -e "$f" ] || continue
+            if grep -n -v '^[[:space:]]*--' "$f" | grep -E 'auth\.uid\(\)'; then
+              echo "ERROR: Found auth.uid() in $f. Use app.current_sub() for Firebase Auth UIDs."
+              exit 1
+            fi
+          done
+          echo "OK: Zero auth.uid() found in Firebase-era migrations."
+
+      - name: Ensure seed data is kept out of production migrations
+        run: |
+          if grep -rn "Komplek Melati Asri" supabase/migrations/ 2>/dev/null; then
+            echo "ERROR: Pilot seed data must live only in supabase/seed.sql."
+            exit 1
+          fi
+          echo "OK: Pilot seed is isolated in supabase/seed.sql."
+
+  test-supabase-sql:
+    name: pgTAP Tests (migrations 0001+ on PostgreSQL 16)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL 16 & pgTAP
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-16 postgresql-16-pgtap
+
+      - name: Apply migrations & run supabase/tests
+        run: tool/sql_test/run.sh
+
+  verify-supabase-edge-functions:
+    name: Type-check Supabase Edge Functions (Deno)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Check Edge Functions
+        run: |
+          deno check supabase/functions/_shared/firebase_admin.ts
+          deno check supabase/functions/firebase-set-claims/index.ts
+          deno check supabase/functions/send-push/index.ts
+          deno check supabase/functions/quota-check/index.ts
+          deno check supabase/functions/archive-photos/index.ts
+
   verify-flutter:
     name: Format, Analyze, Test & Build
     runs-on: ubuntu-latest
@@ -25,8 +112,8 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.38.x'
           channel: 'stable'
+          flutter-version: '3.38.x'
           cache: true
 
       - name: Install dependencies
@@ -44,5 +131,48 @@ jobs:
       - name: Build Web PWA
         run: flutter build web --release
 
-      - name: Build Android APK
-        run: flutter build apk --release
+      - name: Build Android APK (Prod)
+        run: flutter build apk --release --flavor prod
+
+      # F9.8: Play Store menolak app baru/update yang target API < 36 sejak
+      # 31 Agustus 2026. Cek dari APK jadi, bukan dari Gradle, agar perubahan
+      # versi Flutter yang menurunkan target ikut tertangkap.
+      - name: Verify targetSdkVersion >= 36 (Play Store requirement)
+        run: |
+          AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          TARGET=$("$AAPT2" dump badging build/app/outputs/flutter-apk/app-prod-release.apk \
+            | sed -n "s/^targetSdkVersion:'\([0-9]*\)'.*/\1/p")
+          echo "targetSdkVersion=$TARGET"
+          if [ -z "$TARGET" ] || [ "$TARGET" -lt 36 ]; then
+            echo "::error::targetSdkVersion $TARGET < 36; Play Store akan menolak upload."
+            exit 1
+          fi
+
+      - name: Build Android APK (Demo)
+        run: flutter build apk --release --flavor demo -t lib/main_demo.dart
+
+  # P2.5: canary Flutter stable terbaru (3.50+ menandai package:flutter/material.dart
+  # usang). Tidak memblokir PR; hasilnya dipakai untuk menyiapkan upgrade.
+  # Panduan: docs/upgrade-flutter.md
+  verify-flutter-latest:
+    name: Canary - Analyze & Test on Latest Flutter Stable
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter (latest stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Static analysis (deprecations are reported, not fatal)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Run tests
+        run: flutter test

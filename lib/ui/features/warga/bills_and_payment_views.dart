@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/image_hasher.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
@@ -10,6 +12,7 @@ import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
+import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
@@ -20,11 +23,37 @@ import 'package:jaga_komplek/ui/routing/app_router.dart';
 
 /// Shared state connecting `PayDuesView` -> `UploadProofView`.
 class PaymentDraftController extends ChangeNotifier {
-  List<BillingMonth> selectedMonths = <BillingMonth>[
-    const BillingMonth(2026, 12),
-  ];
-  String selectedBankAccountId = 'acc_bca_rina';
-  int totalTransferIdr = 200012;
+  PaymentDraftController({
+    List<BillingMonth>? initialMonths,
+    String? initialBankAccountId,
+    int? initialTransferIdr,
+  }) : selectedMonths =
+           initialMonths ??
+           <BillingMonth>[BillingMonth.fromDateTime(DateTime.now())],
+       selectedBankAccountId = initialBankAccountId ?? '',
+       totalTransferIdr = initialTransferIdr ?? 0;
+
+  /// Builds an initial payment draft from the repository's live clock,
+  /// active household bills, and first configured bank account (P1.4).
+  factory PaymentDraftController.forRepository(KomplekRepository repository) {
+    final currentMonth = BillingMonth.fromWib(repository.nowWib);
+    final house = repository.currentHouse;
+    final openBills = repository.bills
+        .where((b) => b.houseId == house.id && b.month == currentMonth)
+        .fold<int>(0, (sum, b) => sum + b.remainingIdr);
+    final bankId = repository.bankAccounts.isNotEmpty
+        ? repository.bankAccounts.first.id
+        : '';
+    return PaymentDraftController(
+      initialMonths: <BillingMonth>[currentMonth],
+      initialBankAccountId: bankId,
+      initialTransferIdr: openBills > 0 ? openBills + house.uniqueCode : 0,
+    );
+  }
+
+  List<BillingMonth> selectedMonths;
+  String selectedBankAccountId;
+  int totalTransferIdr;
 
   void updateDraft({
     required List<BillingMonth> months,
@@ -113,16 +142,41 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
         .where((b) => b.houseId == house.id && openMonths.contains(b.month))
         .fold<int>(0, (s, b) => s + b.remainingIdr);
 
+    final l10n = context.l10n;
     return WargaShell(
       nav: widget.nav,
-      title: 'Tagihan rumah',
+      title: l10n.billsHouseTitle,
       titleBadge: house.displayLabel,
+      bottomAction: monthStatus != BillStatus.paid && totalRemaining > 0
+          ? AppPrimaryButton(
+              key: const ValueKey<String>('tagihan_bayar_btn'),
+              label:
+                  '${l10n.payNow} (${RupiahFormatter.format(totalRemaining)})',
+              trailingIcon: Icons.arrow_forward_rounded,
+              backgroundColor: AppColors.accent,
+              foregroundColor: AppColors.accentInk,
+              onPressed: () {
+                final subtotal = totalRemaining;
+                final transfer = widget.repository.billingEngine
+                    .computeUniqueTransferAmount(
+                      subtotalIdr: subtotal,
+                      house: house,
+                    );
+                widget.draft.updateDraft(
+                  months: <BillingMonth>[_selectedMonth],
+                  bankAccountId: widget.draft.selectedBankAccountId,
+                  transferIdr: transfer,
+                );
+                widget.nav.push(AppRoute.wargaBayar);
+              },
+            )
+          : null,
       actions: <Widget>[
         AppPillButton(
           key: const ValueKey<String>('tagihan_riwayat_btn'),
           onPressed: () => widget.nav.push(AppRoute.wargaRiwayatBayar),
           icon: Icons.history,
-          label: 'Riwayat',
+          label: l10n.historyBtn,
         ),
       ],
       body: SingleChildScrollView(
@@ -163,7 +217,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                   Text.rich(
                     TextSpan(
                       style: TextStyle(
-                        fontSize: 13.5,
+                        fontSize: 14,
                         color: AppColors.textOnDarkMuted,
                       ),
                       children: openMonths.isEmpty
@@ -241,7 +295,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                           child: Text(
                             'Ketuk bulan untuk detail',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: 14,
                               color: AppColors.textSecondary,
                             ),
                           ),
@@ -253,13 +307,13 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: 12,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 4,
-                          crossAxisSpacing: 8,
-                          mainAxisSpacing: 8,
-                          childAspectRatio: 0.92,
-                        ),
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 4,
+                      crossAxisSpacing: 8,
+                      mainAxisSpacing: 8,
+                      // Tinggi tetap agar teks 14 px (P2.3) muat di HP 360 dp.
+                      mainAxisExtent: 100,
+                    ),
                     itemBuilder: (context, index) {
                       final m = BillingMonth(_selectedYear, index + 1);
                       final status = yearStatuses[m]!;
@@ -323,7 +377,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                               Text(
                                 m.shortName,
                                 style: TextStyle(
-                                  fontSize: 13,
+                                  fontSize: 14,
                                   fontWeight: FontWeight.w800,
                                   color: fg,
                                 ),
@@ -334,7 +388,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                               Text(
                                 shortText,
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 14,
                                   fontWeight: FontWeight.w700,
                                   color: fg,
                                 ),
@@ -360,7 +414,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                         child: Text(
                           'Rincian ${_selectedMonth.label}',
                           style: AppTypography.title(
-                            19,
+                            17,
                             weight: FontWeight.w700,
                           ),
                         ),
@@ -397,8 +451,8 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                           children: <Widget>[
                             AppTintedIcon(
                               icon: _feeIcon(item.label),
-                              size: 40,
-                              iconSize: 19,
+                              size: 32,
+                              iconSize: 16,
                               borderRadius: 999,
                             ),
                             const SizedBox(width: 12),
@@ -409,15 +463,15 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                                   Text(
                                     item.label,
                                     style: TextStyle(
-                                      fontSize: 15,
-                                      color: AppColors.darkInk,
+                                      fontSize: 14,
+                                      color: AppColors.textPrimary,
                                     ),
                                   ),
                                   if (item.installmentNote != null)
                                     Text(
                                       item.installmentNote!,
                                       style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: 14,
                                         color: AppColors.textSecondary,
                                       ),
                                     ),
@@ -426,7 +480,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                             ),
                             Text(
                               RupiahFormatter.format(item.amountIdr),
-                              style: AppTypography.amount(fontSize: 15),
+                              style: AppTypography.amount(fontSize: 14),
                             ),
                           ],
                         ),
@@ -450,7 +504,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                             bills.fold<int>(0, (s, b) => s + b.amountIdr),
                           ),
                           style: AppTypography.displayAmount(
-                            fontSize: 20,
+                            fontSize: 18,
                             color: AppColors.primary,
                           ),
                         ),
@@ -460,7 +514,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                   const SizedBox(height: 16),
                   if (monthStatus == BillStatus.paid)
                     AppSecondaryButton(
-                      label: 'Lihat kuitansi digital',
+                      label: l10n.viewDigitalReceiptBtn,
                       icon: Icons.receipt_outlined,
                       onPressed: () {
                         showAppModalBottomSheet<void>(
@@ -474,29 +528,6 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                             ),
                           ),
                         );
-                      },
-                    )
-                  else if (totalRemaining > 0)
-                    AppPrimaryButton(
-                      key: const ValueKey<String>('tagihan_bayar_btn'),
-                      label:
-                          'Bayar sekarang (${RupiahFormatter.format(totalRemaining)})',
-                      trailingIcon: Icons.arrow_forward_rounded,
-                      backgroundColor: AppColors.accent,
-                      foregroundColor: AppColors.accentInk,
-                      onPressed: () {
-                        final subtotal = totalRemaining;
-                        final transfer = widget.repository.billingEngine
-                            .computeUniqueTransferAmount(
-                              subtotalIdr: subtotal,
-                              house: house,
-                            );
-                        widget.draft.updateDraft(
-                          months: <BillingMonth>[_selectedMonth],
-                          bankAccountId: widget.draft.selectedBankAccountId,
-                          transferIdr: transfer,
-                        );
-                        widget.nav.push(AppRoute.wargaBayar);
                       },
                     ),
                 ],
@@ -530,10 +561,10 @@ class _ReceiptSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          const Align(
+          Align(
             alignment: Alignment.centerLeft,
             child: StatusPill(
-              label: 'Kuitansi Resmi · Terverifikasi',
+              label: context.l10n.officialReceiptBadge,
               tone: SemanticTone.success,
             ),
           ),
@@ -555,7 +586,7 @@ class _ReceiptSheet extends StatelessWidget {
                 Text(
                   'Nomor kuitansi: $code',
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     fontFeatures: AppTypography.tabular,
                   ),
@@ -569,7 +600,7 @@ class _ReceiptSheet extends StatelessWidget {
                 Text(
                   'Diverifikasi oleh: Rina Wulandari (Bendahara)',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -578,7 +609,7 @@ class _ReceiptSheet extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           AppPrimaryButton(
-            label: 'Tutup',
+            label: context.l10n.close,
             onPressed: () => Navigator.of(context).pop(),
           ),
         ],
@@ -651,11 +682,12 @@ class _PayDuesViewState extends State<PayDuesView> {
     final accounts = widget.repository.bankAccounts
         .where((a) => !a.isCashRegister && a.isActive)
         .toList();
+    final l10n = context.l10n;
     if (accounts.isEmpty) {
       // New complex: transfer accounts are a "Lengkapi nanti" item.
       return WargaShell(
         nav: widget.nav,
-        title: 'Bayar iuran',
+        title: l10n.payDuesTitle,
         showBackButton: true,
         body: Padding(
           padding: const EdgeInsets.all(16),
@@ -681,8 +713,25 @@ class _PayDuesViewState extends State<PayDuesView> {
 
     return WargaShell(
       nav: widget.nav,
-      title: 'Bayar iuran',
+      title: l10n.payDuesTitle,
       showBackButton: true,
+      bottomAction: AppPrimaryButton(
+        key: const ValueKey<String>('pay_to_upload_btn'),
+        label: l10n.alreadyTransferredBtn,
+        backgroundColor: AppColors.accent,
+        foregroundColor: AppColors.accentInk,
+        icon: Icons.upload_file_outlined,
+        onPressed: totalTransfer <= 0
+            ? null
+            : () {
+                widget.draft.updateDraft(
+                  months: months,
+                  bankAccountId: selectedAcc.id,
+                  transferIdr: totalTransfer,
+                );
+                widget.nav.push(AppRoute.wargaUploadBukti);
+              },
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -690,7 +739,7 @@ class _PayDuesViewState extends State<PayDuesView> {
           children: <Widget>[
             const Text(
               'Pilih jumlah bulan (otomatis mulai bulan terlama)',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             Row(
@@ -698,17 +747,11 @@ class _PayDuesViewState extends State<PayDuesView> {
                 for (final count in <int>[1, 3, 6, 12]) ...<Widget>[
                   if (count != 1) const SizedBox(width: 8),
                   Expanded(
-                    child: ChoiceChip(
+                    child: _MonthCountChip(
                       key: ValueKey<String>('pay_months_$count'),
-                      label: SizedBox(
-                        width: double.infinity,
-                        child: Text('$count bln', textAlign: TextAlign.center),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      showCheckmark: true,
+                      label: '$count bln',
                       selected: _selectedMonthCount == count,
-                      onSelected: (_) =>
-                          setState(() => _selectedMonthCount = count),
+                      onTap: () => setState(() => _selectedMonthCount = count),
                     ),
                   ),
                 ],
@@ -723,7 +766,7 @@ class _PayDuesViewState extends State<PayDuesView> {
                   Text(
                     'Bulan yang dibayar',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textSecondary,
                     ),
@@ -742,7 +785,7 @@ class _PayDuesViewState extends State<PayDuesView> {
                   Text(
                     'Subtotal iuran: ${RupiahFormatter.format(subtotal)} · Kode unik rumah ${house.displayLabel}: +Rp${house.uniqueCode}',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 14,
                       height: 1.4,
                       color: AppColors.textSecondary,
                     ),
@@ -753,10 +796,10 @@ class _PayDuesViewState extends State<PayDuesView> {
             const SizedBox(height: 14),
             const Text(
               'Rekening tujuan komplek',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
-            for (final acc in accounts) ...<Widget>[
+            for (final (i, acc) in accounts.indexed) ...<Widget>[
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: AppPressable(
@@ -777,9 +820,10 @@ class _PayDuesViewState extends State<PayDuesView> {
                           acc.id == _selectedAccountId
                               ? Icons.radio_button_checked
                               : Icons.radio_button_unchecked,
+                          size: 22,
                           color: acc.id == _selectedAccountId
                               ? AppColors.primary
-                              : AppColors.textSecondary,
+                              : AppColors.textMuted,
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -797,13 +841,21 @@ class _PayDuesViewState extends State<PayDuesView> {
                               Text(
                                 '${acc.holderName} (${acc.holderRoleLabel})',
                                 style: TextStyle(
-                                  fontSize: 13,
+                                  fontSize: 14,
                                   color: AppColors.textSecondary,
                                 ),
                               ),
                             ],
                           ),
                         ),
+                        if (accounts.length > 1) ...<Widget>[
+                          const SizedBox(width: 8),
+                          StatusPill(
+                            label: i == 0 ? 'Utama' : 'Alternatif',
+                            tone: SemanticTone.neutral,
+                            showIcon: false,
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -814,13 +866,8 @@ class _PayDuesViewState extends State<PayDuesView> {
             Container(
               padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: <Color>[AppColors.darkInk, AppColors.darkInkElevated],
-                ),
+                color: AppColors.darkInk,
                 borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
-                border: Border.all(color: AppColors.darkBorder),
                 boxShadow: AppShadows.heroDark,
               ),
               child: Column(
@@ -829,7 +876,7 @@ class _PayDuesViewState extends State<PayDuesView> {
                   Text(
                     'Transfer persis nominal ini',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: AppColors.textOnDarkMuted,
                     ),
@@ -876,30 +923,12 @@ class _PayDuesViewState extends State<PayDuesView> {
                   Text(
                     'Tujuan: ${selectedAcc.bankName} a.n. ${selectedAcc.holderName}',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 14,
                       color: AppColors.textOnDarkMuted,
                     ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 16),
-            AppPrimaryButton(
-              key: const ValueKey<String>('pay_to_upload_btn'),
-              label: 'Saya sudah transfer, kirim bukti',
-              backgroundColor: AppColors.accent,
-              foregroundColor: AppColors.accentInk,
-              icon: Icons.upload_file_outlined,
-              onPressed: totalTransfer <= 0
-                  ? null
-                  : () {
-                      widget.draft.updateDraft(
-                        months: months,
-                        bankAccountId: selectedAcc.id,
-                        transferIdr: totalTransfer,
-                      );
-                      widget.nav.push(AppRoute.wargaUploadBukti);
-                    },
             ),
           ],
         ),
@@ -932,15 +961,117 @@ class _UploadProofViewState extends State<UploadProofView> {
   /// In production a real photo (camera/gallery) is always required.
   late bool _proofAttached = widget.repository.isDemoMode;
   bool _isScanning = false;
+  bool _isSubmitting = false;
+  int _batchReceiptCounter = 0;
   Uint8List? _capturedBytes;
+
+  /// Hash bukti dihitung di isolate saat foto diambil (audit #19).
+  ImageSignatures? _capturedSignatures;
   String? _capturedFilePath;
   String? _ocrRawText;
   String? _mediaError;
 
+  // Multi-receipt batch OCR mode (`#13`): select up to 10 receipts at once.
+  final List<ReceiptProofItem> _batchReceipts = <ReceiptProofItem>[];
+  final Map<String, TextEditingController> _batchAmountControllers =
+      <String, TextEditingController>{};
+
   @override
   void dispose() {
     _noteController.dispose();
+    for (final ctrl in _batchAmountControllers.values) {
+      ctrl.dispose();
+    }
     super.dispose();
+  }
+
+  Future<void> _acquireMultipleProofs() async {
+    if (_isScanning) return;
+    setState(() {
+      _isScanning = true;
+      _mediaError = null;
+    });
+    try {
+      final results = await widget.repository.mediaOcrService
+          .pickMultipleImagesFromGallery();
+      if (!mounted) return;
+      if (results.isEmpty) {
+        setState(() => _isScanning = false);
+        return;
+      }
+      final existingHashes = <String>{for (final r in _batchReceipts) r.sha256};
+      var duplicatesSkipped = 0;
+      for (final res in results) {
+        if (_batchReceipts.length >= 10) break;
+        final sha = (await ImageHasher.computeSignatures(res.bytes)).sha256;
+        if (!mounted) return;
+        if (!existingHashes.add(sha)) {
+          duplicatesSkipped++;
+          continue;
+        }
+        final parsed = BankOcrNormalizer.parse(res.ocrRawText ?? '');
+        final id =
+            'rcpt_${DateTime.now().microsecondsSinceEpoch}_${++_batchReceiptCounter}';
+        final ocrAmount = parsed.amountIdr;
+        final statusLabel = switch (parsed.status) {
+          OcrTransferStatus.succeeded => 'Berhasil',
+          OcrTransferStatus.inProgress => 'Dalam proses',
+          OcrTransferStatus.failed => 'Gagal',
+          OcrTransferStatus.unknown => 'Perlu cek manual',
+        };
+        final item = ReceiptProofItem(
+          id: id,
+          imageBytes: res.bytes,
+          sha256: sha,
+          ocrAmountIdr: ocrAmount,
+          userAmountIdr: ocrAmount ?? 0,
+          ocrDateText: parsed.dateText,
+          bankReference: parsed.referenceNumber,
+          ocrStatusLabel: statusLabel,
+        );
+        _batchReceipts.add(item);
+        _batchAmountControllers[id] = TextEditingController(
+          text: ocrAmount != null
+              ? RupiahFormatter.formatDigits(ocrAmount)
+              : '',
+        );
+      }
+      setState(() {
+        if (_batchReceipts.isNotEmpty) {
+          // Isolate batch mode from any previous single-receipt capture.
+          _capturedBytes = null;
+          _capturedSignatures = null;
+          _capturedFilePath = null;
+          _ocrRawText = null;
+        }
+        _isScanning = false;
+        if (duplicatesSkipped > 0) {
+          _mediaError = '$duplicatesSkipped foto duplikat dilewati otomatis.';
+        }
+      });
+    } on MediaOcrException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isScanning = false;
+        _mediaError = e.message;
+      });
+    }
+  }
+
+  void _removeBatchReceipt(String id) {
+    setState(() {
+      _batchReceipts.removeWhere((r) => r.id == id);
+      _batchAmountControllers.remove(id)?.dispose();
+    });
+  }
+
+  void _updateBatchAmount(String id, String text) {
+    final amount = RupiahFormatter.parseDigits(text);
+    final idx = _batchReceipts.indexWhere((r) => r.id == id);
+    if (idx < 0) return;
+    setState(() {
+      _batchReceipts[idx] = _batchReceipts[idx].copyWith(userAmountIdr: amount);
+    });
   }
 
   Future<void> _acquireProof({required bool fromCamera}) async {
@@ -960,8 +1091,19 @@ class _UploadProofViewState extends State<UploadProofView> {
         setState(() => _isScanning = false);
         return;
       }
+      final signatures = await ImageHasher.computeSignatures(result.bytes);
+      if (!mounted) return;
       setState(() {
+        // Switching to single-receipt mode: clear any batch receipts so both modes never conflict.
+        if (_batchReceipts.isNotEmpty) {
+          for (final ctrl in _batchAmountControllers.values) {
+            ctrl.dispose();
+          }
+          _batchAmountControllers.clear();
+          _batchReceipts.clear();
+        }
         _capturedBytes = result.bytes;
+        _capturedSignatures = signatures;
         _capturedFilePath = result.filePath;
         _ocrRawText = result.ocrRawText ?? '';
         _proofAttached = true;
@@ -1038,10 +1180,85 @@ class _UploadProofViewState extends State<UploadProofView> {
             : SemanticTone.success,
     };
 
+    final l10n = context.l10n;
     return WargaShell(
       nav: widget.nav,
-      title: 'Kirim bukti transfer',
+      title: l10n.uploadProofTitle,
       showBackButton: true,
+      bottomAction: AppPrimaryButton(
+        key: const ValueKey<String>('submit_proof_btn'),
+        label: _batchReceipts.isNotEmpty
+            ? l10n.sendBatchReceiptsBtn(_batchReceipts.length)
+            : l10n.sendProofBtn,
+        icon: Icons.send_outlined,
+        onPressed:
+            _isScanning ||
+                _isSubmitting ||
+                (_batchReceipts.isNotEmpty
+                    ? _batchReceipts.any((r) => r.userAmountIdr <= 0)
+                    : !hasProof)
+            ? null
+            : () {
+                setState(() => _isSubmitting = true);
+                final hasDraftAcc = widget.repository.bankAccounts.any(
+                  (a) => a.id == draft.selectedBankAccountId,
+                );
+                final fallbackAccId =
+                    widget.repository.bankAccounts
+                        .where((a) => !a.isCashRegister && a.isActive)
+                        .map((a) => a.id)
+                        .firstOrNull ??
+                    widget.repository.bankAccounts
+                        .map((a) => a.id)
+                        .firstOrNull ??
+                    draft.selectedBankAccountId;
+                final targetAccId = hasDraftAcc
+                    ? draft.selectedBankAccountId
+                    : fallbackAccId;
+
+                final res = _batchReceipts.isNotEmpty
+                    ? widget.repository.submitBatchPayment(
+                        house: house,
+                        bankAccountId: targetAccId,
+                        receipts: _batchReceipts,
+                        selectedMonths: draft.selectedMonths,
+                        note: _noteController.text.trim(),
+                      )
+                    : widget.repository.submitPayment(
+                        house: house,
+                        selectedMonths: draft.selectedMonths,
+                        bankAccountId: targetAccId,
+                        totalTransferIdr: draft.totalTransferIdr,
+                        rawOcrText: effectiveOcrText,
+                        proofImageBytes:
+                            _capturedBytes ??
+                            Uint8List.fromList(
+                              utf8.encode(
+                                '${house.id}-${draft.totalTransferIdr}-${DateTime.now().microsecondsSinceEpoch}',
+                              ),
+                            ),
+                        proofSignatures: _capturedBytes != null
+                            ? _capturedSignatures
+                            : null,
+                        note: _noteController.text.trim(),
+                      );
+                if (res.isSuccess) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Bukti terkirim! Status tagihan menunggu verifikasi.',
+                      ),
+                    ),
+                  );
+                  widget.nav.go(AppRoute.wargaHome);
+                } else {
+                  setState(() => _isSubmitting = false);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(res.errorOrNull!.message)),
+                  );
+                }
+              },
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -1128,6 +1345,187 @@ class _UploadProofViewState extends State<UploadProofView> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      key: const ValueKey<String>('upload_pick_multi_btn'),
+                      onPressed: _isScanning ? null : _acquireMultipleProofs,
+                      icon: const Icon(Icons.collections_outlined, size: 18),
+                      label: Text(
+                        _batchReceipts.isEmpty
+                            ? 'Upload Banyak Struk Sekaligus (Maks. 10)'
+                            : 'Tambah Struk Lagi (${_batchReceipts.length}/10)',
+                      ),
+                    ),
+                  ),
+                  if (_batchReceipts.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 12),
+                    Builder(
+                      builder: (context) {
+                        final combinedTotal = _batchReceipts.fold<int>(
+                          0,
+                          (sum, r) => sum + r.userAmountIdr,
+                        );
+                        final diff = combinedTotal - draft.totalTransferIdr;
+                        final matchLabel = diff == 0
+                            ? 'Total pas dengan tagihan'
+                            : diff > 0
+                            ? 'Lebih ${RupiahFormatter.format(diff)} (masuk saldo deposit)'
+                            : 'Kurang ${RupiahFormatter.format(-diff)} dari tagihan';
+                        final matchTone = diff >= 0
+                            ? SemanticTone.success
+                            : SemanticTone.warning;
+
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: AppColors.primarySoft,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    'Paket Gabungan (${_batchReceipts.length} Struk)',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    RupiahFormatter.format(combinedTotal),
+                                    style: AppTypography.amount(
+                                      fontSize: 18,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  StatusPill(
+                                    label: matchLabel,
+                                    tone: matchTone,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            for (var i = 0; i < _batchReceipts.length; i++)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surfaceSubtle,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: AppColors.border),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Row(
+                                        children: <Widget>[
+                                          ClipRRect(
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                            child: Image.memory(
+                                              _batchReceipts[i].imageBytes,
+                                              width: 44,
+                                              height: 44,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, _, _) =>
+                                                  Container(
+                                                    width: 44,
+                                                    height: 44,
+                                                    color: AppColors.border,
+                                                    child: const Icon(
+                                                      Icons.receipt_long,
+                                                      size: 20,
+                                                    ),
+                                                  ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: <Widget>[
+                                                Text(
+                                                  'Struk #${i + 1} · ${_batchReceipts[i].ocrDateText ?? 'Tanggal otomatis'}',
+                                                  style: const TextStyle(
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  _batchReceipts[i]
+                                                              .ocrAmountIdr !=
+                                                          null
+                                                      ? 'OCR: ${RupiahFormatter.format(_batchReceipts[i].ocrAmountIdr!)}'
+                                                      : 'Nominal tidak terbaca · isi manual',
+                                                  style: TextStyle(
+                                                    fontSize: 14,
+                                                    color:
+                                                        _batchReceipts[i]
+                                                            .wasManuallyEdited
+                                                        ? AppColors.warningText
+                                                        : AppColors
+                                                              .textSecondary,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          IconButton(
+                                            tooltip: 'Hapus struk',
+                                            icon: const Icon(
+                                              Icons.close_rounded,
+                                              size: 18,
+                                            ),
+                                            onPressed: () =>
+                                                _removeBatchReceipt(
+                                                  _batchReceipts[i].id,
+                                                ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 8),
+                                      TextField(
+                                        controller:
+                                            _batchAmountControllers[_batchReceipts[i]
+                                                .id],
+                                        keyboardType: TextInputType.number,
+                                        inputFormatters:
+                                            const <TextInputFormatter>[
+                                              RupiahInputFormatter(),
+                                            ],
+                                        onChanged: (v) => _updateBatchAmount(
+                                          _batchReceipts[i].id,
+                                          v,
+                                        ),
+                                        decoration: InputDecoration(
+                                          isDense: true,
+                                          labelText:
+                                              context.l10n.fieldReceiptAmount,
+                                          prefixText: 'Rp ',
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
                   if (_isScanning) ...<Widget>[
                     const SizedBox(height: 12),
                     const Row(
@@ -1142,7 +1540,7 @@ class _UploadProofViewState extends State<UploadProofView> {
                           child: Text(
                             'Memindai teks bukti transfer (OCR on-device)...',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -1193,6 +1591,7 @@ class _UploadProofViewState extends State<UploadProofView> {
                               ? null
                               : () => setState(() {
                                   _capturedBytes = null;
+                                  _capturedSignatures = null;
                                   _capturedFilePath = null;
                                   _ocrRawText = null;
                                   _mediaError = null;
@@ -1219,7 +1618,7 @@ class _UploadProofViewState extends State<UploadProofView> {
                       Text(
                         'Perhatian: nominal OCR (${RupiahFormatter.format(parsed.amountIdr!)}) berbeda dengan tagihan (${RupiahFormatter.format(draft.totalTransferIdr)}).',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: AppColors.warningText,
                         ),
@@ -1240,7 +1639,7 @@ class _UploadProofViewState extends State<UploadProofView> {
                           maxLines: 4,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 14,
                             color: AppColors.textSecondary,
                           ),
                         ),
@@ -1252,7 +1651,7 @@ class _UploadProofViewState extends State<UploadProofView> {
                           ? 'Foto asli terlampir (${(_capturedBytes!.lengthInBytes / 1024).toStringAsFixed(0)} KB). Bendahara tetap mencocokkan dengan mutasi rekening.'
                           : 'Mode lampiran demo aktif. Ketuk Galeri atau Kamera untuk memindai bukti transfer asli.',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: AppColors.textSecondary,
                       ),
                     ),
@@ -1260,7 +1659,7 @@ class _UploadProofViewState extends State<UploadProofView> {
                     Text(
                       'Pilih screenshot dari galeri atau foto bukti transfer terlebih dahulu.',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: AppColors.dangerText,
                       ),
                     ),
@@ -1271,66 +1670,79 @@ class _UploadProofViewState extends State<UploadProofView> {
             TextField(
               controller: _noteController,
               inputFormatters: AppInputFormatters.note,
-              decoration: const InputDecoration(
-                labelText: 'Catatan (opsional)',
-                hintText: 'Misal: bayar sekalian bulan depan',
+              decoration: InputDecoration(
+                labelText: context.l10n.fieldNoteOptional,
+                hintText: context.l10n.hintPayNextMonth,
               ),
             ),
-            const SizedBox(height: 18),
-            AppPrimaryButton(
-              key: const ValueKey<String>('submit_proof_btn'),
-              label: 'Kirim bukti',
-              icon: Icons.send_outlined,
-              onPressed: !hasProof || _isScanning
-                  ? null
-                  : () {
-                      final proofBytes =
-                          _capturedBytes ??
-                          Uint8List.fromList(
-                            utf8.encode(
-                              '${house.id}-${draft.totalTransferIdr}-${DateTime.now().microsecondsSinceEpoch}',
-                            ),
-                          );
-                      final hasDraftAcc = widget.repository.bankAccounts.any(
-                        (a) => a.id == draft.selectedBankAccountId,
-                      );
-                      final fallbackAccId =
-                          widget.repository.bankAccounts
-                              .where((a) => !a.isCashRegister && a.isActive)
-                              .map((a) => a.id)
-                              .firstOrNull ??
-                          widget.repository.bankAccounts
-                              .map((a) => a.id)
-                              .firstOrNull ??
-                          draft.selectedBankAccountId;
-                      final res = widget.repository.submitPayment(
-                        house: house,
-                        selectedMonths: draft.selectedMonths,
-                        bankAccountId: hasDraftAcc
-                            ? draft.selectedBankAccountId
-                            : fallbackAccId,
-                        totalTransferIdr: draft.totalTransferIdr,
-                        rawOcrText: effectiveOcrText,
-                        proofImageBytes: proofBytes,
-                        note: _noteController.text.trim(),
-                      );
-                      if (res.isSuccess) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Bukti terkirim! Status tagihan menunggu verifikasi.',
-                            ),
-                          ),
-                        );
-                        widget.nav.go(AppRoute.wargaHome);
-                      } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(res.errorOrNull!.message)),
-                        );
-                      }
-                    },
-            ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Month-count option on Bayar iuran: the check mark sits right beside the
+/// label, and the pair stays centred in the chip.
+class _MonthCountChip extends StatelessWidget {
+  const _MonthCountChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? AppColors.onPrimary : AppColors.textPrimary;
+    final radius = BorderRadius.circular(AppSpacing.buttonRadius);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? AppColors.primary : AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(
+            color: selected ? AppColors.primary : AppColors.border,
+            width: 1.2,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: radius,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          child: SizedBox(
+            height: 44,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                if (selected) ...<Widget>[
+                  Icon(Icons.check_rounded, size: 16, color: fg),
+                  const SizedBox(width: 4),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.fade,
+                    softWrap: false,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: fg,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

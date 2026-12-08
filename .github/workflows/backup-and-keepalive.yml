@@ -1,0 +1,140 @@
+name: Daily Backup & Keep-Alive (F10.12 / F10.13)
+
+on:
+  schedule:
+    # 02:00 WIB = 19:00 UTC every day
+    - cron: '0 19 * * *'
+    # Cek kesehatan tugas terjadwal 4x sehari (tasklist 1.17).
+    - cron: '30 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  daily-encrypted-backup:
+    name: Encrypted pg_dump Backup
+    # Backup & keep-alive hanya pada jadwal harian 19:00 UTC (atau manual).
+    if: ${{ github.event_name != 'schedule' || github.event.schedule == '0 19 * * *' }}
+    runs-on: ubuntu-latest
+    # `secrets` is not allowed in step-level `if:`; expose them as env so
+    # optional steps can be skipped when a secret is not configured.
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+    steps:
+      - name: Dump & Encrypt Supabase Database
+        if: ${{ env.SUPABASE_DB_URL != '' && env.BACKUP_ENCRYPTION_PASSPHRASE != '' }}
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client gnupg
+          STAMP=$(date -u +"%Y%m%d_%H%M%S")
+          pg_dump "$SUPABASE_DB_URL" --no-owner --no-acl -F c -f "jaga_komplek_${STAMP}.dump"
+          gpg --batch --yes --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" \
+            --symmetric --cipher-algo AES256 "jaga_komplek_${STAMP}.dump"
+          rm -f "jaga_komplek_${STAMP}.dump"
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+
+      - name: Upload Encrypted Backup Artifact (30 days retention)
+        if: ${{ env.SUPABASE_DB_URL != '' && env.BACKUP_ENCRYPTION_PASSPHRASE != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-encrypted
+          path: jaga_komplek_*.dump.gpg
+          retention-days: 30
+
+  keepalive-and-quota:
+    name: Prevent Free-Tier Pause & Run Quota Check
+    if: ${{ github.event_name != 'schedule' || github.event.schedule == '0 19 * * *' }}
+    runs-on: ubuntu-latest
+    # `secrets` is not allowed in step-level `if:`; expose them as env so
+    # optional steps can be skipped when a secret is not configured.
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: Lightweight REST Ping (prevents 7-day auto-pause)
+        if: ${{ env.SUPABASE_URL != '' && env.SUPABASE_PUBLISHABLE_KEY != '' }}
+        run: |
+          # Hits a real DB query (anon-callable RPC) so the project counts as
+          # active; the bare /rest/v1/ root does not touch any table.
+          curl -fsS -o /dev/null -X POST \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"p_join_code":"KEEPALIVE"}' \
+            "$SUPABASE_URL/rest/v1/rpc/lookup_complex_server"
+          echo "Keep-alive ping OK."
+
+  job-health:
+    name: Scheduled Job Health (pg_cron & Edge Functions)
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - name: Check job_health_report()
+        if: ${{ env.SUPABASE_URL != '' && env.SUPABASE_SERVICE_ROLE_KEY != '' }}
+        run: |
+          set -euo pipefail
+          curl -fsS -X POST \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            "$SUPABASE_URL/rest/v1/rpc/job_health_report" > report.json
+          jq . report.json
+          {
+            echo '### Laporan tugas terjadwal'
+            echo '```json'
+            jq . report.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$(jq -r '.healthy' report.json)" != "true" ]; then
+            echo "::error::Ada tugas terjadwal yang gagal, macet, atau tidak jalan."
+            exit 1
+          fi
+
+      - name: Skip notice
+        if: ${{ env.SUPABASE_URL == '' || env.SUPABASE_SERVICE_ROLE_KEY == '' }}
+        run: echo "SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY belum diatur; cek kesehatan dilewati."
+
+  # Tasklist 1.17: bila backup, keep-alive, atau cek kesehatan gagal, buka issue
+  # berlabel `ops-alert` (atau tambah komentar ke issue yang masih terbuka).
+  # GitHub mengirim email notifikasi ke pemilik repo; tanpa akun tambahan.
+  alert-on-failure:
+    name: Alert Developer on Failure
+    needs: [daily-encrypted-backup, keepalive-and-quota, job-health]
+    if: ${{ always() && contains(needs.*.result, 'failure') }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update ops-alert issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RESULTS: >-
+            backup=${{ needs.daily-encrypted-backup.result }},
+            keepalive=${{ needs.keepalive-and-quota.result }},
+            job-health=${{ needs.job-health.result }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/labels" -f name=ops-alert -f color=d73a4a \
+            -f description="Tugas terjadwal / backup gagal" >/dev/null 2>&1 || true
+          BODY="Tugas terjadwal gagal pada $(date -u +'%Y-%m-%d %H:%M UTC').
+
+          Hasil: $RESULTS
+
+          Detail & log: $RUN_URL
+
+          Cek juga tabel \`job_runs\` (layar P29 Sistem). Tutup issue ini setelah diperbaiki."
+          NUM=$(gh api "repos/$REPO/issues?labels=ops-alert&state=open&per_page=1" --jq '.[0].number // empty')
+          if [ -n "$NUM" ]; then
+            gh api "repos/$REPO/issues/$NUM/comments" -f body="$BODY" >/dev/null
+            echo "Komentar ditambahkan ke issue #$NUM"
+          else
+            gh api "repos/$REPO/issues" -f title="⚠️ Tugas terjadwal gagal" \
+              -f body="$BODY" -f "labels[]=ops-alert" --jq '.html_url'
+          fi

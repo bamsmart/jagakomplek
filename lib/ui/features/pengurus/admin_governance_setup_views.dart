@@ -1,14 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
+import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// P19-Kelola-keluhan + P21-Kirim-pengumuman.
 class AdminComplaintsAnnouncementsSection extends StatefulWidget {
@@ -66,13 +72,15 @@ class _AdminComplaintsAnnouncementsSectionState
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => AlertDialog(
-          title: const Text('Tugaskan ke satpam (P19)'),
+          title: Text(ctx.l10n.dialogAssignToGuardTitle),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               DropdownButtonFormField<String>(
                 initialValue: selectedGuardId,
-                decoration: const InputDecoration(labelText: 'Pilih satpam'),
+                decoration: InputDecoration(
+                  labelText: ctx.l10n.fieldSelectGuard,
+                ),
                 items: repo.guards
                     .map(
                       (g) => DropdownMenuItem<String>(
@@ -89,8 +97,8 @@ class _AdminComplaintsAnnouncementsSectionState
               TextField(
                 controller: noteCtrl,
                 inputFormatters: AppInputFormatters.note,
-                decoration: const InputDecoration(
-                  labelText: 'Arahan untuk satpam',
+                decoration: InputDecoration(
+                  labelText: ctx.l10n.fieldInstructionForGuard,
                 ),
               ),
             ],
@@ -140,8 +148,8 @@ class _AdminComplaintsAnnouncementsSectionState
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 AppPhotoPickerCard(
-                  title: 'Foto sesudah (after)',
-                  subtitle: 'Wajib lampirkan bukti foto penyelesaian.',
+                  title: ctx.l10n.afterPhotoTitle,
+                  subtitle: ctx.l10n.afterPhotoSubtitle,
                   mediaOcrService: repo.mediaOcrService,
                   isDemoMode: repo.isDemoMode,
                   photoBytes: afterPhotoBytes,
@@ -161,9 +169,9 @@ class _AdminComplaintsAnnouncementsSectionState
                   controller: noteCtrl,
                   inputFormatters: AppInputFormatters.note,
                   maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Catatan penyelesaian',
-                    hintText: 'Contoh: Sudah diperbaiki dan berfungsi normal',
+                  decoration: InputDecoration(
+                    labelText: ctx.l10n.fieldResolutionNote,
+                    hintText: ctx.l10n.hintFixedNormal,
                   ),
                 ),
               ],
@@ -294,7 +302,7 @@ class _AdminComplaintsAnnouncementsSectionState
                       Text(
                         'Ditugaskan ke: ${c.assignedGuardName}',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           color: AppColors.primary,
                           fontWeight: FontWeight.w700,
                         ),
@@ -392,8 +400,8 @@ class _AdminComplaintsAnnouncementsSectionState
                 TextField(
                   controller: _annTitleCtrl,
                   inputFormatters: AppInputFormatters.shortText,
-                  decoration: const InputDecoration(
-                    labelText: 'Judul pengumuman',
+                  decoration: InputDecoration(
+                    labelText: context.l10n.fieldAnnouncementTitle,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -401,8 +409,8 @@ class _AdminComplaintsAnnouncementsSectionState
                   controller: _annBodyCtrl,
                   inputFormatters: AppInputFormatters.longText,
                   maxLines: 3,
-                  decoration: const InputDecoration(
-                    labelText: 'Isi pengumuman',
+                  decoration: InputDecoration(
+                    labelText: context.l10n.fieldAnnouncementBody,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -424,7 +432,7 @@ class _AdminComplaintsAnnouncementsSectionState
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Tandai pengumuman penting'),
+                  title: Text(context.l10n.markImportantAnnouncement),
                   value: _important,
                   onChanged: (v) => setState(() => _important = v),
                 ),
@@ -504,12 +512,12 @@ class _AdminComplaintsAnnouncementsSectionState
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(a.body, style: const TextStyle(fontSize: 13)),
+                    Text(a.body, style: const TextStyle(fontSize: 14)),
                     const SizedBox(height: 4),
                     Text(
                       '${a.publishedByName} · Dibaca ${a.readHouseIds.length} rumah',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: AppColors.textSecondary,
                       ),
                     ),
@@ -600,7 +608,7 @@ class _AdminGovernanceSettingsSectionState
                                   .map((p) => p.label)
                                   .join(', '),
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -620,6 +628,8 @@ class _AdminGovernanceSettingsSectionState
           ),
         ),
         const SizedBox(height: 12),
+        const LanguagePickerCard(),
+        const SizedBox(height: 12),
         const ThemePickerCard(),
         const SizedBox(height: 12),
         AppSurfaceCard(
@@ -633,13 +643,15 @@ class _AdminGovernanceSettingsSectionState
               const SizedBox(height: 6),
               Text(
                 '1. Pilih penerus · 2. Cek saldo rekening · 3. Catat berita acara · 4. Pengurus baru konfirmasi · 5. Alihkan rekening & hak akses.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 initialValue: _position,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Jabatan'),
+                decoration: InputDecoration(
+                  labelText: context.l10n.fieldPosition,
+                ),
                 items:
                     const <String>[
                           'Bendahara',
@@ -662,16 +674,16 @@ class _AdminGovernanceSettingsSectionState
               TextField(
                 controller: _toNameCtrl,
                 inputFormatters: AppInputFormatters.personName,
-                decoration: const InputDecoration(
-                  labelText: 'Nama pengurus penerus',
+                decoration: InputDecoration(
+                  labelText: context.l10n.fieldSuccessorAdminName,
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _varianceNoteCtrl,
                 inputFormatters: AppInputFormatters.note,
-                decoration: const InputDecoration(
-                  labelText: 'Catatan verifikasi saldo / selisih',
+                decoration: InputDecoration(
+                  labelText: context.l10n.fieldBalanceVerificationNote,
                 ),
               ),
               const SizedBox(height: 10),
@@ -714,7 +726,7 @@ class _AdminGovernanceSettingsSectionState
                               ),
                               Text(
                                 'Saldo: ${RupiahFormatter.format(h.verifiedBalanceIdr)} · ${h.varianceNote}',
-                                style: const TextStyle(fontSize: 12),
+                                style: const TextStyle(fontSize: 14),
                               ),
                             ],
                           ),
@@ -759,7 +771,7 @@ class _AdminGovernanceSettingsSectionState
                 'Interval patroli: ${cfg.patrolIntervalHours} jam · Toleransi: ${cfg.patrolToleranceMinutes} mnt\n'
                 'Batas kas tunai: ${RupiahFormatter.format(cfg.cashRegisterMaxIdr)} · Dual-approval: ${RupiahFormatter.format(cfg.expenseDualApprovalThresholdIdr)}\n'
                 'Batas potongan ronde (rahasia pengurus): ${cfg.missedRoundDeductionCapPercent}% dari gaji pokok',
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: 14),
               ),
               const SizedBox(height: 8),
               Wrap(
@@ -820,7 +832,7 @@ class _AdminGovernanceSettingsSectionState
               SwitchListTile(
                 key: const ValueKey<String>('flag_kegiatan_voting'),
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Kegiatan & Voting warga'),
+                title: Text(context.l10n.flagCommunityVoting),
                 value: flags.kegiatanVoting,
                 onChanged: isAuditor
                     ? null
@@ -831,7 +843,7 @@ class _AdminGovernanceSettingsSectionState
               SwitchListTile(
                 key: const ValueKey<String>('flag_buku_tamu'),
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Buku tamu di pos gerbang'),
+                title: Text(context.l10n.flagGateGuestbook),
                 subtitle: const Text(
                   'Satpam mencatat tamu, warga menyetujui dari HP.',
                 ),
@@ -843,7 +855,7 @@ class _AdminGovernanceSettingsSectionState
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Titip Rumah'),
+                title: Text(context.l10n.flagEntrustedHouses),
                 value: flags.titipRumah,
                 onChanged: isAuditor
                     ? null
@@ -853,7 +865,7 @@ class _AdminGovernanceSettingsSectionState
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Tolong-menolong & Pinjam Barang'),
+                title: Text(context.l10n.flagNeighborHelp),
                 value: flags.tolongMenolong,
                 onChanged: isAuditor
                     ? null
@@ -863,7 +875,7 @@ class _AdminGovernanceSettingsSectionState
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Usaha Warga (Direktori)'),
+                title: Text(context.l10n.flagResidentDirectory),
                 value: flags.usahaWarga,
                 onChanged: isAuditor
                     ? null
@@ -873,7 +885,7 @@ class _AdminGovernanceSettingsSectionState
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Lomba Gang & Hadiah Warga Teraktif'),
+                title: Text(context.l10n.flagGangCompetition),
                 value: flags.lombaGang,
                 onChanged: isAuditor
                     ? null
@@ -883,7 +895,7 @@ class _AdminGovernanceSettingsSectionState
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Ronda Warga & Kabar Warga'),
+                title: Text(context.l10n.flagNightWatchNews),
                 value: flags.rondaWarga,
                 onChanged: isAuditor
                     ? null
@@ -893,7 +905,7 @@ class _AdminGovernanceSettingsSectionState
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Apresiasi Pengurus (Warga ke Pengurus)'),
+                title: Text(context.l10n.flagCommitteeAppreciation),
                 value: flags.apresiasiPengurus,
                 onChanged: isAuditor
                     ? null
@@ -922,10 +934,40 @@ class AdminSystemAndSetupSection extends StatefulWidget {
 
 class _AdminSystemAndSetupSectionState
     extends State<AdminSystemAndSetupSection> {
+  static const int _avgCompressedPhotoKb = 70;
+  static const int _supabaseStorageFreeMb = 1024;
+  static const int _googleDriveFreeMb = 15 * 1024;
+
   final _csvSetupCtrl = TextEditingController(
     text: 'A,15,Gang Melati\nB,10,Gang Kenanga\nC,11,Gang Mawar',
   );
   String? _exportedPreview;
+  RemoteSystemCapacityMetrics? _liveMetrics;
+  bool _loadingMetrics = false;
+  bool _requestedInitialMetrics = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_requestedInitialMetrics) {
+      _requestedInitialMetrics = true;
+      unawaited(_refreshCapacityMetrics());
+    }
+  }
+
+  Future<void> _refreshCapacityMetrics() async {
+    final rpc = AppSessionScope.maybeOf(context)?.effectiveRpcGateway;
+    if (rpc == null || widget.repository.isDemoMode || _loadingMetrics) return;
+    setState(() => _loadingMetrics = true);
+    final res = await rpc.getSystemCapacityMetrics();
+    if (!mounted) return;
+    setState(() {
+      _loadingMetrics = false;
+      if (res.isSuccess) {
+        _liveMetrics = res.valueOrNull;
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -946,33 +988,183 @@ class _AdminSystemAndSetupSectionState
   Widget build(BuildContext context) {
     final repo = widget.repository;
     final isAuditor = repo.currentUser.isAuditorOnly;
+    final metrics = _liveMetrics;
+
+    // F5.7: Dynamic 30-day rolling photo capacity calculator (~70 KB/photo).
+    final gangCount = repo.checkpoints.isEmpty ? 3 : repo.checkpoints.length;
+    final photosPerGang = repo.config.patrolMinPhotosPerCheckpoint;
+    final roundsPerDay =
+        (24 /
+                (repo.config.patrolIntervalHours <= 0
+                    ? 3
+                    : repo.config.patrolIntervalHours))
+            .round();
+    final patrolPhotosPerMonth = gangCount * photosPerGang * roundsPerDay * 30;
+    final miscPhotosPerMonth =
+        (repo.houses.isEmpty ? 40 : repo.houses.length) * 2 + 160;
+    final totalMonthlyPhotosEst = patrolPhotosPerMonth + miscPhotosPerMonth;
+    final monthlyStorageMbEst =
+        ((totalMonthlyPhotosEst * _avgCompressedPhotoKb) / 1024).round().clamp(
+          1,
+          _supabaseStorageFreeMb,
+        );
+    final maxComplexesOnFreeStorage =
+        (_supabaseStorageFreeMb / (monthlyStorageMbEst + 40)).floor().clamp(
+          1,
+          20,
+        );
+
+    final activePhotosCount =
+        metrics?.patrolPhotosUnarchived ??
+        repo.patrolRounds.fold<int>(0, (sum, r) => sum + r.photos.length);
+    final activeStorageMb =
+        ((activePhotosCount * _avgCompressedPhotoKb) / 1024);
+    final storageProgress = (activeStorageMb / _supabaseStorageFreeMb).clamp(
+      0.01,
+      1.0,
+    );
+
+    final dbUsedMb = metrics != null
+        ? metrics.dbSizeBytes / (1024 * 1024)
+        : (2.4 + repo.houses.length * 0.08 + repo.transactions.length * 0.01);
+    final dbLimitMb = metrics != null
+        ? metrics.dbFreeLimitBytes / (1024 * 1024)
+        : 500.0;
+    final dbProgress = (dbUsedMb / (dbLimitMb <= 0 ? 500.0 : dbLimitMb)).clamp(
+      0.01,
+      1.0,
+    );
+    final dbPercentText = (dbProgress * 100).toStringAsFixed(1);
+
+    final driveYearlyMbEst = monthlyStorageMbEst * 12;
+    final driveProgress = (driveYearlyMbEst / _googleDriveFreeMb).clamp(
+      0.01,
+      1.0,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         AppSurfaceCard(
+          key: const ValueKey<String>('p29_system_capacity_card'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Text(
-                'Kapasitas sistem & umpan balik warga (P29)',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              Row(
+                children: <Widget>[
+                  const Expanded(
+                    child: Text(
+                      'Kapasitas sistem & umpan balik warga (P29)',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  if (!repo.isDemoMode)
+                    IconButton(
+                      tooltip: 'Muat ulang metrik server',
+                      icon: _loadingMetrics
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.refresh_rounded, size: 18),
+                      onPressed: _loadingMetrics
+                          ? null
+                          : _refreshCapacityMetrics,
+                    ),
+                ],
               ),
+              if (metrics != null && metrics.isWarning80Percent) ...<Widget>[
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.dangerSurface,
+                    borderRadius: BorderRadius.circular(AppSpacing.r(10)),
+                    border: Border.all(color: AppColors.dangerBorder),
+                  ),
+                  child: Text(
+                    'Peringatan: Pemakaian database melebihi 80%. Segera jalankan arsip data lama atau siapkan server komplek khusus.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.dangerText,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 8),
+              _QuotaBar(
+                label:
+                    'Supabase Database (${dbLimitMb.round()} MB paket gratis)',
+                usedText: '${dbUsedMb.toStringAsFixed(1)} MB ($dbPercentText%)',
+                progress: dbProgress,
+              ),
+              _QuotaBar(
+                label: 'Supabase Storage Aktif 30 Hari (1 GB sebelum arsip)',
+                usedText:
+                    '${activeStorageMb.toStringAsFixed(1)} MB · $activePhotosCount foto aktif',
+                progress: storageProgress,
+              ),
+              _QuotaBar(
+                label: 'Arsip Google Drive > 30 Hari (15 GB gratis)',
+                usedText:
+                    'Est. ${(driveYearlyMbEst / 1024).toStringAsFixed(1)} GB / tahun',
+                progress: driveProgress,
+              ),
               const _QuotaBar(
-                label: 'Supabase Database (500 MB free tier)',
-                usedText: '18 MB (3,6%)',
+                label: 'Cloudflare Pages / Bandwidth Web',
+                usedText: 'Rp0 / bulan · Aman',
                 progress: 0.04,
               ),
-              const _QuotaBar(
-                label: 'Google Drive Foto Patroli & Bukti (15 GB free)',
-                usedText: '1,2 GB (8,0%)',
-                progress: 0.08,
-              ),
-              const _QuotaBar(
-                label: 'Cloudflare Pages / Bandwidth',
-                usedText: 'Rp0 / bulan · Aman',
-                progress: 0.05,
+              const SizedBox(height: 6),
+              Container(
+                key: const ValueKey<String>('f57_photo_capacity_projection'),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceSubtle,
+                  borderRadius: BorderRadius.circular(AppSpacing.r(10)),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Text(
+                      'Proyeksi foto & retensi otomatis 30 hari',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '$gangCount titik patroli × $photosPerGang foto × $roundsPerDay ronde/hari × 30 hari + bukti bayar ≈ $totalMonthlyPhotosEst foto/bulan '
+                      '(±$_avgCompressedPhotoKb KB/foto ≈ $monthlyStorageMbEst MB/bulan/komplek). '
+                      'Foto > 30 hari diarsip otomatis ke Google Drive sehingga 1 GB Supabase Storage muat ±$maxComplexesOnFreeStorage komplek di paket Rp0.',
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.4,
+                        color: AppColors.textSecondary,
+                        fontFeatures: AppTypography.tabular,
+                      ),
+                    ),
+                    if (metrics != null) ...<Widget>[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Server aktif: ${metrics.complexCount} komplek · ${metrics.activeUsersCount} pengguna · ${metrics.pendingNotifications} antrean notifikasi.',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
+                          fontFeatures: AppTypography.tabular,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
               const Divider(height: 20),
               const Text(
@@ -985,7 +1177,7 @@ class _AdminSystemAndSetupSectionState
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Text(
                     '• ${fb.houseLabel} (${fb.category}, ${fb.satisfactionScore}★): ${fb.description}',
-                    style: const TextStyle(fontSize: 13),
+                    style: const TextStyle(fontSize: 14),
                   ),
                 ),
             ],
@@ -1013,14 +1205,16 @@ class _AdminSystemAndSetupSectionState
               const SizedBox(height: 6),
               Text(
                 'Tidak wajib. Rumah juga terbentuk sendiri dari warga yang mendaftar lewat link. Pakai ini kalau sudah punya daftar rumah (kolom Blok,Nomor,Gang).',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 6),
               TextField(
                 controller: _csvSetupCtrl,
                 inputFormatters: AppInputFormatters.csv,
                 maxLines: 3,
-                decoration: const InputDecoration(hintText: 'A,15,Gang Melati'),
+                decoration: InputDecoration(
+                  hintText: context.l10n.hintCsvHouses,
+                ),
               ),
               const SizedBox(height: 8),
               Wrap(
@@ -1062,30 +1256,55 @@ class _AdminSystemAndSetupSectionState
               const SizedBox(height: 6),
               Text(
                 'Hanya tersedia untuk Ketua dan Bendahara sebagai cadangan portabel lintas layanan.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 10),
-              FilledButton.icon(
-                key: const ValueKey<String>('export_json_snapshot_btn'),
-                onPressed: () {
-                  final res = repo.exportComplexSnapshotJson();
-                  if (res.isFailure) {
-                    _showMessage(
-                      context,
-                      res.errorOrNull!.message,
-                      isError: true,
-                    );
-                    return;
-                  }
-                  setState(() => _exportedPreview = res.valueOrNull);
-                  Clipboard.setData(ClipboardData(text: res.valueOrNull!));
-                  _showMessage(
-                    context,
-                    'Snapshot JSON diekspor & disalin ke clipboard.',
-                  );
-                },
-                icon: const Icon(Icons.download_outlined, size: 18),
-                label: const Text('Ekspor snapshot JSON'),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  FilledButton.icon(
+                    key: const ValueKey<String>('export_json_snapshot_btn'),
+                    onPressed: () {
+                      final res = repo.exportComplexSnapshotJson();
+                      if (res.isFailure) {
+                        _showMessage(
+                          context,
+                          res.errorOrNull!.message,
+                          isError: true,
+                        );
+                        return;
+                      }
+                      setState(() => _exportedPreview = res.valueOrNull);
+                      Clipboard.setData(ClipboardData(text: res.valueOrNull!));
+                      _showMessage(
+                        context,
+                        'Snapshot JSON diekspor & disalin ke clipboard.',
+                      );
+                    },
+                    icon: const Icon(Icons.download_outlined, size: 18),
+                    label: const Text('Ekspor snapshot JSON'),
+                  ),
+                  OutlinedButton.icon(
+                    key: const ValueKey<String>('export_csv_backup_btn'),
+                    onPressed: () {
+                      final csvText = repo.exportFullBackupCsv();
+                      setState(
+                        () => _exportedPreview = csvText.substring(
+                          0,
+                          csvText.length.clamp(0, 320),
+                        ),
+                      );
+                      Clipboard.setData(ClipboardData(text: csvText));
+                      _showMessage(
+                        context,
+                        'Backup CSV (siap buka di Excel) disalin ke clipboard.',
+                      );
+                    },
+                    icon: const Icon(Icons.table_chart_outlined, size: 18),
+                    label: const Text('Ekspor Backup CSV (Excel)'),
+                  ),
+                ],
               ),
               if (_exportedPreview != null) ...<Widget>[
                 const SizedBox(height: 8),
@@ -1099,7 +1318,7 @@ class _AdminSystemAndSetupSectionState
                     _exportedPreview!,
                     style: const TextStyle(
                       fontFamily: 'monospace',
-                      fontSize: 11,
+                      fontSize: 14,
                     ),
                   ),
                 ),
@@ -1133,12 +1352,12 @@ class _QuotaBar extends StatelessWidget {
           Row(
             children: <Widget>[
               Expanded(
-                child: Text(label, style: const TextStyle(fontSize: 12)),
+                child: Text(label, style: const TextStyle(fontSize: 14)),
               ),
               Text(
                 usedText,
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
               ),

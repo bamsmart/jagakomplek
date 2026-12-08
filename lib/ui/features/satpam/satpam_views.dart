@@ -3,8 +3,11 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/clock_integrity.dart';
 import 'package:jaga_komplek/core/utils/geo_math.dart';
+import 'package:jaga_komplek/core/utils/image_hasher.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
@@ -17,6 +20,7 @@ import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
+import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
@@ -37,6 +41,7 @@ class SatpamHomeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final guard = repository.currentGuard;
     if (guard == null) {
       return _NoActiveGuardScaffold(nav: nav);
@@ -44,19 +49,19 @@ class SatpamHomeView extends StatelessWidget {
     final activeRound = repository.latestRoundFor(guard.id);
     final roundPhotos = activeRound?.photos ?? const <PatrolPhotoCapture>[];
     final roundLabel = activeRound == null
-        ? 'Belum ada ronde'
-        : 'Patroli Ronde ${activeRound.window.roundNumber}';
+        ? l10n.noRoundYet
+        : l10n.patrolRoundLabel(activeRound.window.roundNumber);
     final attendance = repository.activeAttendanceFor(guard.id);
     ShiftAssignment? assignment;
     for (final a in repository.shiftAssignments) {
       if (a.id == attendance?.assignmentId) assignment = a;
     }
     final shiftLabel = assignment == null
-        ? 'Belum masuk shift'
+        ? l10n.notCheckedInShift
         : '${assignment.shiftConfig.label} (${WibDateTime.formatClock(assignment.startWib)}–${WibDateTime.formatClock(assignment.endWib)})';
     final remaining = assignment?.endWib.difference(repository.nowWib);
     final remainingLabel = remaining == null || remaining.isNegative
-        ? 'Tidak bertugas'
+        ? l10n.notOnDuty
         : '${remaining.inHours} jam ${remaining.inMinutes % 60} mnt tersisa';
     final checkpoints = repository.checkpoints;
     final minPhotos = repository.config.patrolMinPhotosPerCheckpoint;
@@ -66,10 +71,12 @@ class SatpamHomeView extends StatelessWidget {
       return count >= minPhotos;
     }).toList();
 
-    final nextCheckpoint = checkpoints.firstWhere(
-      (cp) => !completedCheckpoints.any((done) => done.id == cp.id),
-      orElse: () => checkpoints.last,
-    );
+    final Checkpoint? nextCheckpoint = checkpoints.isEmpty
+        ? null
+        : checkpoints.firstWhere(
+            (cp) => !completedCheckpoints.any((done) => done.id == cp.id),
+            orElse: () => checkpoints.last,
+          );
 
     final isOnline = repository.syncQueue.isOnline;
     final pendingSync = repository.syncQueue.pendingCount;
@@ -81,7 +88,7 @@ class SatpamHomeView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Pos Satpam'),
+        title: Text(l10n.guardPostTitle),
         actions: <Widget>[
           Padding(
             padding: const EdgeInsets.only(right: 14),
@@ -105,7 +112,7 @@ class SatpamHomeView extends StatelessWidget {
                     ? (pendingSync > 0 ? 'Sinkronkan ($pendingSync)' : 'Online')
                     : 'Offline · $pendingSync antre',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: isOnline
                       ? AppColors.successText
@@ -155,47 +162,53 @@ class SatpamHomeView extends StatelessWidget {
                           child: Text(
                             '${guard.fullName} · $shiftLabel',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: AppColors.textOnDarkMuted,
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.darkSurfaceSecondary,
-                            borderRadius: BorderRadius.circular(
-                              AppSpacing.pill,
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
                             ),
-                            border: Border.all(color: AppColors.darkBorder),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              Container(
-                                width: 6,
-                                height: 6,
-                                decoration: BoxDecoration(
-                                  color: AppColors.onlineDot,
-                                  shape: BoxShape.circle,
-                                ),
+                            decoration: BoxDecoration(
+                              color: AppColors.darkSurfaceSecondary,
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.pill,
                               ),
-                              const SizedBox(width: 6),
-                              Text(
-                                remainingLabel,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.accent,
-                                  fontFeatures: AppTypography.tabular,
+                              border: Border.all(color: AppColors.darkBorder),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.onlineDot,
+                                    shape: BoxShape.circle,
+                                  ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    remainingLabel,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.accent,
+                                      fontFeatures: AppTypography.tabular,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
@@ -214,7 +227,7 @@ class SatpamHomeView extends StatelessWidget {
                     Text(
                       '${completedCheckpoints.length} dari ${checkpoints.length} gang selesai (min $minPhotos foto/gang)',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: AppColors.textOnDarkMuted,
                         fontFeatures: AppTypography.tabular,
                       ),
@@ -324,7 +337,7 @@ class SatpamHomeView extends StatelessWidget {
                                               style: TextStyle(
                                                 color:
                                                     AppColors.textOnDarkMuted,
-                                                fontSize: 11,
+                                                fontSize: 14,
                                               ),
                                             ),
                                           ],
@@ -345,7 +358,7 @@ class SatpamHomeView extends StatelessWidget {
                                           color: done
                                               ? AppColors.onlineDot
                                               : AppColors.accent,
-                                          fontSize: 12,
+                                          fontSize: 14,
                                           fontWeight: FontWeight.w700,
                                           fontFeatures: AppTypography.tabular,
                                         ),
@@ -375,15 +388,21 @@ class SatpamHomeView extends StatelessWidget {
                   boxShadow: AppShadows.heroPrimary,
                 ),
                 child: Material(
-                  color: AppColors.primary,
+                  color: nextCheckpoint == null
+                      ? AppColors.border
+                      : AppColors.primary,
                   borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
                   child: InkWell(
                     key: const ValueKey<String>('satpam_foto_patroli_btn'),
                     borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
-                    onTap: () {
-                      HapticFeedback.lightImpact();
-                      nav.openPatrolCamera(checkpointId: nextCheckpoint.id);
-                    },
+                    onTap: nextCheckpoint == null
+                        ? null
+                        : () {
+                            HapticFeedback.lightImpact();
+                            nav.openPatrolCamera(
+                              checkpointId: nextCheckpoint.id,
+                            );
+                          },
                     child: SizedBox(
                       height: 76,
                       child: Padding(
@@ -413,10 +432,14 @@ class SatpamHomeView extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
                                   Text(
-                                    completedCheckpoints.length ==
-                                            checkpoints.length
-                                        ? '$roundLabel lengkap'
-                                        : 'Foto ${nextCheckpoint.name}',
+                                    nextCheckpoint == null
+                                        ? l10n.noCheckpointsYet
+                                        : completedCheckpoints.length ==
+                                              checkpoints.length
+                                        ? l10n.roundCompleteLabel(roundLabel)
+                                        : l10n.photoCheckpointBtn(
+                                            nextCheckpoint.name,
+                                          ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -428,12 +451,14 @@ class SatpamHomeView extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Min. $minPhotos foto · jam dan lokasi otomatis',
+                                    nextCheckpoint == null
+                                        ? l10n.askAdminAddCheckpoint
+                                        : 'Min. $minPhotos foto · jam dan lokasi otomatis',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       color: AppColors.primaryTint,
-                                      fontSize: 12,
+                                      fontSize: 14,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
@@ -475,10 +500,10 @@ class SatpamHomeView extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
                               Text(
-                                'ALARM DARURAT AKTIF',
+                                l10n.activeEmergencyAlarmBadge,
                                 style: TextStyle(
                                   color: AppColors.dangerOnCardMuted,
-                                  fontSize: 11,
+                                  fontSize: 14,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 0.5,
                                 ),
@@ -513,7 +538,7 @@ class SatpamHomeView extends StatelessWidget {
                             Text(
                               'Poin bulan ini',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.textSecondary,
                               ),
@@ -543,7 +568,7 @@ class SatpamHomeView extends StatelessWidget {
                             Text(
                               'Rating warga',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.textSecondary,
                               ),
@@ -570,52 +595,52 @@ class SatpamHomeView extends StatelessWidget {
                   children: <Widget>[
                     _SatpamMenuRow(
                       icon: Icons.calendar_month_rounded,
-                      title: 'Jadwal shift & tawaran ganti',
+                      title: l10n.guardMenuShiftSchedule,
                       onTap: () => nav.push(AppRoute.satpamJadwal),
                     ),
                     const Divider(),
                     _SatpamMenuRow(
                       icon: Icons.history_rounded,
-                      title: 'Riwayat patroli & sanggahan',
+                      title: l10n.guardMenuPatrolHistory,
                       onTap: () => nav.push(AppRoute.satpamRiwayatPatroli),
                     ),
                     const Divider(),
                     _SatpamMenuRow(
                       icon: Icons.home_outlined,
-                      title: 'Rumah titipan (rahasia pos)',
+                      title: l10n.guardMenuEntrustedHouses,
                       onTap: () => nav.push(AppRoute.satpamRumahTitipan),
                     ),
                     const Divider(),
                     _SatpamMenuRow(
                       icon: Icons.build_circle_outlined,
-                      title: 'Tugas keluhan warga',
+                      title: l10n.guardMenuComplaints,
                       onTap: () => nav.push(AppRoute.satpamTugasKeluhan),
                     ),
                     const Divider(),
                     _SatpamMenuRow(
                       key: const ValueKey<String>('satpam_menu_aktivitas'),
                       icon: Icons.add_task_rounded,
-                      title: 'Lapor aktivitas tambahan (+5 poin)',
+                      title: l10n.guardMenuExtraActivity,
                       onTap: () => nav.push(AppRoute.satpamAktivitas),
                     ),
                     const Divider(),
                     _SatpamMenuRow(
                       key: const ValueKey<String>('satpam_menu_izin'),
                       icon: Icons.swap_horiz_rounded,
-                      title: 'Tukar shift / Ajukan izin',
+                      title: l10n.guardMenuShiftSwap,
                       onTap: () => nav.push(AppRoute.satpamIzin),
                     ),
                     const Divider(),
                     _SatpamMenuRow(
                       key: const ValueKey<String>('satpam_menu_slip'),
                       icon: Icons.payments_outlined,
-                      title: 'Slip gaji bulanan',
+                      title: l10n.guardMenuPayslip,
                       onTap: () => nav.push(AppRoute.satpamSlip),
                     ),
                     const Divider(),
                     _SatpamMenuRow(
                       icon: Icons.request_quote_outlined,
-                      title: 'Ajukan kasbon',
+                      title: l10n.guardMenuCashAdvance,
                       onTap: () => nav.push(AppRoute.satpamKasbon),
                     ),
                     const Divider(),
@@ -632,13 +657,13 @@ class SatpamHomeView extends StatelessWidget {
                       icon: Icons.local_hospital_outlined,
                       iconColor: AppColors.dangerText,
                       iconBg: AppColors.dangerSurface,
-                      title: 'Penanganan darurat pos',
+                      title: l10n.guardMenuEmergency,
                       onTap: () => nav.push(AppRoute.satpamDarurat),
                     ),
                     const Divider(),
                     _SatpamMenuRow(
                       icon: Icons.rule_rounded,
-                      title: 'Aturan tugas & poin satpam',
+                      title: l10n.guardMenuRules,
                       onTap: () => nav.push(AppRoute.satpamAturan),
                     ),
                   ],
@@ -647,10 +672,12 @@ class SatpamHomeView extends StatelessWidget {
               const SizedBox(height: 12),
               _GuardFacePhotoCard(repository: repository, guard: guard),
               const SizedBox(height: 12),
+              const LanguagePickerCard(),
+              const SizedBox(height: 12),
               const ThemePickerCard(),
               const SizedBox(height: 12),
               AppDangerButton(
-                label: 'Ganti akun / keluar pos',
+                label: l10n.guardSwitchAccountBtn,
                 icon: Icons.logout_rounded,
                 onPressed: () => nav.push(AppRoute.login),
               ),
@@ -691,6 +718,22 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
   void initState() {
     super.initState();
     _selectedCheckpointId = widget.nav.selectedPatrolCheckpointId;
+    unawaited(_recoverLostPatrolPhoto());
+  }
+
+  Future<void> _recoverLostPatrolPhoto() async {
+    final lost = await widget.repository.mediaOcrService.recoverLostPhoto();
+    if (!mounted || lost == null || lost.bytes.isEmpty) return;
+    setState(() {
+      _isCapturing = true;
+      _statusMessage = 'Memulihkan foto patroli terakhir...';
+    });
+    await _submitPatrolBytes(
+      bytes: lost.bytes,
+      filePath: lost.filePath,
+      simulateFastTap: false,
+      usedRealCamera: true,
+    );
   }
 
   Future<void> _captureFromDeviceCamera() async {
@@ -750,8 +793,9 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
     return widget.repository.activeRoundFor(guard.id);
   }
 
-  Checkpoint _resolveTargetCheckpoint(PatrolRound round) {
+  Checkpoint? _resolveTargetCheckpoint(PatrolRound round) {
     final checkpoints = widget.repository.checkpoints;
+    if (checkpoints.isEmpty) return null;
     final minPhotos = widget.repository.config.patrolMinPhotosPerCheckpoint;
     if (_selectedCheckpointId != null) {
       for (final cp in checkpoints) {
@@ -861,6 +905,15 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
     }
 
     var targetCheckpoint = _resolveTargetCheckpoint(round);
+    if (targetCheckpoint == null) {
+      setState(() {
+        _isCapturing = false;
+        _isError = true;
+        _statusMessage =
+            'Belum ada titik pos patroli. Minta pengurus menambahkannya terlebih dahulu.';
+      });
+      return;
+    }
     final unfinished = checkpoints
         .where(
           (cp) =>
@@ -881,18 +934,25 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
       if (dist(nearest) <= nearest.radiusMeters) targetCheckpoint = nearest;
     }
 
+    final resolvedCheckpoint = targetCheckpoint;
+    // Audit #19: hash foto di isolate agar animasi kamera tidak patah-patah.
+    final signatures = await ImageHasher.computeSignatures(bytes);
+    if (!mounted) return;
+    final clockSnap = ClockIntegrityMonitor.instance.capture();
     final result = widget.repository.capturePatrolPhoto(
       roundId: round.id,
-      checkpoint: targetCheckpoint,
+      checkpoint: resolvedCheckpoint,
       guardId: round.guardId,
       imageBytes: bytes,
       filePath: filePath,
       // Demo without GPS hardware only: fall back to the checkpoint position.
-      latitude: fix?.latitude ?? targetCheckpoint.latitude,
-      longitude: fix?.longitude ?? targetCheckpoint.longitude,
+      latitude: fix?.latitude ?? resolvedCheckpoint.latitude,
+      longitude: fix?.longitude ?? resolvedCheckpoint.longitude,
       gpsAccuracyMeters: fix?.accuracyMeters ?? 8.0,
       isMockLocation: fix?.isMocked ?? false,
       capturedAtWib: captureTime,
+      deviceUptimeMs: clockSnap.monotonicUptimeMs,
+      signatures: signatures,
     );
 
     setState(() {
@@ -908,8 +968,8 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
         _isError = false;
         final saved = result.valueOrNull!;
         _statusMessage = saved.isOfflineQueued
-            ? 'Foto ${targetCheckpoint.name} disimpan offline (antre kirim).'
-            : 'Foto ${targetCheckpoint.name} tersimpan (${WibDateTime.formatClock(captureTime)} WIB).';
+            ? 'Foto ${resolvedCheckpoint.name} disimpan offline (antre kirim).'
+            : 'Foto ${resolvedCheckpoint.name} tersimpan (${WibDateTime.formatClock(captureTime)} WIB).';
       }
     });
   }
@@ -928,6 +988,13 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
     final checkpoints = widget.repository.checkpoints;
     final minPhotos = widget.repository.config.patrolMinPhotosPerCheckpoint;
     final targetCheckpoint = _resolveTargetCheckpoint(round);
+    if (targetCheckpoint == null) {
+      return _NoActiveGuardScaffold(
+        nav: widget.nav,
+        message:
+            'Belum ada titik pos patroli yang diatur. Minta pengurus menambahkan minimal 1 pos patroli terlebih dahulu.',
+      );
+    }
     final gangPhotos = round.photos
         .where((p) => p.checkpointId == targetCheckpoint.id)
         .toList();
@@ -946,7 +1013,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
         backgroundColor: AppColors.darkInk,
         foregroundColor: Colors.white,
         title: Text(
-          'Kamera Patroli · ${targetCheckpoint.name}',
+          context.l10n.patrolCameraTitle(targetCheckpoint.name),
           style: const TextStyle(color: Colors.white),
         ),
         leading: IconButton(
@@ -994,7 +1061,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                                 : (cpDone
                                       ? AppColors.onlineDot
                                       : AppColors.textOnDarkMuted),
-                            fontSize: 12,
+                            fontSize: 14,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -1060,7 +1127,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                                 : 'Mode offline aktif · Foto diantrekan aman',
                             style: TextStyle(
                               color: AppColors.textOnDarkMuted,
-                              fontSize: 12,
+                              fontSize: 14,
                             ),
                           ),
                         ],
@@ -1235,7 +1302,7 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Lapor aktivitas tambahan'),
+        title: Text(context.l10n.extraActivityTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => widget.nav.pop(),
@@ -1249,7 +1316,7 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
             children: <Widget>[
               Text(
                 'Setiap aktivitas dengan foto sebelum & sesudah mendapat +5 poin (maks 2 kali/hari).',
-                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -1268,9 +1335,9 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
                 controller: _notesController,
                 inputFormatters: AppInputFormatters.note,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Keterangan singkat',
-                  hintText: 'Contoh: Ganti bohlam gerbang sisi selatan',
+                decoration: InputDecoration(
+                  labelText: context.l10n.fieldShortNotes,
+                  hintText: context.l10n.hintGateBulbExample,
                 ),
               ),
               const SizedBox(height: 14),
@@ -1386,7 +1453,7 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
                           Text(
                             '${act.notes} · ${WibDateTime.formatDayMonthYear(act.activityDateWib)}',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               color: AppColors.textSecondary,
                             ),
                           ),
@@ -1518,7 +1585,7 @@ class _LeaveSwapViewState extends State<LeaveSwapView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Tukar shift / Ajukan izin'),
+        title: Text(context.l10n.shiftSwapTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => widget.nav.pop(),
@@ -1548,7 +1615,7 @@ class _LeaveSwapViewState extends State<LeaveSwapView> {
                 const SizedBox(height: 14),
                 const Text(
                   'Tawarkan ke pengganti (cadangan diprioritaskan)',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 8),
                 Wrap(
@@ -1575,14 +1642,14 @@ class _LeaveSwapViewState extends State<LeaveSwapView> {
                     fieldName: 'Alasan pengajuan',
                     minLength: 5,
                   ),
-                  decoration: const InputDecoration(
-                    labelText: 'Alasan pengajuan',
-                    hintText: 'Contoh: Acara keluarga di luar kota',
+                  decoration: InputDecoration(
+                    labelText: context.l10n.fieldRequestReason,
+                    hintText: context.l10n.hintFamilyEventExample,
                   ),
                 ),
                 const SizedBox(height: 16),
                 AppPrimaryButton(
-                  label: 'Kirim pengajuan',
+                  label: context.l10n.submitRequestBtn,
                   icon: Icons.send_outlined,
                   onPressed: () {
                     if (!(_formKey.currentState?.validate() ?? false)) return;
@@ -1641,7 +1708,7 @@ class PayslipView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Slip gaji bulanan'),
+        title: Text(context.l10n.payslipTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => nav.pop(),
@@ -1665,7 +1732,7 @@ class PayslipView extends StatelessWidget {
                     Text(
                       '${slip.guardName} · ${slip.periodMonth.label}',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         color: AppColors.textOnDarkMuted,
                       ),
                     ),
@@ -1682,7 +1749,7 @@ class PayslipView extends StatelessWidget {
                       '${_fmtShift(slip.attendedShifts)}/${_fmtShift(slip.scheduledShifts)} shift · Rating ${slip.ratingScore} ★ (${slip.ratingMultiplier}x)\n'
                       'Ronde valid ${recap.validPatrolRounds} · terlewat ${recap.missedPatrolRounds} · tidak masuk ${_fmtShift(recap.absentShifts)} shift',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: AppColors.onlineDot,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1695,7 +1762,7 @@ class PayslipView extends StatelessWidget {
                 child: Column(
                   children: <Widget>[
                     _SlipRow(
-                      label: 'Gaji pokok proporsional',
+                      label: context.l10n.proportionalBaseSalary,
                       value: RupiahFormatter.format(slip.proratedBaseIdr),
                     ),
                     _SlipRow(
@@ -1715,7 +1782,7 @@ class PayslipView extends StatelessWidget {
                       ),
                     ),
                     _SlipRow(
-                      label: 'Potongan patroli',
+                      label: context.l10n.patrolDeduction,
                       value: RupiahFormatter.format(
                         -slip.patrolDeductionAppliedIdr,
                       ),
@@ -1723,7 +1790,7 @@ class PayslipView extends StatelessWidget {
                     ),
                     const Divider(height: 20),
                     _SlipRow(
-                      label: 'Total diterima bersih',
+                      label: context.l10n.netTakeHomePay,
                       value: RupiahFormatter.format(slip.netPayIdr),
                       bold: true,
                     ),
@@ -1761,7 +1828,7 @@ class _SlipRow extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                fontSize: bold ? 15 : 13,
+                fontSize: bold ? 15 : 14,
                 fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
               ),
             ),
@@ -1771,7 +1838,7 @@ class _SlipRow extends StatelessWidget {
             style: TextStyle(
               fontSize: bold ? 16 : 14,
               fontWeight: FontWeight.w800,
-              color: isNegative ? AppColors.dangerText : AppColors.darkInk,
+              color: isNegative ? AppColors.dangerText : AppColors.textPrimary,
             ),
           ),
         ],
@@ -1814,7 +1881,7 @@ class _GateOperationsViewState extends State<GateOperationsView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Pos gerbang & buku mutasi'),
+        title: Text(context.l10n.gateAndLogbookTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => widget.nav.pop(),
@@ -1851,7 +1918,7 @@ class _GateOperationsViewState extends State<GateOperationsView> {
                                 Text(
                                   '${g.purpose} · Plat ${g.plateNormalized ?? '-'}',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 14,
                                     color: AppColors.textSecondary,
                                   ),
                                 ),
@@ -1899,7 +1966,7 @@ class _GateOperationsViewState extends State<GateOperationsView> {
                               Text(
                                 'Kode ambil: ${p.pickupCode}',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 14,
                                   color: AppColors.textSecondary,
                                 ),
                               ),
@@ -1930,15 +1997,14 @@ class _GateOperationsViewState extends State<GateOperationsView> {
               TextField(
                 controller: _logNotesController,
                 inputFormatters: AppInputFormatters.note,
-                decoration: const InputDecoration(
-                  labelText: 'Tambah catatan jaga',
-                  hintText:
-                      'Contoh: Portal gerbang lancar, HT & senter lengkap',
+                decoration: InputDecoration(
+                  labelText: context.l10n.fieldAddLogbookNote,
+                  hintText: context.l10n.hintLogbookExample,
                 ),
               ),
               const SizedBox(height: 8),
               AppSecondaryButton(
-                label: 'Simpan ke buku mutasi',
+                label: context.l10n.saveToLogbookBtn,
                 icon: Icons.edit_note,
                 height: 44,
                 onPressed: () {
@@ -1975,7 +2041,7 @@ class _GateOperationsViewState extends State<GateOperationsView> {
                         Text(
                           '${log.guardName} · ${WibDateTime.formatClock(log.occurredAtWib)} WIB',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             fontWeight: FontWeight.w800,
                             color: AppColors.primary,
                           ),
@@ -1986,7 +2052,7 @@ class _GateOperationsViewState extends State<GateOperationsView> {
                           Text(
                             log.inventorySummary!,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               color: AppColors.textSecondary,
                             ),
                           ),
@@ -2063,7 +2129,7 @@ class _GuardFacePhotoCard extends StatelessWidget {
                 Text(
                   'Tampil di beranda warga selama Anda bertugas, supaya warga kenal wajah satpamnya.',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -2129,7 +2195,7 @@ class _SatpamMenuRow extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.darkInk,
+                  color: AppColors.textPrimary,
                 ),
               ),
             ),
@@ -2154,7 +2220,7 @@ class _NoActiveGuardScaffold extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Pos Satpam'),
+        title: Text(context.l10n.guardPostTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
@@ -2238,7 +2304,7 @@ void _showGangPhotosSheet({
                       Text(
                         '${photos.length} dari $minPhotos foto wajib · Ketuk foto untuk perbesar',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           color: AppColors.textSecondary,
                         ),
                       ),

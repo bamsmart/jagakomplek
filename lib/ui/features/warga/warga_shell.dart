@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/platform/system_bars.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
@@ -26,6 +27,7 @@ class WargaPersistentShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.current;
     return _WargaShellScope(
       child: Scaffold(
         backgroundColor: AppColors.background,
@@ -56,7 +58,7 @@ class WargaPersistentShell extends StatelessWidget {
                     Icons.home_rounded,
                     color: AppColors.primary,
                   ),
-                  label: 'Beranda',
+                  label: s.navHome,
                 ),
                 NavigationDestination(
                   icon: const Icon(Icons.receipt_long_outlined),
@@ -64,7 +66,7 @@ class WargaPersistentShell extends StatelessWidget {
                     Icons.receipt_long_rounded,
                     color: AppColors.primary,
                   ),
-                  label: 'Tagihan',
+                  label: s.navBills,
                 ),
                 NavigationDestination(
                   icon: const Icon(Icons.chat_bubble_outline_rounded),
@@ -72,7 +74,7 @@ class WargaPersistentShell extends StatelessWidget {
                     Icons.chat_bubble_rounded,
                     color: AppColors.primary,
                   ),
-                  label: 'Lapor',
+                  label: s.navReport,
                 ),
                 NavigationDestination(
                   icon: const Icon(Icons.grid_view_outlined),
@@ -80,7 +82,7 @@ class WargaPersistentShell extends StatelessWidget {
                     Icons.grid_view_rounded,
                     color: AppColors.primary,
                   ),
-                  label: 'Lainnya',
+                  label: s.navMore,
                 ),
               ],
             ),
@@ -112,9 +114,18 @@ class WargaShell extends StatelessWidget {
     this.showBackButton = false,
     this.actions,
     this.titleBadge,
+    this.floatingActionButton,
+    this.bottomAction,
   });
 
   final AppNavigationController nav;
+
+  /// Optional pill FAB pinned bottom-right ("Lapor baru").
+  final Widget? floatingActionButton;
+
+  /// Main action pinned to the bottom of the page ("Bayar sekarang"), so it
+  /// stays visible on small phones instead of scrolling out of view.
+  final Widget? bottomAction;
   final Widget body;
   final String? title;
 
@@ -128,12 +139,16 @@ class WargaShell extends StatelessWidget {
     final insideShell = WargaPersistentShell.isInside(context);
     return Scaffold(
       backgroundColor: AppColors.background,
+      floatingActionButton: floatingActionButton,
+      bottomNavigationBar: bottomAction == null
+          ? null
+          : _BottomActionBar(safeBottom: !insideShell, child: bottomAction!),
       appBar: title == null
           ? null
           : AppBar(
               // Tab pages get a larger title; pushed pages keep 18pt beside
               // the round back button.
-              titleSpacing: showBackButton ? null : 16,
+              titleSpacing: showBackButton ? null : 20,
               toolbarHeight: showBackButton ? null : 68,
               title: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -143,10 +158,7 @@ class WargaShell extends StatelessWidget {
                       title!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.title(
-                        showBackButton ? 19 : 22,
-                        weight: FontWeight.w700,
-                      ),
+                      style: AppTypography.title(20, weight: FontWeight.w700),
                     ),
                   ),
                   if (titleBadge != null) ...<Widget>[
@@ -158,7 +170,7 @@ class WargaShell extends StatelessWidget {
               automaticallyImplyLeading: showBackButton,
               leading: showBackButton
                   ? IconButton(
-                      tooltip: 'Kembali',
+                      tooltip: AppStrings.current.back,
                       // A small round back button, like the bell on Beranda.
                       icon: Container(
                         width: 36,
@@ -171,7 +183,7 @@ class WargaShell extends StatelessWidget {
                         child: Icon(
                           Icons.arrow_back_rounded,
                           size: 18,
-                          color: AppColors.darkInk,
+                          color: AppColors.textPrimary,
                         ),
                       ),
                       onPressed: () {
@@ -190,6 +202,37 @@ class WargaShell extends StatelessWidget {
         top: title == null,
         bottom: !insideShell,
         child: MobileResponsiveFrame(safeAreaBottom: !insideShell, child: body),
+      ),
+    );
+  }
+}
+
+class _BottomActionBar extends StatelessWidget {
+  const _BottomActionBar({required this.child, required this.safeBottom});
+
+  final Widget child;
+  final bool safeBottom;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        bottom: safeBottom,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              child: child,
+            ),
+          ),
+        ),
       ),
     );
   }
