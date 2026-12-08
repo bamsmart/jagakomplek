@@ -721,7 +721,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                           hintStyle: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 14,
-                            color: AppColors.textMuted,
+                            color: AppColors.textSecondary,
                             letterSpacing: 0,
                           ),
                           counterText: '',
