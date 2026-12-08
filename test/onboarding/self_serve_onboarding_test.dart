@@ -1,0 +1,547 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
+import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/domain/models/guard_models.dart';
+import 'package:jaga_komplek/domain/models/onboarding_models.dart';
+import 'package:jaga_komplek/domain/models/user_role.dart';
+import 'package:jaga_komplek/main.dart';
+import 'package:jaga_komplek/ui/routing/app_router.dart';
+
+KomplekRepository _newComplex() => KomplekRepository.createNewComplex(
+  complexName: 'Griya Asri',
+  founderName: 'Ibu Ratna',
+  founderBlock: 'b',
+  founderNumber: '7',
+  clock: () => WibDateTime.wib(2027, 1, 15, 9),
+);
+
+void main() {
+  group('Langkah 1: buat komplek', () {
+    test('hanya nama dan iuran; pendiri jadi ketua dengan rumahnya', () {
+      final repo = _newComplex();
+      expect(repo.config.complexName, 'Griya Asri');
+      expect(repo.currentUser.committeePositions, <CommitteePosition>[
+        CommitteePosition.ketua,
+      ]);
+      expect(repo.houses.single.displayLabel, 'B-07');
+      expect(repo.currentUser.houseIds, <String>[repo.houses.single.id]);
+      expect(repo.guards, isEmpty);
+      expect(repo.joinCode, hasLength(6));
+      // Tagihan pertama bulan depan, tidak mundur ke bulan berjalan.
+      final months = repo.bills.map((b) => b.month).toSet();
+      expect(months.contains(const BillingMonth(2027, 1)), isFalse);
+      expect(months.contains(const BillingMonth(2027, 2)), isTrue);
+      expect(repo.isOnboardingStepDone(OnboardingStep.buatKomplek), isTrue);
+      expect(repo.onboardingDoneCount, 1);
+      expect(
+        repo.pendingSetupTasks.map((t) => t.id),
+        contains(SetupTaskId.rekening),
+      );
+    });
+
+    test('data contoh pilot tidak memunculkan kartu mulai pakai', () {
+      final repo = KomplekRepository.createPilotDemo();
+      expect(repo.isOnboardingComplete, isTrue);
+      expect(repo.pendingSetupTasks, isEmpty);
+    });
+  });
+
+  group('Langkah 2: undang pengurus', () {
+    test('link sekali pakai menjadikan penerima pengurus', () {
+      final repo = _newComplex();
+      final invite = repo
+          .createCommitteeInvite(CommitteePosition.bendahara)
+          .valueOrNull!;
+      expect(invite.link, endsWith('/gabung/${invite.code}'));
+      expect(repo.findInvite('Buka ${invite.link} ya')?.code, invite.code);
+
+      final joined = repo.acceptCommitteeInvite(
+        code: invite.code.toLowerCase(),
+        fullName: 'Pak Joko Bendahara',
+      );
+      expect(joined.isSuccess, isTrue);
+      expect(repo.currentUser.committeePositions, <CommitteePosition>[
+        CommitteePosition.bendahara,
+      ]);
+      expect(repo.isOnboardingStepDone(OnboardingStep.ajakPengurus), isTrue);
+
+      final again = repo.acceptCommitteeInvite(
+        code: invite.code,
+        fullName: 'Orang Lain',
+      );
+      expect(again.errorOrNull!.code, 'INVITE_USED');
+    });
+
+    test('hanya ketua yang bisa membuat undangan pengurus', () {
+      final repo = KomplekRepository.createPilotDemo();
+      final rina = repo.demoAccounts.firstWhere(
+        (u) => u.committeePositions.contains(CommitteePosition.bendahara),
+      );
+      repo.switchDemoAccount(rina, mode: AppMode.pengurus);
+      expect(
+        repo
+            .createCommitteeInvite(CommitteePosition.sekretaris)
+            .errorOrNull!
+            .code,
+        'FORBIDDEN',
+      );
+    });
+
+    test('link kedaluwarsa setelah 7 hari', () {
+      var now = WibDateTime.wib(2027, 1, 15, 9);
+      final repo = KomplekRepository.createNewComplex(
+        complexName: 'Griya Asri',
+        founderName: 'Ibu Ratna',
+        founderBlock: 'B',
+        founderNumber: '7',
+        clock: () => now,
+      );
+      final invite = repo
+          .createCommitteeInvite(CommitteePosition.sekretaris)
+          .valueOrNull!;
+      now = now.add(const Duration(days: 8));
+      expect(
+        repo
+            .acceptCommitteeInvite(code: invite.code, fullName: 'Pak Telat')
+            .errorOrNull!
+            .code,
+        'INVITE_EXPIRED',
+      );
+    });
+  });
+
+  group('Langkah 3: HP pos dan satpam', () {
+    test('satpam HP pos cukup nama; PIN 6 angka dibuat otomatis', () {
+      final repo = _newComplex();
+      expect(repo.isGuardPostDevice, isFalse);
+      expect(repo.setGuardPostDevice(true).isSuccess, isTrue);
+      final res = repo.addGuardQuick(fullName: 'Slamet Riyadi').valueOrNull!;
+      expect(res.initialPin, matches(RegExp(r'^\d{6}$')));
+      expect(KomplekOnboarding.weakPins.contains(res.initialPin), isFalse);
+      expect(res.guard.phoneMode, GuardPhoneMode.postShared);
+      expect(
+        repo.pinAuthService
+            .verifyPin(guardId: res.guard.id, enteredPin: res.initialPin!)
+            .isSuccess,
+        isTrue,
+      );
+      // PIN tidak pernah tertulis di audit log.
+      expect(
+        repo.auditLogs.any((a) => a.newValue.contains(res.initialPin!)),
+        isFalse,
+      );
+      expect(repo.isOnboardingStepDone(OnboardingStep.siapkanSatpam), isTrue);
+      expect(
+        repo.addGuardQuick(fullName: 'slamet riyadi').errorOrNull!.code,
+        'DUPLICATE_GUARD',
+      );
+    });
+
+    test('satpam HP pribadi membuat PIN sendiri dan HP terikat', () {
+      final repo = _newComplex();
+      final res = repo
+          .addGuardQuick(
+            fullName: 'Darto Wibowo',
+            phone: '081234567890',
+            phoneMode: GuardPhoneMode.personal,
+          )
+          .valueOrNull!;
+      expect(res.initialPin, isNull);
+      final code = res.invite!.code;
+
+      expect(
+        repo.acceptGuardInvite(code: code, newPin: '123456').errorOrNull!.code,
+        'WEAK_PIN',
+      );
+      final ok = repo.acceptGuardInvite(code: code, newPin: '482915');
+      expect(ok.isSuccess, isTrue);
+      expect(repo.boundGuard?.id, res.guard.id);
+      expect(repo.currentGuard?.id, res.guard.id);
+      expect(
+        repo.pinAuthService
+            .verifyPin(guardId: res.guard.id, enteredPin: '482915')
+            .isSuccess,
+        isTrue,
+      );
+    });
+
+    test(
+      'jadwal bergilir dibuat otomatis sehingga satpam bisa langsung masuk shift',
+      () {
+        final repo = _newComplex();
+        final slamet = repo
+            .addGuardQuick(fullName: 'Slamet Riyadi')
+            .valueOrNull!;
+        // 15 Jan 2027 09.00: shift pagi hari ini sudah ada.
+        expect(repo.checkInAssignmentFor(slamet.guard.id), isNotNull);
+        expect(
+          repo.pendingSetupTasks.map((t) => t.id),
+          isNot(contains(SetupTaskId.jadwalShift)),
+        );
+
+        final darto = repo.addGuardQuick(fullName: 'Darto Wibowo').valueOrNull!;
+        final future = repo.shiftAssignments.where(
+          (a) => a.startWib.isAfter(repo.nowWib),
+        );
+        expect(future.any((a) => a.guardId == darto.guard.id), isTrue);
+        expect(future.any((a) => a.guardId == slamet.guard.id), isTrue);
+        // Shift yang sedang berjalan tidak dipindah ke satpam lain.
+        expect(repo.checkInAssignmentFor(slamet.guard.id), isNotNull);
+
+        final started = repo.startGuardShift(
+          guardId: slamet.guard.id,
+          enteredPin: slamet.initialPin!,
+          selfieCaptured: true,
+        );
+        expect(started.isSuccess, isTrue, reason: started.errorOrNull?.message);
+      },
+    );
+
+    test('patroli jalan sebelum titik patroli disimpan', () {
+      final repo = _newComplex();
+      expect(repo.checkpoints.single.name, 'Keliling komplek');
+      expect(
+        repo.pendingSetupTasks.map((t) => t.id),
+        contains(SetupTaskId.titikPatroli),
+      );
+      final saved = repo.saveCheckpointHere(
+        name: 'Gang Mawar',
+        latitude: -6.2,
+        longitude: 106.8,
+      );
+      expect(saved.isSuccess, isTrue);
+      expect(repo.checkpoints.single.name, 'Gang Mawar');
+      expect(
+        repo.pendingSetupTasks.map((t) => t.id),
+        isNot(contains(SetupTaskId.titikPatroli)),
+      );
+    });
+
+    test('warga biasa tidak bisa menambah satpam', () {
+      final repo = KomplekRepository.createPilotDemo();
+      expect(
+        repo.addGuardQuick(fullName: 'Satpam Baru').errorOrNull!.code,
+        'FORBIDDEN',
+      );
+    });
+  });
+
+  group('Langkah 4: warga daftar sendiri', () {
+    test('rumah baru terbentuk otomatis saat disetujui', () {
+      var now = WibDateTime.wib(2027, 1, 15, 9);
+      final repo = KomplekRepository.createNewComplex(
+        complexName: 'Griya Asri',
+        founderName: 'Ibu Ratna',
+        founderBlock: 'B',
+        founderNumber: '7',
+        clock: () => now,
+      );
+      expect(repo.findInvite(repo.joinLink)?.kind, InviteKind.warga);
+      final req = repo
+          .submitResidentRegistrationByAddress(
+            fullName: 'Pak Hendro',
+            phone: '081355667788',
+            block: ' c ',
+            number: '012',
+            memberType: HouseMemberType.owner,
+          )
+          .valueOrNull!;
+      expect(req.isNewHouse, isTrue);
+      expect(req.houseLabel, 'C-12');
+      expect(repo.houses, hasLength(1));
+
+      now = WibDateTime.wib(2027, 2, 3, 9);
+      expect(
+        repo
+            .reviewResidentRegistration(requestId: req.id, approve: true)
+            .isSuccess,
+        isTrue,
+      );
+      final house = repo.houses.firstWhere((h) => h.displayLabel == 'C-12');
+      expect(house.uniqueCode, 2);
+      expect(house.residentNames, contains('Pak Hendro'));
+      final months = repo.bills
+          .where((b) => b.houseId == house.id)
+          .map((b) => b.month)
+          .toSet();
+      expect(months, isNotEmpty);
+      expect(
+        months.every((m) => m.compareTo(const BillingMonth(2027, 2)) >= 0),
+        isTrue,
+      );
+      expect(repo.isOnboardingStepDone(OnboardingStep.undangWarga), isTrue);
+    });
+
+    test('rumah yang sudah ada dikenali walau diketik "a" dan "7"', () {
+      final repo = KomplekRepository.createPilotDemo();
+      final req = repo
+          .submitResidentRegistrationByAddress(
+            fullName: 'Ibu Sari',
+            phone: '081355667788',
+            block: 'a',
+            number: '7',
+            memberType: HouseMemberType.family,
+          )
+          .valueOrNull!;
+      expect(req.isNewHouse, isFalse);
+      expect(req.houseId, 'house_A07');
+    });
+
+    test('alamat tidak valid ditolak dengan pesan jelas', () {
+      final repo = _newComplex();
+      expect(
+        repo
+            .submitResidentRegistrationByAddress(
+              fullName: 'Ibu Sari',
+              phone: '081355667788',
+              block: '',
+              number: 'dua belas',
+              memberType: HouseMemberType.owner,
+            )
+            .errorOrNull!
+            .code,
+        'INVALID_ADDRESS',
+      );
+    });
+  });
+
+  test('impor Excel opsional menambah rumah yang belum ada', () {
+    final repo = _newComplex();
+    final res = repo.importHousesFromCsvSetup(
+      'Blok,Nomor,Gang\nB,7,Gang Mawar\nB,8,Gang Mawar\nC,1,Gang Kenanga',
+    );
+    expect(res.valueOrNull, 3);
+    expect(repo.houses.map((h) => h.displayLabel).toSet(), <String>{
+      'B-07',
+      'B-08',
+      'C-01',
+    });
+    expect(
+      repo.pendingSetupTasks.map((t) => t.id),
+      isNot(contains(SetupTaskId.imporExcel)),
+    );
+  });
+
+  test('kode dari link WhatsApp dikenali', () {
+    expect(
+      OnboardingLinks.extractCode('Buka https://x.dev/gabung/ab12cd34 ya'),
+      'AB12CD34',
+    );
+    expect(OnboardingLinks.extractCode(' k7mp-4qra '), 'K7MP4QRA');
+    expect(OnboardingLinks.extractCode('halo'), isNull);
+  });
+
+  testWidgets(
+    'pengurus membuat komplek dari HP lalu masuk ke beranda pengurus',
+    (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final nav = AppNavigationController(initialRoute: AppRoute.login);
+      await tester.pumpWidget(JagaKomplekApp(navController: nav));
+      await tester.pumpAndSettle();
+
+      final createBtn = find.byKey(
+        const ValueKey<String>('login_create_complex_btn'),
+      );
+      await tester.ensureVisible(createBtn);
+      await tester.tap(createBtn);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('create_name_field')),
+        'Perumahan Griya Asri',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('create_founder_field')),
+        'Ibu Ratna',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('create_block_field')),
+        'B',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('create_number_field')),
+        '7',
+      );
+      final submit = find.byKey(const ValueKey<String>('create_submit_btn'));
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey<String>('admin_start_card')),
+        findsOneWidget,
+      );
+      expect(find.text('1 dari 4 selesai'), findsOneWidget);
+
+      // Langkah 3 lewat lembar HP pos & satpam.
+      await tester.tap(
+        find.byKey(const ValueKey<String>('start_step_siapkanSatpam')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('post_device_switch')),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('guard_quick_name_field')),
+        'Slamet Riyadi',
+      );
+      final add = find.byKey(const ValueKey<String>('guard_quick_add_btn'));
+      await tester.ensureVisible(add);
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('guard_new_pin_text')),
+        findsOneWidget,
+      );
+
+      // Langkah 4: lembar undang warga menampilkan QR.
+      Navigator.of(
+        tester.element(
+          find.byKey(const ValueKey<String>('guard_new_pin_text')),
+        ),
+      ).pop();
+      await tester.pumpAndSettle();
+      expect(find.text('2 dari 4 selesai'), findsOneWidget);
+      final share = find.byKey(
+        const ValueKey<String>('start_step_undangWarga'),
+      );
+      await Scrollable.ensureVisible(tester.element(share), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(share);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('residents_qr')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('pengurus kedua gabung lewat link undangan', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repo = _newComplex();
+    final invite = repo
+        .createCommitteeInvite(CommitteePosition.koordinatorKeamanan)
+        .valueOrNull!;
+    final nav = AppNavigationController(initialRoute: AppRoute.joinInvite);
+    await tester.pumpWidget(
+      JagaKomplekApp(repository: repo, navController: nav),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('join_code_field')),
+      'Halo, buka ${invite.link}',
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('join_next_btn')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Koordinator Keamanan'), findsWidgets);
+
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('join_name_field')),
+      'Pak Yusuf',
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('join_accept_btn')));
+    await tester.pumpAndSettle();
+    expect(nav.currentRoute, AppRoute.pengurusDashboard);
+    expect(repo.currentUser.canManageGuards, isTrue);
+  });
+
+  testWidgets('komplek baru tidak crash di layar warga dan pengurus', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repo = _newComplex();
+    final nav = AppNavigationController();
+    await tester.pumpWidget(
+      JagaKomplekApp(repository: repo, navController: nav),
+    );
+    await tester.pumpAndSettle();
+    const wargaRoutes = <AppRoute>[
+      AppRoute.wargaHome,
+      AppRoute.wargaTagihan,
+      AppRoute.wargaBayar,
+      AppRoute.wargaRiwayatBayar,
+      AppRoute.wargaKas,
+      AppRoute.wargaLaporan,
+      AppRoute.wargaStatusRumah,
+      AppRoute.wargaLapor,
+      AppRoute.wargaKeluhan,
+      AppRoute.wargaInfo,
+      AppRoute.wargaPengumuman,
+      AppRoute.wargaRating,
+      AppRoute.wargaKeaktifan,
+      AppRoute.wargaProfil,
+      AppRoute.wargaDaftar,
+      AppRoute.wargaMenunggu,
+      AppRoute.satpamMasukShift,
+      AppRoute.login,
+      AppRoute.createComplex,
+      AppRoute.joinInvite,
+    ];
+    for (final route in wargaRoutes) {
+      nav.go(route);
+      await tester.pumpAndSettle();
+      final error = tester.takeException();
+      expect(error, isNull, reason: '${route.path}: $error');
+    }
+    repo.switchDemoAccount(repo.currentUser, mode: AppMode.pengurus);
+    nav.go(AppRoute.pengurusDashboard);
+    await tester.pumpAndSettle();
+    for (final section in const <String>[
+      'Perlu tindakan',
+      'Rumah & warga',
+      'Iuran & mutasi',
+      'Jadwal & patroli',
+      'Keuangan & laporan',
+      'Keluhan & pengumuman',
+      'Pengurus & pengaturan',
+      'Sistem & setup',
+    ]) {
+      nav.selectAdminSection(section);
+      await tester.pumpAndSettle();
+      final error = tester.takeException();
+      expect(error, isNull, reason: '$section: $error');
+    }
+
+    // Satpam pertama di komplek baru: masuk shift lalu buka semua layar satpam.
+    final guard = repo.addGuardQuick(fullName: 'Slamet Riyadi').valueOrNull!;
+    expect(
+      repo
+          .startGuardShift(
+            guardId: guard.guard.id,
+            enteredPin: guard.initialPin!,
+            selfieCaptured: true,
+          )
+          .isSuccess,
+      isTrue,
+    );
+    for (final route in const <AppRoute>[
+      AppRoute.satpamHome,
+      AppRoute.satpamRiwayatPatroli,
+      AppRoute.satpamRumahTitipan,
+      AppRoute.satpamTugasKeluhan,
+      AppRoute.satpamJadwal,
+      AppRoute.satpamAktivitas,
+      AppRoute.satpamIzin,
+      AppRoute.satpamPoin,
+      AppRoute.satpamSlip,
+      AppRoute.satpamKasbon,
+      AppRoute.satpamAturan,
+      AppRoute.satpamPos,
+      AppRoute.satpamPatroli,
+      AppRoute.wargaHome,
+    ]) {
+      nav.go(route);
+      await tester.pumpAndSettle();
+      final error = tester.takeException();
+      expect(error, isNull, reason: '${route.path}: $error');
+    }
+  });
+}

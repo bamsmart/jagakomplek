@@ -1,5 +1,6 @@
 import 'dart:collection';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:jaga_komplek/core/config/complex_config.dart';
@@ -19,7 +20,10 @@ import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
+import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
+
+part 'komplek_repository_onboarding.dart';
 
 /// Single source of truth for the active complex, exposing reactive state and
 /// strict domain-validated mutations.
@@ -77,6 +81,9 @@ class KomplekRepository extends ChangeNotifier {
     this.activeEmergencyAlert,
     DateTime Function()? clock,
     this.isDemoMode = false,
+    String joinCode = 'MELATI',
+    bool isGuardPostDevice = true,
+    List<ComplexInvite> invites = const <ComplexInvite>[],
   }) : _clock = clock ?? (() => WibDateTime.toWib(DateTime.now())),
        _config = config,
        _currentUser = currentUser,
@@ -119,7 +126,41 @@ class KomplekRepository extends ChangeNotifier {
        _feedbackItems = List<AppFeedbackItem>.from(feedbackItems),
        _reconciliations = List<AccountReconciliation>.from(reconciliations),
        _handovers = List<HandoverRecord>.from(handovers),
-       _notificationPreference = notificationPreference;
+       _notificationPreference = notificationPreference,
+       _joinCode = joinCode,
+       _isGuardPostDevice = isGuardPostDevice,
+       _invites = List<ComplexInvite>.from(invites);
+
+  /// A brand-new, empty complex created from the phone in under two minutes:
+  /// only a name and the monthly dues are needed. The founder becomes Ketua.
+  /// Houses appear as residents register; everything else is "Lengkapi nanti".
+  factory KomplekRepository.createNewComplex({
+    required String complexName,
+    required String founderName,
+    String founderEmail = '',
+    String founderPhone = '',
+    int securityFeeIdr = 100000,
+    int cleaningFeeIdr = 100000,
+    String? founderBlock,
+    String? founderNumber,
+    DeviceMediaOcrService mediaOcrService = const PlatformMediaOcrService(),
+    DeviceLocationService locationService = const GeolocatorLocationService(),
+    DateTime Function()? clock,
+    OfflineQueueStorage? offlineQueueStorage,
+  }) => _buildNewComplex(
+    complexName: complexName,
+    founderName: founderName,
+    founderEmail: founderEmail,
+    founderPhone: founderPhone,
+    securityFeeIdr: securityFeeIdr,
+    cleaningFeeIdr: cleaningFeeIdr,
+    founderBlock: founderBlock,
+    founderNumber: founderNumber,
+    mediaOcrService: mediaOcrService,
+    locationService: locationService,
+    clock: clock,
+    offlineQueueStorage: offlineQueueStorage,
+  );
 
   /// Creates realistic pilot dataset matching `docs/rancangan` & `.dc.html` screens:
   /// 40 houses (`A-01..C-13`), 3 gangs, 3 permanent + 1 reserve guards, 32 paid /
@@ -676,8 +717,8 @@ class KomplekRepository extends ChangeNotifier {
       ),
     ];
 
-    const checkpoints = <Checkpoint>[
-      Checkpoint(
+    final checkpoints = <Checkpoint>[
+      const Checkpoint(
         id: 'cp_melati',
         complexId: complexId,
         name: 'Gang Melati',
@@ -685,7 +726,7 @@ class KomplekRepository extends ChangeNotifier {
         longitude: 106.845600,
         sortOrder: 1,
       ),
-      Checkpoint(
+      const Checkpoint(
         id: 'cp_mawar',
         complexId: complexId,
         name: 'Gang Mawar',
@@ -693,7 +734,7 @@ class KomplekRepository extends ChangeNotifier {
         longitude: 106.845900,
         sortOrder: 2,
       ),
-      Checkpoint(
+      const Checkpoint(
         id: 'cp_kenanga',
         complexId: complexId,
         name: 'Gang Kenanga',
@@ -1312,7 +1353,7 @@ class KomplekRepository extends ChangeNotifier {
       reconciliations: reconciliations,
       clock: clock ?? _demoClock(),
       isDemoMode: true,
-    );
+    ).._dismissedSetupTasks.addAll(SetupTaskId.values);
   }
 
   /// Demo clock: starts at the pilot dataset moment (7 Des 2026 15.38 WIB) and
@@ -1392,6 +1433,14 @@ class KomplekRepository extends ChangeNotifier {
   NotificationPreference _notificationPreference;
   bool _initialSetupLocked = false;
   int _setupCompletedSteps = 8;
+
+  // Self-serve start (see komplek_repository_onboarding.dart).
+  String _joinCode;
+  bool _isGuardPostDevice;
+  final List<ComplexInvite> _invites;
+  String? _boundGuardId;
+  final Set<SetupTaskId> _dismissedSetupTasks = <SetupTaskId>{};
+  bool _autoScheduleActive = false;
   final Set<String> _lockedRatingMonths = <String>{};
   final Set<String> _paidPayslipKeys = <String>{};
   final Set<String> _ratedHouseMonthKeys = <String>{};
@@ -1425,8 +1474,15 @@ class KomplekRepository extends ChangeNotifier {
       UnmodifiableListView<ShiftAttendance>(_attendances);
   List<ShiftOffer> get shiftOffers =>
       UnmodifiableListView<ShiftOffer>(_shiftOffers);
-  List<Checkpoint> get checkpoints =>
-      UnmodifiableListView<Checkpoint>(_checkpoints);
+
+  /// Patrol points. Until the coordinator saves real points ("Lengkapi
+  /// nanti"), one virtual point covering the whole complex keeps patrol photos
+  /// working from day one.
+  List<Checkpoint> get checkpoints => UnmodifiableListView<Checkpoint>(
+    _checkpoints.isEmpty
+        ? <Checkpoint>[KomplekOnboarding.wholeComplexCheckpoint(_config)]
+        : _checkpoints,
+  );
   List<PatrolRound> get patrolRounds =>
       UnmodifiableListView<PatrolRound>(_patrolRounds);
   List<ExtraActivitySubmission> get extraActivities =>
@@ -1545,6 +1601,10 @@ class KomplekRepository extends ChangeNotifier {
       ),
     );
   }
+
+  /// Lets the onboarding part file notify listeners (notifyListeners is
+  /// protected and cannot be called from an extension).
+  void _notify() => notifyListeners();
 
   void switchDemoAccount(UserAccount user, {AppMode? mode}) {
     _currentUser = user;
@@ -1670,6 +1730,7 @@ class KomplekRepository extends ChangeNotifier {
     _registrationRequests[idx] = updated;
 
     if (approve) {
+      if (current.isNewHouse) _createHouseFromRegistration(current);
       final hIdx = _houses.indexWhere((h) => h.id == current.houseId);
       if (hIdx != -1) {
         final house = _houses[hIdx];
@@ -2976,7 +3037,7 @@ class KomplekRepository extends ChangeNotifier {
     );
 
     final updatedPhotos = <PatrolPhotoCapture>[...round.photos, saved];
-    final allCheckpointsDone = _checkpoints.every(
+    final allCheckpointsDone = checkpoints.every(
       (cp) =>
           updatedPhotos.where((p) => p.checkpointId == cp.id).length >=
           _config.patrolMinPhotosPerCheckpoint,
@@ -3179,6 +3240,10 @@ class KomplekRepository extends ChangeNotifier {
   }) {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    if (!_guards.any((g) => g.isActive)) {
+      return _fail('NO_GUARDS', 'Tambah satpam dulu sebelum membuat jadwal.');
+    }
+    _autoScheduleActive = false;
 
     final report = scheduleEngine.generateMonthlySchedule(
       complexId: _config.complexId,
@@ -4143,12 +4208,38 @@ class KomplekRepository extends ChangeNotifier {
         'Belum ada baris data rumah di bawah judul.',
       );
     }
+    // Every row is valid: add the houses that are not in the list yet.
+    var added = 0;
+    for (var i = 0; i < rows.length; i++) {
+      final cols =
+          (rows[i].contains(';') ? rows[i].split(';') : rows[i].split(','))
+              .map((c) => c.trim())
+              .toList();
+      if (i == 0 && cols.first.toLowerCase() == 'blok') continue;
+      final address = KomplekOnboarding.normalizeAddress(cols[0], cols[1]);
+      if (address == null ||
+          findHouseByAddress(address.block, address.number) != null) {
+        continue;
+      }
+      _addHouse(
+        id: KomplekOnboarding.houseIdFor(address.block, address.number),
+        block: address.block,
+        number: address.number,
+        gang: AppInputValidators.sanitizeText(
+          cols[2],
+          maxLength: AppTextLimits.shortText,
+        ),
+        status: HouseStatus.occupied,
+      );
+      added++;
+    }
     _setupCompletedSteps = 10;
+    _dismissedSetupTasks.add(SetupTaskId.imporExcel);
     _appendAudit(
       module: 'setup',
-      action: 'Validasi impor template Excel rumah ($validCount baris)',
+      action: 'Impor template Excel rumah ($validCount baris)',
       oldValue: '-',
-      newValue: 'Valid ($validCount rumah)',
+      newValue: '$added rumah baru ditambahkan',
     );
     notifyListeners();
     return AppSuccess(validCount);

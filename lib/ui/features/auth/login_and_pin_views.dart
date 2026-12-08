@@ -7,6 +7,7 @@ import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
+import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
@@ -21,6 +22,22 @@ class LoginView extends StatelessWidget {
 
   final KomplekRepository repository;
   final AppNavigationController nav;
+
+  String _accountSubtitle(UserAccount account) {
+    final house = account.houseIds.isEmpty
+        ? ''
+        : ' · Rumah ${account.houseIds.first.replaceAll('house_', '')}';
+    if (account.hasCommitteeRole) {
+      return 'Pengurus (${account.committeePositions.first.label})$house';
+    }
+    if (account.primaryRole == AppRole.satpam) {
+      // The pilot demo seeds PIN 123456; new complexes get random PINs.
+      return repository.joinCode == 'MELATI'
+          ? 'Satpam · PIN demo 123456'
+          : 'Satpam · PIN dari pengurus';
+    }
+    return 'Warga$house';
+  }
 
   void _openAccount(UserAccount account) {
     if (account.primaryRole == AppRole.satpam) {
@@ -168,6 +185,8 @@ class LoginView extends StatelessWidget {
                     ],
                   ),
                 ),
+                const SizedBox(height: 16),
+                _StartCard(nav: nav),
                 const SizedBox(height: 22),
                 Row(
                   children: <Widget>[
@@ -240,11 +259,7 @@ class LoginView extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    account.hasCommitteeRole
-                                        ? 'Pengurus (${account.committeePositions.first.label}) · Rumah ${account.houseIds.first.replaceAll('house_', '')}'
-                                        : account.primaryRole == AppRole.satpam
-                                        ? 'Satpam · PIN demo 123456'
-                                        : 'Warga · Rumah ${account.houseIds.first.replaceAll('house_', '')}',
+                                    _accountSubtitle(account),
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: AppColors.textSecondary,
@@ -267,6 +282,57 @@ class LoginView extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// First-time entry: create a complex (pengurus) or open an invite link.
+class _StartCard extends StatelessWidget {
+  const _StartCard({required this.nav});
+
+  final AppNavigationController nav;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppSurfaceCard(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            'Baru pertama kali?',
+            style: TextStyle(
+              fontFamily: AppTypography.displayFont,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Pengurus membuat komplek dalam 2 menit. Pengurus lain, satpam, dan warga cukup membuka link undangan.',
+            style: TextStyle(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 14),
+          AppPrimaryButton(
+            key: const ValueKey<String>('login_create_complex_btn'),
+            label: 'Buat komplek baru',
+            icon: Icons.add_home_work_outlined,
+            onPressed: () => nav.push(AppRoute.createComplex),
+          ),
+          const SizedBox(height: 10),
+          AppSecondaryButton(
+            key: const ValueKey<String>('login_join_btn'),
+            label: 'Punya link undangan? Gabung',
+            icon: Icons.link_rounded,
+            onPressed: () => nav.push(AppRoute.joinInvite),
+          ),
+        ],
       ),
     );
   }
@@ -495,7 +561,8 @@ class GuardShiftCheckInView extends StatefulWidget {
 class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _pinController = TextEditingController();
-  late String? _selectedGuardId = widget.repository.currentGuard?.id;
+  late String? _selectedGuardId =
+      widget.repository.boundGuard?.id ?? widget.repository.currentGuard?.id;
   bool _selfieCaptured = false;
   bool _isCapturingSelfie = false;
   Uint8List? _selfieBytes;
@@ -582,8 +649,17 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
 
   @override
   Widget build(BuildContext context) {
-    final guards = widget.repository.guards;
+    final bound = widget.repository.boundGuard;
+    // A personal phone only ever shows its owner; the post phone lists all.
+    final guards = bound != null
+        ? <GuardProfile>[bound]
+        : widget.repository.guards.where((g) => g.isActive).toList();
     final selectedId = _selectedGuardId;
+    final deviceLabel = bound != null
+        ? 'HP pribadi ${bound.fullName}'
+        : widget.repository.isGuardPostDevice
+        ? 'HP Pos Komplek Terdaftar'
+        : 'HP ini belum dijadikan HP pos';
     final pinRecord = selectedId == null
         ? null
         : widget.repository.pinAuthService.recordFor(selectedId);
@@ -629,9 +705,13 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          const StatusPill(
-                            label: 'HP Pos Komplek Terdaftar',
-                            tone: SemanticTone.success,
+                          StatusPill(
+                            label: deviceLabel,
+                            tone:
+                                bound != null ||
+                                    widget.repository.isGuardPostDevice
+                                ? SemanticTone.success
+                                : SemanticTone.warning,
                             icon: Icons.verified_user_outlined,
                           ),
                           const SizedBox(height: 12),
@@ -666,8 +746,20 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    const _FieldLabel('Pilih nama satpam'),
+                    _FieldLabel(
+                      bound != null ? 'Satpam di HP ini' : 'Pilih nama satpam',
+                    ),
                     const SizedBox(height: 10),
+                    if (guards.isEmpty)
+                      Text(
+                        'Belum ada satpam terdaftar. Pengurus cukup menambah nama satpam di menu Mulai pakai, lalu PIN dibuat otomatis.',
+                        key: const ValueKey<String>('checkin_no_guards'),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                          height: 1.4,
+                        ),
+                      ),
                     LayoutBuilder(
                       builder: (context, constraints) {
                         const gap = 10.0;

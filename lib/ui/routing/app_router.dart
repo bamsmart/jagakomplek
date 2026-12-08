@@ -6,6 +6,12 @@ class AppRoute {
   const AppRoute._(this.path);
 
   static const AppRoute login = AppRoute._('/masuk');
+
+  /// Langkah 1: buat komplek baru (pengurus).
+  static const AppRoute createComplex = AppRoute._('/mulai');
+
+  /// Buka link undangan: pengurus, satpam HP pribadi, atau warga.
+  static const AppRoute joinInvite = AppRoute._('/gabung');
   static const AppRoute wargaHome = AppRoute._('/warga');
   static const AppRoute wargaDaftar = AppRoute._('/warga/daftar');
   static const AppRoute wargaMenunggu = AppRoute._('/warga/menunggu');
@@ -66,6 +72,8 @@ class AppRoute {
 
   static const List<AppRoute> allRoutes = <AppRoute>[
     login,
+    createComplex,
+    joinInvite,
     wargaHome,
     wargaDaftar,
     wargaMenunggu,
@@ -179,6 +187,8 @@ class AppNavigationController extends ChangeNotifier {
   AppRoute get fallbackHomeRoute {
     final path = currentRoute.path;
     if (path == '/satpam/masuk-shift' ||
+        path == '/mulai' ||
+        path == '/gabung' ||
         path == '/warga/daftar' ||
         path == '/warga/menunggu') {
       return AppRoute.login;
@@ -310,12 +320,22 @@ class AppNavigationController extends ChangeNotifier {
 }
 
 class AppRouteInformationParser extends RouteInformationParser<AppRoute> {
+  AppRouteInformationParser({this.onInviteCode});
+
+  /// Receives the code of an opened `/gabung/KODE` link.
+  final ValueChanged<String>? onInviteCode;
+
   @override
   Future<AppRoute> parseRouteInformation(
     RouteInformation routeInformation,
   ) async {
     final path = routeInformation.uri.path;
     if (path.isEmpty || path == '/') return AppRoute.wargaHome;
+    final invite = RegExp(r'^/gabung/([A-Za-z0-9]{4,12})/?$').firstMatch(path);
+    if (invite != null) {
+      onInviteCode?.call(invite.group(1)!.toUpperCase());
+      return AppRoute.joinInvite;
+    }
     return AppRoute.fromPath(path);
   }
 

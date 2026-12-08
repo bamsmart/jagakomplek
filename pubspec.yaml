@@ -36,6 +36,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   geolocator: ^14.1.2
   shared_preferences: ^2.5.5
+  qr_flutter: ^4.1.0
 
 dev_dependencies:
   flutter_test:

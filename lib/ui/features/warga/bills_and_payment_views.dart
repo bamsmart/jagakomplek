@@ -485,6 +485,29 @@ class _PayDuesViewState extends State<PayDuesView> {
     final accounts = widget.repository.bankAccounts
         .where((a) => !a.isCashRegister && a.isActive)
         .toList();
+    if (accounts.isEmpty) {
+      // New complex: transfer accounts are a "Lengkapi nanti" item.
+      return WargaShell(
+        nav: widget.nav,
+        title: 'Bayar iuran',
+        showBackButton: true,
+        body: Padding(
+          padding: const EdgeInsets.all(16),
+          child: AppSurfaceCard(
+            key: const ValueKey<String>('pay_no_account_card'),
+            padding: const EdgeInsets.all(18),
+            child: Text(
+              'Rekening tujuan transfer belum diisi pengurus. Sementara ini iuran dibayar tunai ke pengurus dan dicatat di aplikasi.',
+              style: TextStyle(
+                fontSize: 14,
+                height: 1.4,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final selectedAcc = accounts.firstWhere(
       (a) => a.id == _selectedAccountId,
       orElse: () => accounts.first,

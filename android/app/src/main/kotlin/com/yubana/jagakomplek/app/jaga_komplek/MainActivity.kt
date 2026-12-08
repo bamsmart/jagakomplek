@@ -66,9 +66,29 @@ class MainActivity : FlutterActivity() {
                     "recognizeText" -> handleRecognizeText(call, result)
                     // Lets Dart pick system bar colors the OS version can draw.
                     "sdkInt" -> result.success(Build.VERSION.SDK_INT)
+                    // Invite links and guard PINs are shared straight to WhatsApp.
+                    "shareText" -> handleShareText(call, result)
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    private fun handleShareText(call: MethodCall, result: MethodChannel.Result) {
+        val text = call.argument<String>("text").orEmpty()
+        if (text.isBlank()) {
+            result.success(false)
+            return
+        }
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        try {
+            startActivity(Intent.createChooser(send, "Bagikan lewat"))
+            result.success(true)
+        } catch (e: Exception) {
+            result.success(false)
+        }
     }
 
     private fun handleCapturePhoto(call: MethodCall, result: MethodChannel.Result) {

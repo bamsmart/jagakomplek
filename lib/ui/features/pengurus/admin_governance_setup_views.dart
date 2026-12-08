@@ -51,6 +51,14 @@ class _AdminComplaintsAnnouncementsSectionState
 
   void _openAssignDialog(BuildContext context, Complaint c) {
     final repo = widget.repository;
+    if (repo.guards.isEmpty) {
+      _showMessage(
+        context,
+        'Belum ada satpam. Tambah satpam dulu di kartu Mulai pakai.',
+        isError: true,
+      );
+      return;
+    }
     String selectedGuardId = repo.guards.first.id;
     final noteCtrl = TextEditingController();
 
@@ -630,6 +638,7 @@ class _AdminGovernanceSettingsSectionState
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 initialValue: _position,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Jabatan'),
                 items:
                     const <String>[
@@ -887,7 +896,7 @@ class _AdminGovernanceSettingsSectionState
   }
 }
 
-/// P29-Kapasitas-aplikasi + P30-Setup-awal-komplek + P31-Ekspor-pulihkan.
+/// P29-Kapasitas-aplikasi + impor rumah opsional + P31-Ekspor-pulihkan.
 class AdminSystemAndSetupSection extends StatefulWidget {
   const AdminSystemAndSetupSection({super.key, required this.repository});
 
@@ -974,31 +983,24 @@ class _AdminSystemAndSetupSectionState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Row(
+              const Row(
                 children: <Widget>[
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Setup awal komplek 11 langkah (P30)',
+                      'Impor data rumah dari Excel',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
-                  StatusPill(
-                    label: repo.initialSetupLocked
-                        ? 'Terkunci & Aktif'
-                        : '${repo.setupCompletedSteps}/11 selesai',
-                    tone: repo.initialSetupLocked
-                        ? SemanticTone.success
-                        : SemanticTone.warning,
-                  ),
+                  StatusPill(label: 'Opsional', tone: SemanticTone.neutral),
                 ],
               ),
-              const SizedBox(height: 8),
-              const Text(
-                'Impor daftar rumah (Blok,Nomor,Gang):',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              const SizedBox(height: 6),
+              Text(
+                'Tidak wajib. Rumah juga terbentuk sendiri dari warga yang mendaftar lewat link. Pakai ini kalau sudah punya daftar rumah (kolom Blok,Nomor,Gang).',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 6),
               TextField(
@@ -1023,28 +1025,12 @@ class _AdminSystemAndSetupSectionState
                               context,
                               res.isFailure
                                   ? res.errorOrNull!.message
-                                  : '${res.valueOrNull} rumah tervalidasi dari CSV.',
+                                  : '${res.valueOrNull} baris rumah terbaca. Rumah yang belum ada sudah ditambahkan.',
                               isError: res.isFailure,
                             );
                           },
                     icon: const Icon(Icons.upload_file, size: 18),
-                    label: const Text('Validasi CSV rumah'),
-                  ),
-                  FilledButton.icon(
-                    onPressed: (isAuditor || repo.initialSetupLocked)
-                        ? null
-                        : () {
-                            final res = repo.lockInitialSetupAndOpen();
-                            _showMessage(
-                              context,
-                              res.isFailure
-                                  ? res.errorOrNull!.message
-                                  : 'Setup dikunci & aplikasi siap dibuka untuk warga!',
-                              isError: res.isFailure,
-                            );
-                          },
-                    icon: const Icon(Icons.lock_outline, size: 18),
-                    label: const Text('Kunci setup & buka untuk warga'),
+                    label: const Text('Impor rumah'),
                   ),
                 ],
               ),

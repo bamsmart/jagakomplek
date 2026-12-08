@@ -14,6 +14,7 @@ import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_finance_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_governance_setup_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_guards_patrol_views.dart';
+import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_residents_billing_views.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
@@ -139,9 +140,19 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
         .where((r) => r.status == RegistrationStatus.pending)
         .toList();
 
+    final repo = widget.repository;
+    final hasLaterTasks = repo.pendingSetupTasks.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        if (!repo.isOnboardingComplete) ...<Widget>[
+          AdminStartCard(repository: repo),
+          const SizedBox(height: 14),
+        ],
+        if (hasLaterTasks) ...<Widget>[
+          AdminLaterTasksCard(repository: repo, nav: widget.nav),
+          const SizedBox(height: 18),
+        ],
         AppSectionHeader(
           title: 'Verifikasi bukti transfer',
           subtitle: 'Cocokkan transfer warga dengan mutasi rekening',

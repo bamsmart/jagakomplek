@@ -329,7 +329,8 @@ class _AdminHousesResidentsSectionState
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'WA: ${AppInputValidators.formatIndonesianPhone(reg.phone)} · ${reg.memberType.label}',
+                        'WA: ${AppInputValidators.formatIndonesianPhone(reg.phone)} · ${reg.memberType.label}'
+                        '${reg.isNewHouse ? ' · Rumah baru, otomatis ditambahkan saat disetujui' : ''}',
                         style: TextStyle(
                           fontSize: 12,
                           color: AppColors.textSecondary,

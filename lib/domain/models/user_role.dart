@@ -295,6 +295,7 @@ class ResidentRegistrationRequest {
     required this.memberType,
     required this.submittedAtWib,
     this.isOwnerInvited = false,
+    this.isNewHouse = false,
     this.leaseEndDateWib,
     this.status = RegistrationStatus.pending,
     this.reviewedByName,
@@ -310,6 +311,10 @@ class ResidentRegistrationRequest {
   final HouseMemberType memberType;
   final DateTime submittedAtWib;
   final bool isOwnerInvited;
+
+  /// The resident typed a block/number that is not in the house list yet; the
+  /// house is created when a committee member approves.
+  final bool isNewHouse;
   final DateTime? leaseEndDateWib;
   final RegistrationStatus status;
   final String? reviewedByName;
@@ -330,6 +335,7 @@ class ResidentRegistrationRequest {
       memberType: memberType,
       submittedAtWib: submittedAtWib,
       isOwnerInvited: isOwnerInvited,
+      isNewHouse: isNewHouse,
       leaseEndDateWib: leaseEndDateWib,
       status: status ?? this.status,
       reviewedByName: reviewedByName ?? this.reviewedByName,

@@ -1,0 +1,885 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/input_validators.dart';
+import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/device_location_service.dart';
+import 'package:jaga_komplek/data/services/share_service.dart';
+import 'package:jaga_komplek/domain/models/guard_models.dart';
+import 'package:jaga_komplek/domain/models/onboarding_models.dart';
+import 'package:jaga_komplek/domain/models/user_role.dart';
+import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/routing/app_router.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+
+/// "Mulai pakai": the four steps that make a new complex usable, at the top of
+/// the committee home until all are done.
+class AdminStartCard extends StatelessWidget {
+  const AdminStartCard({super.key, required this.repository});
+
+  final KomplekRepository repository;
+
+  @override
+  Widget build(BuildContext context) {
+    final done = repository.onboardingDoneCount;
+    final total = OnboardingStep.values.length;
+    return AppSurfaceCard(
+      key: const ValueKey<String>('admin_start_card'),
+      padding: const EdgeInsets.all(16),
+      borderColor: AppColors.primary,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  'Mulai pakai',
+                  style: TextStyle(
+                    fontFamily: AppTypography.displayFont,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              StatusPill(
+                label: '$done dari $total selesai',
+                tone: done == total
+                    ? SemanticTone.success
+                    : SemanticTone.warning,
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Semua dari HP ini. Tidak perlu Excel.',
+            style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: done / total,
+              minHeight: 6,
+              backgroundColor: AppColors.border,
+              color: AppColors.primary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final step in OnboardingStep.values)
+            _StepRow(
+              step: step,
+              isDone: repository.isOnboardingStepDone(step),
+              action: switch (step) {
+                OnboardingStep.buatKomplek => null,
+                OnboardingStep.ajakPengurus =>
+                  repository.currentUser.committeePositions.contains(
+                        CommitteePosition.ketua,
+                      )
+                      ? (
+                          'Kirim link',
+                          () => showInviteCommitteeSheet(context, repository),
+                        )
+                      : null,
+                OnboardingStep.siapkanSatpam =>
+                  repository.currentUser.canManageGuards
+                      ? ('Atur', () => showGuardSetupSheet(context, repository))
+                      : null,
+                OnboardingStep.undangWarga => (
+                  'Bagikan',
+                  () => showInviteResidentsSheet(context, repository),
+                ),
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StepRow extends StatelessWidget {
+  const _StepRow({required this.step, required this.isDone, this.action});
+
+  final OnboardingStep step;
+  final bool isDone;
+  final (String, VoidCallback)? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        children: <Widget>[
+          Icon(
+            isDone ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
+            size: 22,
+            color: isDone ? AppColors.successText : AppColors.textMuted,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  step.title,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  step.hint,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (action != null)
+            TextButton(
+              key: ValueKey<String>('start_step_${step.name}'),
+              onPressed: action!.$2,
+              child: Text(action!.$1),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Lengkapi nanti": optional set-up that never blocks residents or guards.
+class AdminLaterTasksCard extends StatelessWidget {
+  const AdminLaterTasksCard({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  @override
+  Widget build(BuildContext context) {
+    final pending = repository.pendingSetupTasks;
+    if (pending.isEmpty) return const SizedBox.shrink();
+    final isAuditor = repository.currentUser.isAuditorOnly;
+    return AppSurfaceCard(
+      key: const ValueKey<String>('admin_later_card'),
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 6),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          tilePadding: const EdgeInsets.only(right: 8),
+          childrenPadding: EdgeInsets.zero,
+          title: Text(
+            'Lengkapi nanti (${pending.length})',
+            style: TextStyle(
+              fontFamily: AppTypography.displayFont,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          subtitle: Text(
+            'Opsional. Warga dan satpam sudah bisa memakai aplikasi.',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          ),
+          children: <Widget>[
+            for (final task in pending)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            task.id.title,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            task.id.hint,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    TextButton(
+                      key: ValueKey<String>('later_open_${task.id.name}'),
+                      onPressed: () => task.id == SetupTaskId.titikPatroli
+                          ? showCheckpointSheet(context, repository)
+                          : nav.selectAdminSection(task.id.adminSection),
+                      child: const Text('Buka'),
+                    ),
+                    if (!isAuditor)
+                      IconButton(
+                        key: ValueKey<String>('later_done_${task.id.name}'),
+                        tooltip: 'Sudah / lewati',
+                        onPressed: () => repository.dismissSetupTask(task.id),
+                        icon: const Icon(Icons.done_rounded, size: 20),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Sheets
+// -----------------------------------------------------------------------------
+
+Future<void> _share(BuildContext context, String text) async {
+  unawaited(HapticFeedback.lightImpact());
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final opened = await ShareService.shareText(text);
+  if (!opened) {
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('Disalin. Tempel di WhatsApp.')),
+      );
+  }
+}
+
+Future<void> _showSheet(BuildContext context, WidgetBuilder builder) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    backgroundColor: AppColors.surface,
+    builder: (ctx) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        child: builder(ctx),
+      ),
+    ),
+  );
+}
+
+class _SheetTitle extends StatelessWidget {
+  const _SheetTitle(this.title, this.subtitle);
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          title,
+          style: TextStyle(
+            fontFamily: AppTypography.displayFont,
+            fontSize: 19,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          subtitle,
+          style: TextStyle(
+            fontSize: 13,
+            color: AppColors.textSecondary,
+            height: 1.4,
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+}
+
+/// Big, readable code with the link underneath.
+class _CodeBox extends StatelessWidget {
+  const _CodeBox({required this.code, required this.link});
+
+  final String code;
+  final String link;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceSubtle,
+        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        children: <Widget>[
+          SelectableText(
+            code,
+            key: const ValueKey<String>('invite_code_text'),
+            style: AppTypography.mono(
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+              color: AppColors.darkInk,
+            ),
+          ),
+          const SizedBox(height: 4),
+          SelectableText(
+            link,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Langkah 2: ketua picks a position and sends the link over WhatsApp.
+Future<void> showInviteCommitteeSheet(
+  BuildContext context,
+  KomplekRepository repository,
+) {
+  return _showSheet(context, (_) => _InviteCommitteeSheet(repository));
+}
+
+class _InviteCommitteeSheet extends StatefulWidget {
+  const _InviteCommitteeSheet(this.repository);
+
+  final KomplekRepository repository;
+
+  @override
+  State<_InviteCommitteeSheet> createState() => _InviteCommitteeSheetState();
+}
+
+class _InviteCommitteeSheetState extends State<_InviteCommitteeSheet> {
+  static const List<CommitteePosition> _positions = <CommitteePosition>[
+    CommitteePosition.bendahara,
+    CommitteePosition.koordinatorKeamanan,
+    CommitteePosition.sekretaris,
+    CommitteePosition.pemeriksaKas,
+  ];
+
+  CommitteePosition _position = CommitteePosition.bendahara;
+  ComplexInvite? _invite;
+  String? _error;
+
+  String _message(ComplexInvite i) =>
+      'Halo, Anda diundang menjadi ${i.position!.label} di '
+      '${widget.repository.config.complexName} lewat aplikasi Jaga Komplek. '
+      'Pasang aplikasinya, lalu buka link ini: ${i.link} '
+      '(berlaku 7 hari, hanya untuk satu orang).';
+
+  void _create() {
+    final res = widget.repository.createCommitteeInvite(_position);
+    setState(() {
+      _invite = res.valueOrNull;
+      _error = res.errorOrNull?.message;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final invite = _invite;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const _SheetTitle(
+          'Ajak pengurus',
+          'Pilih jabatan, lalu kirim link-nya lewat WhatsApp. Yang menerima cukup masuk dengan Google.',
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            for (final p in _positions)
+              ChoiceChip(
+                key: ValueKey<String>('invite_pos_${p.name}'),
+                label: Text(p.label),
+                selected: _position == p,
+                onSelected: (_) => setState(() {
+                  _position = p;
+                  _invite = null;
+                }),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (invite == null)
+          AppPrimaryButton(
+            key: const ValueKey<String>('invite_create_btn'),
+            label: 'Buat link ${_position.label}',
+            icon: Icons.link_rounded,
+            onPressed: _create,
+          )
+        else ...<Widget>[
+          _CodeBox(code: invite.code, link: invite.link),
+          const SizedBox(height: 12),
+          AppPrimaryButton(
+            key: const ValueKey<String>('invite_share_btn'),
+            label: 'Kirim lewat WhatsApp',
+            icon: Icons.send_rounded,
+            onPressed: () => unawaited(_share(context, _message(invite))),
+          ),
+        ],
+        if (_error != null) ...<Widget>[
+          const SizedBox(height: 10),
+          Text(_error!, style: TextStyle(color: AppColors.dangerText)),
+        ],
+        const SizedBox(height: 16),
+        for (final i in widget.repository.invites.where(
+          (i) => i.kind == InviteKind.pengurus,
+        ))
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            leading: Icon(
+              i.isUsed ? Icons.check_circle_rounded : Icons.schedule_rounded,
+              color: i.isUsed ? AppColors.successText : AppColors.textMuted,
+            ),
+            title: Text('${i.position!.label} · ${i.code}'),
+            subtitle: Text(
+              i.isUsed
+                  ? 'Sudah bergabung: ${i.usedByName}'
+                  : i.isRevoked
+                  ? 'Dibatalkan'
+                  : 'Menunggu dibuka',
+            ),
+            trailing: i.isUsableAt(widget.repository.nowWib)
+                ? TextButton(
+                    onPressed: () {
+                      widget.repository.revokeInvite(i.code);
+                      setState(() {
+                        if (_invite?.code == i.code) _invite = null;
+                      });
+                    },
+                    child: const Text('Batalkan'),
+                  )
+                : null,
+          ),
+      ],
+    );
+  }
+}
+
+/// Langkah 3: make this phone the post phone, then add guards by name.
+Future<void> showGuardSetupSheet(
+  BuildContext context,
+  KomplekRepository repository,
+) {
+  return _showSheet(context, (_) => _GuardSetupSheet(repository));
+}
+
+class _GuardSetupSheet extends StatefulWidget {
+  const _GuardSetupSheet(this.repository);
+
+  final KomplekRepository repository;
+
+  @override
+  State<_GuardSetupSheet> createState() => _GuardSetupSheetState();
+}
+
+class _GuardSetupSheetState extends State<_GuardSetupSheet> {
+  final TextEditingController _name = TextEditingController();
+  final TextEditingController _phone = TextEditingController();
+  GuardPhoneMode _mode = GuardPhoneMode.postShared;
+  GuardEnrollment? _last;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    super.dispose();
+  }
+
+  void _add() {
+    final res = widget.repository.addGuardQuick(
+      fullName: _name.text,
+      phone: _phone.text,
+      phoneMode: _mode,
+    );
+    setState(() {
+      _error = res.errorOrNull?.message;
+      _last = res.valueOrNull ?? _last;
+      if (res.isSuccess) {
+        _name.clear();
+        _phone.clear();
+      }
+    });
+  }
+
+  void _newPin(GuardProfile g) {
+    final res = widget.repository.regenerateGuardPin(g.id);
+    setState(() {
+      _error = res.errorOrNull?.message;
+      if (res.isSuccess) {
+        _last = GuardEnrollment(guard: g, initialPin: res.valueOrNull);
+      }
+    });
+  }
+
+  String _pinMessage(GuardEnrollment e) =>
+      'PIN masuk shift untuk ${e.guard.fullName} di '
+      '${widget.repository.config.complexName}: ${e.initialPin}. '
+      'Jangan dibagikan ke orang lain.';
+
+  String _linkMessage(GuardEnrollment e) =>
+      'Pak ${e.guard.fullName}, pasang aplikasi Jaga Komplek lalu buka link ini '
+      'untuk membuat PIN sendiri: ${e.invite!.link} (berlaku 7 hari).';
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = widget.repository;
+    final guards = repo.guards.where((g) => g.isActive).toList();
+    final last = _last;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const _SheetTitle(
+          'HP pos & satpam',
+          'Satu HP di pos dipakai bergantian. Satpam memilih namanya, memasukkan PIN, lalu selfie. Satpam tidak perlu punya HP sendiri.',
+        ),
+        AppSurfaceCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          child: SwitchListTile(
+            key: const ValueKey<String>('post_device_switch'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text(
+              'Jadikan HP ini HP pos',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            subtitle: Text(
+              repo.isGuardPostDevice
+                  ? 'Aktif. Taruh HP ini di pos satpam.'
+                  : 'Nyalakan di HP yang akan ditaruh di pos.',
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            ),
+            value: repo.isGuardPostDevice,
+            onChanged: (v) {
+              final res = repo.setGuardPostDevice(v);
+              setState(() => _error = res.errorOrNull?.message);
+            },
+          ),
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          key: const ValueKey<String>('guard_quick_name_field'),
+          controller: _name,
+          textCapitalization: TextCapitalization.words,
+          inputFormatters: AppInputFormatters.personName,
+          decoration: const InputDecoration(labelText: 'Nama satpam'),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          children: <Widget>[
+            ChoiceChip(
+              key: const ValueKey<String>('guard_mode_post'),
+              label: const Text('Pakai HP pos'),
+              selected: _mode == GuardPhoneMode.postShared,
+              onSelected: (_) =>
+                  setState(() => _mode = GuardPhoneMode.postShared),
+            ),
+            ChoiceChip(
+              key: const ValueKey<String>('guard_mode_personal'),
+              label: const Text('HP pribadi satpam'),
+              selected: _mode == GuardPhoneMode.personal,
+              onSelected: (_) =>
+                  setState(() => _mode = GuardPhoneMode.personal),
+            ),
+          ],
+        ),
+        if (_mode == GuardPhoneMode.personal) ...<Widget>[
+          const SizedBox(height: 10),
+          TextField(
+            key: const ValueKey<String>('guard_quick_phone_field'),
+            controller: _phone,
+            keyboardType: TextInputType.phone,
+            inputFormatters: AppInputFormatters.phone,
+            decoration: const InputDecoration(
+              labelText: 'Nomor WA satpam (opsional)',
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Satpam membuat PIN sendiri lewat link. Pengingat patroli dan tawaran tukar shift masuk ke HP-nya. Tetap wajib selfie dan berada di area komplek saat masuk shift.',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          ),
+        ],
+        const SizedBox(height: 12),
+        AppPrimaryButton(
+          key: const ValueKey<String>('guard_quick_add_btn'),
+          label: 'Tambah satpam',
+          icon: Icons.person_add_alt_1_rounded,
+          onPressed: _add,
+        ),
+        if (_error != null) ...<Widget>[
+          const SizedBox(height: 10),
+          Text(_error!, style: TextStyle(color: AppColors.dangerText)),
+        ],
+        if (last != null) ...<Widget>[
+          const SizedBox(height: 14),
+          if (last.initialPin != null) ...<Widget>[
+            Text(
+              'PIN ${last.guard.fullName}',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSubtle,
+                borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Text(
+                last.initialPin!,
+                key: const ValueKey<String>('guard_new_pin_text'),
+                style: AppTypography.mono(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.darkInk,
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Berikan langsung ke satpam. PIN ini hanya tampil sekali; kalau lupa, buat PIN baru.',
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 8),
+            AppSecondaryButton(
+              label: 'Kirim PIN ke WA satpam',
+              icon: Icons.send_rounded,
+              onPressed: () => unawaited(_share(context, _pinMessage(last))),
+            ),
+          ] else if (last.invite != null) ...<Widget>[
+            _CodeBox(code: last.invite!.code, link: last.invite!.link),
+            const SizedBox(height: 8),
+            AppPrimaryButton(
+              key: const ValueKey<String>('guard_share_link_btn'),
+              label: 'Kirim link ke WA ${last.guard.fullName}',
+              icon: Icons.send_rounded,
+              onPressed: () => unawaited(_share(context, _linkMessage(last))),
+            ),
+          ],
+        ],
+        if (guards.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 16),
+          Text(
+            'Satpam terdaftar (${guards.length})',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          for (final g in guards)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: CircleAvatar(
+                backgroundColor: AppColors.iconPlate,
+                foregroundColor: AppColors.iconPlateInk,
+                child: Text(g.initials),
+              ),
+              title: Text(g.fullName),
+              subtitle: Text(
+                g.phoneMode == GuardPhoneMode.personal
+                    ? 'HP pribadi${g.phone.isEmpty ? '' : ' · ${AppInputValidators.formatIndonesianPhone(g.phone)}'}'
+                    : 'HP pos',
+              ),
+              trailing: g.phoneMode == GuardPhoneMode.postShared
+                  ? TextButton(
+                      onPressed: () => _newPin(g),
+                      child: const Text('PIN baru'),
+                    )
+                  : null,
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Langkah 4: one link (and a QR poster) for every resident.
+Future<void> showInviteResidentsSheet(
+  BuildContext context,
+  KomplekRepository repository,
+) {
+  return _showSheet(context, (ctx) => _InviteResidentsSheet(repository));
+}
+
+class _InviteResidentsSheet extends StatelessWidget {
+  const _InviteResidentsSheet(this.repository);
+
+  final KomplekRepository repository;
+
+  String get _message =>
+      'Warga ${repository.config.complexName}, iuran, jadwal satpam, dan laporan '
+      'kas sekarang lewat aplikasi Jaga Komplek. Pasang aplikasinya lalu buka '
+      'link ini dan isi blok serta nomor rumah Anda: ${repository.joinLink} '
+      '(kode: ${repository.joinCode}).';
+
+  @override
+  Widget build(BuildContext context) {
+    final pending = repository.registrationRequests
+        .where((r) => r.status == RegistrationStatus.pending)
+        .length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const _SheetTitle(
+          'Undang warga',
+          'Bagikan satu link ke grup WhatsApp warga, atau cetak poster QR untuk pos dan papan pengumuman. Warga mengisi blok dan nomor rumahnya sendiri.',
+        ),
+        Center(
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: QrImageView(
+              key: const ValueKey<String>('residents_qr'),
+              data: repository.joinLink,
+              size: 180,
+              backgroundColor: Colors.white,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        _CodeBox(code: repository.joinCode, link: repository.joinLink),
+        const SizedBox(height: 12),
+        AppPrimaryButton(
+          key: const ValueKey<String>('residents_share_btn'),
+          label: 'Bagikan ke grup WhatsApp',
+          icon: Icons.send_rounded,
+          onPressed: () => unawaited(_share(context, _message)),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          pending == 0
+              ? 'Pendaftaran yang masuk muncul di Perlu tindakan. Cukup ketuk Setujui; rumah yang belum ada otomatis ditambahkan.'
+              : '$pending pendaftaran menunggu persetujuan di Rumah & warga.',
+          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Simpan lokasi gang ini": stand at each gang and save it as a patrol point.
+Future<void> showCheckpointSheet(
+  BuildContext context,
+  KomplekRepository repository,
+) {
+  return _showSheet(context, (_) => _CheckpointSheet(repository));
+}
+
+class _CheckpointSheet extends StatefulWidget {
+  const _CheckpointSheet(this.repository);
+
+  final KomplekRepository repository;
+
+  @override
+  State<_CheckpointSheet> createState() => _CheckpointSheetState();
+}
+
+class _CheckpointSheetState extends State<_CheckpointSheet> {
+  final TextEditingController _name = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveHere() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final fix = await widget.repository.locationService.currentFix();
+      if (!mounted) return;
+      final res = widget.repository.saveCheckpointHere(
+        name: _name.text,
+        latitude: fix.latitude,
+        longitude: fix.longitude,
+      );
+      setState(() {
+        _error = res.errorOrNull?.message;
+        if (res.isSuccess) _name.clear();
+      });
+    } on LocationException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final saved = widget.repository.checkpoints
+        .where((c) => !c.id.startsWith('cp_keliling_'))
+        .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const _SheetTitle(
+          'Titik patroli',
+          'Berdiri di tiap gang, isi namanya, lalu ketuk Simpan. Sebelum ada titik, satpam tetap bisa patroli dengan foto "Keliling komplek".',
+        ),
+        TextField(
+          key: const ValueKey<String>('checkpoint_name_field'),
+          controller: _name,
+          textCapitalization: TextCapitalization.words,
+          inputFormatters: AppInputFormatters.shortText,
+          decoration: const InputDecoration(
+            labelText: 'Nama titik',
+            hintText: 'Contoh: Gang Mawar',
+          ),
+        ),
+        const SizedBox(height: 12),
+        AppPrimaryButton(
+          key: const ValueKey<String>('checkpoint_save_btn'),
+          label: _busy ? 'Mengambil lokasi...' : 'Simpan lokasi gang ini',
+          icon: Icons.my_location_rounded,
+          onPressed: _busy ? null : () => unawaited(_saveHere()),
+        ),
+        if (_error != null) ...<Widget>[
+          const SizedBox(height: 10),
+          Text(_error!, style: TextStyle(color: AppColors.dangerText)),
+        ],
+        if (saved.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 16),
+          for (final c in saved)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: Icon(Icons.place_rounded, color: AppColors.primary),
+              title: Text(c.name),
+              subtitle: Text(
+                '${c.latitude.toStringAsFixed(5)}, ${c.longitude.toStringAsFixed(5)} · radius ${c.radiusMeters} m',
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}

@@ -393,6 +393,14 @@ void main() {
           find.byKey(const ValueKey<String>('reg_email_field')),
           'salah-email',
         );
+        await tester.enterText(
+          find.byKey(const ValueKey<String>('reg_block_field')),
+          'a',
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey<String>('reg_number_field')),
+          '7',
+        );
         final submitBtn = find.byKey(const ValueKey<String>('reg_submit_btn'));
         await tester.ensureVisible(submitBtn);
         await tester.tap(submitBtn);

@@ -7,6 +7,7 @@ import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/features/onboarding/onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
@@ -30,17 +31,14 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
-  late String _selectedHouseId;
+  final TextEditingController _blockController = TextEditingController();
+  final TextEditingController _numberController = TextEditingController();
   HouseMemberType _memberType = HouseMemberType.owner;
 
   @override
-  void initState() {
-    super.initState();
-    _selectedHouseId = widget.repository.houses.first.id;
-  }
-
-  @override
   void dispose() {
+    _blockController.dispose();
+    _numberController.dispose();
     _nameController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
@@ -49,7 +47,18 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
 
   @override
   Widget build(BuildContext context) {
-    final houses = widget.repository.houses;
+    final typed = KomplekOnboarding.normalizeAddress(
+      _blockController.text,
+      _numberController.text,
+    );
+    final match = typed == null
+        ? null
+        : widget.repository.findHouseByAddress(typed.block, typed.number);
+    final addressHint = typed == null
+        ? 'Ketik blok dan nomor rumah Anda.'
+        : match != null
+        ? 'Rumah ${match.displayLabel} (${match.gang}) ada di daftar komplek.'
+        : 'Rumah ${typed.block}-${typed.number} belum ada di daftar. Otomatis ditambahkan setelah pengurus menyetujui.';
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -87,7 +96,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Pilih nomor rumah dan peran penghuni. Pengurus akan mencocokkan dengan daftar komplek.',
+                        'Isi blok dan nomor rumah sendiri. Pengurus tinggal menyetujui.',
                         style: TextStyle(
                           fontSize: 13,
                           color: AppColors.textSecondary,
@@ -134,21 +143,12 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        initialValue: _selectedHouseId,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Nomor rumah',
-                        ),
-                        items: houses.map((h) {
-                          return DropdownMenuItem<String>(
-                            value: h.id,
-                            child: Text('Rumah ${h.displayLabel} · ${h.gang}'),
-                          );
-                        }).toList(),
-                        onChanged: (v) {
-                          if (v != null) setState(() => _selectedHouseId = v);
-                        },
+                      AddressFields(
+                        block: _blockController,
+                        number: _numberController,
+                        keyPrefix: 'reg',
+                        helper: addressHint,
+                        onChanged: () => setState(() {}),
                       ),
                       const SizedBox(height: 14),
                       const Text(
@@ -191,11 +191,12 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                         onPressed: () {
                           if (!_formKey.currentState!.validate()) return;
                           final res = widget.repository
-                              .submitResidentRegistration(
+                              .submitResidentRegistrationByAddress(
                                 fullName: _nameController.text,
                                 phone: _phoneController.text,
                                 email: _emailController.text,
-                                houseId: _selectedHouseId,
+                                block: _blockController.text,
+                                number: _numberController.text,
                                 memberType: _memberType,
                               );
                           if (res.isFailure) {
@@ -235,6 +236,9 @@ class PendingApprovalView extends StatelessWidget {
     final latest = repository.registrationRequests.isNotEmpty
         ? repository.registrationRequests.first
         : null;
+    final ketua = repository.demoAccounts
+        .where((u) => u.committeePositions.contains(CommitteePosition.ketua))
+        .firstOrNull;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -277,18 +281,21 @@ class PendingApprovalView extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    AppSecondaryButton(
-                      label: 'Hubungi Ketua (0812 0000 0001)',
-                      icon: Icons.call_outlined,
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Menghubungi Hendra Saputra...'),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 10),
+                    if (ketua != null && ketua.phone.isNotEmpty) ...<Widget>[
+                      AppSecondaryButton(
+                        label:
+                            'Hubungi Ketua (${AppInputValidators.formatIndonesianPhone(ketua.phone)})',
+                        icon: Icons.call_outlined,
+                        onPressed: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Menghubungi ${ketua.fullName}...'),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                     AppPrimaryButton(
                       label: 'Kembali ke Masuk / Uji coba demo',
                       onPressed: () => nav.go(AppRoute.login),

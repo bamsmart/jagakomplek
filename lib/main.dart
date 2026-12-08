@@ -7,6 +7,7 @@ import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
 import 'package:jaga_komplek/ui/features/auth/login_and_pin_views.dart';
+import 'package:jaga_komplek/ui/features/onboarding/onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_views.dart';
 import 'package:jaga_komplek/ui/features/satpam/satpam_secondary_views.dart';
 import 'package:jaga_komplek/ui/features/satpam/satpam_views.dart';
@@ -19,6 +20,7 @@ import 'package:jaga_komplek/ui/features/warga/warga_onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_secondary_views.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
+import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,7 +37,8 @@ Future<void> main() async {
   runApp(JagaKomplekApp(repository: repository));
 }
 
-/// Root application widget with declarative `Router` (`AppRoute` + `KomplekRepository`).
+/// Root application widget. Holds the [AppSession] and rebuilds the router
+/// whenever a new complex is created or joined on this phone.
 class JagaKomplekApp extends StatefulWidget {
   JagaKomplekApp({
     super.key,
@@ -52,6 +55,61 @@ class JagaKomplekApp extends StatefulWidget {
 }
 
 class _JagaKomplekAppState extends State<JagaKomplekApp> {
+  late final AppSession _session = AppSession(widget.repository);
+  late AppNavigationController _nav = widget.navController;
+
+  @override
+  void initState() {
+    super.initState();
+    _session.addListener(_onSessionChanged);
+  }
+
+  void _onSessionChanged() {
+    if (!mounted) return;
+    setState(() {
+      _nav = AppNavigationController(initialRoute: _session.initialRoute);
+    });
+  }
+
+  @override
+  void dispose() {
+    _session.removeListener(_onSessionChanged);
+    _session.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppSessionScope(
+      session: _session,
+      child: _ComplexApp(
+        key: ObjectKey(_session.repository),
+        repository: _session.repository,
+        navController: _nav,
+        session: _session,
+      ),
+    );
+  }
+}
+
+/// The app for one complex (`AppRoute` + `KomplekRepository`).
+class _ComplexApp extends StatefulWidget {
+  const _ComplexApp({
+    super.key,
+    required this.repository,
+    required this.navController,
+    required this.session,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController navController;
+  final AppSession session;
+
+  @override
+  State<_ComplexApp> createState() => _ComplexAppState();
+}
+
+class _ComplexAppState extends State<_ComplexApp> {
   late final PaymentDraftController _paymentDraft;
   late final AppRouterDelegate _routerDelegate;
   late final AppRouteInformationParser _routeInformationParser;
@@ -65,7 +123,9 @@ class _JagaKomplekAppState extends State<JagaKomplekApp> {
       nav: widget.navController,
       paymentDraft: _paymentDraft,
     );
-    _routeInformationParser = AppRouteInformationParser();
+    _routeInformationParser = AppRouteInformationParser(
+      onInviteCode: (code) => widget.session.pendingInviteCode = code,
+    );
     AppThemeController.instance.addListener(_onThemeChanged);
   }
 
@@ -249,6 +309,8 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
   Widget _buildScreenForRoute(AppRoute route) {
     return switch (route.path) {
       '/masuk' => LoginView(repository: repository, nav: nav),
+      '/mulai' => CreateComplexView(repository: repository, nav: nav),
+      '/gabung' => JoinWithCodeView(repository: repository, nav: nav),
       '/warga' => WargaHomeView(repository: repository, nav: nav),
       '/warga/daftar' => RegisterHouseView(repository: repository, nav: nav),
       '/warga/menunggu' => PendingApprovalView(
