@@ -12,6 +12,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/hold_emergency_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
@@ -87,7 +88,7 @@ class WargaHomeView extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 AppPressable(
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(AppSpacing.r(22)),
                   onTap: () {
                     HapticFeedback.selectionClick();
                     nav.push(AppRoute.wargaPengumuman);
@@ -133,29 +134,12 @@ class WargaHomeView extends StatelessWidget {
                 const SizedBox(width: 8),
                 AppPressable(
                   key: const ValueKey<String>('home_profile_avatar'),
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(AppSpacing.r(22)),
                   onTap: () {
                     HapticFeedback.selectionClick();
                     nav.push(AppRoute.wargaProfil);
                   },
-                  child: Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: AppColors.primarySoft,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.primaryTint),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      house.displayLabel,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ),
+                  child: HouseBadge(label: house.displayLabel, size: 42),
                 ),
               ],
             ),
@@ -243,11 +227,11 @@ class WargaHomeView extends StatelessWidget {
                   children: <Widget>[
                     Row(
                       children: <Widget>[
-                        const AppTintedIcon(
+                        AppTintedIcon(
                           icon: Icons.campaign_rounded,
                           size: 32,
                           iconSize: 17,
-                          borderRadius: 10,
+                          borderRadius: AppSpacing.r(10),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -360,19 +344,13 @@ class _DuesHeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isPaid = houseStatus == BillStatus.paid;
     final isPending = houseStatus == BillStatus.pendingVerification;
-    final gradientColors = isPaid
-        ? <Color>[AppColors.primary, AppColors.primaryDeep]
+    final heroColor = isPaid
+        ? AppColors.heroPaid
         : isPending
-        ? const <Color>[Color(0xFFB7791F), Color(0xFF8C5A12)]
-        : <Color>[AppColors.dangerCard, AppColors.dangerCardDeep];
-    final shadows = isPaid
-        ? AppShadows.heroPrimary
-        : isPending
-        ? AppShadows.heroAmber
-        : AppShadows.heroCrimson;
-    final mutedColor = isPaid
-        ? AppColors.primaryTint
-        : AppColors.dangerOnCardMuted;
+        ? AppColors.heroPending
+        : AppColors.heroUnpaid;
+    final mutedColor = AppColors.heroMuted;
+    final onHero = AppColors.heroOn;
 
     final ratio = activeHouseCount == 0
         ? 0.0
@@ -381,30 +359,14 @@ class _DuesHeroCard extends StatelessWidget {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: gradientColors,
-        ),
+        color: heroColor,
         borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
-        boxShadow: shadows,
+        border: Border.all(color: AppColors.heroBorder),
+        boxShadow: AppShadows.hero,
       ),
       child: Stack(
         children: <Widget>[
-          Positioned(
-            right: -36,
-            top: -36,
-            child: IgnorePointer(
-              child: Container(
-                width: 140,
-                height: 140,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withAlpha(18),
-                ),
-              ),
-            ),
-          ),
+          const HeroMotif(),
           Padding(
             padding: const EdgeInsets.all(18),
             child: Column(
@@ -469,7 +431,7 @@ class _DuesHeroCard extends StatelessWidget {
                     HapticFeedback.selectionClick();
                     onProgressTap();
                   },
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppSpacing.r(10)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
@@ -478,10 +440,10 @@ class _DuesHeroCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               '$paidCount dari $activeHouseCount rumah sudah lunas',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                color: Colors.white,
+                                color: onHero,
                                 fontFeatures: AppTypography.tabular,
                               ),
                             ),
@@ -506,13 +468,18 @@ class _DuesHeroCard extends StatelessWidget {
                         tween: Tween<double>(begin: 0, end: ratio),
                         builder: (context, animatedRatio, _) {
                           return ClipRRect(
-                            borderRadius: BorderRadius.circular(999),
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.pill,
+                            ),
                             child: LinearProgressIndicator(
                               value: animatedRatio,
                               minHeight: 8,
-                              backgroundColor: Colors.white.withAlpha(56),
-                              valueColor: const AlwaysStoppedAnimation<Color>(
-                                Colors.white,
+                              backgroundColor: onHero.withAlpha(46),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                AppThemeController.instance.variant ==
+                                        AppThemeVariant.bukuKas
+                                    ? AppColors.successBorder
+                                    : AppColors.motif,
                               ),
                             ),
                           );
@@ -529,8 +496,8 @@ class _DuesHeroCard extends StatelessWidget {
                         ? 'Lihat rincian tagihan'
                         : 'Bayar sekarang',
                     trailingIcon: Icons.arrow_forward_rounded,
-                    backgroundColor: AppColors.accent,
-                    foregroundColor: AppColors.accentInk,
+                    backgroundColor: AppColors.heroCta,
+                    foregroundColor: AppColors.heroCtaInk,
                     height: 48,
                     onPressed: onPayTap,
                   ),
@@ -664,7 +631,7 @@ class _CurrentGuardCard extends StatelessWidget {
                     '${state.phoneLabel} (${AppInputValidators.formatIndonesianPhone(state.phoneToCall)})',
                 child: AppPressable(
                   onTap: onCallTap,
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(AppSpacing.r(22)),
                   child: Container(
                     width: 44,
                     height: 44,
@@ -738,9 +705,7 @@ class _GuestApprovalCard extends StatelessWidget {
           if (!isAllowed)
             FilledButton(
               onPressed: onAllow,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-              ),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
               child: const Text('Izinkan'),
             ),
         ],
@@ -769,10 +734,10 @@ class _QuickTile extends StatelessWidget {
           HapticFeedback.lightImpact();
           onTap();
         },
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppSpacing.r(16)),
         child: AppSurfaceCard(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-          borderRadius: 16,
+          borderRadius: AppSpacing.r(16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[

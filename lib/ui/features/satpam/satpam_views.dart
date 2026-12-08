@@ -17,6 +17,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
 /// Satpam.dc.html: Dark shift header with live window countdown, online/offline
@@ -166,7 +167,9 @@ class SatpamHomeView extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: AppColors.darkSurfaceSecondary,
-                            borderRadius: BorderRadius.circular(999),
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.pill,
+                            ),
                             border: Border.all(color: AppColors.darkBorder),
                           ),
                           child: Row(
@@ -227,10 +230,14 @@ class SatpamHomeView extends StatelessWidget {
                             padding: const EdgeInsets.only(bottom: 8),
                             child: Material(
                               color: AppColors.darkSurfaceSecondary,
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.r(12),
+                              ),
                               child: InkWell(
                                 key: ValueKey<String>('gang_row_${cp.id}'),
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(
+                                  AppSpacing.r(12),
+                                ),
                                 onTap: () {
                                   HapticFeedback.selectionClick();
                                   if (cpPhotos.isEmpty) {
@@ -256,7 +263,9 @@ class SatpamHomeView extends StatelessWidget {
                                     vertical: 10,
                                   ),
                                   decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(12),
+                                    borderRadius: BorderRadius.circular(
+                                      AppSpacing.r(12),
+                                    ),
                                     border: Border.all(
                                       color: done
                                           ? AppColors.onlineDot.withAlpha(64)
@@ -385,7 +394,9 @@ class SatpamHomeView extends StatelessWidget {
                               height: 44,
                               decoration: BoxDecoration(
                                 color: Colors.white.withAlpha(32),
-                                borderRadius: BorderRadius.circular(13),
+                                borderRadius: BorderRadius.circular(
+                                  AppSpacing.r(13),
+                                ),
                               ),
                               child: const Icon(
                                 Icons.camera_alt_rounded,
@@ -441,12 +452,12 @@ class SatpamHomeView extends StatelessWidget {
                     HapticFeedback.heavyImpact();
                     nav.push(AppRoute.satpamDarurat);
                   },
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(AppSpacing.r(18)),
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: AppColors.dangerCard,
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(AppSpacing.r(18)),
                       boxShadow: AppShadows.heroCrimson,
                     ),
                     child: Row(
@@ -492,7 +503,7 @@ class SatpamHomeView extends StatelessWidget {
                   Expanded(
                     child: AppPressable(
                       onTap: () => nav.push(AppRoute.satpamPoin),
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(AppSpacing.r(18)),
                       child: AppSurfaceCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -522,7 +533,7 @@ class SatpamHomeView extends StatelessWidget {
                   Expanded(
                     child: AppPressable(
                       onTap: () => nav.push(AppRoute.satpamPoin),
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(AppSpacing.r(18)),
                       child: AppSurfaceCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -629,6 +640,8 @@ class SatpamHomeView extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 12),
+              const ThemePickerCard(),
               const SizedBox(height: 12),
               AppDangerButton(
                 label: 'Ganti akun / keluar pos',
@@ -992,7 +1005,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: AppColors.darkSurfaceSecondary,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(AppSpacing.r(20)),
                   border: Border.all(color: AppColors.darkBorder),
                 ),
                 child: Stack(
@@ -1977,7 +1990,7 @@ class _SatpamMenuRow extends StatelessWidget {
         HapticFeedback.lightImpact();
         onTap();
       },
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppSpacing.r(12)),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
@@ -2001,10 +2014,7 @@ class _SatpamMenuRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Icon(
-              Icons.chevron_right_rounded,
-              color: AppColors.textSecondary,
-            ),
+            Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
           ],
         ),
       ),

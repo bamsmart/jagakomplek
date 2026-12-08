@@ -416,7 +416,7 @@ class _AdminHousesResidentsSectionState
               padding: const EdgeInsets.only(bottom: 8),
               child: AppPressable(
                 onTap: () => _openHouseDetail(context, h),
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(AppSpacing.r(18)),
                 child: AppSurfaceCard(
                   child: Row(
                     children: <Widget>[

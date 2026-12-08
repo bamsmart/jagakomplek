@@ -9,6 +9,7 @@ import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
@@ -347,14 +348,16 @@ class HouseProfileView extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12,
                       color: AppColors.textSecondary,
-                      fontFeatures: <FontFeature>[const FontFeature.tabularFigures()],
+                      fontFeatures: <FontFeature>[
+                        const FontFeature.tabularFigures(),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 10),
                   AppPressable(
                     key: const ValueKey<String>('profile_activeness_pill'),
                     onTap: () => nav.push(AppRoute.wargaKeaktifan),
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(AppSpacing.pill),
                     child: StatusPill(
                       label:
                           'Skor Warga Aktif: ${activeness.totalPoints} / 45 poin · Lihat →',
@@ -590,6 +593,8 @@ class HouseProfileView extends StatelessWidget {
                 ),
               ),
             ),
+            const SizedBox(height: 12),
+            const ThemePickerCard(),
             const SizedBox(height: 16),
             AppDangerButton(
               key: const ValueKey<String>('switch_account_btn'),

@@ -217,7 +217,7 @@ class ComplaintListView extends StatelessWidget {
               repository.selectedComplaintId = c.id;
               nav.push(AppRoute.wargaKeluhanDetail);
             },
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(AppSpacing.r(18)),
             child: AppSurfaceCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

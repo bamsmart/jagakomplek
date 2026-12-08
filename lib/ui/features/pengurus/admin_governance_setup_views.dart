@@ -8,6 +8,7 @@ import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
 
 /// P19-Kelola-keluhan + P21-Kirim-pengumuman.
 class AdminComplaintsAnnouncementsSection extends StatefulWidget {
@@ -611,6 +612,8 @@ class _AdminGovernanceSettingsSectionState
           ),
         ),
         const SizedBox(height: 12),
+        const ThemePickerCard(),
+        const SizedBox(height: 12),
         AppSurfaceCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1091,7 +1094,7 @@ class _AdminSystemAndSetupSectionState
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     color: AppColors.surfaceSubtle,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppSpacing.r(10)),
                   ),
                   child: Text(
                     _exportedPreview!,

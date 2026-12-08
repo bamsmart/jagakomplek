@@ -159,10 +159,7 @@ class PaymentHistoryView extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     'Alasan tolak: ${p.rejectionReason}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.dangerText,
-                    ),
+                    style: TextStyle(fontSize: 12, color: AppColors.dangerText),
                   ),
                   const SizedBox(height: 6),
                   OutlinedButton(

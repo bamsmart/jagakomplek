@@ -14,6 +14,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
@@ -174,14 +175,14 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                 return AppPressable(
                   key: ValueKey<String>('calendar_month_${m.isoMonth}'),
                   onTap: () => setState(() => _selectedMonth = m),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppSpacing.r(14)),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 220),
                     curve: Curves.easeOutCubic,
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
                       color: bg,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(AppSpacing.r(14)),
                       border: Border.all(
                         color: isSelected
                             ? AppColors.darkInk
@@ -201,7 +202,22 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Icon(icon, size: 16, color: fg),
+                        if (AppThemeController.instance.variant ==
+                            AppThemeVariant.kawung)
+                          // Kawung: one flower per month, petals filled when
+                          // paid, half when waiting, empty when unpaid.
+                          KawungGlyph(
+                            size: 20,
+                            filled: switch (status) {
+                              BillStatus.paid || BillStatus.exempt => 4,
+                              BillStatus.pendingVerification => 2,
+                              BillStatus.unpaid => 0,
+                            },
+                            color: fg,
+                            emptyColor: fg.withAlpha(60),
+                          )
+                        else
+                          Icon(icon, size: 16, color: fg),
                         const SizedBox(height: 2),
                         Text(
                           shortText,
@@ -386,7 +402,7 @@ class _ReceiptSheet extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: AppColors.surfaceSubtle,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppSpacing.r(14)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -571,7 +587,7 @@ class _PayDuesViewState extends State<PayDuesView> {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: AppPressable(
                   onTap: () => setState(() => _selectedAccountId = acc.id),
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(AppSpacing.r(18)),
                   child: AppSurfaceCard(
                     borderColor: acc.id == _selectedAccountId
                         ? AppColors.primary
@@ -1034,7 +1050,7 @@ class _UploadProofViewState extends State<UploadProofView> {
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
                           color: AppColors.surfaceSubtle,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(AppSpacing.r(10)),
                         ),
                         child: Text(
                           _ocrRawText!.trim(),

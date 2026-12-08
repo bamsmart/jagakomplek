@@ -189,7 +189,9 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                           ),
                           decoration: BoxDecoration(
                             color: AppColors.primarySoft,
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.r(10),
+                            ),
                           ),
                           child: Text(
                             p.houseLabel,
@@ -411,10 +413,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
               backgroundColor: AppColors.warningBg,
               child: Row(
                 children: <Widget>[
-                  Icon(
-                    Icons.gps_off_rounded,
-                    color: AppColors.warningText,
-                  ),
+                  Icon(Icons.gps_off_rounded, color: AppColors.warningText),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -704,7 +703,9 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                               height: 38,
                               decoration: BoxDecoration(
                                 color: AppColors.primary,
-                                borderRadius: BorderRadius.circular(11),
+                                borderRadius: BorderRadius.circular(
+                                  AppSpacing.r(11),
+                                ),
                               ),
                               child: const Icon(
                                 Icons.home_work_rounded,
@@ -750,9 +751,13 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                                     color: _section == s
                                         ? AppColors.darkSurfaceSecondary
                                         : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(11),
+                                    borderRadius: BorderRadius.circular(
+                                      AppSpacing.r(11),
+                                    ),
                                     child: InkWell(
-                                      borderRadius: BorderRadius.circular(11),
+                                      borderRadius: BorderRadius.circular(
+                                        AppSpacing.r(11),
+                                      ),
                                       onTap: () {
                                         HapticFeedback.selectionClick();
                                         widget.nav.selectAdminSection(s);
@@ -797,8 +802,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                                                 child: Text(
                                                   '$actionNeededCount',
                                                   style: TextStyle(
-                                                    color:
-                                                        AppColors.accentInk,
+                                                    color: AppColors.accentInk,
                                                     fontSize: 11,
                                                     fontWeight: FontWeight.w800,
                                                     fontFeatures:
@@ -816,7 +820,9 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                               ListTile(
                                 dense: true,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(11),
+                                  borderRadius: BorderRadius.circular(
+                                    AppSpacing.r(11),
+                                  ),
                                 ),
                                 leading: Icon(
                                   Icons.history_edu_rounded,
@@ -928,9 +934,7 @@ class _KpiBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = highlighted ? Colors.white : AppColors.darkInk;
-    final muted = highlighted
-        ? AppColors.primaryTint
-        : AppColors.textSecondary;
+    final muted = highlighted ? AppColors.primaryTint : AppColors.textSecondary;
     return AppSurfaceCard(
       padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
       backgroundColor: highlighted ? AppColors.primary : AppColors.surface,

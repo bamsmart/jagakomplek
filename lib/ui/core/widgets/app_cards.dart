@@ -58,7 +58,7 @@ class AppTintedIcon extends StatelessWidget {
     this.iconColor,
     this.size = 38,
     this.iconSize = 20,
-    this.borderRadius = 11,
+    this.borderRadius,
   });
 
   final IconData icon;
@@ -66,10 +66,11 @@ class AppTintedIcon extends StatelessWidget {
   final Color? iconColor;
   final double size;
   final double iconSize;
-  final double borderRadius;
+  final double? borderRadius;
 
   @override
   Widget build(BuildContext context) {
+    final borderRadius = this.borderRadius ?? AppSpacing.r(11);
     final backgroundColor = this.backgroundColor ?? AppColors.primarySoft;
     final iconColor = this.iconColor ?? AppColors.primary;
     return Container(
@@ -367,8 +368,10 @@ Future<T?> showAppModalBottomSheet<T>({
     showDragHandle: true,
     backgroundColor: AppColors.surface,
     constraints: BoxConstraints(maxWidth: maxWidth),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(AppSpacing.r(24)),
+      ),
     ),
     builder: (sheetContext) {
       final media = MediaQuery.of(sheetContext);

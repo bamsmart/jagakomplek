@@ -41,33 +41,99 @@ class StatusPill extends StatelessWidget {
       ),
     };
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: fg.withAlpha(38)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(icon ?? defaultIcon, size: 13, color: fg),
-          const SizedBox(width: 5),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: fg,
-                letterSpacing: -0.1,
-              ),
-            ),
-          ),
-        ],
+    final style = AppThemeController.instance.shape.pillStyle;
+    final text = Text(
+      AppTypography.label(label),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontFamily: style == PillStyle.soft ? null : AppTypography.labelFont,
+        fontSize: style == PillStyle.solid
+            ? 13
+            : (style == PillStyle.stamp ? 11 : 12),
+        fontWeight: FontWeight.w700,
+        color: fg,
+        letterSpacing: style == PillStyle.soft ? -0.1 : 0.8,
+        height: 1.1,
       ),
     );
+
+    switch (style) {
+      case PillStyle.stamp:
+        // Rubber stamp: outlined, slightly rotated, no icon fill.
+        final stampColor = switch (tone) {
+          SemanticTone.success => AppColors.successBorder,
+          SemanticTone.warning => AppColors.warningBorder,
+          SemanticTone.danger => AppColors.dangerBorder,
+          SemanticTone.neutral => AppColors.textSecondary,
+        };
+        return Transform.rotate(
+          angle: tone == SemanticTone.success ? -0.05 : 0.05,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              border: Border.all(color: stampColor, width: 1.8),
+              borderRadius: BorderRadius.circular(3),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(icon ?? defaultIcon, size: 12, color: stampColor),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: DefaultTextStyle.merge(
+                    style: TextStyle(color: stampColor),
+                    child: Text(
+                      AppTypography.label(label),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: AppTypography.labelFont,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: stampColor,
+                        letterSpacing: 0.8,
+                        height: 1.1,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      case PillStyle.solid:
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(icon ?? defaultIcon, size: 14, color: fg),
+              const SizedBox(width: 4),
+              Flexible(child: text),
+            ],
+          ),
+        );
+      case PillStyle.soft:
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(AppSpacing.pill),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(icon ?? defaultIcon, size: 13, color: fg),
+              const SizedBox(width: 5),
+              Flexible(child: text),
+            ],
+          ),
+        );
+    }
   }
 }

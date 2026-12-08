@@ -41,10 +41,7 @@ class LoginView extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: <Color>[
-                        AppColors.primary,
-                        AppColors.primaryDeep,
-                      ],
+                      colors: <Color>[AppColors.primary, AppColors.primaryDeep],
                     ),
                     borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
                     boxShadow: AppShadows.heroPrimary,
@@ -59,7 +56,9 @@ class LoginView extends StatelessWidget {
                             height: 46,
                             decoration: BoxDecoration(
                               color: Colors.white.withAlpha(32),
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.r(14),
+                              ),
                             ),
                             child: const Icon(
                               Icons.shield_rounded,
@@ -210,7 +209,7 @@ class LoginView extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 10),
                     child: AppPressable(
                       key: ValueKey<String>('demo_account_${account.id}'),
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(AppSpacing.r(18)),
                       onTap: () {
                         if (account.primaryRole == AppRole.satpam) {
                           repository.switchDemoAccount(

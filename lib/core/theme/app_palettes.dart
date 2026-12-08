@@ -98,6 +98,10 @@ class AppPalette {
     required this.heroAmount,
     required this.heroMuted,
     required this.motif,
+    required this.heroOn,
+    required this.heroBorder,
+    required this.heroCta,
+    required this.heroCtaInk,
   });
 
   final Color background;
@@ -151,6 +155,16 @@ class AppPalette {
   /// Decorative motif ink (kawung petals, hazard stripe, ledger rule).
   final Color motif;
 
+  /// Primary text / icons on hero cards.
+  final Color heroOn;
+
+  /// Hero card outline (transparent when the fill carries the edge).
+  final Color heroBorder;
+
+  /// Call-to-action button on hero cards.
+  final Color heroCta;
+  final Color heroCtaInk;
+
   static const AppPalette kawung = AppPalette(
     background: Color(0xFFF6F2EA),
     surface: Color(0xFFFFFFFF),
@@ -194,6 +208,10 @@ class AppPalette {
     heroAmount: Color(0xFFFFFFFF),
     heroMuted: Color(0xFFD5D8EA),
     motif: Color(0xFFE8A33D),
+    heroOn: Color(0xFFFFFFFF),
+    heroBorder: Color(0x00000000),
+    heroCta: Color(0xFFE8A33D),
+    heroCtaInk: Color(0xFF2A1A05),
   );
 
   static const AppPalette bukuKas = AppPalette(
@@ -233,12 +251,16 @@ class AppPalette {
     dangerOnCardMuted: Color(0xFFF6D3CA),
     dangerPillBg: Color(0xFFF7E1DA),
     dangerPillText: Color(0xFFB8321A),
-    heroUnpaid: Color(0xFF1C1B17),
-    heroPaid: Color(0xFF2F6B3A),
-    heroPending: Color(0xFF6B5208),
-    heroAmount: Color(0xFFF3EFE6),
-    heroMuted: Color(0xFFCFC8B8),
+    heroUnpaid: Color(0xFFFFFDF8),
+    heroPaid: Color(0xFFFFFDF8),
+    heroPending: Color(0xFFFFFDF8),
+    heroAmount: Color(0xFF1C1B17),
+    heroMuted: Color(0xFF5A554B),
     motif: Color(0xFFF2D04B),
+    heroOn: Color(0xFF1C1B17),
+    heroBorder: Color(0xFF1C1B17),
+    heroCta: Color(0xFF1C1B17),
+    heroCtaInk: Color(0xFFF3EFE6),
   );
 
   static const AppPalette papanPos = AppPalette(
@@ -284,6 +306,10 @@ class AppPalette {
     heroAmount: Color(0xFFFFD23F),
     heroMuted: Color(0xFFB9BCC0),
     motif: Color(0xFFFFD23F),
+    heroOn: Color(0xFFFFFFFF),
+    heroBorder: Color(0x00000000),
+    heroCta: Color(0xFFFFD23F),
+    heroCtaInk: Color(0xFF121417),
   );
 }
 

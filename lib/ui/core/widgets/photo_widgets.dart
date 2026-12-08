@@ -149,7 +149,7 @@ class AppPhotoThumbnail extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: Colors.black.withValues(alpha: 0.62),
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(AppSpacing.pill),
                   ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
@@ -383,7 +383,9 @@ class _AppPhotoViewerDialogState extends State<AppPhotoViewerDialog> {
                                   minScale: 1,
                                   maxScale: 4,
                                   child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(14),
+                                    borderRadius: BorderRadius.circular(
+                                      AppSpacing.r(14),
+                                    ),
                                     child: Image.memory(
                                       item.imageBytes!,
                                       fit: BoxFit.contain,
@@ -488,7 +490,9 @@ class _AppPhotoViewerDialogState extends State<AppPhotoViewerDialog> {
                             color: active
                                 ? AppColors.primary
                                 : Colors.white.withValues(alpha: 0.35),
-                            borderRadius: BorderRadius.circular(99),
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.pill,
+                            ),
                           ),
                         );
                       }),
@@ -516,7 +520,7 @@ class _DemoFullPhotoCard extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 420, minHeight: 280),
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppSpacing.r(20)),
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -560,7 +564,7 @@ class _DemoFullPhotoCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(AppSpacing.pill),
             ),
             child: const Text(
               'Foto arsip demo · Ambil foto baru via kamera untuk pratinjau langsung',
@@ -677,7 +681,7 @@ class _AppPhotoPickerCardState extends State<AppPhotoPickerCard> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: hasPhoto ? AppColors.primarySoft : AppColors.surfaceSubtle,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppSpacing.r(14)),
         border: Border.all(
           color: hasPhoto ? AppColors.primary : AppColors.border,
         ),
@@ -692,9 +696,7 @@ class _AppPhotoPickerCardState extends State<AppPhotoPickerCard> {
                     ? Icons.check_circle_rounded
                     : Icons.photo_camera_outlined,
                 size: 18,
-                color: hasPhoto
-                    ? AppColors.primary
-                    : AppColors.textSecondary,
+                color: hasPhoto ? AppColors.primary : AppColors.textSecondary,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -723,10 +725,7 @@ class _AppPhotoPickerCardState extends State<AppPhotoPickerCard> {
             const SizedBox(height: 4),
             Text(
               widget.subtitle!,
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
           ],
           if (hasPhoto) ...<Widget>[
@@ -790,7 +789,7 @@ class _AppPhotoPickerCardState extends State<AppPhotoPickerCard> {
                     foregroundColor: AppColors.dangerText,
                     side: BorderSide(color: AppColors.dangerBorderSoft),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppSpacing.r(12)),
                     ),
                   ),
                   onPressed: () {

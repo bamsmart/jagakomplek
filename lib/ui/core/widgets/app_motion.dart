@@ -28,7 +28,7 @@ class AppPressable extends StatefulWidget {
     super.key,
     required this.child,
     required this.onTap,
-    this.borderRadius = const BorderRadius.all(Radius.circular(16)),
+    this.borderRadius,
     this.pressedScale = 0.97,
     this.haptic = true,
     this.semanticLabel,
@@ -36,7 +36,7 @@ class AppPressable extends StatefulWidget {
 
   final Widget child;
   final VoidCallback? onTap;
-  final BorderRadius borderRadius;
+  final BorderRadius? borderRadius;
   final double pressedScale;
   final bool haptic;
   final String? semanticLabel;
@@ -92,7 +92,9 @@ class _AppPressableState extends State<AppPressable> {
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: const Color(0x0F14201B),
-                          borderRadius: widget.borderRadius,
+                          borderRadius:
+                              widget.borderRadius ??
+                              BorderRadius.circular(AppSpacing.r(16)),
                         ),
                       ),
                     ),
@@ -234,27 +236,19 @@ class AppEmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
+          // Flat icon plate in the active theme's shape: no glow or gradient.
           Container(
-            width: 112,
-            height: 112,
+            width: 72,
+            height: 72,
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: <Color>[AppColors.primaryTint, AppColors.background],
-                stops: <double>[0.35, 1],
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(AppSpacing.r(22)),
+              border: Border.all(
+                color: AppColors.primaryTint,
+                width: AppSpacing.cardBorderWidth,
               ),
             ),
-            alignment: Alignment.center,
-            child: Container(
-              width: 68,
-              height: 68,
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                shape: BoxShape.circle,
-                boxShadow: AppShadows.card,
-              ),
-              child: Icon(icon, size: 32, color: AppColors.primary),
-            ),
+            child: Icon(icon, size: 32, color: AppColors.primary),
           ),
           const SizedBox(height: 18),
           Text(

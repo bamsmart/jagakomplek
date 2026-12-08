@@ -84,7 +84,7 @@ class ComplexCashView extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: AppColors.darkSurfaceSecondary,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppSpacing.r(12)),
                           border: Border.all(color: AppColors.darkBorder),
                         ),
                         child: Text(
@@ -325,10 +325,7 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
           children: <Widget>[
             Text(
               'Periode ${period.label} · Hanya menampilkan nomor rumah dan status.',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 10),
             Wrap(
@@ -377,7 +374,7 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
                 return Container(
                   decoration: BoxDecoration(
                     color: bg,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppSpacing.r(12)),
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,

@@ -481,10 +481,7 @@ class _AdminGuardsAndPatrolSectionState
           const SizedBox(height: 6),
           Text(
             'Catatan internal pengurus: potongan ronde terlewat dibatasi maks ${repo.config.missedRoundDeductionCapPercent}% gaji pokok.',
-            style: TextStyle(
-              fontSize: 11,
-              color: AppColors.textSecondary,
-            ),
+            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 10),
           for (final g in repo.guards)

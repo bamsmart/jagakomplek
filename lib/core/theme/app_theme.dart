@@ -63,6 +63,10 @@ final class AppColors {
   static Color get heroAmount => _p.heroAmount;
   static Color get heroMuted => _p.heroMuted;
   static Color get motif => _p.motif;
+  static Color get heroOn => _p.heroOn;
+  static Color get heroBorder => _p.heroBorder;
+  static Color get heroCta => _p.heroCta;
+  static Color get heroCtaInk => _p.heroCtaInk;
 
   static const Color whatsAppGreen = Color(0xFF1FA855);
 }
@@ -84,6 +88,22 @@ final class AppSpacing {
   static double get buttonRadius => _s.buttonRadius;
   static double get inputRadius => _s.inputRadius;
   static double get cardBorderWidth => _s.cardBorderWidth;
+
+  /// Maps a Kawung-scale corner radius to the active theme: square ink
+  /// corners for Buku Kas, tight sign-plate corners for Papan Pos.
+  static double r(double kawungRadius) {
+    switch (AppThemeController.instance.variant) {
+      case AppThemeVariant.kawung:
+        return kawungRadius;
+      case AppThemeVariant.bukuKas:
+        return kawungRadius < 4 ? kawungRadius : 3;
+      case AppThemeVariant.papanPos:
+        return (kawungRadius * 0.45).clamp(3, 10);
+    }
+  }
+
+  /// Capsule radius (fully round in Kawung only).
+  static double get pill => r(999);
 
   static const double mobileMaxContentWidth = 480;
   static const double adminMaxContentWidth = 1180;
@@ -122,8 +142,8 @@ final class AppTypography {
 
   /// Large money amounts on hero cards.
   static TextStyle displayAmount({Color? color, double fontSize = 32}) {
-    final condensed = AppThemeController.instance.variant ==
-        AppThemeVariant.papanPos;
+    final condensed =
+        AppThemeController.instance.variant == AppThemeVariant.papanPos;
     return TextStyle(
       fontFamily: _s.displayFont,
       fontFamilyFallback: AppTheme.fontFamilyFallback,
@@ -137,8 +157,8 @@ final class AppTypography {
   }
 
   static TextStyle kpiValue({Color? color, double fontSize = 26}) {
-    final condensed = AppThemeController.instance.variant ==
-        AppThemeVariant.papanPos;
+    final condensed =
+        AppThemeController.instance.variant == AppThemeVariant.papanPos;
     return TextStyle(
       fontFamily: _s.displayFont,
       fontFamilyFallback: AppTheme.fontFamilyFallback,
@@ -244,8 +264,8 @@ final class AppTheme {
     final shape = AppThemeController.instance.shape;
     final body = shape.bodyFont;
     final display = shape.displayFont;
-    final isSign = AppThemeController.instance.variant ==
-        AppThemeVariant.papanPos;
+    final isSign =
+        AppThemeController.instance.variant == AppThemeVariant.papanPos;
     final borderW = shape.cardBorderWidth;
 
     TextStyle headline(double size) => TextStyle(
@@ -459,34 +479,36 @@ final class AppTheme {
             : RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(shape.buttonRadius),
               ),
-        iconTheme: WidgetStateProperty<IconThemeData?>.fromMap(
-          <WidgetStatesConstraint, IconThemeData?>{
-            WidgetState.selected: IconThemeData(
-              size: 26,
-              color: isSign ? AppColors.accentInk : AppColors.primary,
-            ),
-            WidgetState.any: IconThemeData(
-              size: 24,
-              color: isSign ? AppColors.textOnDarkMuted : AppColors.textSecondary,
-            ),
-          },
-        ),
-        labelTextStyle: WidgetStateProperty<TextStyle?>.fromMap(
-          <WidgetStatesConstraint, TextStyle?>{
-            WidgetState.selected: TextStyle(
-              fontFamily: shape.labelFont,
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: isSign ? AppColors.accent : AppColors.primary,
-            ),
-            WidgetState.any: TextStyle(
-              fontFamily: shape.labelFont,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: isSign ? AppColors.textOnDarkMuted : AppColors.textSecondary,
-            ),
-          },
-        ),
+        iconTheme: WidgetStateProperty<IconThemeData?>.fromMap(<
+          WidgetStatesConstraint,
+          IconThemeData?
+        >{
+          WidgetState.selected: IconThemeData(
+            size: 26,
+            color: isSign ? AppColors.accentInk : AppColors.primary,
+          ),
+          WidgetState.any: IconThemeData(
+            size: 24,
+            color: isSign ? AppColors.textOnDarkMuted : AppColors.textSecondary,
+          ),
+        }),
+        labelTextStyle: WidgetStateProperty<TextStyle?>.fromMap(<
+          WidgetStatesConstraint,
+          TextStyle?
+        >{
+          WidgetState.selected: TextStyle(
+            fontFamily: shape.labelFont,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            color: isSign ? AppColors.accent : AppColors.primary,
+          ),
+          WidgetState.any: TextStyle(
+            fontFamily: shape.labelFont,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: isSign ? AppColors.textOnDarkMuted : AppColors.textSecondary,
+          ),
+        }),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
