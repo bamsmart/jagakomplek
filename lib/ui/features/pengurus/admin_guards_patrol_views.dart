@@ -4,10 +4,12 @@ import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 
@@ -25,6 +27,35 @@ class AdminGuardsAndPatrolSection extends StatefulWidget {
 class _AdminGuardsAndPatrolSectionState
     extends State<AdminGuardsAndPatrolSection> {
   String _subTab = 'Patroli';
+
+  Future<void> _changeGuardPhoto(BuildContext context, GuardProfile g) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final bytes = await pickGuardFacePhoto(
+        context,
+        mediaOcrService: widget.repository.mediaOcrService,
+        hasPhoto: g.photoBytes != null,
+      );
+      if (bytes == null) return;
+      final res = widget.repository.setGuardPhoto(
+        guardId: g.id,
+        photoBytes: bytes.isEmpty ? null : bytes,
+      );
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            res.isFailure
+                ? res.errorOrNull!.message
+                : bytes.isEmpty
+                ? 'Foto ${g.fullName} dihapus.'
+                : 'Foto ${g.fullName} tampil di beranda warga saat bertugas.',
+          ),
+        ),
+      );
+    } on MediaOcrException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
 
   void _showAddGuardDialog(BuildContext context) {
     final formKey = GlobalKey<FormState>();
@@ -497,6 +528,32 @@ class _AdminGuardsAndPatrolSectionState
                   return AppSurfaceCard(
                     child: Row(
                       children: <Widget>[
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            GuardPortrait(
+                              initials: g.initials,
+                              photoBytes: g.photoBytes,
+                              size: 48,
+                              viewerTitle: g.fullName,
+                            ),
+                            TextButton(
+                              key: Key('guard_photo_edit_${g.id}'),
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(48, 32),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                textStyle: const TextStyle(fontSize: 11),
+                              ),
+                              onPressed: () => _changeGuardPhoto(context, g),
+                              child: Text(
+                                g.photoBytes == null ? 'Tambah foto' : 'Ubah',
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

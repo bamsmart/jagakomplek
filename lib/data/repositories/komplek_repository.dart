@@ -3518,6 +3518,35 @@ class KomplekRepository extends ChangeNotifier {
     return const AppSuccess<void>(null);
   }
 
+  /// Sets (or clears, with null) a guard's face photo shown to residents.
+  /// Pengurus may change any guard; a guard may change only their own photo.
+  AppResult<GuardProfile> setGuardPhoto({
+    required String guardId,
+    required Uint8List? photoBytes,
+  }) {
+    final isSelf = currentGuard?.id == guardId;
+    if (!isSelf) {
+      final guardCheck = _requireActiveCommitteeWriter();
+      if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    }
+    final index = _guards.indexWhere((g) => g.id == guardId);
+    if (index < 0) {
+      return _fail('GUARD_NOT_FOUND', 'Data satpam tidak ditemukan.');
+    }
+    final old = _guards[index];
+    final updated = old.withPhoto(photoBytes);
+    _guards[index] = updated;
+    _appendAudit(
+      module: 'guards',
+      action: 'Foto satpam ${old.fullName}',
+      oldValue: old.photoBytes == null ? 'Belum ada foto' : 'Ada foto',
+      newValue: photoBytes == null ? 'Foto dihapus' : 'Foto diperbarui',
+      actorOverride: isSelf ? old.fullName : null,
+    );
+    notifyListeners();
+    return AppSuccess(updated);
+  }
+
   AppResult<GuardProfile> addGuardProfile({
     required String fullName,
     required String phone,
@@ -4426,6 +4455,7 @@ class KomplekRepository extends ChangeNotifier {
     required String guardId,
     required String enteredPin,
     required bool selfieCaptured,
+    Uint8List? selfieBytes,
   }) {
     GuardProfile? guard;
     for (final g in _guards) {
@@ -4503,6 +4533,7 @@ class KomplekRepository extends ChangeNotifier {
       guardId: guardId,
       loginAtWib: nowWib,
       selfieCaptured: true,
+      selfieBytes: selfieBytes,
     );
     _attendances.add(attendance);
     _activeGuardId = guardId;

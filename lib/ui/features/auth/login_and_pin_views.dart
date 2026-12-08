@@ -375,6 +375,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
       guardId: guardId,
       enteredPin: _pinController.text.trim(),
       selfieCaptured: _selfieCaptured,
+      selfieBytes: _selfieBytes,
     );
     if (result.isFailure) {
       setState(() => _errorMessage = result.errorOrNull!.message);

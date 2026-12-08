@@ -61,6 +61,7 @@ class GuardProfile {
     required this.joinDateWib,
     this.endDateWib,
     this.isActive = true,
+    this.photoBytes,
   });
 
   final String id;
@@ -76,6 +77,26 @@ class GuardProfile {
   final DateTime joinDateWib;
   final DateTime? endDateWib;
   final bool isActive;
+
+  /// Official face photo shown to residents (set by pengurus or the guard).
+  final Uint8List? photoBytes;
+
+  GuardProfile withPhoto(Uint8List? bytes) => GuardProfile(
+    id: id,
+    complexId: complexId,
+    userId: userId,
+    fullName: fullName,
+    initials: initials,
+    phone: phone,
+    guardType: guardType,
+    phoneMode: phoneMode,
+    baseSalaryIdr: baseSalaryIdr,
+    reserveShiftRateIdr: reserveShiftRateIdr,
+    joinDateWib: joinDateWib,
+    endDateWib: endDateWib,
+    isActive: isActive,
+    photoBytes: bytes,
+  );
 }
 
 @immutable
@@ -173,6 +194,7 @@ class ShiftAttendance {
     this.isHoldingFromPrevious = false,
     this.shiftFraction = 1.0,
     this.completedRoundsCount = 0,
+    this.selfieBytes,
   });
 
   final String id;
@@ -186,6 +208,9 @@ class ShiftAttendance {
   final bool isHoldingFromPrevious;
   final double shiftFraction;
   final int completedRoundsCount;
+
+  /// Check-in selfie taken at the post (null in demo without a camera).
+  final Uint8List? selfieBytes;
 
   /// Counted as attended if logged in with selfie & completed at least 1 patrol round.
   bool get countsAsAttended => selfieCaptured && completedRoundsCount >= 1;
@@ -207,6 +232,7 @@ class ShiftAttendance {
       isHoldingFromPrevious: isHoldingFromPrevious,
       shiftFraction: shiftFraction ?? this.shiftFraction,
       completedRoundsCount: completedRoundsCount ?? this.completedRoundsCount,
+      selfieBytes: selfieBytes,
     );
   }
 }
@@ -533,6 +559,8 @@ class GuardCurrentDisplayState {
     required this.phoneLabel,
     this.guardName,
     this.guardInitials,
+    this.guardPhotoBytes,
+    this.guardPhotoCaption,
     this.badgeText,
     this.emergencyNumber,
     this.offlineUpdatedAtLabel,
@@ -545,6 +573,10 @@ class GuardCurrentDisplayState {
   final String phoneLabel;
   final String? guardName;
   final String? guardInitials;
+
+  /// Face of the guard on duty: today's check-in selfie, else the profile photo.
+  final Uint8List? guardPhotoBytes;
+  final String? guardPhotoCaption;
   final String? badgeText;
   final String? emergencyNumber;
   final String? offlineUpdatedAtLabel;

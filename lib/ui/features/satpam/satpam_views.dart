@@ -15,6 +15,7 @@ import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
@@ -640,6 +641,8 @@ class SatpamHomeView extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 12),
+              _GuardFacePhotoCard(repository: repository, guard: guard),
               const SizedBox(height: 12),
               const ThemePickerCard(),
               const SizedBox(height: 12),
@@ -1959,6 +1962,89 @@ class _GateOperationsViewState extends State<GateOperationsView> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Lets the guard set the face photo residents see while they are on duty.
+class _GuardFacePhotoCard extends StatelessWidget {
+  const _GuardFacePhotoCard({required this.repository, required this.guard});
+
+  final KomplekRepository repository;
+  final GuardProfile guard;
+
+  Future<void> _change(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final bytes = await pickGuardFacePhoto(
+        context,
+        mediaOcrService: repository.mediaOcrService,
+        hasPhoto: guard.photoBytes != null,
+      );
+      if (bytes == null) return;
+      final res = repository.setGuardPhoto(
+        guardId: guard.id,
+        photoBytes: bytes.isEmpty ? null : bytes,
+      );
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            res.isFailure
+                ? res.errorOrNull!.message
+                : bytes.isEmpty
+                ? 'Foto profil dihapus.'
+                : 'Foto profil diperbarui. Warga melihatnya saat Anda bertugas.',
+          ),
+        ),
+      );
+    } on MediaOcrException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasPhoto = guard.photoBytes != null;
+    return AppSurfaceCard(
+      child: Row(
+        children: <Widget>[
+          GuardPortrait(
+            initials: guard.initials,
+            photoBytes: guard.photoBytes,
+            size: 52,
+            viewerTitle: guard.fullName,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Text(
+                  'Foto wajah untuk warga',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Tampil di beranda warga selama Anda bertugas, supaya warga kenal wajah satpamnya.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton(
+            key: const Key('satpam_face_photo_button'),
+            style: OutlinedButton.styleFrom(
+              backgroundColor: Colors.transparent,
+            ),
+            onPressed: () => _change(context),
+            child: Text(hasPhoto ? 'Ganti' : 'Pasang'),
+          ),
+        ],
       ),
     );
   }

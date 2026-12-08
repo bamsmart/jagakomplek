@@ -527,6 +527,11 @@ final class ScheduleAndPatrolEngine {
       final shiftDesc = currentAssignment != null
           ? 'Shift ${currentAssignment.shiftConfig.label.toLowerCase()} · ${currentAssignment.shiftConfig.timeRangeLabel}'
           : 'Sedang bertugas';
+      final selfie = activeAttendance.selfieBytes;
+      final activePhoto = selfie ?? activeGuard.photoBytes;
+      final activePhotoCaption = selfie != null
+          ? 'Foto masuk shift ${WibDateTime.formatClock(activeAttendance.loginAtWib)}'
+          : (activeGuard.photoBytes != null ? 'Foto profil' : null);
 
       if (activeAttendance.isEmergencyWeb) {
         return GuardCurrentDisplayState(
@@ -535,6 +540,8 @@ final class ScheduleAndPatrolEngine {
           subtitle: shiftDesc,
           guardName: activeGuard.fullName,
           guardInitials: activeGuard.initials,
+          guardPhotoBytes: activePhoto,
+          guardPhotoCaption: activePhotoCaption,
           badgeText: 'Mode darurat',
           phoneToCall: activePhone,
           phoneLabel: 'Telepon ${activeGuard.fullName}',
@@ -549,6 +556,8 @@ final class ScheduleAndPatrolEngine {
           subtitle: shiftDesc,
           guardName: activeGuard.fullName,
           guardInitials: activeGuard.initials,
+          guardPhotoBytes: activePhoto,
+          guardPhotoCaption: activePhotoCaption,
           badgeText: 'Pengganti',
           phoneToCall: activePhone,
           phoneLabel: 'Telepon ${activeGuard.fullName}',
@@ -562,6 +571,8 @@ final class ScheduleAndPatrolEngine {
         subtitle: shiftDesc,
         guardName: activeGuard.fullName,
         guardInitials: activeGuard.initials,
+        guardPhotoBytes: activePhoto,
+        guardPhotoCaption: activePhotoCaption,
         phoneToCall: activePhone,
         phoneLabel: 'Telepon ${activeGuard.fullName}',
         offlineUpdatedAtLabel: offlineUpdatedAtLabel,
@@ -575,6 +586,10 @@ final class ScheduleAndPatrolEngine {
         subtitle: 'Menunggu pengganti · tetap berjaga',
         guardName: holdingPreviousGuard.fullName,
         guardInitials: holdingPreviousGuard.initials,
+        guardPhotoBytes: holdingPreviousGuard.photoBytes,
+        guardPhotoCaption: holdingPreviousGuard.photoBytes != null
+            ? 'Foto profil'
+            : null,
         phoneToCall: holdingPreviousGuard.phoneMode == GuardPhoneMode.postShared
             ? postPhone
             : holdingPreviousGuard.phone,

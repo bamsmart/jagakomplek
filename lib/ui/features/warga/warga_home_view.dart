@@ -10,7 +10,9 @@ import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/hold_emergency_button.dart';
+import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
@@ -572,23 +574,13 @@ class _CurrentGuardCard extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: <Widget>[
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: AppColors.primarySoft,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.primaryTint),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  state.guardInitials ?? 'POS',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
-                    color: AppColors.primary,
-                  ),
-                ),
+              GuardPortrait(
+                key: const Key('current_guard_portrait'),
+                initials: state.guardInitials ?? 'POS',
+                photoBytes: state.guardPhotoBytes,
+                size: 60,
+                viewerTitle: state.guardName ?? 'Satpam bertugas',
+                viewerSubtitle: state.guardPhotoCaption,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -614,6 +606,33 @@ class _CurrentGuardCard extends StatelessWidget {
                         ],
                       ),
                     ),
+                    if (state.guardPhotoCaption != null &&
+                        isDecodableImageBytes(
+                          state.guardPhotoBytes,
+                        )) ...<Widget>[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: <Widget>[
+                          Icon(
+                            Icons.verified_user_outlined,
+                            size: 13,
+                            color: AppColors.textSecondary,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              state.guardPhotoCaption!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),

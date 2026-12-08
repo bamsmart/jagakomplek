@@ -1,0 +1,185 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+
+import 'package:flutter/material.dart';
+import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
+import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
+
+/// Face of a guard, framed in the language of the active theme:
+/// a soft rounded tile (Kawung), a pasfoto with paper margin (Buku Kas) or a
+/// hard-edged ID plate (Papan Pos). Falls back to initials when there is no
+/// decodable photo. Tapping a real photo opens it full screen.
+class GuardPortrait extends StatelessWidget {
+  const GuardPortrait({
+    super.key,
+    required this.initials,
+    this.photoBytes,
+    this.size = 64,
+    this.viewerTitle,
+    this.viewerSubtitle,
+  });
+
+  final String initials;
+  final Uint8List? photoBytes;
+
+  /// Width of the frame. Buku Kas uses a 3:4 pasfoto, so it is taller.
+  final double size;
+  final String? viewerTitle;
+  final String? viewerSubtitle;
+
+  bool get hasPhoto => isDecodableImageBytes(photoBytes);
+
+  @override
+  Widget build(BuildContext context) {
+    final variant = AppThemeController.instance.variant;
+    final height = variant == AppThemeVariant.bukuKas ? size * 4 / 3 : size;
+    final face = hasPhoto
+        ? Image.memory(
+            photoBytes!,
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+            errorBuilder: (_, _, _) => _initials(),
+          )
+        : _initials();
+
+    final Widget framed = switch (variant) {
+      AppThemeVariant.kawung => Container(
+        width: size,
+        height: height,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(size * 0.3),
+          border: Border.all(color: AppColors.primaryTint, width: 2),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(size * 0.3 - 2),
+          child: face,
+        ),
+      ),
+      AppThemeVariant.bukuKas => Container(
+        width: size,
+        height: height,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          border: Border.all(color: AppColors.darkInk),
+        ),
+        child: face,
+      ),
+      AppThemeVariant.papanPos => Container(
+        width: size,
+        height: height,
+        decoration: BoxDecoration(
+          color: AppColors.darkInk,
+          border: Border.all(color: AppColors.darkInk, width: 2),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: ClipRRect(borderRadius: BorderRadius.circular(2), child: face),
+      ),
+    };
+
+    if (!hasPhoto) return framed;
+    return Semantics(
+      button: true,
+      label: 'Lihat foto ${viewerTitle ?? 'satpam'}',
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: () => unawaited(
+            AppPhotoViewerDialog.show(
+              context,
+              items: <PhotoGalleryItem>[
+                PhotoGalleryItem(
+                  title: viewerTitle ?? 'Satpam',
+                  subtitle: viewerSubtitle,
+                  imageBytes: photoBytes,
+                  accentIcon: Icons.badge_outlined,
+                ),
+              ],
+            ),
+          ),
+          child: framed,
+        ),
+      ),
+    );
+  }
+
+  Widget _initials() {
+    final variant = AppThemeController.instance.variant;
+    final bg = variant == AppThemeVariant.papanPos
+        ? AppColors.darkInk
+        : AppColors.primarySoft;
+    final fg = variant == AppThemeVariant.papanPos
+        ? AppColors.accent
+        : AppColors.primary;
+    return ColoredBox(
+      color: bg,
+      child: Center(
+        child: Text(
+          initials,
+          style: TextStyle(
+            fontFamily: AppTypography.labelFont,
+            fontWeight: FontWeight.w800,
+            fontSize: size * 0.3,
+            color: fg,
+            height: 1,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Asks for a new guard face photo (front camera or gallery) and returns the
+/// bytes, or `null` when cancelled. Returns an empty list when the user chose
+/// to remove the photo.
+Future<Uint8List?> pickGuardFacePhoto(
+  BuildContext context, {
+  required DeviceMediaOcrService mediaOcrService,
+  required bool hasPhoto,
+}) async {
+  final choice = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          ListTile(
+            key: const Key('guard_photo_camera'),
+            leading: const Icon(Icons.photo_camera_front_outlined),
+            title: const Text('Ambil foto wajah'),
+            subtitle: const Text('Wajah menghadap kamera, tanpa topi/masker'),
+            onTap: () => Navigator.of(ctx).pop('camera'),
+          ),
+          ListTile(
+            key: const Key('guard_photo_gallery'),
+            leading: const Icon(Icons.photo_library_outlined),
+            title: const Text('Pilih dari galeri'),
+            onTap: () => Navigator.of(ctx).pop('gallery'),
+          ),
+          if (hasPhoto)
+            ListTile(
+              key: const Key('guard_photo_remove'),
+              leading: Icon(Icons.delete_outline, color: AppColors.dangerText),
+              title: Text(
+                'Hapus foto',
+                style: TextStyle(color: AppColors.dangerText),
+              ),
+              onTap: () => Navigator.of(ctx).pop('remove'),
+            ),
+        ],
+      ),
+    ),
+  );
+  if (choice == null) return null;
+  if (choice == 'remove') return Uint8List(0);
+  final result = choice == 'camera'
+      ? await mediaOcrService.capturePhoto(
+          preferFrontCamera: true,
+          maxDimension: DeviceMediaOcrService.patrolMaxDimension,
+          jpegQuality: DeviceMediaOcrService.patrolJpegQuality,
+        )
+      : await mediaOcrService.pickImageFromGallery();
+  return result?.bytes;
+}
