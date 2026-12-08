@@ -60,8 +60,8 @@ final class AppSpacing {
   static const double xl = 20;
   static const double xxl = 24;
 
-  static const double cardRadius = 18;
-  static const double heroRadius = 20;
+  static const double cardRadius = 20;
+  static const double heroRadius = 24;
   static const double buttonRadius = 16;
 
   static const double mobileMaxContentWidth = 480;
@@ -170,19 +170,29 @@ final class AppButtonStyles {
   /// Red-bordered outlined button for reject / destructive actions (e.g. "Tolak").
   static ButtonStyle destructiveOutlined() {
     return OutlinedButton.styleFrom(
-      minimumSize: const Size(0, 44),
+      minimumSize: const Size(0, 48),
       foregroundColor: AppColors.dangerText,
       backgroundColor: AppColors.surface,
       side: const BorderSide(color: AppColors.dangerBorder, width: 1.5),
       overlayColor: AppColors.dangerBg,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-      textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+      ),
+      textStyle: const TextStyle(
+        fontFamily: AppTheme.fontFamily,
+        fontFamilyFallback: AppTheme.fontFamilyFallback,
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+      ),
     );
   }
 }
 
 final class AppTheme {
   const AppTheme._();
+
+  static const String fontFamily = 'Plus Jakarta Sans';
+  static const List<String> fontFamilyFallback = _fontFallback;
 
   static const List<String> _fontFallback = <String>[
     'Plus Jakarta Sans',
@@ -216,6 +226,41 @@ final class AppTheme {
     );
 
     return base.copyWith(
+      // Smooth, consistent screen changes on every platform (web/PWA included)
+      // instead of the abrupt default slide.
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: <TargetPlatform, PageTransitionsBuilder>{
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.macOS: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: FadeForwardsPageTransitionsBuilder(),
+        },
+      ),
+      splashFactory: InkRipple.splashFactory,
+      highlightColor: Colors.transparent,
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          foregroundColor: AppColors.darkInk,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(0, 44),
+          foregroundColor: AppColors.brandGreen,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: AppTheme.fontFamily,
+            fontFamilyFallback: AppTheme.fontFamilyFallback,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.background,
         foregroundColor: AppColors.darkInk,
@@ -231,38 +276,49 @@ final class AppTheme {
           letterSpacing: -0.3,
         ),
       ),
-      textTheme: base.textTheme.copyWith(
-        headlineMedium: const TextStyle(
-          fontSize: 24,
-          fontWeight: FontWeight.w800,
-          color: AppColors.darkInk,
-          letterSpacing: -0.4,
-        ),
-        titleLarge: const TextStyle(
-          fontSize: 20,
-          fontWeight: FontWeight.w800,
-          color: AppColors.darkInk,
-          letterSpacing: -0.3,
-        ),
-        titleMedium: const TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w700,
-          color: AppColors.darkInk,
-          letterSpacing: -0.1,
-        ),
-        bodyMedium: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w500,
-          color: AppColors.darkInk,
-          height: 1.4,
-        ),
-        bodySmall: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
-          color: AppColors.textSecondary,
-          height: 1.35,
-        ),
-      ),
+      textTheme: base.textTheme
+          .copyWith(
+            headlineMedium: const TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+              color: AppColors.darkInk,
+              letterSpacing: -0.4,
+            ),
+            titleLarge: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: AppColors.darkInk,
+              letterSpacing: -0.3,
+            ),
+            titleMedium: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppColors.darkInk,
+              letterSpacing: -0.1,
+            ),
+            bodyLarge: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: AppColors.darkInk,
+              height: 1.45,
+            ),
+            bodyMedium: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: AppColors.darkInk,
+              height: 1.4,
+            ),
+            bodySmall: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textSecondary,
+              height: 1.35,
+            ),
+          )
+          .apply(
+            fontFamily: 'Plus Jakarta Sans',
+            fontFamilyFallback: _fontFallback,
+          ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
         elevation: 0,
@@ -281,6 +337,7 @@ final class AppTheme {
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.darkInk,
         contentTextStyle: const TextStyle(
+          fontFamily: AppTheme.fontFamily,
           color: Colors.white,
           fontSize: 13,
           fontWeight: FontWeight.w600,
@@ -290,38 +347,52 @@ final class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 44),
+          minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(13),
+            borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
           ),
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontFamily: AppTheme.fontFamily,
+            fontFamilyFallback: AppTheme.fontFamilyFallback,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 44),
+          minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           foregroundColor: AppColors.darkInk,
+          backgroundColor: AppColors.surface,
           side: const BorderSide(color: AppColors.inputBorder),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(13),
+            borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
           ),
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontFamily: AppTheme.fontFamily,
+            fontFamilyFallback: AppTheme.fontFamilyFallback,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
-      chipTheme: ChipThemeData(
+      chipTheme: const ChipThemeData(
         backgroundColor: AppColors.surface,
         selectedColor: AppColors.brandGreenSoft,
         checkmarkColor: AppColors.brandGreen,
         surfaceTintColor: Colors.transparent,
-        side: const BorderSide(color: AppColors.border),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        labelStyle: const TextStyle(
-          fontSize: 12,
+        side: BorderSide(color: AppColors.border),
+        shape: StadiumBorder(),
+        padding: EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        labelStyle: TextStyle(
+          fontSize: 13,
           fontWeight: FontWeight.w700,
           color: AppColors.darkInk,
         ),
-        secondaryLabelStyle: const TextStyle(
-          fontSize: 12,
+        secondaryLabelStyle: TextStyle(
+          fontSize: 13,
           fontWeight: FontWeight.w800,
           color: AppColors.brandGreen,
         ),
@@ -335,19 +406,33 @@ final class AppTheme {
         ),
       ),
       navigationBarTheme: const NavigationBarThemeData(
-        height: 70,
+        height: 72,
         elevation: 0,
         backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
         indicatorColor: AppColors.brandGreenSoft,
+        indicatorShape: StadiumBorder(),
+        iconTheme: WidgetStateProperty<IconThemeData?>.fromMap(
+          <WidgetStatesConstraint, IconThemeData?>{
+            WidgetState.selected: IconThemeData(
+              size: 26,
+              color: AppColors.brandGreen,
+            ),
+            WidgetState.any: IconThemeData(
+              size: 24,
+              color: AppColors.textSecondary,
+            ),
+          },
+        ),
         labelTextStyle: WidgetStateProperty<TextStyle?>.fromMap(
           <WidgetStatesConstraint, TextStyle?>{
             WidgetState.selected: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w800,
               color: AppColors.brandGreen,
             ),
             WidgetState.any: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: AppColors.textSecondary,
             ),
@@ -362,8 +447,8 @@ final class AppTheme {
         filled: true,
         fillColor: AppColors.surface,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 14,
+          horizontal: 16,
+          vertical: 16,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),

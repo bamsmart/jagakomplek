@@ -13,6 +13,7 @@ import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
@@ -372,7 +373,7 @@ class SatpamHomeView extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               if (repository.activeEmergencyAlert != null) ...<Widget>[
-                InkWell(
+                AppPressable(
                   onTap: () {
                     HapticFeedback.heavyImpact();
                     nav.push(AppRoute.satpamDarurat);
@@ -426,7 +427,7 @@ class SatpamHomeView extends StatelessWidget {
               Row(
                 children: <Widget>[
                   Expanded(
-                    child: InkWell(
+                    child: AppPressable(
                       onTap: () => nav.push(AppRoute.satpamPoin),
                       borderRadius: BorderRadius.circular(18),
                       child: AppSurfaceCard(
@@ -456,7 +457,7 @@ class SatpamHomeView extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: InkWell(
+                    child: AppPressable(
                       onTap: () => nav.push(AppRoute.satpamPoin),
                       borderRadius: BorderRadius.circular(18),
                       child: AppSurfaceCard(
@@ -1662,27 +1663,17 @@ class _NoActiveGuardScaffold extends StatelessWidget {
       body: MobileResponsiveFrame(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              const Icon(
-                Icons.badge_outlined,
-                size: 56,
-                color: AppColors.brandGreen,
-              ),
-              const SizedBox(height: 14),
-              Text(
-                message ?? 'Belum ada satpam yang masuk shift di HP ini.',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 18),
-              AppPrimaryButton(
+          child: Center(
+            child: AppEmptyState(
+              icon: Icons.badge_outlined,
+              title: message == null
+                  ? 'Belum ada yang jaga'
+                  : 'Belum bisa dibuka',
+              message:
+                  message ??
+                  'Belum ada satpam yang masuk shift di HP ini. '
+                      'Masuk shift dulu untuk mulai patroli.',
+              action: AppPrimaryButton(
                 key: const ValueKey<String>('no_guard_checkin_btn'),
                 label: message == null ? 'Masuk shift' : 'Kembali ke pos',
                 icon: message == null ? Icons.login : Icons.home_outlined,
@@ -1690,7 +1681,7 @@ class _NoActiveGuardScaffold extends StatelessWidget {
                     ? nav.go(AppRoute.satpamMasukShift)
                     : nav.go(AppRoute.satpamHome),
               ),
-            ],
+            ),
           ),
         ),
       ),

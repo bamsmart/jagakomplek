@@ -8,6 +8,7 @@ import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/hold_emergency_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
@@ -54,8 +55,7 @@ class WargaHomeView extends StatelessWidget {
       nav: nav,
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 22),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: AppStaggeredColumn(
           children: <Widget>[
             Row(
               children: <Widget>[
@@ -85,7 +85,7 @@ class WargaHomeView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                InkWell(
+                AppPressable(
                   borderRadius: BorderRadius.circular(22),
                   onTap: () {
                     HapticFeedback.selectionClick();
@@ -130,7 +130,7 @@ class WargaHomeView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                InkWell(
+                AppPressable(
                   key: const ValueKey<String>('home_profile_avatar'),
                   borderRadius: BorderRadius.circular(22),
                   onTap: () {
@@ -654,7 +654,7 @@ class _CurrentGuardCard extends StatelessWidget {
               const SizedBox(width: 4),
               Tooltip(
                 message: state.phoneLabel,
-                child: InkWell(
+                child: AppPressable(
                   onTap: onCallTap,
                   borderRadius: BorderRadius.circular(22),
                   child: Container(
@@ -756,7 +756,7 @@ class _QuickTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: InkWell(
+      child: AppPressable(
         onTap: () {
           HapticFeedback.lightImpact();
           onTap();

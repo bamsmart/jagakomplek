@@ -9,6 +9,7 @@ import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
@@ -206,7 +207,7 @@ class LoginView extends StatelessWidget {
                 for (final account in accounts) ...<Widget>[
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: InkWell(
+                    child: AppPressable(
                       key: ValueKey<String>('demo_account_${account.id}'),
                       borderRadius: BorderRadius.circular(18),
                       onTap: () {

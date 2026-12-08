@@ -8,6 +8,7 @@ import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
@@ -283,7 +284,7 @@ class ComplaintListView extends StatelessWidget {
             ComplaintStatus.resolved => ('Selesai', SemanticTone.success),
             ComplaintStatus.rejected => ('Ditolak', SemanticTone.danger),
           };
-          return InkWell(
+          return AppPressable(
             onTap: () {
               repository.selectedComplaintId = c.id;
               nav.push(AppRoute.wargaKeluhanDetail);

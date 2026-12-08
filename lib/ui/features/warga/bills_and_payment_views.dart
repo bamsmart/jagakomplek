@@ -10,6 +10,7 @@ import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
@@ -169,11 +170,13 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                   ),
                 };
 
-                return InkWell(
+                return AppPressable(
                   key: ValueKey<String>('calendar_month_${m.isoMonth}'),
                   onTap: () => setState(() => _selectedMonth = m),
                   borderRadius: BorderRadius.circular(14),
-                  child: Container(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
                       color: bg,
@@ -565,7 +568,7 @@ class _PayDuesViewState extends State<PayDuesView> {
             for (final acc in accounts) ...<Widget>[
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: InkWell(
+                child: AppPressable(
                   onTap: () => setState(() => _selectedAccountId = acc.id),
                   borderRadius: BorderRadius.circular(18),
                   child: AppSurfaceCard(

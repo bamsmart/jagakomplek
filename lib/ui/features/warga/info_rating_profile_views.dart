@@ -6,6 +6,7 @@ import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
@@ -328,7 +329,7 @@ class HouseProfileView extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  InkWell(
+                  AppPressable(
                     key: const ValueKey<String>('profile_activeness_pill'),
                     onTap: () => nav.push(AppRoute.wargaKeaktifan),
                     borderRadius: BorderRadius.circular(999),
