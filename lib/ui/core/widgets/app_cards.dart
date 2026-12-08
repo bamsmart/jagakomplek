@@ -1,0 +1,321 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/theme/app_theme.dart';
+
+class AppSurfaceCard extends StatelessWidget {
+  const AppSurfaceCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(14),
+    this.borderColor = AppColors.border,
+    this.borderWidth = 1,
+    this.backgroundColor = AppColors.surface,
+    this.borderRadius = AppSpacing.cardRadius,
+    this.shadows = AppShadows.card,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final Color borderColor;
+  final double borderWidth;
+  final Color backgroundColor;
+  final double borderRadius;
+  final List<BoxShadow> shadows;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(borderRadius),
+        border: Border.all(color: borderColor, width: borderWidth),
+        boxShadow: shadows,
+      ),
+      child: child,
+    );
+  }
+}
+
+class AppTintedIcon extends StatelessWidget {
+  const AppTintedIcon({
+    super.key,
+    required this.icon,
+    this.backgroundColor = AppColors.brandGreenSoft,
+    this.iconColor = AppColors.brandGreen,
+    this.size = 38,
+    this.iconSize = 20,
+    this.borderRadius = 11,
+  });
+
+  final IconData icon;
+  final Color backgroundColor;
+  final Color iconColor;
+  final double size;
+  final double iconSize;
+  final double borderRadius;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(borderRadius),
+      ),
+      child: Icon(icon, color: iconColor, size: iconSize),
+    );
+  }
+}
+
+class AppSectionHeader extends StatelessWidget {
+  const AppSectionHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.darkInk,
+                  letterSpacing: -0.2,
+                ),
+              ),
+              if (subtitle != null) ...<Widget>[
+                const SizedBox(height: 2),
+                Text(
+                  subtitle!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (trailing != null) ...<Widget>[
+          const SizedBox(width: 8),
+          trailing!,
+        ],
+      ],
+    );
+  }
+}
+
+class AppPrimaryButton extends StatelessWidget {
+  const AppPrimaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.trailingIcon,
+    this.backgroundColor = AppColors.brandGreen,
+    this.foregroundColor = Colors.white,
+    this.height = 52,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final IconData? trailingIcon;
+  final Color backgroundColor;
+  final Color foregroundColor;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: height,
+      child: FilledButton(
+        onPressed: onPressed == null
+            ? null
+            : () {
+                HapticFeedback.lightImpact();
+                onPressed!();
+              },
+        style: FilledButton.styleFrom(
+          backgroundColor: backgroundColor,
+          foregroundColor: foregroundColor,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.1,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (icon != null) ...<Widget>[
+              Icon(icon, size: 19),
+              const SizedBox(width: 8),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (trailingIcon != null) ...<Widget>[
+              const SizedBox(width: 8),
+              Icon(trailingIcon, size: 19),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class AppSecondaryButton extends StatelessWidget {
+  const AppSecondaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.height = 52,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: height,
+      child: OutlinedButton(
+        onPressed: onPressed == null
+            ? null
+            : () {
+                HapticFeedback.lightImpact();
+                onPressed!();
+              },
+        style: OutlinedButton.styleFrom(
+          backgroundColor: AppColors.surface,
+          foregroundColor: AppColors.darkInk,
+          side: const BorderSide(color: AppColors.inputBorder),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (icon != null) ...<Widget>[
+              Icon(icon, size: 19),
+              const SizedBox(width: 8),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Centers mobile-focused screens cleanly on wide tablets/desktops (`maxWidth: 480`)
+/// and automatically honors Android 15–17 edge-to-edge bottom/horizontal system bars.
+class MobileResponsiveFrame extends StatelessWidget {
+  const MobileResponsiveFrame({
+    super.key,
+    required this.child,
+    this.maxWidth = AppSpacing.mobileMaxContentWidth,
+    this.safeAreaTop = false,
+    this.safeAreaBottom = true,
+  });
+
+  final Widget child;
+  final double maxWidth;
+  final bool safeAreaTop;
+  final bool safeAreaBottom;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: safeAreaTop,
+      bottom: safeAreaBottom,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Edge-to-edge safe modal bottom sheet wrapper:
+/// - Respects status bar (`useSafeArea: true`) and system navigation bar (`SafeArea(top: false)`)
+/// - Shifts above IME keyboard (`viewInsetsOf`)
+/// - Scrolls safely on compact viewports without clipping or overflowing
+/// - Constrains width on tablets/desktops
+Future<T?> showAppModalBottomSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  double maxWidth = AppSpacing.mobileMaxContentWidth,
+}) {
+  return showModalBottomSheet<T>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    showDragHandle: true,
+    backgroundColor: AppColors.surface,
+    constraints: BoxConstraints(maxWidth: maxWidth),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (sheetContext) {
+      final media = MediaQuery.of(sheetContext);
+      return SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: media.size.height * 0.86,
+            ),
+            child: SingleChildScrollView(
+              child: builder(sheetContext),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}

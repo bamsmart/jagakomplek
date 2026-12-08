@@ -1,0 +1,641 @@
+import 'package:flutter/material.dart';
+import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/input_validators.dart';
+import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
+import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/domain/models/finance_models.dart';
+import 'package:jaga_komplek/domain/models/guard_models.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+
+/// P09-Jadwal-shift + P10-Monitoring-patroli + P11-Detail-patroli + P12..P14 + P27.
+class AdminGuardsAndPatrolSection extends StatefulWidget {
+  const AdminGuardsAndPatrolSection({
+    super.key,
+    required this.repository,
+  });
+
+  final KomplekRepository repository;
+
+  @override
+  State<AdminGuardsAndPatrolSection> createState() =>
+      _AdminGuardsAndPatrolSectionState();
+}
+
+class _AdminGuardsAndPatrolSectionState
+    extends State<AdminGuardsAndPatrolSection> {
+  String _subTab = 'Patroli';
+
+  void _showAddGuardDialog(BuildContext context) {
+    final formKey = GlobalKey<FormState>();
+    final nameCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    GuardType type = GuardType.reserve;
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          title: const Text('Tambah satpam (P12)'),
+          content: Form(
+            key: formKey,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                TextFormField(
+                  controller: nameCtrl,
+                  textCapitalization: TextCapitalization.words,
+                  validator: (v) => AppInputValidators.validateFullName(
+                    v,
+                    fieldName: 'Nama satpam',
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Nama lengkap',
+                    hintText: 'Contoh: Pak Agus',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  validator: (v) => AppInputValidators.validateIndonesianPhone(
+                    v,
+                    fieldName: 'Nomor HP',
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Nomor HP',
+                    hintText: '0812xxxxxxxx atau +62812...',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: <Widget>[
+                    ChoiceChip(
+                      label: const Text('Tetap'),
+                      selected: type == GuardType.permanent,
+                      onSelected: (_) =>
+                          setModalState(() => type = GuardType.permanent),
+                    ),
+                    ChoiceChip(
+                      label: const Text('Cadangan'),
+                      selected: type == GuardType.reserve,
+                      onSelected: (_) =>
+                          setModalState(() => type = GuardType.reserve),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (!formKey.currentState!.validate()) return;
+                final res = widget.repository.addGuardProfile(
+                  fullName: nameCtrl.text,
+                  phone: phoneCtrl.text,
+                  guardType: type,
+                  baseSalaryIdr: type == GuardType.permanent ? 2600000 : 0,
+                  reserveShiftRateIdr: 100000,
+                );
+                Navigator.of(ctx).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      res.isFailure
+                          ? res.errorOrNull!.message
+                          : 'Satpam ditambahkan dengan PIN awal 123456.',
+                    ),
+                  ),
+                );
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = widget.repository;
+    const period = BillingMonth(2026, 11);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <String>[
+            'Patroli',
+            'Jadwal & Izin',
+            'Satpam & Slip gaji',
+            'Penilaian',
+          ].map((t) {
+            return ChoiceChip(
+              label: Text(t),
+              selected: _subTab == t,
+              onSelected: (_) => setState(() => _subTab = t),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 12),
+        if (_subTab == 'Patroli') ...<Widget>[
+          const Text(
+            'Monitoring patroli gang & sanggahan (P10 / P11)',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 8),
+          for (final r in repo.patrolRounds)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: AppSurfaceCard(
+                borderColor: r.status == PatrolRoundStatus.flagged ||
+                        r.status == PatrolRoundStatus.missed
+                    ? AppColors.warningBorder
+                    : AppColors.border,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            'Ronde ${r.window.roundNumber} · ${repo.guards.firstWhere((g) => g.id == r.guardId).fullName}',
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        StatusPill(
+                          label: r.status.name,
+                          tone: r.status == PatrolRoundStatus.valid ||
+                                  r.status == PatrolRoundStatus.excusedIncident
+                              ? SemanticTone.success
+                              : SemanticTone.warning,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${r.photos.length} foto · ${WibDateTime.formatClock(r.window.windowStartWib)}–${WibDateTime.formatClock(r.window.toleranceEndWib)} WIB',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    if (r.flagReason != null)
+                      Text(
+                        r.flagReason!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.dangerText,
+                        ),
+                      ),
+                    if (r.status == PatrolRoundStatus.missed ||
+                        r.status == PatrolRoundStatus.flagged) ...<Widget>[
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          final res = repo.recordPaperLogbookFallback(
+                            roundId: r.id,
+                            note: 'Ditandatangani di buku patroli pos',
+                          );
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                res.isFailure
+                                    ? res.errorOrNull!.message
+                                    : 'Input buku patroli kertas tersimpan.',
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.menu_book_outlined, size: 16),
+                        label: const Text('Catat dari buku kertas (Task 4.27)'),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          for (final d in repo.patrolDisputes)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: AppSurfaceCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Sanggahan ${d.guardName}: ${d.reasonCategory}',
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    Text(
+                      d.explanation,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    const SizedBox(height: 8),
+                    if (d.isApproved == null)
+                      Row(
+                        children: <Widget>[
+                          OutlinedButton(
+                            style: AppButtonStyles.destructiveOutlined(),
+                            onPressed: () {
+                              repo.decidePatrolDispute(
+                                disputeId: d.id,
+                                accept: false,
+                              );
+                            },
+                            child: const Text('Tetap dipotong'),
+                          ),
+                          const SizedBox(width: 8),
+                          FilledButton(
+                            onPressed: () {
+                              repo.decidePatrolDispute(
+                                disputeId: d.id,
+                                accept: true,
+                              );
+                            },
+                            child: const Text('Terima sanggahan'),
+                          ),
+                        ],
+                      )
+                    else
+                      StatusPill(
+                        label: d.isApproved!
+                            ? 'Diterima (${d.decidedByName})'
+                            : 'Ditolak (${d.decidedByName})',
+                        tone: d.isApproved!
+                            ? SemanticTone.success
+                            : SemanticTone.danger,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+        ] else if (_subTab == 'Jadwal & Izin') ...<Widget>[
+          AppSurfaceCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Text(
+                  'Generate jadwal bulanan otomatis (P09)',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Rotasi Pagi -> Siang -> Malam tiap pekan, slot libur otomatis diisi cadangan, validasi maks 16 jam & 8 jam istirahat.',
+                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  key: const ValueKey<String>('generate_schedule_btn'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.brandGreen,
+                  ),
+                  onPressed: () {
+                    final res = repo.generateAndPublishMonthlySchedule(
+                      month: const BillingMonth(2026, 12),
+                    );
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          res.isFailure
+                              ? res.errorOrNull!.message
+                              : 'Jadwal Desember diterbitkan (${res.valueOrNull!.assignments.length} shift, selisih malam ${res.valueOrNull!.nightShiftDiff}).',
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.auto_fix_high, size: 18),
+                  label: const Text('Generate & terbitkan jadwal Desember'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Izin, tukar shift & pengajuan kasbon (P14)',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 8),
+          for (final o in repo.shiftOffers)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: AppSurfaceCard(
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            '${o.shiftConfig.label} · ${WibDateTime.formatDayMonthYear(o.shiftDateWib)}',
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          Text(
+                            o.reason,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (o.status == ShiftOfferStatus.claimed)
+                      FilledButton(
+                        onPressed: () => repo.approveShiftOffer(o.id),
+                        child: const Text('Setujui'),
+                      )
+                    else
+                      StatusPill(
+                        label: o.status == ShiftOfferStatus.approved
+                            ? 'Disetujui'
+                            : 'Terbuka',
+                        tone: o.status == ShiftOfferStatus.approved
+                            ? SemanticTone.success
+                            : SemanticTone.warning,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          for (final adv in repo.cashAdvances.where((a) => !a.isActive))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: AppSurfaceCard(
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        'Kasbon ${repo.guards.firstWhere((g) => g.id == adv.guardId).fullName}: ${RupiahFormatter.format(adv.amountIdr)} (${adv.reason})',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    FilledButton(
+                      onPressed: () => repo.approveCashAdvance(adv.id),
+                      child: const Text('Setujui kasbon'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ] else if (_subTab == 'Satpam & Slip gaji') ...<Widget>[
+          Row(
+            children: <Widget>[
+              const Expanded(
+                child: Text(
+                  'Daftar satpam & slip gaji November (P12/P13)',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _showAddGuardDialog(context),
+                icon: const Icon(Icons.person_add_outlined, size: 16),
+                label: const Text('Tambah'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Catatan internal pengurus: potongan ronde terlewat dibatasi maks ${repo.config.missedRoundDeductionCapPercent}% gaji pokok.',
+            style: const TextStyle(
+              fontSize: 11,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 10),
+          for (final g in repo.guards)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Builder(
+                builder: (context) {
+                  final rating = repo.guardRatings.firstWhere(
+                    (r) => r.guardId == g.id,
+                    orElse: () => GuardMonthlyRatingSummary(
+                      guardId: g.id,
+                      periodMonth: period,
+                      citizenStars: const <int>[],
+                      coordinatorStars: 4.5,
+                    ),
+                  );
+                  final pts = repo.financeEngine
+                      .calculateGuardPointsAndDeductions(
+                    baseSalaryIdr: g.baseSalaryIdr,
+                    validPatrolRoundsCount: 55,
+                    missedPatrolRoundsOnAttendedShifts: 1,
+                    approvedActivities: const <ExtraActivitySubmission>[],
+                    config: repo.config,
+                  );
+                  final slip = repo.financeEngine.calculateMonthlyPayslip(
+                    guard: g,
+                    shiftLabel: g.guardType == GuardType.permanent
+                        ? 'Tetap'
+                        : 'Cadangan',
+                    periodMonth: period,
+                    scheduledShifts: 26,
+                    attendedShifts: g.guardType == GuardType.permanent ? 26 : 6,
+                    extraShiftsCount: 0,
+                    pointsSummary: pts,
+                    ratingSummary: rating,
+                    activeCashAdvance: repo.cashAdvances.firstWhere(
+                      (a) => a.guardId == g.id && a.isActive,
+                      orElse: () => CashAdvance(
+                        id: '',
+                        guardId: g.id,
+                        amountIdr: 0,
+                        remainingIdr: 0,
+                        reason: '',
+                        isActive: false,
+                      ),
+                    ),
+                    config: repo.config,
+                  );
+                  final paid = repo.isPayslipPaid(g.id, period);
+
+                  return AppSurfaceCard(
+                    child: Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                '${g.fullName} (${g.guardType == GuardType.permanent ? 'Tetap' : 'Cadangan'})',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                'Bersih: ${RupiahFormatter.format(slip.netPayIdr)} · Bonus ${RupiahFormatter.format(slip.bonusIdr)} · Potongan ${RupiahFormatter.format(slip.patrolDeductionAppliedIdr)}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (paid)
+                          const StatusPill(
+                            label: 'Sudah dibayar',
+                            tone: SemanticTone.success,
+                          )
+                        else
+                          OutlinedButton(
+                            onPressed: () {
+                              final res = repo.recordPayrollPaid(g.id, period);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    res.isFailure
+                                        ? res.errorOrNull!.message
+                                        : 'Gaji ${g.fullName} dicatat sudah dibayar.',
+                                  ),
+                                ),
+                              );
+                            },
+                            child: const Text('Catat bayar'),
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+        ] else ...<Widget>[
+          Row(
+            children: <Widget>[
+              const Expanded(
+                child: Text(
+                  'Penilaian koordinator & aktivitas (P27)',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                ),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final res = repo.lockMonthlyGuardRatings(period);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        res.isFailure
+                            ? res.errorOrNull!.message
+                            : 'Nilai November dikunci untuk slip gaji.',
+                      ),
+                    ),
+                  );
+                },
+                child: Text(
+                  repo.isRatingMonthLocked(period) ? 'Terkunci' : 'Kunci nilai',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (final r in repo.guardRatings)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: AppSurfaceCard(
+                child: Builder(
+                  builder: (context) {
+                    final g = repo.guards.firstWhere((e) => e.id == r.guardId);
+                    final calc = repo.financeEngine.calculateRatingMultiplier(
+                      rating: r,
+                      config: repo.config,
+                    );
+                    return Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                '${g.fullName} · Nilai akhir ${calc.finalScore} ★ (${calc.multiplier}x)',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                '${r.citizenStars.length} suara warga · Koordinator ${r.coordinatorStars} ★',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Naikkan nilai koordinator',
+                          onPressed: repo.isRatingMonthLocked(period)
+                              ? null
+                              : () {
+                                  final next =
+                                      (r.coordinatorStars + 0.1).clamp(1.0, 5.0);
+                                  repo.updateCoordinatorRating(
+                                    guardId: g.id,
+                                    month: period,
+                                    stars: double.parse(next.toStringAsFixed(1)),
+                                  );
+                                },
+                          icon: const Icon(Icons.star_rate_outlined),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
+          for (final act in repo.extraActivities
+              .where((a) => a.status == ApprovalStatus.pending))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: AppSurfaceCard(
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            'Aktivitas tambahan: ${act.activityType}',
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          Text(
+                            act.notes,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    FilledButton(
+                      onPressed: () {
+                        repo.decideExtraActivity(
+                          activityId: act.id,
+                          approve: true,
+                        );
+                      },
+                      child: const Text('Setujui +5'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}

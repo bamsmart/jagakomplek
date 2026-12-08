@@ -1,0 +1,1555 @@
+# jaga_komplek
+
+Patroli satpam terpantau, iuran tercatat, warga tenang
+
+> **README ini adalah sumber kebenaran tunggal** untuk Aplikasi Komplek Perumahan.
+> Kalau ada perbedaan antara README ini dan dokumen lain, yang dipakai adalah README ini.
+> Setiap perubahan keputusan harus dicatat di sini dulu.
+
+## Isi folder dokumentasi
+
+| File | Isi |
+| --- | --- |
+| [`docs/tasklist.txt`](docs/tasklist.txt) | Task list eksekusi Tahap 0–11, dari rancangan sampai aplikasi dipakai warga |
+| [`docs/desain/screens/`](docs/desain/screens/) | 98 layar desain UI: `P..` web admin pengurus, `S..` aplikasi satpam, `W..` aplikasi warga |
+| [`docs/desain/canvas.json`](docs/desain/canvas.json) | Susunan kanvas desain |
+| [`docs/rancangan/Rancangan-Aplikasi-Komplek.md`](docs/rancangan/Rancangan-Aplikasi-Komplek.md) | Salinan dokumen rancangan (sama dengan isi README ini per 7 Des 2026) |
+
+Sumber online: [dokumen rancangan](https://claude.ai/artifact/8t52MRBfANQrhb6a7NNQQE) · [desain layar](https://claude.ai/artifact/RDVCHw7L7LzAXubPKN51j8)
+
+## Menjalankan proyek
+
+```bash
+flutter pub get
+flutter run            # Android
+flutter run -d chrome  # versi web / PWA
+```
+
+---
+
+## Rancangan aplikasi
+
+Versi 7 Des 2026 · @Bams
+
+### Ringkasan
+
+Satu aplikasi Flutter untuk warga dan satpam (Android, plus versi web untuk iPhone), ditambah web admin untuk pengurus, yang membuat iuran, patroli satpam, dan keuangan komplek transparan bagi semua warga.
+
+Prinsip desain:
+
+- **Simpel dulu.** Warga dan satpam cukup beberapa ketukan. Kalau rumit, orang tidak mau pakai. Isian yang tidak wajib selalu opsional dan tidak pernah menghalangi pengguna, dan setiap modul tambahan (buku tamu, kendaraan, paket, kegiatan, kerukunan) bisa dinyalakan atau dimatikan pengurus.
+- **Transparan.** Status bayar tiap rumah dan laporan keuangan bisa dilihat semua warga.
+- **Sulit dicurangi.** Foto langsung dari kamera, jam dari server, lokasi GPS, dan semua persetujuan tercatat siapa yang menyetujui.
+- **Semua bisa diatur.** Nominal iuran, jadwal shift, interval patroli, nilai poin, dan jabatan pengurus diatur dari web admin, bukan di kode.
+- **Ringan untuk pengurus.** Yang valid berjalan otomatis; pengurus hanya mengurus yang perlu dicek.
+
+Modul utama:
+
+1. Rumah dan warga (termasuk penyewa dan rumah kosong)
+2. Iuran dan verifikasi bukti transfer
+3. Satpam: shift, patroli, reminder, tukar shift
+4. Poin, aktivitas tambahan, dan gaji satpam
+5. Keuangan komplek
+6. Keluhan warga
+7. Pusat informasi: CCTV, sosmed, grup WhatsApp, satpam yang bertugas
+
+### Peran pengguna
+
+Ada tiga peran: warga, satpam, dan pengurus. Pengurus punya jabatan, dan tiap jabatan punya hak akses sendiri.
+
+| Peran | Pakai | Bisa melakukan |
+| --- | --- | --- |
+| Warga (pemilik / penyewa) | Aplikasi mobile | Lihat tagihan dan kalender bayar rumahnya, upload bukti transfer, lihat status bayar semua rumah, lihat laporan keuangan, kirim keluhan, lihat satpam yang bertugas, buka CCTV dan link komplek |
+| Satpam | Aplikasi mobile | Login awal shift, patroli dengan foto, terima reminder, lapor aktivitas tambahan, ajukan tukar shift, lihat poin dan slip gajinya sendiri |
+| Pengurus | Web admin (dan aplikasi) | Mengelola data, menyetujui, dan mengatur konfigurasi sesuai jabatannya |
+
+Jabatan pengurus (default, bisa diubah di konfigurasi):
+
+| Jabatan | Tanggung jawab |
+| --- | --- |
+| Ketua | Melihat semua modul, menangani keluhan, mengelola akun pengurus dan jabatan |
+| Bendahara | Memantau semua pembayaran (verifikasi dilakukan pengurus pemilik rekening tujuan), mencatat pengeluaran, laporan keuangan, iuran tambahan |
+| Koordinator keamanan | Satpam, jadwal shift, tukar shift, patroli mencurigakan, aktivitas tambahan dan poin, gaji pokok |
+
+Aturan persetujuan: cukup **satu pengurus** dengan jabatan yang sesuai yang menyetujui, dan aplikasi selalu mencatat **siapa dan kapan** menyetujui. Pengecualian yang butuh pengurus kedua: perubahan gaji pokok satpam dan pengeluaran di atas batas nominal tertentu.
+
+#### Pengurus juga warga
+
+Pengurus memakai aplikasi dan membayar iuran seperti warga lain; jabatannya hanya peran tambahan pada akun warganya.
+
+- **Satu akun, dua mode.** Di halaman profil ada pilihan **Mode warga** dan **Mode pengurus**. Mode warga sama persis dengan warga lain; mode pengurus membuka web admin sesuai jabatannya.
+- **Tetap ditagih iuran** sesuai status rumahnya. Tidak ada potongan atau pembebasan iuran karena jabatan.
+- **Bayar ke rekening pengurus lain.** Pengurus pemegang rekening mentransfer iuran rumahnya ke rekening pengurus lain (misalnya Rina ke Mandiri Hendra), supaya pengurus lain yang memverifikasi lewat mutasinya sendiri.
+- **Tidak memverifikasi urusan sendiri:** pembayaran rumahnya, pengeluaran yang ia input, kasbon atau gaji keluarganya, maupun keluhan dari rumahnya selalu disetujui pengurus lain.
+- **Ikut rating satpam sebagai warga**, kecuali rumah koordinator keamanan, karena ia sudah memberi nilai sebagai pengurus.
+- **Tidak ikut lomba hadiah warga teraktif**, tetapi skor keaktifannya tetap tampil untuk dirinya sendiri.
+- Saat masa jabatan selesai, mode pengurus hilang otomatis dan akunnya tetap berjalan sebagai akun warga.
+
+### Tech stack dan arsitektur
+
+Satu backend Supabase dipakai bersama oleh aplikasi Flutter (warga dan satpam) dan web admin Next.js, sehingga biaya bulanan untuk satu komplek tetap rendah.
+
+| Bagian | Teknologi | Alasan |
+| --- | --- | --- |
+| Aplikasi mobile (warga + satpam, satu aplikasi, tampilan sesuai peran) | Flutter | Satu kode untuk Android dan iPhone, kamera dan GPS mudah diakses, mendukung mode offline |
+| Web admin pengurus | Next.js + Tailwind / shadcn/ui | Tabel, dashboard, dan form persetujuan yang rapi |
+| Database | Supabase Postgres | Relasional, cocok untuk tagihan, keuangan, dan riwayat |
+| Login | Supabase Auth: masuk dengan akun Google (gratis, tanpa SMS) + PIN satpam | Warga tidak perlu ingat password |
+| Penyimpanan foto | Supabase Storage | Bukti transfer, foto patroli, nota, foto keluhan |
+| Hak akses | Row Level Security Postgres | Satpam hanya lihat slipnya sendiri, warga hanya ubah data rumahnya |
+| Tugas terjadwal | Supabase Edge Functions + pg\_cron | Membuat tagihan bulanan, reminder patroli, menandai patroli terlewat, menghitung slip gaji |
+| Notifikasi | Firebase Cloud Messaging | Reminder satpam, status bayar, status keluhan |
+| Baca bukti transfer | Google ML Kit (OCR di HP) | Membaca nominal, tanggal, dan nomor referensi tanpa biaya per gambar |
+| Penyimpanan offline | SQLite / Drift di HP | Antrean foto patroli saat tidak ada sinyal |
+
+Aplikasi warga dan satpam dibuat sebagai **satu aplikasi**; menu yang tampil mengikuti peran akun. Ini memudahkan distribusi ke seluruh komplek. Distribusi tanpa biaya tambahan: dari kode Flutter yang sama dibuat dua bentuk. (1) Aplikasi Android untuk warga pengguna Android dan satpam, diterbitkan lewat akun Play Console milik Bams (pengembang Android) yang sudah ada dan terverifikasi, sehingga sesuai aturan verifikasi pengembang Android dan tanpa batas jumlah perangkat. (2) Versi web (PWA) untuk warga pengguna iPhone dan untuk web admin: buka link dari grup WhatsApp, lalu "Tambahkan ke Layar Utama". Di iPhone, notifikasi baru jalan setelah PWA dipasang ke layar utama. HP satpam (pos maupun pribadi) harus Android.
+
+Biaya layanan: Rp0. Semua layanan dipakai dalam paket gratisnya; rinciannya ada di bagian Biaya nol.
+
+### Biaya nol
+
+Aplikasi ini dirancang tanpa biaya layanan bulanan maupun sekali bayar: semua layanan dipakai dalam paket gratisnya, dan fitur yang memungut biaya tidak dipakai.
+
+| Kebutuhan | Pilihan gratis | Batas gratis yang relevan |
+| --- | --- | --- |
+| Login warga dan pengurus | Masuk dengan akun Google lewat Supabase Auth | Paket gratis Supabase: 50.000 pengguna aktif per bulan |
+| Login satpam | PIN + selfie, tanpa SMS | — |
+| Database, file, fungsi server | Supabase paket gratis | 500 MB database, 1 GB file, 5 GB egress, proyek berhenti jika 7 hari tidak dipakai |
+| Notifikasi | Firebase Cloud Messaging | Gratis |
+| Baca bukti transfer (OCR) | Google ML Kit di HP | Gratis, berjalan di HP |
+| Laporan crash | Firebase Crashlytics + paket gratis Sentry | Gratis |
+| Hosting versi web (PWA) dan web admin | Cloudflare Pages atau Firebase Hosting, alamat subdomain gratis (misalnya komplekkita.pages.dev) | Gratis; domain sendiri tidak dipakai karena berbayar tahunan |
+| Distribusi aplikasi Android (warga dan satpam) | Play Store lewat akun Play Console Bams yang sudah ada (jalur tes tertutup atau publik) | Tanpa biaya tambahan; akun sudah terverifikasi, tanpa batas perangkat |
+| Kode dan tugas terjadwal | GitHub + GitHub Actions | Gratis untuk repositori pribadi dalam kuota bulanan |
+| Backup dan arsip foto | Google Drive akun komplek | 15 GB gratis |
+| Peta | Tidak dipakai; cukup koordinat GPS | — |
+
+#### Yang sengaja tidak dipakai
+
+- **SMS OTP**: berbayar per SMS, diganti login Google.
+- **Payment gateway** (Midtrans, Xendit): berbayar per transaksi; tetap pakai transfer + nominal unik + cocokkan mutasi.
+- **Play Store dan App Store**: Play Store memakai akun Bams yang sudah ada; App Store tidak dipakai karena akun Apple berbayar tahunan, jadi warga iPhone memakai versi web (PWA).
+- **Paket Pro Supabase**: semua batas dijaga lewat kompresi dan arsip foto.
+- **Domain sendiri**: memakai subdomain gratis.
+
+#### Distribusi Android dan aturan verifikasi pengembang
+
+Sejak 30 September 2026, aplikasi yang dipasang di HP Android bersertifikat di Indonesia harus terdaftar atas nama pengembang terverifikasi, termasuk yang dibagikan di luar Play Store. Bams sudah punya akun Play Store, dan akun Play Console yang sudah terverifikasi otomatis memenuhi aturan ini. Karena itu aplikasi Android dibagikan lewat Play Store untuk semua warga Android dan satpam, tanpa batas jumlah perangkat dan tanpa biaya baru. Warga iPhone tetap memakai versi web (PWA).
+
+#### Menjaga tetap di batas gratis
+
+- Foto patroli dikompres ke sekitar 70 KB dan hanya disimpan 1 bulan di server, lalu dipindah ke Google Drive komplek.
+- Daftar dan riwayat memakai thumbnail kecil supaya egress hemat.
+- Aplikasi dipakai setiap hari oleh satpam, jadi proyek Supabase tidak akan berhenti karena 7 hari tidak dipakai.
+- Admin sistem mendapat peringatan di 80% batas mana pun.
+
+Biaya di luar layanan aplikasi, seperti bingkisan warga teraktif, dana lomba gang, dan gaji satpam, tetap dari kas komplek seperti biasa. Batas dan aturan layanan gratis bisa berubah, jadi dicek ulang saat mulai membangun dan setiap pemeriksaan tahunan.
+
+### Rumah dan pendaftaran warga
+
+Semua data berbasis **rumah**, bukan orang: tagihan menempel di rumah, jadi riwayat bayar tetap utuh walau penghuninya berganti.
+
+Status rumah (diubah hanya oleh pengurus, tercatat siapa yang mengubah):
+
+| Status | Arti |
+| --- | --- |
+| Dihuni pemilik | Pemilik tinggal di rumah itu |
+| Disewakan | Ada penyewa aktif |
+| Kosong | Tidak dihuni; komponen iuran yang ditagih mengikuti aturan rumah kosong |
+
+Alur pendaftaran:
+
+1. Pengurus memasukkan daftar rumah (blok dan nomor) sekali di awal, bisa lewat import Excel.
+2. Warga install aplikasi, masuk dengan akun Google, mengisi nomor HP untuk kontak, pilih rumahnya, lalu pilih status: pemilik atau penyewa.
+3. Pengurus menyetujui supaya orang luar tidak bisa masuk.
+
+Penyewa:
+
+- Pemilik bisa mengundang penyewanya dari aplikasi (kirim link undangan lewat WhatsApp), atau penyewa daftar sendiri lalu pemilik atau pengurus mengonfirmasi.
+- Masa sewa dicatat (tanggal mulai dan selesai, opsional). Saat sewa berakhir, pemilik atau pengurus menonaktifkan akun penyewa; data rumah dan riwayat bayar tetap aman.
+- Pemilik tetap bisa melihat tagihan rumahnya walau sedang disewakan. Siapa pun penghuninya bisa membayar.
+
+Satu rumah bisa punya beberapa akun (misalnya suami dan istri) yang terhubung ke rumah yang sama.
+
+#### Pemilik meninggal atau ahli waris belum jelas
+
+- Pengurus menandai rumah dengan status tambahan **"Proses ahli waris"**. Akun pemilik dinonaktifkan, tetapi data dan riwayat rumah tetap utuh.
+- Tagihan tetap berjalan dan menempel di rumah; siapa pun boleh membayar. Penyewa yang ada tetap aktif.
+- Pengurus bisa mendaftarkan satu **perwakilan keluarga** sementara sebagai kontak, setelah keluarga menunjukkan surat keterangan waris atau kesepakatan keluarga. Aplikasi hanya mencatat bahwa dokumen sudah diperiksa, tanpa menyimpan salinannya.
+- Setelah ahli waris jelas, pengurus menetapkan pemilik baru, lalu tunggakan dan riwayat berpindah bersama rumahnya.
+- Aplikasi tidak memutuskan sengketa; urusan hukumnya diselesaikan keluarga di luar aplikasi.
+
+### Iuran dan verifikasi pembayaran
+
+Tiap rumah punya kalender tagihan per bulan, dirinci per item, dan semua warga bisa melihat status lunas atau belum tiap rumah.
+
+#### Komponen iuran
+
+- **Iuran rutin**: misalnya kebersihan dan keamanan, nominal diatur pengurus.
+- **Aturan per status rumah**: tiap komponen punya centang status rumah mana yang ditagih. Default: rumah dihuni dan disewakan bayar keamanan Rp100.000 + kebersihan Rp100.000 = Rp200.000 per bulan; rumah kosong diatur per rumah oleh pengurus, bayar keamanan saja (Rp100.000) atau dibebaskan.
+- **Iuran tambahan (ad hoc)**: contoh "CCTV Rp50.000 per bulan selama 6 bulan" atau "Pagar". Pengurus mengisi nama, nominal per bulan, bulan mulai, jumlah bulan, dan status rumah yang ditagih. Tagihan otomatis muncul di semua rumah yang memenuhi syarat.
+- Perubahan nominal berlaku mulai bulan berikutnya; tagihan yang sudah terbit tidak berubah.
+
+#### Tampilan per rumah
+
+- **Kalender bulanan berkelanjutan**: tiap bulan berwarna hijau (lunas), kuning (menunggu verifikasi), merah (belum bayar), abu-abu (tidak ditagih).
+- **Rincian per item**: keamanan, kebersihan, lalu iuran tambahan dengan progres, misalnya "CCTV, cicilan 2 dari 6".
+- **Total tunggakan** di bagian atas.
+- Daftar semua rumah dengan status bulan ini, bisa dilihat semua warga (keputusan: transparan). Daftar per rumah ada di menu dalam (Kas komplek → Status bayar). Beranda memberi dorongan secara pribadi tanpa memajang nomor rumah tetangga: kartu iuran menampilkan progres komplek ("32 dari 40 rumah sudah lunas"). Jika rumah itu belum bayar, kartu berwarna merah dengan tulisan "Rumah Anda termasuk 5 rumah yang belum bayar bulan ini"; jika sudah lunas, kartu hijau dengan ucapan terima kasih. Satu ketukan pada progres membuka daftar lengkap. Yang ditampilkan hanya nomor rumah, tanpa nominal; rumah yang sudah transfer dan menunggu dicek dipisahkan sehingga tidak ikut tampil sebagai belum bayar, dan rumah kosong yang dibebaskan tidak ditampilkan.
+
+#### Alur bayar
+
+1. Warga tekan **Bayar**, pilih bulan yang mau dibayar: satu bulan, beberapa bulan, atau setahun penuh. Total dihitung otomatis.
+2. Warga memilih rekening pengurus tujuan, lalu aplikasi menampilkan nomor rekening itu dan **nominal unik** rumah itu (total + kode rumah di tiga digit terakhir, misalnya Rp150.012 untuk rumah A-12).
+3. Warga transfer, lalu upload screenshot bukti.
+4. Pengurus pemilik rekening tujuan melihat daftar "menunggu verifikasi", mencocokkan dengan mutasi rekening, lalu tekan **Terima** atau **Tolak** (dengan alasan). Bisa terima banyak sekaligus.
+5. Setelah diterima, semua bulan yang dipilih langsung tercentang lunas, warga dapat notifikasi, dan pemasukan otomatis tercatat di keuangan komplek.
+
+Bayar tunai ke bendahara juga bisa: bendahara mencatat pembayaran manual dengan foto kuitansi.
+
+#### Pembayaran lintas tahun
+
+Tagihan berjalan sebagai deretan bulan yang tidak terputus di Desember, sehingga pembayaran dan tunggakan yang melewati pergantian tahun tercatat dengan benar.
+
+- Kalender bisa digeser ke tahun sebelumnya dan berikutnya; tunggakan tahun lalu tetap tampil merah sampai dibayar.
+- Warga bisa bayar rentang bulan lintas tahun, misalnya Juli 2026 sampai Juni 2027, dalam satu pembayaran.
+- Saat membayar, **bulan tunggakan terlama diisi lebih dulu**, kecuali warga memilih bulan tertentu dan pengurus menyetujuinya.
+- Jika nominal iuran naik, bulan yang sudah lunas dibayar di muka tetap tercatat lunas, tetapi selisih kenaikannya ditagihkan untuk bulan-bulan yang jatuh di tahun berjalan tarif baru. Selisih muncul sebagai item terpisah "Selisih kenaikan tarif" di tagihan bulan pertama tarif baru dan boleh dibayar sekaligus. Bulan yang dibayar di muka untuk tahun berikutnya ditagih selisihnya saat tahun itu mulai berjalan.
+- Di laporan keuangan, uang dicatat sebagai pemasukan pada bulan diterima. Laporan juga menampilkan total **iuran dibayar di muka** untuk bulan-bulan mendatang, supaya kas tidak terlihat lebih besar dari yang sebenarnya menjadi hak bulan berjalan.
+
+#### Perubahan tarif iuran
+
+1. Bendahara membuka pengaturan iuran di web admin, mengisi tarif baru dan bulan mulai berlaku (minimal bulan depan).
+2. Pengurus lain menyetujui; tercatat siapa dan kapan.
+3. Tarif lama tetap tersimpan sebagai riwayat. Bulan sebelumnya tidak berubah. Untuk bulan yang sudah lunas di muka dalam tahun berjalan tarif baru, aplikasi otomatis membuat tagihan selisih dan memberi tahu rumah yang bersangkutan.
+4. Aplikasi otomatis mengirim notifikasi ke semua warga, memasang pengumuman di beranda, dan menyiapkan pesan siap salin untuk grup WhatsApp.
+5. Tagihan mulai bulan berlaku otomatis memakai tarif baru, tanpa diubah satu per satu.
+
+#### Nominal unik dalam pembukuan
+
+Kode unik ditambahkan sebagai rupiah di belakang total, misalnya rumah nomor 12 membayar Rp200.012. Kelebihan Rp12 dicatat otomatis sebagai pemasukan lain-lain "kode unik", sehingga saldo aplikasi tetap sama persis dengan mutasi rekening.
+
+#### Pencegahan bukti palsu
+
+- **Nominal unik per rumah** membuat setiap transfer bisa dicocokkan dengan mutasi bank. Ini lapisan paling kuat.
+- **OCR** membaca nominal, tanggal, dan nomor referensi dari screenshot. Kalau nominal atau tanggal tidak cocok, pembayaran ditandai merah untuk dicek.
+- **Cek duplikat**: nomor referensi atau gambar yang sama (dicek dengan hash gambar) yang pernah dipakai langsung ditandai.
+- **Bukti dari kamera atau galeri** boleh, tapi metadata gambar dicatat.
+- **Keputusan akhir tetap di bendahara** setelah cek mutasi. Pembayaran tidak pernah diterima otomatis hanya dari screenshot.
+- Payment gateway (Midtrans, Xendit, dan sejenisnya) tidak dipakai, karena memungut biaya per transaksi.
+
+#### Pengingat
+
+- Notifikasi otomatis ke rumah yang belum bayar, misalnya tanggal 5 dan 15 tiap bulan (bisa diatur).
+- Rekap tunggakan per rumah untuk pengurus.
+
+#### Kuitansi
+
+- Setiap pembayaran yang sudah diterima otomatis menghasilkan **kuitansi PDF** yang bisa diunduh warga dari riwayat bayar.
+- Isinya: nomor kuitansi unik, rumah, bulan yang dibayar, rincian per komponen, tanggal, rekening tujuan, dan nama pengurus yang memverifikasi.
+- Ada kode QR yang membuka halaman cek keaslian kuitansi, sehingga kuitansi palsu mudah ketahuan.
+- Warga juga bisa mengunduh **surat keterangan lunas** (tidak ada tunggakan sampai bulan tertentu), misalnya untuk keperluan pindah atau jual rumah.
+
+#### Aturan tambahan iuran
+
+- **Tidak ada denda keterlambatan.** Tunggakan hanya ditampilkan dan diingatkan.
+- **Rumah usaha** (warung, kos-kosan) diperlakukan sama seperti rumah dihuni; tidak ada tarif khusus.
+- **Rumah yang digabung** (misalnya A-12 dan A-13 menjadi satu bangunan) dihitung **satu rumah**, dengan satu tagihan. Pengurus menggabungkan datanya, riwayat bayar kedua nomor tetap tersimpan, dan kode unik memakai nomor pertama.
+- **Keringanan dan cicilan tunggakan** belum diatur di versi pertama. Pengurus bisa menulis catatan kesepakatan di data rumah, sedangkan tagihannya tetap tampil belum lunas sampai dibayar.
+
+### Satpam: shift, patroli, dan pencegahan curang
+
+Satpam cukup menekan satu tombol **Patroli** tiap jadwal; kamera terbuka, foto dicap jam server dan lokasi GPS, dan yang valid langsung tercatat tanpa perlu persetujuan.
+
+#### Shift
+
+| Shift | Default | Catatan |
+| --- | --- | --- |
+| Pagi | 06.00 – 14.00 | Jam bisa diubah pengurus |
+| Siang | 14.00 – 22.00 |  |
+| Malam | 22.00 – 06.00 |  |
+
+- Koordinator keamanan menyusun jadwal bulanan (siapa jaga shift apa, tanggal berapa), bisa diulang pola mingguannya.
+- Warga melihat di beranda aplikasi: **satpam yang bertugas sekarang**, dengan foto, nama, dan tombol telepon.
+
+#### Patroli
+
+- Titik patroli = daftar gang, masing-masing dengan koordinat GPS dan radius (misalnya 30 meter), diatur pengurus.
+- Interval inspeksi default **3 jam**, toleransi **15 menit**, keduanya bisa diatur.
+- Jendela patroli dihitung dari awal shift setiap 3 jam dan dipotong di akhir shift: untuk shift 8 jam menjadi jam ke-0–3, 3–6, dan 6–8, jadi 3 ronde per shift dan 9 ronde per hari. Satu ronde = minimal 3 foto di setiap gang (3 gang, jadi minimal 9 foto) dalam jendela itu. Ketiga foto diambil berurutan dalam satu kunjungan dari sudut berbeda, dengan jeda minimal 5 detik; foto yang identik atau terlalu mirip ditolak dan harus diulang. Satpam memilih gang, kamera terbuka, foto diambil.
+- Ronde lengkap tepat waktu = **valid**. Ronde yang lewat batas atau gang yang terlewat = **terlewat**, dan dipotong sesuai aturan.
+
+#### Reminder
+
+- Notifikasi ke HP satpam yang sedang bertugas saat jendela patroli dibuka, lalu sekali lagi 10 menit sebelum batas.
+- Kalau lewat batas tanpa ronde lengkap, koordinator keamanan dapat notifikasi.
+
+#### Tukar shift (backup)
+
+1. Satpam yang berhalangan tekan **Minta Pengganti**, pilih tanggal, shift, dan nama pengganti, plus alasan.
+2. Satpam pengganti menerima di aplikasinya.
+3. Salah satu pengurus (jabatan keamanan atau ketua) menyetujui; tercatat siapa yang menyetujui.
+4. Jadwal, reminder, patroli, dan poin otomatis pindah ke pengganti. Warga melihat nama pengganti.
+
+Darurat: pengurus bisa langsung menunjuk pengganti dari web admin. Menggantikan dihitung sebagai shift biasa (tidak ada lembur).
+
+#### Satpam cadangan, libur, dan pengganti
+
+Pengganti bisa satpam tetap yang sedang atau baru selesai jaga, atau satpam cadangan; aplikasi menyarankan cadangan lebih dulu supaya tidak ada yang jaga terlalu lama.
+
+**Satpam cadangan**
+
+- Pengurus mendaftarkan 1–2 satpam cadangan dengan akun sendiri dan peran "Satpam cadangan". Mereka tidak masuk jadwal tetap.
+- Dibayar **per shift** dengan tarif default Rp100.000 per shift (bisa diubah pengurus), direkap dalam slip bulanan sendiri.
+- Aturan patroli, reminder, pencegahan curang, poin, dan potongan sama dengan satpam tetap.
+- Cadangan ikut rating bulanan hanya jika jaga minimal 4 shift di bulan itu.
+
+**Libur mingguan**
+
+- Tiap satpam tetap mendapat 1 hari libur per minggu (default, bisa diubah), dijadwalkan bergilir oleh koordinator keamanan.
+- Slot libur otomatis ditawarkan ke satpam cadangan. Dengan 3 satpam, perkiraannya sekitar 13 shift cadangan per bulan.
+- Libur yang terjadwal tidak memotong gaji.
+
+**Alur mencari pengganti** (untuk libur, izin, sakit, atau tukar shift)
+
+1. Aplikasi menampilkan calon pengganti berurutan: satpam cadangan yang tersedia, lalu satpam tetap yang shift-nya bersebelahan.
+2. Penawaran dikirim lewat notifikasi; yang pertama menerima mendapat shift itu.
+3. Koordinator keamanan menyetujui. Untuk slot libur yang sudah terjadwal, persetujuan cukup sekali saat jadwal bulanan dibuat.
+4. Jika belum ada yang menerima 2 jam sebelum shift, koordinator keamanan mendapat peringatan dan bisa menunjuk langsung.
+
+**Batas jaga beruntun**
+
+- Satpam tetap boleh jaga dua shift berturut-turut (maksimal 16 jam), tidak boleh tiga.
+- Setelah dua shift beruntun, wajib istirahat minimal 8 jam sebelum shift berikutnya; aplikasi menolak penugasan yang melanggar.
+- Shift tambahan satpam tetap dibayar dengan tarif per shift (gaji pokok dibagi jumlah shift terjadwal bulan itu).
+
+**Lebaran dan libur panjang**
+
+- Koordinator keamanan menyusun jadwal khusus minimal sebulan sebelumnya, dengan cadangan diprioritaskan untuk mengisi satpam yang pulang kampung.
+
+**Rotasi adil**
+
+- Jenis shift digilir per minggu (pagi → siang → malam) supaya tidak ada satpam yang jaga malam terus-menerus.
+- Saat membuat jadwal otomatis, aplikasi menyeimbangkan jumlah shift malam dan jumlah shift akhir pekan tiap satpam dalam sebulan. Selisih lebih dari 2 shift ditandai untuk dicek sebelum diterbitkan.
+
+**Mengubah jadwal yang sudah terbit**
+
+- Pengurus bisa mengubah jadwal dari web admin kapan saja. Satpam yang terkena dapat notifikasi dan harus menekan **Oke** sebagai tanda sudah membaca.
+- Kalau perubahan untuk shift dalam 24 jam ke depan belum di-Oke 2 jam sebelum shift, koordinator keamanan mendapat peringatan.
+- Semua perubahan tercatat di riwayat: siapa yang mengubah, kapan, dan dari siapa ke siapa.
+
+**Satpam keluar atau masuk di tengah bulan**
+
+- Satpam yang keluar: sisa jadwalnya otomatis dibuka menjadi tawaran untuk satpam cadangan dan satpam tetap lain, dengan alur mencari pengganti yang sama.
+- Satpam baru: mulai masuk jadwal sejak tanggal mulai kerjanya.
+- Gaji pokok keduanya dihitung dari shift masuk dibanding shift terjadwal miliknya sendiri, sehingga pembagi gaji ikut menyesuaikan dan tidak ada yang dirugikan.
+
+##### Jadwal dan kehadiran yang tampil di aplikasi warga
+
+Prinsip: **satu sumber data**. Jadwal (siapa seharusnya jaga) dan kehadiran (siapa yang benar-benar masuk, dari login PIN + selfie) disimpan di server. Aplikasi warga, satpam, dan web admin membaca dari sumber yang sama, jadi tidak ada versi jadwal yang berbeda.
+
+- Kartu **Satpam bertugas sekarang** di aplikasi warga diambil dari **kehadiran**, bukan dari jadwal. Yang tampil adalah satpam yang sudah login di awal shift.
+- Warga juga bisa melihat jadwal hari ini dan besok (hanya baca). Pengganti diberi label "Pengganti", tanpa alasan penggantiannya (sakit, izin) supaya privasi satpam terjaga.
+- Tombol telepon selalu mengarah ke nomor yang sedang bertugas: nomor HP pos, atau nomor pribadi satpam yang sedang jaga. Nomor satpam cadangan hanya tampil selama ia bertugas.
+- Data diperbarui seketika. Kalau HP warga sedang offline, kartu menampilkan "Diperbarui jam \[jam\]".
+- Warga tidak mendapat notifikasi setiap kali jadwal berganti, supaya tidak berisik. Perubahan cukup terlihat di kartu.
+
+| Keadaan | Yang tampil di aplikasi warga |
+| --- | --- |
+| Satpam terjadwal sudah login | Foto, nama, jam shift, tombol telepon |
+| Pengganti sudah login | Sama, ditambah label "Pengganti" |
+| Shift sudah mulai, belum ada yang login | "Pergantian jaga sedang berlangsung" + nomor koordinator keamanan |
+| Slot kosong, belum ada pengganti | "Belum ada satpam bertugas" + nomor koordinator keamanan dan nomor darurat |
+| Satpam memakai versi web darurat | Nama satpam dengan label "Mode darurat" |
+| Satpam sebelumnya lanjut jaga karena pengganti terlambat | Satpam sebelumnya tetap tampil sampai pengganti login |
+
+##### Edge case jadwal dan pergantian di tengah jalan
+
+| Kasus | Aturan |
+| --- | --- |
+| Satpam terjadwal tidak login 15 menit setelah shift mulai | Koordinator keamanan mendapat peringatan. Slot otomatis ditawarkan ke cadangan. Satpam shift sebelumnya diminta bertahan bila masih dalam batas 16 jam. |
+| Satpam sakit di tengah shift | Ia menekan **Minta pengganti sekarang**. Shift dibagi dua pada jam serah terima. Masing-masing dihitung proporsional jam jaganya, dibulatkan ke 0,5 shift. |
+| Serah terima terjadi saat ronde patroli berjalan | Ronde itu menjadi tanggung jawab pengganti. Batas ronde diperpanjang 30 menit dari jam serah terima, supaya pengganti tidak langsung kena potongan. |
+| Pengganti terlambat datang | Satpam sebelumnya tetap tercatat jaga sampai pengganti login, dalam batas 16 jam. Jam tambahannya dihitung proporsional. |
+| Pengganti login di HP pos saat satpam sebelumnya masih login | Login pengganti menutup sesi sebelumnya dengan serah terima. Satu pos hanya punya satu satpam aktif. |
+| Dua satpam menerima tawaran yang sama hampir bersamaan | Server hanya menerima yang pertama (dikunci di database). Yang kedua mendapat pesan "Shift sudah diambil". |
+| Pengganti membatalkan setelah menerima | Lebih dari 2 jam sebelum shift: slot kembali ditawarkan. Kurang dari 2 jam: tercatat sebagai batal mendadak dan koordinator diberi tahu. |
+| Tukar silang antar dua satpam | Kedua shift ditukar sekaligus dengan satu persetujuan. Kalau salah satu gagal, keduanya batal. |
+| Shift malam melewati tengah malam (22.00–06.00) | Shift milik tanggal mulainya. Jam 01.00 warga tetap melihat satpam shift malam tanggal sebelumnya. Shift malam 31 Desember dihitung untuk bulan Desember. |
+| Jam shift diubah di tengah bulan | Berlaku untuk jadwal yang diterbitkan berikutnya. Jadwal yang sudah terbit tetap memakai jam lama, kecuali koordinator membuat ulang jadwal sisa bulan itu. |
+| Jumlah satpam tidak cukup untuk semua shift | Pembuat jadwal menandai slot kosong dan langsung menawarkannya ke cadangan. Jadwal tidak bisa diterbitkan sebelum slot kosong diisi atau disetujui tetap kosong oleh koordinator. |
+| Jadwal hari yang sudah lewat perlu dikoreksi | Hanya koordinator keamanan, wajib dengan alasan, tercatat di riwayat. Setelah slip gaji bulan itu terbit, koreksi masuk sebagai penyesuaian di slip bulan berikutnya. |
+| Rating dan keluhan warga untuk satpam | Selalu dikaitkan ke satpam yang benar-benar jaga saat itu (dari data kehadiran), bukan ke yang dijadwalkan. |
+| Riwayat "siapa jaga tanggal X" | Diambil dari data kehadiran, jadi tetap benar walaupun jadwal berubah di tengah jalan. |
+
+**Tes otomatis wajib untuk jadwal:** pergantian sebelum, tepat saat, dan sesudah shift mulai; serah terima saat ronde berjalan; shift malam lintas tanggal dan lintas bulan; dua penerima bersamaan; dan kartu "Satpam bertugas sekarang" di setiap keadaan pada tabel di atas.
+
+#### HP satpam
+
+Dua cara didukung, pengurus pilih per satpam:
+
+- **HP pos bersama**: tiap awal shift satpam login dengan PIN pribadi + selfie singkat. Di akhir shift akun otomatis keluar.
+- **HP pribadi**: satpam login dengan akunnya sendiri. Satu akun hanya aktif di satu HP; pindah HP harus disetujui pengurus.
+
+#### Tanpa paket data (offline)
+
+- Foto, lokasi GPS, dan waktu disimpan dulu di HP, lalu terkirim otomatis saat ada sinyal atau WiFi.
+- GPS tetap jalan tanpa paket data.
+- Waktu dicatat dari jam internal sistem (waktu sejak HP menyala), yang tidak bisa diubah pengguna, lalu dicocokkan server saat data masuk. Selisih yang janggal ditandai untuk dicek.
+- Saran: pasang WiFi di pos satpam supaya data terkirim setiap kembali ke pos.
+
+#### Pencegahan curang
+
+| Celah | Pencegahan |
+| --- | --- |
+| Pakai foto lama | Foto hanya dari kamera di aplikasi, galeri tidak bisa dipilih |
+| Mengubah jam HP | Jam dari server; saat offline pakai jam internal yang tidak bisa diubah |
+| Foto dari satu tempat saja | GPS harus dalam radius gang yang dipilih |
+| Aplikasi GPS palsu | Deteksi mock location di Android; ditandai mencurigakan |
+| Dititipkan ke orang lain | Login PIN + selfie di awal shift; satu akun satu HP |
+| Foto yang sama berulang | Hash foto dicek; foto mirip ditandai |
+
+Yang ditandai mencurigakan masuk ke daftar cek koordinator keamanan. Yang normal tidak perlu disentuh pengurus.
+
+### Rencana cadangan saat HP atau sistem bermasalah
+
+Patroli dan tugas satpam tidak boleh berhenti hanya karena HP rusak atau aplikasi tidak bisa dibuka. Ada empat lapis cadangan, dari yang paling ketat sampai input manual, dan semuanya tercatat di audit log.
+
+| Lapis | Kapan dipakai | Cara | Tingkat kepercayaan data |
+| --- | --- | --- | --- |
+| 1. HP pos cadangan | HP pribadi satpam rusak, hilang, atau baterai habis | Satpam masuk di HP Android cadangan di pos dengan PIN + selfie, sama seperti biasa | Penuh, seperti normal |
+| 2. HP Android lain | Tidak ada HP cadangan | Masuk di HP Android lain (misalnya HP koordinator keamanan) dengan PIN + selfie. Perangkat baru disetujui koordinator dengan satu ketukan dari jarak jauh, berlaku sementara satu shift | Penuh, perangkat ditandai sementara |
+| 3. Versi web darurat | Tidak ada HP Android sama sekali, misalnya hanya ada iPhone atau HP keluarga | Buka link satpam darurat di browser, masuk dengan PIN + selfie. Foto diambil lewat kamera browser, lokasi dari GPS browser, jam dari server | Ditandai "mode darurat" dan dicek koordinator, karena browser tidak bisa sepenuhnya memblokir pilihan galeri dan tidak bekerja offline |
+| 4. Manual | Tidak ada perangkat, internet mati, atau server bermasalah | Satpam mengisi buku patroli kertas di pos (jam, gang, paraf) dan bisa mengirim foto lewat WhatsApp ke koordinator. Koordinator memasukkan "input susulan" di web admin paling lambat 48 jam, dengan alasan dan foto halaman buku | Ditandai "manual", wajib disetujui pengurus lain |
+
+#### Cara melapor dan keadilan potongan
+
+- Satpam menekan **Lapor HP bermasalah** dari perangkat apa pun (atau menelepon koordinator), lalu memilih penyebab: rusak, hilang, baterai habis, aplikasi error.
+- Selama laporan disetujui, jendela patroli yang terdampak **tidak dipotong otomatis**; patroli lapis 3 dan 4 dihitung setelah dicek koordinator.
+- Laporan yang sama lebih dari 2 kali sebulan oleh satpam yang sama ditandai untuk dibicarakan, supaya tidak menjadi celah.
+
+#### Deteksi otomatis
+
+- Selama shift, aplikasi satpam mengirim tanda aktif setiap 15 menit. Jika 30 menit tidak ada tanda aktif, koordinator keamanan mendapat notifikasi "HP satpam tidak terhubung".
+- Saat HP satpam yang bertugas tidak terhubung, tombol darurat warga juga diteruskan ke satpam cadangan, semua pengurus, dan warga ditampilkan tombol telepon pos serta 112.
+- Disarankan nomor telepon pos memakai HP sederhana atau kartu terpisah, supaya tetap bisa ditelepon walau HP aplikasi bermasalah.
+
+#### Akses darurat lainnya (backdoor resmi)
+
+Semua jalan pintas ini disengaja, terbatas, dan selalu tercatat siapa, kapan, dan alasannya.
+
+- **Lupa PIN satpam:** koordinator keamanan mengatur ulang PIN dari web admin; PIN lama langsung tidak berlaku.
+- **Input atas nama satpam:** koordinator bisa mencatat patroli, kejadian, atau paket atas nama satpam dengan alasan wajib; tampil berlabel "dicatat koordinator".
+- **Semua pengurus tidak bisa masuk** (akun Google hilang atau semua pengurus berganti mendadak): admin sistem (developer yang diundang) memulihkan peran ketua langsung di database atas permintaan tertulis dua warga pemeriksa kas atau rapat warga.
+- **Aplikasi warga tidak bisa dibuka:** warga tetap bisa membayar ke rekening seperti biasa dan mengirim bukti lewat WhatsApp ke bendahara; bendahara mencatatnya sebagai pembayaran manual.
+- **Server mati total:** grup WhatsApp pengurus dan satpam menjadi jalur sementara, buku patroli kertas dipakai, lalu semua dimasukkan susulan; data dari backup harian bisa dipulihkan lewat fitur pulihkan data.
+- **PIN salah berkali-kali:** setelah 5 kali salah, PIN dikunci. Koordinator keamanan membukanya dari web admin, dan kejadiannya tercatat di riwayat.
+- **PIN dipakai orang lain:** PIN hanya berlaku di HP yang sudah didaftarkan pengurus. Saat shift dimulai, satpam pemilik akun mendapat notifikasi "Shift Anda dimulai jam \[jam\]" di HP pribadinya (jika ada) dengan tombol **Bukan saya**. Tombol itu langsung memberi tahu koordinator keamanan dan menandai shift tersebut untuk dicek, dengan selfie awal shift sebagai bukti.
+- **Ganti PIN sendiri:** satpam bisa mengganti PIN kapan saja dari menu Profil dengan memasukkan PIN lama. Bila curiga PIN-nya diketahui orang lain, aplikasi menyarankan untuk langsung menggantinya.
+
+### Poin, aktivitas tambahan, dan gaji satpam
+
+Gaji satpam tiap bulan = gaji pokok + bonus poin − potongan patroli terlewat, dan slip tersusun otomatis.
+
+#### Aktivitas tambahan
+
+- Satpam tekan **Lapor Aktivitas**, pilih jenis (misalnya bersih-bersih, membantu warga, membetulkan lampu), lalu ambil foto **before** dan **after** dari kamera aplikasi.
+- Foto before dan after harus di lokasi GPS yang sama dengan jeda waktu wajar.
+- Koordinator keamanan menyetujui atau menolak; poin baru masuk setelah disetujui.
+- Daftar jenis aktivitas dan poinnya diatur di konfigurasi. Aktivitas tambahan dibatasi maksimal 2 kali (10 poin) per hari, dan total bonus (patroli + aktivitas) maksimal Rp300.000 per satpam per bulan, supaya tidak "memborong" aktivitas kecil.
+
+#### Poin dan potongan
+
+| Kejadian | Efek (contoh default, bisa diatur) |
+| --- | --- |
+| Ronde patroli lengkap tepat waktu | +1 poin |
+| Ronde patroli terlewat | Potongan Rp10.000 per ronde |
+| Aktivitas tambahan disetujui | +5 poin (default, bisa beda per jenis) |
+
+- Nilai rupiah per poin diatur pengurus, default 1 poin = Rp2.000.
+- Poin **dicairkan tiap bulan** bersama gaji, lalu kembali ke nol di bulan berikutnya.
+- Satpam bisa melihat poinnya berjalan selama bulan itu.
+
+#### Rating bulanan satpam
+
+Setiap bulan satpam mendapat rating 1–5 bintang, dan rating itu menjadi pengali bonus poinnya.
+
+- **Dari warga:** tiap akhir bulan warga mendapat notifikasi untuk memberi bintang ke tiap satpam, plus komentar opsional. Cukup satu ketukan per satpam; boleh dilewati.
+- **Dari pengurus:** koordinator keamanan memberi bintang tiap satpam berdasarkan kedisiplinan dan sikap.
+- **Nilai akhir** = 50% rata-rata warga + 50% pengurus. Jika rating warga kurang dari 5, nilai pengurus saja yang dipakai.
+
+| Nilai akhir | Bonus poin dikali |
+| --- | --- |
+| 4,5 – 5,0 | 1,2 |
+| 3,5 – 4,4 | 1,0 |
+| 2,5 – 3,4 | 0,8 |
+| Di bawah 2,5 | 0,5 |
+
+- Total bonus tetap dibatasi maksimal Rp300.000 per satpam per bulan.
+- **Pencegahan curang dan keadilan:** satu rating per rumah per satpam per bulan, hanya dari warga yang sudah disetujui; pengurus tidak bisa mengubah rating warga. Satpam melihat nilai rata-ratanya dan ringkasan komentar, tetapi tidak tahu rumah mana yang memberi rating.
+- Rating di bawah 2,5 dua bulan berturut-turut memunculkan peringatan untuk dibicarakan pengurus dengan satpamnya.
+- Pengali dan bobot bisa diubah di konfigurasi.
+
+#### Hadiah warga teraktif
+
+Setiap bulan, **satu rumah dengan skor keaktifan tertinggi** dicatat sebagai pemenang bulan itu. Hadiahnya berupa **bingkisan** (misalnya barang pecah belah), dikumpulkan dan diserahkan **setahun sekali**.
+
+**Skor keaktifan bulanan per rumah** (nilai default, bisa diubah di konfigurasi):
+
+| Aktivitas | Poin | Batas per bulan |
+| --- | --- | --- |
+| Memberi rating ke semua satpam dalam jendela rating (tanggal 1–7) | 10 | 1 kali |
+| Rating selesai dalam 24 jam pertama | +5 | 1 kali |
+| Keluhan atau laporan yang valid (diproses atau selesai) | 5 per keluhan | 3 keluhan (15 poin) |
+| Membayar iuran bulan itu paling lambat tanggal 10 | 5 | 1 kali |
+| Hadir di kegiatan warga (tercatat lewat absen kegiatan) | 5 per kegiatan | 2 kegiatan (10 poin) |
+
+- **Skor maksimal 45 poin per bulan.** Jika skor sama, pemenangnya rumah yang paling cepat menyelesaikan rating (jam server, sampai detik).
+- **Keluhan hanya dihitung jika valid:** keluhan yang ditolak, duplikat (digabung dengan laporan warga lain), atau bercanda tidak mendapat poin. Untuk keluhan yang digabung, hanya pelapor pertama yang mendapat poin.
+- Keluhan dihitung pada bulan statusnya menjadi diproses. Pengurus tidak bisa menilai keluhan dari rumahnya sendiri.
+- **Keluhan anonim tidak dihitung**, supaya kerahasiaan pelapornya tetap terjaga.
+- **Bintang yang diberikan tidak mempengaruhi skor**, supaya warga tidak terdorong asal memberi bintang.
+
+| Aturan | Keputusan |
+| --- | --- |
+| Pemenang | 1 rumah per bulan dengan skor keaktifan tertinggi |
+| Hadiah | Bingkisan senilai sekitar Rp25.000 per kemenangan (bisa diubah di konfigurasi) |
+| Penyerahan | Setahun sekali, bulan penyerahan diatur pengurus (misalnya Desember atau acara 17 Agustus) |
+| Biaya kas | Sekitar Rp300.000 per tahun untuk 12 pemenang |
+
+- **Pemenang diumumkan** di beranda aplikasi pada tanggal 8, dan masuk ke **papan pemenang tahunan** yang bisa dilihat semua warga. Tiap rumah bisa melihat skornya sendiri selama bulan berjalan.
+- **Satu rumah maksimal menang sekali tiap 3 bulan**, jadi paling banyak 4 kali setahun. Rumah yang menang beberapa kali mendapat bingkisan sesuai jumlah kemenangannya.
+- **Pencegahan curang:** hanya akun warga yang sudah disetujui; satu rumah dihitung sekali walau punya beberapa akun; akun pengurus tidak ikut.
+- **Penyerahan bingkisan:** pembelian dicatat sebagai pengeluaran kategori "hadiah warga teraktif" dengan foto nota, lalu pengurus menandai tiap bingkisan sudah diserahkan dengan foto serah terima.
+- Hadiah tidak bisa diuangkan atau dipotongkan ke iuran. Rumah kosong tidak ikut.
+
+#### Gaji pokok
+
+- Gaji pokok diatur **per satpam** di profilnya, jadi boleh berbeda antar satpam (sesuai kondisi sekarang).
+- Perubahan gaji diajukan koordinator keamanan dan harus disetujui pengurus lain; riwayat perubahan tercatat.
+- Belum ada tunjangan dan lembur pada versi pertama.
+
+#### Slip gaji dan privasi
+
+- Akhir bulan slip tersusun otomatis: gaji pokok, bonus poin, potongan, total.
+- Satpam hanya bisa melihat slipnya sendiri.
+- Pembayaran gaji tetap dicatat sebagai pengeluaran dengan bukti transfer, dan nominalnya harus cocok dengan slip.
+- Di laporan keuangan untuk warga, gaji satpam tampil sebagai **total** saja, tidak per orang, supaya tidak jadi bahan perbandingan.
+
+#### Kehadiran dan gaji pokok
+
+Gaji pokok dibayar sesuai jumlah shift yang benar-benar dijalani.
+
+```latex
+\text{Gaji pokok dibayar} = \text{gaji pokok} \times \frac{\text{shift masuk}}{\text{shift terjadwal}}
+```
+
+Contoh: gaji pokok Rp2.600.000, terjadwal 26 shift (libur mingguan tidak dihitung), masuk 24 shift, maka dibayar Rp2.400.000.
+
+- **Dihitung masuk** jika satpam login di awal shift (PIN + selfie) dan menjalankan minimal satu ronde patroli.
+- **Izin dan sakit sama-sama dipotong** untuk saat ini: tidak masuk berarti shift itu tidak dibayar. Izin dan sakit tetap diajukan lewat aplikasi (tanggal dan alasan) supaya pengganti bisa dicari.
+- **Tidak masuk tanpa izin** juga dipotong, dan ditandai di riwayat satpam.
+- **Tidak ada potongan ganda:** shift yang tidak dijalani tidak dikenai potongan patroli terlewat, karena sudah dipotong lewat kehadiran. Batas 20% hanya berlaku untuk potongan patroli.
+
+Susunan slip bulanan: gaji pokok sesuai kehadiran + shift tambahan + bonus poin (dikali rating) − potongan patroli (maks 20% gaji pokok) − cicilan kasbon.
+
+#### THR
+
+THR dikumpulkan dari warga sebagai **iuran tambahan "THR Satpam"**.
+
+- Besaran default: 1 kali gaji pokok untuk satpam dengan masa kerja minimal 12 bulan, dan proporsional (masa kerja dibagi 12, dikali gaji pokok) untuk yang kurang. THR satpam cadangan diputuskan pengurus (default: tidak ada).
+- Aplikasi menghitung total THR, lalu membaginya ke rumah yang membayar komponen keamanan, dicicil 3 bulan sebelum bulan Lebaran (default). Contoh: total Rp7.500.000 dibagi 40 rumah = Rp187.500, atau Rp62.500 per bulan selama 3 bulan.
+- THR dibayarkan paling lambat 7 hari sebelum Lebaran, dicatat sebagai pengeluaran dengan bukti transfer dan ditautkan ke iuran tambahannya, sehingga warga melihat terkumpul vs dibayar.
+- Jika ada kekurangan karena tunggakan, kas umum menalangi dulu; jika ada sisa, masuk kas umum.
+
+#### Kasbon
+
+- Satpam mengajukan kasbon lewat aplikasi: nominal dan alasan. Batas default 50% gaji pokok, dan hanya satu kasbon yang boleh berjalan.
+- Disetujui koordinator keamanan; nominal di atas batas pengeluaran besar juga butuh pengurus kedua.
+- Diberikan dengan bukti transfer dan dicatat sebagai **kasbon satpam (piutang)**, bukan pengeluaran biasa.
+- **Dipotong dari gaji bulan berikutnya.** Jika gaji bersih bulan itu tidak cukup (misalnya banyak izin), sisanya otomatis dibawa ke bulan berikutnya.
+- Satpam yang berhenti: kasbon dipotong dari gaji terakhir; sisanya tetap tercatat sebagai piutang.
+- Potongan kasbon tidak termasuk dalam batas 20%.
+- Laporan warga menampilkan total kasbon yang masih berjalan, tidak per orang.
+
+### Keuangan dan transparansi
+
+Saldo kas, pemasukan, dan pengeluaran beserta foto buktinya bisa dilihat semua warga; tidak ada pengeluaran yang tercatat tanpa bukti.
+
+#### Pemasukan
+
+- Otomatis dari iuran yang sudah diterima bendahara, per komponen (keamanan, kebersihan, iuran tambahan).
+- Pemasukan lain (donasi, sewa fasilitas) diinput manual dengan bukti.
+
+#### Pengeluaran
+
+- **Selalu lewat form**: tanggal, kategori (gaji satpam, sampah, listrik pos, perbaikan, dan lain-lain), nominal, keterangan, dan **foto nota atau bukti transfer wajib**.
+- Tercatat siapa yang menginput.
+- Pengeluaran di atas batas tertentu (misalnya Rp1.000.000, bisa diatur) wajib disetujui pengurus kedua.
+- Pengeluaran rutin (gaji, angkut sampah) hanya jadi **pengingat** tiap bulan; tetap harus diinput dengan bukti.
+- Pengeluaran untuk iuran tambahan (misalnya pembelian CCTV) bisa ditautkan ke iuran tambahan itu, sehingga warga melihat dana terkumpul vs terpakai.
+
+#### Saldo awal
+
+Saat aplikasi mulai dipakai, keuangan dimulai dari saldo awal yang disepakati, bukan dari nol.
+
+- Bendahara menginput **saldo awal per rekening pengurus** pada tanggal mulai, dengan foto bukti saldo (screenshot saldo rekening atau buku kas lama).
+- Saldo awal harus dikonfirmasi oleh pengurus lain sebelum laporan dibuka ke warga.
+- Data iuran lama diinput sekali sebelum aplikasi dibuka, per rumah: bulan terakhir yang sudah lunas (boleh di tahun depan, misalnya lunas sampai Juni 2027) dan daftar bulan yang masih menunggak (boleh dari tahun-tahun sebelumnya). Bisa diisi lewat import Excel dari catatan lama, lalu tiap warga diminta mengecek kalendernya dan menyanggah jika ada yang salah, sebelum data dikunci.
+- Setelah dikunci, saldo awal tidak bisa diubah; koreksi hanya lewat transaksi penyesuaian dengan alasan dan persetujuan, dan tercatat di audit log.
+- Laporan warga menampilkan: saldo awal, ditambah pemasukan, dikurangi pengeluaran, sama dengan saldo akhir, per rekening dan total.
+
+#### Laporan untuk warga
+
+- Saldo kas per rekening pengurus beserta totalnya, saat ini dan per bulan.
+- Pemasukan dan pengeluaran per kategori, dengan foto bukti bisa dibuka.
+- Progres tiap iuran tambahan: terkumpul, terpakai, sisa.
+- Status bayar semua rumah (keputusan: ditampilkan ke semua warga, supaya adil).
+- Gaji satpam tampil sebagai total.
+- Laporan bulanan bisa diunduh PDF dari web admin untuk dibagikan ke grup WhatsApp.
+
+Saran: tiap bulan setiap pengurus pemegang rekening mencocokkan saldo di aplikasi dengan saldo rekeningnya (rekonsiliasi), dan aplikasi menyediakan kolom untuk mencatat hasilnya.
+
+#### Kas tunai
+
+- Uang tunai di tangan bendahara dicatat sebagai "rekening" tersendiri bernama **Kas tunai**, dengan saldo yang tampil di laporan warga seperti rekening lain.
+- Pembayaran tunai warga masuk ke Kas tunai dengan foto kuitansi yang ditandatangani.
+- Setoran tunai ke bank dicatat sebagai transfer antar rekening dengan bukti setor.
+- **Saldo maksimal Kas tunai Rp1.000.000** (default). Jika lewat, bendahara mendapat pengingat untuk menyetorkan ke bank.
+- **Hitung fisik tiap akhir bulan:** bendahara menghitung uang tunai, memfotonya, dan memasukkan jumlahnya. Selisih dengan saldo aplikasi tercatat dan wajib dijelaskan.
+
+#### Laporan tahunan dan pemeriksaan kas
+
+- Setiap awal Januari, aplikasi otomatis menyusun **laporan tahunan** (PDF): saldo awal dan akhir per rekening, pemasukan dan pengeluaran per kategori per bulan, iuran tambahan dan penggunaannya, total gaji, THR, dan hadiah, tunggakan per rumah, serta kasbon yang masih berjalan.
+- Ada peran **Pemeriksa kas**: 2 warga yang bukan pengurus, dipilih warga, dengan akses baca ke semua transaksi beserta buktinya, tanpa hak mengubah apa pun.
+- Pemeriksa kas menandai tiap bulan "sudah diperiksa" atau memberi catatan temuan. Hasil pemeriksaan tampil di laporan tahunan untuk semua warga.
+- Laporan tahunan menjadi bahan rapat warga dan serah terima pengurus.
+
+#### Apresiasi pengurus
+
+Pengurus mendapat dana apresiasi yang **besarnya ikut naik jika iuran terkumpul lebih banyak**, dan **baru cair setelah kas dinyatakan beres oleh pemeriksa kas**. Dengan begitu, imbalan pengurus sejalan dengan kepentingan warga: iuran tertib dan uang tercatat rapi. Keputusan saat ini: pengurus tidak mendapat apresiasi, dan fitur ini tidak aktif di versi pertama. Rancangannya disimpan sebagai opsi; jika suatu saat disahkan rapat warga, fitur cukup dinyalakan dari konfigurasi tanpa mengubah kode.
+
+**Besarnya**
+
+- Dana apresiasi = **3% dari iuran rutin yang benar-benar diterima** setiap bulan (keamanan dan kebersihan; tidak termasuk iuran tambahan seperti THR atau CCTV). Persentase bisa diubah lewat keputusan rapat warga.
+- Contoh: jika iuran yang masuk Rp7.500.000 sebulan, dana apresiasi Rp225.000 per bulan, atau sekitar Rp2.700.000 per tahun, sekitar Rp900.000 per pengurus per tahun.
+- Dana dicatat tiap bulan sebagai **dana apresiasi tertahan**, belum dibayar, dan tampil di laporan warga.
+
+**Syarat per pengurus per bulan**
+
+Bagian seorang pengurus untuk bulan itu hanya dihitung jika tugas pokok jabatannya beres:
+
+| Jabatan | Syarat bulanan |
+| --- | --- |
+| Semua pengurus pemegang rekening | Rekonsiliasi rekening selesai, tidak ada selisih yang belum dijelaskan, pembayaran ke rekeningnya diverifikasi paling lama 3 hari |
+| Bendahara | Laporan bulanan terbit paling lambat tanggal 10, hitung fisik Kas tunai selesai |
+| Koordinator keamanan | Jadwal shift bulan berikutnya terbit paling lambat tanggal 25, patroli yang ditandai dicek paling lama 3 hari, slip gaji satpam terbit tepat waktu |
+| Ketua | Keluhan direspons (status Diterima) paling lama 2 hari, keluhan tentang pengurus atau satpam ditindaklanjuti paling lama 7 hari |
+
+- Syarat dicek otomatis oleh aplikasi dari data yang sudah ada; pengurus bisa melihat status syaratnya sendiri sepanjang bulan.
+- Jika syarat tidak terpenuhi, bagian pengurus itu untuk bulan tersebut **kembali ke kas umum**, bukan dibagi ke pengurus lain.
+
+**Pencairan**
+
+- Dicairkan **setahun sekali**, setelah laporan tahunan diperiksa dan disetujui oleh **dua pemeriksa kas** (warga bukan pengurus).
+- Jika pemeriksa kas menemukan selisih kas yang tidak bisa dijelaskan, apresiasi pengurus pemegang rekening tersebut ditahan sampai selisih diselesaikan.
+- Pembayaran dicatat sebagai pengeluaran kategori "apresiasi pengurus" dengan bukti transfer, nominal per pengurus tampil di laporan.
+- **Pengurus tidak bisa menyetujui apresiasinya sendiri**; pencairan disetujui oleh pemeriksa kas.
+- Pengurus yang berhenti di tengah tahun tetap menerima bagian untuk bulan-bulan yang syaratnya terpenuhi, setelah serah terima selesai.
+
+**Penghargaan non-uang**
+
+- Nama pengurus dan pencapaiannya (tingkat iuran terkumpul, keluhan selesai, laporan tepat waktu) dicantumkan di laporan tahunan.
+- Ucapan terima kasih dan sertifikat atau plakat di akhir masa jabatan, dibuat otomatis dari data aplikasi.
+- Pekerjaan yang lebih ringan dan catatan yang transparan juga melindungi pengurus dari tuduhan soal uang.
+
+### Keluhan warga dan pusat informasi
+
+#### Keluhan warga
+
+Warga melapor dengan foto **before**, pengurus menutupnya dengan foto **after**, dan setiap perubahan status tercatat di riwayat.
+
+1. Warga tekan **Lapor**, pilih kategori (lampu jalan, sampah, jalan rusak, keamanan, lainnya), tulis keterangan, ambil foto before, lokasi terisi otomatis.
+2. Status: **Diterima → Diproses → Selesai** (atau Ditolak dengan alasan).
+3. Pengurus bisa menugaskan ke satpam atau petugas; saat selesai wajib upload foto after.
+4. Warga dapat notifikasi tiap perubahan status dan bisa melihat before/after berdampingan.
+5. Riwayat: setiap perubahan status tercatat dengan waktu dan siapa yang menangani.
+6. Warga bisa melihat riwayat keluhannya sendiri; keluhan fasilitas umum juga bisa dilihat warga lain supaya tidak dilaporkan berulang.
+
+#### Pusat informasi
+
+Semua link penting komplek ada di satu menu, diatur dari web admin:
+
+- **Satpam yang bertugas sekarang** (di beranda).
+- **CCTV**: tombol yang membuka link atau aplikasi CCTV yang sudah ada, hanya bisa dibuka warga yang sudah login dan disetujui.
+- **Sosial media** komplek (Instagram, Facebook, dan lainnya).
+- **Grup WhatsApp** warga, dengan link undangan.
+- Nomor penting: pos satpam, pengurus, RT/RW, puskesmas, pemadam kebakaran.
+- Pengumuman dari pengurus, dengan notifikasi.
+
+#### Menu dalam tambahan
+
+Ketiganya ada di menu Lainnya, bukan di beranda, supaya beranda tetap berisi urusan pribadi warga.
+
+- **Nomor darurat:** daftar nomor penting yang bisa langsung ditelepon dengan satu ketukan: 112, polisi (110), pemadam kebakaran (113), ambulans (118/119), rumah sakit dan puskesmas terdekat, kantor polisi terdekat, PLN dan PDAM, pos satpam, pengurus, dan RT/RW. Pengurus mengisi nomor lokal saat setup awal.
+- **Jadwal ronda warga (opsional):** untuk komplek yang masih menjalankan siskamling. Pengurus membuat jadwal bergilir per rumah; warga mendapat pengingat sehari sebelumnya, bisa tukar jadwal dengan tetangga, dan menandai hadir. Modul ini mati secara default.
+- **Laporkan masalah aplikasi:** warga, satpam, dan pengurus bisa mengirim laporan bug atau masukan langsung ke developer, otomatis disertai versi aplikasi, jenis HP, dan halaman terakhir yang dibuka, plus tangkapan layar opsional. Pelapor bisa melihat status laporannya (diterima, sedang diperbaiki, selesai).
+
+#### Tombol darurat
+
+Warga bisa memanggil satpam yang sedang bertugas dengan satu tombol, dan melihat bahwa satpam sedang menuju rumahnya.
+
+1. Tombol merah besar di beranda warga, **ditahan 2 detik** supaya tidak terpencet tidak sengaja.
+2. Warga memilih jenis kejadian (maling, kebakaran, medis, lainnya) atau langsung kirim tanpa memilih.
+3. Satpam yang bertugas mendapat **alarm berbunyi keras di layar penuh**, walau HP dalam mode senyap, berisi nomor rumah, jenis kejadian, dan lokasi. Satpam cadangan yang sedang aktif dan semua pengurus mendapat notifikasi.
+4. Satpam tekan **Menuju**, dan warga melihat "Satpam \[nama\] sedang menuju". Setelah selesai, satpam tekan **Selesai** dengan catatan singkat.
+5. Jika 2 menit belum ada satpam yang merespons, alarm dikirim ulang dan pengurus ditelepon otomatis lewat tombol panggilan di notifikasinya.
+
+- **Tanpa internet:** tombol berubah menjadi panggilan telepon langsung ke HP pos satpam.
+- **Kebakaran dan medis:** layar juga menampilkan tombol panggil 112.
+- Semua kejadian tercatat dengan waktu respons satpam, dan bisa dilihat pengurus.
+- Alarm palsu yang disengaja tercatat; pengurus bisa memberi teguran.
+- Karena HP satpam wajib Android, alarm keras bisa diandalkan. Warga pengguna versi web di iPhone tetap bisa menekan tombol darurat.
+
+#### Keluhan anonim
+
+- Saat melapor, warga bisa memilih **Kirim tanpa nama**, misalnya untuk keluhan soal tetangga.
+- Nama dan nomor rumah pelapor disembunyikan dari pengurus dan warga lain. Lokasi otomatis tidak dilampirkan, dan metadata foto dihapus supaya pelapor tidak bisa ditebak.
+- Sistem tetap menyimpan pelapor secara tertutup untuk mencegah penyalahgunaan; hanya Admin Sistem yang secara teknis bisa membukanya, dan setiap akses tercatat di audit log.
+- Pelapor tetap menerima notifikasi perubahan status keluhannya.
+- Maksimal 2 keluhan anonim per rumah per bulan.
+
+### Kegiatan warga
+
+Semua kegiatan komplek (kerja bakti, rapat warga, 17 Agustus, kegiatan keagamaan, olahraga) diumumkan, dikonfirmasi, dicatat kehadirannya, dan dilaporkan dananya di satu tempat.
+
+#### Membuat kegiatan
+
+- Pengurus membuat kegiatan: nama, kategori, tanggal dan jam, lokasi, deskripsi, poster opsional.
+- Pengurus bisa menunjuk warga sebagai **panitia** satu kegiatan, dengan hak terbatas: mengubah info kegiatan, mencatat kehadiran, dan mengajukan pengeluaran kegiatan.
+- Kegiatan tampil di **kalender kegiatan** dan di beranda warga menjelang hari H. Satpam yang bertugas juga melihat kegiatan yang berlangsung di malam hari.
+
+#### Konfirmasi dan pengingat
+
+- Warga menekan **Hadir**, **Mungkin**, atau **Tidak**, plus jumlah orang dari rumahnya, supaya panitia bisa menyiapkan konsumsi.
+- Pengingat otomatis H-1 dan 2 jam sebelum kegiatan, hanya ke rumah yang menjawab Hadir atau Mungkin, dan ke yang belum menjawab.
+
+#### Kehadiran
+
+- Saat kegiatan, panitia menampilkan **kode QR kegiatan** dari HP-nya; warga memindainya dari aplikasi untuk absen, atau panitia mencentang nama rumah secara manual untuk warga tanpa HP.
+- Kehadiran dicatat per rumah dan bisa dilihat di riwayat kegiatan.
+
+#### Dana kegiatan
+
+- Dana bisa berasal dari kas umum, **iuran tambahan** (wajib), atau **sumbangan sukarela** yang dibayar lewat alur pembayaran biasa.
+- Pengeluaran kegiatan diajukan panitia dengan foto nota dan disetujui bendahara.
+- Setiap kegiatan punya **laporan dana sendiri**: masuk, keluar, dan sisa. Sisa dana masuk kas umum.
+
+#### Dokumentasi
+
+- Setelah kegiatan, panitia dan warga bisa mengunggah foto ke **album kegiatan**, yang bisa dilihat semua warga.
+
+#### Rapat warga dan pemungutan suara
+
+- Rapat warga dibuat sebagai kegiatan dengan **agenda**. Setelah rapat, pengurus mengunggah **notulen dan daftar keputusan**, yang tampil di aplikasi dan bisa dicari kembali.
+- **Pemungutan suara (voting):** pengurus membuat pertanyaan dengan pilihan jawaban dan batas waktu. **Satu suara per rumah**. Pilihan tiap rumah dirahasiakan, hasil total terbuka untuk semua warga.
+- Voting bisa dipakai untuk keputusan yang membutuhkan persetujuan warga, misalnya iuran tambahan baru, kenaikan tarif, atau apresiasi pengurus. Hasilnya tercatat sebagai dasar perubahan konfigurasi.
+
+### Kerukunan warga
+
+Tujuh fitur ini membuat warga saling kenal, saling menjaga, dan saling membantu. Semua bersifat sukarela, dan data pribadi hanya tampil jika pemiliknya mengizinkan.
+
+#### Lomba antar gang
+
+- Setiap 3 bulan ada skor per gang: rata-rata skor keaktifan rumah di gang itu, ditambah tingkat kehadiran kerja bakti warga gang tersebut.
+- Untuk kategori **gang terbersih**, pengurus atau juri warga menilai lewat foto dan kunjungan, lalu memasukkan nilainya di aplikasi.
+- Peringkat gang tampil di beranda; gang pemenang mendapat **dana kegiatan gang** (default Rp150.000 per 3 bulan, bisa diubah), dicatat sebagai pengeluaran.
+- Penilaiannya per kelompok, sehingga warga satu gang saling mengajak, bukan bersaing perorangan.
+
+#### Titip rumah saat bepergian
+
+- Warga melapor tanggal pergi dan pulang, misalnya saat mudik.
+- Selama periode itu, rumah tersebut masuk daftar **rumah titipan** di aplikasi satpam: satpam memfoto bagian depan rumah sekali per shift sebagai bagian dari patroli.
+- Pemilik menerima ringkasan foto setiap hari, dan bisa menandai pulang lebih awal.
+- **Keamanan:** daftar rumah yang kosong hanya terlihat oleh satpam yang bertugas dan pengurus, tidak pernah oleh warga lain, supaya tidak menjadi incaran.
+
+#### Kabar warga
+
+- Warga atau pengurus bisa mengirim **kabar duka**, **kelahiran**, dan **pernikahan**.
+- Kabar duka langsung tampil dan dikirim sebagai notifikasi ke semua warga, karena biasanya mendesak; pengurus bisa menghapus jika keliru. Kabar lain tampil setelah disetujui pengurus.
+- Kabar duka bisa disertai info takziah (waktu, lokasi) dan **sumbangan sukarela**. Sumbangan dicatat sebagai **dana titipan** yang terpisah dari kas komplek, lalu diserahkan ke keluarga dengan foto serah terima; jumlah terkumpul tampil transparan.
+
+#### Sapa warga baru
+
+- Saat penghuni baru disetujui, warga lain mendapat kartu perkenalan singkat: nama keluarga dan blok, plus info opsional seperti jumlah anggota keluarga atau hobi.
+- Penghuni baru memilih sendiri apa yang ditampilkan; nomor HP tidak pernah tampil tanpa izin.
+- Warga bisa mengirim ucapan selamat datang singkat di kartu itu.
+
+#### Papan tolong-menolong
+
+- Warga bisa memasang **permintaan** atau **tawaran** bantuan, misalnya antar ke rumah sakit, titip anak sebentar, atau titip terima paket.
+- Setiap posting berlaku maksimal 7 hari, lalu hilang otomatis. Pembuat posting menandai "sudah terbantu".
+- Tombol **Hubungi via WhatsApp** hanya muncul jika pembuat posting mengizinkan nomornya ditampilkan.
+- Ada tombol **Laporkan** untuk posting yang tidak pantas; pengurus bisa menghapusnya.
+
+#### Pinjam barang komplek
+
+- Daftar **inventaris komplek** (tenda, kursi, meja, tangga, sound system, alat kerja bakti) dengan foto, jumlah, dan kondisi.
+- Warga memesan tanggal pinjam di kalender barang, supaya tidak bentrok; pengurus menyetujui.
+- Saat ambil dan kembali, kondisi barang difoto. Kerusakan atau kehilangan tercatat, dan penggantiannya diputuskan pengurus.
+- Warga juga bisa menawarkan barang pribadinya untuk dipinjamkan ke tetangga (opsional).
+
+#### Usaha warga
+
+- Direktori usaha dan jasa milik warga: katering, kue, les, servis, laundry, dan lainnya, dengan foto, deskripsi, dan tombol WhatsApp.
+- Maksimal 3 usaha per rumah, ditayangkan setelah disetujui pengurus.
+- Transaksi terjadi langsung antar warga, di luar aplikasi; aplikasi tidak memungut biaya apa pun.
+
+Tabel tambahan: **gang\_scores**, **house\_watch** (rumah titipan dan foto harian), **community\_news**, **condolence\_funds** (dana titipan), **help\_posts**, **inventory\_items** dan **inventory\_bookings**, **businesses**.
+
+### Tampilan dan kemudahan pakai (UI/UX)
+
+Ukuran sukses: warga dan satpam bisa memakai fitur utama tanpa diajari, dan setiap tugas utama selesai dalam paling banyak 3 ketukan.
+
+#### Prinsip
+
+- **Satu layar, satu tugas utama.** Tombol utama besar di bawah layar, mudah dijangkau jempol. Beranda bersifat pribadi: hanya urusan dan manfaat warga itu sendiri; data seluruh komplek (status bayar semua rumah, laporan) ada di menu dalam.
+- **Bahasa sehari-hari**, bukan istilah teknis: "Sudah bayar", "Belum bayar", "Menunggu dicek".
+- **Huruf besar dan kontras tinggi**, nyaman untuk lansia; mengikuti ukuran huruf HP.
+- **Status tidak hanya warna**: selalu warna + ikon + tulisan, supaya jelas juga bagi yang buta warna.
+- **Menu bawah maksimal 4 item** per peran.
+- **Pesan error yang menjelaskan apa yang harus dilakukan**, misalnya "Tidak ada sinyal. Foto tersimpan dan akan terkirim otomatis."
+- **Penanda offline** yang selalu terlihat di aplikasi satpam, dengan jumlah foto yang masih antre.
+- **Konfirmasi hanya untuk tindakan penting** (bayar, setujui, tolak), tidak di setiap langkah.
+
+#### Beranda per peran
+
+| Peran | Yang langsung terlihat | Tombol utama |
+| --- | --- | --- |
+| Warga | Status bayar bulan ini, total tunggakan, satpam yang bertugas, pengumuman terbaru | Bayar · Lapor · Info komplek |
+| Satpam | Hitung mundur patroli berikutnya, gang yang belum difoto di ronde ini, poin bulan ini | Patroli · Lapor aktivitas · Tukar shift |
+| Pengurus | Jumlah yang perlu dicek (pembayaran, patroli ditandai, tukar shift, keluhan) | Satu daftar "Perlu tindakan" yang bisa disetujui dari situ |
+
+#### Alur paling sering, maksimal 3 ketukan
+
+- **Warga bayar:** Bayar → pilih bulan → upload bukti.
+- **Satpam patroli:** Patroli → pilih gang → jepret (tersimpan otomatis).
+- **Pengurus verifikasi:** buka "Perlu tindakan" → lihat bukti → Terima.
+- **Warga beri rating satpam:** buka notifikasi → ketuk bintang → selesai.
+
+#### Pengenalan dan uji
+
+- Saat pertama kali dibuka, ada panduan singkat 3 layar sesuai peran.
+- Panduan bergambar untuk memasang versi iPhone ke layar utama, dibagikan lewat grup WhatsApp.
+- Sebelum rilis, desain diuji langsung dengan 5 warga (termasuk minimal 1 lansia) dan 1 satpam. Setiap langkah yang membuat mereka bingung diperbaiki dulu.
+
+### Interaksi minimal: cukup ketuk tombol
+
+Setiap alur dirancang agar pengguna hanya mengetuk tombol; sistem yang mengisi, mencocokkan, dan mengingatkan. Target di tabel ini menjadi syarat lulus uji kegunaan.
+
+#### Prinsip
+
+- **Jangan menanyakan yang sudah diketahui sistem:** rumah, bulan tagihan, lokasi, jam, nominal, dan satpam bertugas selalu terisi otomatis.
+- **Aksi langsung dari notifikasi:** Izinkan tamu, Hadir kegiatan, Sudah dibaca, dan Setujui bisa diketuk dari notifikasi tanpa membuka aplikasi (penuh di Android; di versi web iPhone, notifikasi membuka layar yang tepat).
+- **Satu tombol utama per layar**, isian opsional disembunyikan di "Tambah detail".
+- **Tanpa tombol Simpan:** isian tersimpan otomatis; hanya langkah akhir yang punya tombol.
+- **Batalkan, bukan konfirmasi:** setelah aksi, muncul "Batalkan" selama 5 detik. Konfirmasi hanya untuk uang dan persetujuan.
+- **Otomatis bila aman:** laporan bulanan, tagihan, jadwal shift, dan pengingat berjalan sendiri; pengurus hanya menangani pengecualian.
+
+#### Target ketukan per alur
+
+| Alur | Ketukan | Caranya |
+| --- | --- | --- |
+| Warga masuk pertama kali | 2 | Masuk dengan Google, pilih akun; setelah itu tidak perlu masuk lagi |
+| Warga bayar iuran | 3 + transfer | Bayar (bulan terlama sudah terpilih) → Salin nominal dan buka aplikasi bank → transfer → kembali, "Pakai screenshot terakhir" otomatis terpasang. Upload bukti bersifat opsional: jika bendahara sudah mengupload mutasi, nominal unik dicocokkan otomatis dan rumah tercatat lunas tanpa bukti |
+| Warga lapor keluhan | 3 | Lapor → kamera langsung terbuka, foto → pilih kategori → terkirim; keterangan dan lokasi opsional atau otomatis |
+| Warga tekan darurat | 1 | Tahan tombol 2 detik; jenis kejadian ditanyakan setelah alarm terkirim, boleh dilewati |
+| Warga izinkan tamu | 1 | Ketuk Izinkan di notifikasi |
+| Warga ambil paket | 0 | Tunjukkan notifikasi atau kode ambil ke satpam |
+| Warga beri rating satpam | 3–4 | Buka notifikasi → ketuk bintang tiap satpam; terkirim otomatis setelah bintang terakhir |
+| Warga konfirmasi kegiatan atau pengumuman penting | 1 | Ketuk Hadir atau Sudah dibaca di notifikasi |
+| Warga voting | 2 | Buka notifikasi → ketuk pilihan; terkirim dengan "Batalkan" 5 detik |
+| Satpam masuk shift di HP pribadi | 1 | Sidik jari atau wajah di HP sendiri; di HP pos tetap PIN + selfie |
+| Satpam satu ronde patroli | 1 + 9 jepret | Mulai ronde → kamera terbuka untuk gang pertama; setelah 3 jepretan otomatis lanjut ke gang berikutnya, lalu tersimpan sendiri |
+| Satpam terima paket | 2 | Foto label → sistem membaca nama dan nomor rumah, satpam ketuk Benar |
+| Satpam cocokkan tamu | 1 | Ketuk Cocok; permintaan izin ke warga terkirim otomatis |
+| Satpam serah terima shift | 2 | Kejadian sudah terkumpul otomatis dari shift itu; ketuk "Inventaris lengkap" → Serahkan. Satpam berikutnya ketuk Terima |
+| Pengurus verifikasi pembayaran | 2 | Bagikan file mutasi dari aplikasi bank ke aplikasi komplek → "Terima semua yang cocok"; hanya yang tidak cocok diperiksa manual |
+| Pengurus catat pengeluaran | 3 | Foto nota → nominal dan tanggal terbaca otomatis, kategori disarankan → Simpan |
+| Pengurus menyetujui (tukar shift, aktivitas, pengurus kedua) | 1 | Ketuk Setujui di notifikasi, atau setujui sekaligus di "Perlu tindakan" |
+| Pengurus jadwal shift bulanan | 1 | Jadwal dibuat otomatis dari pola sebelumnya dan giliran libur → Terbitkan |
+| Pengurus laporan bulanan | 0 | Terbit otomatis tanggal 10, kecuali ditahan pengurus |
+
+#### Buku tamu versi paling sederhana
+
+| Siapa | Ketukan | Caranya |
+| --- | --- | --- |
+| Tamu baru | Pindai QR + 3 | Ketik nama → pilih nomor rumah tujuan → Kirim. Keperluan berupa pilihan cepat (Bertamu, Antar barang, Pekerja, Lainnya) dengan default Bertamu; jumlah orang default 1; plat opsional |
+| Tamu yang pernah datang | Pindai QR + 1 | HP tamu mengingat isian terakhir, cukup ketuk Kirim lagi |
+| Tamu yang sudah didaftarkan warga | Pindai QR undangan | Langsung tercatat, tanpa isian |
+| Satpam | 1 | Ketuk Cocok; permintaan izin ke warga terkirim otomatis. Tamu tanpa HP: satpam mengetik nama dan memilih rumah, lalu Cocok |
+| Warga tujuan | 1 | Ketuk Izinkan di notifikasi |
+| Saat tamu keluar | 0–1 | Satpam boleh mengetuk Keluar; jika tidak, kunjungan otomatis ditutup pukul 23.59, kecuali tamu menginap |
+
+Warga tidak wajib mendaftarkan tamu lebih dulu; fitur undangan hanya jalan pintas.
+
+#### Yang dimatikan secara default di pilot
+
+Supaya aplikasi terasa ringan sejak hari pertama, modul berikut mati secara default dan bisa dinyalakan pengurus setelah warga terbiasa: kegiatan dan voting, lomba antar gang, papan tolong-menolong, pinjam barang, usaha warga, jadwal ronda, dan hadiah warga teraktif. Yang aktif sejak awal: iuran, kas, satpam dan patroli, buku tamu, paket, keluhan, darurat, dan pengumuman.
+
+#### Cara memastikan
+
+- Uji kegunaan sebelum rilis: 5 warga (termasuk lansia) dan 1 satpam diminta menyelesaikan tiap alur tanpa bantuan; jumlah ketukan dan waktu dicatat.
+- Alur yang melebihi target di tabel diperbaiki sebelum rilis.
+- Setelah rilis, aplikasi mencatat secara anonim di langkah mana pengguna sering berhenti, untuk ditinjau tiap 3 bulan.
+
+### Supaya aplikasi aktif dipakai warga
+
+Warga akan rutin memakai aplikasi jika informasi resmi komplek hanya ada di sana, pendaftarannya dibantu langsung, dan setiap kali dibuka ada yang berguna. Aplikasi tidak bisa memaksa orang memakainya, jadi bagian ini mengatur peluncuran dan kebiasaan, bukan hanya fitur.
+
+#### Target
+
+| Ukuran | Target |
+| --- | --- |
+| Rumah yang terdaftar | 90% (36 dari 40 rumah) dalam 2 bulan pertama |
+| Pembayaran iuran lewat aplikasi | 80% dalam 3 bulan |
+| Rumah yang memberi rating satpam tiap bulan | 60% |
+| Rumah yang membuka aplikasi minimal sekali seminggu | 70% |
+
+Angka ini tampil di dashboard pengurus setiap bulan.
+
+#### Peluncuran
+
+1. **Pengumuman di rapat warga dan grup WhatsApp**, dengan penjelasan singkat manfaatnya: status bayar transparan, kuitansi otomatis, laporan keuangan terbuka, dan tombol darurat.
+2. **Hari pendaftaran bersama** di pos satpam atau balai warga: pengurus membantu instal dan daftar langsung di HP warga, sekitar 5 menit per rumah.
+3. **Duta gang:** satu warga per gang (3 orang) yang membantu tetangganya, terutama lansia, untuk mendaftar dan membayar lewat aplikasi.
+4. **Poster dengan kode QR** di pos satpam dan papan pengumuman, mengarah ke link unduhan Android dan versi web iPhone.
+5. **Video panduan singkat** (di bawah 1 menit) untuk daftar, bayar, dan memasang versi iPhone ke layar utama, dibagikan lewat WhatsApp.
+
+#### Aplikasi sebagai kanal resmi
+
+- Setelah masa transisi 2 bulan, **tagihan, kuitansi, laporan keuangan, jadwal satpam, dan pengumuman resmi hanya ada di aplikasi**.
+- Grup WhatsApp tetap dipakai untuk mengobrol; pengumuman penting di WhatsApp cukup berupa ringkasan dengan link ke aplikasi.
+- Pengurus tidak lagi mengirim rekap bayar manual di grup; warga diarahkan melihat langsung di aplikasi.
+
+#### Alasan rutin membuka aplikasi
+
+- Siapa satpam yang bertugas sekarang, dan tombol darurat.
+- Status bayar dan kuitansi.
+- Saldo kas dan pengeluaran terbaru.
+- Pengumuman dan status keluhan.
+- Rating satpam bulanan dan skor keaktifan rumah untuk hadiah warga teraktif.
+
+#### Notifikasi yang tidak mengganggu
+
+- Maksimal sekitar 3 notifikasi rutin per minggu per warga; tombol darurat, status pembayaran, dan status keluhan tidak dibatasi.
+- Warga bisa mematikan notifikasi per jenis, kecuali darurat dan tagihan.
+- Sesi login bertahan lama, jadi warga tidak perlu login ulang setiap kali membuka aplikasi.
+
+#### Satu rumah, beberapa anggota keluarga
+
+- Pemilik atau penyewa bisa mengundang anggota keluarganya, sehingga anak atau pasangan bisa membantu orang tua yang tidak terbiasa memakai HP.
+
+#### Memantau dan menindaklanjuti
+
+- Dashboard pengurus menampilkan rumah yang belum mendaftar dan rumah yang tidak membuka aplikasi lebih dari 30 hari.
+- Duta gang menindaklanjuti rumah-rumah itu secara langsung, bukan lewat pesan massal.
+- Warga yang tetap tidak bisa atau tidak mau memakai aplikasi tidak dikenai sanksi; pembayaran mereka dicatat pengurus.
+
+#### Mendengar warga
+
+- Tombol **Saran** di aplikasi untuk usulan fitur dan keluhan tentang aplikasinya sendiri.
+- Survei kepuasan singkat (1 pertanyaan bintang + komentar opsional) setiap 3 bulan.
+- Pengurus dan pengembang meninjau saran tiap 3 bulan, lalu mengumumkan apa yang diperbaiki.
+
+### Keadilan dan pencegahan bug
+
+Aturan yang sama berlaku untuk semua orang, setiap potongan bisa disanggah, dan perhitungan uang diuji otomatis sebelum setiap rilis. Rancangan saja tidak menjamin bebas bug; kepastiannya datang dari pengujian di bawah.
+
+#### Aturan keadilan
+
+- **Aturan berlaku sama untuk semua** warga dan satpam, dan bisa dibaca di aplikasi (menu Aturan).
+- **Perubahan aturan diumumkan dulu** dan berlaku mulai bulan berikutnya, tidak berlaku mundur.
+- **Satpam bisa menyanggah** patroli yang ditandai terlewat atau mencurigakan dalam 3 hari, dengan alasan (misalnya HP rusak, hujan deras, sedang menangani kejadian). Pengurus memutuskan, dan tercatat siapa yang memutuskan.
+- **Gangguan sistem tidak merugikan satpam.** Kalau server atau notifikasi bermasalah, pengurus bisa membatalkan potongan untuk jam tersebut sekaligus.
+- **Data offline yang telat terkirim tetap dihitung** sesuai waktu pengambilan foto, selama jam internalnya wajar.
+- **Warga bisa menyanggah** pembayaran yang ditolak, dengan menambah bukti; riwayat tidak dihapus.
+- **Satpam melihat rincian poin dan potongan** per ronde selama bulan berjalan, tidak hanya total di akhir bulan, jadi tidak ada kejutan di slip.
+- **Pengurus tidak bisa menyetujui urusannya sendiri**, misalnya pembayaran rumahnya sendiri atau pengeluaran yang ia input.
+
+#### Bagian yang paling rawan bug dan cara mengujinya
+
+| Bagian | Risiko | Pengujian |
+| --- | --- | --- |
+| Tagihan per status rumah | Rumah kosong ikut tertagih penuh, atau status berubah di tengah bulan | Tes otomatis untuk setiap kombinasi status dan komponen, termasuk perubahan status di tengah bulan |
+| Iuran tambahan | Cicilan ke-7 tetap muncul, atau rumah baru tertagih bulan yang sudah lewat | Tes awal, akhir, dan sesudah masa iuran |
+| Bayar banyak bulan | Bulan tercentang dobel atau terlewat | Tes bayar 1, 3, 12 bulan dan bayar saat ada tunggakan |
+| Shift malam | Shift 22.00–06.00 melewati tengah malam dan pergantian bulan | Tes shift di malam terakhir bulan dan malam tahun baru |
+| Jendela patroli | Toleransi 15 menit salah hitung, ronde dihitung dua kali | Tes tepat di batas, 1 menit sebelum, 1 menit sesudah |
+| Sinkron offline | Foto terkirim dua kali saat sinyal putus-sambung | Setiap foto punya ID unik dari HP; server menolak duplikat |
+| Tukar shift | Poin dan potongan masuk ke satpam yang salah | Tes tukar sebelum, saat, dan sesudah shift dimulai |
+| Slip gaji | Pembulatan rupiah, poin tidak kembali ke nol | Tes perhitungan slip dengan angka contoh yang dicek manual |
+| Persetujuan bersamaan | Dua pengurus menyetujui hal yang sama di waktu yang sama | Persetujuan dikunci di database; yang kedua ditolak dengan pesan jelas |
+| Zona waktu | Waktu tercatat salah jam | Semua waktu disimpan dalam WIB (Asia/Jakarta) dan dites |
+| Hak akses | Satpam melihat slip satpam lain | Tes hak akses setiap peran di database |
+
+#### Cara kerja pengembangan
+
+- **Tes otomatis** untuk semua perhitungan uang, poin, dan jadwal, dijalankan setiap kali kode berubah.
+- **Lingkungan uji terpisah** dari data asli, supaya percobaan tidak mengotori data warga.
+- **Uji coba kecil dulu** setiap tahap: beberapa rumah dan satu satpam, minimal dua minggu, sebelum dibuka ke seluruh komplek.
+- **Uji paralel satu bulan**: catatan lama (buku atau Excel) tetap jalan berdampingan, lalu hasilnya dibandingkan dengan aplikasi.
+- **Tombol Lapor Masalah** di aplikasi, otomatis mengirim versi aplikasi dan jenis HP.
+- **Backup database harian**, dan semua perubahan tercatat di audit log sehingga kesalahan bisa ditelusuri dan diperbaiki.
+
+### Keandalan dan performa
+
+Aplikasi harus terasa cepat di HP Android kelas menengah dan sinyal lemah, dan data penting (patroli, pembayaran) tidak boleh hilang. Target di bawah dipakai sebagai syarat lulus uji sebelum rilis.
+
+#### Target
+
+| Hal | Target |
+| --- | --- |
+| Membuka aplikasi Android | Di bawah 3 detik pada HP kelas menengah |
+| Membuka daftar (tagihan, status rumah, laporan) | Di bawah 1 detik setelah data pernah dimuat (dari cache) |
+| Ambil foto patroli sampai tersimpan | Di bawah 2 detik, walau tanpa sinyal |
+| Ukuran foto setelah kompres | Sekitar 70 KB per foto patroli; maksimal 300 KB untuk bukti bayar, nota, dan keluhan |
+| Data patroli hilang | Nol: semua tersimpan lokal dulu sampai server mengonfirmasi |
+| Pembayaran atau poin tercatat dobel | Nol: dicegah oleh ID unik di database |
+
+#### Praktik di aplikasi Flutter
+
+- **Struktur kode rapi**: dipisah per modul (iuran, satpam, keuangan, keluhan) dengan state management Riverpod, dan aturan lint ketat.
+- **Offline-first untuk satpam**: patroli dan aktivitas disimpan di database lokal (Drift/SQLite) lalu dikirim lewat antrean dengan coba ulang otomatis.
+- **Cache data** yang sering dibuka, sehingga layar tampil langsung lalu diperbarui di belakang.
+- **Kompres foto di HP** sebelum upload, dan thumbnail kecil untuk daftar.
+- **Daftar panjang dimuat bertahap** (pagination), bukan sekaligus.
+- **Versi web (PWA) untuk iPhone**: build Flutter web dengan cache service worker supaya pembukaan kedua cepat. Pembukaan pertama di web lebih lambat dari aplikasi Android, jadi ukuran dan halaman awal dijaga seringan mungkin dan diuji di iPhone nyata.
+
+#### Praktik di backend
+
+- **Aturan bisnis penting di server**, bukan di HP: perhitungan tagihan, validasi patroli, poin, dan slip gaji dijalankan di database atau Edge Function, sehingga tidak bisa diakali dari aplikasi.
+- **Transaksi database** untuk persetujuan dan pembayaran: semua bulan tercentang bersamaan, atau tidak sama sekali.
+- **Idempotensi**: setiap kiriman dari HP membawa ID unik; kiriman ulang karena sinyal putus tidak membuat data dobel.
+- **Index database** pada kolom yang sering dicari (rumah, bulan, satpam, tanggal).
+- **Row Level Security** di semua tabel, diuji per peran.
+- **Backup harian** otomatis ke Google Drive komplek (lihat bagian jangka panjang); pemulihan ke titik waktu tertentu baru tersedia jika naik ke paket berbayar. Restore diuji minimal tiap 6 bulan.
+
+#### Pemantauan
+
+- **Laporan crash** otomatis (Firebase Crashlytics untuk Android, Sentry untuk web dan backend).
+- **Peringatan ke pengembang** jika tugas terjadwal gagal, misalnya tagihan bulanan tidak terbit atau reminder patroli tidak terkirim.
+- **Halaman status sederhana** di web admin: waktu terakhir sinkron tiap HP satpam dan jumlah data yang masih antre.
+
+#### Rilis
+
+- Uji otomatis dan build dijalankan di CI (GitHub Actions) setiap ada perubahan kode.
+- Rilis bertahap: dicoba dulu di HP pengurus dan satu satpam, baru dibagikan ke semua.
+- Aplikasi memeriksa versi terbaru dan meminta update jika ada perbaikan penting.
+
+### Jangka panjang dan pergantian pengurus
+
+Aplikasi dan semua akunnya milik komplek, bukan milik orang tertentu, sehingga saat pengurus berganti cukup dilakukan serah terima di aplikasi tanpa mengubah kode.
+
+#### Kepemilikan akun
+
+- Semua layanan (Supabase, Firebase, hosting web, repositori kode GitHub) didaftarkan dengan **email khusus komplek**, bukan email pribadi.
+- Akses ke akun-akun ini dipegang **minimal dua orang** (misalnya ketua dan pengembang), dan kata sandinya disimpan di pengelola kata sandi bersama.
+- Ada peran **Admin Sistem** yang terpisah dari jabatan pengurus, untuk urusan teknis; peran ini tidak ikut menyetujui iuran atau keuangan.
+
+#### Masa jabatan pengurus
+
+- Setiap pengurus punya **periode jabatan** (tanggal mulai dan selesai).
+- Saat periode selesai, hak pengurusnya dicabut otomatis dan akunnya kembali menjadi akun warga biasa.
+- Aplikasi menolak menghapus ketua terakhir, sehingga komplek tidak pernah tanpa pengurus.
+- Nama pengurus lama tetap tercatat di riwayat persetujuan dan audit log; riwayat tidak ikut hilang.
+
+#### Alur serah terima
+
+1. Ketua (lama atau baru) menambahkan pengurus baru dan memberi jabatannya.
+2. Aplikasi membuat **laporan serah terima** otomatis: saldo per rekening, tunggakan per rumah, pembayaran yang masih menunggu verifikasi, pengeluaran yang belum disetujui, keluhan terbuka, dan progres iuran tambahan.
+3. Pekerjaan yang masih menggantung diselesaikan atau dialihkan ke pengurus baru.
+4. **Saldo di rekening pribadi pengurus lama dipindahkan** ke rekening pengurus baru, lalu dicatat sebagai *transfer antar rekening* dengan bukti transfer. Transfer ini tidak dihitung sebagai pemasukan atau pengeluaran. Pengurus baru lalu mengonfirmasi \*\*saldo yang diterima\*\* sesuai mutasi rekeningnya. Jika berbeda dari saldo di aplikasi, selisihnya tercatat dan wajib dijelaskan pengurus lama sebelum serah terima bisa diselesaikan; selisih ini ikut tampil di laporan serah terima untuk warga.
+5. Rekening pengurus lama dinonaktifkan untuk pembayaran baru; warga otomatis melihat rekening tujuan yang baru.
+6. Pengurus lama dan baru sama-sama mengonfirmasi serah terima di aplikasi, dan laporan serah terima dibagikan ke semua warga.
+
+#### Hosting gratis dan batasnya
+
+- Untuk 40 rumah, tahap awal bisa memakai **paket gratis**: Supabase (database, login, penyimpanan), Firebase (notifikasi, Crashlytics), dan Cloudflare Pages atau Firebase Hosting untuk versi web.
+- Batas utama adalah **penyimpanan foto** (paket gratis Supabase sekitar 1 GB). Perkiraan: 3 gang, 9 ronde per hari, minimal 3 foto per gang per ronde (sekitar 2.400 foto per bulan), dikompres ke sekitar 70 KB, menghasilkan sekitar 170 MB foto patroli per bulan. Karena itu foto patroli disimpan **3 bulan** total: 1 bulan di server Supabase, lalu otomatis dipindah ke Google Drive komplek (gratis 15 GB) dan dihapus setelah 3 bulan; data waktu dan lokasinya tetap disimpan. Foto bukti bayar, nota, dan keluhan disimpan permanen.
+- Paket gratis Supabase tidak menyediakan backup otomatis yang bisa diunduh, jadi backup harian dibuat sendiri dengan tugas terjadwal (GitHub Actions) yang menyimpan salinan database ke Google Drive komplek.
+- Target: tetap di paket gratis selamanya. Admin sistem mendapat peringatan saat penyimpanan, database, atau egress mencapai 80% batas, sehingga foto bisa diarsipkan lebih cepat. Batas paket gratis perlu dicek ulang saat mulai membangun karena bisa berubah.
+
+#### Supaya bisa dirawat bertahun-tahun
+
+- Teknologi umum dan terbuka (Flutter, PostgreSQL), sehingga pengembang lain mudah melanjutkan dan data bisa dipindah ke layanan lain.
+- **Dokumentasi** disimpan di repositori: panduan pengurus (cara verifikasi, input pengeluaran, serah terima) dan panduan teknis (cara build, deploy, restore backup).
+- Semua angka dan aturan ada di konfigurasi, jadi perubahan iuran, jadwal, dan poin di tahun-tahun berikutnya tidak perlu pengembang.
+- Pemeriksaan tahunan: update versi Flutter dan library, uji restore backup, dan cek batas paket hosting.
+
+### Edge case dan penanganannya
+
+Daftar kasus tidak biasa yang harus ditangani aplikasi, per modul. Setiap baris juga menjadi skenario uji sebelum rilis.
+
+#### Bukti transfer, OCR, dan keaslian
+
+OCR hanya **membantu** membaca; keputusan akhir selalu dari pencocokan mutasi rekening, karena screenshot yang diedit dengan rapi tidak bisa dideteksi dengan pasti dari gambarnya saja.
+
+| Kasus | Penanganan |
+| --- | --- |
+| Format screenshot berbeda tiap bank dan e-wallet (BCA, Mandiri, BRI, BNI, BSI, DANA, GoPay, OVO, ShopeePay, QRIS) | Pembacaan per pola bank yang umum; format tidak dikenal tetap bisa diupload dan ditandai "cek manual" |
+| Format angka dan tanggal beda ("Rp 200.012,00", "IDR 200,012.00", "7 Des 2026", "Dec 7") | Normalisasi ke rupiah bulat dan tanggal WIB; hasil bacaan ditampilkan di samping gambar untuk dicek pengurus |
+| Screenshot gelap, terpotong, mode gelap, atau buram | OCR gagal tidak menolak upload; ditandai "tidak terbaca" dan diverifikasi manual |
+| Screenshot berstatus "dalam proses" atau transfer terjadwal | Kata kunci status dibaca; bila bukan "berhasil", ditandai dan menunggu mutasi masuk |
+| Screenshot yang sama diupload ulang, atau dipotong sedikit lalu diupload rumah lain | Cek hash persis dan hash kemiripan gambar, plus nomor referensi; duplikat ditandai merah |
+| Screenshot hasil edit (nominal atau tanggal diubah) | Tidak bisa dipastikan dari gambar; tertangkap saat pencocokan mutasi. Ini alasan pembayaran tidak pernah diterima otomatis |
+| Nomor referensi disamarkan oleh aplikasi bank | Dicocokkan lewat nominal unik dan tanggal saja |
+| Transfer sudah masuk tapi warga lupa upload bukti | Pengurus bisa mencatat pembayaran dari mutasi tanpa bukti warga, dengan foto mutasi sebagai bukti |
+| Upload bukti padahal transfer belum masuk (antarbank, akhir pekan) | Status menunggu; pengingat ke pengurus bila lebih dari 3 hari |
+
+Peningkatan yang disarankan: pengurus pemilik rekening **mengupload file mutasi** (CSV atau e-statement dari m-banking/internet banking) tiap minggu. Aplikasi mencocokkan otomatis berdasarkan nominal unik dan tanggal, lalu pengurus tinggal menyetujui yang cocok sekaligus. Ini lebih kuat daripada OCR dan tetap gratis.
+
+#### Iuran dan pembayaran
+
+| Kasus | Penanganan |
+| --- | --- |
+| Warga transfer kurang dari tagihan | Status "kurang bayar"; pengurus memilih minta kekurangan atau mencatat sebagai saldo titipan rumah. Bulan baru tercentang saat lunas penuh |
+| Warga transfer lebih | Kelebihan menjadi saldo titipan rumah, otomatis dipakai untuk bulan berikutnya, atau dikembalikan dengan bukti |
+| Transfer tanpa kode unik | Tetap bisa diterima; dicocokkan manual dengan nama pengirim dan tanggal |
+| Satu transfer untuk beberapa rumah (pemilik punya dua rumah) | Satu pembayaran bisa dibagi ke beberapa rumah |
+| Transfer dari rekening orang lain (anak, kantor) | Tidak masalah; pencocokan berdasarkan nominal unik, bukan nama |
+| Transfer ke rekening pengurus yang sudah nonaktif | Tetap dicatat, ditandai, dan pengurus lama wajib meneruskannya sebagai transfer antar rekening |
+| Bayar dobel untuk bulan yang sama | Ditolak saat verifikasi atau menjadi saldo titipan; pengembalian dicatat sebagai pengeluaran dengan bukti |
+| Status rumah berubah di tengah bulan | Status pada tanggal 1 menentukan tagihan bulan itu; perubahan berlaku bulan berikutnya |
+| Rumah dijual dengan tunggakan | Tunggakan menempel di rumah; pemilik baru melihatnya saat mendaftar, pengurus memutuskan penyelesaiannya |
+| Penyewa pindah meninggalkan tunggakan | Tunggakan tetap di rumah dan ditanggung pemilik rumah; pemilik otomatis diberi tahu saat penyewanya menunggak |
+| Iuran tambahan dimulai saat rumah kosong, lalu rumah dihuni | Ditagih untuk bulan-bulan sisanya saja, mengikuti aturan status per bulan |
+| Iuran tambahan dibatalkan atau dananya berlebih | Sisa dana masuk kas umum, tercatat jelas asalnya di laporan |
+| Warga lansia tanpa smartphone | Bayar tunai atau transfer; pengurus mencatat atas nama rumahnya, status tetap tampil |
+| Pengurus salah menyetujui pembayaran | Dibatalkan dengan transaksi pembalik yang tercatat; bulan kembali belum lunas dan warga diberi tahu |
+
+#### Keuangan
+
+| Kasus | Penanganan |
+| --- | --- |
+| Pengurus memakai uang pribadi dulu untuk belanja komplek | Dicatat sebagai pengeluaran plus penggantian (reimburse) dengan bukti keduanya |
+| Biaya admin transfer antarbank | Dicatat sebagai pengeluaran kategori biaya bank |
+| Pengeluaran besar menunggu persetujuan pengurus kedua yang tidak merespons | Pengingat otomatis; setelah 3 hari bisa disetujui ketua |
+| Saldo aplikasi tidak sama dengan saldo rekening | Rekonsiliasi bulanan mencatat selisih dan penjelasannya, terlihat di laporan |
+| Pengurus berhenti mendadak atau tidak bisa dihubungi saat memegang uang | Ketua menjalankan serah terima paksa; saldo yang belum dipindahkan tercatat sebagai dana tertahan di laporan warga |
+| Bukti pengeluaran hilang | Pengeluaran tetap dicatat dengan pernyataan dan persetujuan pengurus lain, ditandai "tanpa nota" di laporan |
+
+#### Satpam, patroli, dan shift
+
+| Kasus | Penanganan |
+| --- | --- |
+| Shift malam melewati tengah malam dan pergantian bulan | Shift dan patrolinya ikut tanggal mulai shift; poin dan potongan masuk ke bulan tanggal mulai |
+| HP Android (Xiaomi, Oppo, Vivo, Samsung) mematikan aplikasi di latar belakang sehingga reminder tidak bunyi | Reminder memakai alarm tepat waktu dan notifikasi dari server sekaligus; saat setup, aplikasi memandu mematikan penghemat baterai untuk aplikasi ini dan mengujinya |
+| Satpam datang terlambat | Jendela patroli tetap dari jam shift; jendela yang terlewat tetap dihitung terlewat |
+| Satpam lupa keluar di HP pos | Keluar otomatis di akhir shift (plus toleransi 30 menit) |
+| Pergantian shift di HP pos yang sama | Satpam berikutnya baru bisa masuk 30 menit sebelum shift-nya; patroli selalu tercatat ke satpam yang dijadwalkan |
+| HP mati, baterai habis, atau rusak saat bertugas | Satpam menyanggah; pengurus bisa membatalkan potongan untuk jendela itu |
+| Ada kejadian darurat saat jadwal patroli (maling, kebakaran, warga sakit) | Tombol "Menangani kejadian" dengan foto dan catatan; jendela itu tidak dipotong setelah disetujui pengurus |
+| Hujan sangat deras atau banjir | Pengurus bisa menandai jam tersebut "patroli dibebaskan" untuk semua satpam |
+| Tukar shift belum disetujui saat shift mulai | Satpam asli tetap bertanggung jawab; pengurus bisa menunjuk pengganti darurat |
+| Pengganti jaga dua shift berturut-turut (16 jam) | Peringatan ke pengurus; jendela patroli berlaku di kedua shift |
+| Satpam baru masuk atau berhenti di tengah bulan | Gaji pokok dihitung proporsional sesuai hari kerja |
+| Potongan lebih besar dari bonus | Total potongan dibatasi maksimal 20% gaji pokok per bulan. Aturan ini internal pengurus dan tidak ditampilkan di aplikasi satpam; slip hanya menampilkan total potongan setelah batas, tanpa menyebut batasnya |
+| Gang ditambah atau interval diubah di tengah bulan | Berlaku mulai shift berikutnya, tidak mengubah jendela yang sedang berjalan |
+| Aktivitas tambahan disetujui setelah bulan ditutup | Poinnya masuk ke slip bulan berikutnya |
+| Nilai rupiah per poin diubah di tengah bulan | Berlaku mulai bulan berikutnya |
+| Slip sudah dibayar lalu ditemukan kesalahan | Koreksi dimasukkan ke slip bulan berikutnya, tercatat alasannya |
+
+#### Akun, rumah, dan keluhan
+
+| Kasus | Penanganan |
+| --- | --- |
+| Satu orang punya beberapa rumah | Satu akun terhubung ke beberapa rumah, tagihan tetap per rumah |
+| Warga juga pengurus | Satu akun dengan dua peran; tetap tidak bisa menyetujui urusan rumahnya sendiri |
+| Ganti nomor HP | Diubah lewat pengurus setelah verifikasi; riwayat tetap di akun yang sama |
+| HP hilang | Pengurus bisa mengeluarkan akun dari semua perangkat |
+| Pemilik rumah kosong tidak pernah mendaftar | Tagihan tetap berjalan; pembayaran dicatat pengurus |
+| Penyewa mendaftar tapi pemilik tidak aktif di aplikasi | Pengurus yang mengonfirmasi |
+| Keluhan yang sama dilaporkan beberapa warga | Pengurus menggabungkan; semua pelapor mendapat notifikasi status |
+| Keluhan ditutup padahal belum beres | Pelapor bisa membuka ulang dalam 7 hari |
+| Keluhan tentang pengurus atau satpam | Langsung ke ketua, tidak terlihat oleh orang yang dikeluhkan |
+
+#### Sistem
+
+| Kasus | Penanganan |
+| --- | --- |
+| Server sedang bermasalah tanggal 1 saat tagihan dibuat | Tugas dicoba ulang otomatis dan aman diulang; pengembang diberi peringatan |
+| Dua pengurus menyetujui hal yang sama bersamaan | Hanya yang pertama berhasil; yang kedua mendapat pesan sudah disetujui |
+| Jam atau tanggal HP salah (misalnya tahun salah) | Semua waktu resmi dari server; data offline dicek dengan jam internal |
+| Paket gratis hampir penuh | Peringatan ke admin sistem di 80% kapasitas |
+
+#### Buku tamu dan kendaraan
+
+| Kasus | Penanganan |
+| --- | --- |
+| Tamu datang lebih awal atau lebih lambat dari jam yang didaftarkan | QR berlaku sepanjang hari kunjungan (00.00–23.59); tamu menginap berlaku sampai tanggal pulang |
+| QR dibagikan ke orang lain atau dipakai ulang | QR sekali pakai untuk masuk; satpam mencocokkan nama dan jumlah orang di layar; QR kedaluwarsa setelah dipakai atau hari berakhir |
+| Jumlah orang lebih banyak dari yang didaftarkan | Satpam mengubah jumlahnya dan warga tujuan mendapat notifikasi |
+| Warga tidak menjawab izin dan tidak bisa ditelepon | Tamu menunggu di pos sampai warga tujuan bisa dihubungi; satpam mencoba menelepon lagi setiap 10 menit |
+| Ojek online atau kurir makanan | Kategori "antar cepat": plat dan rumah tujuan dicatat tanpa izin; jika lebih dari 15 menit belum keluar, ditandai |
+| Tamu untuk rumah kosong atau rumah titipan | Otomatis ditandai merah; satpam menghubungi pemilik sebelum mengizinkan |
+| Tamu menginap lebih dari 7 hari di satu rumah | Warga diingatkan untuk mendaftarkannya sebagai penghuni atau anggota keluarga |
+| Warga tanpa HP | Pengurus atau duta gang bisa mendaftarkan tamu atas nama rumah itu; satpam bisa datang ke rumah untuk konfirmasi |
+| HP satpam di gerbang tanpa sinyal | Daftar tamu hari ini dan data kendaraan tersimpan di HP, jadi pencarian tetap jalan; catatan masuk-keluar terkirim saat ada sinyal |
+| Tamu menolak kendaraannya difoto | Plat dicatat manual; izin masuk tetap dari warga tujuan |
+| Ada kejadian yang melibatkan tamu setelah 3 bulan | Pengurus bisa menandai kunjungan "ditahan" agar tidak terhapus otomatis; tindakan ini tercatat di audit log |
+| Format plat berbeda (spasi, huruf kecil) | Dinormalisasi saat disimpan dan dicari, misalnya "b 1234 abc" menjadi B1234ABC |
+| Kendaraan pinjaman atau baru | Warga bisa menambah kendaraan sementara dengan tanggal berakhir |
+| Satu plat terdaftar di dua rumah (keluarga) | Diperbolehkan; satpam melihat kedua rumah |
+
+Kasus tambahan untuk isi mandiri oleh tamu:
+
+- **Tamu tanpa HP atau kuota:** satpam mengisi formulir yang sama di aplikasi satpam. Pos sebaiknya punya WiFi tamu.
+- **Isian palsu atau iseng dari luar komplek:** formulir hanya terbuka lewat QR di pos, dibatasi per HP, dan tidak ada yang masuk tanpa dicocokkan satpam, jadi isian iseng tidak berdampak.
+- **Tamu salah memilih rumah tujuan:** satpam bisa mengubah rumah tujuan sebelum mengirim permintaan izin.
+- **Tamu yang sudah didaftarkan warga:** tetap cukup memindai QR undangannya; tidak perlu mengisi ulang.
+- **Persetujuan data:** formulir menampilkan satu baris pemberitahuan bahwa data dipakai untuk keamanan dan dihapus otomatis setelah 3 bulan.
+
+Keamanan formulir tamu, satu-satunya halaman publik aplikasi:
+
+- **Halaman web milik aplikasi sendiri**, bukan Google Form; data langsung masuk ke database komplek dan muncul di aplikasi satpam secara langsung.
+- **Hanya bisa menambah, tidak bisa membaca:** formulir tidak menampilkan nama warga, daftar rumah lengkap, atau data apa pun dari database. Rumah tujuan dipilih dari nomor rumah saja.
+- **Kode QR berganti setiap hari:** ditampilkan di HP pos atau dicetak harian, sehingga foto QR lama tidak bisa dipakai dari luar.
+- **Batas isian dan anti-bot:** maksimal beberapa isian per HP per jam, plus pengecekan anti-bot yang gratis.
+- **Hangus otomatis:** isian yang tidak dicocokkan satpam dalam 30 menit dihapus.
+- **Akses database terpisah:** formulir memakai fungsi server khusus dengan izin tulis terbatas ke tabel tamu saja, bukan akses langsung ke database.
+
+#### Buku mutasi jaga
+
+| Kasus | Penanganan |
+| --- | --- |
+| Satpam berikutnya terlambat atau tidak datang | Serah terima tercatat "tanpa penerima", koordinator keamanan diberi tahu, dan aturan jaga dua shift berlaku |
+| HP pos dipakai bergantian | Satpam lama mengisi serah terima, satpam baru masuk dengan PIN-nya di HP yang sama lalu mengonfirmasi |
+| Satpam lupa mengisi serah terima | Pengingat 15 menit sebelum shift berakhir; akun belum bisa keluar sebelum diisi, minimal "tidak ada kejadian" |
+| Inventaris hilang atau rusak | Tercatat siapa yang terakhir menerima dalam kondisi baik. Default: penggantian ditanggung kas komplek. Pengaturan opsional memungkinkan pengurus membebankannya ke satpam, dan tetap perlu persetujuan pengurus untuk tiap kejadian |
+| Kejadian dilaporkan terlambat | Waktu kejadian boleh diisi mundur maksimal 24 jam; waktu pelaporan tetap tercatat |
+| Kejadian sensitif (urusan rumah tangga, warga mabuk) | Kategori "rahasia", hanya terlihat oleh ketua dan koordinator keamanan |
+
+#### Paket dan kurir
+
+| Kasus | Penanganan |
+| --- | --- |
+| Nama atau nomor rumah di label tidak jelas | Status "tujuan tidak jelas" dengan foto label, ditampilkan ke pengurus untuk dicari pemiliknya |
+| Paket rusak saat diterima | Foto kondisi wajib sebelum satpam menandatangani terima dari kurir; tercatat "kemasan rusak" |
+| Makanan atau barang mudah rusak | Tanda prioritas, notifikasi berulang, dan satpam menelepon jika 1 jam belum diambil |
+| Diambil oleh orang lain | Hanya anggota rumah terdaftar, atau orang yang diberi kode ambil 4 digit dari aplikasi |
+| Paket hilang dari pos | Foto terima, daftar paket per shift di buku mutasi, dan foto serah terima menunjukkan terakhir di tangan siapa |
+| Paket lebih dari 7 hari tidak diambil | Pengingat ke pemilik dan pengurus; lewat 14 hari paket tetap disimpan di pos, dengan pengingat mingguan ke pemilik |
+| Banyak paket sekaligus (musim belanja daring) | Satu foto boleh berisi beberapa paket untuk rumah yang sama |
+| Warga menitipkan paket retur ke kurir | Opsional: satpam menyerahkan ke kurir dengan foto serah terima, warga mendapat notifikasi |
+
+#### Pengingat, pengumuman, riwayat, dan ekspor
+
+| Kasus | Penanganan |
+| --- | --- |
+| Nomor HP warga salah atau tidak memakai WhatsApp | Tombol menampilkan "nomor tidak valid"; pengurus memperbaiki di data rumah |
+| Warga tidak mau diingatkan lewat WhatsApp | Bisa memilih "pengingat hanya lewat aplikasi" di profil |
+| Rumah yang baru bayar dan masih menunggu verifikasi | Otomatis dilewati dari antrean pengingat |
+| Akun WhatsApp pengurus berisiko dibatasi karena mengirim banyak pesan | Antrean dikirim manual satu per satu dengan saran jeda, maksimal sekitar 20 pesan per sesi |
+| Rekap tunggakan untuk grup | Hanya menyebut nomor rumah, tanpa nominal, sesuai keputusan status bayar terbuka |
+| Satu rumah punya beberapa akun | Pengumuman penting cukup dibaca satu anggota; tercatat siapa yang membaca |
+| Warga tanpa aplikasi | Duta gang menandai "sudah disampaikan langsung" |
+| Pengumuman penting diubah setelah dibaca | Status dibaca direset dan warga diminta membaca ulang |
+| Riwayat menampilkan data pribadi lama (misalnya nomor HP) | Disamarkan untuk pemeriksa kas; terlihat utuh hanya untuk ketua |
+| Riwayat sangat panjang | Ditampilkan per halaman; data di atas 2 tahun diarsipkan ke Google Drive |
+| File ekspor berisi data pribadi | Hanya ketua, bendahara, dan admin sistem; file diberi kata sandi; link unduh kedaluwarsa 24 jam; setiap ekspor tercatat |
+| Pulihkan ke database yang sudah berisi data | Ditolak di versi 1; pemulihan hanya ke database kosong |
+| File ekspor dari versi aplikasi lama | Skema diperbarui otomatis saat impor; file dari versi yang lebih baru dari aplikasi ditolak dengan pesan untuk memperbarui aplikasi |
+| Ekspor terlalu besar untuk diproses sekaligus | Dipecah per bulan, diproses di latar belakang, dan hasilnya dikirim ke Google Drive komplek |
+
+#### Setup awal dan multi-komplek
+
+| Kasus | Penanganan |
+| --- | --- |
+| Ketua tidak terbiasa dengan aplikasi | Mode uji coba dengan data contoh, video singkat per langkah, dan pendampingan Bams saat pilot |
+| Excel salah format, kolom hilang, atau nomor rumah dobel | Ditandai per baris dan kolom dengan saran perbaikan; baris yang benar tetap tersimpan |
+| Saldo awal tidak diketahui pasti | Isi perkiraan dengan tanda "perlu dicek"; dikunci setelah dikonfirmasi pengurus kedua |
+| Setup terhenti di tengah jalan | Kemajuan tersimpan; tagihan dan akses warga belum dibuka sampai Selesai |
+| Ada data salah setelah Selesai | Data lama terkunci; koreksi lewat transaksi penyesuaian yang tercatat di audit log |
+| Setup selesai di tengah bulan | Tagihan pertama mulai bulan berikutnya (default) |
+| Batas jumlah proyek gratis per akun Supabase | Satu akun komplek hanya untuk satu komplek; batasnya dicek ulang saat fase 3 |
+| Pembaruan aplikasi saat versi database tiap komplek berbeda | Aplikasi menjalankan pembaruan skema saat tersambung; jika gagal, fitur baru dimatikan sementara dan admin sistem diberi tahu |
+| Satu warga punya rumah di dua komplek | Satu akun Google bisa tersambung ke dua komplek; komplek dipilih di profil |
+| Satpam bertugas di dua komplek | Akun satpam terpisah per komplek |
+| Komplek berhenti memakai layanan langganan (fase 4) | Komplek menerima file ekspor lengkap, lalu data dihapus dari server setelah 30 hari |
+| Developer tidak lagi bekerja sama | Pemilik mencabut akses developer di Supabase; komplek tetap memegang semua data dan dokumentasi |
+
+#### Keputusan terbuka dari fitur baru
+
+- Tamu tanpa daftar yang warganya tidak bisa dihubungi sudah diputuskan: menunggu di pos.
+- COD sudah diputuskan: di luar layanan, satpam tidak menerima paket COD.
+- Paket lebih dari 14 hari tidak diambil sudah diputuskan: tetap disimpan di pos.
+- Inventaris pos yang hilang sudah diputuskan: default ditanggung kas komplek; pembebanan ke satpam hanya opsi di pengaturan.
+- Ekspor data komplek sudah diputuskan: ketua dan bendahara (ditambah admin sistem untuk perawatan).
+
+#### Keputusan pengurus atas edge case
+
+| Hal | Keputusan |
+| --- | --- |
+| Tunggakan penyewa yang pindah | Ditanggung pemilik rumah |
+| Sisa dana iuran tambahan | Masuk kas umum |
+| Gaji satpam masuk atau berhenti di tengah bulan | Proporsional sesuai hari kerja |
+| Batas potongan satpam | Maksimal 20% gaji pokok per bulan; internal, tidak ditampilkan ke satpam |
+| QR di tiap gang | Tidak dipakai di tahap awal; fitur disiapkan dan bisa dinyalakan jika perlu |
+| Pengganti satpam | Satpam cadangan lebih dulu, lalu satpam tetap (maksimal 2 shift beruntun) |
+| Izin dan sakit | Dipotong; gaji pokok dibayar sesuai shift yang dijalani |
+| THR | Dikumpulkan sebagai iuran tambahan dari warga |
+| Kasbon | Dipotong dari gaji bulan berikutnya |
+| Denda telat bayar | Tidak ada |
+| Keringanan atau cicilan tunggakan | Belum diatur di versi pertama |
+| Rumah usaha | Tidak ada aturan khusus; sama seperti rumah dihuni |
+| Rumah digabung | Dihitung satu rumah |
+| Kuitansi | Ada, PDF dengan kode QR cek keaslian |
+| Hadiah warga teraktif (rating, keluhan valid, bayar tepat waktu) | Bingkisan, diserahkan setahun sekali |
+
+Batas bonus: aktivitas tambahan maksimal 2 kali (10 poin) per hari, dan total bonus patroli + aktivitas maksimal Rp300.000 per satpam per bulan. Untuk 3 satpam, total bonus paling banyak Rp900.000 per bulan.
+
+Catatan: batas potongan adalah satu-satunya aturan yang sengaja tidak ditampilkan di menu Aturan untuk satpam. Satpam tetap melihat daftar ronde yang terlewat selama bulan berjalan, jadi bila potongannya mencapai batas, total di slip bisa lebih kecil dari jumlah ronde terlewat dikali Rp10.000.
+
+### Catatan teknis dan risiko desain
+
+Bagian ini menutup celah teknis yang ditemukan saat meninjau rancangan; masing-masing adalah keputusan desain yang harus diikuti saat membangun.
+
+#### Uang dan tagihan
+
+- **Uang disimpan sebagai bilangan bulat rupiah**, bukan desimal, supaya tidak ada selisih pembulatan.
+- **Tarif berversi**: setiap tarif punya tanggal mulai berlaku. Tagihan selalu mengambil tarif yang berlaku untuk bulannya.
+- **Tagihan dibuat otomatis tanggal 1** tiap bulan oleh tugas terjadwal, dan tugas ini aman dijalankan ulang (tidak membuat tagihan dobel).
+- **Bayar di muka**: saat warga membayar bulan yang belum terbit, tagihan bulan itu langsung dibuat dengan tarif saat itu dan ditandai lunas; tugas bulanan melewatinya. Saat tarif naik, sistem membandingkan tarif yang sudah dibayar dengan tarif baru untuk bulan di tahun berjalan, lalu membuat tagihan selisih tanpa mengubah catatan pembayaran lama.
+- **Tidak ada penghapusan data keuangan.** Kesalahan dikoreksi dengan transaksi pembalik yang tercatat, bukan dengan mengedit atau menghapus.
+- **Pengurus tidak memverifikasi pembayaran rumahnya sendiri**, walau masuk ke rekeningnya; pengurus lain yang memverifikasi.
+
+#### Patroli dan GPS
+
+- **Risiko: gang yang berdekatan.** Akurasi GPS HP sekitar 5–20 meter. Jika jarak antar gang kurang dari sekitar 50 meter, GPS tidak bisa membedakan gang. Sebelum membangun, jarak dan akurasi GPS diukur langsung di lokasi. Jarak antar gang di komplek diperkirakan kurang dari 50 meter. Keputusan: tahap awal \*\*tanpa QR\*\* supaya tetap simpel. GPS dipakai untuk memastikan satpam berada di area komplek, dan foto tiap gang dicek acak oleh koordinator keamanan. Fitur QR tetap dibangun sebagai \*\*cadangan yang bisa dinyalakan\*\* dari konfigurasi, jika ternyata ada kecurangan pindah gang.
+- **HP dinyalakan ulang saat offline** membuat jam internal mulai dari nol. Karena itu yang dicatat adalah jam HP, jam internal, dan waktu sinkron terakhir dengan server. Data yang tidak bisa dipastikan waktunya ditandai untuk dicek, bukan langsung dipotong.
+- **Toleransi akurasi GPS** dicatat di tiap foto; foto dengan akurasi sangat buruk (misalnya di atas 50 meter) ditandai, bukan ditolak.
+
+#### Versi web untuk iPhone
+
+- Notifikasi PWA di iPhone membutuhkan iOS 16.4 atau lebih baru dan harus dipasang ke layar utama. Warga dengan iPhone lebih lama tetap bisa memakai aplikasi, tanpa notifikasi.
+
+#### Rilis dan pembaruan
+
+- Satu kode Flutter, dua hasil build: versi web dan APK Android.
+- **Versi web**: sekali deploy, semua pengguna iPhone langsung mendapat versi terbaru.
+- **APK Android**: perlu dipasang ulang; aplikasi mengecek versi terbaru dan memberi tahu pengguna, serta bisa mewajibkan update untuk perbaikan penting.
+- **Perubahan data tanpa deploy**: tarif, jadwal shift, poin, aturan, dan link semuanya data di server, jadi berubah langsung di kedua versi.
+- Database diubah lewat file migrasi berversi di repositori, tidak diubah manual di dashboard.
+
+#### Privasi data (UU PDP)
+
+- Data yang dikumpulkan seminimal mungkin. Warga lain hanya melihat nomor rumah dan status bayar, bukan nomor HP atau nominal pembayaran tiap rumah.
+- Saat mendaftar, warga dan satpam menyetujui penggunaan data (nomor HP, foto, lokasi patroli).
+- Selfie dan foto patroli satpam punya masa simpan terbatas (3 bulan), lalu dihapus otomatis.
+- Data akun yang sudah tidak aktif (misalnya penyewa yang pindah) dianonimkan setelah periode tertentu, tetapi catatan keuangannya tetap ada.
+
+### Gerbang, mutasi jaga, dan paket
+
+Empat fitur ini melengkapi tugas harian satpam di luar patroli, dan masuk ke tahap pengerjaan 2. Bagi warga semuanya opsional: mendaftarkan tamu lebih dulu dan data kendaraan hanya mempercepat urusan di gerbang; tanpa itu, satpam tetap mencatat seperti biasa.
+
+#### Buku tamu dan izin tamu
+
+- **Daftar lebih dulu:** warga mengisi nama tamu, jumlah orang, plat kendaraan (opsional), perkiraan jam datang, dan menginap atau tidak. Tamu menerima link berisi kode QR lewat tombol bagikan ke WhatsApp.
+- **Di gerbang:** satpam memindai QR atau mencari nama atau plat, lalu tamu tercatat masuk dan keluar dengan jamnya.
+- **Tamu tanpa daftar:** tamu memindai poster QR di pos dengan HP-nya sendiri, lalu mengisi formulir web singkat tanpa memasang aplikasi: nama, rumah tujuan, keperluan, jumlah orang, dan plat kendaraan (opsional). Data langsung masuk ke aplikasi satpam; satpam mencocokkan orangnya dan memotret kendaraan (bukan KTP). Tamu baru boleh masuk setelah datanya masuk dan diizinkan. Warga tujuan mendapat notifikasi "Ada tamu untuk Anda" dengan tombol Izinkan atau Tolak; jika 3 menit tidak ada jawaban, satpam menelepon.
+- **Tamu tetap:** asisten rumah tangga, sopir, atau guru les didaftarkan sekali dengan jadwalnya.
+- **Menginap lebih dari 1×24 jam** ditandai dan dilaporkan ke pengurus.
+- **Privasi:** data tamu hanya terlihat oleh rumah tujuan, satpam yang bertugas, dan pengurus, lalu dihapus otomatis setelah 3 bulan.
+
+#### Data kendaraan warga
+
+- Opsional: warga boleh mendaftarkan plat, jenis, dan warna kendaraan, tetapi tidak diwajibkan dan tidak ditanyakan saat mendaftar. Bisa diisi kapan saja dari profil rumah.
+- Satpam bisa mencari plat di gerbang untuk membedakan kendaraan warga, tamu, atau asing.
+- Plat hanya terlihat oleh satpam dan pengurus.
+
+#### Buku mutasi jaga
+
+- **Serah terima shift:** satpam yang selesai mengisi kejadian selama shift, titipan, kondisi pos, dan inventaris (HT, senter, kunci portal) dengan centang kondisi.
+- **Konfirmasi:** satpam berikutnya menyatakan menerima. Inventaris yang kurang otomatis tercatat dan koordinator keamanan diberi tahu.
+- **Log kejadian non-darurat** bisa ditambah kapan saja dengan foto: orang mencurigakan, portal rusak, lampu mati. Kejadian fasilitas bisa langsung dijadikan keluhan.
+- Pengurus melihat buku mutasi per hari; isinya tidak bisa dihapus.
+
+#### Paket dan kurir
+
+- Satpam menerima paket, memotret paket dan labelnya, lalu memilih rumah tujuan; warga mendapat notifikasi.
+- Saat diambil, satpam memotret serah terima dan mencatat siapa yang mengambil. Paket yang lebih dari 3 hari belum diambil diingatkan.
+- Paket COD di luar layanan: satpam tidak menerima, menalangi, atau dititipi uang untuk paket COD; kurir diarahkan langsung ke rumah warga.
+- Daftar paket yang masih di pos ikut masuk ke buku mutasi jaga.
+
+### Fitur pendukung produk
+
+Empat fitur ini membuat aplikasi lebih dipercaya dan lebih mudah dijual ke komplek lain. Semuanya tetap tanpa biaya layanan.
+
+#### Pengingat tagihan lewat WhatsApp
+
+- Di daftar tunggakan, pengurus menekan **Ingatkan via WhatsApp**. Aplikasi membuka WhatsApp dengan pesan siap kirim berisi rumah, bulan, nominal unik, dan link bayar, memakai tautan wa.me tanpa API berbayar.
+- Untuk banyak rumah, aplikasi menyiapkan antrean pesan yang dikirim satu per satu, atau rekap untuk grup tanpa menyebut nominal per rumah.
+- Waktu pengingat terakhir tercatat; default maksimal sekali seminggu per rumah.
+
+#### Tanda sudah dibaca untuk pengumuman penting
+
+- Pengurus bisa menandai pengumuman sebagai **Penting**; warga menekan "Sudah saya baca".
+- Pengurus melihat rumah mana yang belum membaca, lalu mengirim pengingat atau meminta duta gang menyampaikan langsung.
+- Pengumuman biasa tetap tanpa konfirmasi.
+
+#### Riwayat aktivitas untuk pengurus
+
+- Audit log yang sudah ada dibuka untuk semua pengurus dan pemeriksa kas, dengan pencarian, filter per orang, modul, rumah, dan rentang tanggal, serta ekspor CSV.
+- Setiap rumah dan satpam punya tab Riwayat berisi perubahan yang terkait.
+- Tetap tidak bisa diubah atau dihapus oleh siapa pun.
+
+#### Ekspor dan pulihkan data komplek
+
+- **Ekspor lengkap:** semua data satu komplek sebagai file Excel/CSV ditambah arsip foto, dalam satu file ZIP, bisa diunduh ketua, bendahara, atau admin sistem kapan saja.
+- **Pulihkan:** file ekspor bisa diimpor ke proyek Supabase baru lewat panduan setup, dengan pemeriksaan versi skema database.
+- Backup harian ke Google Drive memakai format yang sama, jadi selalu bisa dipulihkan.
+- Fitur ini juga menjadi jalur pindah dari model database milik komplek (fase 3) ke layanan langganan (fase 4).
+
+Tabel tambahan: **guests** dan **guest\_visits** (tamu dan kunjungan), **vehicles**, **guard\_logbook** (mutasi jaga, kejadian, inventaris pos), **packages**, **reminder\_logs** (pengingat WhatsApp), **announcement\_reads**, **data\_exports**.
+
+### Setup awal: aplikasi siap dipakai saat diserahkan
+
+Bams (pembuat aplikasi, bukan pengurus) cukup menyiapkan bagian teknis, lalu menyerahkan aplikasi ke pengurus. Pengurus menjalankan panduan tanya-jawab sekali dari awal sampai selesai, dan setelah itu komplek langsung bisa memakai aplikasi tanpa bantuan teknis. Panduan ini sudah ada sejak pilot, bukan menunggu versi komersial.
+
+#### Pembagian tugas
+
+| Siapa | Tugas | Waktu |
+| --- | --- | --- |
+| Bams | Membuat proyek Supabase dengan email komplek, memasang aplikasi Android di Play Store dan versi web, lalu mengirim link undangan ketua | Sekali, sekitar 1 jam |
+| Ketua | Menjalankan panduan setup di web admin | Sekitar 1–2 jam, bisa disimpan dan dilanjutkan |
+| Pengurus lain dan satpam | Menerima undangan, masuk, dan langsung memakai | Beberapa menit |
+
+#### Kepemilikan akun dan akses developer
+
+- **Komplek pemilik:** akun Supabase, Google Drive arsip, dan repositori dibuat dengan email Google milik komplek, bukan email pribadi pengurus atau developer, supaya tidak hilang saat pengurus berganti.
+- **Developer diundang:** pemilik mengundang email developer (Bams) ke organisasi Supabase dengan peran **Developer**, bukan Owner. Komplek tetap memegang kendali dan bisa mencabut akses kapan saja.
+- **Disepakati tertulis:** karena developer bisa melihat data pribadi warga, akses ini dicantumkan dalam perjanjian dengan pengurus: tujuan (perawatan dan pembaruan), larangan menyalin atau memakai data di luar keperluan itu, dan cara pencabutan.
+- **Akses lewat aplikasi tetap terbatas:** akun developer tidak mendapat peran warga, satpam, atau pengurus di aplikasi; akses langsung ke database hanya untuk perawatan.
+- **Jika developer berhenti:** komplek tetap punya semua akses, dokumentasi teknis, dan fitur ekspor data, sehingga developer lain bisa melanjutkan.
+
+#### Alur panduan setup
+
+Setiap langkah berupa pertanyaan singkat dengan contoh dan nilai default yang sudah terisi, jadi pengurus cukup mengecek dan menekan Lanjut.
+
+1. **Profil komplek:** nama, alamat, jumlah dan nama gang, logo (opsional).
+2. **Pengurus:** ketua masuk dengan akun Google, lalu mengisi nama, Gmail, nomor HP, dan jabatan pengurus lain. Undangan terkirim otomatis.
+3. **Rumah dan warga:** unduh template Excel (blok, nomor, gang, status rumah, nama pemilik, nomor HP), isi, lalu upload. Aplikasi menampilkan pratinjau dan menandai baris yang salah untuk diperbaiki.
+4. **Iuran:** komponen dan nominal (default keamanan Rp100.000 dan kebersihan Rp100.000), aturan rumah kosong per rumah, dan bulan mulai tagihan.
+5. **Rekening dan saldo awal:** rekening tiap pengurus dan Kas tunai, saldo awal masing-masing dengan foto bukti.
+6. **Status bayar lama:** template Excel "lunas sampai bulan" dan tunggakan per rumah, atau pilih "mulai dari nol".
+7. **Satpam:** nama, tetap atau cadangan, gaji pokok atau tarif per shift, HP pos atau pribadi. PIN awal dibuat otomatis. Jam shift memakai default dan bisa diubah.
+8. **Titik patroli:** koordinator keamanan berdiri di tiap gang dan menekan "Simpan lokasi gang ini" dari HP.
+9. **Aturan poin, rating, dan hadiah:** langsung memakai default; bisa diubah kapan saja di Pengaturan.
+10. **Info komplek (opsional):** link CCTV, grup WhatsApp, dan nomor penting.
+11. **Ringkasan dan selesai:** semua jawaban ditampilkan untuk dicek. Setelah menekan Selesai, saldo awal dan data lama dikunci, tagihan bulan berjalan terbit, dan pengurus mendapat link serta poster QR untuk dibagikan ke warga.
+
+#### Supaya benar-benar mudah
+
+- Langkah bisa dilewati dan dilanjutkan nanti; kemajuan tersimpan otomatis.
+- Data banyak selalu lewat satu file Template Setup Awal (Excel) dengan sheet Petunjuk, Komplek, Pengurus, Rumah, Rekening, Status bayar lama, Satpam, dan Info komplek; panduan setup membaca tiap sheet otomatis, jadi tidak ada yang diketik satu per satu. File ini diserahkan ke pengurus bersama link undangan.
+- Setiap kesalahan ditunjukkan di baris dan kolomnya, dengan saran perbaikan.
+- Ada mode uji coba: pengurus bisa mencoba aplikasi dengan data contoh sebelum memasukkan data asli.
+- Setelah selesai, Dashboard menampilkan daftar "langkah peluncuran": bagikan link dan poster QR, jadwalkan hari pendaftaran bersama, tunjuk duta gang.
+
+### Roadmap: dari pilot ke produk komersial
+
+Aplikasi dimulai sebagai proyek pilot di komplek sendiri, tetapi kodenya dirancang sejak awal agar bisa dipakai banyak komplek. Model komersialnya dua tahap: dulu database milik tiap komplek, lalu layanan langganan di satu server.
+
+#### Prinsip sejak hari pertama (tanpa biaya tambahan)
+
+- **Penanda komplek di semua data:** setiap tabel punya kolom `complex_id`, dan Row Level Security memastikan satu komplek tidak bisa melihat data komplek lain.
+- **Semua aturan per komplek:** iuran, shift, patroli, poin, rating, dan hadiah sudah ada di konfigurasi, jadi tiap komplek mengatur sendiri.
+- **Identitas komplek bisa diatur:** nama, logo, dan warna utama komplek tampil di aplikasi.
+- **Skema database berversi:** aplikasi mengecek versi skema dan menjalankan pembaruan otomatis, sehingga banyak database tetap seragam.
+- **Satu kode, dua mode:** aplikasi bisa tersambung ke database milik komplek sendiri atau ke server bersama, cukup lewat pengaturan.
+
+#### Fase
+
+| Fase | Isi | Syarat lanjut ke fase berikutnya |
+| --- | --- | --- |
+| 1. Pilot di komplek sendiri | Tahap pengerjaan 1–4 dibangun dan dipakai 40 rumah. Bams menyiapkan bagian teknis, lalu pengurus menjalankan panduan setup sendiri dan langsung memakai aplikasi. Biaya layanan Rp0. | Target adopsi tercapai selama 3 bulan berturut-turut (90% rumah terdaftar, 80% bayar lewat aplikasi), tidak ada bug kritis yang terbuka, dan pengurus merasa terbantu. |
+| 2. Siap dipakai komplek lain | Panduan setup dari fase 1 dibuat umum untuk komplek mana pun, ditambah tombol Masuk dengan Supabase yang membuat proyek database otomatis tanpa menempel kunci (perlu dicek kemampuannya saat membangun). Kode QR komplek untuk menyambungkan aplikasi warga dan satpam. Dokumentasi pengguna dan halaman perkenalan sederhana. | Satu komplek lain berhasil setup sendiri dalam satu hari hanya dengan panduan. |
+| 3. Model database milik komplek | Tiap komplek membuat akun Supabase gratis sendiri, lalu menempelkan alamat dan kunci proyeknya di panduan setup. Aplikasi otomatis membuat tabel, aturan keamanan, dan data awal. Data sepenuhnya milik komplek. Pendapatan dari jasa setup dan pendampingan. | Sekitar 5–10 komplek aktif dan permintaan baru terus datang, sehingga merawat banyak database terpisah mulai merepotkan. |
+| 4. Layanan langganan | Satu server milik Bams untuk semua komplek, langganan per rumah per bulan. Data komplek dari fase 3 dipindahkan dengan alat migrasi. Dukungan pelanggan, pemantauan, dan backup terpusat. Biaya server dibebankan ke harga langganan. | — |
+
+#### Yang perlu disiapkan sebelum komersial (fase 3–4)
+
+- **Legal:** kebijakan privasi dan perjanjian pemrosesan data sesuai UU Pelindungan Data Pribadi; pendaftaran sebagai Penyelenggara Sistem Elektronik lingkup privat ke Kementerian Komunikasi dan Digital. Detail kewajibannya perlu dicek ulang saat fase 3 dimulai.
+- **Badan usaha** untuk menerima pembayaran jasa setup dan langganan.
+- **Nama produk** yang umum, bukan nama komplek pilot, untuk aplikasi di Play Store dan versi web.
+- **Harga:** jasa setup dan langganan per rumah per bulan belum ditentukan.
+- **Dukungan:** siapa yang menjawab masalah dari komplek pelanggan, dan dalam berapa lama.
+- **Pembaruan:** jadwal rilis rutin dan cara memberi tahu komplek pelanggan.
+
+### Konfigurasi, struktur data, dan tahapan
+
+#### Yang bisa diatur dari web admin
+
+| Area | Pengaturan |
+| --- | --- |
+| Iuran | Komponen, nominal, status rumah yang ditagih, iuran tambahan, rekening, tanggal pengingat |
+| Satpam | Jam shift, interval patroli (default 3 jam), toleransi (default 15 menit), titik gang dan radius GPS, mode HP |
+| Poin dan gaji | Poin per ronde, potongan per ronde terlewat, jenis aktivitas dan poinnya, batas poin per hari, rupiah per poin, gaji pokok per satpam |
+| Keuangan | Kategori pengeluaran, batas nominal yang butuh pengurus kedua, pengingat pengeluaran rutin |
+| Pengurus | Akun, jabatan, dan hak akses tiap jabatan |
+| Informasi | Link CCTV, sosmed, grup WhatsApp, nomor penting |
+
+#### Catatan aktivitas (audit log)
+
+Setiap persetujuan, penolakan, perubahan status rumah, perubahan nominal, perubahan gaji, dan input keuangan tercatat: siapa, kapan, apa yang berubah (nilai lama dan baru). Catatan ini tidak bisa dihapus, termasuk oleh pengurus.
+
+#### Struktur data utama
+
+| Tabel | Isi utama |
+| --- | --- |
+| houses | blok, nomor, kode unik, status rumah |
+| users | nama, nomor HP, peran |
+| house\_members | rumah, user, pemilik/penyewa, masa sewa, aktif |
+| committee\_roles | jabatan pengurus dan hak aksesnya |
+| fee\_components | iuran rutin dan tambahan: nominal, mulai, jumlah bulan, status rumah yang ditagih |
+| bills | tagihan per rumah, per bulan, per komponen, status |
+| payments | rumah, nominal, bulan yang dibayar, bukti, hasil OCR, status, disetujui oleh |
+| guards | profil satpam, gaji pokok, mode HP, perangkat terdaftar |
+| shifts / shift\_assignments | jam shift, jadwal per tanggal, satpam |
+| shift\_swaps | pengaju, pengganti, status, disetujui oleh |
+| checkpoints | gang, koordinat, radius |
+| patrol\_rounds / patrol\_photos | ronde, foto, GPS, waktu server, waktu offline, tanda mencurigakan |
+| extra\_activities | jenis, foto before/after, poin, disetujui oleh |
+| point\_ledger / payslips | catatan poin dan potongan, slip bulanan |
+| transactions | pemasukan dan pengeluaran, kategori, bukti, input oleh, disetujui oleh |
+| complaints / complaint\_history | keluhan, foto before/after, riwayat status |
+| links / announcements | pusat informasi dan pengumuman |
+| audit\_logs | catatan semua aktivitas penting |
+
+Tabel tambahan dari keputusan terbaru: **bank\_accounts** (rekening per pengurus, aktif/nonaktif), **fee\_rates** (tarif berversi per komponen dengan tanggal berlaku), **house\_fee\_rules** (pengecualian per rumah, misalnya rumah kosong bebas), **opening\_balances** (saldo awal per rekening, terkunci), **account\_transfers** (transfer antar rekening saat serah terima), **committee\_terms** (periode jabatan pengurus), **handovers** (laporan serah terima dan selisih saldo), **devices** (HP terdaftar per satpam), dan **sync\_queue\_receipts** (ID unik kiriman dari HP untuk mencegah data dobel).
+
+Tabel untuk kehadiran dan gaji: **attendance** (kehadiran per shift), **leave\_requests** (izin dan sakit), **shift\_offers** (penawaran shift ke calon pengganti), **guard\_rates** (gaji pokok satpam tetap dan tarif per shift cadangan, berversi), **cash\_advances** (kasbon dan cicilannya), **ratings** (rating satpam dan skor keaktifan dan pemenang bulanan). Kolom tambahan di **guards**: jenis (tetap atau cadangan) dan tanggal mulai kerja untuk menghitung THR.
+
+#### Tahapan pengerjaan
+
+1. **Tahap 1 (inti):** panduan setup awal untuk pengurus, data rumah dan warga, iuran rutin, upload bukti dan verifikasi, kalender bayar, status semua rumah, web admin dasar, peran pengurus, pengingat tagihan lewat WhatsApp, riwayat aktivitas, ekspor dan pulihkan data komplek.
+2. **Tahap 2 (satpam):** shift, satpam bertugas, patroli dengan foto dan GPS, reminder, offline, tukar shift, buku tamu, data kendaraan, buku mutasi jaga, paket dan kurir.
+3. **Tahap 3 (uang dan poin):** iuran tambahan, keuangan dan laporan warga, poin, aktivitas tambahan, slip gaji.
+4. **Tahap 4 (pelengkap):** keluhan warga (termasuk anonim), pusat informasi, pengumuman dengan tanda sudah dibaca, export PDF, tombol darurat, kegiatan warga dan voting, lalu fitur kerukunan warga (lomba antar gang, titip rumah, kabar warga, sapa warga baru, papan tolong-menolong, pinjam barang, usaha warga).
+
+Tiap tahap diuji coba dulu dengan beberapa warga dan satu satpam sebelum dibuka untuk seluruh komplek.
+
+#### Data komplek dan keputusan
+
+| Hal | Keputusan |
+| --- | --- |
+| Ukuran komplek | 40 rumah, 3 gang (3 titik patroli), 3 satpam (satu per shift) |
+| Iuran rumah dihuni | Rp200.000 per bulan: keamanan Rp100.000 + kebersihan Rp100.000 |
+| Iuran rumah kosong | Diatur per rumah: keamanan Rp100.000 atau dibebaskan |
+| Poin dan potongan (asumsi awal) | 1 poin = Rp2.000; ronde lengkap +1 poin; aktivitas tambahan +5 poin; ronde terlewat dipotong Rp10.000. Satpam yang rajin mendapat sekitar Rp180.000 bonus patroli per bulan |
+| Rekening | Tidak ada rekening komplek; tetap memakai rekening pribadi tiap pengurus. Warga memilih rekening tujuan, pemilik rekening yang memverifikasi, laporan menampilkan saldo per rekening dan total |
+| CCTV | Cukup tombol yang membuka link atau aplikasi CCTV yang sudah ada |
+| Platform | Flutter, satu kode: aplikasi Android lewat Play Store (akun Play Console milik Bams) untuk warga Android dan satpam; PWA lewat link untuk warga iPhone dan web admin. Tanpa App Store atau akun berbayar baru. HP satpam wajib Android |
+
+Catatan: 3 satpam tetap ditambah 1–2 satpam cadangan. Cadangan mengisi libur mingguan, izin, sakit, dan Lebaran, sehingga satpam tetap jarang perlu jaga dua shift berturut-turut. Jika terpaksa, maksimal 16 jam dan wajib istirahat 8 jam sesudahnya.

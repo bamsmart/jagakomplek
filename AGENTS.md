@@ -1,0 +1,40 @@
+# Jaga Komplek — Project Agent Instructions
+
+This repository (`jaga_komplek`) is a **Flutter & Dart** application (`sdk: ^3.10.7`) targeting Android and Web/PWA ("Patroli satpam terpantau, iuran tercatat, warga tenang").
+
+## Mandatory Skill Activation
+
+**ALWAYS load and follow the `flutter-apps` skill** before planning, writing, refactoring, debugging, building, or testing code in this repository:
+- Primary skill: `flutter-apps` (`~/.gemini/config/skills/flutter-apps/SKILL.md` or `~/.android-studio/skills/flutter-apps/SKILL.md`)
+- Load the relevant playbook under `flutter-apps/references/` on demand:
+  - `flutter-cli.md` — Flutter CLI commands, build targets (`apk`, `appbundle`, `web --wasm`), & `dart mcp-server`
+  - `architecture-best-practices.md` — Layered MVVM (`UI`, `Domain`, `Data`) & Repository pattern
+  - `beautiful-ui-craft.md` — Anti-AI-slop visual craft, tabular numerals, multi-layer tinted shadows, & haptic micro-interactions
+  - `responsive-layout.md` — `LayoutBuilder`, `MediaQuery.sizeOf`, mobile/tablet/web/foldable responsiveness
+  - `fix-layout-issues.md` — Fixing `RenderFlex` overflow and unbounded constraint errors
+  - `declarative-routing.md` — `go_router`, `StatefulShellRoute`, path URL strategy, & deep links
+  - `localization.md` — `flutter_localizations`, `intl`, `l10n.yaml`, & `.arb` files
+  - `json-serialization.md` — Type-safe `fromJson`/`toJson` with Dart 3 pattern matching & `compute()`
+  - `http-networking.md` — REST networking, status validation, & error handling
+  - `widget-preview.md` — Interactive `@Preview` via `package:flutter/widget_previews.dart`
+  - `widget-testing.md` — `WidgetTester` component tests
+  - `integration-testing.md` — `integration_test` & `flutter drive` E2E tests
+  - `hot-reload-rule.md` — Proactive hot reload vs. hot restart rules for `lib/**`
+
+Do **not** default to native Android Jetpack Compose / Kotlin patterns unless explicitly editing platform channel or Gradle files under `android/`.
+
+## Project Context & Documentation
+- Product specifications and design assets live in `docs/`:
+  - `docs/README.md` — Asset index
+  - `docs/rancangan/Rancangan-Aplikasi-Komplek.md` — Feature specs, business rules, roles (`warga`, `satpam`, `pengurus`)
+  - `docs/tasklist.txt` — Execution roadmap and constraints (zero-cost free-tier stack, multi-complex ready via `complex_id`, offline-first sync)
+
+## Required Flutter CLI Workflow
+Always use Flutter CLI commands (instead of raw `dart` equivalents) for this project:
+- Install/update packages: `flutter pub get` / `flutter pub add <package>`
+- Static analysis: `flutter analyze`
+- Run tests: `flutter test`
+- Format check: `dart format --output=none --set-exit-if-changed .`
+- Build targets: `flutter build apk`, `flutter build appbundle`, `flutter build web`
+
+Before finishing any code change, verify that `flutter analyze` and `flutter test` pass cleanly.

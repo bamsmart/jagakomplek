@@ -1,0 +1,1526 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
+import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
+import 'package:jaga_komplek/domain/models/community_models.dart';
+import 'package:jaga_komplek/domain/models/finance_models.dart';
+import 'package:jaga_komplek/domain/models/guard_models.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/routing/app_router.dart';
+
+/// Satpam.dc.html: Dark shift header with live window countdown, online/offline
+/// sync status pill, gang patrol progress (2/3), large 76px green primary CTA
+/// (`Foto Gang Kenanga`), points/rating summary, and quick operation tiles.
+class SatpamHomeView extends StatelessWidget {
+  const SatpamHomeView({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  @override
+  Widget build(BuildContext context) {
+    final activeRound = repository.patrolRounds.first;
+    final checkpoints = repository.checkpoints;
+    final minPhotos = repository.config.patrolMinPhotosPerCheckpoint;
+
+    final completedCheckpoints = checkpoints.where((cp) {
+      final count = activeRound.photos.where((p) => p.checkpointId == cp.id).length;
+      return count >= minPhotos;
+    }).toList();
+
+    final nextCheckpoint = checkpoints.firstWhere(
+      (cp) => !completedCheckpoints.any((done) => done.id == cp.id),
+      orElse: () => checkpoints.last,
+    );
+
+    final isOnline = repository.syncQueue.isOnline;
+    final pendingSync = repository.syncQueue.pendingCount;
+
+    final totalPoints = repository.pointLedger
+        .where((p) => p.guardId == 'guard_darto')
+        .fold<int>(0, (s, p) => s + p.pointsDelta);
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('Pos Satpam'),
+        actions: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(right: 14),
+            child: ActionChip(
+              key: const ValueKey<String>('satpam_sync_pill'),
+              avatar: Icon(
+                isOnline ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
+                size: 16,
+                color: isOnline ? AppColors.successText : AppColors.warningText,
+              ),
+              backgroundColor:
+                  isOnline ? AppColors.successBg : AppColors.warningBg,
+              side: BorderSide(
+                color: (isOnline ? AppColors.successText : AppColors.warningText)
+                    .withAlpha(45),
+              ),
+              label: Text(
+                isOnline
+                    ? (pendingSync > 0 ? 'Sinkronkan ($pendingSync)' : 'Online')
+                    : 'Offline · $pendingSync antre',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: isOnline ? AppColors.successText : AppColors.warningText,
+                  fontFeatures: AppTypography.tabular,
+                ),
+              ),
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                if (isOnline) {
+                  repository.syncQueue.setOnline(false);
+                } else {
+                  unawaited(repository.flushOfflineSync());
+                }
+              },
+            ),
+          ),
+        ],
+      ),
+      body: MobileResponsiveFrame(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: <Color>[
+                      AppColors.darkInk,
+                      AppColors.darkInkElevated,
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
+                  border: Border.all(color: AppColors.darkBorder),
+                  boxShadow: AppShadows.heroDark,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        const Expanded(
+                          child: Text(
+                            'Pak Darto · Shift Siang (14.00–22.00)',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textOnDarkMuted,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.darkSurfaceSecondary,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: AppColors.darkBorder),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: const BoxDecoration(
+                                  color: AppColors.onlineDot,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Text(
+                                '1 jam 35 mnt tersisa',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.accentGold,
+                                  fontFeatures: AppTypography.tabular,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Patroli Ronde ${activeRound.window.roundNumber}',
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${completedCheckpoints.length} dari ${checkpoints.length} gang selesai (min $minPhotos foto/gang)',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textOnDarkMuted,
+                        fontFeatures: AppTypography.tabular,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    for (final cp in checkpoints) ...<Widget>[
+                      Builder(
+                        builder: (context) {
+                          final photoCount = activeRound.photos
+                              .where((p) => p.checkpointId == cp.id)
+                              .length;
+                          final done = photoCount >= minPhotos;
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.darkSurfaceSecondary,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: done
+                                    ? AppColors.onlineDot.withAlpha(64)
+                                    : AppColors.darkBorder,
+                              ),
+                            ),
+                            child: Row(
+                              children: <Widget>[
+                                Container(
+                                  width: 24,
+                                  height: 24,
+                                  decoration: BoxDecoration(
+                                    color: done
+                                        ? AppColors.onlineDot.withAlpha(36)
+                                        : Colors.transparent,
+                                    shape: BoxShape.circle,
+                                    border: done
+                                        ? null
+                                        : Border.all(
+                                            color: AppColors.accentGold,
+                                            width: 1.5,
+                                          ),
+                                  ),
+                                  child: Icon(
+                                    done
+                                        ? Icons.check_rounded
+                                        : Icons.camera_alt_outlined,
+                                    size: 14,
+                                    color: done
+                                        ? AppColors.onlineDot
+                                        : AppColors.accentGold,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    cp.name,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  '$photoCount/$minPhotos foto',
+                                  style: TextStyle(
+                                    color: done
+                                        ? AppColors.onlineDot
+                                        : AppColors.accentGold,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    fontFeatures: AppTypography.tabular,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
+                  boxShadow: AppShadows.heroGreen,
+                ),
+                child: Material(
+                  color: AppColors.brandGreen,
+                  borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
+                  child: InkWell(
+                    key: const ValueKey<String>('satpam_foto_patroli_btn'),
+                    borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      nav.push(AppRoute.satpamPatroli);
+                    },
+                    child: SizedBox(
+                      height: 76,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: <Widget>[
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withAlpha(32),
+                                borderRadius: BorderRadius.circular(13),
+                              ),
+                              child: const Icon(
+                                Icons.camera_alt_rounded,
+                                color: Colors.white,
+                                size: 24,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Flexible(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    completedCheckpoints.length == checkpoints.length
+                                        ? 'Ronde ${activeRound.window.roundNumber} lengkap · Tambah foto'
+                                        : 'Foto ${nextCheckpoint.name}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.2,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Min. $minPhotos foto · jam dan lokasi otomatis',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: AppColors.brandGreenTint,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              if (repository.activeEmergencyAlert != null) ...<Widget>[
+                InkWell(
+                  onTap: () {
+                    HapticFeedback.heavyImpact();
+                    nav.push(AppRoute.satpamDarurat);
+                  },
+                  borderRadius: BorderRadius.circular(18),
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.dangerCard,
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: AppShadows.heroCrimson,
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        const Icon(
+                          Icons.warning_amber_rounded,
+                          color: Colors.white,
+                          size: 28,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              const Text(
+                                'ALARM DARURAT AKTIF',
+                                style: TextStyle(
+                                  color: AppColors.dangerOnCardMuted,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                              Text(
+                                'Rumah ${repository.activeEmergencyAlert!.houseLabel} · Ketuk untuk tangani',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right, color: Colors.white),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => nav.push(AppRoute.satpamPoin),
+                      borderRadius: BorderRadius.circular(18),
+                      child: AppSurfaceCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            const Text(
+                              'Poin bulan ini',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '$totalPoints poin',
+                              style: AppTypography.kpiValue(
+                                color: AppColors.brandGreen,
+                                fontSize: 22,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => nav.push(AppRoute.satpamPoin),
+                      borderRadius: BorderRadius.circular(18),
+                      child: AppSurfaceCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            const Text(
+                              'Rating warga',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '4,6 ★ (1,2x)',
+                              style: AppTypography.kpiValue(
+                                fontSize: 20,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              AppSurfaceCard(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                child: Column(
+                  children: <Widget>[
+                    _SatpamMenuRow(
+                      icon: Icons.calendar_month_rounded,
+                      title: 'Jadwal shift & tawaran ganti',
+                      onTap: () => nav.push(AppRoute.satpamJadwal),
+                    ),
+                    const Divider(),
+                    _SatpamMenuRow(
+                      icon: Icons.history_rounded,
+                      title: 'Riwayat patroli & sanggahan',
+                      onTap: () => nav.push(AppRoute.satpamRiwayatPatroli),
+                    ),
+                    const Divider(),
+                    _SatpamMenuRow(
+                      icon: Icons.home_outlined,
+                      title: 'Rumah titipan (rahasia pos)',
+                      onTap: () => nav.push(AppRoute.satpamRumahTitipan),
+                    ),
+                    const Divider(),
+                    _SatpamMenuRow(
+                      icon: Icons.build_circle_outlined,
+                      title: 'Tugas keluhan warga',
+                      onTap: () => nav.push(AppRoute.satpamTugasKeluhan),
+                    ),
+                    const Divider(),
+                    _SatpamMenuRow(
+                      key: const ValueKey<String>('satpam_menu_aktivitas'),
+                      icon: Icons.add_task_rounded,
+                      title: 'Lapor aktivitas tambahan (+5 poin)',
+                      onTap: () => nav.push(AppRoute.satpamAktivitas),
+                    ),
+                    const Divider(),
+                    _SatpamMenuRow(
+                      key: const ValueKey<String>('satpam_menu_izin'),
+                      icon: Icons.swap_horiz_rounded,
+                      title: 'Tukar shift / Ajukan izin',
+                      onTap: () => nav.push(AppRoute.satpamIzin),
+                    ),
+                    const Divider(),
+                    _SatpamMenuRow(
+                      key: const ValueKey<String>('satpam_menu_slip'),
+                      icon: Icons.payments_outlined,
+                      title: 'Slip gaji bulanan',
+                      onTap: () => nav.push(AppRoute.satpamSlip),
+                    ),
+                    const Divider(),
+                    _SatpamMenuRow(
+                      icon: Icons.request_quote_outlined,
+                      title: 'Ajukan kasbon',
+                      onTap: () => nav.push(AppRoute.satpamKasbon),
+                    ),
+                    const Divider(),
+                    _SatpamMenuRow(
+                      key: const ValueKey<String>('satpam_menu_pos'),
+                      icon: Icons.qr_code_scanner_rounded,
+                      title: 'Pos gerbang: Buku tamu, Paket & Mutasi jaga',
+                      onTap: () => nav.push(AppRoute.satpamPos),
+                    ),
+                    const Divider(),
+                    _SatpamMenuRow(
+                      icon: Icons.local_hospital_outlined,
+                      iconColor: AppColors.dangerText,
+                      iconBg: AppColors.dangerSurface,
+                      title: 'Penanganan darurat pos',
+                      onTap: () => nav.push(AppRoute.satpamDarurat),
+                    ),
+                    const Divider(),
+                    _SatpamMenuRow(
+                      icon: Icons.rule_rounded,
+                      title: 'Aturan tugas & poin satpam',
+                      onTap: () => nav.push(AppRoute.satpamAturan),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              AppSecondaryButton(
+                label: 'Ganti akun / keluar pos',
+                icon: Icons.logout,
+                onPressed: () => nav.go(AppRoute.login),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// S02-Kamera-patroli: Direct camera capture per checkpoint (no gallery),
+/// 5-second interval & perceptual duplicate enforcement, GPS ±8m accuracy, and offline queue.
+class PatrolCameraView extends StatefulWidget {
+  const PatrolCameraView({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  @override
+  State<PatrolCameraView> createState() => _PatrolCameraViewState();
+}
+
+class _PatrolCameraViewState extends State<PatrolCameraView> {
+  int _captureCounter = 0;
+  DateTime _lastAttemptTime = WibDateTime.wib(2026, 12, 7, 15, 38);
+  String? _statusMessage;
+  bool _isError = false;
+  bool _isCapturing = false;
+  Uint8List? _lastPhotoBytes;
+
+  Future<void> _captureFromDeviceCamera() async {
+    if (_isCapturing) return;
+    setState(() {
+      _isCapturing = true;
+      _statusMessage = null;
+    });
+
+    try {
+      final captured = await widget.repository.mediaOcrService.capturePhoto();
+      if (!mounted) return;
+      if (captured == null) {
+        setState(() {
+          _isCapturing = false;
+          _isError = false;
+          _statusMessage = 'Pengambilan foto dibatalkan.';
+        });
+        return;
+      }
+      _submitPatrolBytes(
+        bytes: captured.bytes,
+        simulateFastTap: false,
+        usedRealCamera: true,
+      );
+    } on MediaOcrException catch (e) {
+      if (!mounted) return;
+      if (e.isPluginUnavailable) {
+        // Fallback for non-Android / headless test environments.
+        _captureSimulated(simulateDuplicate: false, simulateFastTap: false);
+        return;
+      }
+      setState(() {
+        _isCapturing = false;
+        _isError = true;
+        _statusMessage = e.message;
+      });
+    }
+  }
+
+  void _captureSimulated({
+    required bool simulateDuplicate,
+    required bool simulateFastTap,
+  }) {
+    final round = widget.repository.patrolRounds.first;
+    _captureCounter++;
+    final Uint8List bytes;
+    if (simulateDuplicate && round.photos.isNotEmpty) {
+      bytes = Uint8List.fromList(utf8.encode('cp_melati-0'));
+    } else {
+      bytes = Uint8List.fromList(
+        List<int>.generate(
+          64,
+          (i) => ((_captureCounter * 53 + i * 17) % 256),
+        ),
+      );
+    }
+    _submitPatrolBytes(
+      bytes: bytes,
+      simulateFastTap: simulateFastTap,
+      usedRealCamera: false,
+    );
+  }
+
+  void _submitPatrolBytes({
+    required Uint8List bytes,
+    required bool simulateFastTap,
+    required bool usedRealCamera,
+  }) {
+    final round = widget.repository.patrolRounds.first;
+    final checkpoints = widget.repository.checkpoints;
+    final minPhotos = widget.repository.config.patrolMinPhotosPerCheckpoint;
+
+    final targetCheckpoint = checkpoints.firstWhere(
+      (cp) =>
+          round.photos.where((p) => p.checkpointId == cp.id).length < minPhotos,
+      orElse: () => checkpoints.last,
+    );
+
+    final captureTime = simulateFastTap
+        ? _lastAttemptTime.add(const Duration(seconds: 2))
+        : _lastAttemptTime.add(const Duration(seconds: 10));
+
+    final result = widget.repository.capturePatrolPhoto(
+      roundId: round.id,
+      checkpoint: targetCheckpoint,
+      guardId: 'guard_darto',
+      imageBytes: bytes,
+      latitude: targetCheckpoint.latitude,
+      longitude: targetCheckpoint.longitude,
+      gpsAccuracyMeters: 8.0,
+      capturedAtWib: captureTime,
+    );
+
+    setState(() {
+      _isCapturing = false;
+      if (result.isFailure) {
+        _isError = true;
+        _statusMessage = result.errorOrNull!.message;
+      } else {
+        _lastAttemptTime = captureTime;
+        if (usedRealCamera) {
+          _lastPhotoBytes = bytes;
+        }
+        _isError = false;
+        final saved = result.valueOrNull!;
+        _statusMessage = saved.isOfflineQueued
+            ? 'Foto ${targetCheckpoint.name} disimpan offline (antre kirim).'
+            : 'Foto ${targetCheckpoint.name} tersimpan (${WibDateTime.formatClock(captureTime)} WIB).';
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final round = widget.repository.patrolRounds.first;
+    final checkpoints = widget.repository.checkpoints;
+    final minPhotos = widget.repository.config.patrolMinPhotosPerCheckpoint;
+    final targetCheckpoint = checkpoints.firstWhere(
+      (cp) =>
+          round.photos.where((p) => p.checkpointId == cp.id).length < minPhotos,
+      orElse: () => checkpoints.last,
+    );
+    final count =
+        round.photos.where((p) => p.checkpointId == targetCheckpoint.id).length;
+
+    return Scaffold(
+      backgroundColor: AppColors.darkInk,
+      appBar: AppBar(
+        backgroundColor: AppColors.darkInk,
+        foregroundColor: Colors.white,
+        title: Text(
+          'Kamera Patroli · ${targetCheckpoint.name}',
+          style: const TextStyle(color: Colors.white),
+        ),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () {
+            if (!widget.nav.pop()) {
+              widget.nav.go(AppRoute.satpamHome);
+            }
+          },
+        ),
+      ),
+      body: MobileResponsiveFrame(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Container(
+                height: 240,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: AppColors.darkSurfaceSecondary,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.darkBorder),
+                ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    if (_lastPhotoBytes != null)
+                      Image.memory(
+                        _lastPhotoBytes!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      ),
+                    Container(
+                      color: _lastPhotoBytes != null
+                          ? Colors.black.withAlpha(115)
+                          : Colors.transparent,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          Icon(
+                            _lastPhotoBytes != null
+                                ? Icons.check_circle_rounded
+                                : Icons.camera_enhance_outlined,
+                            size: 52,
+                            color: AppColors.onlineDot,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            '${targetCheckpoint.name} ($count/$minPhotos foto)',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            widget.repository.syncQueue.isOnline
+                                ? 'GPS akurat ±8 m · Kamera langsung (tanpa galeri)'
+                                : 'Mode offline aktif · Foto diantrekan aman',
+                            style: const TextStyle(
+                              color: AppColors.textOnDarkMuted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              if (_statusMessage != null) ...<Widget>[
+                StatusPill(
+                  label: _statusMessage!,
+                  tone: _isError ? SemanticTone.danger : SemanticTone.success,
+                ),
+                const SizedBox(height: 12),
+              ],
+              AppPrimaryButton(
+                key: const ValueKey<String>('patrol_shutter_btn'),
+                height: 64,
+                icon: Icons.camera_alt,
+                label: _isCapturing
+                    ? 'Membuka kamera...'
+                    : 'Ambil foto patroli',
+                onPressed: _isCapturing ? null : _captureFromDeviceCamera,
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: _isCapturing
+                    ? null
+                    : () => _captureSimulated(
+                          simulateDuplicate: false,
+                          simulateFastTap: true,
+                        ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.textOnDarkMuted,
+                  side: const BorderSide(color: AppColors.darkBorder),
+                ),
+                icon: const Icon(Icons.timer_off_outlined, size: 16),
+                label: const Text('Uji anti-cheat: Foto jeda < 5 detik'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () {
+                  if (widget.repository.syncQueue.isOnline) {
+                    widget.repository.syncQueue.setOnline(false);
+                  } else {
+                    unawaited(widget.repository.flushOfflineSync());
+                  }
+                  setState(() {});
+                },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.textOnDarkMuted,
+                  side: const BorderSide(color: AppColors.darkBorder),
+                ),
+                icon: const Icon(Icons.wifi_off_outlined, size: 16),
+                label: Text(
+                  widget.repository.syncQueue.isOnline
+                      ? 'Simulasikan sinyal hilang (Offline)'
+                      : 'Sambungkan sinyal & sinkronkan (${widget.repository.syncQueue.pendingCount})',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// S10-Lapor-aktivitas: Submit extra guard activity (+5 pts, max 2/day).
+class ExtraActivityView extends StatefulWidget {
+  const ExtraActivityView({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  @override
+  State<ExtraActivityView> createState() => _ExtraActivityViewState();
+}
+
+class _ExtraActivityViewState extends State<ExtraActivityView> {
+  String _activityType = 'Perbaiki lampu gerbang';
+  final TextEditingController _notesController = TextEditingController();
+
+  @override
+  void dispose() {
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const types = <String>[
+      'Perbaiki lampu gerbang',
+      'Bantu warga darurat',
+      'Bersihkan pos & saluran',
+      'Pengawalan tamu malam',
+    ];
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('Lapor aktivitas tambahan'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => widget.nav.pop(),
+        ),
+      ),
+      body: MobileResponsiveFrame(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              const Text(
+                'Setiap aktivitas dengan foto sebelum & sesudah mendapat +5 poin (maks 2 kali/hari).',
+                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: types.map((t) {
+                  return ChoiceChip(
+                    label: Text(t),
+                    selected: _activityType == t,
+                    onSelected: (_) => setState(() => _activityType = t),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _notesController,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Keterangan singkat',
+                  hintText: 'Contoh: Ganti bohlam gerbang sisi selatan',
+                ),
+              ),
+              const SizedBox(height: 16),
+              AppPrimaryButton(
+                label: 'Kirim laporan (+5 poin)',
+                icon: Icons.check_circle_outline,
+                onPressed: () {
+                  final res = widget.repository.submitExtraActivity(
+                    guardId: 'guard_darto',
+                    activityType: _activityType,
+                    notes: _notesController.text.isEmpty
+                        ? _activityType
+                        : _notesController.text,
+                  );
+                  if (res.isFailure) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(res.errorOrNull!.message)),
+                    );
+                    return;
+                  }
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Aktivitas tercatat (+5 poin).'),
+                    ),
+                  );
+                  widget.nav.go(AppRoute.satpamHome);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// S12-Ajukan-izin: Request leave, sick replacement, or swap (reserve-first candidate list).
+class LeaveSwapView extends StatefulWidget {
+  const LeaveSwapView({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  @override
+  State<LeaveSwapView> createState() => _LeaveSwapViewState();
+}
+
+class _LeaveSwapViewState extends State<LeaveSwapView> {
+  String _requestType = 'Tukar shift';
+  String? _targetGuardId = 'guard_andi';
+  final TextEditingController _reasonController = TextEditingController();
+
+  @override
+  void dispose() {
+    _reasonController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final candidates = widget.repository.guards
+        .where((g) => g.id != 'guard_darto')
+        .toList()
+      ..sort((a, b) {
+        // Reserve guards prioritized first per spec
+        if (a.guardType == GuardType.reserve &&
+            b.guardType != GuardType.reserve) {
+          return -1;
+        }
+        if (a.guardType != GuardType.reserve &&
+            b.guardType == GuardType.reserve) {
+          return 1;
+        }
+        return a.fullName.compareTo(b.fullName);
+      });
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('Tukar shift / Ajukan izin'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => widget.nav.pop(),
+        ),
+      ),
+      body: MobileResponsiveFrame(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <String>['Tukar shift', 'Izin', 'Sakit'].map((t) {
+                  return ChoiceChip(
+                    label: Text(t),
+                    selected: _requestType == t,
+                    onSelected: (_) => setState(() => _requestType = t),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Tawarkan ke pengganti (cadangan diprioritaskan)',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: candidates.map((g) {
+                  final label = g.guardType == GuardType.reserve
+                      ? '${g.fullName} (Cadangan)'
+                      : g.fullName;
+                  return ChoiceChip(
+                    label: Text(label),
+                    selected: _targetGuardId == g.id,
+                    onSelected: (_) => setState(() => _targetGuardId = g.id),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _reasonController,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Alasan pengajuan',
+                  hintText: 'Contoh: Acara keluarga di luar kota',
+                ),
+              ),
+              const SizedBox(height: 16),
+              AppPrimaryButton(
+                label: 'Kirim pengajuan',
+                icon: Icons.send_outlined,
+                onPressed: () {
+                  final res = widget.repository.requestLeaveOrSwap(
+                    guardId: 'guard_darto',
+                    requestType: _requestType,
+                    reason: _reasonController.text,
+                    targetGuardId: _targetGuardId,
+                  );
+                  if (res.isFailure) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(res.errorOrNull!.message)),
+                    );
+                    return;
+                  }
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Pengajuan dikirim ke pengganti dan koordinator.',
+                      ),
+                    ),
+                  );
+                  widget.nav.go(AppRoute.satpamHome);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// S16-Slip-gaji: Monthly payslip breakdown for Pak Darto.
+/// SECURITY/PRIVACY RULE: Never show the internal 20% deduction cap rule here.
+class PayslipView extends StatelessWidget {
+  const PayslipView({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  @override
+  Widget build(BuildContext context) {
+    final guard = repository.guards.firstWhere((g) => g.id == 'guard_darto');
+    const period = BillingMonth(2026, 11);
+    final rating = repository.guardRatings.firstWhere(
+      (r) => r.guardId == guard.id,
+    );
+    final pointsSummary =
+        repository.financeEngine.calculateGuardPointsAndDeductions(
+      baseSalaryIdr: guard.baseSalaryIdr,
+      validPatrolRoundsCount: 62,
+      missedPatrolRoundsOnAttendedShifts: 1,
+      approvedActivities: const <ExtraActivitySubmission>[],
+      config: repository.config,
+    );
+    final slip = repository.financeEngine.calculateMonthlyPayslip(
+      guard: guard,
+      shiftLabel: 'Shift Siang (14.00–22.00)',
+      periodMonth: period,
+      scheduledShifts: 26,
+      attendedShifts: 26,
+      extraShiftsCount: 1,
+      pointsSummary: pointsSummary,
+      ratingSummary: rating,
+      activeCashAdvance: null,
+      config: repository.config,
+    );
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('Slip gaji bulanan'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => nav.pop(),
+        ),
+      ),
+      body: MobileResponsiveFrame(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.darkInk,
+                  borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      '${slip.guardName} · ${slip.periodMonth.label}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textOnDarkMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      RupiahFormatter.format(slip.netPayIdr),
+                      style: const TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${slip.attendedShifts.toStringAsFixed(0)}/${slip.scheduledShifts.toStringAsFixed(0)} shift · Rating ${slip.ratingScore} ★ (${slip.ratingMultiplier}x)',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.onlineDot,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              AppSurfaceCard(
+                child: Column(
+                  children: <Widget>[
+                    _SlipRow(
+                      label: 'Gaji pokok proporsional',
+                      value: RupiahFormatter.format(slip.proratedBaseIdr),
+                    ),
+                    _SlipRow(
+                      label: 'Shift tambahan (${slip.extraShiftsCount.toStringAsFixed(0)} shift)',
+                      value: RupiahFormatter.format(
+                        slip.extraShiftsIdr,
+                        includePlusSign: true,
+                      ),
+                    ),
+                    _SlipRow(
+                      label: 'Bonus poin (${slip.rawPoints} poin × ${slip.ratingMultiplier}x)',
+                      value: RupiahFormatter.format(
+                        slip.bonusIdr,
+                        includePlusSign: true,
+                      ),
+                    ),
+                    _SlipRow(
+                      label: 'Potongan patroli',
+                      value: RupiahFormatter.format(
+                        -slip.patrolDeductionAppliedIdr,
+                      ),
+                      isNegative: slip.patrolDeductionAppliedIdr > 0,
+                    ),
+                    const Divider(height: 20),
+                    _SlipRow(
+                      label: 'Total diterima bersih',
+                      value: RupiahFormatter.format(slip.netPayIdr),
+                      bold: true,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SlipRow extends StatelessWidget {
+  const _SlipRow({
+    required this.label,
+    required this.value,
+    this.isNegative = false,
+    this.bold = false,
+  });
+
+  final String label;
+  final String value;
+  final bool isNegative;
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: bold ? 15 : 13,
+                fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+              ),
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: bold ? 16 : 14,
+              fontWeight: FontWeight.w800,
+              color: isNegative ? AppColors.dangerText : AppColors.darkInk,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Gate operations: Guestbook QR check, Packages pickup code, and Shift Handover Logbook.
+class GateOperationsView extends StatefulWidget {
+  const GateOperationsView({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  @override
+  State<GateOperationsView> createState() => _GateOperationsViewState();
+}
+
+class _GateOperationsViewState extends State<GateOperationsView> {
+  final TextEditingController _logNotesController = TextEditingController();
+
+  @override
+  void dispose() {
+    _logNotesController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final guests = widget.repository.guestVisits;
+    final packages = widget.repository.packages;
+    final logs = widget.repository.logbookEntries;
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('Pos gerbang & buku mutasi'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => widget.nav.pop(),
+        ),
+      ),
+      body: MobileResponsiveFrame(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              const Text(
+                'Buku tamu hari ini',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              for (final g in guests)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: AppSurfaceCard(
+                    child: Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                '${g.guestName} · Rumah ${g.targetHouseLabel}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                '${g.purpose} · Plat ${g.plateNormalized ?? '-'}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (g.status == GuestVisitStatus.allowed)
+                          const StatusPill(
+                            label: 'Diizinkan',
+                            tone: SemanticTone.success,
+                          )
+                        else
+                          FilledButton(
+                            onPressed: () =>
+                                widget.repository.allowGuestVisit(g.id),
+                            child: const Text('Cocok'),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 12),
+              const Text(
+                'Titipan paket di pos',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              for (final p in packages)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: AppSurfaceCard(
+                    child: Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                'Rumah ${p.houseLabel} · ${p.recipientName}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                'Kode ambil: ${p.pickupCode}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (p.status == PackageStatus.pickedUp)
+                          const StatusPill(
+                            label: 'Sudah diambil',
+                            tone: SemanticTone.success,
+                          )
+                        else
+                          OutlinedButton(
+                            onPressed: () => widget.repository
+                                .markPackagePickedUp(p.id, p.recipientName),
+                            child: const Text('Serahkan'),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 12),
+              const Text(
+                'Buku mutasi jaga & inventaris pos',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _logNotesController,
+                decoration: const InputDecoration(
+                  labelText: 'Tambah catatan jaga',
+                  hintText: 'Contoh: Portal gerbang lancar, HT & senter lengkap',
+                ),
+              ),
+              const SizedBox(height: 8),
+              AppSecondaryButton(
+                label: 'Simpan ke buku mutasi',
+                icon: Icons.edit_note,
+                height: 44,
+                onPressed: () {
+                  if (_logNotesController.text.trim().isEmpty) return;
+                  widget.repository.createLogbookEntry(
+                    guardName: 'Pak Darto',
+                    notes: _logNotesController.text,
+                    inventorySummary: 'HT (2) Baik · Senter (2) Baik',
+                  );
+                  _logNotesController.clear();
+                },
+              ),
+              const SizedBox(height: 10),
+              for (final log in logs)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: AppSurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          '${log.guardName} · ${WibDateTime.formatClock(log.occurredAtWib)} WIB',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.brandGreen,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(log.notes),
+                        if (log.inventorySummary != null)
+                          Text(
+                            log.inventorySummary!,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SatpamMenuRow extends StatelessWidget {
+  const _SatpamMenuRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.iconColor = AppColors.brandGreen,
+    this.iconBg = AppColors.brandGreenSoft,
+  });
+
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+  final Color iconColor;
+  final Color iconBg;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        onTap();
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: <Widget>[
+            AppTintedIcon(
+              icon: icon,
+              iconColor: iconColor,
+              backgroundColor: iconBg,
+              size: 36,
+              iconSize: 18,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.darkInk,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.textSecondary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

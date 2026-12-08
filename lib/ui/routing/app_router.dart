@@ -1,0 +1,197 @@
+import 'package:flutter/material.dart';
+
+/// Declarative route definitions matching clean Web URLs (`/warga/...`, `/satpam/...`, `/pengurus/...`).
+@immutable
+class AppRoute {
+  const AppRoute._(this.path);
+
+  static const AppRoute login = AppRoute._('/masuk');
+  static const AppRoute wargaHome = AppRoute._('/warga');
+  static const AppRoute wargaDaftar = AppRoute._('/warga/daftar');
+  static const AppRoute wargaMenunggu = AppRoute._('/warga/menunggu');
+  static const AppRoute wargaSewa = AppRoute._('/warga/sewa');
+  static const AppRoute wargaNotifikasi = AppRoute._('/warga/notifikasi');
+  static const AppRoute wargaTagihan = AppRoute._('/warga/tagihan');
+  static const AppRoute wargaBayar = AppRoute._('/warga/bayar');
+  static const AppRoute wargaUploadBukti = AppRoute._('/warga/upload-bukti');
+  static const AppRoute wargaRiwayatBayar = AppRoute._('/warga/riwayat-bayar');
+  static const AppRoute wargaKas = AppRoute._('/warga/kas');
+  static const AppRoute wargaLaporan = AppRoute._('/warga/laporan');
+  static const AppRoute wargaStatusRumah = AppRoute._('/warga/status-rumah');
+  static const AppRoute wargaLapor = AppRoute._('/warga/lapor');
+  static const AppRoute wargaKeluhan = AppRoute._('/warga/keluhan');
+  static const AppRoute wargaKeluhanDetail = AppRoute._('/warga/keluhan/detail');
+  static const AppRoute wargaDarurat = AppRoute._('/warga/darurat');
+  static const AppRoute wargaInfo = AppRoute._('/warga/info');
+  static const AppRoute wargaPengumuman = AppRoute._('/warga/pengumuman');
+  static const AppRoute wargaRating = AppRoute._('/warga/rating');
+  static const AppRoute wargaKeaktifan = AppRoute._('/warga/keaktifan');
+  static const AppRoute wargaProfil = AppRoute._('/warga/profil');
+  static const AppRoute wargaSaran = AppRoute._('/warga/saran');
+  static const AppRoute wargaPasang = AppRoute._('/warga/pasang');
+  static const AppRoute wargaKomunitas = AppRoute._('/warga/komunitas');
+
+  static const AppRoute satpamMasukShift = AppRoute._('/satpam/masuk-shift');
+  static const AppRoute satpamHome = AppRoute._('/satpam');
+  static const AppRoute satpamPatroli = AppRoute._('/satpam/patroli');
+  static const AppRoute satpamRiwayatPatroli =
+      AppRoute._('/satpam/riwayat-patroli');
+  static const AppRoute satpamRumahTitipan =
+      AppRoute._('/satpam/rumah-titipan');
+  static const AppRoute satpamTugasKeluhan =
+      AppRoute._('/satpam/tugas-keluhan');
+  static const AppRoute satpamDarurat = AppRoute._('/satpam/darurat');
+  static const AppRoute satpamJadwal = AppRoute._('/satpam/jadwal');
+  static const AppRoute satpamAktivitas = AppRoute._('/satpam/aktivitas');
+  static const AppRoute satpamIzin = AppRoute._('/satpam/izin');
+  static const AppRoute satpamPoin = AppRoute._('/satpam/poin');
+  static const AppRoute satpamSlip = AppRoute._('/satpam/slip');
+  static const AppRoute satpamKasbon = AppRoute._('/satpam/kasbon');
+  static const AppRoute satpamAturan = AppRoute._('/satpam/aturan');
+  static const AppRoute satpamPos = AppRoute._('/satpam/pos');
+
+  static const AppRoute pengurusDashboard = AppRoute._('/pengurus');
+  static const AppRoute pengurusAudit = AppRoute._('/pengurus/audit');
+
+  final String path;
+
+  static AppRoute fromPath(String path) {
+    return allRoutes.firstWhere(
+      (r) => r.path == path,
+      orElse: () => wargaHome,
+    );
+  }
+
+  static const List<AppRoute> allRoutes = <AppRoute>[
+    login,
+    wargaHome,
+    wargaDaftar,
+    wargaMenunggu,
+    wargaSewa,
+    wargaNotifikasi,
+    wargaTagihan,
+    wargaBayar,
+    wargaUploadBukti,
+    wargaRiwayatBayar,
+    wargaKas,
+    wargaLaporan,
+    wargaStatusRumah,
+    wargaLapor,
+    wargaKeluhan,
+    wargaKeluhanDetail,
+    wargaDarurat,
+    wargaInfo,
+    wargaPengumuman,
+    wargaRating,
+    wargaKeaktifan,
+    wargaProfil,
+    wargaSaran,
+    wargaPasang,
+    wargaKomunitas,
+    satpamMasukShift,
+    satpamHome,
+    satpamPatroli,
+    satpamRiwayatPatroli,
+    satpamRumahTitipan,
+    satpamTugasKeluhan,
+    satpamDarurat,
+    satpamJadwal,
+    satpamAktivitas,
+    satpamIzin,
+    satpamPoin,
+    satpamSlip,
+    satpamKasbon,
+    satpamAturan,
+    satpamPos,
+    pengurusDashboard,
+    pengurusAudit,
+  ];
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is AppRoute && path == other.path;
+
+  @override
+  int get hashCode => path.hashCode;
+}
+
+/// Centralized declarative navigation state supporting back stack & web history.
+class AppNavigationController extends ChangeNotifier {
+  AppNavigationController({AppRoute initialRoute = AppRoute.wargaHome})
+      : _stack = <AppRoute>[initialRoute],
+        hasCustomInitialRoute = initialRoute != AppRoute.wargaHome;
+
+  final bool hasCustomInitialRoute;
+  final List<AppRoute> _stack;
+
+  List<AppRoute> get stack => List<AppRoute>.unmodifiable(_stack);
+  AppRoute get currentRoute => _stack.last;
+
+  /// Top-level Warga tab index (max 4 bottom nav items per UX rules).
+  int get wargaTabIndex {
+    return switch (currentRoute.path) {
+      '/warga/tagihan' ||
+      '/warga/bayar' ||
+      '/warga/upload-bukti' ||
+      '/warga/riwayat-bayar' =>
+        1,
+      '/warga/lapor' || '/warga/keluhan' || '/warga/keluhan/detail' => 2,
+      '/warga/profil' ||
+      '/warga/sewa' ||
+      '/warga/notifikasi' ||
+      '/warga/keaktifan' ||
+      '/warga/saran' ||
+      '/warga/pasang' ||
+      '/warga/komunitas' =>
+        3,
+      _ => 0,
+    };
+  }
+
+  void go(AppRoute route) {
+    _stack
+      ..clear()
+      ..add(route);
+    notifyListeners();
+  }
+
+  void push(AppRoute route) {
+    if (_stack.last == route) return;
+    _stack.add(route);
+    notifyListeners();
+  }
+
+  bool pop() {
+    if (_stack.length <= 1) return false;
+    _stack.removeLast();
+    notifyListeners();
+    return true;
+  }
+
+  void selectWargaTab(int index) {
+    final target = switch (index) {
+      0 => AppRoute.wargaHome,
+      1 => AppRoute.wargaTagihan,
+      2 => AppRoute.wargaKeluhan,
+      3 => AppRoute.wargaProfil,
+      _ => AppRoute.wargaHome,
+    };
+    go(target);
+  }
+}
+
+class AppRouteInformationParser extends RouteInformationParser<AppRoute> {
+  @override
+  Future<AppRoute> parseRouteInformation(
+    RouteInformation routeInformation,
+  ) async {
+    final path = routeInformation.uri.path;
+    if (path.isEmpty || path == '/') return AppRoute.wargaHome;
+    return AppRoute.fromPath(path);
+  }
+
+  @override
+  RouteInformation restoreRouteInformation(AppRoute configuration) {
+    return RouteInformation(uri: Uri.parse(configuration.path));
+  }
+}

@@ -1,0 +1,480 @@
+import 'package:flutter/foundation.dart';
+
+enum GuardType { permanent, reserve }
+
+enum GuardPhoneMode { postShared, personal }
+
+enum ShiftCode { pagi, siang, malam }
+
+enum PatrolRoundStatus {
+  open,
+  valid,
+  missed,
+  excusedIncident,
+  excusedWeather,
+  flagged,
+  disputed,
+}
+
+enum GuardDisplayKind {
+  scheduledLoggedIn,
+  substituteLoggedIn,
+  gracePeriodTransition,
+  noGuardAssigned,
+  webEmergencyMode,
+  previousGuardHolding,
+}
+
+enum ShiftOfferStatus { open, claimed, approved, cancelled }
+
+enum ShiftSwapStatus {
+  pendingGuard,
+  pendingCoordinator,
+  approved,
+  rejected,
+  cancelled,
+}
+
+@immutable
+class GuardProfile {
+  const GuardProfile({
+    required this.id,
+    required this.complexId,
+    required this.userId,
+    required this.fullName,
+    required this.initials,
+    required this.phone,
+    required this.guardType,
+    required this.phoneMode,
+    required this.baseSalaryIdr,
+    required this.reserveShiftRateIdr,
+    required this.joinDateWib,
+    this.endDateWib,
+    this.isActive = true,
+  });
+
+  final String id;
+  final String complexId;
+  final String userId;
+  final String fullName;
+  final String initials;
+  final String phone;
+  final GuardType guardType;
+  final GuardPhoneMode phoneMode;
+  final int baseSalaryIdr;
+  final int reserveShiftRateIdr;
+  final DateTime joinDateWib;
+  final DateTime? endDateWib;
+  final bool isActive;
+}
+
+@immutable
+class ShiftConfig {
+  const ShiftConfig({
+    required this.code,
+    required this.label,
+    required this.startHour,
+    required this.endHour,
+  });
+
+  final ShiftCode code;
+  final String label;
+  final int startHour;
+  final int endHour;
+
+  int get durationHours =>
+      endHour > startHour ? endHour - startHour : (24 - startHour) + endHour;
+
+  String get timeRangeLabel {
+    final startStr = '${startHour.toString().padLeft(2, '0')}.00';
+    final endStr = '${endHour.toString().padLeft(2, '0')}.00';
+    return '$startStr–$endStr';
+  }
+}
+
+@immutable
+class ShiftAssignment {
+  const ShiftAssignment({
+    required this.id,
+    required this.complexId,
+    required this.shiftDateWib,
+    required this.shiftConfig,
+    required this.guardId,
+    this.isWeeklyOffSlot = false,
+    this.isPublished = true,
+    this.acknowledged = true,
+    this.note,
+  });
+
+  final String id;
+  final String complexId;
+
+  /// Night shifts (`22.00–06.00`) always belong to the date they started on.
+  final DateTime shiftDateWib;
+  final ShiftConfig shiftConfig;
+  final String? guardId;
+  final bool isWeeklyOffSlot;
+  final bool isPublished;
+  final bool acknowledged;
+  final String? note;
+
+  DateTime get startWib => DateTime.utc(
+        shiftDateWib.year,
+        shiftDateWib.month,
+        shiftDateWib.day,
+        shiftConfig.startHour,
+      );
+
+  DateTime get endWib =>
+      startWib.add(Duration(hours: shiftConfig.durationHours));
+
+  ShiftAssignment copyWith({
+    String? guardId,
+    bool? isWeeklyOffSlot,
+    bool? isPublished,
+    bool? acknowledged,
+    String? note,
+  }) {
+    return ShiftAssignment(
+      id: id,
+      complexId: complexId,
+      shiftDateWib: shiftDateWib,
+      shiftConfig: shiftConfig,
+      guardId: guardId ?? this.guardId,
+      isWeeklyOffSlot: isWeeklyOffSlot ?? this.isWeeklyOffSlot,
+      isPublished: isPublished ?? this.isPublished,
+      acknowledged: acknowledged ?? this.acknowledged,
+      note: note ?? this.note,
+    );
+  }
+}
+
+@immutable
+class ShiftAttendance {
+  const ShiftAttendance({
+    required this.id,
+    required this.assignmentId,
+    required this.guardId,
+    required this.loginAtWib,
+    required this.selfieCaptured,
+    this.logoutAtWib,
+    this.isSubstitute = false,
+    this.isEmergencyWeb = false,
+    this.isHoldingFromPrevious = false,
+    this.shiftFraction = 1.0,
+    this.completedRoundsCount = 0,
+  });
+
+  final String id;
+  final String assignmentId;
+  final String guardId;
+  final DateTime loginAtWib;
+  final DateTime? logoutAtWib;
+  final bool selfieCaptured;
+  final bool isSubstitute;
+  final bool isEmergencyWeb;
+  final bool isHoldingFromPrevious;
+  final double shiftFraction;
+  final int completedRoundsCount;
+
+  /// Counted as attended if logged in with selfie & completed at least 1 patrol round.
+  bool get countsAsAttended => selfieCaptured && completedRoundsCount >= 1;
+}
+
+@immutable
+class Checkpoint {
+  const Checkpoint({
+    required this.id,
+    required this.complexId,
+    required this.name,
+    required this.latitude,
+    required this.longitude,
+    this.radiusMeters = 30,
+    this.sortOrder = 0,
+  });
+
+  final String id;
+  final String complexId;
+  final String name;
+  final double latitude;
+  final double longitude;
+  final int radiusMeters;
+  final int sortOrder;
+}
+
+@immutable
+class PatrolPhotoCapture {
+  const PatrolPhotoCapture({
+    required this.clientOperationId,
+    required this.roundId,
+    required this.checkpointId,
+    required this.guardId,
+    required this.photoSha256,
+    required this.photoPerceptualSig,
+    required this.latitude,
+    required this.longitude,
+    required this.gpsAccuracyMeters,
+    required this.isMockLocation,
+    required this.clientCapturedAtWib,
+    this.deviceUptimeMs,
+    this.isOfflineQueued = false,
+    this.isFlagged = false,
+    this.flagReason,
+  });
+
+  final String clientOperationId;
+  final String roundId;
+  final String checkpointId;
+  final String guardId;
+  final String photoSha256;
+  final String photoPerceptualSig;
+  final double latitude;
+  final double longitude;
+  final double gpsAccuracyMeters;
+  final bool isMockLocation;
+  final DateTime clientCapturedAtWib;
+  final int? deviceUptimeMs;
+  final bool isOfflineQueued;
+  final bool isFlagged;
+  final String? flagReason;
+}
+
+@immutable
+class PatrolWindow {
+  const PatrolWindow({
+    required this.roundNumber,
+    required this.windowStartWib,
+    required this.windowEndWib,
+    required this.toleranceEndWib,
+  });
+
+  final int roundNumber;
+  final DateTime windowStartWib;
+  final DateTime windowEndWib;
+  final DateTime toleranceEndWib;
+}
+
+@immutable
+class PatrolRound {
+  const PatrolRound({
+    required this.id,
+    required this.assignmentId,
+    required this.guardId,
+    required this.window,
+    required this.status,
+    required this.photos,
+    this.flagReason,
+    this.isPaperFallback = false,
+  });
+
+  final String id;
+  final String assignmentId;
+  final String guardId;
+  final PatrolWindow window;
+  final PatrolRoundStatus status;
+  final List<PatrolPhotoCapture> photos;
+  final String? flagReason;
+  final bool isPaperFallback;
+
+  PatrolRound copyWith({
+    PatrolRoundStatus? status,
+    List<PatrolPhotoCapture>? photos,
+    String? flagReason,
+    bool? isPaperFallback,
+  }) {
+    return PatrolRound(
+      id: id,
+      assignmentId: assignmentId,
+      guardId: guardId,
+      window: window,
+      status: status ?? this.status,
+      photos: photos ?? this.photos,
+      flagReason: flagReason ?? this.flagReason,
+      isPaperFallback: isPaperFallback ?? this.isPaperFallback,
+    );
+  }
+}
+
+@immutable
+class PatrolDispute {
+  const PatrolDispute({
+    required this.id,
+    required this.roundId,
+    required this.guardId,
+    required this.guardName,
+    required this.reasonCategory,
+    required this.explanation,
+    required this.submittedAtWib,
+    this.isApproved,
+    this.decidedByName,
+    this.decisionNote,
+  });
+
+  final String id;
+  final String roundId;
+  final String guardId;
+  final String guardName;
+  final String reasonCategory;
+  final String explanation;
+  final DateTime submittedAtWib;
+  final bool? isApproved;
+  final String? decidedByName;
+  final String? decisionNote;
+
+  PatrolDispute copyWith({
+    bool? isApproved,
+    String? decidedByName,
+    String? decisionNote,
+  }) {
+    return PatrolDispute(
+      id: id,
+      roundId: roundId,
+      guardId: guardId,
+      guardName: guardName,
+      reasonCategory: reasonCategory,
+      explanation: explanation,
+      submittedAtWib: submittedAtWib,
+      isApproved: isApproved ?? this.isApproved,
+      decidedByName: decidedByName ?? this.decidedByName,
+      decisionNote: decisionNote ?? this.decisionNote,
+    );
+  }
+}
+
+@immutable
+class EntrustedHouseEntry {
+  const EntrustedHouseEntry({
+    required this.id,
+    required this.houseId,
+    required this.houseLabel,
+    required this.ownerName,
+    required this.startDateWib,
+    required this.endDateWib,
+    this.lastCheckedAtWib,
+    this.lastCheckedByGuardName,
+    this.notes,
+  });
+
+  final String id;
+  final String houseId;
+  final String houseLabel;
+  final String ownerName;
+  final DateTime startDateWib;
+  final DateTime endDateWib;
+  final DateTime? lastCheckedAtWib;
+  final String? lastCheckedByGuardName;
+  final String? notes;
+
+  EntrustedHouseEntry copyWith({
+    DateTime? lastCheckedAtWib,
+    String? lastCheckedByGuardName,
+    String? notes,
+  }) {
+    return EntrustedHouseEntry(
+      id: id,
+      houseId: houseId,
+      houseLabel: houseLabel,
+      ownerName: ownerName,
+      startDateWib: startDateWib,
+      endDateWib: endDateWib,
+      lastCheckedAtWib: lastCheckedAtWib ?? this.lastCheckedAtWib,
+      lastCheckedByGuardName:
+          lastCheckedByGuardName ?? this.lastCheckedByGuardName,
+      notes: notes ?? this.notes,
+    );
+  }
+}
+
+@immutable
+class ShiftOffer {
+  const ShiftOffer({
+    required this.id,
+    required this.assignmentId,
+    required this.shiftDateWib,
+    required this.shiftConfig,
+    required this.reason,
+    required this.status,
+    this.claimedByGuardId,
+    this.claimedAtWib,
+    this.approvedByUserId,
+  });
+
+  final String id;
+  final String assignmentId;
+  final DateTime shiftDateWib;
+  final ShiftConfig shiftConfig;
+  final String reason;
+  final ShiftOfferStatus status;
+  final String? claimedByGuardId;
+  final DateTime? claimedAtWib;
+  final String? approvedByUserId;
+
+  ShiftOffer copyWith({
+    ShiftOfferStatus? status,
+    String? claimedByGuardId,
+    DateTime? claimedAtWib,
+    String? approvedByUserId,
+  }) {
+    return ShiftOffer(
+      id: id,
+      assignmentId: assignmentId,
+      shiftDateWib: shiftDateWib,
+      shiftConfig: shiftConfig,
+      reason: reason,
+      status: status ?? this.status,
+      claimedByGuardId: claimedByGuardId ?? this.claimedByGuardId,
+      claimedAtWib: claimedAtWib ?? this.claimedAtWib,
+      approvedByUserId: approvedByUserId ?? this.approvedByUserId,
+    );
+  }
+}
+
+@immutable
+class ShiftSwapRequest {
+  const ShiftSwapRequest({
+    required this.id,
+    required this.requesterGuardId,
+    required this.requesterAssignmentId,
+    required this.targetGuardId,
+    required this.reason,
+    required this.status,
+    this.targetAssignmentId,
+    this.isCrossSwap = false,
+  });
+
+  final String id;
+  final String requesterGuardId;
+  final String requesterAssignmentId;
+  final String targetGuardId;
+  final String? targetAssignmentId;
+  final bool isCrossSwap;
+  final String reason;
+  final ShiftSwapStatus status;
+}
+
+@immutable
+class GuardCurrentDisplayState {
+  const GuardCurrentDisplayState({
+    required this.kind,
+    required this.headline,
+    required this.subtitle,
+    required this.phoneToCall,
+    required this.phoneLabel,
+    this.guardName,
+    this.guardInitials,
+    this.badgeText,
+    this.emergencyNumber,
+    this.offlineUpdatedAtLabel,
+  });
+
+  final GuardDisplayKind kind;
+  final String headline;
+  final String subtitle;
+  final String phoneToCall;
+  final String phoneLabel;
+  final String? guardName;
+  final String? guardInitials;
+  final String? badgeText;
+  final String? emergencyNumber;
+  final String? offlineUpdatedAtLabel;
+}

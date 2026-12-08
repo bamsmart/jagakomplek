@@ -1,0 +1,3920 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:jaga_komplek/core/config/complex_config.dart';
+import 'package:jaga_komplek/core/result/app_result.dart';
+import 'package:jaga_komplek/core/utils/image_hasher.dart';
+import 'package:jaga_komplek/core/utils/input_validators.dart';
+import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
+import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
+import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
+import 'package:jaga_komplek/data/services/pin_auth_service.dart';
+import 'package:jaga_komplek/domain/engines/billing_engine.dart';
+import 'package:jaga_komplek/domain/engines/finance_and_payroll_engine.dart';
+import 'package:jaga_komplek/domain/engines/schedule_and_patrol_engine.dart';
+import 'package:jaga_komplek/domain/models/billing_models.dart';
+import 'package:jaga_komplek/domain/models/community_models.dart';
+import 'package:jaga_komplek/domain/models/finance_models.dart';
+import 'package:jaga_komplek/domain/models/guard_models.dart';
+import 'package:jaga_komplek/domain/models/user_role.dart';
+
+/// Single source of truth for the active complex, exposing reactive state and
+/// strict domain-validated mutations.
+class KomplekRepository extends ChangeNotifier {
+  KomplekRepository({
+    required ComplexConfig config,
+    required this.billingEngine,
+    required this.scheduleEngine,
+    required this.financeEngine,
+    required this.pinAuthService,
+    required this.syncQueue,
+    this.mediaOcrService = const PlatformMediaOcrService(),
+    required UserAccount currentUser,
+    required List<UserAccount> demoAccounts,
+    required List<House> houses,
+    required List<BankAccount> bankAccounts,
+    required List<FeeComponent> feeComponents,
+    required List<BillItem> bills,
+    required List<PaymentSubmission> payments,
+    required List<BankMutationEntry> bankMutations,
+    required List<GuardProfile> guards,
+    required List<ShiftConfig> shiftConfigs,
+    required List<ShiftAssignment> shiftAssignments,
+    required List<ShiftAttendance> attendances,
+    required List<ShiftOffer> shiftOffers,
+    required List<Checkpoint> checkpoints,
+    required List<PatrolRound> patrolRounds,
+    required List<ExtraActivitySubmission> extraActivities,
+    required List<PointLedgerEntry> pointLedger,
+    required List<GuardMonthlyRatingSummary> guardRatings,
+    required List<TransactionEntry> transactions,
+    required List<Complaint> complaints,
+    required List<Announcement> announcements,
+    required List<ComplexLink> links,
+    required List<GuestVisit> guestVisits,
+    required List<PackageItem> packages,
+    required List<LogbookEntry> logbookEntries,
+    required List<AuditLogEntry> auditLogs,
+    List<ResidentRegistrationRequest> registrationRequests =
+        const <ResidentRegistrationRequest>[],
+    List<VehicleInfo> vehicles = const <VehicleInfo>[],
+    List<PaymentDispute> paymentDisputes = const <PaymentDispute>[],
+    List<PublishedFinancialReport> publishedReports =
+        const <PublishedFinancialReport>[],
+    List<PatrolDispute> patrolDisputes = const <PatrolDispute>[],
+    List<EntrustedHouseEntry> entrustedHouses = const <EntrustedHouseEntry>[],
+    List<CashAdvance> cashAdvances = const <CashAdvance>[],
+    List<AppFeedbackItem> feedbackItems = const <AppFeedbackItem>[],
+    List<AccountReconciliation> reconciliations =
+        const <AccountReconciliation>[],
+    List<HandoverRecord> handovers = const <HandoverRecord>[],
+    NotificationPreference notificationPreference =
+        const NotificationPreference(),
+    this.activeEmergencyAlert,
+  })  : _config = config,
+        _currentUser = currentUser,
+        _demoAccounts = demoAccounts,
+        _houses = houses,
+        _bankAccounts = bankAccounts,
+        _feeComponents = feeComponents,
+        _bills = bills,
+        _payments = payments,
+        _bankMutations = bankMutations,
+        _guards = guards,
+        _shiftConfigs = shiftConfigs,
+        _shiftAssignments = shiftAssignments,
+        _attendances = attendances,
+        _shiftOffers = shiftOffers,
+        _checkpoints = checkpoints,
+        _patrolRounds = patrolRounds,
+        _extraActivities = extraActivities,
+        _pointLedger = pointLedger,
+        _guardRatings = guardRatings,
+        _transactions = transactions,
+        _complaints = complaints,
+        _announcements = announcements,
+        _links = links,
+        _guestVisits = guestVisits,
+        _packages = packages,
+        _logbookEntries = logbookEntries,
+        _auditLogs = auditLogs,
+        _registrationRequests = List<ResidentRegistrationRequest>.from(
+          registrationRequests,
+        ),
+        _vehicles = List<VehicleInfo>.from(vehicles),
+        _paymentDisputes = List<PaymentDispute>.from(paymentDisputes),
+        _publishedReports = List<PublishedFinancialReport>.from(publishedReports),
+        _patrolDisputes = List<PatrolDispute>.from(patrolDisputes),
+        _entrustedHouses = List<EntrustedHouseEntry>.from(entrustedHouses),
+        _cashAdvances = List<CashAdvance>.from(cashAdvances),
+        _feedbackItems = List<AppFeedbackItem>.from(feedbackItems),
+        _reconciliations = List<AccountReconciliation>.from(reconciliations),
+        _handovers = List<HandoverRecord>.from(handovers),
+        _notificationPreference = notificationPreference;
+
+  /// Creates realistic pilot dataset matching `docs/rancangan` & `.dc.html` screens:
+  /// 40 houses (`A-01..C-13`), 3 gangs, 3 permanent + 1 reserve guards, 32 paid /
+  /// 3 pending / 5 unpaid houses in Dec 2026, Rp12.450.000 complex cash.
+  factory KomplekRepository.createPilotDemo({
+    DeviceMediaOcrService mediaOcrService = const PlatformMediaOcrService(),
+  }) {
+    const complexId = '11111111-1111-1111-1111-111111111111';
+    const config = ComplexConfig(
+      complexId: complexId,
+      complexName: 'Komplek Melati Asri',
+    );
+    const billingEngine = BillingEngine();
+    const scheduleEngine = ScheduleAndPatrolEngine();
+    const financeEngine = FinanceAndPayrollEngine();
+    final pinAuth = PinAuthService()
+      ..registerGuardPin(guardId: 'guard_joko', initialPin: '123456')
+      ..registerGuardPin(guardId: 'guard_darto', initialPin: '123456')
+      ..registerGuardPin(guardId: 'guard_slamet', initialPin: '123456')
+      ..registerGuardPin(guardId: 'guard_andi', initialPin: '123456');
+
+    final syncQueue = OfflineSyncQueue();
+
+    final users = <UserAccount>[
+      const UserAccount(
+        id: 'user_budi',
+        complexId: complexId,
+        fullName: 'Keluarga Budi',
+        phone: '081200000012',
+        email: 'budi@gmail.com',
+        primaryRole: AppRole.warga,
+        houseIds: <String>['house_A12'],
+      ),
+      const UserAccount(
+        id: 'user_rina',
+        complexId: complexId,
+        fullName: 'Rina Wulandari',
+        phone: '081200000002',
+        email: 'rina@gmail.com',
+        primaryRole: AppRole.warga,
+        houseIds: <String>['house_B01'],
+        committeePositions: <CommitteePosition>[CommitteePosition.bendahara],
+      ),
+      const UserAccount(
+        id: 'user_hendra',
+        complexId: complexId,
+        fullName: 'Hendra Saputra',
+        phone: '081200000001',
+        email: 'hendra@gmail.com',
+        primaryRole: AppRole.warga,
+        houseIds: <String>['house_A01'],
+        committeePositions: <CommitteePosition>[CommitteePosition.ketua],
+      ),
+      const UserAccount(
+        id: 'user_yusuf',
+        complexId: complexId,
+        fullName: 'Yusuf Pratama',
+        phone: '081200000003',
+        email: 'yusuf@gmail.com',
+        primaryRole: AppRole.warga,
+        houseIds: <String>['house_A04'],
+        committeePositions: <CommitteePosition>[
+          CommitteePosition.koordinatorKeamanan,
+        ],
+      ),
+      const UserAccount(
+        id: 'user_pemeriksa',
+        complexId: complexId,
+        fullName: 'Pak Bambang (Pemeriksa Kas)',
+        phone: '081200000009',
+        email: 'bambang.auditor@gmail.com',
+        primaryRole: AppRole.warga,
+        houseIds: <String>['house_C03'],
+        committeePositions: <CommitteePosition>[CommitteePosition.pemeriksaKas],
+      ),
+      const UserAccount(
+        id: 'user_darto',
+        complexId: complexId,
+        fullName: 'Pak Darto',
+        phone: '081200001112',
+        primaryRole: AppRole.satpam,
+      ),
+    ];
+
+    // Generate 40 houses matching W11-Status-semua-rumah.dc.html
+    final houses = <House>[];
+    for (var i = 1; i <= 40; i++) {
+      final String block;
+      final String numStr;
+      final String gang;
+      if (i <= 14) {
+        block = 'A';
+        numStr = i.toString().padLeft(2, '0');
+        gang = 'Gang Melati';
+      } else if (i <= 27) {
+        block = 'B';
+        numStr = (i - 14).toString().padLeft(2, '0');
+        gang = 'Gang Mawar';
+      } else {
+        block = 'C';
+        numStr = (i - 27).toString().padLeft(2, '0');
+        gang = 'Gang Kenanga';
+      }
+      final label = '$block-$numStr';
+      houses.add(
+        House(
+          id: 'house_$block$numStr',
+          complexId: complexId,
+          block: block,
+          number: numStr,
+          gang: gang,
+          uniqueCode: i,
+          status: label == 'C-06'
+              ? HouseStatus.vacant
+              : label == 'B-08'
+                  ? HouseStatus.rented
+                  : HouseStatus.occupied,
+          residentNames: label == 'A-12'
+              ? const <String>['Budi Santoso', 'Sari Santoso']
+              : label == 'B-08'
+                  ? const <String>['Pak Rahmat (Pemilik)', 'Mas Andi (Penyewa)']
+                  : <String>['Warga $label'],
+          isRegisteredInApp: label != 'B-05' && label != 'A-03',
+          daysSinceLastOpen: label == 'C-09' ? 34 : 1,
+          leaseEndDateWib:
+              label == 'B-08' ? WibDateTime.wib(2027, 6, 30) : null,
+        ),
+      );
+    }
+
+    final bankAccounts = <BankAccount>[
+      const BankAccount(
+        id: 'acc_bca_rina',
+        complexId: complexId,
+        holderUserId: 'user_rina',
+        bankName: 'BCA',
+        accountNumberMasked: '•••• 4821',
+        holderName: 'Rina Wulandari',
+        holderRoleLabel: 'Bendahara',
+        balanceIdr: 7200000,
+      ),
+      const BankAccount(
+        id: 'acc_mandiri_hendra',
+        complexId: complexId,
+        holderUserId: 'user_hendra',
+        bankName: 'Mandiri',
+        accountNumberMasked: '•••• 7730',
+        holderName: 'Hendra Saputra',
+        holderRoleLabel: 'Ketua',
+        balanceIdr: 4850000,
+      ),
+      const BankAccount(
+        id: 'acc_kas_tunai',
+        complexId: complexId,
+        holderUserId: 'user_rina',
+        bankName: 'Kas tunai',
+        accountNumberMasked: 'Tunai',
+        holderName: 'Rina Wulandari',
+        holderRoleLabel: 'Bendahara',
+        balanceIdr: 400000,
+        isCashRegister: true,
+      ),
+    ];
+
+    final feeComponents = <FeeComponent>[
+      const FeeComponent(
+        id: 'comp_keamanan',
+        complexId: complexId,
+        name: 'Keamanan',
+        isRoutine: true,
+        isSecurityComponent: true,
+        billableStatuses: <HouseStatus>{
+          HouseStatus.occupied,
+          HouseStatus.rented,
+        },
+        rates: <FeeRate>[
+          FeeRate(
+            id: 'rate_sec_2026',
+            componentId: 'comp_keamanan',
+            amountIdr: 100000,
+            effectiveMonth: BillingMonth(2026, 1),
+          ),
+        ],
+      ),
+      const FeeComponent(
+        id: 'comp_kebersihan',
+        complexId: complexId,
+        name: 'Kebersihan',
+        isRoutine: true,
+        billableStatuses: <HouseStatus>{
+          HouseStatus.occupied,
+          HouseStatus.rented,
+        },
+        rates: <FeeRate>[
+          FeeRate(
+            id: 'rate_clean_2026',
+            componentId: 'comp_kebersihan',
+            amountIdr: 100000,
+            effectiveMonth: BillingMonth(2026, 1),
+          ),
+        ],
+      ),
+      const FeeComponent(
+        id: 'comp_cctv',
+        complexId: complexId,
+        name: 'CCTV gerbang',
+        isRoutine: false,
+        startMonth: BillingMonth(2026, 5),
+        installmentMonths: 6,
+        billableStatuses: <HouseStatus>{
+          HouseStatus.occupied,
+          HouseStatus.rented,
+        },
+        rates: <FeeRate>[
+          FeeRate(
+            id: 'rate_cctv_2026',
+            componentId: 'comp_cctv',
+            amountIdr: 50000,
+            effectiveMonth: BillingMonth(2026, 5),
+          ),
+        ],
+      ),
+    ];
+
+    // Generate 2026 bills & first 5 months of 2027 so cross-year payment works
+    var bills = <BillItem>[];
+    for (var m = 1; m <= 12; m++) {
+      bills = billingEngine.generateBillsForMonth(
+        houses: houses,
+        components: feeComponents,
+        month: BillingMonth(2026, m),
+        existingBills: bills,
+      );
+    }
+    for (var m = 1; m <= 5; m++) {
+      bills = billingEngine.generateBillsForMonth(
+        houses: houses,
+        components: feeComponents,
+        month: BillingMonth(2027, m),
+        existingBills: bills,
+      );
+    }
+
+    // Mark Jan-Nov 2026 paid for all houses; in Dec 2026 match W11 screen:
+    // Pending: A-07, B-03, C-13; Unpaid: A-12, B-05, B-11, C-02, C-09; Rest paid (32).
+    const pendingLabels = <String>{'A-07', 'B-03', 'C-13'};
+    const unpaidLabels = <String>{'A-12', 'B-05', 'B-11', 'C-02', 'C-09'};
+    final labelByHouseId = <String, String>{
+      for (final h in houses) h.id: h.displayLabel,
+    };
+
+    bills = bills.map((bill) {
+      if (bill.month.year == 2026 && bill.month.month < 12) {
+        return bill.copyWith(
+          paidAmountIdr: bill.amountIdr,
+          status: BillStatus.paid,
+        );
+      }
+      if (bill.month == const BillingMonth(2026, 12)) {
+        final label = labelByHouseId[bill.houseId];
+        if (pendingLabels.contains(label)) {
+          return bill.copyWith(status: BillStatus.pendingVerification);
+        }
+        if (unpaidLabels.contains(label)) {
+          return bill;
+        }
+        return bill.copyWith(
+          paidAmountIdr: bill.amountIdr,
+          status: BillStatus.paid,
+        );
+      }
+      return bill;
+    }).toList();
+
+    final payments = <PaymentSubmission>[
+      PaymentSubmission(
+        id: 'pay_a07_des',
+        complexId: complexId,
+        houseId: 'house_A07',
+        houseLabel: 'A-07',
+        submittedByUserId: 'user_yono',
+        submittedByName: 'Pak Yono',
+        bankAccountId: 'acc_bca_rina',
+        months: const <BillingMonth>[BillingMonth(2026, 12)],
+        baseAmountIdr: 200000,
+        uniqueCodeIdr: 7,
+        totalTransferIdr: 200007,
+        submittedAtWib: WibDateTime.wib(2026, 12, 7, 12, 41),
+        bankReference: '7710023',
+        ocrAmountIdr: 200007,
+        ocrDateText: '7 Des 2026',
+        ocrStatusLabel: 'Berhasil',
+        mutationMatched: true,
+      ),
+      PaymentSubmission(
+        id: 'pay_b03_des',
+        complexId: complexId,
+        houseId: 'house_B03',
+        houseLabel: 'B-03',
+        submittedByUserId: 'user_b03',
+        submittedByName: 'Ibu Dewi',
+        bankAccountId: 'acc_bca_rina',
+        months: const <BillingMonth>[
+          BillingMonth(2026, 12),
+          BillingMonth(2027, 1),
+          BillingMonth(2027, 2),
+        ],
+        baseAmountIdr: 600000,
+        uniqueCodeIdr: 3,
+        totalTransferIdr: 600003,
+        submittedAtWib: WibDateTime.wib(2026, 12, 7, 10, 15),
+        bankReference: '8821904',
+        ocrAmountIdr: 600003,
+        ocrDateText: '7 Des 2026',
+        ocrStatusLabel: 'Berhasil',
+        mutationMatched: true,
+      ),
+      PaymentSubmission(
+        id: 'pay_c15_des',
+        complexId: complexId,
+        houseId: 'house_C13',
+        houseLabel: 'C-13',
+        submittedByUserId: 'user_c13',
+        submittedByName: 'Pak Arif',
+        bankAccountId: 'acc_bca_rina',
+        months: const <BillingMonth>[BillingMonth(2026, 12)],
+        baseAmountIdr: 200000,
+        uniqueCodeIdr: 0,
+        totalTransferIdr: 200000,
+        submittedAtWib: WibDateTime.wib(2026, 12, 7, 9, 5),
+        ocrAmountIdr: 200000,
+        ocrDateText: '7 Des 2026',
+        ocrStatusLabel: 'Berhasil',
+        isFlaggedSuspicious: true,
+        suspiciousReason: 'Tanpa kode unik · cek manual',
+      ),
+      PaymentSubmission(
+        id: 'pay_a12_nov',
+        complexId: complexId,
+        houseId: 'house_A12',
+        houseLabel: 'A-12',
+        submittedByUserId: 'user_budi',
+        submittedByName: 'Keluarga Budi',
+        bankAccountId: 'acc_bca_rina',
+        months: const <BillingMonth>[BillingMonth(2026, 11)],
+        baseAmountIdr: 200000,
+        uniqueCodeIdr: 12,
+        totalTransferIdr: 200012,
+        submittedAtWib: WibDateTime.wib(2026, 11, 5, 9, 12),
+        bankReference: '6619201',
+        ocrAmountIdr: 200012,
+        ocrDateText: '5 Nov 2026',
+        ocrStatusLabel: 'Berhasil',
+        mutationMatched: true,
+        status: PaymentStatus.approved,
+        verifiedByUserId: 'user_rina',
+        verifiedByName: 'Rina Wulandari',
+        verifiedAtWib: WibDateTime.wib(2026, 11, 5, 11, 40),
+        receiptNumber: 'KWT-202611-A-12',
+      ),
+    ];
+
+    final bankMutations = <BankMutationEntry>[
+      BankMutationEntry(
+        id: 'mut_1',
+        bankAccountId: 'acc_bca_rina',
+        amountIdr: 200007,
+        mutationDateWib: WibDateTime.wib(2026, 12, 7, 12, 39),
+        description: 'TRSF E-BANKING CR 07/12 YONO 200007',
+      ),
+      BankMutationEntry(
+        id: 'mut_2',
+        bankAccountId: 'acc_bca_rina',
+        amountIdr: 600003,
+        mutationDateWib: WibDateTime.wib(2026, 12, 7, 10, 11),
+        description: 'TRSF E-BANKING CR 07/12 DEWI 600003',
+      ),
+    ];
+
+    final guards = <GuardProfile>[
+      GuardProfile(
+        id: 'guard_joko',
+        complexId: complexId,
+        userId: 'user_joko',
+        fullName: 'Pak Joko',
+        initials: 'JK',
+        phone: '081200001111',
+        guardType: GuardType.permanent,
+        phoneMode: GuardPhoneMode.postShared,
+        baseSalaryIdr: 2600000,
+        reserveShiftRateIdr: 100000,
+        joinDateWib: WibDateTime.wib(2025, 1, 1),
+      ),
+      GuardProfile(
+        id: 'guard_darto',
+        complexId: complexId,
+        userId: 'user_darto',
+        fullName: 'Pak Darto',
+        initials: 'DS',
+        phone: '081200001111',
+        guardType: GuardType.permanent,
+        phoneMode: GuardPhoneMode.postShared,
+        baseSalaryIdr: 2600000,
+        reserveShiftRateIdr: 100000,
+        joinDateWib: WibDateTime.wib(2025, 3, 1),
+      ),
+      GuardProfile(
+        id: 'guard_slamet',
+        complexId: complexId,
+        userId: 'user_slamet',
+        fullName: 'Pak Slamet',
+        initials: 'SL',
+        phone: '081200001111',
+        guardType: GuardType.permanent,
+        phoneMode: GuardPhoneMode.postShared,
+        baseSalaryIdr: 2600000,
+        reserveShiftRateIdr: 100000,
+        joinDateWib: WibDateTime.wib(2025, 6, 1),
+      ),
+      GuardProfile(
+        id: 'guard_andi',
+        complexId: complexId,
+        userId: 'user_andi',
+        fullName: 'Pak Andi',
+        initials: 'AN',
+        phone: '081200001199',
+        guardType: GuardType.reserve,
+        phoneMode: GuardPhoneMode.personal,
+        baseSalaryIdr: 0,
+        reserveShiftRateIdr: 100000,
+        joinDateWib: WibDateTime.wib(2025, 9, 1),
+      ),
+    ];
+
+    const shiftConfigs = <ShiftConfig>[
+      ShiftConfig(
+        code: ShiftCode.pagi,
+        label: 'Pagi',
+        startHour: 6,
+        endHour: 14,
+      ),
+      ShiftConfig(
+        code: ShiftCode.siang,
+        label: 'Siang',
+        startHour: 14,
+        endHour: 22,
+      ),
+      ShiftConfig(
+        code: ShiftCode.malam,
+        label: 'Malam',
+        startHour: 22,
+        endHour: 6,
+      ),
+    ];
+
+    final today = WibDateTime.wib(2026, 12, 7);
+    final tomorrow = WibDateTime.wib(2026, 12, 8);
+    final dec9 = WibDateTime.wib(2026, 12, 9);
+    final shiftAssignments = <ShiftAssignment>[
+      ShiftAssignment(
+        id: 'assign_dec7_pagi',
+        complexId: complexId,
+        shiftDateWib: today,
+        shiftConfig: shiftConfigs[0],
+        guardId: 'guard_joko',
+      ),
+      ShiftAssignment(
+        id: 'assign_dec7_siang',
+        complexId: complexId,
+        shiftDateWib: today,
+        shiftConfig: shiftConfigs[1],
+        guardId: 'guard_darto',
+      ),
+      ShiftAssignment(
+        id: 'assign_dec7_malam',
+        complexId: complexId,
+        shiftDateWib: today,
+        shiftConfig: shiftConfigs[2],
+        guardId: 'guard_slamet',
+      ),
+      ShiftAssignment(
+        id: 'assign_dec8_pagi',
+        complexId: complexId,
+        shiftDateWib: tomorrow,
+        shiftConfig: shiftConfigs[0],
+        guardId: 'guard_joko',
+      ),
+      ShiftAssignment(
+        id: 'assign_dec8_siang',
+        complexId: complexId,
+        shiftDateWib: tomorrow,
+        shiftConfig: shiftConfigs[1],
+        guardId: 'guard_darto',
+        acknowledged: false,
+        note: 'Perubahan jadwal: geser dari shift pagi karena tukar darurat',
+      ),
+      ShiftAssignment(
+        id: 'assign_dec8_malam',
+        complexId: complexId,
+        shiftDateWib: tomorrow,
+        shiftConfig: shiftConfigs[2],
+        guardId: 'guard_slamet',
+      ),
+      ShiftAssignment(
+        id: 'assign_dec9_pagi',
+        complexId: complexId,
+        shiftDateWib: dec9,
+        shiftConfig: shiftConfigs[0],
+        guardId: 'guard_joko',
+      ),
+      ShiftAssignment(
+        id: 'assign_dec9_siang',
+        complexId: complexId,
+        shiftDateWib: dec9,
+        shiftConfig: shiftConfigs[1],
+        guardId: null,
+        isWeeklyOffSlot: true,
+      ),
+    ];
+
+    final attendances = <ShiftAttendance>[
+      ShiftAttendance(
+        id: 'att_dec7_siang',
+        assignmentId: 'assign_dec7_siang',
+        guardId: 'guard_darto',
+        loginAtWib: WibDateTime.wib(2026, 12, 7, 13, 52),
+        selfieCaptured: true,
+        completedRoundsCount: 1,
+      ),
+    ];
+
+    final shiftOffers = <ShiftOffer>[
+      ShiftOffer(
+        id: 'offer_dec9_pagi',
+        assignmentId: 'assign_dec9_pagi',
+        shiftDateWib: WibDateTime.wib(2026, 12, 9),
+        shiftConfig: shiftConfigs[0],
+        reason: 'Pak Joko izin acara keluarga',
+        status: ShiftOfferStatus.claimed,
+        claimedByGuardId: 'guard_andi',
+        claimedAtWib: WibDateTime.wib(2026, 12, 7, 11),
+      ),
+      ShiftOffer(
+        id: 'offer_dec9_siang',
+        assignmentId: 'assign_dec9_siang',
+        shiftDateWib: dec9,
+        shiftConfig: shiftConfigs[1],
+        reason: 'Slot libur mingguan Pak Darto (untuk cadangan)',
+        status: ShiftOfferStatus.open,
+      ),
+    ];
+
+    const checkpoints = <Checkpoint>[
+      Checkpoint(
+        id: 'cp_melati',
+        complexId: complexId,
+        name: 'Gang Melati',
+        latitude: -6.208800,
+        longitude: 106.845600,
+        sortOrder: 1,
+      ),
+      Checkpoint(
+        id: 'cp_mawar',
+        complexId: complexId,
+        name: 'Gang Mawar',
+        latitude: -6.209100,
+        longitude: 106.845900,
+        sortOrder: 2,
+      ),
+      Checkpoint(
+        id: 'cp_kenanga',
+        complexId: complexId,
+        name: 'Gang Kenanga',
+        latitude: -6.209400,
+        longitude: 106.846200,
+        sortOrder: 3,
+      ),
+    ];
+
+    final windows = scheduleEngine.generatePatrolWindows(
+      assignment: shiftAssignments[1],
+      config: config,
+    );
+
+    // Pre-populate 3 photos for Gang Melati & 3 photos for Gang Mawar in Round 1
+    List<PatrolPhotoCapture> seedCheckpointPhotos(
+      String cpId,
+      double lat,
+      double lon,
+      DateTime baseTime,
+    ) {
+      return List<PatrolPhotoCapture>.generate(3, (idx) {
+        final raw = Uint8List.fromList(utf8.encode('$cpId-$idx'));
+        return PatrolPhotoCapture(
+          clientOperationId: 'seed_${cpId}_$idx',
+          roundId: 'round_dec7_siang_1',
+          checkpointId: cpId,
+          guardId: 'guard_darto',
+          photoSha256: ImageHasher.sha256Hex(raw),
+          photoPerceptualSig: ImageHasher.perceptualSignatureHex(raw),
+          latitude: lat,
+          longitude: lon,
+          gpsAccuracyMeters: 8.0,
+          isMockLocation: false,
+          clientCapturedAtWib: baseTime.add(Duration(seconds: idx * 10)),
+        );
+      });
+    }
+
+    final patrolRounds = <PatrolRound>[
+      PatrolRound(
+        id: 'round_dec7_siang_1',
+        assignmentId: 'assign_dec7_siang',
+        guardId: 'guard_darto',
+        window: windows.first,
+        status: PatrolRoundStatus.open,
+        photos: <PatrolPhotoCapture>[
+          ...seedCheckpointPhotos(
+            'cp_melati',
+            -6.208800,
+            106.845600,
+            WibDateTime.wib(2026, 12, 7, 15, 12),
+          ),
+          ...seedCheckpointPhotos(
+            'cp_mawar',
+            -6.209100,
+            106.845900,
+            WibDateTime.wib(2026, 12, 7, 15, 20),
+          ),
+        ],
+      ),
+      PatrolRound(
+        id: 'round_dec6_malam_2',
+        assignmentId: 'assign_dec6_malam',
+        guardId: 'guard_slamet',
+        window: PatrolWindow(
+          roundNumber: 2,
+          windowStartWib: WibDateTime.wib(2026, 12, 6, 1),
+          windowEndWib: WibDateTime.wib(2026, 12, 6, 4),
+          toleranceEndWib: WibDateTime.wib(2026, 12, 6, 4, 15),
+        ),
+        status: PatrolRoundStatus.flagged,
+        photos: const <PatrolPhotoCapture>[],
+        flagReason: 'Lokasi GPS 140 m di luar area komplek',
+      ),
+      PatrolRound(
+        id: 'round_dec6_siang_3',
+        assignmentId: 'assign_dec6_siang',
+        guardId: 'guard_darto',
+        window: PatrolWindow(
+          roundNumber: 3,
+          windowStartWib: WibDateTime.wib(2026, 12, 6, 20),
+          windowEndWib: WibDateTime.wib(2026, 12, 6, 22),
+          toleranceEndWib: WibDateTime.wib(2026, 12, 6, 22, 15),
+        ),
+        status: PatrolRoundStatus.missed,
+        photos: const <PatrolPhotoCapture>[],
+        flagReason: 'Belum ada foto patroli pada jendela 20.00–22.15',
+      ),
+    ];
+
+    final pointLedger = <PointLedgerEntry>[
+      PointLedgerEntry(
+        id: 'pt_seed_darto',
+        guardId: 'guard_darto',
+        periodMonth: const BillingMonth(2026, 12),
+        entryType: PointEntryType.patrolComplete,
+        pointsDelta: 46,
+        deductionIdr: 0,
+        occurredAtWib: WibDateTime.wib(2026, 12, 7, 13),
+        description: 'Akumulasi poin patroli & aktivitas Desember',
+      ),
+      PointLedgerEntry(
+        id: 'pt_seed_joko',
+        guardId: 'guard_joko',
+        periodMonth: const BillingMonth(2026, 12),
+        entryType: PointEntryType.patrolComplete,
+        pointsDelta: 42,
+        deductionIdr: 0,
+        occurredAtWib: WibDateTime.wib(2026, 12, 7, 13),
+        description: 'Akumulasi poin patroli Desember',
+      ),
+      PointLedgerEntry(
+        id: 'pt_seed_slamet',
+        guardId: 'guard_slamet',
+        periodMonth: const BillingMonth(2026, 12),
+        entryType: PointEntryType.patrolComplete,
+        pointsDelta: 38,
+        deductionIdr: 10000,
+        occurredAtWib: WibDateTime.wib(2026, 12, 7, 6),
+        description: 'Akumulasi poin patroli Desember',
+      ),
+    ];
+
+    final guardRatings = <GuardMonthlyRatingSummary>[
+      const GuardMonthlyRatingSummary(
+        guardId: 'guard_darto',
+        periodMonth: BillingMonth(2026, 11),
+        citizenStars: <int>[5, 5, 4, 5, 4, 5, 4, 5],
+        coordinatorStars: 4.6,
+      ),
+      const GuardMonthlyRatingSummary(
+        guardId: 'guard_joko',
+        periodMonth: BillingMonth(2026, 11),
+        citizenStars: <int>[5, 4, 5, 5, 4, 5],
+        coordinatorStars: 4.5,
+      ),
+      const GuardMonthlyRatingSummary(
+        guardId: 'guard_slamet',
+        periodMonth: BillingMonth(2026, 11),
+        citizenStars: <int>[4, 4, 5, 4, 4],
+        coordinatorStars: 4.2,
+      ),
+    ];
+
+    final transactions = <TransactionEntry>[
+      TransactionEntry(
+        id: 'tx_1',
+        complexId: complexId,
+        bankAccountId: 'acc_bca_rina',
+        type: TransactionType.income,
+        category: 'Iuran warga',
+        amountIdr: 6400000,
+        txDateWib: WibDateTime.wib(2026, 12, 6, 10),
+        description: 'Total iuran diterima Desember (32 rumah)',
+        inputByUserId: 'user_rina',
+        inputByName: 'Rina Wulandari',
+      ),
+      TransactionEntry(
+        id: 'tx_2',
+        complexId: complexId,
+        bankAccountId: 'acc_bca_rina',
+        type: TransactionType.expense,
+        category: 'Kebersihan',
+        amountIdr: 600000,
+        txDateWib: WibDateTime.wib(2026, 12, 5, 9, 40),
+        description: 'Angkut sampah',
+        inputByUserId: 'user_rina',
+        inputByName: 'Rina Wulandari',
+      ),
+      TransactionEntry(
+        id: 'tx_3',
+        complexId: complexId,
+        bankAccountId: 'acc_kas_tunai',
+        type: TransactionType.expense,
+        category: 'Operasional pos',
+        amountIdr: 150000,
+        txDateWib: WibDateTime.wib(2026, 12, 3, 14, 20),
+        description: 'Listrik pos satpam',
+        inputByUserId: 'user_rina',
+        inputByName: 'Rina Wulandari',
+      ),
+      TransactionEntry(
+        id: 'tx_4',
+        complexId: complexId,
+        bankAccountId: 'acc_mandiri_hendra',
+        type: TransactionType.expense,
+        category: 'Perbaikan',
+        amountIdr: 1350000,
+        txDateWib: WibDateTime.wib(2026, 12, 7, 8, 50),
+        description: 'Perbaikan pompa air pos',
+        inputByUserId: 'user_hendra',
+        inputByName: 'Hendra Saputra',
+        requiresSecondApproval: true,
+      ),
+    ];
+
+    final complaints = <Complaint>[
+      Complaint(
+        id: 'comp_1',
+        complexId: complexId,
+        houseId: 'house_A12',
+        houseLabel: 'A-12',
+        reporterUserId: 'user_budi',
+        category: ComplaintCategory.lampuJalan,
+        description: 'Lampu depan A-10 mati sejak kemarin malam',
+        isAnonymous: false,
+        status: ComplaintStatus.inProgress,
+        createdAtWib: WibDateTime.wib(2026, 12, 6, 19, 10),
+        locationLabel: 'Gang Melati',
+        assignedGuardId: 'guard_darto',
+        assignedGuardName: 'Pak Darto',
+        history: <ComplaintHistoryItem>[
+          ComplaintHistoryItem(
+            status: ComplaintStatus.received,
+            actorName: 'Sistem',
+            atWib: WibDateTime.wib(2026, 12, 6, 19, 10),
+            note: 'Laporan diterima',
+          ),
+          ComplaintHistoryItem(
+            status: ComplaintStatus.inProgress,
+            actorName: 'Hendra Saputra',
+            atWib: WibDateTime.wib(2026, 12, 7, 8, 15),
+            note: 'Ditugaskan ke Pak Darto untuk cek lampu',
+          ),
+        ],
+      ),
+      Complaint(
+        id: 'comp_2',
+        complexId: complexId,
+        houseId: 'house_B04',
+        houseLabel: 'B-04',
+        reporterUserId: 'user_b04',
+        category: ComplaintCategory.sampah,
+        description: 'Bak sampah gang Mawar tutupnya lepas',
+        isAnonymous: false,
+        status: ComplaintStatus.received,
+        createdAtWib: WibDateTime.wib(2026, 12, 7, 7, 30),
+        locationLabel: 'Gang Mawar',
+        history: <ComplaintHistoryItem>[
+          ComplaintHistoryItem(
+            status: ComplaintStatus.received,
+            actorName: 'Sistem',
+            atWib: WibDateTime.wib(2026, 12, 7, 7, 30),
+            note: 'Laporan diterima',
+          ),
+        ],
+      ),
+    ];
+
+    final announcements = <Announcement>[
+      Announcement(
+        id: 'ann_1',
+        complexId: complexId,
+        title: 'Kerja bakti Minggu, 13 Desember',
+        body:
+            'Kerja bakti pembersihan saluran air dimulai pukul 07.00 WIB berkumpul di Balai Warga.',
+        publishedAtWib: WibDateTime.wib(2026, 12, 6, 9),
+        publishedByName: 'Hendra Saputra (Ketua)',
+        isImportant: true,
+        metaLine: '07.00 · Balai warga · 18 rumah hadir',
+        readHouseIds: const <String>{'house_A01', 'house_B01'},
+      ),
+      Announcement(
+        id: 'ann_2',
+        complexId: complexId,
+        title: 'Batas bayar iuran Desember tanggal 10',
+        body:
+            'Mohon kirim bukti transfer dengan kode unik rumah agar verifikasi mutasi lebih cepat.',
+        publishedAtWib: WibDateTime.wib(2026, 12, 1, 8),
+        publishedByName: 'Rina Wulandari (Bendahara)',
+        readHouseIds: const <String>{'house_A01', 'house_B01', 'house_A12'},
+      ),
+    ];
+
+    const links = <ComplexLink>[
+      ComplexLink(
+        id: 'link_1',
+        category: 'cctv',
+        title: 'Gerbang utama',
+        subtitle: 'Buka di aplikasi CCTV',
+        targetValue: 'https://cctv.komplekkita.pages.dev/gerbang',
+      ),
+      ComplexLink(
+        id: 'link_2',
+        category: 'cctv',
+        title: 'Gang Melati',
+        subtitle: 'Kamera sudut utara',
+        targetValue: 'https://cctv.komplekkita.pages.dev/melati',
+      ),
+      ComplexLink(
+        id: 'link_3',
+        category: 'cctv',
+        title: 'Gang Kenanga',
+        subtitle: 'Kamera ujung timur',
+        targetValue: 'https://cctv.komplekkita.pages.dev/kenanga',
+      ),
+      ComplexLink(
+        id: 'link_4',
+        category: 'whatsapp',
+        title: 'Grup WhatsApp warga',
+        targetValue: 'https://chat.whatsapp.com/KomplekMelatiAsri',
+      ),
+      ComplexLink(
+        id: 'link_5',
+        category: 'sosmed',
+        title: 'Instagram komplek',
+        targetValue: 'https://instagram.com/komplekmelatiasri',
+      ),
+      ComplexLink(
+        id: 'link_6',
+        category: 'emergency_number',
+        title: 'Pos satpam',
+        subtitle: '0812 0000 1111',
+        targetValue: '081200001111',
+      ),
+      ComplexLink(
+        id: 'link_7',
+        category: 'emergency_number',
+        title: 'Ketua · Hendra',
+        subtitle: '0812 0000 0001',
+        targetValue: '081200000001',
+      ),
+      ComplexLink(
+        id: 'link_8',
+        category: 'emergency_number',
+        title: 'Damkar / Ambulans / Darurat',
+        subtitle: '112',
+        targetValue: '112',
+      ),
+    ];
+
+    final guestVisits = <GuestVisit>[
+      GuestVisit(
+        id: 'guest_1',
+        guestName: 'Bapak Agus (Teknisi AC)',
+        targetHouseId: 'house_A12',
+        targetHouseLabel: 'A-12',
+        purpose: 'Pekerja',
+        visitorCount: 1,
+        plateNormalized: 'B1829KLM',
+        status: GuestVisitStatus.pendingResident,
+        createdAtWib: WibDateTime.wib(2026, 12, 7, 14, 15),
+      ),
+    ];
+
+    final packages = <PackageItem>[
+      PackageItem(
+        id: 'pkg_1',
+        houseId: 'house_A12',
+        houseLabel: 'A-12',
+        recipientName: 'Sari Santoso',
+        pickupCode: '4829',
+        status: PackageStatus.atPost,
+        receivedAtWib: WibDateTime.wib(2026, 12, 7, 11, 20),
+      ),
+    ];
+
+    final logbookEntries = <LogbookEntry>[
+      LogbookEntry(
+        id: 'log_1',
+        guardName: 'Pak Joko -> Pak Darto',
+        entryType: 'handover',
+        notes: 'Situasi aman, portal berfungsi baik, 1 paket untuk A-12 di pos.',
+        occurredAtWib: WibDateTime.wib(2026, 12, 7, 13, 55),
+        inventorySummary: 'HT (2) Baik · Senter (2) Baik · Kunci portal (1) Baik',
+      ),
+    ];
+
+    final auditLogs = <AuditLogEntry>[
+      AuditLogEntry(
+        id: 'aud_1',
+        occurredAtWib: WibDateTime.wib(2026, 12, 7, 10, 22),
+        actorName: 'Rina',
+        module: 'payments',
+        action: 'Terima pembayaran A-06 Des',
+        oldValue: 'Menunggu',
+        newValue: 'Lunas',
+      ),
+      AuditLogEntry(
+        id: 'aud_2',
+        occurredAtWib: WibDateTime.wib(2026, 12, 6, 21, 5),
+        actorName: 'Yusuf',
+        module: 'patrol',
+        action: 'Terima sanggahan patroli Slamet',
+        oldValue: 'Potongan Rp10.000',
+        newValue: 'Dibatalkan',
+      ),
+      AuditLogEntry(
+        id: 'aud_3',
+        occurredAtWib: WibDateTime.wib(2026, 12, 5, 9, 40),
+        actorName: 'Rina',
+        module: 'transactions',
+        action: 'Input pengeluaran angkut sampah',
+        oldValue: '—',
+        newValue: 'Rp600.000',
+      ),
+      AuditLogEntry(
+        id: 'aud_4',
+        occurredAtWib: WibDateTime.wib(2026, 12, 1, 8),
+        actorName: 'Sistem',
+        module: 'bills',
+        action: 'Terbitkan tagihan Desember',
+        oldValue: '—',
+        newValue: '40 rumah',
+      ),
+      AuditLogEntry(
+        id: 'aud_5',
+        occurredAtWib: WibDateTime.wib(2026, 11, 28, 19, 12),
+        actorName: 'Hendra',
+        module: 'houses',
+        action: 'Ubah status C-06',
+        oldValue: 'Dihuni',
+        newValue: 'Kosong (bayar keamanan)',
+      ),
+    ];
+
+    final registrationRequests = <ResidentRegistrationRequest>[
+      ResidentRegistrationRequest(
+        id: 'reg_1',
+        fullName: 'Pak Teguh Wijaya',
+        phone: '081311223344',
+        email: 'teguh.w@gmail.com',
+        houseId: 'house_B05',
+        houseLabel: 'B-05',
+        memberType: HouseMemberType.owner,
+        submittedAtWib: WibDateTime.wib(2026, 12, 7, 11, 5),
+      ),
+    ];
+
+    const vehicles = <VehicleInfo>[
+      VehicleInfo(
+        id: 'veh_1',
+        houseId: 'house_A12',
+        plateNormalized: 'B4128XYZ',
+        vehicleType: 'Mobil',
+        label: 'Avanza Silver',
+      ),
+      VehicleInfo(
+        id: 'veh_2',
+        houseId: 'house_A12',
+        plateNormalized: 'B6092JKT',
+        vehicleType: 'Motor',
+        label: 'Beat Putih',
+      ),
+    ];
+
+    final publishedReports = <PublishedFinancialReport>[
+      PublishedFinancialReport(
+        id: 'rep_2026_11',
+        periodMonth: const BillingMonth(2026, 11),
+        isAnnual: false,
+        totalIncomeIdr: 8000000,
+        totalExpenseIdr: 7250000,
+        endingBalanceIdr: 6800000,
+        publishedAtWib: WibDateTime.wib(2026, 12, 1, 9),
+        publishedByName: 'Rina Wulandari',
+        auditorCheckedBy: const <String>['Pak Bambang (Pemeriksa Kas)'],
+        notes: 'Semua pos anggaran sesuai catatan mutasi November.',
+      ),
+    ];
+
+    final entrustedHouses = <EntrustedHouseEntry>[
+      EntrustedHouseEntry(
+        id: 'ent_1',
+        houseId: 'house_C06',
+        houseLabel: 'C-06',
+        ownerName: 'Pak Herman',
+        startDateWib: WibDateTime.wib(2026, 12, 4),
+        endDateWib: WibDateTime.wib(2026, 12, 10),
+        notes: 'Cek gembok pagar depan dan lampu teras malam hari',
+      ),
+    ];
+
+    final feedbackItems = <AppFeedbackItem>[
+      AppFeedbackItem(
+        id: 'fb_1',
+        houseLabel: 'B-02',
+        category: 'Saran fitur',
+        satisfactionScore: 5,
+        description: 'Aplikasi ringan di HP Android lama, kode unik sangat membantu.',
+        submittedAtWib: WibDateTime.wib(2026, 12, 5, 19),
+      ),
+    ];
+
+    const reconciliations = <AccountReconciliation>[
+      AccountReconciliation(
+        id: 'rec_bca_nov',
+        periodMonth: BillingMonth(2026, 12),
+        accountId: 'acc_bca_rina',
+        accountLabel: 'BCA •••• 4821 (Rina)',
+        bankStatementBalanceIdr: 7200000,
+        appBalanceIdr: 7200000,
+        hasPhysicalCashPhoto: false,
+      ),
+      AccountReconciliation(
+        id: 'rec_kas_des',
+        periodMonth: BillingMonth(2026, 12),
+        accountId: 'acc_kas_tunai',
+        accountLabel: 'Kas tunai (Rina)',
+        bankStatementBalanceIdr: 400000,
+        appBalanceIdr: 400000,
+        hasPhysicalCashPhoto: true,
+      ),
+    ];
+
+    return KomplekRepository(
+      config: config,
+      billingEngine: billingEngine,
+      scheduleEngine: scheduleEngine,
+      financeEngine: financeEngine,
+      pinAuthService: pinAuth,
+      syncQueue: syncQueue,
+      mediaOcrService: mediaOcrService,
+      currentUser: users.first,
+      demoAccounts: users,
+      houses: houses,
+      bankAccounts: bankAccounts,
+      feeComponents: feeComponents,
+      bills: bills,
+      payments: payments,
+      bankMutations: bankMutations,
+      guards: guards,
+      shiftConfigs: shiftConfigs,
+      shiftAssignments: shiftAssignments,
+      attendances: attendances,
+      shiftOffers: shiftOffers,
+      checkpoints: checkpoints,
+      patrolRounds: patrolRounds,
+      extraActivities: <ExtraActivitySubmission>[
+        ExtraActivitySubmission(
+          id: 'act_seed_1',
+          guardId: 'guard_joko',
+          activityType: 'Bersihkan pos & saluran',
+          activityDateWib: WibDateTime.wib(2026, 12, 7, 10, 30),
+          pointsAwarded: 5,
+          notes: 'Bersihkan saluran air di gerbang utama',
+        ),
+      ],
+      pointLedger: pointLedger,
+      guardRatings: guardRatings,
+      transactions: transactions,
+      complaints: complaints,
+      announcements: announcements,
+      links: links,
+      guestVisits: guestVisits,
+      packages: packages,
+      logbookEntries: logbookEntries,
+      auditLogs: auditLogs,
+      registrationRequests: registrationRequests,
+      vehicles: vehicles,
+      publishedReports: publishedReports,
+      entrustedHouses: entrustedHouses,
+      feedbackItems: feedbackItems,
+      reconciliations: reconciliations,
+    );
+  }
+
+  ComplexConfig _config;
+  final BillingEngine billingEngine;
+  final ScheduleAndPatrolEngine scheduleEngine;
+  final FinanceAndPayrollEngine financeEngine;
+  final PinAuthService pinAuthService;
+  final OfflineSyncQueue syncQueue;
+  final DeviceMediaOcrService mediaOcrService;
+
+  UserAccount _currentUser;
+  final List<UserAccount> _demoAccounts;
+  AppMode _activeMode = AppMode.warga;
+  final List<House> _houses;
+  final List<BankAccount> _bankAccounts;
+  final List<FeeComponent> _feeComponents;
+  List<BillItem> _bills;
+  final List<PaymentSubmission> _payments;
+  final List<BankMutationEntry> _bankMutations;
+  final List<GuardProfile> _guards;
+  final List<ShiftConfig> _shiftConfigs;
+  final List<ShiftAssignment> _shiftAssignments;
+  final List<ShiftAttendance> _attendances;
+  final List<ShiftOffer> _shiftOffers;
+  final List<Checkpoint> _checkpoints;
+  final List<PatrolRound> _patrolRounds;
+  final List<ExtraActivitySubmission> _extraActivities;
+  final List<PointLedgerEntry> _pointLedger;
+  final List<GuardMonthlyRatingSummary> _guardRatings;
+  final List<TransactionEntry> _transactions;
+  final List<Complaint> _complaints;
+  final List<Announcement> _announcements;
+  final List<ComplexLink> _links;
+  final List<GuestVisit> _guestVisits;
+  final List<PackageItem> _packages;
+  final List<LogbookEntry> _logbookEntries;
+  final List<AuditLogEntry> _auditLogs;
+  final List<ResidentRegistrationRequest> _registrationRequests;
+  final List<VehicleInfo> _vehicles;
+  final List<PaymentDispute> _paymentDisputes;
+  final List<PublishedFinancialReport> _publishedReports;
+  final List<PatrolDispute> _patrolDisputes;
+  final List<EntrustedHouseEntry> _entrustedHouses;
+  final List<CashAdvance> _cashAdvances;
+  final List<AppFeedbackItem> _feedbackItems;
+  final List<AccountReconciliation> _reconciliations;
+  final List<HandoverRecord> _handovers;
+  NotificationPreference _notificationPreference;
+  bool _initialSetupLocked = false;
+  int _setupCompletedSteps = 8;
+  final Set<String> _lockedRatingMonths = <String>{};
+  final Set<String> _paidPayslipKeys = <String>{};
+  String? selectedComplaintId;
+  EmergencyAlert? activeEmergencyAlert;
+
+  ComplexConfig get config => _config;
+  UserAccount get currentUser => _currentUser;
+  List<UserAccount> get demoAccounts =>
+      List<UserAccount>.unmodifiable(_demoAccounts);
+  AppMode get activeMode => _activeMode;
+  List<House> get houses => List<House>.unmodifiable(_houses);
+  List<BankAccount> get bankAccounts =>
+      List<BankAccount>.unmodifiable(_bankAccounts);
+  List<FeeComponent> get feeComponents =>
+      List<FeeComponent>.unmodifiable(_feeComponents);
+  List<BillItem> get bills => List<BillItem>.unmodifiable(_bills);
+  List<PaymentSubmission> get payments =>
+      List<PaymentSubmission>.unmodifiable(_payments);
+  List<BankMutationEntry> get bankMutations =>
+      List<BankMutationEntry>.unmodifiable(_bankMutations);
+  List<GuardProfile> get guards => List<GuardProfile>.unmodifiable(_guards);
+  List<ShiftConfig> get shiftConfigs =>
+      List<ShiftConfig>.unmodifiable(_shiftConfigs);
+  List<ShiftAssignment> get shiftAssignments =>
+      List<ShiftAssignment>.unmodifiable(_shiftAssignments);
+  List<ShiftAttendance> get attendances =>
+      List<ShiftAttendance>.unmodifiable(_attendances);
+  List<ShiftOffer> get shiftOffers =>
+      List<ShiftOffer>.unmodifiable(_shiftOffers);
+  List<Checkpoint> get checkpoints =>
+      List<Checkpoint>.unmodifiable(_checkpoints);
+  List<PatrolRound> get patrolRounds =>
+      List<PatrolRound>.unmodifiable(_patrolRounds);
+  List<ExtraActivitySubmission> get extraActivities =>
+      List<ExtraActivitySubmission>.unmodifiable(_extraActivities);
+  List<PointLedgerEntry> get pointLedger =>
+      List<PointLedgerEntry>.unmodifiable(_pointLedger);
+  List<GuardMonthlyRatingSummary> get guardRatings =>
+      List<GuardMonthlyRatingSummary>.unmodifiable(_guardRatings);
+  List<TransactionEntry> get transactions =>
+      List<TransactionEntry>.unmodifiable(_transactions);
+  List<Complaint> get complaints => List<Complaint>.unmodifiable(_complaints);
+  List<Announcement> get announcements =>
+      List<Announcement>.unmodifiable(_announcements);
+  List<ComplexLink> get links => List<ComplexLink>.unmodifiable(_links);
+  List<GuestVisit> get guestVisits =>
+      List<GuestVisit>.unmodifiable(_guestVisits);
+  List<PackageItem> get packages => List<PackageItem>.unmodifiable(_packages);
+  List<LogbookEntry> get logbookEntries =>
+      List<LogbookEntry>.unmodifiable(_logbookEntries);
+  List<AuditLogEntry> get auditLogs =>
+      List<AuditLogEntry>.unmodifiable(_auditLogs);
+  List<ResidentRegistrationRequest> get registrationRequests =>
+      List<ResidentRegistrationRequest>.unmodifiable(_registrationRequests);
+  List<VehicleInfo> get vehicles => List<VehicleInfo>.unmodifiable(_vehicles);
+  List<PaymentDispute> get paymentDisputes =>
+      List<PaymentDispute>.unmodifiable(_paymentDisputes);
+  List<PublishedFinancialReport> get publishedReports =>
+      List<PublishedFinancialReport>.unmodifiable(_publishedReports);
+  List<PatrolDispute> get patrolDisputes =>
+      List<PatrolDispute>.unmodifiable(_patrolDisputes);
+  List<EntrustedHouseEntry> get entrustedHouses =>
+      List<EntrustedHouseEntry>.unmodifiable(_entrustedHouses);
+  List<CashAdvance> get cashAdvances =>
+      List<CashAdvance>.unmodifiable(_cashAdvances);
+  List<AppFeedbackItem> get feedbackItems =>
+      List<AppFeedbackItem>.unmodifiable(_feedbackItems);
+  List<AccountReconciliation> get reconciliations =>
+      List<AccountReconciliation>.unmodifiable(_reconciliations);
+  List<HandoverRecord> get handovers =>
+      List<HandoverRecord>.unmodifiable(_handovers);
+  NotificationPreference get notificationPreference => _notificationPreference;
+  bool get initialSetupLocked => _initialSetupLocked;
+  int get setupCompletedSteps => _setupCompletedSteps;
+  bool isRatingMonthLocked(BillingMonth m) =>
+      _lockedRatingMonths.contains(m.isoMonth);
+  bool isPayslipPaid(String guardId, BillingMonth m) =>
+      _paidPayslipKeys.contains('${guardId}_${m.isoMonth}');
+
+  House get currentHouse {
+    final id = _currentUser.houseIds.isNotEmpty
+        ? _currentUser.houseIds.first
+        : 'house_A12';
+    return _houses.firstWhere(
+      (h) => h.id == id,
+      orElse: () => _houses.first,
+    );
+  }
+
+  DateTime get nowWib => WibDateTime.wib(2026, 12, 7, 15, 38);
+
+  AppResult<void> _requireActiveCommitteeWriter() {
+    if (_currentUser.isAuditorOnly) {
+      return const AppFailure(
+        AppException(
+          code: 'AUDITOR_READ_ONLY',
+          message:
+              'Pemeriksa kas memiliki akses baca saja dan tidak dapat mengubah data operasional.',
+        ),
+      );
+    }
+    if (!_currentUser.hasCommitteeRole) {
+      return const AppFailure(
+        AppException(
+          code: 'UNAUTHORIZED',
+          message: 'Aksi ini hanya tersedia untuk pengurus komplek.',
+        ),
+      );
+    }
+    return const AppSuccess<void>(null);
+  }
+
+  void _appendAudit({
+    required String module,
+    required String action,
+    required String oldValue,
+    required String newValue,
+    String? actorOverride,
+  }) {
+    _auditLogs.insert(
+      0,
+      AuditLogEntry(
+        id: 'aud_${DateTime.now().microsecondsSinceEpoch}',
+        occurredAtWib: nowWib,
+        actorName: actorOverride ?? _currentUser.fullName,
+        module: module,
+        action: action,
+        oldValue: oldValue,
+        newValue: newValue,
+      ),
+    );
+  }
+
+  void switchDemoAccount(UserAccount user, {AppMode? mode}) {
+    _currentUser = user;
+    _activeMode = mode ?? AppMode.warga;
+    notifyListeners();
+  }
+
+  void setAppMode(AppMode mode) {
+    if (mode == AppMode.pengurus && !_currentUser.hasCommitteeRole) {
+      return;
+    }
+    _activeMode = mode;
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Resident Onboarding, Tenant, Vehicles, Notifications (W02, W03, W05, W06)
+  // ---------------------------------------------------------------------------
+
+  AppResult<ResidentRegistrationRequest> submitResidentRegistration({
+    required String fullName,
+    required String phone,
+    required String houseId,
+    required HouseMemberType memberType,
+    String email = '',
+  }) {
+    final nameError = AppInputValidators.validateFullName(fullName);
+    if (nameError != null) {
+      return AppFailure(
+        AppException(code: 'INVALID_REGISTRATION', message: nameError),
+      );
+    }
+    final phoneError = AppInputValidators.validateIndonesianPhone(
+      phone,
+      fieldName: 'Nomor WhatsApp',
+    );
+    if (phoneError != null) {
+      return AppFailure(
+        AppException(code: 'INVALID_PHONE', message: phoneError),
+      );
+    }
+    final cleanEmail = email.trim();
+    if (cleanEmail.isNotEmpty) {
+      final emailError = AppInputValidators.validateEmail(cleanEmail);
+      if (emailError != null) {
+        return AppFailure(
+          AppException(code: 'INVALID_EMAIL', message: emailError),
+        );
+      }
+    }
+
+    final cleanName = fullName.trim();
+    final cleanPhone = AppInputValidators.normalizeIndonesianPhone(phone);
+    final house = _houses.firstWhere(
+      (h) => h.id == houseId,
+      orElse: () => _houses.first,
+    );
+    final req = ResidentRegistrationRequest(
+      id: 'reg_${DateTime.now().microsecondsSinceEpoch}',
+      fullName: cleanName,
+      phone: cleanPhone,
+      email: cleanEmail.isEmpty ? _currentUser.email ?? '' : cleanEmail,
+      houseId: house.id,
+      houseLabel: house.displayLabel,
+      memberType: memberType,
+      submittedAtWib: nowWib,
+    );
+    _registrationRequests.insert(0, req);
+    notifyListeners();
+    return AppSuccess(req);
+  }
+
+  AppResult<ResidentRegistrationRequest> reviewResidentRegistration({
+    required String requestId,
+    required bool approve,
+    String? rejectionNote,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+
+    final idx = _registrationRequests.indexWhere((r) => r.id == requestId);
+    if (idx == -1) {
+      return const AppFailure(
+        AppException(code: 'NOT_FOUND', message: 'Pendaftaran tidak ditemukan.'),
+      );
+    }
+    final current = _registrationRequests[idx];
+    final updated = current.copyWith(
+      status: approve
+          ? RegistrationStatus.approved
+          : RegistrationStatus.rejected,
+      reviewedByName: _currentUser.fullName,
+      rejectionNote: rejectionNote,
+    );
+    _registrationRequests[idx] = updated;
+
+    if (approve) {
+      final hIdx = _houses.indexWhere((h) => h.id == current.houseId);
+      if (hIdx != -1) {
+        final house = _houses[hIdx];
+        final updatedNames = <String>{
+          ...house.residentNames,
+          current.fullName,
+        }.toList();
+        _houses[hIdx] = house.copyWith(
+          residentNames: updatedNames,
+          isRegisteredInApp: true,
+          status: current.memberType == HouseMemberType.tenant
+              ? HouseStatus.rented
+              : house.status == HouseStatus.vacant
+                  ? HouseStatus.occupied
+                  : house.status,
+          leaseEndDateWib: current.leaseEndDateWib,
+        );
+      }
+    }
+
+    _appendAudit(
+      module: 'registrations',
+      action:
+          '${approve ? 'Setujui' : 'Tolak'} pendaftaran ${current.fullName} (${current.houseLabel})',
+      oldValue: 'Menunggu',
+      newValue: approve ? 'Disetujui' : 'Ditolak',
+    );
+    notifyListeners();
+    return AppSuccess(updated);
+  }
+
+  AppResult<ResidentRegistrationRequest> registerTenantByOwner({
+    required String tenantName,
+    required String tenantPhone,
+    required DateTime leaseEndDateWib,
+    String tenantEmail = '',
+  }) {
+    final house = currentHouse;
+    final nameError = AppInputValidators.validateFullName(
+      tenantName,
+      fieldName: 'Nama penyewa',
+    );
+    if (nameError != null) {
+      return AppFailure(
+        AppException(code: 'INVALID_TENANT', message: nameError),
+      );
+    }
+    final phoneError = AppInputValidators.validateIndonesianPhone(
+      tenantPhone,
+      fieldName: 'Nomor HP penyewa',
+    );
+    if (phoneError != null) {
+      return AppFailure(
+        AppException(code: 'INVALID_PHONE', message: phoneError),
+      );
+    }
+    final cleanEmail = tenantEmail.trim();
+    if (cleanEmail.isNotEmpty) {
+      final emailError = AppInputValidators.validateEmail(cleanEmail);
+      if (emailError != null) {
+        return AppFailure(
+          AppException(code: 'INVALID_EMAIL', message: emailError),
+        );
+      }
+    }
+
+    final req = ResidentRegistrationRequest(
+      id: 'reg_tenant_${DateTime.now().microsecondsSinceEpoch}',
+      fullName: '${tenantName.trim()} (Penyewa)',
+      phone: AppInputValidators.normalizeIndonesianPhone(tenantPhone),
+      email: cleanEmail,
+      houseId: house.id,
+      houseLabel: house.displayLabel,
+      memberType: HouseMemberType.tenant,
+      isOwnerInvited: true,
+      leaseEndDateWib: leaseEndDateWib,
+      submittedAtWib: nowWib,
+    );
+    _registrationRequests.insert(0, req);
+    _appendAudit(
+      module: 'houses',
+      action: 'Pemilik ${house.displayLabel} ajukan penyewa ${tenantName.trim()}',
+      oldValue: 'Penghuni tetap',
+      newValue: 'Menunggu verifikasi penyewa',
+    );
+    notifyListeners();
+    return AppSuccess(req);
+  }
+
+  AppResult<VehicleInfo> addVehicle({
+    required String plate,
+    required String vehicleType,
+    required String label,
+  }) {
+    final plateError = AppInputValidators.validateLicensePlate(plate);
+    if (plateError != null) {
+      return AppFailure(
+        AppException(code: 'INVALID_PLATE', message: plateError),
+      );
+    }
+    final labelError = AppInputValidators.validateRequiredText(
+      label,
+      fieldName: 'Jenis & warna kendaraan',
+      minLength: 2,
+    );
+    if (labelError != null) {
+      return AppFailure(
+        AppException(code: 'INVALID_VEHICLE', message: labelError),
+      );
+    }
+    final normalized = GuestVisit.normalizePlate(plate);
+    final vehicle = VehicleInfo(
+      id: 'veh_${DateTime.now().microsecondsSinceEpoch}',
+      houseId: currentHouse.id,
+      plateNormalized: normalized,
+      vehicleType: vehicleType,
+      label: label.trim(),
+    );
+    _vehicles.insert(0, vehicle);
+    notifyListeners();
+    return AppSuccess(vehicle);
+  }
+
+  void updateNotificationPreferences(NotificationPreference pref) {
+    _notificationPreference = pref;
+    toggleWhatsappReminder(pref.whatsappReminder);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Payments, Verification, Disputes, CSV Mutations, Ad-hoc & Tariffs
+  // ---------------------------------------------------------------------------
+
+  /// Submits a citizen payment proof with OCR check, duplicate proof check,
+  /// and sets affected bills to `pendingVerification`.
+  AppResult<PaymentSubmission> submitPayment({
+    required House house,
+    required List<BillingMonth> selectedMonths,
+    required String bankAccountId,
+    required int totalTransferIdr,
+    required String? rawOcrText,
+    required Uint8List? proofImageBytes,
+    String? note,
+  }) {
+    final parsedOcr =
+        rawOcrText != null ? BankOcrNormalizer.parse(rawOcrText) : null;
+    final sha256 =
+        proofImageBytes != null ? ImageHasher.sha256Hex(proofImageBytes) : null;
+    final sig = proofImageBytes != null
+        ? ImageHasher.perceptualSignatureHex(proofImageBytes)
+        : null;
+
+    final baseAmount = totalTransferIdr > house.uniqueCode
+        ? totalTransferIdr - house.uniqueCode
+        : totalTransferIdr;
+
+    var submission = PaymentSubmission(
+      id: 'pay_${DateTime.now().microsecondsSinceEpoch}',
+      complexId: _config.complexId,
+      houseId: house.id,
+      houseLabel: house.displayLabel,
+      submittedByUserId: _currentUser.id,
+      submittedByName: _currentUser.fullName,
+      bankAccountId: bankAccountId,
+      months: selectedMonths,
+      baseAmountIdr: baseAmount,
+      uniqueCodeIdr: house.uniqueCode,
+      totalTransferIdr: totalTransferIdr,
+      submittedAtWib: nowWib,
+      proofSha256: sha256,
+      proofPerceptualSig: sig,
+      bankReference: parsedOcr?.referenceNumber ?? '4482910',
+      ocrAmountIdr: parsedOcr?.amountIdr ?? totalTransferIdr,
+      ocrDateText: parsedOcr?.dateText ?? '7 Des 2026',
+      ocrStatusLabel: parsedOcr?.status == OcrTransferStatus.inProgress
+          ? 'Dalam proses'
+          : 'Berhasil',
+      note: note,
+    );
+
+    final check = billingEngine.evaluateProofAndMutationMatch(
+      candidate: submission,
+      historicalSubmissions: _payments,
+      bankMutations: _bankMutations,
+    );
+    submission = submission.copyWith(
+      isFlaggedSuspicious: check.isFlaggedSuspicious,
+      suspiciousReason: check.reasons.isEmpty ? null : check.reasons.join('; '),
+      mutationMatched: check.mutationMatched,
+    );
+
+    _payments.insert(0, submission);
+    _bills = _bills.map((bill) {
+      if (bill.houseId == house.id && selectedMonths.contains(bill.month)) {
+        return bill.copyWith(status: BillStatus.pendingVerification);
+      }
+      return bill;
+    }).toList();
+
+    notifyListeners();
+    return AppSuccess(submission);
+  }
+
+  /// Committee verification with non-self-approval guardrail + immutable audit entry.
+  AppResult<PaymentSubmission> verifyPayment({
+    required String paymentId,
+    required bool approve,
+    String? rejectionReason,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+
+    final idx = _payments.indexWhere((p) => p.id == paymentId);
+    if (idx == -1) {
+      return const AppFailure(
+        AppException(
+          code: 'NOT_FOUND',
+          message: 'Pembayaran tidak ditemukan',
+        ),
+      );
+    }
+
+    final payment = _payments[idx];
+    final result = billingEngine.verifyPayment(
+      payment: payment,
+      verifier: _currentUser,
+      approve: approve,
+      rejectionReason: rejectionReason,
+      nowWib: nowWib,
+    );
+    if (result.isFailure) return result;
+
+    final updated = result.valueOrNull!;
+    _payments[idx] = updated;
+
+    final house = _houses.firstWhere((h) => h.id == payment.houseId);
+    if (approve) {
+      final allocation = billingEngine.allocateMultiMonthPayment(
+        house: house,
+        allBills: _bills,
+        receivedTransferIdr: payment.totalTransferIdr,
+        explicitMonthsOrder: payment.months,
+      );
+      _bills = allocation.updatedBills;
+
+      final hIdx = _houses.indexWhere((h) => h.id == house.id);
+      if (hIdx != -1) {
+        _houses[hIdx] = _houses[hIdx].copyWith(
+          creditBalanceIdr: allocation.remainingCreditBalanceIdr,
+        );
+      }
+
+      final accIdx = _bankAccounts.indexWhere(
+        (a) => a.id == payment.bankAccountId,
+      );
+      if (accIdx != -1) {
+        _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
+          balanceIdr: _bankAccounts[accIdx].balanceIdr + payment.totalTransferIdr,
+        );
+      }
+      _transactions.insert(
+        0,
+        TransactionEntry(
+          id: 'tx_${DateTime.now().microsecondsSinceEpoch}',
+          complexId: _config.complexId,
+          bankAccountId: payment.bankAccountId,
+          type: TransactionType.income,
+          category: 'Iuran warga',
+          amountIdr: payment.totalTransferIdr,
+          txDateWib: nowWib,
+          description: 'Iuran ${house.displayLabel} · ${updated.receiptNumber}',
+          inputByUserId: _currentUser.id,
+          inputByName: _currentUser.fullName,
+        ),
+      );
+    } else {
+      _bills = _bills.map((bill) {
+        if (bill.houseId == payment.houseId &&
+            payment.months.contains(bill.month)) {
+          return bill.copyWith(status: BillStatus.unpaid);
+        }
+        return bill;
+      }).toList();
+    }
+
+    _appendAudit(
+      module: 'payments',
+      action: '${approve ? 'Terima' : 'Tolak'} pembayaran ${payment.houseLabel}',
+      oldValue: 'Menunggu',
+      newValue: approve ? 'Lunas' : 'Ditolak',
+    );
+
+    notifyListeners();
+    return AppSuccess(updated);
+  }
+
+  AppResult<PaymentDispute> submitPaymentDispute({
+    required String paymentId,
+    required String reason,
+  }) {
+    final cleanReason = reason.trim();
+    if (cleanReason.isEmpty) {
+      return const AppFailure(
+        AppException(
+          code: 'EMPTY_REASON',
+          message: 'Alasan sanggahan wajib diisi.',
+        ),
+      );
+    }
+    final payment = _payments.firstWhere(
+      (p) => p.id == paymentId,
+      orElse: () => _payments.first,
+    );
+    final dispute = PaymentDispute(
+      id: 'pdisp_${DateTime.now().microsecondsSinceEpoch}',
+      paymentId: payment.id,
+      houseId: payment.houseId,
+      houseLabel: payment.houseLabel,
+      reason: cleanReason,
+      submittedAtWib: nowWib,
+    );
+    _paymentDisputes.insert(0, dispute);
+    _appendAudit(
+      module: 'payments',
+      action: 'Warga ${payment.houseLabel} sanggah penolakan pembayaran',
+      oldValue: 'Ditolak',
+      newValue: 'Sanggahan diajukan',
+    );
+    notifyListeners();
+    return AppSuccess(dispute);
+  }
+
+  String buildWhatsappBillReminderText(House house, BillingMonth month) {
+    final monthBills = _bills
+        .where(
+          (b) =>
+              b.houseId == house.id &&
+              b.month == month &&
+              b.status != BillStatus.paid &&
+              b.status != BillStatus.exempt,
+        )
+        .toList();
+    final subtotal = monthBills.fold<int>(0, (s, b) => s + b.remainingIdr);
+    final exactTransfer = billingEngine.computeUniqueTransferAmount(
+      subtotalIdr: subtotal,
+      house: house,
+    );
+    return 'Yth. Bapak/Ibu Rumah ${house.displayLabel} (${_config.complexName}), '
+        'tagihan iuran ${month.label} sebesar ${RupiahFormatter.format(subtotal)}. '
+        'Mohon transfer tepat ${RupiahFormatter.format(exactTransfer)} (sudah termasuk kode unik rumah ${house.uniqueCodeFormatted}) '
+        'ke BCA •••• 4821 a.n. Rina Wulandari sebelum tgl 10. Terima kasih.';
+  }
+
+  AppResult<House> updateHouseStatus({
+    required String houseId,
+    required HouseStatus status,
+    VacantFeeMode? vacantFeeMode,
+    bool? heirProcess,
+    String? agreementNote,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+
+    final idx = _houses.indexWhere((h) => h.id == houseId);
+    if (idx == -1) {
+      return const AppFailure(
+        AppException(code: 'NOT_FOUND', message: 'Rumah tidak ditemukan.'),
+      );
+    }
+    final oldHouse = _houses[idx];
+    final updated = oldHouse.copyWith(
+      status: status,
+      vacantFeeMode: vacantFeeMode,
+      heirProcess: heirProcess,
+      agreementNote: agreementNote,
+    );
+    _houses[idx] = updated;
+    _appendAudit(
+      module: 'houses',
+      action: 'Ubah status rumah ${oldHouse.displayLabel}',
+      oldValue: oldHouse.status.name,
+      newValue: status.name,
+    );
+    notifyListeners();
+    return AppSuccess(updated);
+  }
+
+  AppResult<House> mergeHouses({
+    required String childHouseId,
+    required String targetHouseId,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    if (childHouseId == targetHouseId) {
+      return const AppFailure(
+        AppException(
+          code: 'SAME_HOUSE',
+          message: 'Pilih dua rumah yang berbeda untuk digabung.',
+        ),
+      );
+    }
+    final childIdx = _houses.indexWhere((h) => h.id == childHouseId);
+    final targetIdx = _houses.indexWhere((h) => h.id == targetHouseId);
+    if (childIdx == -1 || targetIdx == -1) {
+      return const AppFailure(
+        AppException(code: 'NOT_FOUND', message: 'Rumah tidak ditemukan.'),
+      );
+    }
+    final child = _houses[childIdx];
+    final target = _houses[targetIdx];
+    _houses[childIdx] = child.copyWith(
+      mergedIntoHouseId: target.id,
+      agreementNote: 'Digabung dengan ${target.displayLabel} (bayar 1 iuran)',
+    );
+    _bills = _bills.map((b) {
+      if (b.houseId == child.id && b.status == BillStatus.unpaid) {
+        return b.copyWith(status: BillStatus.exempt);
+      }
+      return b;
+    }).toList();
+    _appendAudit(
+      module: 'houses',
+      action: 'Gabungkan rumah ${child.displayLabel} ke ${target.displayLabel}',
+      oldValue: 'Terpisah',
+      newValue: 'Gabung (${target.displayLabel})',
+    );
+    notifyListeners();
+    return AppSuccess(_houses[childIdx]);
+  }
+
+  AppResult<PaymentSubmission> recordCashPaymentByCommittee({
+    required String houseId,
+    required BillingMonth month,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+
+    final house = _houses.firstWhere((h) => h.id == houseId);
+    final unpaid = _bills
+        .where(
+          (b) =>
+              b.houseId == house.id &&
+              b.month == month &&
+              b.status != BillStatus.paid &&
+              b.status != BillStatus.exempt,
+        )
+        .toList();
+    if (unpaid.isEmpty) {
+      return const AppFailure(
+        AppException(
+          code: 'NO_UNPAID_BILL',
+          message: 'Tidak ada tagihan belum lunas pada bulan tersebut.',
+        ),
+      );
+    }
+    final total = unpaid.fold<int>(0, (s, b) => s + b.remainingIdr);
+    final cashAcc = _bankAccounts.firstWhere((a) => a.isCashRegister);
+
+    final submission = PaymentSubmission(
+      id: 'cash_${DateTime.now().microsecondsSinceEpoch}',
+      complexId: _config.complexId,
+      houseId: house.id,
+      houseLabel: house.displayLabel,
+      submittedByUserId: _currentUser.id,
+      submittedByName: '${_currentUser.fullName} (Tunai)',
+      bankAccountId: cashAcc.id,
+      months: <BillingMonth>[month],
+      baseAmountIdr: total,
+      uniqueCodeIdr: 0,
+      totalTransferIdr: total,
+      submittedAtWib: nowWib,
+      status: PaymentStatus.approved,
+      verifiedByUserId: _currentUser.id,
+      verifiedByName: _currentUser.fullName,
+      verifiedAtWib: nowWib,
+      receiptNumber:
+          'KWT-TUNAI-${month.year}${month.month.toString().padLeft(2, '0')}-${house.displayLabel}',
+    );
+    _payments.insert(0, submission);
+
+    final alloc = billingEngine.allocateMultiMonthPayment(
+      house: house,
+      allBills: _bills,
+      receivedTransferIdr: total,
+      explicitMonthsOrder: <BillingMonth>[month],
+    );
+    _bills = alloc.updatedBills;
+
+    final accIdx = _bankAccounts.indexWhere((a) => a.id == cashAcc.id);
+    _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
+      balanceIdr: _bankAccounts[accIdx].balanceIdr + total,
+    );
+    _transactions.insert(
+      0,
+      TransactionEntry(
+        id: 'tx_${DateTime.now().microsecondsSinceEpoch}',
+        complexId: _config.complexId,
+        bankAccountId: cashAcc.id,
+        type: TransactionType.income,
+        category: 'Iuran tunai',
+        amountIdr: total,
+        txDateWib: nowWib,
+        description: 'Bayar tunai ${house.displayLabel} (${month.shortLabel})',
+        inputByUserId: _currentUser.id,
+        inputByName: _currentUser.fullName,
+      ),
+    );
+    _appendAudit(
+      module: 'payments',
+      action: 'Catat bayar tunai ${house.displayLabel} (${month.shortLabel})',
+      oldValue: 'Belum bayar',
+      newValue: 'Lunas (${RupiahFormatter.format(total)})',
+    );
+    notifyListeners();
+    return AppSuccess(submission);
+  }
+
+  /// Imports CSV lines (`nominal;keterangan` or `nominal,keterangan`), appends mutations,
+  /// and automatically flags & matches pending submissions.
+  AppResult<({int importedCount, int matchedCount})> importBankMutationsCsv({
+    required String bankAccountId,
+    required String csvText,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+
+    final lines = csvText
+        .split(RegExp(r'\r?\n'))
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
+    if (lines.isEmpty) {
+      return const AppFailure(
+        AppException(
+          code: 'EMPTY_CSV',
+          message: 'Tempelkan minimal 1 baris mutasi rekening.',
+        ),
+      );
+    }
+
+    var imported = 0;
+    for (final line in lines) {
+      final parts = line.contains(';') ? line.split(';') : line.split(',');
+      final digits = parts.first.replaceAll(RegExp(r'[^0-9]'), '');
+      final amount = int.tryParse(digits);
+      if (amount == null || amount <= 0) continue;
+      final desc = parts.length > 1 ? parts.sublist(1).join(' ').trim() : 'Mutasi CSV';
+      _bankMutations.insert(
+        0,
+        BankMutationEntry(
+          id: 'mut_${DateTime.now().microsecondsSinceEpoch}_$imported',
+          bankAccountId: bankAccountId,
+          amountIdr: amount,
+          mutationDateWib: nowWib,
+          description: desc,
+        ),
+      );
+      imported++;
+    }
+
+    var matched = 0;
+    for (var i = 0; i < _payments.length; i++) {
+      final p = _payments[i];
+      if (p.status != PaymentStatus.pending) continue;
+      final eval = billingEngine.evaluateProofAndMutationMatch(
+        candidate: p,
+        historicalSubmissions: _payments.where((o) => o.id != p.id).toList(),
+        bankMutations: _bankMutations,
+      );
+      if (eval.mutationMatched && !p.mutationMatched) {
+        _payments[i] = p.copyWith(mutationMatched: true);
+        matched++;
+      }
+    }
+
+    _appendAudit(
+      module: 'mutations',
+      action: 'Impor mutasi bank ($imported baris)',
+      oldValue: '-',
+      newValue: '$matched pembayaran cocok otomatis',
+    );
+    notifyListeners();
+    return AppSuccess((importedCount: imported, matchedCount: matched));
+  }
+
+  AppResult<FeeComponent> applyRateChangeProposal({
+    required String componentId,
+    required int newAmountIdr,
+    required BillingMonth effectiveMonth,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+
+    final idx = _feeComponents.indexWhere((c) => c.id == componentId);
+    if (idx == -1 || newAmountIdr <= 0) {
+      return const AppFailure(
+        AppException(
+          code: 'INVALID_RATE',
+          message: 'Komponen iuran atau nominal tarif tidak valid.',
+        ),
+      );
+    }
+    final current = _feeComponents[idx];
+    final newRate = FeeRate(
+      id: 'rate_${DateTime.now().microsecondsSinceEpoch}',
+      componentId: current.id,
+      amountIdr: newAmountIdr,
+      effectiveMonth: effectiveMonth,
+    );
+    final updated = current.copyWith(
+      rates: <FeeRate>[...current.rates, newRate],
+    );
+    _feeComponents[idx] = updated;
+
+    // Generate selisih tags for already-paid months in current year if applicable
+    for (final h in _houses) {
+      _bills = billingEngine.generateRateHikeDiffBills(
+        house: h,
+        component: updated,
+        effectiveMonth: effectiveMonth,
+        newRateIdr: newAmountIdr,
+        currentYear: nowWib.year,
+        existingBills: _bills,
+      );
+    }
+
+    _appendAudit(
+      module: 'tariffs',
+      action: 'Ubah tarif ${current.name} berlaku ${effectiveMonth.label}',
+      oldValue: RupiahFormatter.format(current.rates.last.amountIdr),
+      newValue: RupiahFormatter.format(newAmountIdr),
+    );
+    notifyListeners();
+    return AppSuccess(updated);
+  }
+
+  AppResult<FeeComponent> createAdHocFee({
+    required String name,
+    required int monthlyAmountIdr,
+    required BillingMonth startMonth,
+    required int installmentMonths,
+    required Set<HouseStatus> targetStatuses,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+
+    if (name.trim().isEmpty || monthlyAmountIdr <= 0 || installmentMonths <= 0) {
+      return const AppFailure(
+        AppException(
+          code: 'INVALID_ADHOC',
+          message: 'Nama, nominal per bulan, dan durasi cicilan wajib diisi.',
+        ),
+      );
+    }
+
+    final compId = 'comp_${DateTime.now().microsecondsSinceEpoch}';
+    final comp = FeeComponent(
+      id: compId,
+      complexId: _config.complexId,
+      name: name.trim(),
+      isRoutine: false,
+      billableStatuses: targetStatuses.isEmpty
+          ? <HouseStatus>{HouseStatus.occupied, HouseStatus.rented}
+          : targetStatuses,
+      startMonth: startMonth,
+      installmentMonths: installmentMonths,
+      rates: <FeeRate>[
+        FeeRate(
+          id: 'rate_$compId',
+          componentId: compId,
+          amountIdr: monthlyAmountIdr,
+          effectiveMonth: startMonth,
+        ),
+      ],
+    );
+    _feeComponents.add(comp);
+
+    for (var i = 0; i < installmentMonths; i++) {
+      _bills = billingEngine.generateBillsForMonth(
+        houses: _houses,
+        components: _feeComponents,
+        month: startMonth.addMonths(i),
+        existingBills: _bills,
+      );
+    }
+
+    _appendAudit(
+      module: 'tariffs',
+      action: 'Buat iuran tambahan ${comp.name} ($installmentMonths bln)',
+      oldValue: '-',
+      newValue: RupiahFormatter.format(monthlyAmountIdr),
+    );
+    notifyListeners();
+    return AppSuccess(comp);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Expenses, Transfers, Reconciliation, Reports (P15..P18)
+  // ---------------------------------------------------------------------------
+
+  AppResult<TransactionEntry> recordExpense({
+    required String bankAccountId,
+    required String category,
+    required int amountIdr,
+    required String description,
+    required bool hasReceiptPhoto,
+    String? linkedFeeComponentId,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+
+    if (amountIdr <= 0 || description.trim().isEmpty) {
+      return const AppFailure(
+        AppException(
+          code: 'INVALID_EXPENSE',
+          message: 'Nominal dan keterangan pengeluaran wajib diisi.',
+        ),
+      );
+    }
+
+    final raw = TransactionEntry(
+      id: 'tx_${DateTime.now().microsecondsSinceEpoch}',
+      complexId: _config.complexId,
+      bankAccountId: bankAccountId,
+      type: TransactionType.expense,
+      category: category,
+      amountIdr: amountIdr,
+      txDateWib: nowWib,
+      description: description.trim(),
+      inputByUserId: _currentUser.id,
+      inputByName: _currentUser.fullName,
+      hasReceiptPhoto: hasReceiptPhoto,
+      linkedFeeComponentId: linkedFeeComponentId,
+    );
+
+    final validated = financeEngine.createExpense(entry: raw, config: _config);
+    if (validated.isFailure) return validated;
+    final saved = validated.valueOrNull!;
+
+    _transactions.insert(0, saved);
+    final accIdx = _bankAccounts.indexWhere((a) => a.id == bankAccountId);
+    if (accIdx != -1) {
+      _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
+        balanceIdr: _bankAccounts[accIdx].balanceIdr - amountIdr,
+      );
+    }
+    _appendAudit(
+      module: 'transactions',
+      action: 'Input pengeluaran ${saved.description}',
+      oldValue: '-',
+      newValue: RupiahFormatter.format(amountIdr),
+    );
+    notifyListeners();
+    return AppSuccess(saved);
+  }
+
+  AppResult<TransactionEntry> recordOtherIncome({
+    required String bankAccountId,
+    required String category,
+    required int amountIdr,
+    required String description,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    if (amountIdr <= 0 || description.trim().isEmpty) {
+      return const AppFailure(
+        AppException(
+          code: 'INVALID_INCOME',
+          message: 'Nominal dan keterangan pemasukan wajib diisi.',
+        ),
+      );
+    }
+    final entry = TransactionEntry(
+      id: 'tx_${DateTime.now().microsecondsSinceEpoch}',
+      complexId: _config.complexId,
+      bankAccountId: bankAccountId,
+      type: TransactionType.income,
+      category: category,
+      amountIdr: amountIdr,
+      txDateWib: nowWib,
+      description: description.trim(),
+      inputByUserId: _currentUser.id,
+      inputByName: _currentUser.fullName,
+    );
+    _transactions.insert(0, entry);
+    final accIdx = _bankAccounts.indexWhere((a) => a.id == bankAccountId);
+    if (accIdx != -1) {
+      _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
+        balanceIdr: _bankAccounts[accIdx].balanceIdr + amountIdr,
+      );
+    }
+    _appendAudit(
+      module: 'transactions',
+      action: 'Input pemasukan $category (${entry.description})',
+      oldValue: '-',
+      newValue: RupiahFormatter.format(amountIdr),
+    );
+    notifyListeners();
+    return AppSuccess(entry);
+  }
+
+  AppResult<void> createAccountTransfer({
+    required String fromAccountId,
+    required String toAccountId,
+    required int amountIdr,
+    required String note,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+
+    if (fromAccountId == toAccountId || amountIdr <= 0) {
+      return const AppFailure(
+        AppException(
+          code: 'INVALID_TRANSFER',
+          message: 'Pilih rekening asal dan tujuan yang berbeda dengan nominal > 0.',
+        ),
+      );
+    }
+    final fromIdx = _bankAccounts.indexWhere((a) => a.id == fromAccountId);
+    final toIdx = _bankAccounts.indexWhere((a) => a.id == toAccountId);
+    if (fromIdx == -1 || toIdx == -1) {
+      return const AppFailure(
+        AppException(code: 'NOT_FOUND', message: 'Rekening tidak ditemukan.'),
+      );
+    }
+    final fromAcc = _bankAccounts[fromIdx];
+    final toAcc = _bankAccounts[toIdx];
+    _bankAccounts[fromIdx] =
+        fromAcc.copyWith(balanceIdr: fromAcc.balanceIdr - amountIdr);
+    _bankAccounts[toIdx] =
+        toAcc.copyWith(balanceIdr: toAcc.balanceIdr + amountIdr);
+
+    _transactions.insert(
+      0,
+      TransactionEntry(
+        id: 'tx_trf_${DateTime.now().microsecondsSinceEpoch}',
+        complexId: _config.complexId,
+        bankAccountId: toAcc.id,
+        type: TransactionType.adjustment,
+        category: 'Transfer antar rekening',
+        amountIdr: amountIdr,
+        txDateWib: nowWib,
+        description:
+            'Transfer ${fromAcc.bankName} -> ${toAcc.bankName}: ${note.trim().isEmpty ? 'Setoran kas' : note.trim()}',
+        inputByUserId: _currentUser.id,
+        inputByName: _currentUser.fullName,
+      ),
+    );
+    _appendAudit(
+      module: 'transactions',
+      action: 'Transfer ${fromAcc.bankName} ke ${toAcc.bankName}',
+      oldValue: '${fromAcc.bankName}: ${RupiahFormatter.format(fromAcc.balanceIdr)}',
+      newValue: RupiahFormatter.format(amountIdr),
+    );
+    notifyListeners();
+    return const AppSuccess<void>(null);
+  }
+
+  AppResult<TransactionEntry> approveSecondExpense(String txId) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+
+    final idx = _transactions.indexWhere((t) => t.id == txId);
+    if (idx == -1) {
+      return const AppFailure(
+        AppException(code: 'NOT_FOUND', message: 'Transaksi tidak ditemukan'),
+      );
+    }
+    final res = financeEngine.approveExpenseSecond(
+      expense: _transactions[idx],
+      approver: _currentUser,
+    );
+    if (res.isFailure) return res;
+    _transactions[idx] = res.valueOrNull!;
+    _appendAudit(
+      module: 'transactions',
+      action: 'Persetujuan kedua pengeluaran ${_transactions[idx].description}',
+      oldValue: 'Menunggu pengurus kedua',
+      newValue: 'Disetujui',
+    );
+    notifyListeners();
+    return res;
+  }
+
+  AppResult<AccountReconciliation> submitReconciliation({
+    required String accountId,
+    required int bankStatementBalanceIdr,
+    required bool hasPhysicalCashPhoto,
+    String? varianceNote,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+
+    final acc = _bankAccounts.firstWhere((a) => a.id == accountId);
+    final rec = AccountReconciliation(
+      id: 'rec_${DateTime.now().microsecondsSinceEpoch}',
+      periodMonth: BillingMonth.fromDateTime(nowWib),
+      accountId: acc.id,
+      accountLabel: '${acc.bankName} (${acc.holderName})',
+      bankStatementBalanceIdr: bankStatementBalanceIdr,
+      appBalanceIdr: acc.balanceIdr,
+      hasPhysicalCashPhoto: hasPhysicalCashPhoto,
+      varianceNote: varianceNote?.trim(),
+    );
+    _reconciliations.removeWhere((r) => r.accountId == accountId);
+    _reconciliations.insert(0, rec);
+    _appendAudit(
+      module: 'reconciliation',
+      action: 'Rekonsiliasi ${acc.bankName}',
+      oldValue: RupiahFormatter.format(acc.balanceIdr),
+      newValue: 'Selisih ${RupiahFormatter.format(rec.varianceIdr)}',
+    );
+    notifyListeners();
+    return AppSuccess(rec);
+  }
+
+  AppResult<AccountReconciliation> markReconciliationAudited(String recId) {
+    if (!_currentUser.committeePositions.contains(CommitteePosition.pemeriksaKas) &&
+        !_currentUser.committeePositions.contains(CommitteePosition.ketua)) {
+      return const AppFailure(
+        AppException(
+          code: 'AUDITOR_REQUIRED',
+          message: 'Hanya Pemeriksa Kas atau Ketua yang dapat menandai pemeriksaan.',
+        ),
+      );
+    }
+    final idx = _reconciliations.indexWhere((r) => r.id == recId);
+    if (idx == -1) {
+      return const AppFailure(
+        AppException(code: 'NOT_FOUND', message: 'Rekonsiliasi tidak ditemukan.'),
+      );
+    }
+    final updated = _reconciliations[idx].copyWith(
+      auditorCheckedBy: _currentUser.fullName,
+      checkedAtWib: nowWib,
+    );
+    _reconciliations[idx] = updated;
+    _appendAudit(
+      module: 'reconciliation',
+      action: 'Pemeriksa kas menandai periksa ${updated.accountLabel}',
+      oldValue: 'Belum diperiksa',
+      newValue: 'Sudah diperiksa',
+    );
+    notifyListeners();
+    return AppSuccess(updated);
+  }
+
+  AppResult<PublishedFinancialReport> closeMonthlyBookAndPublish({
+    required BillingMonth month,
+    String? notes,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+
+    final summary = financeEngine.summarizeFinances(
+      accounts: _bankAccounts,
+      transactions: _transactions,
+      periodMonth: month,
+      prepaidFutureDuesIdr: 400000,
+      config: _config,
+    );
+    final report = PublishedFinancialReport(
+      id: 'rep_${month.isoMonth}',
+      periodMonth: month,
+      isAnnual: false,
+      totalIncomeIdr: summary.incomeInPeriodIdr,
+      totalExpenseIdr: summary.expenseInPeriodIdr,
+      endingBalanceIdr: summary.totalBalanceIdr,
+      publishedAtWib: nowWib,
+      publishedByName: _currentUser.fullName,
+      notes: notes?.trim(),
+    );
+    _publishedReports.removeWhere((r) => r.id == report.id);
+    _publishedReports.insert(0, report);
+    _appendAudit(
+      module: 'reports',
+      action: 'Tutup buku & terbitkan laporan ${month.label}',
+      oldValue: 'Draft',
+      newValue: 'Diterbitkan (${RupiahFormatter.format(summary.totalBalanceIdr)})',
+    );
+    notifyListeners();
+    return AppSuccess(report);
+  }
+
+  AppResult<PublishedFinancialReport> markReportAudited(String reportId) {
+    if (!_currentUser.committeePositions.contains(CommitteePosition.pemeriksaKas) &&
+        !_currentUser.committeePositions.contains(CommitteePosition.ketua)) {
+      return const AppFailure(
+        AppException(
+          code: 'AUDITOR_REQUIRED',
+          message: 'Hanya Pemeriksa Kas yang dapat menandai laporan.',
+        ),
+      );
+    }
+    final idx = _publishedReports.indexWhere((r) => r.id == reportId);
+    if (idx == -1) {
+      return const AppFailure(
+        AppException(code: 'NOT_FOUND', message: 'Laporan tidak ditemukan.'),
+      );
+    }
+    final current = _publishedReports[idx];
+    final updated = current.copyWith(
+      auditorCheckedBy: <String>{
+        ...current.auditorCheckedBy,
+        _currentUser.fullName,
+      }.toList(),
+    );
+    _publishedReports[idx] = updated;
+    _appendAudit(
+      module: 'reports',
+      action: 'Pemeriksa kas menandai laporan ${current.periodMonth.label}',
+      oldValue: '${current.auditorCheckedBy.length} pemeriksa',
+      newValue: '${updated.auditorCheckedBy.length} pemeriksa',
+    );
+    notifyListeners();
+    return AppSuccess(updated);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Patrol, Guards, Schedule, Kasbon, Disputes, Ratings (S01..S19, P09..P14, P27)
+  // ---------------------------------------------------------------------------
+
+  /// Guard captures a patrol photo; queues offline when offline or appends directly.
+  AppResult<PatrolPhotoCapture> capturePatrolPhoto({
+    required String roundId,
+    required Checkpoint checkpoint,
+    required String guardId,
+    required Uint8List imageBytes,
+    required double latitude,
+    required double longitude,
+    required double gpsAccuracyMeters,
+    required DateTime capturedAtWib,
+    bool isMockLocation = false,
+    int deviceUptimeMs = 500000,
+  }) {
+    final roundIdx = _patrolRounds.indexWhere((r) => r.id == roundId);
+    if (roundIdx == -1) {
+      return const AppFailure(
+        AppException(code: 'ROUND_NOT_FOUND', message: 'Ronde patroli tidak ditemukan'),
+      );
+    }
+
+    final round = _patrolRounds[roundIdx];
+    final sha = ImageHasher.sha256Hex(imageBytes);
+    final sig = ImageHasher.perceptualSignatureHex(imageBytes);
+    final opId =
+        'op_${roundId}_${checkpoint.id}_${capturedAtWib.microsecondsSinceEpoch}';
+
+    final candidate = PatrolPhotoCapture(
+      clientOperationId: opId,
+      roundId: roundId,
+      checkpointId: checkpoint.id,
+      guardId: guardId,
+      photoSha256: sha,
+      photoPerceptualSig: sig,
+      latitude: latitude,
+      longitude: longitude,
+      gpsAccuracyMeters: gpsAccuracyMeters,
+      isMockLocation: isMockLocation,
+      clientCapturedAtWib: capturedAtWib,
+      deviceUptimeMs: deviceUptimeMs,
+      isOfflineQueued: !syncQueue.isOnline,
+    );
+
+    final validation = scheduleEngine.validatePatrolPhoto(
+      candidate: candidate,
+      checkpoint: checkpoint,
+      existingPhotosInRound: round.photos,
+      config: _config,
+    );
+
+    if (!validation.accepted) {
+      return AppFailure(
+        AppException(
+          code: 'PHOTO_REJECTED',
+          message: validation.rejectionMessage ?? 'Foto ditolak',
+        ),
+      );
+    }
+
+    final saved = PatrolPhotoCapture(
+      clientOperationId: candidate.clientOperationId,
+      roundId: candidate.roundId,
+      checkpointId: candidate.checkpointId,
+      guardId: candidate.guardId,
+      photoSha256: candidate.photoSha256,
+      photoPerceptualSig: candidate.photoPerceptualSig,
+      latitude: candidate.latitude,
+      longitude: candidate.longitude,
+      gpsAccuracyMeters: candidate.gpsAccuracyMeters,
+      isMockLocation: candidate.isMockLocation,
+      clientCapturedAtWib: candidate.clientCapturedAtWib,
+      deviceUptimeMs: candidate.deviceUptimeMs,
+      isOfflineQueued: !syncQueue.isOnline,
+      isFlagged: validation.isFlagged,
+      flagReason:
+          validation.flagReasons.isEmpty ? null : validation.flagReasons.join('; '),
+    );
+
+    final updatedPhotos = <PatrolPhotoCapture>[...round.photos, saved];
+    final allCheckpointsDone = _checkpoints.every(
+      (cp) =>
+          updatedPhotos.where((p) => p.checkpointId == cp.id).length >=
+          _config.patrolMinPhotosPerCheckpoint,
+    );
+
+    _patrolRounds[roundIdx] = PatrolRound(
+      id: round.id,
+      assignmentId: round.assignmentId,
+      guardId: round.guardId,
+      window: round.window,
+      status: allCheckpointsDone
+          ? (updatedPhotos.any((p) => p.isFlagged)
+              ? PatrolRoundStatus.flagged
+              : PatrolRoundStatus.valid)
+          : round.status,
+      photos: updatedPhotos,
+      flagReason: round.flagReason,
+    );
+
+    if (!syncQueue.isOnline) {
+      syncQueue.enqueue(
+        OfflineSyncItem(
+          clientOperationId: opId,
+          type: SyncOperationType.patrolPhoto,
+          payload: <String, dynamic>{
+            'roundId': roundId,
+            'checkpointId': checkpoint.id,
+          },
+          clientCapturedAtWib: capturedAtWib,
+          deviceUptimeMs: deviceUptimeMs,
+        ),
+      );
+    }
+
+    notifyListeners();
+    return AppSuccess(saved);
+  }
+
+  AppResult<PatrolDispute> submitPatrolDispute({
+    required String roundId,
+    required String guardId,
+    required String reasonCategory,
+    required String explanation,
+  }) {
+    if (explanation.trim().isEmpty) {
+      return const AppFailure(
+        AppException(
+          code: 'EMPTY_EXPLANATION',
+          message: 'Penjelasan sanggahan wajib diisi.',
+        ),
+      );
+    }
+    final guard = _guards.firstWhere((g) => g.id == guardId);
+    final rIdx = _patrolRounds.indexWhere((r) => r.id == roundId);
+    if (rIdx != -1) {
+      _patrolRounds[rIdx] =
+          _patrolRounds[rIdx].copyWith(status: PatrolRoundStatus.disputed);
+    }
+    final dispute = PatrolDispute(
+      id: 'disp_${DateTime.now().microsecondsSinceEpoch}',
+      roundId: roundId,
+      guardId: guardId,
+      guardName: guard.fullName,
+      reasonCategory: reasonCategory,
+      explanation: explanation.trim(),
+      submittedAtWib: nowWib,
+    );
+    _patrolDisputes.insert(0, dispute);
+    _appendAudit(
+      module: 'patrol',
+      action: '${guard.fullName} mengajukan sanggahan ronde $roundId',
+      oldValue: 'Ditandai/terlewat',
+      newValue: 'Menunggu keputusan koordinator',
+      actorOverride: guard.fullName,
+    );
+    notifyListeners();
+    return AppSuccess(dispute);
+  }
+
+  AppResult<PatrolDispute> decidePatrolDispute({
+    required String disputeId,
+    required bool accept,
+    String? decisionNote,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+
+    final idx = _patrolDisputes.indexWhere((d) => d.id == disputeId);
+    if (idx == -1) {
+      return const AppFailure(
+        AppException(code: 'NOT_FOUND', message: 'Sanggahan tidak ditemukan.'),
+      );
+    }
+    final current = _patrolDisputes[idx];
+    final updated = current.copyWith(
+      isApproved: accept,
+      decidedByName: _currentUser.fullName,
+      decisionNote: decisionNote?.trim(),
+    );
+    _patrolDisputes[idx] = updated;
+
+    final rIdx = _patrolRounds.indexWhere((r) => r.id == current.roundId);
+    if (rIdx != -1) {
+      _patrolRounds[rIdx] = _patrolRounds[rIdx].copyWith(
+        status: accept
+            ? PatrolRoundStatus.excusedIncident
+            : PatrolRoundStatus.missed,
+      );
+    }
+    _appendAudit(
+      module: 'patrol',
+      action:
+          '${accept ? 'Terima' : 'Tolak'} sanggahan patroli ${current.guardName}',
+      oldValue: 'Sanggahan menunggu',
+      newValue: accept ? 'Potongan dibatalkan' : 'Potongan tetap berlaku',
+    );
+    notifyListeners();
+    return AppSuccess(updated);
+  }
+
+  AppResult<PatrolRound> recordPaperLogbookFallback({
+    required String roundId,
+    required String note,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    final rIdx = _patrolRounds.indexWhere((r) => r.id == roundId);
+    if (rIdx == -1) {
+      return const AppFailure(
+        AppException(code: 'NOT_FOUND', message: 'Ronde tidak ditemukan.'),
+      );
+    }
+    final updated = _patrolRounds[rIdx].copyWith(
+      status: PatrolRoundStatus.valid,
+      isPaperFallback: true,
+      flagReason: 'Input susulan buku patroli kertas: ${note.trim()}',
+    );
+    _patrolRounds[rIdx] = updated;
+    _appendAudit(
+      module: 'patrol',
+      action: 'Input susulan buku patroli kertas ($roundId)',
+      oldValue: 'Terlewat',
+      newValue: 'Valid (buku kertas)',
+    );
+    notifyListeners();
+    return AppSuccess(updated);
+  }
+
+  AppResult<ScheduleGenerationReport> generateAndPublishMonthlySchedule({
+    required BillingMonth month,
+    bool autoFillOpenSlotsWithReserve = true,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+
+    final report = scheduleEngine.generateMonthlySchedule(
+      complexId: _config.complexId,
+      month: month,
+      permanentGuards: _guards,
+      shiftConfigs: _shiftConfigs,
+    );
+    final reserve = _guards.firstWhere(
+      (g) => g.guardType == GuardType.reserve,
+      orElse: () => _guards.last,
+    );
+    final prepared = report.assignments.map((a) {
+      if (a.guardId == null && autoFillOpenSlotsWithReserve) {
+        return a.copyWith(
+          guardId: reserve.id,
+          isPublished: true,
+          note: 'Diisi cadangan (${reserve.fullName})',
+        );
+      }
+      return a.copyWith(isPublished: true);
+    }).toList();
+
+    final validCheck = scheduleEngine.validateBeforePublish(
+      assignments: prepared,
+      coordinatorApprovedEmptySlotIds: const <String>{},
+    );
+    if (validCheck.isFailure) return AppFailure(validCheck.errorOrNull!);
+
+    _shiftAssignments
+      ..removeWhere(
+        (a) =>
+            a.shiftDateWib.year == month.year &&
+            a.shiftDateWib.month == month.month &&
+            a.shiftDateWib.day > 9,
+      )
+      ..addAll(prepared.where((a) => a.shiftDateWib.day > 9));
+
+    _appendAudit(
+      module: 'schedules',
+      action: 'Generate & terbitkan jadwal ${month.label}',
+      oldValue: 'Draft',
+      newValue:
+          '${prepared.length} shift (selisih malam ${report.nightShiftDiff}, weekend ${report.weekendShiftDiff})',
+    );
+    notifyListeners();
+    return AppSuccess(report);
+  }
+
+  void acknowledgeScheduleChange(String assignmentId) {
+    final idx = _shiftAssignments.indexWhere((a) => a.id == assignmentId);
+    if (idx == -1) return;
+    _shiftAssignments[idx] = _shiftAssignments[idx].copyWith(
+      acknowledged: true,
+    );
+    notifyListeners();
+  }
+
+  AppResult<ShiftOffer> claimShiftOffer({
+    required String offerId,
+    required String guardId,
+  }) {
+    final idx = _shiftOffers.indexWhere((o) => o.id == offerId);
+    if (idx == -1) {
+      return const AppFailure(
+        AppException(code: 'NOT_FOUND', message: 'Tawaran shift tidak ditemukan.'),
+      );
+    }
+    final res = scheduleEngine.claimShiftOfferAtomic(
+      offer: _shiftOffers[idx],
+      guardId: guardId,
+      nowWib: nowWib,
+    );
+    if (res.isFailure) return res;
+    _shiftOffers[idx] = res.valueOrNull!;
+    final guard = _guards.firstWhere((g) => g.id == guardId);
+    _appendAudit(
+      module: 'shift_offers',
+      action: '${guard.fullName} mengambil tawaran shift',
+      oldValue: 'Tersedia',
+      newValue: 'Menunggu koordinator',
+      actorOverride: guard.fullName,
+    );
+    notifyListeners();
+    return res;
+  }
+
+  AppResult<ShiftOffer> approveShiftOffer(String offerId) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+
+    final idx = _shiftOffers.indexWhere((o) => o.id == offerId);
+    if (idx == -1) {
+      return const AppFailure(
+        AppException(code: 'NOT_FOUND', message: 'Tawaran tidak ditemukan'),
+      );
+    }
+    if (!_currentUser.canManageGuards) {
+      return const AppFailure(
+        AppException(
+          code: 'UNAUTHORIZED',
+          message: 'Hanya Koordinator Keamanan atau Ketua yang dapat menyetujui.',
+        ),
+      );
+    }
+    final updated = _shiftOffers[idx].copyWith(
+      status: ShiftOfferStatus.approved,
+      approvedByUserId: _currentUser.id,
+    );
+    _shiftOffers[idx] = updated;
+    _appendAudit(
+      module: 'shift_offers',
+      action: 'Setujui pengganti shift (${updated.reason})',
+      oldValue: 'Menunggu persetujuan',
+      newValue: 'Disetujui',
+    );
+    notifyListeners();
+    return AppSuccess(updated);
+  }
+
+  AppResult<CashAdvance> requestCashAdvance({
+    required String guardId,
+    required int amountIdr,
+    required String reason,
+  }) {
+    final guard = _guards.firstWhere((g) => g.id == guardId);
+    final check = financeEngine.validateCashAdvanceRequest(
+      guard: guard,
+      requestedAmountIdr: amountIdr,
+      existingAdvances: _cashAdvances,
+    );
+    if (check.isFailure) return AppFailure(check.errorOrNull!);
+    if (reason.trim().isEmpty) {
+      return const AppFailure(
+        AppException(
+          code: 'EMPTY_REASON',
+          message: 'Alasan kasbon wajib diisi.',
+        ),
+      );
+    }
+    final adv = CashAdvance(
+      id: 'kasbon_${DateTime.now().microsecondsSinceEpoch}',
+      guardId: guardId,
+      amountIdr: amountIdr,
+      remainingIdr: amountIdr,
+      reason: reason.trim(),
+      isActive: false,
+    );
+    _cashAdvances.insert(0, adv);
+    _appendAudit(
+      module: 'cash_advances',
+      action: '${guard.fullName} ajukan kasbon ${RupiahFormatter.format(amountIdr)}',
+      oldValue: '-',
+      newValue: 'Menunggu persetujuan',
+      actorOverride: guard.fullName,
+    );
+    notifyListeners();
+    return AppSuccess(adv);
+  }
+
+  AppResult<CashAdvance> approveCashAdvance(String cashAdvanceId) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    final idx = _cashAdvances.indexWhere((a) => a.id == cashAdvanceId);
+    if (idx == -1) {
+      return const AppFailure(
+        AppException(code: 'NOT_FOUND', message: 'Pengajuan kasbon tidak ditemukan.'),
+      );
+    }
+    final updated = _cashAdvances[idx].copyWith(
+      isActive: true,
+      approvedByUserId: _currentUser.id,
+    );
+    _cashAdvances[idx] = updated;
+    _appendAudit(
+      module: 'cash_advances',
+      action: 'Setujui kasbon ${RupiahFormatter.format(updated.amountIdr)}',
+      oldValue: 'Menunggu',
+      newValue: 'Aktif (potong slip gaji)',
+    );
+    notifyListeners();
+    return AppSuccess(updated);
+  }
+
+  AppResult<ExtraActivitySubmission> decideExtraActivity({
+    required String activityId,
+    required bool approve,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    final idx = _extraActivities.indexWhere((e) => e.id == activityId);
+    if (idx == -1) {
+      return const AppFailure(
+        AppException(code: 'NOT_FOUND', message: 'Aktivitas tidak ditemukan.'),
+      );
+    }
+    final current = _extraActivities[idx];
+    final updated = current.copyWith(
+      status: approve ? ApprovalStatus.approved : ApprovalStatus.rejected,
+      approvedByUserId: _currentUser.id,
+    );
+    _extraActivities[idx] = updated;
+    if (approve) {
+      _pointLedger.insert(
+        0,
+        PointLedgerEntry(
+          id: 'pt_${DateTime.now().microsecondsSinceEpoch}',
+          guardId: current.guardId,
+          periodMonth: BillingMonth.fromDateTime(nowWib),
+          entryType: PointEntryType.extraActivity,
+          pointsDelta: current.pointsAwarded,
+          deductionIdr: 0,
+          occurredAtWib: nowWib,
+          description: '${current.activityType} (+${current.pointsAwarded} poin)',
+        ),
+      );
+    }
+    _appendAudit(
+      module: 'points',
+      action: '${approve ? 'Setujui' : 'Tolak'} aktivitas tambahan ${current.activityType}',
+      oldValue: 'Menunggu',
+      newValue: approve ? '+${current.pointsAwarded} poin' : 'Ditolak',
+    );
+    notifyListeners();
+    return AppSuccess(updated);
+  }
+
+  AppResult<void> updateCoordinatorRating({
+    required String guardId,
+    required BillingMonth month,
+    required double stars,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    final idx = _guardRatings.indexWhere(
+      (r) => r.guardId == guardId && r.periodMonth == month,
+    );
+    if (idx == -1) {
+      _guardRatings.add(
+        GuardMonthlyRatingSummary(
+          guardId: guardId,
+          periodMonth: month,
+          citizenStars: const <int>[],
+          coordinatorStars: stars,
+        ),
+      );
+    } else {
+      _guardRatings[idx] =
+          _guardRatings[idx].copyWith(coordinatorStars: stars);
+    }
+    notifyListeners();
+    return const AppSuccess<void>(null);
+  }
+
+  AppResult<void> lockMonthlyGuardRatings(BillingMonth month) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    _lockedRatingMonths.add(month.isoMonth);
+    _appendAudit(
+      module: 'ratings',
+      action: 'Kunci nilai satpam ${month.label}',
+      oldValue: 'Terbuka',
+      newValue: 'Terkunci untuk slip gaji',
+    );
+    notifyListeners();
+    return const AppSuccess<void>(null);
+  }
+
+  AppResult<void> recordPayrollPaid(String guardId, BillingMonth month) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    _paidPayslipKeys.add('${guardId}_${month.isoMonth}');
+    final guard = _guards.firstWhere((g) => g.id == guardId);
+    _appendAudit(
+      module: 'payroll',
+      action: 'Catat pembayaran gaji ${guard.fullName} (${month.label})',
+      oldValue: 'Menunggu bayar',
+      newValue: 'Sudah dibayar',
+    );
+    notifyListeners();
+    return const AppSuccess<void>(null);
+  }
+
+  AppResult<GuardProfile> addGuardProfile({
+    required String fullName,
+    required String phone,
+    required GuardType guardType,
+    required int baseSalaryIdr,
+    required int reserveShiftRateIdr,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    final nameError = AppInputValidators.validateFullName(
+      fullName,
+      fieldName: 'Nama satpam',
+    );
+    if (nameError != null) {
+      return AppFailure(
+        AppException(code: 'INVALID_GUARD', message: nameError),
+      );
+    }
+    final phoneError = AppInputValidators.validateIndonesianPhone(
+      phone,
+      fieldName: 'Nomor HP satpam',
+    );
+    if (phoneError != null) {
+      return AppFailure(
+        AppException(code: 'INVALID_PHONE', message: phoneError),
+      );
+    }
+    final cleanName = fullName.trim();
+    final cleanPhone = AppInputValidators.normalizeIndonesianPhone(phone);
+    final parts = cleanName.split(' ').where((p) => p.isNotEmpty).toList();
+    final initials = parts.length >= 2
+        ? '${parts[0][0]}${parts[1][0]}'.toUpperCase()
+        : cleanName.substring(0, cleanName.length >= 2 ? 2 : 1).toUpperCase();
+    final id = 'guard_${DateTime.now().microsecondsSinceEpoch}';
+    final guard = GuardProfile(
+      id: id,
+      complexId: _config.complexId,
+      userId: 'user_$id',
+      fullName: cleanName,
+      initials: initials,
+      phone: cleanPhone,
+      guardType: guardType,
+      phoneMode: guardType == GuardType.permanent
+          ? GuardPhoneMode.postShared
+          : GuardPhoneMode.personal,
+      baseSalaryIdr: baseSalaryIdr,
+      reserveShiftRateIdr: reserveShiftRateIdr,
+      joinDateWib: nowWib,
+    );
+    _guards.add(guard);
+    pinAuthService.registerGuardPin(guardId: id, initialPin: '123456');
+    _appendAudit(
+      module: 'guards',
+      action: 'Tambah satpam $cleanName',
+      oldValue: '-',
+      newValue: '${guardType.name} (PIN awal 123456)',
+    );
+    notifyListeners();
+    return AppSuccess(guard);
+  }
+
+  void markEntrustedHouseChecked({
+    required String entryId,
+    required String guardName,
+  }) {
+    final idx = _entrustedHouses.indexWhere((e) => e.id == entryId);
+    if (idx == -1) return;
+    _entrustedHouses[idx] = _entrustedHouses[idx].copyWith(
+      lastCheckedAtWib: nowWib,
+      lastCheckedByGuardName: guardName,
+    );
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Complaints, Emergency, Announcements, Gate, Config, Feedback, Setup
+  // ---------------------------------------------------------------------------
+
+  /// Submits a resident complaint enforcing anonymous max 2/month limit and
+  /// stripping location when anonymous.
+  AppResult<Complaint> submitComplaint({
+    required ComplaintCategory category,
+    required String description,
+    required bool isAnonymous,
+  }) {
+    final house = currentHouse;
+    if (isAnonymous) {
+      final anonCount = _complaints
+          .where(
+            (c) =>
+                c.houseId == house.id &&
+                c.isAnonymous &&
+                c.createdAtWib.year == nowWib.year &&
+                c.createdAtWib.month == nowWib.month,
+          )
+          .length;
+      if (anonCount >= _config.maxAnonymousComplaintsPerMonth) {
+        return AppFailure(
+          AppException(
+            code: 'ANON_LIMIT_REACHED',
+            message:
+                'Batas keluhan tanpa nama (${_config.maxAnonymousComplaintsPerMonth} kali/bulan) sudah tercapai.',
+          ),
+        );
+      }
+    }
+
+    final created = Complaint(
+      id: 'comp_${DateTime.now().microsecondsSinceEpoch}',
+      complexId: _config.complexId,
+      houseId: house.id,
+      houseLabel: house.displayLabel,
+      reporterUserId: _currentUser.id,
+      category: category,
+      description: description.trim(),
+      isAnonymous: isAnonymous,
+      status: ComplaintStatus.received,
+      createdAtWib: nowWib,
+      locationLabel: isAnonymous ? null : house.gang,
+      history: <ComplaintHistoryItem>[
+        ComplaintHistoryItem(
+          status: ComplaintStatus.received,
+          actorName: 'Sistem',
+          atWib: nowWib,
+          note: 'Laporan diterima',
+        ),
+      ],
+    );
+
+    _complaints.insert(0, created);
+    notifyListeners();
+    return AppSuccess(created);
+  }
+
+  AppResult<Complaint> assignComplaintToGuard({
+    required String complaintId,
+    required String guardId,
+    String? note,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    final idx = _complaints.indexWhere((c) => c.id == complaintId);
+    if (idx == -1) {
+      return const AppFailure(
+        AppException(code: 'NOT_FOUND', message: 'Keluhan tidak ditemukan.'),
+      );
+    }
+    final guard = _guards.firstWhere((g) => g.id == guardId);
+    final current = _complaints[idx];
+    final updated = current.copyWith(
+      status: ComplaintStatus.inProgress,
+      assignedGuardId: guard.id,
+      assignedGuardName: guard.fullName,
+      history: <ComplaintHistoryItem>[
+        ...current.history,
+        ComplaintHistoryItem(
+          status: ComplaintStatus.inProgress,
+          actorName: _currentUser.fullName,
+          atWib: nowWib,
+          note: note?.trim().isNotEmpty == true
+              ? note!.trim()
+              : 'Ditugaskan ke ${guard.fullName}',
+        ),
+      ],
+    );
+    _complaints[idx] = updated;
+    _appendAudit(
+      module: 'complaints',
+      action: 'Tugaskan keluhan ${current.id} ke ${guard.fullName}',
+      oldValue: current.status.name,
+      newValue: 'Diproses (${guard.fullName})',
+    );
+    notifyListeners();
+    return AppSuccess(updated);
+  }
+
+  AppResult<Complaint> completeComplaintTask({
+    required String complaintId,
+    required String actorName,
+    required String resolutionNote,
+    required bool hasAfterPhoto,
+  }) {
+    if (!hasAfterPhoto) {
+      return const AppFailure(
+        AppException(
+          code: 'AFTER_PHOTO_REQUIRED',
+          message: 'Foto sesudah (after) wajib diambil untuk menutup keluhan.',
+        ),
+      );
+    }
+    final idx = _complaints.indexWhere((c) => c.id == complaintId);
+    if (idx == -1) {
+      return const AppFailure(
+        AppException(code: 'NOT_FOUND', message: 'Keluhan tidak ditemukan.'),
+      );
+    }
+    final current = _complaints[idx];
+    final updated = current.copyWith(
+      status: ComplaintStatus.resolved,
+      hasAfterPhoto: true,
+      history: <ComplaintHistoryItem>[
+        ...current.history,
+        ComplaintHistoryItem(
+          status: ComplaintStatus.resolved,
+          actorName: actorName,
+          atWib: nowWib,
+          note: resolutionNote.trim().isEmpty
+              ? 'Diselesaikan dengan foto after'
+              : resolutionNote.trim(),
+        ),
+      ],
+    );
+    _complaints[idx] = updated;
+    _appendAudit(
+      module: 'complaints',
+      action: 'Selesaikan keluhan ${current.id}',
+      oldValue: current.status.name,
+      newValue: 'Selesai',
+      actorOverride: actorName,
+    );
+    notifyListeners();
+    return AppSuccess(updated);
+  }
+
+  void reopenComplaint(String complaintId, String reason) {
+    final idx = _complaints.indexWhere((c) => c.id == complaintId);
+    if (idx == -1) return;
+    final current = _complaints[idx];
+    _complaints[idx] = current.copyWith(
+      status: ComplaintStatus.inProgress,
+      history: <ComplaintHistoryItem>[
+        ...current.history,
+        ComplaintHistoryItem(
+          status: ComplaintStatus.inProgress,
+          actorName: _currentUser.fullName,
+          atWib: nowWib,
+          note: 'Dibuka ulang oleh warga: ${reason.trim().isEmpty ? 'Belum tuntas' : reason.trim()}',
+        ),
+      ],
+    );
+    notifyListeners();
+  }
+
+  EmergencyAlert triggerEmergency({EmergencyType? type}) {
+    final alert = EmergencyAlert(
+      id: 'emg_${DateTime.now().microsecondsSinceEpoch}',
+      houseId: currentHouse.id,
+      houseLabel: currentHouse.displayLabel,
+      triggeredAtWib: nowWib,
+      status: EmergencyStatus.guardResponding,
+      incidentType: type ?? EmergencyType.medis,
+      respondingGuardName: 'Pak Darto',
+      respondedAtWib: nowWib,
+    );
+    activeEmergencyAlert = alert;
+    notifyListeners();
+    return alert;
+  }
+
+  void resolveEmergencyIncident({
+    required EmergencyType category,
+    required String notes,
+  }) {
+    if (activeEmergencyAlert == null) return;
+    final alert = activeEmergencyAlert!;
+    _appendAudit(
+      module: 'emergency',
+      action:
+          'Darurat Rumah ${alert.houseLabel} (${category.name}) ditangani',
+      oldValue: 'Aktif',
+      newValue: notes.trim().isEmpty ? 'Selesai ditangani' : notes.trim(),
+      actorOverride: 'Pak Darto',
+    );
+    _logbookEntries.insert(
+      0,
+      LogbookEntry(
+        id: 'log_emg_${DateTime.now().microsecondsSinceEpoch}',
+        guardName: 'Pak Darto',
+        entryType: 'darurat',
+        notes:
+            'Penanganan darurat Rumah ${alert.houseLabel} (${category.name}): ${notes.trim().isEmpty ? 'Situasi aman terkendali' : notes.trim()}',
+        occurredAtWib: nowWib,
+      ),
+    );
+    activeEmergencyAlert = null;
+    notifyListeners();
+  }
+
+  void cancelEmergencyFalseAlarm() {
+    if (activeEmergencyAlert == null) return;
+    _appendAudit(
+      module: 'emergency',
+      action: 'Batalkan panggilan darurat (${currentHouse.displayLabel})',
+      oldValue: 'Aktif',
+      newValue: 'Dibatalkan (salah tekan)',
+    );
+    activeEmergencyAlert = null;
+    notifyListeners();
+  }
+
+  AppResult<Announcement> publishAnnouncement({
+    required String title,
+    required String body,
+    required String audienceLabel,
+    bool isImportant = false,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    if (title.trim().isEmpty || body.trim().isEmpty) {
+      return const AppFailure(
+        AppException(
+          code: 'EMPTY_ANNOUNCEMENT',
+          message: 'Judul dan isi pengumuman wajib diisi.',
+        ),
+      );
+    }
+    final item = Announcement(
+      id: 'ann_${DateTime.now().microsecondsSinceEpoch}',
+      complexId: _config.complexId,
+      title: title.trim(),
+      body: body.trim(),
+      audienceLabel: audienceLabel,
+      publishedAtWib: nowWib,
+      publishedByName: _currentUser.fullName,
+      isImportant: isImportant,
+      readHouseIds: <String>{currentHouse.id},
+    );
+    _announcements.insert(0, item);
+    _appendAudit(
+      module: 'announcements',
+      action: 'Terbitkan pengumuman "${item.title}"',
+      oldValue: '-',
+      newValue: audienceLabel,
+    );
+    notifyListeners();
+    return AppSuccess(item);
+  }
+
+  AppResult<AppFeedbackItem> submitAppFeedback({
+    required String category,
+    required int satisfactionScore,
+    required String description,
+  }) {
+    if (description.trim().isEmpty) {
+      return const AppFailure(
+        AppException(
+          code: 'EMPTY_FEEDBACK',
+          message: 'Tuliskan saran atau laporan masalah aplikasi.',
+        ),
+      );
+    }
+    final item = AppFeedbackItem(
+      id: 'fb_${DateTime.now().microsecondsSinceEpoch}',
+      houseLabel: currentHouse.displayLabel,
+      category: category,
+      satisfactionScore: satisfactionScore.clamp(1, 5),
+      description: description.trim(),
+      submittedAtWib: nowWib,
+    );
+    _feedbackItems.insert(0, item);
+    notifyListeners();
+    return AppSuccess(item);
+  }
+
+  AppResult<void> updateComplexConfig(ComplexConfig updated) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return guardCheck;
+    _config = updated;
+    _appendAudit(
+      module: 'settings',
+      action: 'Perbarui pengaturan komplek',
+      oldValue: 'Konfigurasi sebelumnya',
+      newValue:
+          'Interval ${updated.patrolIntervalHours}j · Bonus maks ${RupiahFormatter.format(updated.maxMonthlyBonusIdr)}',
+    );
+    notifyListeners();
+    return const AppSuccess<void>(null);
+  }
+
+  AppResult<void> updateFeatureFlags(FeatureFlags updatedFlags) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return guardCheck;
+    _config = _config.copyWith(featureFlags: updatedFlags);
+    _appendAudit(
+      module: 'settings',
+      action: 'Ubah modul fitur opsional (Task 6.10)',
+      oldValue: 'Flag lama',
+      newValue: updatedFlags.hasAnyCommunityModuleEnabled
+          ? 'Ada modul pelengkap diaktifkan'
+          : 'Mode pilot standar',
+    );
+    notifyListeners();
+    return const AppSuccess<void>(null);
+  }
+
+  AppResult<HandoverRecord> initiateCommitteeHandover({
+    required String toOfficerUserId,
+    required String toOfficerName,
+    required String positionLabel,
+    required String varianceNote,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    final totalBalance =
+        _bankAccounts.fold<int>(0, (s, a) => s + a.balanceIdr);
+    final rec = HandoverRecord(
+      id: 'ho_${DateTime.now().microsecondsSinceEpoch}',
+      fromOfficerUserId: _currentUser.id,
+      fromOfficerName: _currentUser.fullName,
+      toOfficerUserId: toOfficerUserId,
+      toOfficerName: toOfficerName.trim(),
+      positionLabel: positionLabel,
+      step: 3,
+      verifiedBalanceIdr: totalBalance,
+      varianceNote: varianceNote.trim().isEmpty
+          ? 'Tidak ada selisih'
+          : varianceNote.trim(),
+      outgoingConfirmed: true,
+    );
+    _handovers.insert(0, rec);
+    _appendAudit(
+      module: 'handover',
+      action: 'Mulai serah terima $positionLabel ke ${rec.toOfficerName}',
+      oldValue: _currentUser.fullName,
+      newValue: 'Saldo terverifikasi ${RupiahFormatter.format(totalBalance)}',
+    );
+    notifyListeners();
+    return AppSuccess(rec);
+  }
+
+  AppResult<HandoverRecord> completeCommitteeHandover(String handoverId) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    final idx = _handovers.indexWhere((h) => h.id == handoverId);
+    if (idx == -1) {
+      return const AppFailure(
+        AppException(code: 'NOT_FOUND', message: 'Serah terima tidak ditemukan.'),
+      );
+    }
+    final completed = _handovers[idx].copyWith(
+      step: 5,
+      incomingConfirmed: true,
+      completedAtWib: nowWib,
+    );
+    _handovers[idx] = completed;
+    _appendAudit(
+      module: 'handover',
+      action: 'Selesaikan serah terima ${completed.positionLabel}',
+      oldValue: completed.fromOfficerName,
+      newValue: '${completed.toOfficerName} (resmi aktif)',
+    );
+    notifyListeners();
+    return AppSuccess(completed);
+  }
+
+  AppResult<int> importHousesFromCsvSetup(String csvText) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    final rows = csvText
+        .split(RegExp(r'\r?\n'))
+        .map((r) => r.trim())
+        .where((r) => r.isNotEmpty)
+        .toList();
+    if (rows.isEmpty) {
+      return const AppFailure(
+        AppException(
+          code: 'EMPTY_IMPORT',
+          message: 'Data Excel/CSV rumah masih kosong.',
+        ),
+      );
+    }
+    var validCount = 0;
+    for (final row in rows) {
+      final cols = row.contains(';') ? row.split(';') : row.split(',');
+      if (cols.length < 3) {
+        return AppFailure(
+          AppException(
+            code: 'INVALID_ROW',
+            message: 'Format baris salah: "$row". Gunakan Blok,Nomor,Gang.',
+          ),
+        );
+      }
+      validCount++;
+    }
+    _setupCompletedSteps = 10;
+    _appendAudit(
+      module: 'setup',
+      action: 'Validasi impor template Excel rumah ($validCount baris)',
+      oldValue: '-',
+      newValue: 'Valid ($validCount rumah)',
+    );
+    notifyListeners();
+    return AppSuccess(validCount);
+  }
+
+  AppResult<void> lockInitialSetupAndOpen() {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return guardCheck;
+    _setupCompletedSteps = 11;
+    _initialSetupLocked = true;
+    _appendAudit(
+      module: 'setup',
+      action: 'Kunci setup awal komplek & buka untuk warga',
+      oldValue: 'Persiapan',
+      newValue: 'Terkunci & Aktif (${_houses.length} rumah)',
+    );
+    notifyListeners();
+    return const AppSuccess<void>(null);
+  }
+
+  AppResult<String> exportComplexSnapshotJson() {
+    final allowed = _currentUser.committeePositions.contains(CommitteePosition.ketua) ||
+        _currentUser.committeePositions.contains(CommitteePosition.bendahara);
+    if (!allowed) {
+      return const AppFailure(
+        AppException(
+          code: 'UNAUTHORIZED',
+          message: 'Ekspor & pulihkan data hanya untuk Ketua atau Bendahara.',
+        ),
+      );
+    }
+    final payload = <String, dynamic>{
+      'exportedAtWib': nowWib.toIso8601String(),
+      'config': _config.toJson(),
+      'housesCount': _houses.length,
+      'guardsCount': _guards.length,
+      'accountsCount': _bankAccounts.length,
+      'transactionsCount': _transactions.length,
+    };
+    return AppSuccess(const JsonEncoder.withIndent('  ').convert(payload));
+  }
+
+  void allowGuestVisit(String visitId) {
+    final idx = _guestVisits.indexWhere((g) => g.id == visitId);
+    if (idx == -1) return;
+    final current = _guestVisits[idx];
+    _guestVisits[idx] = GuestVisit(
+      id: current.id,
+      guestName: current.guestName,
+      targetHouseId: current.targetHouseId,
+      targetHouseLabel: current.targetHouseLabel,
+      purpose: current.purpose,
+      visitorCount: current.visitorCount,
+      plateNormalized: current.plateNormalized,
+      status: GuestVisitStatus.allowed,
+      createdAtWib: current.createdAtWib,
+      isOvernight: current.isOvernight,
+    );
+    notifyListeners();
+  }
+
+  void markPackagePickedUp(String packageId, String pickerName) {
+    final idx = _packages.indexWhere((p) => p.id == packageId);
+    if (idx == -1) return;
+    final current = _packages[idx];
+    _packages[idx] = PackageItem(
+      id: current.id,
+      houseId: current.houseId,
+      houseLabel: current.houseLabel,
+      recipientName: '$pickerName (diambil)',
+      pickupCode: current.pickupCode,
+      status: PackageStatus.pickedUp,
+      receivedAtWib: current.receivedAtWib,
+      isPerishable: current.isPerishable,
+      isDamaged: current.isDamaged,
+    );
+    notifyListeners();
+  }
+
+  void submitGuardRatings({
+    required Map<String, int> starsByGuardId,
+    String? comment,
+  }) {
+    for (final entry in starsByGuardId.entries) {
+      final idx = _guardRatings.indexWhere(
+        (r) =>
+            r.guardId == entry.key &&
+            r.periodMonth == const BillingMonth(2026, 11),
+      );
+      if (idx != -1) {
+        final existing = _guardRatings[idx];
+        _guardRatings[idx] = GuardMonthlyRatingSummary(
+          guardId: existing.guardId,
+          periodMonth: existing.periodMonth,
+          citizenStars: <int>[...existing.citizenStars, entry.value],
+          coordinatorStars: existing.coordinatorStars,
+        );
+      }
+    }
+    notifyListeners();
+  }
+
+  /// Resolves aggregate status for a house in a specific [month].
+  BillStatus houseStatusForMonth(String houseId, BillingMonth month) {
+    final monthBills = _bills
+        .where((b) => b.houseId == houseId && b.month == month)
+        .toList();
+    if (monthBills.isEmpty) return BillStatus.exempt;
+    if (monthBills.every((b) => b.status == BillStatus.paid)) {
+      return BillStatus.paid;
+    }
+    if (monthBills.any((b) => b.status == BillStatus.pendingVerification)) {
+      return BillStatus.pendingVerification;
+    }
+    return BillStatus.unpaid;
+  }
+
+  ({int paidCount, int pendingCount, int unpaidCount, int activeHouseCount})
+      collectionProgressForMonth(BillingMonth month) {
+    var paid = 0;
+    var pending = 0;
+    var unpaid = 0;
+    for (final house in _houses) {
+      if (house.isMergedChild ||
+          (house.status == HouseStatus.vacant &&
+              house.vacantFeeMode == VacantFeeMode.exempt)) {
+        continue;
+      }
+      final status = houseStatusForMonth(house.id, month);
+      switch (status) {
+        case BillStatus.paid:
+          paid++;
+        case BillStatus.pendingVerification:
+          pending++;
+        case BillStatus.unpaid:
+          unpaid++;
+        case BillStatus.exempt:
+          break;
+      }
+    }
+    return (
+      paidCount: paid,
+      pendingCount: pending,
+      unpaidCount: unpaid,
+      activeHouseCount: paid + pending + unpaid,
+    );
+  }
+
+  /// Guard shift check-in with 6-digit PIN verification & mandatory selfie.
+  AppResult<ShiftAttendance> startGuardShift({
+    required String guardId,
+    required String enteredPin,
+    required bool selfieCaptured,
+  }) {
+    final pinCheck = pinAuthService.verifyPin(
+      guardId: guardId,
+      enteredPin: enteredPin,
+    );
+    if (pinCheck.isFailure) {
+      return AppFailure(pinCheck.errorOrNull!);
+    }
+    if (!selfieCaptured) {
+      return const AppFailure(
+        AppException(
+          code: 'SELFIE_REQUIRED',
+          message: 'Selfie awal shift wajib diambil di pos.',
+        ),
+      );
+    }
+
+    final assignment = _shiftAssignments.firstWhere(
+      (a) => a.guardId == guardId,
+      orElse: () => _shiftAssignments[1],
+    );
+    final guard = _guards.firstWhere((g) => g.id == guardId);
+    final attendance = ShiftAttendance(
+      id: 'att_${DateTime.now().microsecondsSinceEpoch}',
+      assignmentId: assignment.id,
+      guardId: guardId,
+      loginAtWib: nowWib,
+      selfieCaptured: true,
+      completedRoundsCount: 1,
+    );
+    _attendances.add(attendance);
+    _appendAudit(
+      module: 'attendance',
+      action: 'Mulai shift ${assignment.shiftConfig.label}',
+      oldValue: 'Belum masuk',
+      newValue: 'Aktif di pos',
+      actorOverride: guard.fullName,
+    );
+    notifyListeners();
+    return AppSuccess(attendance);
+  }
+
+  /// Guard submits an extra activity (+5 pts, capped at 2/day).
+  AppResult<ExtraActivitySubmission> submitExtraActivity({
+    required String guardId,
+    required String activityType,
+    required String notes,
+  }) {
+    final todayCount = _extraActivities
+        .where(
+          (e) =>
+              e.guardId == guardId &&
+              e.activityDateWib.year == nowWib.year &&
+              e.activityDateWib.month == nowWib.month &&
+              e.activityDateWib.day == nowWib.day,
+        )
+        .length;
+    if (todayCount >= _config.maxExtraActivitiesPerDay) {
+      return AppFailure(
+        AppException(
+          code: 'MAX_EXTRA_ACTIVITY_DAY',
+          message:
+              'Batas maksimal ${_config.maxExtraActivitiesPerDay} aktivitas tambahan per hari sudah tercapai.',
+        ),
+      );
+    }
+
+    final submission = ExtraActivitySubmission(
+      id: 'act_${DateTime.now().microsecondsSinceEpoch}',
+      guardId: guardId,
+      activityType: activityType,
+      activityDateWib: nowWib,
+      pointsAwarded: _config.pointsPerExtraActivity,
+      notes: notes.trim(),
+      status: ApprovalStatus.approved,
+    );
+    _extraActivities.insert(0, submission);
+    _pointLedger.insert(
+      0,
+      PointLedgerEntry(
+        id: 'pt_${DateTime.now().microsecondsSinceEpoch}',
+        guardId: guardId,
+        periodMonth: BillingMonth.fromDateTime(nowWib),
+        entryType: PointEntryType.extraActivity,
+        pointsDelta: _config.pointsPerExtraActivity,
+        deductionIdr: 0,
+        occurredAtWib: nowWib,
+        description: '$activityType (+${_config.pointsPerExtraActivity} poin)',
+      ),
+    );
+    notifyListeners();
+    return AppSuccess(submission);
+  }
+
+  /// Guard requests leave, sick cover, or shift swap (creates an open offer).
+  AppResult<ShiftOffer> requestLeaveOrSwap({
+    required String guardId,
+    required String requestType,
+    required String reason,
+    String? targetGuardId,
+  }) {
+    final cleanReason = reason.trim();
+    if (cleanReason.isEmpty) {
+      return const AppFailure(
+        AppException(
+          code: 'EMPTY_REASON',
+          message: 'Alasan pengajuan wajib diisi.',
+        ),
+      );
+    }
+
+    final guard = _guards.firstWhere((g) => g.id == guardId);
+    final tomorrowAssign = _shiftAssignments.firstWhere(
+      (a) => a.guardId == guardId && a.shiftDateWib.day == 8,
+      orElse: () => _shiftAssignments.last,
+    );
+
+    final offer = ShiftOffer(
+      id: 'offer_${DateTime.now().microsecondsSinceEpoch}',
+      assignmentId: tomorrowAssign.id,
+      shiftDateWib: tomorrowAssign.shiftDateWib,
+      shiftConfig: tomorrowAssign.shiftConfig,
+      reason: '$requestType · ${guard.fullName}: $cleanReason',
+      status: targetGuardId != null
+          ? ShiftOfferStatus.claimed
+          : ShiftOfferStatus.open,
+      claimedByGuardId: targetGuardId,
+      claimedAtWib: targetGuardId != null ? nowWib : null,
+    );
+    _shiftOffers.insert(0, offer);
+    _appendAudit(
+      module: 'shift_offers',
+      action: 'Ajukan $requestType shift ${tomorrowAssign.shiftConfig.label}',
+      oldValue: 'Jadwal tetap',
+      newValue: targetGuardId != null ? 'Menunggu koordinator' : 'Ditawarkan ke cadangan',
+      actorOverride: guard.fullName,
+    );
+    notifyListeners();
+    return AppSuccess(offer);
+  }
+
+  void createLogbookEntry({
+    required String guardName,
+    required String notes,
+    required String inventorySummary,
+  }) {
+    _logbookEntries.insert(
+      0,
+      LogbookEntry(
+        id: 'log_${DateTime.now().microsecondsSinceEpoch}',
+        guardName: guardName,
+        entryType: 'catatan',
+        notes: notes.trim(),
+        occurredAtWib: nowWib,
+        inventorySummary: inventorySummary.trim(),
+      ),
+    );
+    notifyListeners();
+  }
+
+  void markAnnouncementRead(String announcementId) {
+    final idx = _announcements.indexWhere((a) => a.id == announcementId);
+    if (idx == -1) return;
+    final houseId = currentHouse.id;
+    final existing = _announcements[idx];
+    if (existing.readHouseIds.contains(houseId)) return;
+    _announcements[idx] = existing.copyWith(
+      readHouseIds: <String>{...existing.readHouseIds, houseId},
+    );
+    notifyListeners();
+  }
+
+  void toggleWhatsappReminder(bool enabled) {
+    _currentUser = UserAccount(
+      id: _currentUser.id,
+      complexId: _currentUser.complexId,
+      fullName: _currentUser.fullName,
+      phone: _currentUser.phone,
+      email: _currentUser.email,
+      primaryRole: _currentUser.primaryRole,
+      houseIds: _currentUser.houseIds,
+      committeePositions: _currentUser.committeePositions,
+      isApproved: _currentUser.isApproved,
+      whatsappReminderEnabled: enabled,
+    );
+    notifyListeners();
+  }
+
+  Future<AppResult<int>> flushOfflineSync() async {
+    syncQueue.setOnline(true);
+    final res = await syncQueue.flush(
+      sendFn: (_) async => const AppSuccess<void>(null),
+      nowWib: nowWib,
+    );
+    notifyListeners();
+    return res;
+  }
+
+  /// Resolves the live `"Satpam bertugas sekarang"` state strictly from attendance.
+  GuardCurrentDisplayState currentGuardDisplayState() {
+    final activeAtt = _attendances.isNotEmpty ? _attendances.last : null;
+    final assign = activeAtt != null
+        ? _shiftAssignments.firstWhere(
+            (a) => a.id == activeAtt.assignmentId,
+            orElse: () => _shiftAssignments.first,
+          )
+        : null;
+    final guard = activeAtt != null
+        ? _guards.firstWhere((g) => g.id == activeAtt.guardId)
+        : null;
+    return scheduleEngine.resolveCurrentGuardCard(
+      currentAssignment: assign,
+      activeAttendance: activeAtt,
+      activeGuard: guard,
+      holdingPreviousGuard: null,
+      coordinatorPhone: '081200000003',
+      postPhone: '081200001111',
+      emergencyNumber: '112',
+      offlineUpdatedAtLabel: syncQueue.isOnline ? null : '15.38',
+    );
+  }
+}

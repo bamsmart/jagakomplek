@@ -1,0 +1,237 @@
+TASK LIST EKSEKUSI - APLIKASI KOMPLEK PERUMAHAN
+Dari rancangan sampai aplikasi jadi dan dipakai warga
+Versi: 7 Desember 2026 | Acuan: README.md (sumber kebenaran tunggal)
+
+Prinsip yang berlaku di semua tahap:
+- Fokus fitur inti dulu; desain visual dirapikan belakangan.
+- Pilot dulu: 1 komplek (40 rumah, 3 gang, 3 satpam + 1-2 cadangan).
+- Biaya layanan Rp0: hanya paket gratis (Supabase, Firebase FCM, Cloudflare Pages, GitHub, Google Drive). Tidak ada SMS OTP, payment gateway, atau layanan berbayar.
+- Siap multi-komplek sejak awal: complex_id di setiap tabel + RLS, tapi yang dijalankan cuma satu komplek.
+- Setiap tahap: kerjakan -> tes otomatis -> uji coba kecil (beberapa warga + 1 satpam) -> baru dibuka ke semua.
+- Tanda: [ ] belum, [x] selesai, [~] sedang dikerjakan.
+
+
+=====================================================================
+TAHAP 0 - PERSIAPAN (sebelum ngoding)
+=====================================================================
+[ ] 0.1  Konfirmasi ke ketua/pengurus: setuju pilot, siapa koordinator keamanan, bendahara, sekretaris.
+[ ] 0.2  Tentukan nama aplikasi, nama paket Android (applicationId), dan domain/subdomain gratis (Cloudflare Pages).
+[ ] 0.3  Buat akun Google khusus komplek (pemilik semua layanan), developer (Bams) ditambahkan sebagai admin. Catat di dokumen "kepemilikan akun".
+[ ] 0.4  Buat project Supabase (paket gratis) atas akun komplek; region Singapura.
+[ ] 0.5  Buat project Firebase (hanya FCM untuk notifikasi; tanpa Phone Auth).
+[ ] 0.6  Siapkan OAuth Google (Google Cloud Console) untuk login Google warga/pengurus: Android (SHA-1), Web, PWA.
+[ ] 0.7  Buat repositori GitHub privat (monorepo: /app_flutter, /web_admin, /supabase, /docs).
+[ ] 0.8  Siapkan Cloudflare Pages untuk PWA warga dan web admin.
+[ ] 0.9  Siapkan folder Google Drive komplek untuk backup harian dan arsip foto.
+[ ] 0.10 Siapkan aplikasi di Play Console (akun Bams): listing internal testing dulu.
+[ ] 0.11 Pasang pemantau kuota gratis (Supabase usage, Storage, FCM) + peringatan bila mendekati 80%.
+[ ] 0.12 Bagikan Template Setup Awal.xlsx ke pengurus; minta data rumah, rekening, status bayar lama, satpam, info komplek.
+
+
+=====================================================================
+TAHAP 1 - FONDASI TEKNIS
+=====================================================================
+Database dan keamanan data
+[x] 1.1  Migrasi skema berversi (supabase/migrations): complexes, houses, users, house_members, committee_roles, committee_terms, audit_logs, devices, sync_queue_receipts.
+[x] 1.2  Row Level Security untuk semua tabel: warga, satpam, pengurus (per jabatan), pemeriksa kas; kunci per complex_id.
+[x] 1.3  Audit log otomatis (trigger) untuk perubahan penting: tidak bisa diedit/dihapus siapa pun.
+[x] 1.4  Tabel konfigurasi (semua angka dan aturan bisa diatur dari web admin, bukan hardcode).
+[x] 1.5  Seed data contoh untuk pengembangan (komplek dummy).
+
+Autentikasi
+[~] 1.6  Login Google untuk warga dan pengurus (Supabase Auth — UI & session flow selesai, butuh kredensial OAuth cloud).
+[x] 1.7  Login satpam: HP terdaftar (QR dari pengurus) + PIN 6 digit + selfie awal shift.
+[x] 1.8  Aturan PIN: kunci setelah 5x salah, reset oleh koordinator, ganti PIN sendiri, notifikasi "Shift Anda dimulai" + tombol "Bukan saya".
+[ ] 1.9  Sidik jari/wajah untuk satpam di HP pribadi.
+
+Kerangka aplikasi
+[x] 1.10 Kerangka Flutter: routing per peran (warga, satpam, pengurus), state management, tema dasar sederhana.
+[x] 1.11 Penyimpanan offline & antrean kirim dengan ID unik (cegah data dobel, FIFO flush, offline marker).
+[x] 1.12 Build PWA dari Flutter untuk warga iPhone; panduan "Tambahkan ke Layar Utama" (W42) tersedia di aplikasi.
+[x] 1.13 Panel admin pengurus responsif (desktop >= 840px & mobile): login, menu per jabatan, daftar "Perlu tindakan".
+[~] 1.14 Notifikasi FCM (Android + web push PWA) dengan tombol aksi langsung dari notifikasi (preferensi W06 tersedia, butuh kredensial Firebase).
+
+Otomasi dan operasional
+[~] 1.15 CI GitHub Actions: lint, tes, build APK/PWA/web, deploy ke Cloudflare Pages.
+[ ] 1.16 Backup harian database ke Google Drive (GitHub Actions) + uji pulihkan.
+[ ] 1.17 Peringatan ke developer bila tugas terjadwal gagal.
+[x] 1.18 Halaman "Kesehatan sistem & kapasitas" (P29: kuota gratis, umpan balik warga).
+
+
+=====================================================================
+TAHAP 2 - SETUP AWAL KOMPLEK (inti, wajib sebelum peluncuran)
+=====================================================================
+[x] 2.1  Wizard setup (P30): data komplek, pengurus, rekening per pengurus.
+[x] 2.2  Impor data rumah dari CSV/Excel dengan validasi dan pesan salah yang jelas.
+[x] 2.3  Saldo per rekening & transfer antar rekening.
+[x] 2.4  Status bayar lama dan tunggakan per rumah.
+[x] 2.5  Data satpam (tetap/cadangan, gaji pokok/tarif per shift, HP pos/pribadi), PIN awal 123456 otomatis.
+[x] 2.6  Info komplek: link CCTV, grup WhatsApp, sosmed, nomor penting.
+[x] 2.7  Ringkasan setup + tombol "Kunci setup & buka untuk warga" sebelum peluncuran.
+[x] 2.8  Ekspor data komplek JSON (ketua dan bendahara saja, P31).
+
+
+=====================================================================
+TAHAP 3 - WARGA DAN IURAN (inti modul 1)
+=====================================================================
+Rumah dan pendaftaran
+[x] 3.1  Daftar warga (W02/W03/P03): login -> pilih rumah -> menunggu persetujuan pengurus.
+[x] 3.2  Pemilik/penyewa (W05), masa sewa, rumah kosong, rumah digabung = 1 (P04).
+[x] 3.3  Kendaraan (opsional) di profil rumah (W38).
+
+Tagihan
+[x] 3.4  Komponen iuran (keamanan, kebersihan), tarif berversi dengan tanggal berlaku (P07).
+[x] 3.5  Aturan per rumah (rumah kosong: keamanan saja atau bebas).
+[~] 3.6  Tagihan otomatis tanggal 1 (billing_engine & RPC tersedia, aktivasi pg_cron di Supabase).
+[x] 3.7  Bayar bulanan atau tahunan; bayar lintas tahun.
+[x] 3.8  Kenaikan tarif: selisih ditagih untuk bulan di tahun berjalan.
+[x] 3.9  Iuran tambahan (ad hoc) per rumah (P08 & W16).
+
+Pembayaran dan verifikasi
+[x] 3.10 Nominal unik per rumah + pilih rekening tujuan.
+[x] 3.11 Upload bukti transfer + normalisasi OCR (nominal, tanggal, status "berhasil").
+[x] 3.12 Pencocokan mutasi bank CSV (P06): cocok otomatis & 1-ketukan terima.
+[x] 3.13 Verifikasi 1 ketukan oleh pemilik rekening + sanggah penolakan (W12); tandai bukti mencurigakan (dobel, edit, dalam proses).
+[x] 3.14 Kalender bayar warga + kartu merah "Rumah Anda termasuk X rumah yang belum bayar" + progres komplek.
+[x] 3.15 Status semua rumah (menu dalam, bukan beranda).
+[x] 3.16 Pengingat tagihan (preferensi notifikasi + generator teks siap kirim WhatsApp di P02/P06).
+[x] 3.17 Kuitansi digital & riwayat bayar (W09/W10).
+
+Tes
+[x] 3.18 Tes otomatis semua perhitungan uang: tagihan, kenaikan tarif, bayar lintas tahun, rumah kosong, gabung rumah, tunggakan pemilik/penyewa.
+
+
+=====================================================================
+TAHAP 4 - SATPAM: JADWAL, PATROLI, KEHADIRAN (inti modul 2)
+=====================================================================
+Jadwal
+[x] 4.1  Jam shift (pagi, siang, malam) dari konfigurasi.
+[x] 4.2  Generate jadwal bulanan otomatis (P09): pola bulan lalu, libur mingguan bergilir, rotasi pagi->siang->malam per minggu, seimbang shift malam dan akhir pekan.
+[x] 4.3  Validasi: maks 2 shift beruntun (16 jam), istirahat 8 jam; slot kosong wajib diisi/disetujui sebelum terbit.
+[x] 4.4  Terbitkan jadwal bulanan (P09).
+[x] 4.5  Ubah jadwal yang sudah terbit: notifikasi ke satpam + tombol "Oke", peringatan bila belum dibaca (S11).
+[x] 4.6  Satpam keluar/masuk tengah bulan: sisa jadwal jadi tawaran, pembagi gaji menyesuaikan.
+
+Pergantian dan pengganti
+[x] 4.7  Minta pengganti / tukar shift / tukar silang (atomik).
+[x] 4.8  Penawaran shift: cadangan dulu, yang pertama menerima (dikunci atomik, S13).
+[x] 4.9  Persetujuan 1 ketukan oleh koordinator; darurat: tunjuk langsung.
+[x] 4.10 Pembatalan pengganti (>2 jam: tawarkan ulang; <2 jam: batal mendadak).
+[x] 4.11 Izin, sakit, libur; Lebaran (jadwal khusus).
+
+Kehadiran
+[x] 4.12 Masuk shift (PIN + selfie), boleh 30 menit sebelum shift; satu pos satu satpam aktif.
+[x] 4.13 Tidak login 15 menit setelah mulai -> peringatan koordinator + tawarkan ke cadangan + satpam sebelumnya diminta bertahan.
+[x] 4.14 Sakit di tengah shift -> shift dibagi, dihitung proporsional (dibulatkan 0,5 shift).
+[x] 4.15 Shift malam milik tanggal mulainya (lintas tanggal dan lintas bulan).
+
+Patroli
+[x] 4.16 Titik gang (GPS + radius), interval 3 jam, toleransi 15 menit.
+[x] 4.17 Kamera patroli: min 3 foto per gang, jeda 5 detik, tolak foto mirip/identik, cap waktu server + GPS, tanpa galeri.
+[x] 4.18 Offline: simpan lokal, kirim saat ada sinyal, tandai waktu offline.
+[x] 4.19 Reminder saat jendela buka + 10 menit sebelum batas; lewat batas -> koordinator diberi tahu.
+[x] 4.20 Serah terima saat ronde berjalan -> ronde pindah ke pengganti, batas +30 menit.
+[x] 4.21 Penanda patroli mencurigakan + "Foto ditolak" (S19) & sanggah potongan (S15/P11).
+[x] 4.22 Tombol "Menangani kejadian" (jendela tidak dipotong bila disetujui koordinator).
+
+Tampilan untuk warga
+[x] 4.23 Kartu "Satpam bertugas sekarang" dari data kehadiran (bukan jadwal): foto, nama, label Pengganti/Mode darurat, tombol telepon ke nomor yang sedang jaga.
+[x] 4.24 Keadaan khusus: "Pergantian jaga sedang berlangsung", "Belum ada satpam bertugas" + nomor koordinator/darurat.
+[x] 4.25 Jadwal hari ini dan besok (hanya baca, tanpa alasan penggantian).
+
+Cadangan HP/sistem
+[x] 4.26 HP pos cadangan, HP lain (disetujui koordinator 1 shift), versi web darurat.
+[x] 4.27 Buku patroli kertas sebagai cadangan terakhir + input susulan oleh koordinator (P10/P11).
+
+Tes
+[x] 4.28 Tes otomatis jadwal: pergantian sebelum/saat/sesudah shift mulai, serah terima saat ronde, shift malam lintas tanggal/bulan, dua penerima bersamaan, semua keadaan kartu warga.
+[x] 4.29 Tes patroli: GPS di luar radius, foto mirip, offline lama, jam HP diubah.
+
+
+=====================================================================
+TAHAP 5 - KEUANGAN, POIN, GAJI (modul 3)
+=====================================================================
+[x] 5.1  Pengeluaran wajib foto bukti + formulir (P16); nominal besar butuh pengurus kedua.
+[x] 5.2  Kategori, pemasukan lain, pengeluaran rutin, transfer antar rekening, & rekonsiliasi (P15/P16/P17).
+[x] 5.3  Laporan keuangan untuk semua warga (saldo per rekening + total, siapa sudah bayar, W13/W14/W15).
+[x] 5.4  Pemeriksa kas (akses baca saja + tandai laporan/rekonsiliasi sudah diperiksa).
+[x] 5.5  Poin satpam: ronde lengkap, aktivitas tambahan (foto before/after), batas per hari (S14/P14).
+[x] 5.6  Potongan ronde terlewat; batas potongan 20% (tersembunyi dari satpam); bonus maks Rp300.000.
+[x] 5.7  Rating satpam bulanan oleh warga -> memengaruhi bonus; dikaitkan ke satpam yang benar-benar jaga + kunci nilai (P27).
+[x] 5.8  Slip gaji bulanan: gaji pokok x shift masuk / shift terjadwal, tarif cadangan per shift, izin dipotong, kasbon dan cicilan (S17/P13), THR (ad hoc).
+[x] 5.9  Tutup buku bulanan & terbitkan laporan (P18); koreksi setelah slip terbit masuk bulan berikutnya.
+[x] 5.10 Serah terima pengurus 5 langkah (P24): laporan saldo dan selisih, berita acara audit.
+[x] 5.11 Tes otomatis semua perhitungan poin, potongan, gaji, kasbon, & audit read-only.
+
+
+=====================================================================
+TAHAP 6 - PELENGKAP INTI (modul 4, aktif saat pilot)
+=====================================================================
+[x] 6.1  Keluhan warga (termasuk anonim maks 2/bln), foto before/after, tugaskan ke satpam (P19/S07), buka ulang (W19).
+[x] 6.2  Pusat informasi (CCTV, WhatsApp, sosmed, nomor penting).
+[x] 6.3  Pengumuman + target audiens (P21) + tanda sudah dibaca + salin untuk WhatsApp (W22).
+[x] 6.4  Tombol darurat tahan 2 detik / nomor darurat / penanganan satpam (W20/S08/S09).
+[x] 6.5  Buku tamu sederhana (S10): tamu scan QR (QR berganti harian, anti-bot, hangus 30 menit), satpam 1 tap "Cocok", warga 1 tap "Izinkan", tutup otomatis 23.59.
+[x] 6.6  Buku mutasi jaga (serah terima antar shift, inventaris pos, S10).
+[x] 6.7  Paket dan kurir (tetap di pos, foto + kode ambil, notifikasi warga).
+[x] 6.8  Skor keaktifan warga (W24) & hadiah warga teraktif tahunan (cooldown 3 bulan).
+[x] 6.9  Laporkan masalah aplikasi & survei kepuasan triwulan (W40 -> P29).
+
+Modul yang dibangun belakangan dan MATI secara default saat pilot:
+[x] 6.10 Kegiatan/voting, lomba gang, tolong-menolong, pinjam barang, usaha warga, ronda, titip rumah, kabar warga, apresiasi pengurus (terpasang belakang FeatureFlags di P25, default nonaktif saat pilot, S06 rumah titipan siap di pos satpam).
+
+
+=====================================================================
+TAHAP 7 - KUALITAS SEBELUM PILOT
+=====================================================================
+[~] 7.1  Jalankan semua tes otomatis (uang, poin, jadwal, widget, repository) di CLI & CI lokal.
+[~] 7.2  Uji RLS & guard aplikasi: warga tidak bisa mengubah data orang lain; pemeriksa kas read-only; satpam tidak bisa melihat aturan potongan 20%.
+[ ] 7.3  Uji di HP Android murah (RAM kecil) dan iPhone (PWA).
+[ ] 7.4  Uji offline dan sinyal lemah di tiap gang.
+[ ] 7.5  Cek kuota gratis: ukuran foto (~70KB), penyimpanan 1 bulan di server lalu arsip ke Drive.
+[ ] 7.6  Uji pulihkan dari backup.
+[ ] 7.7  Uji kegunaan: 3-5 warga (termasuk lansia) + 1 satpam menjalankan alur utama tanpa dibantu; hitung jumlah ketukan sesuai target.
+[x] 7.8  Desain visual bersih (Material 3, token warna Jaga Komplek, ikon Google/WhatsApp, layout responsif mobile & desktop).
+
+
+=====================================================================
+TAHAP 8 - PILOT
+=====================================================================
+[ ] 8.1  Isi data asli dari Template Setup Awal.xlsx; cek kelengkapan; kunci data.
+[ ] 8.2  Rilis Android ke internal testing Play Store; PWA ke link uji.
+[ ] 8.3  Pilot kecil: pengurus + 5-10 rumah + 1 satpam, 2 minggu. Modul: iuran dan patroli dulu.
+[ ] 8.4  Daftar masalah harian, perbaiki, rilis ulang.
+[ ] 8.5  Tambah semua satpam (termasuk cadangan) dan jadwal bulanan penuh.
+[ ] 8.6  Evaluasi pilot bersama pengurus: apa yang dipertahankan, diubah, dimatikan.
+
+
+=====================================================================
+TAHAP 9 - RILIS DAN PELUNCURAN KE WARGA
+=====================================================================
+[ ] 9.1  Rilis Play Store produksi (listing, kebijakan privasi, data safety).
+[ ] 9.2  PWA produksi + panduan "Pasang aplikasi" untuk iPhone.
+[ ] 9.3  Poster QR pendaftaran + pesan siap kirim ke grup WhatsApp.
+[ ] 9.4  Hari pendaftaran bersama (pengurus bantu warga yang kesulitan); tunjuk duta per gang.
+[ ] 9.5  Pelatihan singkat satpam (masuk shift, patroli, minta pengganti, mode darurat).
+[ ] 9.6  Pelatihan pengurus (verifikasi bayar, jadwal, laporan, setup).
+[ ] 9.7  Pantau 1 bulan pertama: tingkat pendaftaran, pembayaran lewat aplikasi, kepatuhan patroli.
+
+
+=====================================================================
+TAHAP 10 - PEMELIHARAAN DAN JANGKA PANJANG
+=====================================================================
+[ ] 10.1 Cek mingguan: backup, kuota gratis, tugas terjadwal, laporan masalah.
+[ ] 10.2 Rilis rutin (misalnya bulanan) + catatan perubahan untuk pengurus.
+[ ] 10.3 Pergantian pengurus: serah terima akun, akses, dan saldo.
+[ ] 10.4 Arsip foto lama ke Drive dan hapus otomatis selfie/foto patroli > 3 bulan.
+[ ] 10.5 Aktifkan modul pelengkap satu per satu bila warga sudah aktif.
+[ ] 10.6 Dokumentasi teknis + README tetap diperbarui (sumber kebenaran tunggal).
+
+
+=====================================================================
+TAHAP 11 - ROADMAP KOMERSIAL (setelah pilot berhasil)
+=====================================================================
+[ ] 11.1 Uji multi-komplek (komplek kedua) dengan kode dan skema yang sama.
+[ ] 11.2 Proses onboarding komplek baru (setup wizard + template Excel).
+[ ] 11.3 Hitung ulang batas paket gratis; tentukan kapan perlu paket berbayar (dibiayai pelanggan).
+[ ] 11.4 Model harga, kontrak, dan dukungan pelanggan.

@@ -1,0 +1,836 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
+import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/domain/models/billing_models.dart';
+import 'package:jaga_komplek/domain/models/community_models.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
+import 'package:jaga_komplek/ui/routing/app_router.dart';
+
+/// W09-Riwayat-bayar + W10-Kuitansi + W12-Sanggah-penolakan.
+class PaymentHistoryView extends StatelessWidget {
+  const PaymentHistoryView({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  void _openDisputeDialog(BuildContext context, PaymentSubmission payment) {
+    final controller = TextEditingController();
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Sanggah penolakan (${payment.houseLabel})'),
+        content: TextField(
+          controller: controller,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            labelText: 'Jelaskan bukti Anda',
+            hintText: 'Contoh: Sudah transfer ke BCA Rina jam 10.12 WIB ref 8821',
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final res = repository.submitPaymentDispute(
+                paymentId: payment.id,
+                reason: controller.text,
+              );
+              Navigator.of(ctx).pop();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    res.isFailure
+                        ? res.errorOrNull!.message
+                        : 'Sanggahan dikirim ke Bendahara & Ketua.',
+                  ),
+                ),
+              );
+            },
+            child: const Text('Kirim sanggahan'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final house = repository.currentHouse;
+    final list = repository.payments
+        .where((p) => p.houseId == house.id)
+        .toList();
+
+    return WargaShell(
+      nav: nav,
+      title: 'Riwayat pembayaran ${house.displayLabel}',
+      showBackButton: true,
+      body: ListView.separated(
+        padding: const EdgeInsets.all(16),
+        itemCount: list.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        itemBuilder: (context, index) {
+          final p = list[index];
+          final (String label, SemanticTone tone) = switch (p.status) {
+            PaymentStatus.approved => ('Lunas', SemanticTone.success),
+            PaymentStatus.pending => ('Menunggu', SemanticTone.warning),
+            PaymentStatus.rejected => ('Ditolak', SemanticTone.danger),
+            PaymentStatus.underpaid => ('Kurang bayar', SemanticTone.danger),
+            PaymentStatus.reversed => ('Dibatalkan', SemanticTone.neutral),
+          };
+          return AppSurfaceCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        p.months.map((m) => m.shortLabel).join(', '),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    StatusPill(label: label, tone: tone),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Transfer ${RupiahFormatter.format(p.totalTransferIdr)} · ${WibDateTime.formatDayMonthYear(p.submittedAtWib)}',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (p.receiptNumber != null)
+                  Text(
+                    'Kuitansi: ${p.receiptNumber} · Verifikator: ${p.verifiedByName ?? '-'}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                if (p.rejectionReason != null) ...<Widget>[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Alasan tolak: ${p.rejectionReason}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.dangerText,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  OutlinedButton(
+                    onPressed: () => _openDisputeDialog(context, p),
+                    child: const Text('Sanggah penolakan (W12)'),
+                  ),
+                ],
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// W14-Laporan-bulanan + W15-Laporan-tahunan + W16-Iuran-tambahan.
+class FinancialReportsView extends StatefulWidget {
+  const FinancialReportsView({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  @override
+  State<FinancialReportsView> createState() => _FinancialReportsViewState();
+}
+
+class _FinancialReportsViewState extends State<FinancialReportsView> {
+  String _tab = 'Bulanan';
+
+  @override
+  Widget build(BuildContext context) {
+    final reports = widget.repository.publishedReports;
+    final adHocComponents = widget.repository.feeComponents
+        .where((c) => !c.isRoutine)
+        .toList();
+
+    return WargaShell(
+      nav: widget.nav,
+      title: 'Laporan keuangan & iuran tambahan',
+      showBackButton: true,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Wrap(
+              spacing: 8,
+              children: <String>['Bulanan', 'Tahunan 2026', 'Iuran tambahan']
+                  .map((t) {
+                return ChoiceChip(
+                  label: Text(t),
+                  selected: _tab == t,
+                  onSelected: (_) => setState(() => _tab = t),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 14),
+            if (_tab == 'Bulanan') ...<Widget>[
+              for (final rep in reports)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: AppSurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Text(
+                                'Laporan ${rep.periodMonth.label}',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            if (rep.auditorCheckedBy.isNotEmpty)
+                              const StatusPill(
+                                label: 'Diperiksa kas',
+                                tone: SemanticTone.success,
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Masuk: ${RupiahFormatter.format(rep.totalIncomeIdr)} · Keluar: ${RupiahFormatter.format(rep.totalExpenseIdr)}',
+                        ),
+                        Text(
+                          'Saldo akhir: ${RupiahFormatter.format(rep.endingBalanceIdr)}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.brandGreen,
+                          ),
+                        ),
+                        if (rep.notes != null) ...<Widget>[
+                          const SizedBox(height: 4),
+                          Text(
+                            rep.notes!,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+            ] else if (_tab == 'Tahunan 2026') ...<Widget>[
+              const AppSurfaceCard(
+                padding: EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Ringkasan Tahunan 2026',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      'Total penerimaan iuran rutin & ad-hoc: Rp86.400.000\n'
+                      'Total pengeluaran operasional & keamanan: Rp73.950.000\n'
+                      'Saldo kas komplek akhir Des 2026: Rp12.450.000',
+                      style: TextStyle(fontSize: 13, height: 1.5),
+                    ),
+                    SizedBox(height: 10),
+                    StatusPill(
+                      label: 'Diaudit 1 Pemeriksa Kas · Pak Bambang',
+                      tone: SemanticTone.success,
+                    ),
+                  ],
+                ),
+              ),
+            ] else ...<Widget>[
+              for (final comp in adHocComponents)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: AppSurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          comp.name,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Cicilan ${comp.installmentMonths ?? 1} bulan × ${RupiahFormatter.format(comp.rates.last.amountIdr)} / bulan',
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                        Text(
+                          'Mulai ${comp.startMonth?.label ?? '-'}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// W19-Detail-keluhan: Full complaint timeline, before/after photo indicator, & reopen.
+class ComplaintDetailView extends StatelessWidget {
+  const ComplaintDetailView({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  @override
+  Widget build(BuildContext context) {
+    final targetId = repository.selectedComplaintId;
+    final c = repository.complaints.firstWhere(
+      (item) => item.id == targetId,
+      orElse: () => repository.complaints.first,
+    );
+
+    return WargaShell(
+      nav: nav,
+      title: 'Detail keluhan',
+      showBackButton: true,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            AppSurfaceCard(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          c.visibleHouseLabel,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.brandGreen,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      StatusPill(
+                        label: c.status.name,
+                        tone: c.status == ComplaintStatus.resolved
+                            ? SemanticTone.success
+                            : SemanticTone.warning,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    c.description,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: <Widget>[
+                      StatusPill(
+                        label: c.hasBeforePhoto ? 'Foto before ada' : 'Tanpa before',
+                        tone: SemanticTone.neutral,
+                      ),
+                      StatusPill(
+                        label: c.hasAfterPhoto ? 'Foto after ada' : 'Menunggu foto after',
+                        tone: c.hasAfterPhoto
+                            ? SemanticTone.success
+                            : SemanticTone.warning,
+                      ),
+                    ],
+                  ),
+                  if (c.assignedGuardName != null) ...<Widget>[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Petugas ditugaskan: ${c.assignedGuardName}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            const Text(
+              'Riwayat penanganan',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            for (final h in c.history)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: AppSurfaceCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        '${h.actorName} · ${WibDateTime.formatDayMonthYear(h.atWib)} ${WibDateTime.formatClock(h.atWib)} WIB',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.brandGreen,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(h.note),
+                    ],
+                  ),
+                ),
+              ),
+            if (c.status == ComplaintStatus.resolved) ...<Widget>[
+              const SizedBox(height: 8),
+              AppSecondaryButton(
+                label: 'Masalah belum tuntas? Buka ulang',
+                icon: Icons.refresh,
+                onPressed: () {
+                  repository.reopenComplaint(c.id, 'Masih perlu pengecekan ulang');
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Keluhan dibuka ulang dan dikirim ke pengurus.'),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// W22-Pengumuman: Dedicated announcements list with read tracking & WhatsApp share text.
+class AnnouncementsView extends StatelessWidget {
+  const AnnouncementsView({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  @override
+  Widget build(BuildContext context) {
+    final houseId = repository.currentHouse.id;
+    final list = repository.announcements;
+
+    return WargaShell(
+      nav: nav,
+      title: 'Pengumuman komplek',
+      showBackButton: true,
+      body: ListView.separated(
+        padding: const EdgeInsets.all(16),
+        itemCount: list.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        itemBuilder: (context, index) {
+          final a = list[index];
+          final read = a.readHouseIds.contains(houseId);
+          return AppSurfaceCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        a.title,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    StatusPill(
+                      label: read ? 'Dibaca' : 'Baru',
+                      tone: read ? SemanticTone.neutral : SemanticTone.success,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(a.body, style: const TextStyle(fontSize: 13)),
+                const SizedBox(height: 6),
+                Text(
+                  'Oleh ${a.publishedByName} · ${a.readHouseIds.length} rumah sudah baca',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: <Widget>[
+                    if (!read)
+                      TextButton(
+                        onPressed: () => repository.markAnnouncementRead(a.id),
+                        child: const Text('Tandai dibaca'),
+                      ),
+                    TextButton.icon(
+                      onPressed: () {
+                        Clipboard.setData(
+                          ClipboardData(
+                            text: '*${a.title}*\n\n${a.body}\n\n— ${a.publishedByName}',
+                          ),
+                        );
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Teks pengumuman disalin untuk WhatsApp.'),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.copy, size: 16),
+                      label: const Text('Salin WA'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// W24-Skor-keaktifan: Citizen activeness breakdown & cooldown visibility.
+class CitizenActivenessView extends StatelessWidget {
+  const CitizenActivenessView({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  @override
+  Widget build(BuildContext context) {
+    final house = repository.currentHouse;
+    final score = repository.financeEngine.calculateCitizenActiveness(
+      house: house,
+      periodMonth: BillingMonth.fromDateTime(repository.nowWib),
+      ratedAllGuardsInWindow: true,
+      ratedWithinFirst24Hours: true,
+      ratingCompletedAtWib: WibDateTime.wib(2026, 12, 1, 10),
+      houseComplaintsInMonth: repository.complaints
+          .where((c) => c.houseId == house.id)
+          .toList(),
+      paidDuesByTenth: false,
+      attendedEventsCount: 1,
+      isCommitteeHouse: repository.currentUser.hasCommitteeRole,
+      recentWonMonths: const <BillingMonth>[],
+      config: repository.config,
+    );
+
+    return WargaShell(
+      nav: nav,
+      title: 'Skor Warga Aktif',
+      showBackButton: true,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: AppColors.brandGreen,
+                borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Rumah ${house.displayLabel} · Desember 2026',
+                    style: const TextStyle(color: AppColors.brandGreenTint),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${score.totalPoints} / 45 poin',
+                    style: const TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    score.isEligibleForWin
+                        ? 'Memenuhi syarat program apresiasi warga aktif'
+                        : 'Rumah pengurus / dalam jeda pemenang tidak ikut undian',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.brandGreenTint,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            const AppSurfaceCard(
+              padding: EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Cara menghitung poin bulanan',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    '• Rating semua satpam tgl 1–7: +10 poin (+5 jika 24 jam pertama)\n'
+                    '• Bayar iuran maksimal tgl 10: +5 poin\n'
+                    '• Laporan keluhan valid non-anonim: +5 poin (maks 15)\n'
+                    '• Hadir kegiatan warga (kerja bakti): +5 poin (maks 10)',
+                    style: TextStyle(fontSize: 13, height: 1.5),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// W40-Saran: App bug report and quarterly resident satisfaction survey.
+class AppFeedbackView extends StatefulWidget {
+  const AppFeedbackView({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  @override
+  State<AppFeedbackView> createState() => _AppFeedbackViewState();
+}
+
+class _AppFeedbackViewState extends State<AppFeedbackView> {
+  String _category = 'Masalah aplikasi';
+  int _score = 5;
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return WargaShell(
+      nav: widget.nav,
+      title: 'Laporkan masalah & saran',
+      showBackButton: true,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Wrap(
+              spacing: 8,
+              children: <String>[
+                'Masalah aplikasi',
+                'Saran fitur',
+                'Survei kepuasan',
+              ].map((c) {
+                return ChoiceChip(
+                  label: Text(c),
+                  selected: _category == c,
+                  onSelected: (_) => setState(() => _category = c),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Seberapa puas Anda dengan aplikasi Jaga Komplek?',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            ),
+            Row(
+              children: List<Widget>.generate(5, (i) {
+                final val = i + 1;
+                return IconButton(
+                  onPressed: () => setState(() => _score = val),
+                  icon: Icon(
+                    val <= _score
+                        ? Icons.star_rounded
+                        : Icons.star_border_rounded,
+                    color: AppColors.accentGold,
+                    size: 32,
+                  ),
+                );
+              }),
+            ),
+            TextField(
+              controller: _controller,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: 'Ceritakan kendala atau masukan',
+                hintText: 'Contoh: Tombol bayar sudah mudah digunakan',
+              ),
+            ),
+            const SizedBox(height: 16),
+            AppPrimaryButton(
+              label: 'Kirim ke developer & pengurus',
+              icon: Icons.send_outlined,
+              onPressed: () {
+                final res = widget.repository.submitAppFeedback(
+                  category: _category,
+                  satisfactionScore: _score,
+                  description: _controller.text,
+                );
+                if (res.isFailure) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(res.errorOrNull!.message)),
+                  );
+                  return;
+                }
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Terima kasih! Masukan Anda tersimpan.'),
+                  ),
+                );
+                widget.nav.pop();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Task 6.10 gated modules hub: respects `FeatureFlags` configured by Pengurus in P25.
+class WargaCommunityHubView extends StatelessWidget {
+  const WargaCommunityHubView({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  @override
+  Widget build(BuildContext context) {
+    final flags = repository.config.featureFlags;
+    final enabledModules = <(String, String)>[
+      if (flags.kegiatanVoting) ('Kegiatan & Voting Warga', 'Ikut voting agenda komplek'),
+      if (flags.lombaGang) ('Lomba Kebersihan Gang', 'Skor antar gang Melati, Mawar, Kenanga'),
+      if (flags.tolongMenolong) ('Tolong-Menolong Warga', 'Bantu tetangga dalam keadaan mendesak'),
+      if (flags.pinjamBarang) ('Pinjam Barang Komplek', 'Inventaris tenda, kursi, & peralatan'),
+      if (flags.usahaWarga) ('Direktori Usaha Warga', 'UMKM dan jasa tetangga sekitar'),
+      if (flags.rondaWarga) ('Jadwal Ronda Warga', 'Koordinasi ronda akhir pekan'),
+      if (flags.titipRumah) ('Lapor Titip Rumah Kosong', 'Beritahu satpam saat mudik atau bepergian'),
+      if (flags.kabarWarga) ('Kabar Duka & Bahagia', 'Informasi warga sakit, lahiran, dan duka'),
+    ];
+
+    return WargaShell(
+      nav: nav,
+      title: 'Modul komunitas warga',
+      showBackButton: true,
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: enabledModules.isEmpty
+            ? const AppSurfaceCard(
+                padding: EdgeInsets.all(18),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    StatusPill(
+                      label: 'Mode Pilot Inti Aktif',
+                      tone: SemanticTone.neutral,
+                    ),
+                    SizedBox(height: 10),
+                    Text(
+                      'Modul tambahan warga (Voting, Lomba Gang, Pinjam Barang, Usaha Warga, Ronda, Titip Rumah) saat ini belum diaktifkan oleh pengurus selama masa pilot.',
+                      style: TextStyle(fontSize: 13, height: 1.5),
+                    ),
+                  ],
+                ),
+              )
+            : ListView.separated(
+                itemCount: enabledModules.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (_, i) {
+                  final mod = enabledModules[i];
+                  return AppSurfaceCard(
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(
+                        Icons.groups_outlined,
+                        color: AppColors.brandGreen,
+                      ),
+                      title: Text(
+                        mod.$1,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      subtitle: Text(mod.$2),
+                    ),
+                  );
+                },
+              ),
+      ),
+    );
+  }
+}

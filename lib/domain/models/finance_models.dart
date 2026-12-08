@@ -1,0 +1,258 @@
+import 'package:flutter/foundation.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
+
+enum TransactionType { income, expense, adjustment }
+
+enum ApprovalStatus { pending, pendingSecondApproval, approved, rejected }
+
+enum PointEntryType { patrolComplete, extraActivity, missedRound, adjustment }
+
+@immutable
+class TransactionEntry {
+  const TransactionEntry({
+    required this.id,
+    required this.complexId,
+    required this.bankAccountId,
+    required this.type,
+    required this.category,
+    required this.amountIdr,
+    required this.txDateWib,
+    required this.description,
+    required this.inputByUserId,
+    required this.inputByName,
+    this.hasReceiptPhoto = true,
+    this.requiresSecondApproval = false,
+    this.secondApprovedByUserId,
+    this.secondApprovedByName,
+    this.linkedFeeComponentId,
+    this.reversesTransactionId,
+  });
+
+  final String id;
+  final String complexId;
+  final String bankAccountId;
+  final TransactionType type;
+  final String category;
+  final int amountIdr;
+  final DateTime txDateWib;
+  final String description;
+  final String inputByUserId;
+  final String inputByName;
+  final bool hasReceiptPhoto;
+  final bool requiresSecondApproval;
+  final String? secondApprovedByUserId;
+  final String? secondApprovedByName;
+  final String? linkedFeeComponentId;
+  final String? reversesTransactionId;
+
+  bool get isWaitingSecondApproval =>
+      requiresSecondApproval && secondApprovedByUserId == null;
+}
+
+@immutable
+class ExtraActivitySubmission {
+  const ExtraActivitySubmission({
+    required this.id,
+    required this.guardId,
+    required this.activityType,
+    required this.activityDateWib,
+    required this.pointsAwarded,
+    required this.notes,
+    this.hasBeforeAndAfterPhotos = true,
+    this.sameLocationVerified = true,
+    this.status = ApprovalStatus.pending,
+    this.approvedByUserId,
+  });
+
+  final String id;
+  final String guardId;
+  final String activityType;
+  final DateTime activityDateWib;
+  final int pointsAwarded;
+  final String notes;
+  final bool hasBeforeAndAfterPhotos;
+  final bool sameLocationVerified;
+  final ApprovalStatus status;
+  final String? approvedByUserId;
+
+  ExtraActivitySubmission copyWith({
+    ApprovalStatus? status,
+    String? approvedByUserId,
+  }) {
+    return ExtraActivitySubmission(
+      id: id,
+      guardId: guardId,
+      activityType: activityType,
+      activityDateWib: activityDateWib,
+      pointsAwarded: pointsAwarded,
+      notes: notes,
+      hasBeforeAndAfterPhotos: hasBeforeAndAfterPhotos,
+      sameLocationVerified: sameLocationVerified,
+      status: status ?? this.status,
+      approvedByUserId: approvedByUserId ?? this.approvedByUserId,
+    );
+  }
+}
+
+@immutable
+class PointLedgerEntry {
+  const PointLedgerEntry({
+    required this.id,
+    required this.guardId,
+    required this.periodMonth,
+    required this.entryType,
+    required this.pointsDelta,
+    required this.deductionIdr,
+    required this.occurredAtWib,
+    required this.description,
+  });
+
+  final String id;
+  final String guardId;
+  final BillingMonth periodMonth;
+  final PointEntryType entryType;
+  final int pointsDelta;
+  final int deductionIdr;
+  final DateTime occurredAtWib;
+  final String description;
+}
+
+@immutable
+class CashAdvance {
+  const CashAdvance({
+    required this.id,
+    required this.guardId,
+    required this.amountIdr,
+    required this.remainingIdr,
+    required this.reason,
+    required this.isActive,
+    this.approvedByUserId,
+    this.secondApprovedByUserId,
+  });
+
+  final String id;
+  final String guardId;
+  final int amountIdr;
+  final int remainingIdr;
+  final String reason;
+  final bool isActive;
+  final String? approvedByUserId;
+  final String? secondApprovedByUserId;
+
+  CashAdvance copyWith({
+    int? remainingIdr,
+    bool? isActive,
+    String? approvedByUserId,
+    String? secondApprovedByUserId,
+  }) {
+    return CashAdvance(
+      id: id,
+      guardId: guardId,
+      amountIdr: amountIdr,
+      remainingIdr: remainingIdr ?? this.remainingIdr,
+      reason: reason,
+      isActive: isActive ?? this.isActive,
+      approvedByUserId: approvedByUserId ?? this.approvedByUserId,
+      secondApprovedByUserId:
+          secondApprovedByUserId ?? this.secondApprovedByUserId,
+    );
+  }
+}
+
+@immutable
+class GuardMonthlyRatingSummary {
+  const GuardMonthlyRatingSummary({
+    required this.guardId,
+    required this.periodMonth,
+    required this.citizenStars,
+    required this.coordinatorStars,
+    this.isLocked = false,
+  });
+
+  final String guardId;
+  final BillingMonth periodMonth;
+  final List<int> citizenStars;
+  final double coordinatorStars;
+  final bool isLocked;
+
+  GuardMonthlyRatingSummary copyWith({
+    List<int>? citizenStars,
+    double? coordinatorStars,
+    bool? isLocked,
+  }) {
+    return GuardMonthlyRatingSummary(
+      guardId: guardId,
+      periodMonth: periodMonth,
+      citizenStars: citizenStars ?? this.citizenStars,
+      coordinatorStars: coordinatorStars ?? this.coordinatorStars,
+      isLocked: isLocked ?? this.isLocked,
+    );
+  }
+}
+
+@immutable
+class Payslip {
+  const Payslip({
+    required this.guardId,
+    required this.guardName,
+    required this.shiftLabel,
+    required this.periodMonth,
+    required this.baseSalaryIdr,
+    required this.scheduledShifts,
+    required this.attendedShifts,
+    required this.proratedBaseIdr,
+    required this.extraShiftsCount,
+    required this.extraShiftsIdr,
+    required this.rawPoints,
+    required this.ratingScore,
+    required this.ratingMultiplier,
+    required this.bonusIdr,
+    required this.patrolDeductionAppliedIdr,
+    required this.cashAdvanceDeductionIdr,
+    required this.carryOverCashAdvanceIdr,
+    required this.netPayIdr,
+    this.paidNote,
+  });
+
+  final String guardId;
+  final String guardName;
+  final String shiftLabel;
+  final BillingMonth periodMonth;
+  final int baseSalaryIdr;
+  final double scheduledShifts;
+  final double attendedShifts;
+  final int proratedBaseIdr;
+  final double extraShiftsCount;
+  final int extraShiftsIdr;
+  final int rawPoints;
+  final double ratingScore;
+  final double ratingMultiplier;
+  final int bonusIdr;
+
+  /// Already capped silently per complex policy (`missedRoundDeductionCapPercent`).
+  /// Do NOT expose raw uncapped cap-rule metadata in guard UI.
+  final int patrolDeductionAppliedIdr;
+  final int cashAdvanceDeductionIdr;
+  final int carryOverCashAdvanceIdr;
+  final int netPayIdr;
+  final String? paidNote;
+}
+
+@immutable
+class CitizenActivenessScore {
+  const CitizenActivenessScore({
+    required this.houseId,
+    required this.houseLabel,
+    required this.periodMonth,
+    required this.totalPoints,
+    required this.ratingCompletedAtWib,
+    required this.isEligibleForWin,
+  });
+
+  final String houseId;
+  final String houseLabel;
+  final BillingMonth periodMonth;
+  final int totalPoints;
+  final DateTime? ratingCompletedAtWib;
+  final bool isEligibleForWin;
+}

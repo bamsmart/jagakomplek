@@ -1,0 +1,326 @@
+import 'package:flutter/foundation.dart';
+
+enum AppRole { warga, satpam, adminSistem }
+
+enum CommitteePosition {
+  ketua,
+  bendahara,
+  koordinatorKeamanan,
+  sekretaris,
+  pemeriksaKas,
+}
+
+enum AppMode { warga, pengurus }
+
+enum HouseStatus { occupied, rented, vacant }
+
+enum VacantFeeMode { securityOnly, exempt, full }
+
+enum HouseMemberType { owner, tenant, family, heirRepresentative }
+
+enum RegistrationStatus { pending, approved, rejected }
+
+@immutable
+class UserAccount {
+  const UserAccount({
+    required this.id,
+    required this.complexId,
+    required this.fullName,
+    required this.phone,
+    required this.primaryRole,
+    this.email,
+    this.houseIds = const <String>[],
+    this.committeePositions = const <CommitteePosition>[],
+    this.isApproved = true,
+    this.whatsappReminderEnabled = true,
+  });
+
+  factory UserAccount.fromJson(Map<String, dynamic> json) {
+    return switch (json) {
+      {
+        'id': final String id,
+        'complexId': final String complexId,
+        'fullName': final String fullName,
+        'phone': final String phone,
+      } =>
+        UserAccount(
+          id: id,
+          complexId: complexId,
+          fullName: fullName,
+          phone: phone,
+          email: json['email'] as String?,
+          primaryRole: AppRole.values.byName(
+            json['primaryRole'] as String? ?? 'warga',
+          ),
+          houseIds: (json['houseIds'] as List<dynamic>? ?? <dynamic>[])
+              .cast<String>(),
+          committeePositions:
+              (json['committeePositions'] as List<dynamic>? ?? <dynamic>[])
+                  .cast<String>()
+                  .map(CommitteePosition.values.byName)
+                  .toList(),
+          isApproved: json['isApproved'] as bool? ?? true,
+          whatsappReminderEnabled:
+              json['whatsappReminderEnabled'] as bool? ?? true,
+        ),
+      _ => throw const FormatException('Payload UserAccount tidak valid'),
+    };
+  }
+
+  final String id;
+  final String complexId;
+  final String fullName;
+  final String phone;
+  final String? email;
+  final AppRole primaryRole;
+  final List<String> houseIds;
+  final List<CommitteePosition> committeePositions;
+  final bool isApproved;
+  final bool whatsappReminderEnabled;
+
+  bool get hasCommitteeRole => committeePositions.isNotEmpty;
+  bool get isAuditorOnly =>
+      committeePositions.length == 1 &&
+      committeePositions.first == CommitteePosition.pemeriksaKas;
+  bool get canVerifyPayments =>
+      !isAuditorOnly &&
+      (committeePositions.contains(CommitteePosition.bendahara) ||
+          committeePositions.contains(CommitteePosition.ketua));
+  bool get canManageGuards =>
+      !isAuditorOnly &&
+      (committeePositions.contains(CommitteePosition.koordinatorKeamanan) ||
+          committeePositions.contains(CommitteePosition.ketua));
+
+  UserAccount copyWith({
+    String? fullName,
+    String? phone,
+    String? email,
+    List<String>? houseIds,
+    List<CommitteePosition>? committeePositions,
+    bool? isApproved,
+    bool? whatsappReminderEnabled,
+  }) {
+    return UserAccount(
+      id: id,
+      complexId: complexId,
+      fullName: fullName ?? this.fullName,
+      phone: phone ?? this.phone,
+      email: email ?? this.email,
+      primaryRole: primaryRole,
+      houseIds: houseIds ?? this.houseIds,
+      committeePositions: committeePositions ?? this.committeePositions,
+      isApproved: isApproved ?? this.isApproved,
+      whatsappReminderEnabled:
+          whatsappReminderEnabled ?? this.whatsappReminderEnabled,
+    );
+  }
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'complexId': complexId,
+        'fullName': fullName,
+        'phone': phone,
+        'email': email,
+        'primaryRole': primaryRole.name,
+        'houseIds': houseIds,
+        'committeePositions':
+            committeePositions.map((p) => p.name).toList(),
+        'isApproved': isApproved,
+        'whatsappReminderEnabled': whatsappReminderEnabled,
+      };
+}
+
+@immutable
+class House {
+  const House({
+    required this.id,
+    required this.complexId,
+    required this.block,
+    required this.number,
+    required this.gang,
+    required this.uniqueCode,
+    required this.status,
+    this.vacantFeeMode = VacantFeeMode.securityOnly,
+    this.mergedIntoHouseId,
+    this.heirProcess = false,
+    this.creditBalanceIdr = 0,
+    this.residentNames = const <String>[],
+    this.agreementNote,
+    this.isRegisteredInApp = true,
+    this.daysSinceLastOpen = 0,
+    this.leaseEndDateWib,
+  });
+
+  final String id;
+  final String complexId;
+  final String block;
+  final String number;
+  final String gang;
+  final int uniqueCode;
+  final HouseStatus status;
+  final VacantFeeMode vacantFeeMode;
+  final String? mergedIntoHouseId;
+  final bool heirProcess;
+
+  /// Saldo titipan from overpayments, automatically applied to upcoming bills.
+  final int creditBalanceIdr;
+  final List<String> residentNames;
+  final String? agreementNote;
+  final bool isRegisteredInApp;
+  final int daysSinceLastOpen;
+  final DateTime? leaseEndDateWib;
+
+  String get displayLabel => '$block-$number';
+  String get uniqueCodeFormatted => uniqueCode.toString().padLeft(3, '0');
+  bool get isMergedChild => mergedIntoHouseId != null;
+
+  House copyWith({
+    HouseStatus? status,
+    VacantFeeMode? vacantFeeMode,
+    String? mergedIntoHouseId,
+    bool clearMergedIntoHouseId = false,
+    bool? heirProcess,
+    int? creditBalanceIdr,
+    List<String>? residentNames,
+    String? agreementNote,
+    bool? isRegisteredInApp,
+    DateTime? leaseEndDateWib,
+  }) {
+    return House(
+      id: id,
+      complexId: complexId,
+      block: block,
+      number: number,
+      gang: gang,
+      uniqueCode: uniqueCode,
+      status: status ?? this.status,
+      vacantFeeMode: vacantFeeMode ?? this.vacantFeeMode,
+      mergedIntoHouseId:
+          clearMergedIntoHouseId ? null : (mergedIntoHouseId ?? this.mergedIntoHouseId),
+      heirProcess: heirProcess ?? this.heirProcess,
+      creditBalanceIdr: creditBalanceIdr ?? this.creditBalanceIdr,
+      residentNames: residentNames ?? this.residentNames,
+      agreementNote: agreementNote ?? this.agreementNote,
+      isRegisteredInApp: isRegisteredInApp ?? this.isRegisteredInApp,
+      daysSinceLastOpen: daysSinceLastOpen,
+      leaseEndDateWib: leaseEndDateWib ?? this.leaseEndDateWib,
+    );
+  }
+}
+
+@immutable
+class BankAccount {
+  const BankAccount({
+    required this.id,
+    required this.complexId,
+    required this.holderUserId,
+    required this.bankName,
+    required this.accountNumberMasked,
+    required this.holderName,
+    required this.holderRoleLabel,
+    required this.balanceIdr,
+    this.isCashRegister = false,
+    this.isActive = true,
+  });
+
+  final String id;
+  final String complexId;
+  final String holderUserId;
+  final String bankName;
+  final String accountNumberMasked;
+  final String holderName;
+  final String holderRoleLabel;
+  final int balanceIdr;
+  final bool isCashRegister;
+  final bool isActive;
+
+  BankAccount copyWith({
+    int? balanceIdr,
+    bool? isActive,
+  }) {
+    return BankAccount(
+      id: id,
+      complexId: complexId,
+      holderUserId: holderUserId,
+      bankName: bankName,
+      accountNumberMasked: accountNumberMasked,
+      holderName: holderName,
+      holderRoleLabel: holderRoleLabel,
+      balanceIdr: balanceIdr ?? this.balanceIdr,
+      isCashRegister: isCashRegister,
+      isActive: isActive ?? this.isActive,
+    );
+  }
+}
+
+@immutable
+class ResidentRegistrationRequest {
+  const ResidentRegistrationRequest({
+    required this.id,
+    required this.fullName,
+    required this.phone,
+    required this.email,
+    required this.houseId,
+    required this.houseLabel,
+    required this.memberType,
+    required this.submittedAtWib,
+    this.isOwnerInvited = false,
+    this.leaseEndDateWib,
+    this.status = RegistrationStatus.pending,
+    this.reviewedByName,
+    this.rejectionNote,
+  });
+
+  final String id;
+  final String fullName;
+  final String phone;
+  final String email;
+  final String houseId;
+  final String houseLabel;
+  final HouseMemberType memberType;
+  final DateTime submittedAtWib;
+  final bool isOwnerInvited;
+  final DateTime? leaseEndDateWib;
+  final RegistrationStatus status;
+  final String? reviewedByName;
+  final String? rejectionNote;
+
+  ResidentRegistrationRequest copyWith({
+    RegistrationStatus? status,
+    String? reviewedByName,
+    String? rejectionNote,
+  }) {
+    return ResidentRegistrationRequest(
+      id: id,
+      fullName: fullName,
+      phone: phone,
+      email: email,
+      houseId: houseId,
+      houseLabel: houseLabel,
+      memberType: memberType,
+      submittedAtWib: submittedAtWib,
+      isOwnerInvited: isOwnerInvited,
+      leaseEndDateWib: leaseEndDateWib,
+      status: status ?? this.status,
+      reviewedByName: reviewedByName ?? this.reviewedByName,
+      rejectionNote: rejectionNote ?? this.rejectionNote,
+    );
+  }
+}
+
+@immutable
+class VehicleInfo {
+  const VehicleInfo({
+    required this.id,
+    required this.houseId,
+    required this.plateNormalized,
+    required this.vehicleType,
+    required this.label,
+  });
+
+  final String id;
+  final String houseId;
+  final String plateNormalized;
+  final String vehicleType; // Motor / Mobil
+  final String label;
+}

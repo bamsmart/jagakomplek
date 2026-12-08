@@ -1,0 +1,936 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
+import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/domain/models/billing_models.dart';
+import 'package:jaga_komplek/domain/models/guard_models.dart';
+import 'package:jaga_komplek/domain/models/user_role.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/features/pengurus/admin_finance_views.dart';
+import 'package:jaga_komplek/ui/features/pengurus/admin_governance_setup_views.dart';
+import 'package:jaga_komplek/ui/features/pengurus/admin_guards_patrol_views.dart';
+import 'package:jaga_komplek/ui/features/pengurus/admin_residents_billing_views.dart';
+import 'package:jaga_komplek/ui/routing/app_router.dart';
+
+/// Admin.dc.html: Complete Pengurus operations console (`P01..P31`) with responsive
+/// sidebar (`>= 840px`), 1-tap payment verification (`Terima yang cocok`),
+/// dual-approval expense control, schedule/patrol/payroll management,
+/// read-only `Pemeriksa Kas` mode, and mode switch back to Warga.
+class AdminDashboardView extends StatefulWidget {
+  const AdminDashboardView({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  @override
+  State<AdminDashboardView> createState() => _AdminDashboardViewState();
+}
+
+class _AdminDashboardViewState extends State<AdminDashboardView> {
+  static const List<String> _sections = <String>[
+    'Perlu tindakan',
+    'Rumah & warga',
+    'Iuran & mutasi',
+    'Jadwal & patroli',
+    'Keuangan & laporan',
+    'Keluhan & pengumuman',
+    'Pengurus & pengaturan',
+    'Sistem & setup',
+  ];
+
+  String _section = 'Perlu tindakan';
+
+  void _verifyOne(String paymentId, bool approve) {
+    HapticFeedback.lightImpact();
+    final res = widget.repository.verifyPayment(
+      paymentId: paymentId,
+      approve: approve,
+      rejectionReason: approve ? null : 'Mutasi rekening belum cocok',
+    );
+    if (res.isFailure) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            backgroundColor: AppColors.dangerCard,
+            content: Text(res.errorOrNull!.message),
+          ),
+        );
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            approve
+                ? 'Pembayaran diterima & kuitansi diterbitkan.'
+                : 'Pembayaran ditolak.',
+          ),
+        ),
+      );
+  }
+
+  void _acceptAllMatched(List<PaymentSubmission> pending) {
+    HapticFeedback.lightImpact();
+    var accepted = 0;
+    for (final p in pending) {
+      if (p.mutationMatched && !p.isFlaggedSuspicious) {
+        final res = widget.repository.verifyPayment(
+          paymentId: p.id,
+          approve: true,
+        );
+        if (res.isSuccess) accepted++;
+      }
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            '$accepted pembayaran yang cocok mutasi berhasil diterima.',
+          ),
+        ),
+      );
+  }
+
+  Widget _buildActionCenterSection({
+    required bool isAuditor,
+    required List<PaymentSubmission> pendingPayments,
+    required List<ShiftOffer> claimedOffers,
+    required List<PatrolRound> flaggedRounds,
+    required List<dynamic> waitingSecondApprovalTx,
+  }) {
+    final pendingRegistrations = widget.repository.registrationRequests
+        .where((r) => r.status == RegistrationStatus.pending)
+        .toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        AppSectionHeader(
+          title: 'Verifikasi bukti transfer',
+          subtitle: 'Cocokkan transfer warga dengan mutasi rekening',
+          trailing: (!isAuditor &&
+                  pendingPayments.any(
+                    (p) => p.mutationMatched && !p.isFlaggedSuspicious,
+                  ))
+              ? FilledButton.icon(
+                  key: const ValueKey<String>('accept_matched_btn'),
+                  onPressed: () => _acceptAllMatched(pendingPayments),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.brandGreen,
+                  ),
+                  icon: const Icon(Icons.done_all_rounded, size: 18),
+                  label: const Text('Terima yang cocok'),
+                )
+              : null,
+        ),
+        const SizedBox(height: 12),
+        if (pendingPayments.isEmpty)
+          const AppSurfaceCard(
+            child: Text(
+              'Semua pembayaran masuk sudah diverifikasi.',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          )
+        else
+          for (final p in pendingPayments) ...<Widget>[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: AppSurfaceCard(
+                borderColor: p.isFlaggedSuspicious
+                    ? AppColors.dangerBorder
+                    : AppColors.border,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.brandGreenSoft,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            p.houseLabel,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.brandGreen,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Rumah ${p.houseLabel} · ${p.submittedByName}',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        StatusPill(
+                          label: p.isFlaggedSuspicious
+                              ? 'Cek manual'
+                              : p.mutationMatched
+                                  ? 'Cocok mutasi'
+                                  : 'Menunggu',
+                          tone: p.isFlaggedSuspicious
+                              ? SemanticTone.danger
+                              : p.mutationMatched
+                                  ? SemanticTone.success
+                                  : SemanticTone.warning,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: <Widget>[
+                        Text(
+                          RupiahFormatter.format(p.totalTransferIdr),
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.darkInk,
+                            fontFeatures: AppTypography.tabular,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            p.months.map((m) => m.shortLabel).join(', '),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (p.suspiciousReason != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          p.suspiciousReason!,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.dangerText,
+                          ),
+                        ),
+                      ),
+                    if (!isAuditor) ...<Widget>[
+                      const SizedBox(height: 12),
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: OutlinedButton(
+                              key: ValueKey<String>('reject_payment_${p.id}'),
+                              style: AppButtonStyles.destructiveOutlined(),
+                              onPressed: () => _verifyOne(p.id, false),
+                              child: const Text('Tolak'),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: FilledButton(
+                              key: ValueKey<String>('approve_payment_${p.id}'),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.brandGreen,
+                              ),
+                              onPressed: () => _verifyOne(p.id, true),
+                              child: const Text('Terima'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        if (pendingRegistrations.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 8),
+          AppSurfaceCard(
+            child: Row(
+              children: <Widget>[
+                const AppTintedIcon(
+                  icon: Icons.how_to_reg_rounded,
+                  size: 36,
+                  iconSize: 18,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    '${pendingRegistrations.length} pendaftaran warga menunggu persetujuan',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => _section = 'Rumah & warga'),
+                  child: const Text('Buka'),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 16),
+        const AppSectionHeader(
+          title: 'Persetujuan pengganti shift & patroli ditandai',
+        ),
+        const SizedBox(height: 10),
+        for (final offer in claimedOffers)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: AppSurfaceCard(
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          'Pengganti ${offer.shiftConfig.label} · ${WibDateTime.formatDayMonthYear(offer.shiftDateWib)}',
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        Text(
+                          offer.reason,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!isAuditor)
+                    FilledButton(
+                      onPressed: () {
+                        final res =
+                            widget.repository.approveShiftOffer(offer.id);
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                res.isFailure
+                                    ? res.errorOrNull!.message
+                                    : 'Pengganti shift disetujui.',
+                              ),
+                            ),
+                          );
+                      },
+                      child: const Text('Setujui'),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        for (final r in flaggedRounds)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: AppSurfaceCard(
+              borderColor: AppColors.warningBorder,
+              backgroundColor: AppColors.warningBg,
+              child: Row(
+                children: <Widget>[
+                  const Icon(Icons.gps_off_rounded, color: AppColors.warningText),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Ronde ${r.window.roundNumber}: ${r.flagReason ?? 'Perlu pemeriksaan GPS'}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.warningText,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: 16),
+        const AppSectionHeader(
+          title: 'Pengeluaran butuh persetujuan pengurus kedua (>Rp1 jt)',
+        ),
+        const SizedBox(height: 10),
+        if (waitingSecondApprovalTx.isEmpty)
+          const AppSurfaceCard(
+            child: Text(
+              'Tidak ada pengeluaran menunggu persetujuan kedua.',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          )
+        else
+          for (final tx in widget.repository.transactions
+              .where((t) => t.isWaitingSecondApproval))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: AppSurfaceCard(
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            '${tx.description} · ${RupiahFormatter.format(tx.amountIdr)}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontFeatures: AppTypography.tabular,
+                            ),
+                          ),
+                          Text(
+                            'Diinput oleh ${tx.inputByName}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (!isAuditor)
+                      FilledButton(
+                        onPressed: () {
+                          final res =
+                              widget.repository.approveSecondExpense(tx.id);
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  res.isFailure
+                                      ? res.errorOrNull!.message
+                                      : 'Pengeluaran disetujui pengurus kedua.',
+                                ),
+                              ),
+                            );
+                        },
+                        child: const Text('Setujui'),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = widget.repository.currentUser;
+    final isAuditor = user.isAuditorOnly;
+    final period = BillingMonth.fromDateTime(widget.repository.nowWib);
+    final progress = widget.repository.collectionProgressForMonth(period);
+    final pendingPayments = widget.repository.payments
+        .where((p) => p.status == PaymentStatus.pending)
+        .toList();
+    final flaggedRounds = widget.repository.patrolRounds
+        .where((r) => r.status == PatrolRoundStatus.flagged)
+        .toList();
+    final claimedOffers = widget.repository.shiftOffers
+        .where((o) => o.status == ShiftOfferStatus.claimed)
+        .toList();
+    final waitingSecondApprovalTx = widget.repository.transactions
+        .where((t) => t.isWaitingSecondApproval)
+        .toList();
+    final actionNeededCount = pendingPayments.length +
+        claimedOffers.length +
+        waitingSecondApprovalTx.length;
+    final totalBalance = widget.repository.bankAccounts
+        .fold<int>(0, (s, a) => s + a.balanceIdr);
+
+    final activeSectionWidget = switch (_section) {
+      'Rumah & warga' =>
+        AdminHousesResidentsSection(repository: widget.repository),
+      'Iuran & mutasi' =>
+        AdminDuesAndMutationsSection(repository: widget.repository),
+      'Jadwal & patroli' =>
+        AdminGuardsAndPatrolSection(repository: widget.repository),
+      'Keuangan & laporan' =>
+        AdminFinanceReportsSection(repository: widget.repository),
+      'Keluhan & pengumuman' =>
+        AdminComplaintsAnnouncementsSection(repository: widget.repository),
+      'Pengurus & pengaturan' =>
+        AdminGovernanceSettingsSection(repository: widget.repository),
+      'Sistem & setup' =>
+        AdminSystemAndSetupSection(repository: widget.repository),
+      _ => _buildActionCenterSection(
+          isAuditor: isAuditor,
+          pendingPayments: pendingPayments,
+          claimedOffers: claimedOffers,
+          flaggedRounds: flaggedRounds,
+          waitingSecondApprovalTx: waitingSecondApprovalTx,
+        ),
+    };
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= AppSpacing.wideBreakpoint;
+          final mainBody = SingleChildScrollView(
+            padding: EdgeInsets.symmetric(
+              horizontal: isWide ? 32 : 18,
+              vertical: isWide ? 26 : 18,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            'Panel Pengurus · ${widget.repository.config.complexName}',
+                            style: Theme.of(context).textTheme.headlineMedium,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${user.fullName} · ${user.committeePositions.map((p) => p.name).join(', ')}',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (!isWide)
+                      OutlinedButton.icon(
+                        key: const ValueKey<String>('admin_to_warga_mobile_btn'),
+                        onPressed: () {
+                          widget.repository.setAppMode(AppMode.warga);
+                          widget.nav.go(AppRoute.wargaHome);
+                        },
+                        icon: const Icon(Icons.home_outlined, size: 16),
+                        label: const Text('Mode warga'),
+                      ),
+                  ],
+                ),
+                if (isAuditor) ...<Widget>[
+                  const SizedBox(height: 10),
+                  const StatusPill(
+                    label:
+                        'Mode Baca Saja (Pemeriksa Kas) · Dapat menandai pemeriksaan laporan & rekonsiliasi',
+                    tone: SemanticTone.neutral,
+                    icon: Icons.visibility_outlined,
+                  ),
+                ],
+                if (!isWide) ...<Widget>[
+                  const SizedBox(height: 12),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: <Widget>[
+                        for (final s in _sections) ...<Widget>[
+                          ChoiceChip(
+                            label: Text(s),
+                            selected: _section == s,
+                            onSelected: (_) {
+                              HapticFeedback.selectionClick();
+                              setState(() => _section = s);
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        ActionChip(
+                          label: const Text('Log Audit'),
+                          onPressed: () =>
+                              widget.nav.push(AppRoute.pengurusAudit),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 18),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: <Widget>[
+                    _KpiBox(
+                      title: 'Perlu tindakan',
+                      value: '$actionNeededCount',
+                      subtitle: '${pendingPayments.length} bukti transfer',
+                      highlighted: actionNeededCount > 0,
+                    ),
+                    _KpiBox(
+                      title: 'Iuran ${period.shortName}',
+                      value: '${progress.paidCount}/${progress.activeHouseCount}',
+                      subtitle: '${progress.unpaidCount} belum bayar',
+                    ),
+                    _KpiBox(
+                      title: 'Total kas',
+                      value: RupiahFormatter.formatCompact(totalBalance),
+                      subtitle: RupiahFormatter.format(totalBalance),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                activeSectionWidget,
+              ],
+            ),
+          );
+
+          if (!isWide) {
+            return SafeArea(child: mainBody);
+          }
+
+          return Row(
+            children: <Widget>[
+              Container(
+                width: 260,
+                color: AppColors.darkInk,
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+                child: SafeArea(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: AppColors.brandGreen,
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                            child: const Icon(
+                              Icons.home_work_rounded,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                const Text(
+                                  'Jaga Komplek',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                Text(
+                                  widget.repository.config.complexName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AppColors.textOnDarkMuted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      Expanded(
+                        child: ListView(
+                          children: <Widget>[
+                            for (final s in _sections)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 4),
+                                child: Material(
+                                  color: _section == s
+                                      ? AppColors.darkSurfaceSecondary
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(11),
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(11),
+                                    onTap: () {
+                                      HapticFeedback.selectionClick();
+                                      setState(() => _section = s);
+                                    },
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 10,
+                                      ),
+                                      child: Row(
+                                        children: <Widget>[
+                                          Expanded(
+                                            child: Text(
+                                              s,
+                                              style: TextStyle(
+                                                color: _section == s
+                                                    ? Colors.white
+                                                    : AppColors.textOnDarkMuted,
+                                                fontSize: 13,
+                                                fontWeight: _section == s
+                                                    ? FontWeight.w800
+                                                    : FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                          if (s == 'Perlu tindakan' &&
+                                              actionNeededCount > 0)
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                                vertical: 2,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.accentGold,
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                              ),
+                                              child: Text(
+                                                '$actionNeededCount',
+                                                style: const TextStyle(
+                                                  color:
+                                                      AppColors.accentGoldInk,
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w800,
+                                                  fontFeatures:
+                                                      AppTypography.tabular,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            const SizedBox(height: 6),
+                            ListTile(
+                              dense: true,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              leading: const Icon(
+                                Icons.history_edu_rounded,
+                                size: 18,
+                                color: AppColors.textOnDarkMuted,
+                              ),
+                              title: const Text(
+                                'Log Audit',
+                                style: TextStyle(
+                                  color: AppColors.textOnDarkMuted,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              onTap: () =>
+                                  widget.nav.push(AppRoute.pengurusAudit),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Divider(color: AppColors.darkBorder),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        key: const ValueKey<String>('admin_to_warga_btn'),
+                        onPressed: () {
+                          widget.repository.setAppMode(AppMode.warga);
+                          widget.nav.go(AppRoute.wargaHome);
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: AppColors.darkBorder),
+                        ),
+                        icon: const Icon(Icons.home_outlined, size: 18),
+                        label: const Text('Beralih ke mode warga'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(
+                child: SafeArea(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: AppSpacing.adminMaxContentWidth,
+                      ),
+                      child: mainBody,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _KpiBox extends StatelessWidget {
+  const _KpiBox({
+    required this.title,
+    required this.value,
+    required this.subtitle,
+    this.highlighted = false,
+  });
+
+  final String title;
+  final String value;
+  final String subtitle;
+  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 196,
+      child: AppSurfaceCard(
+        padding: const EdgeInsets.all(16),
+        borderColor: highlighted ? AppColors.brandGreen : AppColors.border,
+        borderWidth: highlighted ? 1.8 : 1,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              value,
+              style: AppTypography.kpiValue(),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.textSecondary,
+                fontFeatures: AppTypography.tabular,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// P26-Audit-log: Append-only audit trail for payments, patrol, transactions & config.
+class AuditLogView extends StatelessWidget {
+  const AuditLogView({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  @override
+  Widget build(BuildContext context) {
+    final logs = repository.auditLogs;
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('Log Audit Pengurus'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () {
+            if (!nav.pop()) {
+              nav.go(AppRoute.pengurusDashboard);
+            }
+          },
+        ),
+      ),
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppSpacing.adminMaxContentWidth,
+            ),
+            child: logs.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.all(20),
+                    child: AppSurfaceCard(
+                      child: Text(
+                        'Belum ada catatan audit aktivitas.',
+                        style: TextStyle(color: AppColors.textSecondary),
+                      ),
+                    ),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.all(18),
+                    itemCount: logs.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      final entry = logs[index];
+                      return AppSurfaceCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Row(
+                              children: <Widget>[
+                                StatusPill(
+                                  label: entry.module.toUpperCase(),
+                                  tone: SemanticTone.neutral,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    '${entry.actorName} · ${WibDateTime.formatDayMonthYear(entry.occurredAtWib)} ${WibDateTime.formatClock(entry.occurredAtWib)} WIB',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.textSecondary,
+                                      fontFeatures: AppTypography.tabular,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              entry.action,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.darkInk,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Perubahan: ${entry.oldValue} → ${entry.newValue}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                                fontFeatures: AppTypography.tabular,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}

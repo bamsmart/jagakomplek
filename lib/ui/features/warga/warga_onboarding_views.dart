@@ -1,0 +1,638 @@
+import 'package:flutter/material.dart';
+import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/input_validators.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
+import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/domain/models/user_role.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
+import 'package:jaga_komplek/ui/routing/app_router.dart';
+
+/// W02-Daftar-rumah: Self-registration after Google sign-in.
+class RegisterHouseView extends StatefulWidget {
+  const RegisterHouseView({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  @override
+  State<RegisterHouseView> createState() => _RegisterHouseViewState();
+}
+
+class _RegisterHouseViewState extends State<RegisterHouseView> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  late String _selectedHouseId;
+  HouseMemberType _memberType = HouseMemberType.owner;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedHouseId = widget.repository.houses.first.id;
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final houses = widget.repository.houses;
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('Daftarkan rumah Anda'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            if (!widget.nav.pop()) {
+              widget.nav.go(AppRoute.login);
+            }
+          },
+        ),
+      ),
+      body: MobileResponsiveFrame(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Form(
+            key: _formKey,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                AppSurfaceCard(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        widget.repository.config.complexName,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Pilih nomor rumah dan peran penghuni. Pengurus akan mencocokkan dengan daftar komplek.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        key: const ValueKey<String>('reg_name_field'),
+                        controller: _nameController,
+                        textCapitalization: TextCapitalization.words,
+                        validator: AppInputValidators.validateFullName,
+                        decoration: const InputDecoration(
+                          labelText: 'Nama lengkap sesuai KTP',
+                          hintText: 'Contoh: Hendro Kusuma',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        key: const ValueKey<String>('reg_phone_field'),
+                        controller: _phoneController,
+                        keyboardType: TextInputType.phone,
+                        validator: (v) =>
+                            AppInputValidators.validateIndonesianPhone(
+                          v,
+                          fieldName: 'Nomor WhatsApp',
+                        ),
+                        decoration: const InputDecoration(
+                          labelText: 'Nomor WhatsApp aktif',
+                          hintText: '0812xxxxxxxx atau +62812...',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        key: const ValueKey<String>('reg_email_field'),
+                        controller: _emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        validator: (v) => AppInputValidators.validateEmail(v),
+                        decoration: const InputDecoration(
+                          labelText: 'Email aktif (opsional)',
+                          hintText: 'nama@email.com',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        initialValue: _selectedHouseId,
+                        isExpanded: true,
+                        decoration:
+                            const InputDecoration(labelText: 'Nomor rumah'),
+                        items: houses.map((h) {
+                          return DropdownMenuItem<String>(
+                            value: h.id,
+                            child: Text('Rumah ${h.displayLabel} · ${h.gang}'),
+                          );
+                        }).toList(),
+                        onChanged: (v) {
+                          if (v != null) setState(() => _selectedHouseId = v);
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Status di rumah',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: <HouseMemberType>[
+                          HouseMemberType.owner,
+                          HouseMemberType.tenant,
+                          HouseMemberType.family,
+                        ].map((t) {
+                          final label = switch (t) {
+                            HouseMemberType.owner => 'Pemilik',
+                            HouseMemberType.tenant => 'Penyewa',
+                            HouseMemberType.family => 'Anggota keluarga',
+                            HouseMemberType.heirRepresentative => 'Ahli waris',
+                          };
+                          return ChoiceChip(
+                            label: Text(label),
+                            selected: _memberType == t,
+                            onSelected: (_) => setState(() => _memberType = t),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 18),
+                      AppPrimaryButton(
+                        key: const ValueKey<String>('reg_submit_btn'),
+                        label: 'Kirim pendaftaran',
+                        icon: Icons.how_to_reg_outlined,
+                        onPressed: () {
+                          if (!_formKey.currentState!.validate()) return;
+                          final res =
+                              widget.repository.submitResidentRegistration(
+                            fullName: _nameController.text,
+                            phone: _phoneController.text,
+                            email: _emailController.text,
+                            houseId: _selectedHouseId,
+                            memberType: _memberType,
+                          );
+                          if (res.isFailure) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(res.errorOrNull!.message),
+                              ),
+                            );
+                            return;
+                          }
+                          widget.nav.push(AppRoute.wargaMenunggu);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// W03-Menunggu-persetujuan: Waiting state after self-registration.
+class PendingApprovalView extends StatelessWidget {
+  const PendingApprovalView({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  @override
+  Widget build(BuildContext context) {
+    final latest = repository.registrationRequests.isNotEmpty
+        ? repository.registrationRequests.first
+        : null;
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('Menunggu persetujuan'),
+        leading: IconButton(
+          icon: const Icon(Icons.close),
+          onPressed: () => nav.go(AppRoute.login),
+        ),
+      ),
+      body: MobileResponsiveFrame(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              AppSurfaceCard(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const StatusPill(
+                      label: 'Menunggu persetujuan pengurus',
+                      tone: SemanticTone.warning,
+                      icon: Icons.hourglass_top_outlined,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      latest != null
+                          ? '${latest.fullName} · Rumah ${latest.houseLabel}'
+                          : 'Pendaftaran rumah terkirim',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Ketua atau Sekretaris akan memeriksa data Anda. Jika disetujui, semua fitur iuran dan keamanan langsung aktif.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    AppSecondaryButton(
+                      label: 'Hubungi Ketua (0812 0000 0001)',
+                      icon: Icons.call_outlined,
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Menghubungi Hendra Saputra...'),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    AppPrimaryButton(
+                      label: 'Kembali ke Masuk / Uji coba demo',
+                      onPressed: () => nav.go(AppRoute.login),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// W05-Daftarkan-penyewa: Homeowner registers a tenant with lease end date.
+class RegisterTenantView extends StatefulWidget {
+  const RegisterTenantView({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  @override
+  State<RegisterTenantView> createState() => _RegisterTenantViewState();
+}
+
+class _RegisterTenantViewState extends State<RegisterTenantView> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  int _leaseMonths = 12;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final house = widget.repository.currentHouse;
+    final endDate = widget.repository.nowWib.add(
+      Duration(days: _leaseMonths * 30),
+    );
+
+    return WargaShell(
+      nav: widget.nav,
+      title: 'Daftarkan penyewa ${house.displayLabel}',
+      showBackButton: true,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Form(
+          key: _formKey,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              AppSurfaceCard(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Text(
+                      'Selama masa sewa aktif, penyewa dapat melihat tagihan bulanan dan mengakses tombol darurat pos satpam.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _nameController,
+                      textCapitalization: TextCapitalization.words,
+                      validator: (v) => AppInputValidators.validateFullName(
+                        v,
+                        fieldName: 'Nama penyewa',
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Nama penyewa',
+                        hintText: 'Contoh: Mas Rizky',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      validator: (v) =>
+                          AppInputValidators.validateIndonesianPhone(
+                        v,
+                        fieldName: 'Nomor HP penyewa',
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Nomor HP / WhatsApp penyewa',
+                        hintText: '0813xxxxxxxx atau +62813...',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      validator: (v) => AppInputValidators.validateEmail(v),
+                      decoration: const InputDecoration(
+                        labelText: 'Email penyewa (opsional)',
+                        hintText: 'penyewa@email.com',
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Masa sewa berlaku',
+                      style:
+                          TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: <int>[6, 12, 24].map((m) {
+                        return ChoiceChip(
+                          label: Text('$m bulan'),
+                          selected: _leaseMonths == m,
+                          onSelected: (_) => setState(() => _leaseMonths = m),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Berakhir sekitar: ${WibDateTime.formatDayMonthYear(endDate)}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    AppPrimaryButton(
+                      label: 'Daftarkan penyewa',
+                      icon: Icons.person_add_outlined,
+                      onPressed: () {
+                        if (!_formKey.currentState!.validate()) return;
+                        final res = widget.repository.registerTenantByOwner(
+                          tenantName: _nameController.text,
+                          tenantPhone: _phoneController.text,
+                          tenantEmail: _emailController.text,
+                          leaseEndDateWib: endDate,
+                        );
+                        if (res.isFailure) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(res.errorOrNull!.message)),
+                          );
+                          return;
+                        }
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Penyewa diajukan dan menunggu persetujuan pengurus.',
+                            ),
+                          ),
+                        );
+                        widget.nav.pop();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// W06-Notifikasi: Granular push/WhatsApp notification preferences.
+class NotificationSettingsView extends StatelessWidget {
+  const NotificationSettingsView({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  @override
+  Widget build(BuildContext context) {
+    final pref = repository.notificationPreference;
+
+    return WargaShell(
+      nav: nav,
+      title: 'Pengaturan notifikasi',
+      showBackButton: true,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            AppSurfaceCard(
+              child: Column(
+                children: <Widget>[
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    value: pref.whatsappReminder,
+                    onChanged: (v) => repository.updateNotificationPreferences(
+                      pref.copyWith(whatsappReminder: v),
+                    ),
+                    title: const Text(
+                      'Pengingat iuran bulanan',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: const Text(
+                      'Tanggal 1 terbit tagihan & pengingat mendekati tanggal 10',
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    value: pref.announcements,
+                    onChanged: (v) => repository.updateNotificationPreferences(
+                      pref.copyWith(announcements: v),
+                    ),
+                    title: const Text(
+                      'Pengumuman pengurus komplek',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: const Text(
+                      'Kerja bakti, rapat warga, dan info penting',
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    value: pref.guestAlerts,
+                    onChanged: (v) => repository.updateNotificationPreferences(
+                      pref.copyWith(guestAlerts: v),
+                    ),
+                    title: const Text(
+                      'Persetujuan tamu di gerbang',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: const Text(
+                      'Konfirmasi 1 ketukan saat tamu menuju rumah Anda',
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    value: pref.packages,
+                    onChanged: (v) => repository.updateNotificationPreferences(
+                      pref.copyWith(packages: v),
+                    ),
+                    title: const Text(
+                      'Titipan paket di pos satpam',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: const Text(
+                      'Kode ambil paket saat kurir menitipkan di pos',
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    value: pref.patrolReports,
+                    onChanged: (v) => repository.updateNotificationPreferences(
+                      pref.copyWith(patrolReports: v),
+                    ),
+                    title: const Text(
+                      'Ringkasan patroli malam',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: const Text(
+                      'Notifikasi ringkas setiap pagi jam 07.00 WIB',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// W42-Pasang-aplikasi: iPhone Safari PWA & Android Chrome installation steps.
+class InstallAppGuideView extends StatelessWidget {
+  const InstallAppGuideView({
+    super.key,
+    required this.nav,
+  });
+
+  final AppNavigationController nav;
+
+  @override
+  Widget build(BuildContext context) {
+    return WargaShell(
+      nav: nav,
+      title: 'Pasang aplikasi ke layar utama',
+      showBackButton: true,
+      body: const SingleChildScrollView(
+        padding: EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            AppSurfaceCard(
+              padding: EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  StatusPill(
+                    label: 'Pengguna iPhone (Safari)',
+                    tone: SemanticTone.success,
+                  ),
+                  SizedBox(height: 10),
+                  Text(
+                    '1. Buka halaman Jaga Komplek di browser Safari.\n'
+                    '2. Ketuk ikon Bagikan (kotak dengan panah ke atas) di bagian bawah.\n'
+                    '3. Pilih "Tambah ke Layar Utama" (Add to Home Screen).\n'
+                    '4. Ketuk "Tambah" di pojok kanan atas.',
+                    style: TextStyle(fontSize: 13, height: 1.5),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: 12),
+            AppSurfaceCard(
+              padding: EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  StatusPill(
+                    label: 'Pengguna Android (Play Store / Chrome)',
+                    tone: SemanticTone.neutral,
+                  ),
+                  SizedBox(height: 10),
+                  Text(
+                    '1. Unduh aplikasi Jaga Komplek dari Play Store, atau\n'
+                    '2. Buka di Google Chrome lalu ketuk menu ⋮ -> "Tambahkan ke layar utama".',
+                    style: TextStyle(fontSize: 13, height: 1.5),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
