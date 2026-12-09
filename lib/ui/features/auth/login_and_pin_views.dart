@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
@@ -120,8 +121,11 @@ class _LoginViewState extends State<LoginView> {
       if (env == null || env.supabasePublishableKey.isEmpty)
         'SUPABASE_PUBLISHABLE_KEY',
       if (!DefaultFirebaseOptions.isCurrentPlatformConfigured)
-        'FIREBASE_PROJECT_ID / FIREBASE_MESSAGING_SENDER_ID / '
-            'FIREBASE_ANDROID_API_KEY / FIREBASE_ANDROID_APP_ID',
+        kIsWeb
+            ? 'FIREBASE_PROJECT_ID / FIREBASE_MESSAGING_SENDER_ID / '
+                  'FIREBASE_WEB_API_KEY / FIREBASE_WEB_APP_ID'
+            : 'FIREBASE_PROJECT_ID / FIREBASE_MESSAGING_SENDER_ID / '
+                  'FIREBASE_ANDROID_API_KEY / FIREBASE_ANDROID_APP_ID',
     ];
     if (missing.isEmpty) {
       return 'Server belum tersambung (Firebase/Supabase gagal dimulai). '
