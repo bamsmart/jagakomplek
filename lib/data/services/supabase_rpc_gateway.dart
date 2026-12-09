@@ -255,9 +255,10 @@ final class SupabaseErrorMapper {
     debugPrint('SupabaseErrorMapper SERVER_ERROR: $raw');
     return AppException(
       code: 'SERVER_ERROR',
-      message:
-          'Terjadi kendala pada server. Silakan coba beberapa saat lagi.'
-          '${kDebugMode ? '\n[debug] ${_shorten(raw)}' : ''}',
+      message: _withDebugDetail(
+        'Terjadi kendala pada server. Silakan coba beberapa saat lagi.',
+        raw,
+      ),
     );
   }
 
@@ -288,14 +289,15 @@ final class SupabaseErrorMapper {
     }
     return AppException(
       code: 'GOOGLE_SIGN_IN_FAILED',
-      message:
-          'Login Google gagal. Coba lagi sebentar.'
-          '${kDebugMode ? '\n[debug] ${_shorten(raw)}' : ''}',
+      message: _withDebugDetail('Login Google gagal. Coba lagi sebentar.', raw),
     );
   }
 
-  static String _shorten(String raw) =>
-      raw.length <= 200 ? raw : '${raw.substring(0, 200)}…';
+  static String _withDebugDetail(String message, String raw) {
+    if (!kDebugMode) return message;
+    final detail = raw.length <= 200 ? raw : '${raw.substring(0, 200)}…';
+    return '$message\n[debug] $detail';
+  }
 }
 
 @immutable
@@ -648,12 +650,14 @@ class SupabaseRpcGateway {
     required String deviceFingerprint,
   }) {
     return _guard(() async {
-      final res = await _transport
-          .callRpc('accept_guard_invite', <String, dynamic>{
-            'p_code': code,
-            'p_new_pin': newPin,
-            'p_device_fingerprint': deviceFingerprint,
-          });
+      final res = await _transport.callRpc(
+        'accept_guard_invite',
+        <String, dynamic>{
+          'p_code': code,
+          'p_new_pin': newPin,
+          'p_device_fingerprint': deviceFingerprint,
+        },
+      );
       final value = res['value'] ?? res['guard_id'];
       if (value is! String || value.isEmpty) {
         throw const FormatException(
