@@ -253,7 +253,7 @@ class _FilterPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = selected ? AppColors.onPrimary : AppColors.textSecondary;
-    final radius = BorderRadius.circular(999);
+    final radius = BorderRadius.circular(AppSpacing.buttonRadius);
     return Semantics(
       button: true,
       selected: selected,
@@ -319,7 +319,7 @@ class AppPillFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(999);
+    final radius = BorderRadius.circular(AppSpacing.buttonRadius);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,

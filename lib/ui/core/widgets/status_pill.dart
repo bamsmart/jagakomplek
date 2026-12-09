@@ -10,11 +10,15 @@ class StatusPill extends StatelessWidget {
     required this.label,
     required this.tone,
     this.icon,
+    this.showIcon = true,
   });
 
   final String label;
   final SemanticTone tone;
   final IconData? icon;
+
+  /// Plain text chip ("Utama", "80%") without the leading status glyph.
+  final bool showIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -80,8 +84,10 @@ class StatusPill extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Icon(icon ?? defaultIcon, size: 12, color: stampColor),
-                const SizedBox(width: 4),
+                if (showIcon) ...<Widget>[
+                  Icon(icon ?? defaultIcon, size: 12, color: stampColor),
+                  const SizedBox(width: 4),
+                ],
                 Flexible(
                   child: DefaultTextStyle.merge(
                     style: TextStyle(color: stampColor),
@@ -124,8 +130,10 @@ class StatusPill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Icon(icon ?? defaultIcon, size: 14, color: ink),
-              const SizedBox(width: 4),
+              if (showIcon) ...<Widget>[
+                Icon(icon ?? defaultIcon, size: 14, color: ink),
+                const SizedBox(width: 4),
+              ],
               Flexible(
                 child: DefaultTextStyle.merge(
                   style: TextStyle(color: ink),
@@ -150,8 +158,10 @@ class StatusPill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Icon(icon ?? defaultIcon, size: 13, color: fg),
-              const SizedBox(width: 5),
+              if (showIcon) ...<Widget>[
+                Icon(icon ?? defaultIcon, size: 13, color: fg),
+                const SizedBox(width: 5),
+              ],
               Flexible(child: text),
             ],
           ),

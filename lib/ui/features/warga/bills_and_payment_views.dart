@@ -841,6 +841,7 @@ class _PayDuesViewState extends State<PayDuesView> {
                           StatusPill(
                             label: i == 0 ? 'Utama' : 'Alternatif',
                             tone: SemanticTone.neutral,
+                            showIcon: false,
                           ),
                         ],
                       ],

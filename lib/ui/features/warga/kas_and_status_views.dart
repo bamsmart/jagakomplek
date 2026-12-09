@@ -156,7 +156,7 @@ class ComplexCashView extends StatelessWidget {
                         child: Text(
                           'Status iuran ${period.fullName}',
                           style: AppTypography.title(
-                            18,
+                            16,
                             weight: FontWeight.w700,
                           ),
                         ),
@@ -455,7 +455,11 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      StatusPill(label: '$pct%', tone: SemanticTone.success),
+                      StatusPill(
+                        label: '$pct%',
+                        tone: SemanticTone.success,
+                        showIcon: false,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 14),

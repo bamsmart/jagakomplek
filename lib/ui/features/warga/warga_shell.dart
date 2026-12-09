@@ -140,7 +140,7 @@ class WargaShell extends StatelessWidget {
           : AppBar(
               // Tab pages get a larger title; pushed pages keep 18pt beside
               // the round back button.
-              titleSpacing: showBackButton ? null : 16,
+              titleSpacing: showBackButton ? null : 20,
               toolbarHeight: showBackButton ? null : 68,
               title: Row(
                 mainAxisSize: MainAxisSize.min,
