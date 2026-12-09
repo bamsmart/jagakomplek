@@ -99,21 +99,20 @@ class _AdminFinanceReportsSectionState
                     DropdownButtonFormField<String>(
                       initialValue: category,
                       decoration: const InputDecoration(labelText: 'Kategori'),
-                      items:
-                          const <String>[
-                                'Operasional pos',
-                                'Sampah',
-                                'Perbaikan fasilitas',
-                                'Gaji & bonus satpam',
-                                'Lainnya',
-                              ]
-                              .map(
-                                (c) => DropdownMenuItem<String>(
-                                  value: c,
-                                  child: Text(c),
-                                ),
-                              )
-                              .toList(),
+                      items: const <String>[
+                        'Operasional pos',
+                        'Sampah',
+                        'Perbaikan fasilitas',
+                        'Gaji & bonus satpam',
+                        'Lainnya',
+                      ]
+                          .map(
+                            (c) => DropdownMenuItem<String>(
+                              value: c,
+                              child: Text(c),
+                            ),
+                          )
+                          .toList(),
                       onChanged: (v) {
                         if (v != null) setModalState(() => category = v);
                       },
@@ -274,20 +273,19 @@ class _AdminFinanceReportsSectionState
                 DropdownButtonFormField<String>(
                   initialValue: category,
                   decoration: const InputDecoration(labelText: 'Kategori'),
-                  items:
-                      const <String>[
-                            'Sumbangan warga',
-                            'Denda / kompensasi',
-                            'Bunga bank',
-                            'Lainnya',
-                          ]
-                          .map(
-                            (c) => DropdownMenuItem<String>(
-                              value: c,
-                              child: Text(c),
-                            ),
-                          )
-                          .toList(),
+                  items: const <String>[
+                    'Sumbangan warga',
+                    'Denda / kompensasi',
+                    'Bunga bank',
+                    'Lainnya',
+                  ]
+                      .map(
+                        (c) => DropdownMenuItem<String>(
+                          value: c,
+                          child: Text(c),
+                        ),
+                      )
+                      .toList(),
                   onChanged: (v) {
                     if (v != null) setModalState(() => category = v);
                   },
@@ -645,7 +643,7 @@ class _AdminFinanceReportsSectionState
     );
     final canAuditCheck =
         user.committeePositions.contains(CommitteePosition.pemeriksaKas) ||
-        user.committeePositions.contains(CommitteePosition.ketua);
+            user.committeePositions.contains(CommitteePosition.ketua);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -653,18 +651,17 @@ class _AdminFinanceReportsSectionState
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children:
-              <String>[
-                'Kas & Pengeluaran',
-                'Rekonsiliasi (P17)',
-                'Tutup Buku & Laporan (P18)',
-              ].map((tab) {
-                return ChoiceChip(
-                  label: Text(tab),
-                  selected: _subTab == tab,
-                  onSelected: (_) => setState(() => _subTab = tab),
-                );
-              }).toList(),
+          children: <String>[
+            'Kas & Pengeluaran',
+            'Rekonsiliasi (P17)',
+            'Tutup Buku & Laporan (P18)',
+          ].map((tab) {
+            return ChoiceChip(
+              label: Text(tab),
+              selected: _subTab == tab,
+              onSelected: (_) => setState(() => _subTab = tab),
+            );
+          }).toList(),
         ),
         const SizedBox(height: 12),
         if (_subTab == 'Kas & Pengeluaran') ...<Widget>[
@@ -765,9 +762,8 @@ class _AdminFinanceReportsSectionState
                   children: <Widget>[
                     FilledButton.icon(
                       key: const ValueKey<String>('open_expense_dialog_btn'),
-                      onPressed: isAuditor
-                          ? null
-                          : () => _openExpenseDialog(context),
+                      onPressed:
+                          isAuditor ? null : () => _openExpenseDialog(context),
                       icon: const Icon(Icons.remove_circle_outline, size: 18),
                       label: const Text('Catat pengeluaran'),
                     ),
@@ -779,9 +775,8 @@ class _AdminFinanceReportsSectionState
                       label: const Text('Pemasukan lain'),
                     ),
                     OutlinedButton.icon(
-                      onPressed: isAuditor
-                          ? null
-                          : () => _openTransferDialog(context),
+                      onPressed:
+                          isAuditor ? null : () => _openTransferDialog(context),
                       icon: const Icon(Icons.swap_horiz, size: 18),
                       label: const Text('Transfer antar rekening'),
                     ),

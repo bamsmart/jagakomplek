@@ -1,31 +1,76 @@
 import 'package:flutter/foundation.dart';
 
-/// Environment configuration injected via `--dart-define` at build time.
+/// Environment configuration injected via `--dart-define` or `--dart-define-from-file=.env`.
 /// Keeps zero hardcoded credentials in source code.
 @immutable
 class BackendEnvironment {
   const BackendEnvironment({
     required this.supabaseUrl,
-    required this.supabaseAnonKey,
+    required this.supabasePublishableKey,
+    required this.demoModeFlag,
+    this.firebaseWebVapidKey = '',
   });
 
+  /// Reads compile-time environment values without embedding secrets in code.
+  ///
+  /// Supports both canonical keys (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`)
+  /// and `.env` / legacy aliases (`PROJECT_URL`, `SUPABASE_KEY`, `SUPABASE_ANON_KEY`).
   factory BackendEnvironment.fromDartDefines() {
-    return const BackendEnvironment(
-      supabaseUrl: String.fromEnvironment('SUPABASE_URL'),
-      supabaseAnonKey: String.fromEnvironment('SUPABASE_ANON_KEY'),
+    const rawUrl = String.fromEnvironment('SUPABASE_URL');
+    const altUrl = String.fromEnvironment('PROJECT_URL');
+    const rawPubKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+    const altKey = String.fromEnvironment('SUPABASE_KEY');
+    const legacyAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+    const vapidKey = String.fromEnvironment('FIREBASE_WEB_VAPID_KEY');
+    const explicitDemo = bool.fromEnvironment('DEMO_MODE', defaultValue: true);
+
+    final resolvedUrl = rawUrl.trim().isNotEmpty ? rawUrl : altUrl;
+    final resolvedKey = rawPubKey.trim().isNotEmpty
+        ? rawPubKey
+        : (altKey.trim().isNotEmpty ? altKey : legacyAnonKey);
+
+    return BackendEnvironment(
+      supabaseUrl: resolvedUrl.trim(),
+      supabasePublishableKey: resolvedKey.trim(),
+      firebaseWebVapidKey: vapidKey.trim(),
+      demoModeFlag: explicitDemo,
     );
   }
 
   final String supabaseUrl;
-  final String supabaseAnonKey;
+  final String supabasePublishableKey;
+  final String firebaseWebVapidKey;
+
+  /// Explicit `DEMO_MODE` compile-time flag (`--dart-define=DEMO_MODE=false` for prod).
+  final bool demoModeFlag;
+
+  /// Legacy alias kept for compatibility with existing callers/tests.
+  String get supabaseAnonKey => supabasePublishableKey;
 
   bool get isConfigured =>
-      supabaseUrl.trim().isNotEmpty && supabaseAnonKey.trim().isNotEmpty;
+      supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
+
+  /// True when running in pilot demo mode (either explicitly enabled or no
+  /// remote Supabase environment has been configured yet).
+  bool get isDemoMode => demoModeFlag || !isConfigured;
+
+  /// True when production mode (`DEMO_MODE=false`) is requested AND Supabase
+  /// URL + publishable key are both present.
+  bool get isProductionBackendReady => !demoModeFlag && isConfigured;
 }
 
-/// Pluggable REST/RPC contract for Supabase Postgres endpoints (`0003_rpcs.sql`).
+/// Callback returning the latest Firebase Auth ID token (`role=authenticated`)
+/// passed to Supabase Third-Party Auth on every request.
+typedef FirebaseIdTokenProvider = Future<String?> Function();
+
+/// Pluggable REST/RPC contract for Supabase Postgres endpoints (`0003`–`0008`).
 abstract interface class SupabaseRpcTransport {
   Future<Map<String, dynamic>> callRpc(
+    String functionName,
+    Map<String, dynamic> params,
+  );
+
+  Future<List<Map<String, dynamic>>> callRpcList(
     String functionName,
     Map<String, dynamic> params,
   );

@@ -106,9 +106,8 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
 
   @override
   Widget build(BuildContext context) {
-    final totalSeconds = (widget.holdDuration.inMilliseconds / 1000)
-        .ceil()
-        .clamp(1, 60);
+    final totalSeconds =
+        (widget.holdDuration.inMilliseconds / 1000).ceil().clamp(1, 60);
     return Listener(
       onPointerDown: (e) => _startHold(e.pointer, e.position),
       onPointerMove: (e) => _handleMove(e.pointer, e.position),
@@ -161,8 +160,8 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
                           progress > 0
                               ? 'Menahan darurat... ($remainingSeconds dtk)'
                               : _showTapHint
-                              ? 'Tahan $totalSeconds detik tanpa dilepas'
-                              : 'DARURAT · tahan $totalSeconds detik',
+                                  ? 'Tahan $totalSeconds detik tanpa dilepas'
+                                  : 'DARURAT · tahan $totalSeconds detik',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

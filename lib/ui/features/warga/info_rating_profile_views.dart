@@ -14,6 +14,7 @@ import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
+import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// W21-Info-komplek: CCTV links, WhatsApp group, social media, and emergency numbers.
 class ComplexInfoView extends StatelessWidget {
@@ -108,8 +109,8 @@ class ComplexInfoView extends StatelessWidget {
                     onTap: () {
                       final formatted =
                           AppInputValidators.formatIndonesianPhone(
-                            numLink.targetValue,
-                          );
+                        numLink.targetValue,
+                      );
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text('Menghubungi $formatted...')),
                       );
@@ -195,27 +196,44 @@ class _GuardRatingViewState extends State<GuardRatingView> {
     return counts.values.reduce((x, y) => y.$2 > x.$2 ? y : x).$1;
   }
 
+  String _buildAttendanceSubtitle(
+    GuardProfile guard,
+    GuardAttendanceRecap recap,
+    BillingMonth period,
+  ) {
+    final totalShifts = recap.attendedShifts + recap.extraShifts;
+    final shiftCountText = totalShifts == totalShifts.roundToDouble()
+        ? '${totalShifts.toInt()} shift'
+        : '${totalShifts.toStringAsFixed(1)} shift';
+    final usual = _usualShiftOf(guard.id);
+    if (guard.guardType == GuardType.reserve) {
+      return 'Pengganti · $shiftCountText di ${period.shortName}';
+    }
+    if (usual != null) {
+      return 'Shift ${usual.label.toLowerCase()} · $shiftCountText di ${period.shortName}';
+    }
+    return '$shiftCountText di ${period.shortName}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final period = widget.repository.lastClosedPayrollMonth;
     final alreadyRated = widget.repository.hasRatedGuardsThisPeriod;
-    final permanentGuards = widget.repository.guards
-        .where((g) => g.guardType == GuardType.permanent && g.isActive)
-        .toList();
+    final eligibleGuards = widget.repository.guardsEligibleForRating(period);
 
     return WargaShell(
       nav: widget.nav,
       title: 'Rating satpam ${period.fullName}',
       showBackButton: true,
-      body: permanentGuards.isEmpty
-          ? const Center(
+      body: eligibleGuards.isEmpty
+          ? Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
+                padding: const EdgeInsets.all(24),
                 child: AppEmptyState(
                   icon: Icons.shield_outlined,
-                  title: 'Belum ada satpam terdaftar',
+                  title: 'Belum ada satpam bertugas di ${period.shortLabel}',
                   message:
-                      'Daftar satpam untuk penilaian bulanan akan muncul setelah pengurus menambahkan satpam.',
+                      'Daftar penilaian hanya menampilkan satpam yang benar-benar mencatat kehadiran pada ${period.label}.',
                 ),
               ),
             )
@@ -234,14 +252,14 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                     const SizedBox(height: 12),
                   ],
                   Text(
-                    'Penilaian warga memengaruhi bonus bulanan satpam. Nilai hanya berlaku untuk satpam yang benar-benar bertugas.',
+                    'Penilaian warga memengaruhi bonus bulanan satpam. Hanya satpam yang benar-benar bertugas pada ${period.label} yang ditampilkan.',
                     style: TextStyle(
                       fontSize: 13,
                       color: AppColors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 14),
-                  for (final guard in permanentGuards) ...<Widget>[
+                  for (final entry in eligibleGuards) ...<Widget>[
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: AppSurfaceCard(
@@ -251,10 +269,10 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                             Row(
                               children: <Widget>[
                                 GuardPortrait(
-                                  initials: guard.initials,
-                                  photoBytes: guard.photoBytes,
+                                  initials: entry.guard.initials,
+                                  photoBytes: entry.guard.photoBytes,
                                   size: 44,
-                                  viewerTitle: guard.fullName,
+                                  viewerTitle: entry.guard.fullName,
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
@@ -263,25 +281,26 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                                         CrossAxisAlignment.start,
                                     children: <Widget>[
                                       Text(
-                                        guard.fullName,
+                                        entry.guard.fullName,
                                         style: TextStyle(
                                           fontFamily: AppTypography.displayFont,
                                           fontSize: 15,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
-                                      if (_usualShiftOf(guard.id)
-                                          case final shift?) ...<Widget>[
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          'Shift ${shift.label.toLowerCase()} · ${shift.timeRangeLabel}',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: AppColors.textSecondary,
-                                            fontFeatures: AppTypography.tabular,
-                                          ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        _buildAttendanceSubtitle(
+                                          entry.guard,
+                                          entry.recap,
+                                          period,
                                         ),
-                                      ],
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.textSecondary,
+                                          fontFeatures: AppTypography.tabular,
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -291,14 +310,15 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                             Row(
                               children: List<Widget>.generate(5, (i) {
                                 final starVal = i + 1;
-                                final current = _stars[guard.id] ?? 0;
+                                final current = _stars[entry.guard.id] ?? 0;
                                 return IconButton(
                                   tooltip: '$starVal bintang',
                                   onPressed: alreadyRated
                                       ? null
                                       : () {
                                           setState(
-                                            () => _stars[guard.id] = starVal,
+                                            () => _stars[entry.guard.id] =
+                                                starVal,
                                           );
                                         },
                                   icon: Icon(
@@ -385,9 +405,8 @@ class HouseProfileView extends StatelessWidget {
       ratedAllGuardsInWindow: rated,
       ratedWithinFirst24Hours: rated,
       ratingCompletedAtWib: rated ? repository.nowWib : null,
-      houseComplaintsInMonth: repository.complaints
-          .where((c) => c.houseId == house.id)
-          .toList(),
+      houseComplaintsInMonth:
+          repository.complaints.where((c) => c.houseId == house.id).toList(),
       paidDuesByTenth: isPaidCurrentMonth,
       attendedEventsCount: 1,
       isCommitteeHouse: user.hasCommitteeRole,
@@ -555,10 +574,10 @@ class HouseProfileView extends StatelessWidget {
                                   inputFormatters: AppInputFormatters.shortText,
                                   validator: (v) =>
                                       AppInputValidators.validateRequiredText(
-                                        v,
-                                        fieldName: 'Jenis & warna kendaraan',
-                                        minLength: 2,
-                                      ),
+                                    v,
+                                    fieldName: 'Jenis & warna kendaraan',
+                                    minLength: 2,
+                                  ),
                                   decoration: const InputDecoration(
                                     labelText:
                                         'Jenis & warna (misal Vario Hitam)',
@@ -673,11 +692,8 @@ class HouseProfileView extends StatelessWidget {
                   Divider(height: 1, color: AppColors.border),
                   _MenuRow(
                     icon: Icons.groups_outlined,
-                    label:
-                        repository
-                            .config
-                            .featureFlags
-                            .hasAnyCommunityModuleEnabled
+                    label: repository
+                            .config.featureFlags.hasAnyCommunityModuleEnabled
                         ? 'Modul komunitas warga (Aktif)'
                         : 'Modul komunitas warga (Pilot)',
                     onTap: () => nav.push(AppRoute.wargaKomunitas),
@@ -719,17 +735,154 @@ class HouseProfileView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
+            if (!repository.isDemoMode &&
+                AppSessionScope.maybeOf(context)?.cloudAuth != null)
+              _CloudComplexSwitcherCard(
+                session: AppSessionScope.maybeOf(context)!,
+              ),
             const ThemePickerCard(),
             const SizedBox(height: 16),
             AppDangerButton(
               key: const ValueKey<String>('switch_account_btn'),
               label: 'Ganti akun / keluar',
               icon: Icons.logout_rounded,
-              onPressed: () => nav.push(AppRoute.login),
+              onPressed: () async {
+                final session = AppSessionScope.maybeOf(context);
+                if (!repository.isDemoMode && session?.cloudAuth != null) {
+                  await session!.signOutCloud();
+                  nav.go(AppRoute.login);
+                  return;
+                }
+                nav.push(AppRoute.login);
+              },
             ),
+            if (!repository.isDemoMode &&
+                AppSessionScope.maybeOf(context)?.cloudAuth !=
+                    null) ...<Widget>[
+              const SizedBox(height: 10),
+              TextButton.icon(
+                key: const ValueKey<String>('delete_account_btn'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.dangerText,
+                ),
+                onPressed: () => _confirmAccountDeletion(context),
+                icon: const Icon(Icons.delete_forever_outlined, size: 18),
+                label: const Text('Hapus akun & data pribadi saya'),
+              ),
+            ],
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _confirmAccountDeletion(BuildContext context) async {
+    final session = AppSessionScope.maybeOf(context);
+    final cloudAuth = session?.cloudAuth;
+    if (cloudAuth == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus akun & data pribadi?'),
+        content: const Text(
+          'Nama, nomor telepon, email, dan token notifikasi Anda akan dihapus dari akun ini. '
+          'Catatan iuran & pembukuan kas komplek tetap disimpan secara anonim untuk transparansi audit warga.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: AppButtonStyles.destructiveFilled(),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Ya, hapus akun'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final res = await cloudAuth.rpcGateway.requestAccountDeletion();
+    if (!context.mounted) return;
+    if (res.isFailure) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(res.errorOrNull!.message)),
+      );
+      return;
+    }
+    await session!.signOutCloud();
+    nav.go(AppRoute.login);
+  }
+}
+
+class _CloudComplexSwitcherCard extends StatelessWidget {
+  const _CloudComplexSwitcherCard({required this.session});
+
+  final AppSession session;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: session,
+      builder: (context, _) {
+        final memberships = session.cloudMemberships;
+        if (memberships.length < 2) {
+          return const SizedBox.shrink();
+        }
+        final activeId = session.activeCloudComplexId;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: AppSurfaceCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'Pindah komplek',
+                  style: AppTypography.title(16, weight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Akun Google Anda terdaftar di lebih dari satu komplek.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: memberships.map((membership) {
+                    final selected = membership.complexId == activeId;
+                    return ChoiceChip(
+                      label: Text(membership.complexName),
+                      selected: selected,
+                      onSelected: selected
+                          ? null
+                          : (_) async {
+                              final res = await session.switchCloudComplex(
+                                membership.complexId,
+                              );
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    res.isSuccess
+                                        ? 'Komplek aktif pindah ke ${membership.complexName}.'
+                                        : res.errorOrNull!.message,
+                                  ),
+                                ),
+                              );
+                            },
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

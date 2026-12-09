@@ -174,9 +174,9 @@ final class AppInputValidators {
   /// Validates Indonesian vehicle registration plate (`B 1234 ABC`, `AB 99 CD`).
   static String? validateLicensePlate(String? raw) {
     final normalized = (raw ?? '').toUpperCase().replaceAll(
-      RegExp(r'[^A-Z0-9]'),
-      '',
-    );
+          RegExp(r'[^A-Z0-9]'),
+          '',
+        );
     if (normalized.isEmpty) {
       return 'Nomor polisi wajib diisi.';
     }

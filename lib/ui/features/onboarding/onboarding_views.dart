@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
@@ -41,6 +43,7 @@ class _CreateComplexViewState extends State<CreateComplexView> {
     text: RupiahFormatter.formatDigits(100000),
   );
   String? _error;
+  bool _submitting = false;
 
   @override
   void dispose() {
@@ -53,7 +56,8 @@ class _CreateComplexViewState extends State<CreateComplexView> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_submitting) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final security = RupiahFormatter.parseDigits(_securityFee.text);
     final cleaning = RupiahFormatter.parseDigits(_cleaningFee.text);
@@ -66,7 +70,53 @@ class _CreateComplexViewState extends State<CreateComplexView> {
       setState(() => _error = 'Aplikasi belum siap. Tutup lalu buka lagi.');
       return;
     }
-    HapticFeedback.mediumImpact();
+    unawaited(HapticFeedback.mediumImpact());
+
+    final cloudAuth = session.cloudAuth;
+    if (!widget.repository.isDemoMode && cloudAuth != null) {
+      setState(() {
+        _submitting = true;
+        _error = null;
+      });
+      try {
+        final createdRes = await cloudAuth.rpcGateway.createComplex(
+          complexName: _complexName.text.trim(),
+          founderName: _founderName.text.trim(),
+          securityFeeIdr: security,
+          cleaningFeeIdr: cleaning,
+        );
+        if (!mounted) return;
+        if (createdRes.isFailure) {
+          setState(() => _error = createdRes.errorOrNull!.message);
+          return;
+        }
+        final created = createdRes.valueOrNull!;
+        unawaited(session.refreshCloudMemberships());
+        final repo = KomplekRepository.createNewComplex(
+          complexName: _complexName.text,
+          founderName: _founderName.text,
+          founderEmail: cloudAuth.currentFirebaseUser?.email ?? '',
+          founderBlock: _block.text,
+          founderNumber: _number.text,
+          securityFeeIdr: security,
+          cleaningFeeIdr: cleaning,
+          mediaOcrService: widget.repository.mediaOcrService,
+          locationService: widget.repository.locationService,
+          offlineQueueStorage: widget.repository.syncQueue.storage,
+          isDemoMode: false,
+          complexId: created.complexId,
+          joinCode: created.joinCode,
+          founderUserId: created.founderUserId,
+        );
+        session.openComplex(repo);
+        return;
+      } finally {
+        if (mounted) {
+          setState(() => _submitting = false);
+        }
+      }
+    }
+
     final repo = KomplekRepository.createNewComplex(
       complexName: _complexName.text,
       founderName: _founderName.text,
@@ -209,9 +259,10 @@ class _CreateComplexViewState extends State<CreateComplexView> {
                       const SizedBox(height: 18),
                       AppPrimaryButton(
                         key: const ValueKey<String>('create_submit_btn'),
-                        label: 'Buat komplek',
+                        label:
+                            _submitting ? 'Membuat komplek...' : 'Buat komplek',
                         icon: Icons.check_rounded,
-                        onPressed: _submit,
+                        onPressed: _submitting ? null : _submit,
                       ),
                     ],
                   ),
@@ -254,6 +305,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
   ComplexInvite? _invite;
   String? _error;
   bool _consumedPending = false;
+  bool _submitting = false;
 
   @override
   void didChangeDependencies() {
@@ -278,7 +330,45 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     super.dispose();
   }
 
+  String _extractCleanCode(String raw) {
+    final trimmed = raw.trim();
+    final lastSlash = trimmed.lastIndexOf('/');
+    final segment = lastSlash >= 0 ? trimmed.substring(lastSlash + 1) : trimmed;
+    return segment.trim().toUpperCase();
+  }
+
   void _next() {
+    final session = AppSessionScope.maybeOf(context);
+    final cleanCode = _extractCleanCode(_code.text);
+    if (!widget.repository.isDemoMode && session?.cloudAuth != null) {
+      if (cleanCode.length < 4) {
+        setState(
+          () => _error =
+              'Masukkan kode komplek (6 karakter) atau kode undangan dari pengurus.',
+        );
+        return;
+      }
+      HapticFeedback.selectionClick();
+      if (cleanCode.length <= 6) {
+        session!.activeJoinCode = cleanCode;
+        setState(() => _error = null);
+        widget.nav.push(AppRoute.wargaDaftar);
+        return;
+      }
+      setState(() {
+        _invite = ComplexInvite(
+          code: cleanCode,
+          kind: InviteKind.pengurus,
+          createdAtWib: widget.repository.nowWib,
+          expiresAtWib: widget.repository.nowWib.add(const Duration(days: 7)),
+          createdByName: 'Pengurus',
+        );
+        _stage = _JoinStage.pengurus;
+        _error = null;
+      });
+      return;
+    }
+
     final invite = widget.repository.findInvite(_code.text);
     if (invite == null) {
       setState(
@@ -316,8 +406,39 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     }
   }
 
-  void _acceptCommittee() {
+  Future<void> _acceptCommittee() async {
+    if (_submitting) return;
     if (!(_committeeFormKey.currentState?.validate() ?? false)) return;
+    final session = AppSessionScope.maybeOf(context);
+    final cloudAuth = session?.cloudAuth;
+    if (!widget.repository.isDemoMode && cloudAuth != null) {
+      setState(() {
+        _submitting = true;
+        _error = null;
+      });
+      try {
+        final res = await cloudAuth.rpcGateway.acceptCommitteeInvite(
+          code: _invite!.code,
+          fullName: _name.text.trim(),
+          phone: _phone.text.trim(),
+        );
+        if (!mounted) return;
+        if (res.isFailure) {
+          setState(() => _error = res.errorOrNull!.message);
+          return;
+        }
+        await session!.refreshCloudMemberships();
+        if (!mounted) return;
+        unawaited(HapticFeedback.mediumImpact());
+        widget.nav.go(AppRoute.pengurusDashboard);
+        return;
+      } finally {
+        if (mounted) {
+          setState(() => _submitting = false);
+        }
+      }
+    }
+
     final res = widget.repository.acceptCommitteeInvite(
       code: _invite!.code,
       fullName: _name.text,
@@ -327,11 +448,12 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       setState(() => _error = res.errorOrNull!.message);
       return;
     }
-    HapticFeedback.mediumImpact();
+    unawaited(HapticFeedback.mediumImpact());
     widget.nav.go(AppRoute.pengurusDashboard);
   }
 
-  void _acceptGuard() {
+  Future<void> _acceptGuard() async {
+    if (_submitting) return;
     final pinErr = AppInputValidators.validatePin(_pin.text);
     if (pinErr != null) {
       setState(() => _error = pinErr);
@@ -341,6 +463,36 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       setState(() => _error = 'PIN dan ulangi PIN belum sama.');
       return;
     }
+    final session = AppSessionScope.maybeOf(context);
+    final cloudAuth = session?.cloudAuth;
+    if (!widget.repository.isDemoMode && cloudAuth != null) {
+      setState(() {
+        _submitting = true;
+        _error = null;
+      });
+      try {
+        final uid = cloudAuth.currentFirebaseUser?.uid ??
+            'pos_${DateTime.now().millisecondsSinceEpoch}';
+        final res = await cloudAuth.rpcGateway.acceptGuardInvite(
+          code: _invite!.code,
+          newPin: _pin.text,
+          deviceFingerprint: uid,
+        );
+        if (!mounted) return;
+        if (res.isFailure) {
+          setState(() => _error = res.errorOrNull!.message);
+          return;
+        }
+        unawaited(HapticFeedback.mediumImpact());
+        widget.nav.go(AppRoute.satpamMasukShift);
+        return;
+      } finally {
+        if (mounted) {
+          setState(() => _submitting = false);
+        }
+      }
+    }
+
     final res = widget.repository.acceptGuardInvite(
       code: _invite!.code,
       newPin: _pin.text,
@@ -349,7 +501,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       setState(() => _error = res.errorOrNull!.message);
       return;
     }
-    HapticFeedback.mediumImpact();
+    unawaited(HapticFeedback.mediumImpact());
     widget.nav.go(AppRoute.satpamMasukShift);
   }
 
@@ -408,125 +560,125 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
   }
 
   List<Widget> _codeStage() => <Widget>[
-    Text(
-      'Tempel link atau ketik kode',
-      style: TextStyle(
-        fontFamily: AppTypography.displayFont,
-        fontSize: 18,
-        fontWeight: FontWeight.w700,
-      ),
-    ),
-    const SizedBox(height: 4),
-    Text(
-      'Link dikirim pengurus lewat WhatsApp. Warga juga bisa memindai poster QR di pos.',
-      style: TextStyle(
-        fontSize: 13,
-        color: AppColors.textSecondary,
-        height: 1.4,
-      ),
-    ),
-    const SizedBox(height: 14),
-    TextField(
-      key: const ValueKey<String>('join_code_field'),
-      controller: _code,
-      inputFormatters: AppInputFormatters.note,
-      textCapitalization: TextCapitalization.characters,
-      textInputAction: TextInputAction.done,
-      autocorrect: false,
-      onChanged: (_) {
-        if (_error != null) setState(() => _error = null);
-      },
-      onSubmitted: (_) => _next(),
-      decoration: const InputDecoration(
-        labelText: 'Link atau kode undangan',
-        hintText: 'Contoh: K7MP4QRA',
-        prefixIcon: Icon(Icons.link_rounded),
-      ),
-    ),
-    const SizedBox(height: 16),
-    AppPrimaryButton(
-      key: const ValueKey<String>('join_next_btn'),
-      label: 'Lanjut',
-      icon: Icons.arrow_forward_rounded,
-      onPressed: _next,
-    ),
-  ];
+        Text(
+          'Tempel link atau ketik kode',
+          style: TextStyle(
+            fontFamily: AppTypography.displayFont,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Link dikirim pengurus lewat WhatsApp. Warga juga bisa memindai poster QR di pos.',
+          style: TextStyle(
+            fontSize: 13,
+            color: AppColors.textSecondary,
+            height: 1.4,
+          ),
+        ),
+        const SizedBox(height: 14),
+        TextField(
+          key: const ValueKey<String>('join_code_field'),
+          controller: _code,
+          inputFormatters: AppInputFormatters.note,
+          textCapitalization: TextCapitalization.characters,
+          textInputAction: TextInputAction.done,
+          autocorrect: false,
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
+          },
+          onSubmitted: (_) => _next(),
+          decoration: const InputDecoration(
+            labelText: 'Link atau kode undangan',
+            hintText: 'Contoh: K7MP4QRA',
+            prefixIcon: Icon(Icons.link_rounded),
+          ),
+        ),
+        const SizedBox(height: 16),
+        AppPrimaryButton(
+          key: const ValueKey<String>('join_next_btn'),
+          label: 'Lanjut',
+          icon: Icons.arrow_forward_rounded,
+          onPressed: _next,
+        ),
+      ];
 
   List<Widget> _committeeStage(KomplekRepository repo) => <Widget>[
-    const StatusPill(
-      label: 'Undangan pengurus',
-      tone: SemanticTone.success,
-      icon: Icons.verified_outlined,
-    ),
-    const SizedBox(height: 10),
-    Text(
-      'Anda diundang menjadi ${_invite!.position!.label} di ${repo.config.complexName}',
-      style: TextStyle(
-        fontFamily: AppTypography.displayFont,
-        fontSize: 18,
-        fontWeight: FontWeight.w700,
-        height: 1.25,
-      ),
-    ),
-    const SizedBox(height: 4),
-    Text(
-      'Dari ${_invite!.createdByName}. Anda tetap tercatat sebagai warga dan bisa beralih ke mode pengurus di profil.',
-      style: TextStyle(
-        fontSize: 13,
-        color: AppColors.textSecondary,
-        height: 1.4,
-      ),
-    ),
-    const SizedBox(height: 14),
-    Form(
-      key: _committeeFormKey,
-      autovalidateMode: AutovalidateMode.onUserInteraction,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          TextFormField(
-            key: const ValueKey<String>('join_name_field'),
-            controller: _name,
-            textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.next,
-            inputFormatters: AppInputFormatters.personName,
-            validator: (v) =>
-                AppInputValidators.validateFullName(v, fieldName: 'Nama Anda'),
-            onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
-            },
-            decoration: const InputDecoration(labelText: 'Nama Anda'),
+        const StatusPill(
+          label: 'Undangan pengurus',
+          tone: SemanticTone.success,
+          icon: Icons.verified_outlined,
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Anda diundang menjadi ${_invite!.position!.label} di ${repo.config.complexName}',
+          style: TextStyle(
+            fontFamily: AppTypography.displayFont,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            height: 1.25,
           ),
-          const SizedBox(height: 12),
-          TextFormField(
-            key: const ValueKey<String>('join_phone_field'),
-            controller: _phone,
-            keyboardType: TextInputType.phone,
-            textInputAction: TextInputAction.done,
-            inputFormatters: AppInputFormatters.phone,
-            validator: (v) => AppInputValidators.validateIndonesianPhone(
-              v,
-              fieldName: 'Nomor WhatsApp',
-              required: false,
-            ),
-            onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
-            },
-            decoration: const InputDecoration(
-              labelText: 'Nomor WhatsApp (opsional)',
-            ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Dari ${_invite!.createdByName}. Anda tetap tercatat sebagai warga dan bisa beralih ke mode pengurus di profil.',
+          style: TextStyle(
+            fontSize: 13,
+            color: AppColors.textSecondary,
+            height: 1.4,
           ),
-        ],
-      ),
-    ),
-    const SizedBox(height: 16),
-    AppPrimaryButton(
-      key: const ValueKey<String>('join_accept_btn'),
-      label: 'Gabung sebagai ${_invite!.position!.label}',
-      icon: Icons.check_rounded,
-      onPressed: _acceptCommittee,
-    ),
-  ];
+        ),
+        const SizedBox(height: 14),
+        Form(
+          key: _committeeFormKey,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              TextFormField(
+                key: const ValueKey<String>('join_name_field'),
+                controller: _name,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.next,
+                inputFormatters: AppInputFormatters.personName,
+                validator: (v) => AppInputValidators.validateFullName(v,
+                    fieldName: 'Nama Anda'),
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
+                decoration: const InputDecoration(labelText: 'Nama Anda'),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const ValueKey<String>('join_phone_field'),
+                controller: _phone,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.done,
+                inputFormatters: AppInputFormatters.phone,
+                validator: (v) => AppInputValidators.validateIndonesianPhone(
+                  v,
+                  fieldName: 'Nomor WhatsApp',
+                  required: false,
+                ),
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
+                decoration: const InputDecoration(
+                  labelText: 'Nomor WhatsApp (opsional)',
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        AppPrimaryButton(
+          key: const ValueKey<String>('join_accept_btn'),
+          label: 'Gabung sebagai ${_invite!.position!.label}',
+          icon: Icons.check_rounded,
+          onPressed: _acceptCommittee,
+        ),
+      ];
 
   List<Widget> _guardStage(KomplekRepository repo) {
     final guardName = repo.guards
@@ -615,9 +767,9 @@ class _FieldTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-    text,
-    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-  );
+        text,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+      );
 }
 
 class _FeeField extends StatelessWidget {
@@ -729,8 +881,7 @@ class AddressFields extends StatelessWidget {
                 inputFormatters: <TextInputFormatter>[
                   LengthLimitingTextInputFormatter(5),
                 ],
-                validator: (v) =>
-                    KomplekOnboarding.normalizeAddress(
+                validator: (v) => KomplekOnboarding.normalizeAddress(
                           block.text.isEmpty ? 'A' : block.text,
                           v ?? '',
                         ) ==

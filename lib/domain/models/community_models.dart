@@ -9,12 +9,12 @@ enum ComplaintCategory {
   lainnya;
 
   String get label => switch (this) {
-    ComplaintCategory.lampuJalan => 'Lampu jalan',
-    ComplaintCategory.sampah => 'Sampah',
-    ComplaintCategory.jalanRusak => 'Jalan rusak',
-    ComplaintCategory.keamanan => 'Keamanan',
-    ComplaintCategory.lainnya => 'Lainnya',
-  };
+        ComplaintCategory.lampuJalan => 'Lampu jalan',
+        ComplaintCategory.sampah => 'Sampah',
+        ComplaintCategory.jalanRusak => 'Jalan rusak',
+        ComplaintCategory.keamanan => 'Keamanan',
+        ComplaintCategory.lainnya => 'Lainnya',
+      };
 }
 
 enum ComplaintStatus {
@@ -24,11 +24,11 @@ enum ComplaintStatus {
   rejected;
 
   String get label => switch (this) {
-    ComplaintStatus.received => 'Diterima',
-    ComplaintStatus.inProgress => 'Diproses',
-    ComplaintStatus.resolved => 'Selesai',
-    ComplaintStatus.rejected => 'Ditolak',
-  };
+        ComplaintStatus.received => 'Diterima',
+        ComplaintStatus.inProgress => 'Diproses',
+        ComplaintStatus.resolved => 'Selesai',
+        ComplaintStatus.rejected => 'Ditolak',
+      };
 }
 
 enum EmergencyType { maling, kebakaran, medis, lainnya }

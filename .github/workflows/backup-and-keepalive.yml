@@ -1,0 +1,45 @@
+name: Daily Backup & Keep-Alive (F10.12 / F10.13)
+
+on:
+  schedule:
+    # 02:00 WIB = 19:00 UTC every day
+    - cron: '0 19 * * *'
+  workflow_dispatch:
+
+jobs:
+  daily-encrypted-backup:
+    name: Encrypted pg_dump Backup
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dump & Encrypt Supabase Database
+        if: ${{ secrets.SUPABASE_DB_URL != '' && secrets.BACKUP_ENCRYPTION_PASSPHRASE != '' }}
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client gnupg
+          STAMP=$(date -u +"%Y%m%d_%H%M%S")
+          pg_dump "$SUPABASE_DB_URL" --no-owner --no-acl -F c -f "jaga_komplek_${STAMP}.dump"
+          gpg --batch --yes --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" \
+            --symmetric --cipher-algo AES256 "jaga_komplek_${STAMP}.dump"
+          rm -f "jaga_komplek_${STAMP}.dump"
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+
+      - name: Upload Encrypted Backup Artifact (30 days retention)
+        if: ${{ secrets.SUPABASE_DB_URL != '' && secrets.BACKUP_ENCRYPTION_PASSPHRASE != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-encrypted
+          path: jaga_komplek_*.dump.gpg
+          retention-days: 30
+
+  keepalive-and-quota:
+    name: Prevent Free-Tier Pause & Run Quota Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lightweight REST Ping (prevents 7-day auto-pause)
+        if: ${{ secrets.SUPABASE_URL != '' && secrets.SUPABASE_PUBLISHABLE_KEY != '' }}
+        run: |
+          curl -fsS -o /dev/null \
+            -H "apikey: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}" \
+            "${{ secrets.SUPABASE_URL }}/rest/v1/"
+          echo "Keep-alive ping OK."

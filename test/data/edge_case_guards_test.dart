@@ -8,6 +8,7 @@ import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/domain/engines/billing_engine.dart';
 import 'package:jaga_komplek/domain/engines/schedule_and_patrol_engine.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
@@ -15,6 +16,7 @@ import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
+import 'package:jaga_komplek/ui/features/warga/bills_and_payment_views.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
 KomplekRepository _repoAs(CommitteePosition position) {
@@ -34,13 +36,13 @@ void main() {
       final repo = KomplekRepository.createPilotDemo();
       final c02 = repo.houses.firstWhere((h) => h.displayLabel == 'C-02');
       AppResult<Object?> submit() => repo.submitPayment(
-        house: c02,
-        selectedMonths: const <BillingMonth>[_dec],
-        bankAccountId: 'acc_bca_rina',
-        totalTransferIdr: 200000 + c02.uniqueCode,
-        rawOcrText: null,
-        proofImageBytes: null,
-      );
+            house: c02,
+            selectedMonths: const <BillingMonth>[_dec],
+            bankAccountId: 'acc_bca_rina',
+            totalTransferIdr: 200000 + c02.uniqueCode,
+            rawOcrText: null,
+            proofImageBytes: null,
+          );
       final paymentsBefore = repo.payments.length;
       expect(submit().isSuccess, isTrue);
       final second = submit();
@@ -205,11 +207,11 @@ void main() {
     test('daftar ganda ditolak, persetujuan tidak bisa diulang', () {
       final repo = KomplekRepository.createPilotDemo();
       AppResult<Object?> register() => repo.submitResidentRegistration(
-        fullName: 'Ibu Ratna',
-        phone: '+62 813-5566-7788',
-        houseId: 'house_A03',
-        memberType: HouseMemberType.owner,
-      );
+            fullName: 'Ibu Ratna',
+            phone: '+62 813-5566-7788',
+            houseId: 'house_A03',
+            memberType: HouseMemberType.owner,
+          );
       final first = register();
       expect(first.isSuccess, isTrue);
       expect(register().errorOrNull!.code, 'DUPLICATE_REGISTRATION');
@@ -315,11 +317,11 @@ void main() {
       () {
         final repo = _repoAs(CommitteePosition.koordinatorKeamanan);
         AppResult<Object?> dispute() => repo.submitPatrolDispute(
-          roundId: 'round_dec6_siang_3',
-          guardId: 'guard_darto',
-          reasonCategory: 'Menangani tamu darurat',
-          explanation: 'Mengantar tamu medis ke rumah A-09.',
-        );
+              roundId: 'round_dec6_siang_3',
+              guardId: 'guard_darto',
+              reasonCategory: 'Menangani tamu darurat',
+              explanation: 'Mengantar tamu medis ke rumah A-09.',
+            );
         final first = dispute();
         expect(first.isSuccess, isTrue);
         expect(dispute().errorOrNull!.code, 'DUPLICATE_DISPUTE');
@@ -362,9 +364,8 @@ void main() {
       );
       expect(repo.hasRatedGuardsThisPeriod, isFalse);
       expect(
-        repo
-            .submitGuardRatings(starsByGuardId: <String, int>{guardId: 5})
-            .isSuccess,
+        repo.submitGuardRatings(
+            starsByGuardId: <String, int>{guardId: 5}).isSuccess,
         isTrue,
       );
       expect(repo.hasRatedGuardsThisPeriod, isTrue);
@@ -782,6 +783,75 @@ void main() {
           isTrue,
         );
       }
+    });
+
+    test(
+      'guardsEligibleForRating hanya menampilkan satpam yang benar-benar bertugas pada bulan itu',
+      () {
+        final demo = KomplekRepository.createPilotDemo();
+        final nov = demo.lastClosedPayrollMonth;
+        final eligibleDemo = demo.guardsEligibleForRating(nov);
+        expect(eligibleDemo, isNotEmpty);
+        for (final item in eligibleDemo) {
+          expect(
+            item.recap.attendedShifts + item.recap.extraShifts,
+            greaterThan(0),
+          );
+        }
+
+        // Komplek baru belum punya catatan kehadiran -> daftar rating kosong.
+        final fresh = KomplekRepository.createNewComplex(
+          complexName: 'Komplek Kosong',
+          founderName: 'Pak Ketua',
+          founderBlock: 'A',
+          founderNumber: '01',
+        );
+        fresh.addGuardProfile(
+          fullName: 'Pak Baru',
+          phone: '081234567899',
+          guardType: GuardType.permanent,
+          baseSalaryIdr: 2000000,
+          reserveShiftRateIdr: 120000,
+        );
+        expect(
+          fresh.guardsEligibleForRating(fresh.lastClosedPayrollMonth),
+          isEmpty,
+        );
+      },
+    );
+
+    test(
+      'PaymentDraftController.forRepository memakai jam aktif & rekening komplek (tanpa tanggal tertanam)',
+      () {
+        final demo = KomplekRepository.createPilotDemo();
+        final draft = PaymentDraftController.forRepository(demo);
+        expect(draft.selectedMonths, <BillingMonth>[
+          BillingMonth.fromWib(demo.nowWib),
+        ]);
+        expect(draft.selectedBankAccountId, demo.bankAccounts.first.id);
+        draft.dispose();
+      },
+    );
+
+    test('BackendEnvironment membedakan mode demo vs produksi dengan aman', () {
+      const unconfigured = BackendEnvironment(
+        supabaseUrl: '',
+        supabasePublishableKey: '',
+        demoModeFlag: false,
+      );
+      expect(unconfigured.isConfigured, isFalse);
+      expect(unconfigured.isDemoMode, isTrue);
+      expect(unconfigured.isProductionBackendReady, isFalse);
+
+      const production = BackendEnvironment(
+        supabaseUrl: 'https://example.supabase.co',
+        supabasePublishableKey: 'sb_publishable_test',
+        demoModeFlag: false,
+      );
+      expect(production.isConfigured, isTrue);
+      expect(production.isDemoMode, isFalse);
+      expect(production.isProductionBackendReady, isTrue);
+      expect(production.supabaseAnonKey, 'sb_publishable_test');
     });
   });
 }

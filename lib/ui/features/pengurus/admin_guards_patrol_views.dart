@@ -47,8 +47,8 @@ class _AdminGuardsAndPatrolSectionState
             res.isFailure
                 ? res.errorOrNull!.message
                 : bytes.isEmpty
-                ? 'Foto ${g.fullName} dihapus.'
-                : 'Foto ${g.fullName} tampil di beranda warga saat bertugas.',
+                    ? 'Foto ${g.fullName} dihapus.'
+                    : 'Foto ${g.fullName} tampil di beranda warga saat bertugas.',
           ),
         ),
       );
@@ -177,19 +177,18 @@ class _AdminGuardsAndPatrolSectionState
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children:
-              <String>[
-                'Patroli',
-                'Jadwal & Izin',
-                'Satpam & Slip gaji',
-                'Penilaian',
-              ].map((t) {
-                return ChoiceChip(
-                  label: Text(t),
-                  selected: _subTab == t,
-                  onSelected: (_) => setState(() => _subTab = t),
-                );
-              }).toList(),
+          children: <String>[
+            'Patroli',
+            'Jadwal & Izin',
+            'Satpam & Slip gaji',
+            'Penilaian',
+          ].map((t) {
+            return ChoiceChip(
+              label: Text(t),
+              selected: _subTab == t,
+              onSelected: (_) => setState(() => _subTab = t),
+            );
+          }).toList(),
         ),
         const SizedBox(height: 12),
         if (_subTab == 'Patroli') ...<Widget>[
@@ -202,8 +201,7 @@ class _AdminGuardsAndPatrolSectionState
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: AppSurfaceCard(
-                borderColor:
-                    r.status == PatrolRoundStatus.flagged ||
+                borderColor: r.status == PatrolRoundStatus.flagged ||
                         r.status == PatrolRoundStatus.missed
                     ? AppColors.warningBorder
                     : AppColors.border,
@@ -221,8 +219,7 @@ class _AdminGuardsAndPatrolSectionState
                         const SizedBox(width: 8),
                         StatusPill(
                           label: r.status.label,
-                          tone:
-                              r.status == PatrolRoundStatus.valid ||
+                          tone: r.status == PatrolRoundStatus.valid ||
                                   r.status == PatrolRoundStatus.excusedIncident
                               ? SemanticTone.success
                               : SemanticTone.warning,
@@ -272,8 +269,7 @@ class _AdminGuardsAndPatrolSectionState
                                       width: 106,
                                       height: 90,
                                       imageBytes: p.imageBytes,
-                                      label:
-                                          cpNames[p.checkpointId] ??
+                                      label: cpNames[p.checkpointId] ??
                                           p.checkpointId,
                                       subtitle:
                                           '${WibDateTime.formatClock(p.clientCapturedAtWib)} WIB',
@@ -666,9 +662,8 @@ class _AdminGuardsAndPatrolSectionState
               child: AppSurfaceCard(
                 child: Builder(
                   builder: (context) {
-                    final g = repo.guards
-                        .where((e) => e.id == r.guardId)
-                        .firstOrNull;
+                    final g =
+                        repo.guards.where((e) => e.id == r.guardId).firstOrNull;
                     if (g == null) return const SizedBox.shrink();
                     final calc = repo.financeEngine.calculateRatingMultiplier(
                       rating: r,

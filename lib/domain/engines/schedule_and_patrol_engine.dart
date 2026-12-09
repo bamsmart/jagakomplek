@@ -168,12 +168,11 @@ final class ScheduleAndPatrolEngine {
     required ShiftAssignment candidate,
     required List<ShiftAssignment> existingAssignments,
   }) {
-    final guardShifts =
-        existingAssignments
-            .where((a) => a.guardId == guardId && a.id != candidate.id)
-            .toList()
-          ..add(candidate)
-          ..sort((a, b) => a.startWib.compareTo(b.startWib));
+    final guardShifts = existingAssignments
+        .where((a) => a.guardId == guardId && a.id != candidate.id)
+        .toList()
+      ..add(candidate)
+      ..sort((a, b) => a.startWib.compareTo(b.startWib));
 
     var consecutiveHours = 0;
     DateTime? prevEnd;
@@ -263,9 +262,8 @@ final class ScheduleAndPatrolEngine {
     required ShiftAssignment assignment,
     required DateTime handoverWib,
   }) {
-    final totalMinutes = assignment.endWib
-        .difference(assignment.startWib)
-        .inMinutes;
+    final totalMinutes =
+        assignment.endWib.difference(assignment.startWib).inMinutes;
     final workedMinutes = handoverWib
         .difference(assignment.startWib)
         .inMinutes
@@ -311,9 +309,8 @@ final class ScheduleAndPatrolEngine {
     required ShiftAssignment assignment,
     required DateTime cancelledAtWib,
   }) {
-    final minutesBeforeStart = assignment.startWib
-        .difference(cancelledAtWib)
-        .inMinutes;
+    final minutesBeforeStart =
+        assignment.startWib.difference(cancelledAtWib).inMinutes;
     if (minutesBeforeStart > 120) {
       return const OfferCancellationOutcome(
         reopenOffer: true,
@@ -391,9 +388,8 @@ final class ScheduleAndPatrolEngine {
 
     while (cursor.isBefore(assignment.endWib)) {
       final nextEnd = cursor.add(Duration(hours: config.patrolIntervalHours));
-      final windowEnd = nextEnd.isAfter(assignment.endWib)
-          ? assignment.endWib
-          : nextEnd;
+      final windowEnd =
+          nextEnd.isAfter(assignment.endWib) ? assignment.endWib : nextEnd;
       var toleranceEnd = windowEnd.add(
         Duration(minutes: config.patrolToleranceMinutes),
       );
@@ -595,9 +591,8 @@ final class ScheduleAndPatrolEngine {
         guardName: holdingPreviousGuard.fullName,
         guardInitials: holdingPreviousGuard.initials,
         guardPhotoBytes: holdingPreviousGuard.photoBytes,
-        guardPhotoCaption: holdingPreviousGuard.photoBytes != null
-            ? 'Foto profil'
-            : null,
+        guardPhotoCaption:
+            holdingPreviousGuard.photoBytes != null ? 'Foto profil' : null,
         phoneToCall: holdingPreviousGuard.phoneMode == GuardPhoneMode.postShared
             ? postPhone
             : holdingPreviousGuard.phone,

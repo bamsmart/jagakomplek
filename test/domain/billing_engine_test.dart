@@ -135,9 +135,8 @@ void main() {
 
         expect(secondRun.length, firstRun.length);
 
-        final occBills = secondRun
-            .where((b) => b.houseId == occupied.id)
-            .toList();
+        final occBills =
+            secondRun.where((b) => b.houseId == occupied.id).toList();
         expect(occBills.length, 3);
         expect(
           occBills
@@ -146,9 +145,8 @@ void main() {
           'cicilan 2 dari 6',
         );
 
-        final empSecBills = secondRun
-            .where((b) => b.houseId == emptySecurityOnly.id)
-            .toList();
+        final empSecBills =
+            secondRun.where((b) => b.houseId == emptySecurityOnly.id).toList();
         expect(empSecBills.length, 1);
         expect(empSecBills.single.componentId, 'comp_sec');
 
@@ -215,9 +213,8 @@ void main() {
           existingBills: existing,
         );
 
-        final diffBills = withDiffsIn2026
-            .where((b) => b.isRateHikeDiff)
-            .toList();
+        final diffBills =
+            withDiffsIn2026.where((b) => b.isRateHikeDiff).toList();
         expect(diffBills.length, 1);
         expect(diffBills.single.month, const BillingMonth(2026, 12));
         expect(diffBills.single.amountIdr, 25000);

@@ -65,10 +65,10 @@ P1 - PENTING (sebelum pilot dibuka ke warga)
 [~] P1.3 Antrean offline tersimpan di HP (shared_preferences): antrean foto patroli tidak
          hilang saat aplikasi ditutup. Sisa: simpan file fotonya & sesi login
          (setelah Supabase tersambung).
-[ ] P1.4 Periode bulan masih tertanam (Nov/Des 2026) di beberapa layar: tagihan, gaji P12,
-         slip S16, tarif P07 -> ambil dari jam aplikasi + pilihan bulan.
-[ ] P1.5 Rating warga hanya untuk satpam yang benar-benar jaga bulan itu (5.7), daftar satpam
-         diambil dari data kehadiran, bukan daftar tetap.
+[x] P1.4 Periode bulan masih tertanam (Nov/Des 2026) di beberapa layar: tagihan, gaji P12,
+         slip S16, tarif P07 -> ambil dari jam aplikasi + pilihan bulan (PaymentDraftController.forRepository).
+[x] P1.5 Rating warga hanya untuk satpam yang benar-benar jaga bulan itu (5.7), daftar satpam
+         diambil dari data kehadiran (guardsEligibleForRating), bukan daftar tetap.
 [ ] P1.6 Tagihan otomatis tgl 1 (pg_cron), backup harian ke Drive, peringatan tugas gagal
          (tasklist 1.16, 1.17, 3.6).
 [ ] P1.7 Notifikasi FCM nyata (pengingat ronde, verifikasi bayar, darurat).
@@ -79,13 +79,13 @@ P1 - PENTING (sebelum pilot dibuka ke warga)
 =====================================================================
 P2 - KUALITAS & KEMUDAHAN PAKAI
 =====================================================================
-[ ] P2.1 Pecah komplek_repository.dart (3.900+ baris) per modul: iuran, satpam, keuangan,
-         komunitas. Memudahkan perbaikan dan menyambung ke Supabase.
+[x] P2.1 Pecah komplek_repository.dart (3.900+ baris) per modul: onboarding, rumah/warga,
+         iuran, satpam, keuangan, komunitas (lib/data/repositories/modules/repository_modules.dart).
 [ ] P2.2 Uji kegunaan dengan 3-5 warga (termasuk lansia) + 1 satpam (tasklist 7.7):
          hitung jumlah ketukan alur bayar iuran & foto patroli.
 [ ] P2.3 Ukuran huruf & tombol: cek layar satpam malam (kontras gelap) dan teks 11-12px
          di beberapa kartu; target minimal 14px untuk lansia.
-[ ] P2.4 Pesan error konsisten dan berbahasa awam (beberapa masih kode teknis).
+[x] P2.4 Pesan error konsisten dan berbahasa awam (SupabaseErrorMapper di supabase_rpc_gateway.dart).
 [ ] P2.5 Siapkan upgrade Flutter: versi Flutter terbaru (3.47+) menandai
          package:flutter/material.dart usang; CI masih dikunci ke 3.38.
 [ ] P2.6 Tes widget untuk alur utama per peran (warga bayar, satpam ronde penuh,

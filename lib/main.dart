@@ -5,7 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/platform/system_bars.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/client_error_reporter.dart';
+import 'package:jaga_komplek/data/services/firebase_supabase_bootstrap.dart';
 import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
+import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
+import 'package:jaga_komplek/firebase_options.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/features/auth/login_and_pin_views.dart';
@@ -32,15 +36,59 @@ Future<void> main() async {
     ..maximumSizeBytes = 32 << 20;
   // Edge-to-edge on every Android version (enforced from Android 15).
   await AppSystemBars.init();
+
+  final backendEnv = BackendEnvironment.fromDartDefines();
+  FirebaseSupabaseSessionService? cloudAuth;
+  if (backendEnv.isConfigured) {
+    try {
+      final ready = await FirebaseSupabaseSessionService.initialize(
+        environment: backendEnv,
+        firebaseOptions: DefaultFirebaseOptions.currentPlatform,
+      );
+      if (ready) {
+        cloudAuth = FirebaseSupabaseSessionService(environment: backendEnv);
+      }
+    } catch (err) {
+      debugPrint('Firebase/Supabase bootstrap dilewati: $err');
+    }
+  }
+
+  final isProdSession =
+      backendEnv.isProductionBackendReady && cloudAuth != null;
   final repository = KomplekRepository.createPilotDemo(
     offlineQueueStorage: const SharedPrefsOfflineQueueStorage(),
+    isDemoMode: !isProdSession,
   );
   // Patrol photos queued offline survive an app restart.
   unawaited(repository.syncQueue.restore());
   // The household's chosen theme (Kawung, Buku Kas, Papan Pos) is restored
   // from the device; until it loads the default Kawung theme is shown.
   unawaited(AppThemeController.instance.restore());
-  runApp(JagaKomplekApp(repository: repository));
+
+  final initialRoute = isProdSession && cloudAuth.currentFirebaseUser == null
+      ? AppRoute.login
+      : AppRoute.wargaHome;
+  final navController = AppNavigationController(initialRoute: initialRoute);
+
+  if (isProdSession) {
+    ClientErrorReporter(rpcGateway: cloudAuth.rpcGateway).installGlobalHandlers(
+      currentRoute: () => navController.currentRoute.path,
+    );
+    unawaited(
+      cloudAuth.pushService.initialize(
+        onNotificationRoute: navController.push,
+      ),
+    );
+  }
+
+  runApp(
+    JagaKomplekApp(
+      repository: repository,
+      navController: navController,
+      environment: backendEnv,
+      cloudAuth: cloudAuth,
+    ),
+  );
 }
 
 /// Root application widget. Holds the [AppSession] and rebuilds the router
@@ -50,18 +98,27 @@ class JagaKomplekApp extends StatefulWidget {
     super.key,
     KomplekRepository? repository,
     AppNavigationController? navController,
-  }) : repository = repository ?? KomplekRepository.createPilotDemo(),
-       navController = navController ?? AppNavigationController();
+    this.environment,
+    this.cloudAuth,
+  })  : repository = repository ?? KomplekRepository.createPilotDemo(),
+        navController = navController ?? AppNavigationController();
 
   final KomplekRepository repository;
   final AppNavigationController navController;
+  final BackendEnvironment? environment;
+  final FirebaseSupabaseSessionService? cloudAuth;
 
   @override
   State<JagaKomplekApp> createState() => _JagaKomplekAppState();
 }
 
 class _JagaKomplekAppState extends State<JagaKomplekApp> {
-  late final AppSession _session = AppSession(widget.repository);
+  late final AppSession _session = AppSession(
+    widget.repository,
+    environment: widget.environment,
+    cloudAuth: widget.cloudAuth,
+  );
+  late KomplekRepository _activeRepository = widget.repository;
   late AppNavigationController _nav = widget.navController;
   bool _ownsNav = false;
 
@@ -69,10 +126,18 @@ class _JagaKomplekAppState extends State<JagaKomplekApp> {
   void initState() {
     super.initState();
     _session.addListener(_onSessionChanged);
+    if (!widget.repository.isDemoMode && widget.cloudAuth != null) {
+      unawaited(_session.restoreCloudSession());
+    }
   }
 
   void _onSessionChanged() {
     if (!mounted) return;
+    if (identical(_activeRepository, _session.repository)) {
+      setState(() {});
+      return;
+    }
+    _activeRepository = _session.repository;
     final previousOwnedNav = _ownsNav ? _nav : null;
     setState(() {
       _nav = AppNavigationController(initialRoute: _session.initialRoute);
@@ -136,7 +201,7 @@ class _ComplexAppState extends State<_ComplexApp> {
   @override
   void initState() {
     super.initState();
-    _paymentDraft = PaymentDraftController();
+    _paymentDraft = PaymentDraftController.forRepository(widget.repository);
     _routerDelegate = AppRouterDelegate(
       repository: widget.repository,
       nav: widget.navController,
@@ -202,9 +267,9 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
     required this.nav,
     required this.paymentDraft,
   }) : _screenListenable = Listenable.merge(<Listenable>[
-         repository,
-         paymentDraft,
-       ]) {
+          repository,
+          paymentDraft,
+        ]) {
     nav.addListener(notifyListeners);
   }
 
@@ -350,103 +415,103 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
       '/warga' => WargaHomeView(repository: repository, nav: nav),
       '/warga/daftar' => RegisterHouseView(repository: repository, nav: nav),
       '/warga/menunggu' => PendingApprovalView(
-        repository: repository,
-        nav: nav,
-      ),
+          repository: repository,
+          nav: nav,
+        ),
       '/warga/sewa' => RegisterTenantView(repository: repository, nav: nav),
       '/warga/notifikasi' => NotificationSettingsView(
-        repository: repository,
-        nav: nav,
-      ),
+          repository: repository,
+          nav: nav,
+        ),
       '/warga/tagihan' => BillsCalendarView(
-        repository: repository,
-        nav: nav,
-        draft: paymentDraft,
-      ),
+          repository: repository,
+          nav: nav,
+          draft: paymentDraft,
+        ),
       '/warga/bayar' => PayDuesView(
-        repository: repository,
-        nav: nav,
-        draft: paymentDraft,
-      ),
+          repository: repository,
+          nav: nav,
+          draft: paymentDraft,
+        ),
       '/warga/upload-bukti' => UploadProofView(
-        repository: repository,
-        nav: nav,
-        draft: paymentDraft,
-      ),
+          repository: repository,
+          nav: nav,
+          draft: paymentDraft,
+        ),
       '/warga/riwayat-bayar' => PaymentHistoryView(
-        repository: repository,
-        nav: nav,
-      ),
+          repository: repository,
+          nav: nav,
+        ),
       '/warga/kas' => ComplexCashView(repository: repository, nav: nav),
       '/warga/laporan' => FinancialReportsView(
-        repository: repository,
-        nav: nav,
-      ),
+          repository: repository,
+          nav: nav,
+        ),
       '/warga/status-rumah' => AllHousesStatusView(
-        repository: repository,
-        nav: nav,
-      ),
+          repository: repository,
+          nav: nav,
+        ),
       '/warga/lapor' => ReportComplaintView(repository: repository, nav: nav),
       '/warga/keluhan' => ComplaintListView(repository: repository, nav: nav),
       '/warga/keluhan/detail' => ComplaintDetailView(
-        repository: repository,
-        nav: nav,
-      ),
+          repository: repository,
+          nav: nav,
+        ),
       '/warga/darurat' => EmergencyActiveView(repository: repository, nav: nav),
       '/warga/info' => ComplexInfoView(repository: repository, nav: nav),
       '/warga/pengumuman' => AnnouncementsView(
-        repository: repository,
-        nav: nav,
-      ),
+          repository: repository,
+          nav: nav,
+        ),
       '/warga/rating' => GuardRatingView(repository: repository, nav: nav),
       '/warga/keaktifan' => CitizenActivenessView(
-        repository: repository,
-        nav: nav,
-      ),
+          repository: repository,
+          nav: nav,
+        ),
       '/warga/profil' => HouseProfileView(repository: repository, nav: nav),
       '/warga/saran' => AppFeedbackView(repository: repository, nav: nav),
       '/warga/pasang' => InstallAppGuideView(nav: nav),
       '/warga/komunitas' => WargaCommunityHubView(
-        repository: repository,
-        nav: nav,
-      ),
+          repository: repository,
+          nav: nav,
+        ),
       '/satpam/masuk-shift' => GuardShiftCheckInView(
-        repository: repository,
-        nav: nav,
-      ),
+          repository: repository,
+          nav: nav,
+        ),
       '/satpam' => SatpamHomeView(repository: repository, nav: nav),
       '/satpam/patroli' => PatrolCameraView(repository: repository, nav: nav),
       '/satpam/riwayat-patroli' => PatrolHistoryAndDisputeView(
-        repository: repository,
-        nav: nav,
-      ),
+          repository: repository,
+          nav: nav,
+        ),
       '/satpam/rumah-titipan' => EntrustedHousesView(
-        repository: repository,
-        nav: nav,
-      ),
+          repository: repository,
+          nav: nav,
+        ),
       '/satpam/tugas-keluhan' => GuardComplaintTasksView(
-        repository: repository,
-        nav: nav,
-      ),
+          repository: repository,
+          nav: nav,
+        ),
       '/satpam/darurat' => GuardEmergencyView(repository: repository, nav: nav),
       '/satpam/jadwal' => GuardScheduleAndOffersView(
-        repository: repository,
-        nav: nav,
-      ),
+          repository: repository,
+          nav: nav,
+        ),
       '/satpam/aktivitas' => ExtraActivityView(
-        repository: repository,
-        nav: nav,
-      ),
+          repository: repository,
+          nav: nav,
+        ),
       '/satpam/izin' => LeaveSwapView(repository: repository, nav: nav),
       '/satpam/poin' => GuardPointsAndRatingView(
-        repository: repository,
-        nav: nav,
-      ),
+          repository: repository,
+          nav: nav,
+        ),
       '/satpam/slip' => PayslipView(repository: repository, nav: nav),
       '/satpam/kasbon' => GuardCashAdvanceView(
-        repository: repository,
-        nav: nav,
-      ),
+          repository: repository,
+          nav: nav,
+        ),
       '/satpam/aturan' => GuardRulesView(repository: repository, nav: nav),
       '/satpam/pos' => GateOperationsView(repository: repository, nav: nav),
       '/pengurus' => AdminDashboardView(repository: repository, nav: nav),
@@ -458,8 +523,7 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
   @override
   Widget build(BuildContext context) {
     final stack = nav.stack;
-    final startsWithWargaShell =
-        stack.isNotEmpty &&
+    final startsWithWargaShell = stack.isNotEmpty &&
         AppNavigationController.isWargaShellRoute(stack.first);
 
     var wargaShellPrefixLength = 0;
@@ -624,9 +688,8 @@ class _UnauthorizedRouteView extends StatelessWidget {
                   ? 'Masuk shift terlebih dahulu dengan PIN satpam untuk membuka halaman patroli.'
                   : 'Akun Anda tidak memiliki akses pengurus untuk membuka halaman ini.',
               action: AppPrimaryButton(
-                label: isGuardRoute
-                    ? 'Masuk shift satpam'
-                    : 'Kembali ke beranda',
+                label:
+                    isGuardRoute ? 'Masuk shift satpam' : 'Kembali ke beranda',
                 icon: isGuardRoute ? Icons.badge_outlined : Icons.home_outlined,
                 onPressed: () => nav.go(
                   isGuardRoute ? AppRoute.satpamMasukShift : AppRoute.wargaHome,

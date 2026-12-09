@@ -84,8 +84,8 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
       rejectionReason: approve
           ? null
           : (rejectionReason?.trim().isNotEmpty ?? false)
-          ? rejectionReason!.trim()
-          : 'Mutasi rekening belum cocok',
+              ? rejectionReason!.trim()
+              : 'Mutasi rekening belum cocok',
     );
     if (res.isFailure) {
       ScaffoldMessenger.of(context)
@@ -172,9 +172,8 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
               style: AppButtonStyles.destructiveFilled(),
               onPressed: () {
                 final extra = noteCtrl.text.trim();
-                final finalReason = extra.isEmpty
-                    ? selectedReason
-                    : '$selectedReason · $extra';
+                final finalReason =
+                    extra.isEmpty ? selectedReason : '$selectedReason · $extra';
                 Navigator.of(ctx).pop();
                 _verifyOne(payment.id, false, rejectionReason: finalReason);
               },
@@ -236,8 +235,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
         AppSectionHeader(
           title: 'Verifikasi bukti transfer',
           subtitle: 'Cocokkan transfer warga dengan mutasi rekening',
-          trailing:
-              (!isAuditor &&
+          trailing: (!isAuditor &&
                   pendingPayments.any(
                     (p) => p.mutationMatched && !p.isFlaggedSuspicious,
                   ))
@@ -308,13 +306,13 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                           label: p.isFlaggedSuspicious
                               ? 'Cek manual'
                               : p.mutationMatched
-                              ? 'Cocok mutasi'
-                              : 'Menunggu',
+                                  ? 'Cocok mutasi'
+                                  : 'Menunggu',
                           tone: p.isFlaggedSuspicious
                               ? SemanticTone.danger
                               : p.mutationMatched
-                              ? SemanticTone.success
-                              : SemanticTone.warning,
+                                  ? SemanticTone.success
+                                  : SemanticTone.warning,
                         ),
                       ],
                     ),
@@ -371,8 +369,8 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                               badgeTone: p.isFlaggedSuspicious
                                   ? SemanticTone.danger
                                   : (p.mutationMatched
-                                        ? SemanticTone.success
-                                        : SemanticTone.warning),
+                                      ? SemanticTone.success
+                                      : SemanticTone.warning),
                               accentIcon: Icons.receipt_long_rounded,
                             ),
                           ],
@@ -610,8 +608,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
     final waitingSecondApprovalTx = widget.repository.transactions
         .where((t) => t.isWaitingSecondApproval)
         .toList();
-    final actionNeededCount =
-        pendingPayments.length +
+    final actionNeededCount = pendingPayments.length +
         claimedOffers.length +
         waitingSecondApprovalTx.length;
     final totalBalance = widget.repository.bankAccounts.fold<int>(
@@ -621,33 +618,33 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
 
     final activeSectionWidget = switch (_section) {
       'Rumah & warga' => AdminHousesResidentsSection(
-        repository: widget.repository,
-      ),
+          repository: widget.repository,
+        ),
       'Iuran & mutasi' => AdminDuesAndMutationsSection(
-        repository: widget.repository,
-      ),
+          repository: widget.repository,
+        ),
       'Jadwal & patroli' => AdminGuardsAndPatrolSection(
-        repository: widget.repository,
-      ),
+          repository: widget.repository,
+        ),
       'Keuangan & laporan' => AdminFinanceReportsSection(
-        repository: widget.repository,
-      ),
+          repository: widget.repository,
+        ),
       'Keluhan & pengumuman' => AdminComplaintsAnnouncementsSection(
-        repository: widget.repository,
-      ),
+          repository: widget.repository,
+        ),
       'Pengurus & pengaturan' => AdminGovernanceSettingsSection(
-        repository: widget.repository,
-      ),
+          repository: widget.repository,
+        ),
       'Sistem & setup' => AdminSystemAndSetupSection(
-        repository: widget.repository,
-      ),
+          repository: widget.repository,
+        ),
       _ => _buildActionCenterSection(
-        isAuditor: isAuditor,
-        pendingPayments: pendingPayments,
-        claimedOffers: claimedOffers,
-        flaggedRounds: flaggedRounds,
-        waitingSecondApprovalTx: waitingSecondApprovalTx,
-      ),
+          isAuditor: isAuditor,
+          pendingPayments: pendingPayments,
+          claimedOffers: claimedOffers,
+          flaggedRounds: flaggedRounds,
+          waitingSecondApprovalTx: waitingSecondApprovalTx,
+        ),
     };
 
     return Scaffold(
@@ -859,7 +856,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                                                   color: _section == s
                                                       ? Colors.white
                                                       : AppColors
-                                                            .textOnDarkMuted,
+                                                          .textOnDarkMuted,
                                                   fontSize: 13,
                                                   fontWeight: _section == s
                                                       ? FontWeight.w800
@@ -872,15 +869,15 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                                               Container(
                                                 padding:
                                                     const EdgeInsets.symmetric(
-                                                      horizontal: 8,
-                                                      vertical: 2,
-                                                    ),
+                                                  horizontal: 8,
+                                                  vertical: 2,
+                                                ),
                                                 decoration: BoxDecoration(
                                                   color: AppColors.accent,
                                                   borderRadius:
                                                       BorderRadius.circular(
-                                                        999,
-                                                      ),
+                                                    999,
+                                                  ),
                                                 ),
                                                 child: Text(
                                                   '$actionNeededCount',

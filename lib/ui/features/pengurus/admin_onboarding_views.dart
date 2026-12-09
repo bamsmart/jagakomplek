@@ -7,6 +7,7 @@ import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/share_service.dart';
+import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
@@ -14,6 +15,7 @@ import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
+import 'package:jaga_komplek/ui/routing/app_session.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 /// "Mulai pakai": the four steps that make a new complex usable, at the top of
@@ -48,9 +50,8 @@ class AdminStartCard extends StatelessWidget {
               ),
               StatusPill(
                 label: '$done dari $total selesai',
-                tone: done == total
-                    ? SemanticTone.success
-                    : SemanticTone.warning,
+                tone:
+                    done == total ? SemanticTone.success : SemanticTone.warning,
               ),
             ],
           ),
@@ -78,8 +79,8 @@ class AdminStartCard extends StatelessWidget {
                 OnboardingStep.buatKomplek => null,
                 OnboardingStep.ajakPengurus =>
                   repository.currentUser.committeePositions.contains(
-                        CommitteePosition.ketua,
-                      )
+                    CommitteePosition.ketua,
+                  )
                       ? (
                           'Kirim link',
                           () => showInviteCommitteeSheet(context, repository),
@@ -90,9 +91,9 @@ class AdminStartCard extends StatelessWidget {
                       ? ('Atur', () => showGuardSetupSheet(context, repository))
                       : null,
                 OnboardingStep.undangWarga => (
-                  'Bagikan',
-                  () => showInviteResidentsSheet(context, repository),
-                ),
+                    'Bagikan',
+                    () => showInviteResidentsSheet(context, repository),
+                  ),
               },
             ),
         ],
@@ -220,13 +221,13 @@ class AdminLaterTasksCard extends StatelessWidget {
                       key: ValueKey<String>('later_open_${task.id.name}'),
                       onPressed: () => switch (task.id) {
                         SetupTaskId.titikPatroli => showCheckpointSheet(
-                          context,
-                          repository,
-                        ),
+                            context,
+                            repository,
+                          ),
                         SetupTaskId.rekening => showBankAccountSheet(
-                          context,
-                          repository,
-                        ),
+                            context,
+                            repository,
+                          ),
                         _ => nav.selectAdminSection(task.id.adminSection),
                       },
                       child: const Text('Buka'),
@@ -462,8 +463,8 @@ class _InviteCommitteeSheetState extends State<_InviteCommitteeSheet> {
               i.isUsed
                   ? 'Sudah bergabung: ${i.usedByName}'
                   : i.isRevoked
-                  ? 'Dibatalkan'
-                  : 'Menunggu dibuka',
+                      ? 'Dibatalkan'
+                      : 'Menunggu dibuka',
             ),
             trailing: i.isUsableAt(widget.repository.nowWib)
                 ? TextButton(
@@ -504,6 +505,8 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
   final TextEditingController _phone = TextEditingController();
   GuardPhoneMode _mode = GuardPhoneMode.postShared;
   GuardEnrollment? _last;
+  RemotePosPairingCode? _posPairingCode;
+  bool _busy = false;
   String? _error;
 
   @override
@@ -513,7 +516,85 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
     super.dispose();
   }
 
-  void _add() {
+  Future<void> _generatePosQrCode() async {
+    if (_busy) return;
+    final cloudAuth = AppSessionScope.maybeOf(context)?.cloudAuth;
+    if (cloudAuth == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final res = await cloudAuth.rpcGateway.createPosPairingCode();
+      if (!mounted) return;
+      if (res.isFailure) {
+        setState(() => _error = res.errorOrNull!.message);
+        return;
+      }
+      setState(() => _posPairingCode = res.valueOrNull);
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  Future<void> _add() async {
+    if (_busy) return;
+    final cloudAuth = AppSessionScope.maybeOf(context)?.cloudAuth;
+    if (!widget.repository.isDemoMode && cloudAuth != null) {
+      setState(() {
+        _busy = true;
+        _error = null;
+      });
+      try {
+        final remoteRes = await cloudAuth.rpcGateway.addGuardQuick(
+          fullName: _name.text.trim(),
+          phone: _phone.text.trim(),
+          phoneMode:
+              _mode == GuardPhoneMode.personal ? 'personal' : 'post_shared',
+        );
+        if (!mounted) return;
+        if (remoteRes.isFailure) {
+          setState(() => _error = remoteRes.errorOrNull!.message);
+          return;
+        }
+        final added = remoteRes.valueOrNull!;
+        final localRes = widget.repository.addGuardQuick(
+          fullName: _name.text,
+          phone: _phone.text,
+          phoneMode: _mode,
+        );
+        final localGuard = localRes.valueOrNull?.guard;
+        setState(() {
+          if (localGuard != null) {
+            _last = GuardEnrollment(
+              guard: localGuard,
+              initialPin: added.initialPin ?? localRes.valueOrNull?.initialPin,
+              invite: added.inviteCode == null
+                  ? localRes.valueOrNull?.invite
+                  : ComplexInvite(
+                      code: added.inviteCode!,
+                      kind: InviteKind.satpam,
+                      createdAtWib: widget.repository.nowWib,
+                      expiresAtWib:
+                          widget.repository.nowWib.add(const Duration(days: 7)),
+                      createdByName: widget.repository.currentUser.fullName,
+                      guardId: added.guardId,
+                    ),
+            );
+          }
+          _name.clear();
+          _phone.clear();
+        });
+        return;
+      } finally {
+        if (mounted) {
+          setState(() => _busy = false);
+        }
+      }
+    }
+
     final res = widget.repository.addGuardQuick(
       fullName: _name.text,
       phone: _phone.text,
@@ -529,7 +610,32 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
     });
   }
 
-  void _newPin(GuardProfile g) {
+  Future<void> _newPin(GuardProfile g) async {
+    if (_busy) return;
+    final cloudAuth = AppSessionScope.maybeOf(context)?.cloudAuth;
+    if (!widget.repository.isDemoMode && cloudAuth != null) {
+      setState(() {
+        _busy = true;
+        _error = null;
+      });
+      try {
+        final remoteRes = await cloudAuth.rpcGateway.resetGuardPin(g.id);
+        if (!mounted) return;
+        if (remoteRes.isFailure) {
+          setState(() => _error = remoteRes.errorOrNull!.message);
+          return;
+        }
+        setState(() {
+          _last = GuardEnrollment(guard: g, initialPin: remoteRes.valueOrNull);
+        });
+        return;
+      } finally {
+        if (mounted) {
+          setState(() => _busy = false);
+        }
+      }
+    }
+
     final res = widget.repository.regenerateGuardPin(g.id);
     setState(() {
       _error = res.errorOrNull?.message;
@@ -553,6 +659,9 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
     final repo = widget.repository;
     final guards = repo.guards.where((g) => g.isActive).toList();
     final last = _last;
+    final isCloudMode =
+        !repo.isDemoMode && AppSessionScope.maybeOf(context)?.cloudAuth != null;
+    final pairing = _posPairingCode;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -582,6 +691,67 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
             },
           ),
         ),
+        if (isCloudMode) ...<Widget>[
+          const SizedBox(height: 12),
+          AppSurfaceCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                const Text(
+                  'Pasangkan HP pos lain lewat QR (F3.1)',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Buat kode sekali pakai (berlaku 10 menit) lalu masukkan atau pindai di layar Masuk Shift pada HP pos satpam.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                AppSecondaryButton(
+                  key: const ValueKey<String>('generate_pos_qr_btn'),
+                  label: _busy
+                      ? 'Membuat kode QR...'
+                      : 'Buat kode QR HP pos (10 mnt)',
+                  icon: Icons.qr_code_2_rounded,
+                  onPressed: _busy ? null : _generatePosQrCode,
+                ),
+                if (pairing != null) ...<Widget>[
+                  const SizedBox(height: 12),
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: QrImageView(
+                        key: const ValueKey<String>('pos_pairing_qr'),
+                        data: 'jagakomplek://pos/${pairing.code}',
+                        size: 168,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: SelectableText(
+                      pairing.code,
+                      key: const ValueKey<String>('pos_pairing_code_text'),
+                      style: AppTypography.mono(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.darkInk,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         TextField(
           key: const ValueKey<String>('guard_quick_name_field'),

@@ -16,14 +16,14 @@ enum PatrolRoundStatus {
   disputed;
 
   String get label => switch (this) {
-    PatrolRoundStatus.open => 'Berjalan',
-    PatrolRoundStatus.valid => 'Lengkap',
-    PatrolRoundStatus.missed => 'Terlewat',
-    PatrolRoundStatus.excusedIncident => 'Dimaklumi',
-    PatrolRoundStatus.excusedWeather => 'Cuaca',
-    PatrolRoundStatus.flagged => 'Ditandai',
-    PatrolRoundStatus.disputed => 'Disanggah',
-  };
+        PatrolRoundStatus.open => 'Berjalan',
+        PatrolRoundStatus.valid => 'Lengkap',
+        PatrolRoundStatus.missed => 'Terlewat',
+        PatrolRoundStatus.excusedIncident => 'Dimaklumi',
+        PatrolRoundStatus.excusedWeather => 'Cuaca',
+        PatrolRoundStatus.flagged => 'Ditandai',
+        PatrolRoundStatus.disputed => 'Disanggah',
+      };
 }
 
 enum GuardDisplayKind {
@@ -82,21 +82,21 @@ class GuardProfile {
   final Uint8List? photoBytes;
 
   GuardProfile withPhoto(Uint8List? bytes) => GuardProfile(
-    id: id,
-    complexId: complexId,
-    userId: userId,
-    fullName: fullName,
-    initials: initials,
-    phone: phone,
-    guardType: guardType,
-    phoneMode: phoneMode,
-    baseSalaryIdr: baseSalaryIdr,
-    reserveShiftRateIdr: reserveShiftRateIdr,
-    joinDateWib: joinDateWib,
-    endDateWib: endDateWib,
-    isActive: isActive,
-    photoBytes: bytes,
-  );
+        id: id,
+        complexId: complexId,
+        userId: userId,
+        fullName: fullName,
+        initials: initials,
+        phone: phone,
+        guardType: guardType,
+        phoneMode: phoneMode,
+        baseSalaryIdr: baseSalaryIdr,
+        reserveShiftRateIdr: reserveShiftRateIdr,
+        joinDateWib: joinDateWib,
+        endDateWib: endDateWib,
+        isActive: isActive,
+        photoBytes: bytes,
+      );
 }
 
 @immutable
@@ -150,11 +150,11 @@ class ShiftAssignment {
   final String? note;
 
   DateTime get startWib => DateTime.utc(
-    shiftDateWib.year,
-    shiftDateWib.month,
-    shiftDateWib.day,
-    shiftConfig.startHour,
-  );
+        shiftDateWib.year,
+        shiftDateWib.month,
+        shiftDateWib.day,
+        shiftConfig.startHour,
+      );
 
   DateTime get endWib =>
       startWib.add(Duration(hours: shiftConfig.durationHours));

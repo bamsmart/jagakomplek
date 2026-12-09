@@ -53,8 +53,8 @@ class WargaHomeView extends StatelessWidget {
         .length;
     final pendingGuest = repository.config.featureFlags.bukuTamu
         ? repository.guestVisits
-              .where((g) => g.targetHouseId == house.id)
-              .toList()
+            .where((g) => g.targetHouseId == house.id)
+            .toList()
         : const <GuestVisit>[];
 
     return WargaShell(
@@ -301,8 +301,8 @@ class WargaHomeView extends StatelessWidget {
                       StatusPill(
                         label:
                             latestAnnouncement.readHouseIds.contains(house.id)
-                            ? 'Dibaca'
-                            : 'Baru',
+                                ? 'Dibaca'
+                                : 'Baru',
                         tone: latestAnnouncement.readHouseIds.contains(house.id)
                             ? SemanticTone.neutral
                             : SemanticTone.success,
@@ -355,16 +355,16 @@ class _DuesHeroCard extends StatelessWidget {
     final heroColor = isPaid
         ? AppColors.heroPaid
         : isPending
-        ? AppColors.heroPending
-        : AppColors.heroUnpaid;
+            ? AppColors.heroPending
+            : AppColors.heroUnpaid;
     final mutedColor = AppColors.heroMuted;
     final onHero = AppColors.heroOn;
     final linkColor =
         AppThemeController.instance.variant == AppThemeVariant.kawung &&
-            !isPaid &&
-            !isPending
-        ? AppColors.accent
-        : mutedColor;
+                !isPaid &&
+                !isPending
+            ? AppColors.accent
+            : mutedColor;
 
     final ratio = activeHouseCount == 0
         ? 0.0
@@ -403,13 +403,13 @@ class _DuesHeroCard extends StatelessWidget {
                       label: isPaid
                           ? 'Lunas'
                           : isPending
-                          ? 'Menunggu'
-                          : 'Belum bayar',
+                              ? 'Menunggu'
+                              : 'Belum bayar',
                       tone: isPaid
                           ? SemanticTone.success
                           : isPending
-                          ? SemanticTone.warning
-                          : SemanticTone.danger,
+                              ? SemanticTone.warning
+                              : SemanticTone.danger,
                     ),
                   ],
                 ),
@@ -418,8 +418,8 @@ class _DuesHeroCard extends StatelessWidget {
                   isPaid
                       ? 'Iuran bulan ini lunas'
                       : isPending
-                      ? 'Menunggu verifikasi bendahara'
-                      : RupiahFormatter.format(totalDueIdr),
+                          ? 'Menunggu verifikasi bendahara'
+                          : RupiahFormatter.format(totalDueIdr),
                   style: AppTypography.displayAmount(
                     fontSize: isPending ? 22 : 32,
                   ),
@@ -429,8 +429,8 @@ class _DuesHeroCard extends StatelessWidget {
                   isPaid
                       ? 'Terima kasih sudah menjaga komplek tetap aman & bersih.'
                       : isPending
-                      ? 'Bukti transfer Anda sedang dicocokkan dengan mutasi rekening.'
-                      : 'Rumah Anda termasuk $unpaidCount rumah yang belum bayar bulan ini.',
+                          ? 'Bukti transfer Anda sedang dicocokkan dengan mutasi rekening.'
+                          : 'Rumah Anda termasuk $unpaidCount rumah yang belum bayar bulan ini.',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -506,9 +506,8 @@ class _DuesHeroCard extends StatelessWidget {
                   const SizedBox(height: 16),
                   AppPrimaryButton(
                     key: const ValueKey<String>('home_bayar_btn'),
-                    label: isPending
-                        ? 'Lihat rincian tagihan'
-                        : 'Bayar sekarang',
+                    label:
+                        isPending ? 'Lihat rincian tagihan' : 'Bayar sekarang',
                     trailingIcon: Icons.arrow_forward_rounded,
                     backgroundColor: AppColors.heroCta,
                     foregroundColor: AppColors.heroCtaInk,
@@ -738,9 +737,8 @@ class _GuestApprovalCard extends StatelessWidget {
                 : Icons.person_pin_circle_outlined,
             size: 40,
             backgroundColor: AppColors.surface,
-            iconColor: isAllowed
-                ? AppColors.successText
-                : AppColors.warningText,
+            iconColor:
+                isAllowed ? AppColors.successText : AppColors.warningText,
           ),
           const SizedBox(width: 12),
           Expanded(

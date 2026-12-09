@@ -173,8 +173,7 @@ Iterable<String> _auditContrast(WidgetTester tester, String where) sync* {
     final fgOnBg = Color.alphaBlend(fg, bg);
     final ratio = _contrast(fgOnBg, bg);
 
-    final isIcon =
-        (style?.fontFamily ?? '').contains('MaterialIcons') ||
+    final isIcon = (style?.fontFamily ?? '').contains('MaterialIcons') ||
         (style?.fontFamily ?? '').contains('Cupertino');
     final size = style?.fontSize ?? 14;
     final bold = (style?.fontWeight ?? FontWeight.w400).value >= 700;

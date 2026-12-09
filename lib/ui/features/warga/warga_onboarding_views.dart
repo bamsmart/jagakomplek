@@ -10,6 +10,7 @@ import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/onboarding/onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
+import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// W02-Daftar-rumah: Self-registration after Google sign-in.
 class RegisterHouseView extends StatefulWidget {
@@ -28,21 +29,120 @@ class RegisterHouseView extends StatefulWidget {
 
 class _RegisterHouseViewState extends State<RegisterHouseView> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _joinCodeController = TextEditingController();
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _blockController = TextEditingController();
   final TextEditingController _numberController = TextEditingController();
   HouseMemberType _memberType = HouseMemberType.owner;
+  bool _prefilledFromSession = false;
+  bool _submitting = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_prefilledFromSession) return;
+    _prefilledFromSession = true;
+    final session = AppSessionScope.maybeOf(context);
+    if (session != null && !widget.repository.isDemoMode) {
+      final code = session.activeJoinCode ?? widget.repository.joinCode;
+      if (_joinCodeController.text.isEmpty && code.isNotEmpty) {
+        _joinCodeController.text = code;
+      }
+      final firebaseUser = session.cloudAuth?.currentFirebaseUser;
+      if (firebaseUser != null) {
+        if (_nameController.text.isEmpty &&
+            (firebaseUser.displayName ?? '').trim().isNotEmpty) {
+          _nameController.text = firebaseUser.displayName!.trim();
+        }
+        if (_emailController.text.isEmpty &&
+            (firebaseUser.email ?? '').trim().isNotEmpty) {
+          _emailController.text = firebaseUser.email!.trim();
+        }
+      }
+    }
+  }
 
   @override
   void dispose() {
+    _joinCodeController.dispose();
     _blockController.dispose();
     _numberController.dispose();
     _nameController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
     super.dispose();
+  }
+
+  String _memberTypeCode(HouseMemberType type) => switch (type) {
+        HouseMemberType.owner => 'owner',
+        HouseMemberType.tenant => 'tenant',
+        HouseMemberType.family => 'family',
+        HouseMemberType.heirRepresentative => 'heir_representative',
+      };
+
+  Future<void> _submitRegistration() async {
+    if (_submitting) return;
+    if (!_formKey.currentState!.validate()) return;
+    final session = AppSessionScope.maybeOf(context);
+    final cloudAuth = session?.cloudAuth;
+
+    if (!widget.repository.isDemoMode && cloudAuth != null) {
+      final joinCode = _joinCodeController.text.trim().toUpperCase();
+      if (joinCode.length < 4) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content:
+                Text('Masukkan kode komplek dari pengurus terlebih dahulu.'),
+          ),
+        );
+        return;
+      }
+      setState(() => _submitting = true);
+      try {
+        final remoteRes =
+            await cloudAuth.rpcGateway.submitRegistrationByAddress(
+          joinCode: joinCode,
+          fullName: _nameController.text.trim(),
+          phone: _phoneController.text.trim(),
+          block: _blockController.text.trim(),
+          number: _numberController.text.trim(),
+          memberType: _memberTypeCode(_memberType),
+        );
+        if (!mounted) return;
+        if (remoteRes.isFailure) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(remoteRes.errorOrNull!.message)),
+          );
+          return;
+        }
+        session!.activeJoinCode = joinCode;
+        await session.refreshCloudMemberships();
+        if (!mounted) return;
+      } finally {
+        if (mounted) {
+          setState(() => _submitting = false);
+        }
+      }
+    }
+
+    final res = widget.repository.submitResidentRegistrationByAddress(
+      fullName: _nameController.text,
+      phone: _phoneController.text,
+      email: _emailController.text,
+      block: _blockController.text,
+      number: _numberController.text,
+      memberType: _memberType,
+    );
+    if (res.isFailure) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(res.errorOrNull!.message)),
+      );
+      return;
+    }
+    widget.nav.push(AppRoute.wargaMenunggu);
   }
 
   @override
@@ -57,8 +157,8 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
     final addressHint = typed == null
         ? 'Ketik blok dan nomor rumah Anda.'
         : match != null
-        ? 'Rumah ${match.displayLabel} (${match.gang}) ada di daftar komplek.'
-        : 'Rumah ${typed.block}-${typed.number} belum ada di daftar. Otomatis ditambahkan setelah pengurus menyetujui.';
+            ? 'Rumah ${match.displayLabel} (${match.gang}) ada di daftar komplek.'
+            : 'Rumah ${typed.block}-${typed.number} belum ada di daftar. Otomatis ditambahkan setelah pengurus menyetujui.';
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -100,6 +200,24 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                         ),
                       ),
                       const SizedBox(height: 14),
+                      if (!widget.repository.isDemoMode &&
+                          AppSessionScope.maybeOf(context)?.cloudAuth !=
+                              null) ...<Widget>[
+                        TextFormField(
+                          key: const ValueKey<String>('reg_join_code_field'),
+                          controller: _joinCodeController,
+                          textCapitalization: TextCapitalization.characters,
+                          inputFormatters: AppInputFormatters.shortText,
+                          validator: (v) => (v ?? '').trim().length < 4
+                              ? 'Kode komplek minimal 4 karakter.'
+                              : null,
+                          decoration: const InputDecoration(
+                            labelText: 'Kode komplek',
+                            hintText: 'Contoh: MELATI',
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       TextFormField(
                         key: const ValueKey<String>('reg_name_field'),
                         controller: _nameController,
@@ -119,9 +237,9 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                         keyboardType: TextInputType.phone,
                         validator: (v) =>
                             AppInputValidators.validateIndonesianPhone(
-                              v,
-                              fieldName: 'Nomor WhatsApp',
-                            ),
+                          v,
+                          fieldName: 'Nomor WhatsApp',
+                        ),
                         decoration: const InputDecoration(
                           labelText: 'Nomor WhatsApp aktif',
                           hintText: 'Contoh: 0812-8899-8737',
@@ -159,51 +277,32 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
-                        children:
-                            <HouseMemberType>[
-                              HouseMemberType.owner,
-                              HouseMemberType.tenant,
-                              HouseMemberType.family,
-                            ].map((t) {
-                              final label = switch (t) {
-                                HouseMemberType.owner => 'Pemilik',
-                                HouseMemberType.tenant => 'Penyewa',
-                                HouseMemberType.family => 'Anggota keluarga',
-                                HouseMemberType.heirRepresentative =>
-                                  'Ahli waris',
-                              };
-                              return ChoiceChip(
-                                label: Text(label),
-                                selected: _memberType == t,
-                                onSelected: (_) =>
-                                    setState(() => _memberType = t),
-                              );
-                            }).toList(),
+                        children: <HouseMemberType>[
+                          HouseMemberType.owner,
+                          HouseMemberType.tenant,
+                          HouseMemberType.family,
+                        ].map((t) {
+                          final label = switch (t) {
+                            HouseMemberType.owner => 'Pemilik',
+                            HouseMemberType.tenant => 'Penyewa',
+                            HouseMemberType.family => 'Anggota keluarga',
+                            HouseMemberType.heirRepresentative => 'Ahli waris',
+                          };
+                          return ChoiceChip(
+                            label: Text(label),
+                            selected: _memberType == t,
+                            onSelected: (_) => setState(() => _memberType = t),
+                          );
+                        }).toList(),
                       ),
                       const SizedBox(height: 18),
                       AppPrimaryButton(
                         key: const ValueKey<String>('reg_submit_btn'),
-                        label: 'Kirim pendaftaran',
+                        label: _submitting
+                            ? 'Mengirim pendaftaran...'
+                            : 'Kirim pendaftaran',
                         icon: Icons.how_to_reg_outlined,
-                        onPressed: () {
-                          if (!_formKey.currentState!.validate()) return;
-                          final res = widget.repository
-                              .submitResidentRegistrationByAddress(
-                                fullName: _nameController.text,
-                                phone: _phoneController.text,
-                                email: _emailController.text,
-                                block: _blockController.text,
-                                number: _numberController.text,
-                                memberType: _memberType,
-                              );
-                          if (res.isFailure) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(res.errorOrNull!.message)),
-                            );
-                            return;
-                          }
-                          widget.nav.push(AppRoute.wargaMenunggu);
-                        },
+                        onPressed: _submitting ? null : _submitRegistration,
                       ),
                     ],
                   ),
@@ -391,9 +490,9 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
                       keyboardType: TextInputType.phone,
                       validator: (v) =>
                           AppInputValidators.validateIndonesianPhone(
-                            v,
-                            fieldName: 'Nomor HP penyewa',
-                          ),
+                        v,
+                        fieldName: 'Nomor HP penyewa',
+                      ),
                       decoration: const InputDecoration(
                         labelText: 'Nomor HP / WhatsApp penyewa',
                         hintText: 'Contoh: 0812-8899-8737',
@@ -500,6 +599,14 @@ class NotificationSettingsView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            if (!repository.isDemoMode &&
+                AppSessionScope.maybeOf(context)?.cloudAuth !=
+                    null) ...<Widget>[
+              _PushActivationCard(
+                session: AppSessionScope.maybeOf(context)!,
+              ),
+              const SizedBox(height: 12),
+            ],
             AppSurfaceCard(
               child: Column(
                 children: <Widget>[
@@ -539,8 +646,8 @@ class NotificationSettingsView extends StatelessWidget {
                       value: pref.guestAlerts,
                       onChanged: (v) =>
                           repository.updateNotificationPreferences(
-                            pref.copyWith(guestAlerts: v),
-                          ),
+                        pref.copyWith(guestAlerts: v),
+                      ),
                       title: const Text(
                         'Persetujuan tamu di gerbang',
                         style: TextStyle(fontWeight: FontWeight.w700),
@@ -613,7 +720,7 @@ class InstallAppGuideView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   StatusPill(
-                    label: 'Pengguna iPhone (Safari)',
+                    label: 'Pengguna iPhone (Safari · iOS 16.4+)',
                     tone: SemanticTone.success,
                   ),
                   SizedBox(height: 10),
@@ -621,7 +728,8 @@ class InstallAppGuideView extends StatelessWidget {
                     '1. Buka halaman Jaga Komplek di browser Safari.\n'
                     '2. Ketuk ikon Bagikan (kotak dengan panah ke atas) di bagian bawah.\n'
                     '3. Pilih "Tambah ke Layar Utama" (Add to Home Screen).\n'
-                    '4. Ketuk "Tambah" di pojok kanan atas.',
+                    '4. Ketuk "Tambah" di pojok kanan atas.\n'
+                    '5. Buka aplikasi dari ikon di Layar Utama, lalu masuk ke Profil → Pengaturan Notifikasi → ketuk "Aktifkan notifikasi" agar alarm darurat & verifikasi iuran masuk.',
                     style: TextStyle(fontSize: 13, height: 1.5),
                   ),
                 ],
@@ -648,6 +756,88 @@ class InstallAppGuideView extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _PushActivationCard extends StatefulWidget {
+  const _PushActivationCard({required this.session});
+
+  final AppSession session;
+
+  @override
+  State<_PushActivationCard> createState() => _PushActivationCardState();
+}
+
+class _PushActivationCardState extends State<_PushActivationCard> {
+  bool _busy = false;
+  bool _enabled = false;
+
+  Future<void> _activate() async {
+    if (_busy) return;
+    final cloudAuth = widget.session.cloudAuth;
+    if (cloudAuth == null) return;
+    setState(() => _busy = true);
+    try {
+      final res = await cloudAuth.pushService.requestPermissionAndRegister();
+      if (!mounted) return;
+      if (res.isSuccess) {
+        setState(() => _enabled = true);
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            res.isSuccess
+                ? 'Notifikasi perangkat aktif! Info darurat & iuran akan langsung masuk.'
+                : res.errorOrNull!.message,
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = _enabled ||
+        (widget.session.cloudAuth?.pushService.registeredToken != null);
+    return AppSurfaceCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          StatusPill(
+            label: active ? 'Notifikasi perangkat aktif' : 'Belum diaktifkan',
+            tone: active ? SemanticTone.success : SemanticTone.warning,
+            icon: active
+                ? Icons.notifications_active_outlined
+                : Icons.notifications_off_outlined,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Aktifkan notifikasi supaya alarm darurat, status verifikasi iuran, dan jadwal patroli masuk langsung ke HP Anda.',
+            style: TextStyle(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 12),
+          AppPrimaryButton(
+            key: const ValueKey<String>('activate_push_btn'),
+            label: _busy
+                ? 'Mengaktifkan notifikasi...'
+                : active
+                    ? 'Perbarui token notifikasi'
+                    : 'Aktifkan notifikasi di perangkat ini',
+            icon: Icons.notifications_active_rounded,
+            onPressed: _busy ? null : _activate,
+          ),
+        ],
       ),
     );
   }

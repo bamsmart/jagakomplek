@@ -9,12 +9,12 @@ import 'package:jaga_komplek/main.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
 KomplekRepository _newComplex() => KomplekRepository.createNewComplex(
-  complexName: 'Griya Asri',
-  founderName: 'Ibu Ratna',
-  founderBlock: 'b',
-  founderNumber: '7',
-  clock: () => WibDateTime.wib(2027, 1, 15, 9),
-);
+      complexName: 'Griya Asri',
+      founderName: 'Ibu Ratna',
+      founderBlock: 'b',
+      founderNumber: '7',
+      clock: () => WibDateTime.wib(2027, 1, 15, 9),
+    );
 
 void main() {
   group('Langkah 1: buat komplek', () {
@@ -50,9 +50,8 @@ void main() {
   group('Langkah 2: undang pengurus', () {
     test('link sekali pakai menjadikan penerima pengurus', () {
       final repo = _newComplex();
-      final invite = repo
-          .createCommitteeInvite(CommitteePosition.bendahara)
-          .valueOrNull!;
+      final invite =
+          repo.createCommitteeInvite(CommitteePosition.bendahara).valueOrNull!;
       expect(invite.link, endsWith('/gabung/${invite.code}'));
       expect(repo.findInvite('Buka ${invite.link} ya')?.code, invite.code);
 
@@ -97,9 +96,8 @@ void main() {
         founderNumber: '7',
         clock: () => now,
       );
-      final invite = repo
-          .createCommitteeInvite(CommitteePosition.sekretaris)
-          .valueOrNull!;
+      final invite =
+          repo.createCommitteeInvite(CommitteePosition.sekretaris).valueOrNull!;
       now = now.add(const Duration(days: 8));
       expect(
         repo
@@ -170,9 +168,8 @@ void main() {
       'jadwal bergilir dibuat otomatis sehingga satpam bisa langsung masuk shift',
       () {
         final repo = _newComplex();
-        final slamet = repo
-            .addGuardQuick(fullName: 'Slamet Riyadi')
-            .valueOrNull!;
+        final slamet =
+            repo.addGuardQuick(fullName: 'Slamet Riyadi').valueOrNull!;
         // 15 Jan 2027 09.00: shift pagi hari ini sudah ada.
         expect(repo.checkInAssignmentFor(slamet.guard.id), isNotNull);
         expect(

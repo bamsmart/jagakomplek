@@ -41,8 +41,7 @@ class PhoneInputFormatter extends TextInputFormatter {
         .length;
 
     var normalized = digitsOnly;
-    final hadIntlPrefix =
-        compact.startsWith('+62') ||
+    final hadIntlPrefix = compact.startsWith('+62') ||
         (compact.startsWith('62') && digitsOnly.length >= 10);
     if (hadIntlPrefix && normalized.startsWith('62') && normalized.length > 2) {
       normalized = '0${normalized.substring(2)}';

@@ -3,10 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/clock_integrity.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
+import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
@@ -15,13 +18,82 @@ import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
+import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// W01-Masuk: Google login for residents/committee + Satpam PIN entry + quick demo switcher.
-class LoginView extends StatelessWidget {
+class LoginView extends StatefulWidget {
   const LoginView({super.key, required this.repository, required this.nav});
 
   final KomplekRepository repository;
   final AppNavigationController nav;
+
+  @override
+  State<LoginView> createState() => _LoginViewState();
+}
+
+class _LoginViewState extends State<LoginView> {
+  bool _signingIn = false;
+
+  KomplekRepository get repository => widget.repository;
+  AppNavigationController get nav => widget.nav;
+
+  Future<void> _handleGoogleSignIn() async {
+    final session = AppSessionScope.maybeOf(context);
+    final cloudAuth = session?.cloudAuth;
+    if (repository.isDemoMode || cloudAuth == null) {
+      final accounts = repository.demoAccounts;
+      final budi = accounts.firstWhere(
+        (u) => u.primaryRole == AppRole.warga && !u.hasCommitteeRole,
+        orElse: () => accounts.first,
+      );
+      repository.switchDemoAccount(budi, mode: AppMode.warga);
+      nav.go(AppRoute.wargaHome);
+      return;
+    }
+
+    setState(() => _signingIn = true);
+    try {
+      final signInRes = await cloudAuth.signInWithGoogle();
+      if (!mounted) return;
+      if (signInRes.isFailure) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(signInRes.errorOrNull!.message)),
+        );
+        return;
+      }
+
+      final firebaseUser = signInRes.valueOrNull!;
+      final complexesRes = await session!.refreshCloudMemberships();
+      if (!mounted) return;
+      if (complexesRes.isFailure) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(complexesRes.errorOrNull!.message)),
+        );
+        return;
+      }
+
+      final memberships = complexesRes.valueOrNull!;
+      if (memberships.isEmpty) {
+        final label =
+            firebaseUser.displayName ?? firebaseUser.email ?? 'Akun Google';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Selamat datang, $label! Gabung lewat kode komplek atau buat komplek baru.',
+            ),
+          ),
+        );
+        nav.push(AppRoute.joinInvite);
+        return;
+      }
+
+      nav.go(AppRoute.wargaHome);
+    } finally {
+      if (mounted) {
+        setState(() => _signingIn = false);
+      }
+    }
+  }
 
   String _accountSubtitle(UserAccount account) {
     final house = account.houseIds.isEmpty
@@ -93,21 +165,11 @@ class LoginView extends StatelessWidget {
                       const SizedBox(height: 16),
                       AppPrimaryButton(
                         key: const ValueKey<String>('login_google_btn'),
-                        label: 'Lanjutkan dengan Google',
+                        label: _signingIn
+                            ? 'Menghubungkan akun Google...'
+                            : 'Lanjutkan dengan Google',
                         leading: const _GoogleMark(),
-                        onPressed: () {
-                          final budi = accounts.firstWhere(
-                            (u) =>
-                                u.primaryRole == AppRole.warga &&
-                                !u.hasCommitteeRole,
-                            orElse: () => accounts.first,
-                          );
-                          repository.switchDemoAccount(
-                            budi,
-                            mode: AppMode.warga,
-                          );
-                          nav.go(AppRoute.wargaHome);
-                        },
+                        onPressed: _signingIn ? null : _handleGoogleSignIn,
                       ),
                       const SizedBox(height: 14),
                       Row(
@@ -563,13 +625,82 @@ class GuardShiftCheckInView extends StatefulWidget {
 class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _pinController = TextEditingController();
+  final TextEditingController _pairCodeController = TextEditingController();
   late String? _selectedGuardId =
       widget.repository.boundGuard?.id ?? widget.repository.currentGuard?.id;
   bool _selfieCaptured = false;
   bool _isCapturingSelfie = false;
+  bool _isPairingPos = false;
+  bool _isSubmitting = false;
+  bool _cloudPosPaired = false;
+  String? _pairedComplexName;
   Uint8List? _selfieBytes;
   bool _pinVisible = false;
   String? _errorMessage;
+
+  Future<void> _pairPosDevice() async {
+    if (_isPairingPos) return;
+    final session = AppSessionScope.maybeOf(context);
+    final cloudAuth = session?.cloudAuth;
+    if (cloudAuth == null) return;
+    final raw = _pairCodeController.text.trim();
+    final cleaned = raw.contains('/') ? raw.split('/').last : raw;
+    final code = cleaned.trim().toUpperCase();
+    if (code.length < 6) {
+      setState(
+        () =>
+            _errorMessage = 'Masukkan kode pemasangan HP pos dari HP pengurus.',
+      );
+      return;
+    }
+
+    setState(() {
+      _isPairingPos = true;
+      _errorMessage = null;
+    });
+    try {
+      final authRes = await cloudAuth.signInAsPosDevice();
+      if (!mounted) return;
+      if (authRes.isFailure) {
+        setState(() => _errorMessage = authRes.errorOrNull!.message);
+        return;
+      }
+      final anonUid = authRes.valueOrNull!.uid;
+      final pairRes = await cloudAuth.rpcGateway.pairPosDevice(
+        code: code,
+        deviceFingerprint: anonUid,
+      );
+      if (!mounted) return;
+      if (pairRes.isFailure) {
+        setState(() => _errorMessage = pairRes.errorOrNull!.message);
+        return;
+      }
+      // Refresh Firebase custom claims so token gains `kind: "pos"` (F3.1).
+      final claimRes = await cloudAuth.ensureSupabaseClaims(forceSync: true);
+      if (!mounted) return;
+      if (claimRes.isFailure) {
+        setState(() => _errorMessage = claimRes.errorOrNull!.message);
+        return;
+      }
+      final paired = pairRes.valueOrNull!;
+      setState(() {
+        _cloudPosPaired = true;
+        _pairedComplexName = paired.complexName;
+        _pairCodeController.clear();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'HP pos aktif untuk ${paired.complexName}. Satpam bisa masuk shift dengan PIN.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isPairingPos = false);
+      }
+    }
+  }
 
   Future<void> _captureSelfie() async {
     if (_isCapturingSelfie) return;
@@ -613,10 +744,12 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
   @override
   void dispose() {
     _pinController.dispose();
+    _pairCodeController.dispose();
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_isSubmitting) return;
     if (!(_formKey.currentState?.validate() ?? true)) {
       return;
     }
@@ -625,6 +758,74 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
       setState(() => _errorMessage = 'Pilih nama Anda dulu.');
       return;
     }
+
+    final session = AppSessionScope.maybeOf(context);
+    final cloudAuth = session?.cloudAuth;
+    if (!widget.repository.isDemoMode && cloudAuth != null) {
+      if (!_selfieCaptured || _selfieBytes == null) {
+        setState(
+          () => _errorMessage = 'Ambil foto selfie di pos terlebih dahulu.',
+        );
+        return;
+      }
+      setState(() {
+        _isSubmitting = true;
+        _errorMessage = null;
+      });
+      try {
+        LocationFix fix;
+        try {
+          fix = await widget.repository.locationService.currentFix();
+        } on LocationException catch (e) {
+          if (!mounted) return;
+          setState(() => _errorMessage = e.message);
+          return;
+        }
+        if (fix.isMocked) {
+          if (!mounted) return;
+          setState(
+            () => _errorMessage =
+                'Lokasi palsu (Fake GPS) terdeteksi. Matikan aplikasi lokasi palsu lalu coba lagi.',
+          );
+          return;
+        }
+        final clockSnap = ClockIntegrityMonitor.instance.capture();
+        final opId =
+            'checkin_${guardId}_${clockSnap.deviceWallTimeUtc.millisecondsSinceEpoch}';
+        final uploadRes = await cloudAuth.storageService.uploadJpeg(
+          bucket: StorageBuckets.selfies,
+          complexId: session!.activeCloudComplexId ??
+              widget.repository.config.complexId,
+          objectName: '$opId.jpg',
+          bytes: _selfieBytes!,
+          timestampUtc: clockSnap.deviceWallTimeUtc,
+        );
+        if (!mounted) return;
+        if (uploadRes.isFailure) {
+          setState(() => _errorMessage = uploadRes.errorOrNull!.message);
+          return;
+        }
+
+        final checkInRes = await cloudAuth.rpcGateway.guardCheckIn(
+          guardId: guardId,
+          pin: _pinController.text.trim(),
+          selfieUrl: uploadRes.valueOrNull!,
+          lat: fix.latitude,
+          lng: fix.longitude,
+          clientOperationId: opId,
+        );
+        if (!mounted) return;
+        if (checkInRes.isFailure) {
+          setState(() => _errorMessage = checkInRes.errorOrNull!.message);
+          return;
+        }
+      } finally {
+        if (mounted) {
+          setState(() => _isSubmitting = false);
+        }
+      }
+    }
+
     final result = widget.repository.startGuardShift(
       guardId: guardId,
       enteredPin: _pinController.text.trim(),
@@ -657,11 +858,18 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
         ? <GuardProfile>[bound]
         : widget.repository.guards.where((g) => g.isActive).toList();
     final selectedId = _selectedGuardId;
+    final isPosReady = _cloudPosPaired || widget.repository.isGuardPostDevice;
     final deviceLabel = bound != null
         ? 'HP pribadi ${bound.fullName}'
-        : widget.repository.isGuardPostDevice
-        ? 'HP Pos Komplek Terdaftar'
-        : 'HP ini belum dijadikan HP pos';
+        : isPosReady
+            ? (_pairedComplexName != null
+                ? 'HP Pos ${_pairedComplexName!}'
+                : 'HP Pos Komplek Terdaftar')
+            : 'HP ini belum dijadikan HP pos';
+    final showCloudPosPairingCard = !widget.repository.isDemoMode &&
+        AppSessionScope.maybeOf(context)?.cloudAuth != null &&
+        bound == null &&
+        !isPosReady;
     final pinRecord = selectedId == null
         ? null
         : widget.repository.pinAuthService.recordFor(selectedId);
@@ -671,8 +879,8 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
     final shiftTitle = selectedId == null
         ? 'Pilih nama Anda di bawah'
         : assignment == null
-        ? 'Belum ada jadwal Anda saat ini'
-        : '${assignment.shiftConfig.label} · ${WibDateTime.formatClock(assignment.startWib)}–${WibDateTime.formatClock(assignment.endWib)} WIB';
+            ? 'Belum ada jadwal Anda saat ini'
+            : '${assignment.shiftConfig.label} · ${WibDateTime.formatClock(assignment.startWib)}–${WibDateTime.formatClock(assignment.endWib)} WIB';
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -709,8 +917,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                         children: <Widget>[
                           StatusPill(
                             label: deviceLabel,
-                            tone:
-                                bound != null ||
+                            tone: bound != null ||
                                     widget.repository.isGuardPostDevice
                                 ? SemanticTone.success
                                 : SemanticTone.warning,
@@ -743,6 +950,47 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                 ),
               ),
               const SizedBox(height: 16),
+              if (showCloudPosPairingCard) ...<Widget>[
+                AppSurfaceCard(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      const _FieldLabel('Pasangkan HP pos dengan kode QR'),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Minta pengurus membuka menu Mulai pakai → HP pos & satpam → Buat kode QR HP pos, lalu ketik kodenya di sini.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        key: const ValueKey<String>('pos_pair_code_field'),
+                        controller: _pairCodeController,
+                        textCapitalization: TextCapitalization.characters,
+                        decoration: const InputDecoration(
+                          labelText: 'Kode QR HP pos (8 karakter)',
+                          hintText: 'Contoh: K7MP4QRA',
+                          prefixIcon: Icon(Icons.qr_code_scanner_rounded),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      AppPrimaryButton(
+                        key: const ValueKey<String>('pair_pos_submit_btn'),
+                        label: _isPairingPos
+                            ? 'Memasangkan HP pos...'
+                            : 'Aktifkan HP pos',
+                        icon: Icons.verified_user_outlined,
+                        onPressed: _isPairingPos ? null : _pairPosDevice,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
               AppSurfaceCard(
                 padding: const EdgeInsets.all(18),
                 child: Column(
@@ -897,18 +1145,19 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                             onTap: _selfieBytes == null
                                 ? null
                                 : () => AppPhotoViewerDialog.show(
-                                    context,
-                                    items: <PhotoGalleryItem>[
-                                      PhotoGalleryItem(
-                                        title: 'Selfie masuk shift',
-                                        subtitle:
-                                            'Bukti kehadiran satpam di pos komplek',
-                                        imageBytes: _selfieBytes,
-                                        badgeLabel: 'Terlampir',
-                                        accentIcon: Icons.camera_front_rounded,
-                                      ),
-                                    ],
-                                  ),
+                                      context,
+                                      items: <PhotoGalleryItem>[
+                                        PhotoGalleryItem(
+                                          title: 'Selfie masuk shift',
+                                          subtitle:
+                                              'Bukti kehadiran satpam di pos komplek',
+                                          imageBytes: _selfieBytes,
+                                          badgeLabel: 'Terlampir',
+                                          accentIcon:
+                                              Icons.camera_front_rounded,
+                                        ),
+                                      ],
+                                    ),
                           ),
                           const SizedBox(height: 14),
                           Text(
@@ -967,9 +1216,8 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                             height: 46,
                             child: OutlinedButton.icon(
                               key: const ValueKey<String>('capture_selfie_btn'),
-                              onPressed: _isCapturingSelfie
-                                  ? null
-                                  : _captureSelfie,
+                              onPressed:
+                                  _isCapturingSelfie ? null : _captureSelfie,
                               style: OutlinedButton.styleFrom(
                                 backgroundColor: AppColors.surface,
                                 foregroundColor: AppColors.darkInk,
@@ -992,8 +1240,8 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                                 _isCapturingSelfie
                                     ? 'Membuka kamera depan...'
                                     : _selfieCaptured
-                                    ? 'Ambil ulang selfie'
-                                    : 'Buka kamera depan',
+                                        ? 'Ambil ulang selfie'
+                                        : 'Buka kamera depan',
                               ),
                             ),
                           ),
@@ -1136,8 +1384,8 @@ class _SelfieDisc extends StatelessWidget {
                       bytes!,
                       fit: BoxFit.cover,
                       gaplessPlayback: true,
-                      cacheWidth: (120 * MediaQuery.devicePixelRatioOf(context))
-                          .ceil(),
+                      cacheWidth:
+                          (120 * MediaQuery.devicePixelRatioOf(context)).ceil(),
                     )
                   : Icon(
                       captured

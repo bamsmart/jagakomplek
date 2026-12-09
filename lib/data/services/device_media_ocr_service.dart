@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/data/services/web_media_capture_stub.dart'
+    if (dart.library.js_interop) 'package:jaga_komplek/data/services/web_media_capture_web.dart';
 
 /// Result returned from a native camera capture or gallery selection.
 @immutable
@@ -80,14 +82,38 @@ class PlatformMediaOcrService implements DeviceMediaOcrService {
     int maxDimension = DeviceMediaOcrService.defaultMaxDimension,
     int jpegQuality = DeviceMediaOcrService.defaultJpegQuality,
   }) async {
+    if (kIsWeb) {
+      try {
+        final bytes = await captureWebPhoto(
+          preferFrontCamera: preferFrontCamera,
+          maxDimension: maxDimension,
+          jpegQuality: jpegQuality,
+        );
+        if (bytes == null) return null;
+        if (bytes.isEmpty) {
+          throw const MediaOcrException(
+            code: 'EMPTY_IMAGE',
+            message: 'Data foto kosong. Silakan ambil ulang.',
+          );
+        }
+        return CapturedMediaResult(bytes: bytes);
+      } on MediaOcrException {
+        rethrow;
+      } catch (e) {
+        throw MediaOcrException(
+          code: 'WEB_CAMERA_ERROR',
+          message: e.toString().replaceFirst('Exception: ', ''),
+        );
+      }
+    }
     try {
       final raw = await _channel
           .invokeMapMethod<String, dynamic>('capturePhoto', <String, dynamic>{
-            'preferFrontCamera': preferFrontCamera,
-            'runOcr': runOcr,
-            'maxDimension': maxDimension,
-            'jpegQuality': jpegQuality,
-          });
+        'preferFrontCamera': preferFrontCamera,
+        'runOcr': runOcr,
+        'maxDimension': maxDimension,
+        'jpegQuality': jpegQuality,
+      });
       return _decodeMediaMap(raw);
     } on MissingPluginException {
       throw const MediaOcrException(
@@ -107,6 +133,29 @@ class PlatformMediaOcrService implements DeviceMediaOcrService {
   Future<CapturedMediaResult?> pickImageFromGallery({
     bool runOcr = false,
   }) async {
+    if (kIsWeb) {
+      try {
+        final bytes = await pickWebImage(
+          maxDimension: DeviceMediaOcrService.defaultMaxDimension,
+          jpegQuality: DeviceMediaOcrService.defaultJpegQuality,
+        );
+        if (bytes == null) return null;
+        if (bytes.isEmpty) {
+          throw const MediaOcrException(
+            code: 'EMPTY_IMAGE',
+            message: 'Data foto kosong. Silakan pilih ulang.',
+          );
+        }
+        return CapturedMediaResult(bytes: bytes);
+      } on MediaOcrException {
+        rethrow;
+      } catch (e) {
+        throw MediaOcrException(
+          code: 'WEB_PICKER_ERROR',
+          message: e.toString().replaceFirst('Exception: ', ''),
+        );
+      }
+    }
     try {
       final raw = await _channel.invokeMapMethod<String, dynamic>(
         'pickImage',

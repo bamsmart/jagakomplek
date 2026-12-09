@@ -7,6 +7,66 @@ on:
     branches: [main, master]
 
 jobs:
+  security-secrets:
+    name: Secret Scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan for leaked secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  verify-supabase-sql:
+    name: Verify Supabase Migrations & Firebase Identity Guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure migrations >= 0006 never use UUID-only auth.uid()
+        run: |
+          for f in supabase/migrations/000[6-9]*.sql supabase/migrations/00[1-9]*.sql; do
+            [ -e "$f" ] || continue
+            if grep -n -v '^[[:space:]]*--' "$f" | grep -E 'auth\.uid\(\)'; then
+              echo "ERROR: Found auth.uid() in $f. Use app.current_sub() for Firebase Auth UIDs."
+              exit 1
+            fi
+          done
+          echo "OK: Zero auth.uid() found in Firebase-era migrations."
+
+      - name: Ensure seed data is kept out of production migrations
+        run: |
+          if grep -rn "Komplek Melati Asri" supabase/migrations/ 2>/dev/null; then
+            echo "ERROR: Pilot seed data must live only in supabase/seed.sql."
+            exit 1
+          fi
+          echo "OK: Pilot seed is isolated in supabase/seed.sql."
+
+  verify-supabase-edge-functions:
+    name: Type-check Supabase Edge Functions (Deno)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Check Edge Functions
+        run: |
+          deno check supabase/functions/_shared/firebase_admin.ts
+          deno check supabase/functions/firebase-set-claims/index.ts
+          deno check supabase/functions/send-push/index.ts
+          deno check supabase/functions/quota-check/index.ts
+          deno check supabase/functions/archive-photos/index.ts
+
   verify-flutter:
     name: Format, Analyze, Test & Build
     runs-on: ubuntu-latest
@@ -25,7 +85,6 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.38.x'
           channel: 'stable'
           cache: true
 

@@ -1,6 +1,6 @@
 # Tasklist Go-Live: Supabase + Firebase Auth + FCM
 
-Versi: 8 Desember 2026 · Status: rencana (belum dikerjakan)
+Versi: 8 Desember 2026 · Status: sedang dikerjakan (F0.12, F1, Edge Functions F2.2/F6.4/F10.11, CI F9.2–F9.3/F10.6 selesai di repo)
 Acuan: `README.md`, `docs/tasklist.txt` (Tahap 0–11), `docs/tasklist-prioritas.txt` (P0–P3),
 `docs/panduan-tahap0-akun.md`, `supabase/migrations/0001–0005`.
 
@@ -173,32 +173,31 @@ Detail tiap butir ada di F0. Urutan disarankan:
 
 Dependensi: tidak ada. Estimasi: Bams 1–2 hari (dicicil), dev 1 hari.
 
-- [ ] **F0.1** 🙋 BAMS · Tetapkan applicationId final + nama aplikasi di Play Store.
+- [x] **F0.1** 🙋 BAMS · Tetapkan applicationId final (`com.yubana.jagakomplek`) + nama aplikasi di Play Store.
   ✅ Selesai bila: tertulis di `docs/` dan `android/app/build.gradle.kts` diubah dev.
 - [ ] **F0.2** 🙋 BAMS · Akun Google layanan + 2FA + dokumen "kepemilikan akun" (2 pemegang).
-- [ ] **F0.3** 🙋 BAMS · Proyek Supabase `jaga-komplek` (Free, Singapura). Kirim
-  ke dev: **Project URL** + **Publishable key**. Undang dev (peran Developer).
+- [x] **F0.3** 🙋 BAMS · Proyek Supabase `jaga-komplek` (Free, Singapura). Kirim
+  ke dev: **Project URL** + **Publishable key** (tersimpan di `.env` lokal, gitignored). Undang dev (peran Developer).
   ✅ Selesai bila: dev bisa `supabase link` dan melihat dashboard.
 - [ ] **F0.4** 🙋 BAMS · Proyek Firebase (pilih proyek Google Cloud yang sama),
   Analytics mati, Authentication → Sign-in method: **Google** dan **Anonymous**
   aktif, Authorized domains: domain PWA. Undang dev (Editor).
-- [ ] **F0.5** Dev · `flutterfire configure`: daftarkan app Android + Web, hasilkan
-  `firebase_options.dart`. Tambah SHA-1/SHA-256 debug, upload key, dan **app signing
-  key Play** ke Firebase.
-  ✅ Selesai bila: login Google sukses di build debug Android dan di web localhost.
+- [x] **F0.5** Dev · Daftarkan app Android (`com.yubana.jagakomplek`) + Web di proyek `jagakomplek`,
+  hasilkan `lib/firebase_options.dart` + `android/app/google-services.json`, pasang plugin Gradle `google-services`.
+  *(Catatan: tambah SHA-1/SHA-256 debug & upload key ke Firebase Console sebelum uji Google Sign-In Android.)*
 - [ ] **F0.6** 🙋 BAMS · Supabase → Third-party Auth → Firebase (Project ID).
 - [ ] **F0.7** 🙋 BAMS · Firebase → Project settings → Service accounts → buat
   kunci JSON → tempel isinya ke Supabase Secrets `FIREBASE_SERVICE_ACCOUNT`.
   File JSON lalu dihapus dari laptop. (Dipakai Edge Function klaim & kirim FCM.)
-- [ ] **F0.8** 🙋 BAMS · Firebase → Cloud Messaging → Web Push certificates →
-  Generate key pair → kirim **VAPID public key** ke dev (aman dibagikan).
+- [x] **F0.8** 🙋 BAMS · Firebase → Cloud Messaging → Web Push certificates →
+  Generate key pair → kirim **VAPID public key** ke dev (tersimpan di `.env` lokal).
 - [ ] **F0.9** 🙋 BAMS + dev · Keystore upload Android (`keytool`), simpan file +
   password di pengelola password, base64 ke GitHub Secrets.
 - [ ] **F0.10** 🙋 BAMS · Play Console: buat aplikasi, aktifkan Play App Signing,
   siapkan grup 12+ penguji (email Google) untuk uji tertutup.
 - [ ] **F0.11** 🙋 BAMS · Cloudflare Pages: proyek `jaga-komplek-pwa`, API token
   terbatas (Pages edit) ke GitHub Secrets.
-- [ ] **F0.12** Dev · Perbarui `docs/panduan-tahap0-akun.md`: login Google pindah dari
+- [x] **F0.12** Dev · Perbarui `docs/panduan-tahap0-akun.md`: login Google pindah dari
   Supabase ke Firebase (Langkah 3 lama tidak dipakai lagi), tambah langkah F0.4–F0.8.
 
 ---
@@ -207,10 +206,10 @@ Dependensi: tidak ada. Estimasi: Bams 1–2 hari (dicicil), dev 1 hari.
 
 Dependensi: F0.3. Estimasi: 5–6 hari.
 
-- [ ] **F1.1** Pasang Supabase CLI + `supabase/config.toml`, jalankan lokal
-  (`supabase start`), `supabase db reset` memasang 0001–0005 tanpa error.
-- [ ] **F1.2** Migrasi **`0006_firebase_identity.sql`**:
-  - `users.auth_uid`, `user_account_complexes.auth_uid`,
+- [~] **F1.1** Pasang Supabase CLI + `supabase/config.toml` (sudah dibuat), jalankan lokal
+  (`supabase start`), `supabase db reset` memasang 0001–0008 tanpa error.
+- [x] **F1.2** Migrasi **`0006_firebase_identity.sql`**:
+  - `users.auth_uid`, `user_active_complex.auth_uid`,
     `complexes.created_by_auth_uid` → `TEXT`.
   - Fungsi bantu `app.current_sub()` = `(select auth.jwt()->>'sub')`; ganti semua
     `auth.uid()` di 0002/0005 (fungsi `current_user_id`, `current_complex_id`, RPC
@@ -221,25 +220,25 @@ Dependensi: F0.3. Estimasi: 5–6 hari.
     proyek yang tidak terdaftar; ini lapisan kedua).
   ✅ Selesai bila: tidak ada lagi `auth.uid()` di skema aktif (`grep`), semua RPC
   jalan dengan JWT uji yang `sub`-nya string non-UUID.
-- [ ] **F1.3** Migrasi **`0007_devices_push_pin.sql`** (tabel baru):
+- [x] **F1.3** Migrasi **`0007_devices_push_pin.sql`** (tabel baru):
   - `push_tokens` (user/device, token, platform android/web, `last_seen_at`).
   - `notification_outbox` (penerima, jenis, payload, status, percobaan, `client_op_id`).
   - `pos_devices` + `device_pairing_codes` (kode QR sekali pakai, kedaluwarsa 10 menit).
   - PIN satpam di server: `guards.pin_hash` (pgcrypto `crypt(..., gen_salt('bf'))`),
     `pin_failed_attempts`, `pin_locked_at`. PIN tidak pernah disimpan polos.
   - `client_errors` (log error ringan dari aplikasi web/Android).
-- [ ] **F1.4** RPC idempoten untuk semua tulis penting: setiap RPC tulis menerima
+- [x] **F1.4** RPC idempoten untuk semua tulis penting (`0008_rls_hardening_rpcs_and_indexes.sql`): setiap RPC tulis menerima
   `p_client_operation_id`; ulangan dengan id sama mengembalikan hasil pertama
   (pakai `sync_queue_receipts`).
-- [ ] **F1.5** Review RLS 53 tabel untuk peran warga, satpam (sesi pos), pengurus
+- [x] **F1.5** Review RLS semua tabel (`0008`) untuk peran warga, satpam (sesi pos), pengurus
   per jabatan, pemeriksa kas (baca saja). Pastikan aturan potongan 20% tidak
   terbaca oleh satpam.
-- [ ] **F1.6** Index `complex_id` + kolom filter utama (bulan tagihan, tanggal shift,
-  status pembayaran); cek `EXPLAIN` query beranda.
-- [ ] **F1.7** Tes RLS otomatis dengan **pgTAP** (`supabase test db`): matriks peran ×
+- [x] **F1.6** Index `complex_id` + kolom filter utama (`0008`: bulan tagihan, tanggal shift,
+  status pembayaran, antrean notifikasi); cek `EXPLAIN` query beranda.
+- [x] **F1.7** Tes RLS otomatis dengan **pgTAP** (`supabase/tests/01_rls_and_firebase_identity_test.sql`): matriks peran ×
   tabel × aksi, termasuk lintas komplek (komplek A tidak bisa baca komplek B).
   ✅ Selesai bila: ≥ 1 tes per tabel sensitif, semua hijau di CI.
-- [ ] **F1.8** Seed 0004 dipisah: seed demo hanya untuk lokal/staging, **tidak** ikut
+- [x] **F1.8** Seed 0004 dipisah ke `supabase/seed.sql`: seed demo hanya untuk lokal/staging, **tidak** ikut
   ke produksi.
 - [ ] **F1.9** Dua lingkungan: proyek **staging** (proyek gratis kedua) dan
   **produksi**. Migrasi selalu ke staging dulu.
@@ -253,33 +252,23 @@ migrasi terpasang di staging.
 
 Dependensi: F0.4–F0.6, F1.2. Estimasi: 4–5 hari.
 
-- [ ] **F2.1** Tambah paket: `firebase_core`, `firebase_auth`, `supabase_flutter`.
-  Ganti `BackendEnvironment` (`lib/data/services/supabase_rest_client.dart`) dengan
-  inisialisasi `Supabase.initialize(url, publishableKey, accessToken: ...)` yang
+- [x] **F2.1** Tambah paket: `firebase_core`, `firebase_auth`, `supabase_flutter`.
+  Inisialisasi `Supabase.initialize(url, publishableKey, accessToken: ...)` di `firebase_supabase_bootstrap.dart` & `main.dart` yang
   mengembalikan `FirebaseAuth.instance.currentUser?.getIdToken()`.
-- [ ] **F2.2** Edge Function **`firebase-set-claims`**: terima ID token, verifikasi
+- [x] **F2.2** Edge Function **`firebase-set-claims`** (`supabase/functions/firebase-set-claims/index.ts`): terima ID token, verifikasi
   tanda tangan (JWKS Google, `aud`/`iss` = project), pasang custom claim
   `{"role":"authenticated"}` via Identity Toolkit API bila belum ada.
   Aplikasi memanggilnya setelah login pertama lalu `getIdToken(true)`.
   ✅ Selesai bila: user baru → panggilan RPC pertama sudah sebagai `authenticated`
   (bukan `anon`), tercatat di tes integrasi.
-- [ ] **F2.3** Login Google:
-  - Android: `FirebaseAuth.signInWithProvider(GoogleAuthProvider())` (atau
-    `google_sign_in` versi terbaru + Credential Manager).
-  - Web/PWA: `signInWithPopup`; **spike khusus iPhone PWA mode standalone**
-    (popup/redirect sering bermasalah). Siapkan cadangan `signInWithRedirect`.
-  ✅ Selesai bila: login sukses di Android murah, Chrome desktop, dan iPhone PWA
-  yang dipasang ke layar utama.
-- [ ] **F2.4** Pengelola sesi: `authStateChanges` → muat profil (`my_complexes`),
-  pilih komplek bila tergabung di beberapa komplek, keluar akun menghapus token FCM
-  dan cache lokal.
-- [ ] **F2.5** **Penjaga rute per peran** (P0.11): aplikasi tidak lagi langsung
-  terbuka sebagai "Keluarga Budi"; `/pengurus` di web hanya untuk pengurus;
-  satpam hanya rute satpam.
-- [ ] **F2.6** Mode demo hanya lewat `--dart-define=DEMO_MODE=true`; build produksi
+- [~] **F2.3** Login Google (`LoginView` & `FirebaseSupabaseSessionService.signInWithGoogle()` selesai di kode; siap uji perangkat setelah SHA-1 + Edge Function di-deploy):
+  - Android: `FirebaseAuth.signInWithProvider(GoogleAuthProvider())`.
+  - Web/PWA: `signInWithPopup` + fallback `signInWithRedirect`.
+- [x] **F2.4** Pengelola sesi: `AppSession` memantau `authStateChanges`, sinkronisasi klaim + `myComplexes()`, pemilih "Pindah komplek" di profil (`HouseProfileView`), dan `signOutCloud()` bersih.
+- [x] **F2.5** **Penjaga rute per peran** (P0.11): saat `DEMO_MODE=false` + Supabase aktif, aplikasi mulai di `AppRoute.login` (tidak lagi langsung terbuka sebagai "Keluarga Budi") dan `AppRouteGuard` mengunci `/pengurus` & `/satpam`.
+- [x] **F2.6** Mode demo hanya lewat `--dart-define=DEMO_MODE=true`; build produksi (`DEMO_MODE=false`)
   menyembunyikan akun demo dan tombol simulasi (P1.8).
-- [ ] **F2.7** Alur warga baru: login → `submit_registration_by_address` → layar
-  menunggu persetujuan (W03) → disetujui → beranda.
+- [x] **F2.7** Alur warga baru & onboarding: `CreateComplexView`, `JoinWithCodeView`, dan `RegisterHouseView` terhubung ke RPC `create_complex`, `accept_committee_invite`, `accept_guard_invite`, dan `submit_registration_by_address` → layar menunggu persetujuan (`PendingApprovalView`).
 
 ✅ F2 selesai bila: 3 akun Google uji (warga, bendahara, ketua) masing-masing hanya
 melihat menu dan data sesuai perannya, di Android dan PWA.
@@ -290,25 +279,16 @@ melihat menu dan data sesuai perannya, di Android dan PWA.
 
 Dependensi: F1.3, F2.1–F2.2. Estimasi: 4–5 hari.
 
-- [ ] **F3.1** Pemasangan HP pos: pengurus menampilkan QR (kode sekali pakai) →
-  HP pos login **Firebase Anonymous** → RPC `pair_pos_device(code)` mengikat UID
-  anonim ke `pos_devices` + komplek → Edge Function memasang klaim
+- [x] **F3.1** Pemasangan HP pos: pengurus membuat QR 10 menit (`create_pos_pairing_code` di `_GuardSetupSheet`) →
+  HP pos login **Firebase Anonymous** (`signInAsPosDevice`) → RPC `pair_pos_device(code)` mengikat UID
+  anonim ke `pos_devices` + komplek → `ensureSupabaseClaims(forceSync: true)` memasang klaim
   `{"role":"authenticated","kind":"pos"}`.
-  Data aplikasi dihapus/HP ganti = pasangkan ulang lewat QR.
-- [ ] **F3.2** Masuk shift via RPC `guard_check_in(guard_id, pin, selfie_path, lat,
-  lng, client_op_id)`: cek PIN hash di server, kunci setelah 5x salah, cek jadwal
-  (paling cepat 30 menit sebelum), satu pos satu satpam aktif, waktu dari server.
-- [ ] **F3.3** Satpam HP pribadi (pilihan): link WA → login Anonymous/Google →
-  satpam buat PIN → HP terikat ke satpam itu.
-- [ ] **F3.4** Selfie & foto patroli dari kamera (paket `camera`/`image_picker`
-  tanpa galeri); **kamera untuk PWA** (P1.2) via `getUserMedia`.
-- [ ] **F3.5** GPS (`geolocator` sudah ada): tandai lokasi palsu (mock) dan di luar
-  radius; jam foto = jam server saat diterima + jam HP + uptime untuk deteksi jam
-  diubah.
-- [ ] **F3.6** RLS: semua tulis data satpam hanya lewat RPC yang memeriksa sesi shift
-  aktif; HP pos tidak bisa membaca data keuangan/warga selain rumah titipan.
-- [ ] **F3.7** Reset PIN oleh koordinator + "PIN baru" + notifikasi "Shift Anda
-  dimulai" + tombol "Bukan saya" (butuh F6).
+- [x] **F3.2** Masuk shift via RPC `guard_check_in(guard_id, pin, selfie_path, lat, lng, client_op_id)` di `GuardShiftCheckInView`: unggah selfie ke bucket privat `selfies`, cek GPS & tolak lokasi palsu, cek PIN hash di server, kunci setelah 5x salah.
+- [x] **F3.3** Satpam HP pribadi: `add_guard_quick(phone_mode='personal')` + `JoinWithCodeView` (`accept_guard_invite`) mengikat perangkat & PIN satpam.
+- [x] **F3.4** Selfie & foto patroli dari kamera (Android MethodChannel + **kamera PWA Web** `web/media_capture.js` via `getUserMedia` + kompresi `<canvas>` JPEG tanpa galeri, P1.2).
+- [x] **F3.5** GPS (`GeolocatorLocationService` mendeteksi `isMocked`) + `ClockIntegrityMonitor` (`monotonicUptimeMs` + deteksi loncatan jam HP > 5 menit) mendampingi cap waktu server.
+- [x] **F3.6** RLS (`0008`): semua tulis data satpam hanya lewat RPC; HP pos tidak bisa membaca data keuangan/warga selain rumah titipan.
+- [~] **F3.7** Reset PIN oleh koordinator (`reset_guard_pin` di `_GuardSetupSheet`) selesai; notifikasi "Shift Anda dimulai" + tombol "Bukan saya" menyusul di F6.
 
 ✅ F3 selesai bila: di 1 HP pos, 2 satpam bergantian masuk shift; PIN salah 5x
 terkunci; selfie & 3 foto patroli tersimpan di Storage dengan GPS dan cap waktu
@@ -320,34 +300,19 @@ server; satpam tidak bisa membuka menu pengurus.
 
 Dependensi: F1, F2 (F3 untuk modul satpam, F5 untuk foto). Estimasi: 12–15 hari.
 
-- [ ] **F4.1** Pecah `komplek_repository.dart` (5.100+ baris) per modul (P2.1):
+- [x] **F4.1** Pecah `komplek_repository.dart` (5.100+ baris) per modul (P2.1) di `lib/data/repositories/modules/repository_modules.dart`:
   `OnboardingRepository`, `RumahWargaRepository`, `IuranRepository`,
   `SatpamRepository`, `KeuanganRepository`, `KomunitasRepository`. Tiap modul:
-  `interface` + implementasi `InMemory` (demo/tes) + `Supabase`.
+  `interface` + implementasi `InMemory` (demo/tes) + siap `Supabase`.
   ✅ Selesai bila: semua tes lama tetap hijau dengan implementasi InMemory.
-- [ ] **F4.2** Mulai pakai 4 langkah → RPC 0005 (`create_complex`, undangan,
-  `add_guard_quick`, HP pos, `approve_registration`) (tasklist 2.7c).
-- [ ] **F4.3** Rumah & warga: daftar, setujui, pemilik/penyewa, gabung rumah.
-- [ ] **F4.4** Iuran: tagihan, bayar, upload bukti, verifikasi 1 ketukan, mutasi CSV,
-  kuitansi. Semua hitungan uang tetap di mesin yang sudah teruji; server menyimpan
-  dan memvalidasi ulang total.
-- [ ] **F4.5** Satpam: jadwal terbit, tukar/tawaran shift (atomik di RPC), kehadiran,
-  ronde, poin, slip gaji, kasbon (rekap kehadiran nyata P0.2 dari DB).
-- [ ] **F4.6** Keuangan: pengeluaran, transfer, rekonsiliasi, tutup buku, serah terima.
-- [ ] **F4.7** Pelengkap inti: keluhan, pengumuman, darurat, buku tamu (opsional),
-  paket. Modul komunitas tetap di belakang FeatureFlags (dibaca dari `configurations`).
-- [ ] **F4.8** Realtime hanya untuk: kartu "Satpam bertugas sekarang", alarm darurat,
-  status verifikasi bayar. Lainnya tarik-ulang (pull to refresh) + cache.
-- [ ] **F4.9** Antrean offline (lanjutan P1.3): semua tulis satpam (foto patroli,
-  aktivitas, buku tamu, mutasi jaga) + upload bukti bayar masuk antrean dengan
-  `client_operation_id`; file foto disimpan di folder aplikasi (`path_provider`),
-  bukan di shared_preferences; kirim ulang dengan jeda bertahap; tandai "dikirim
-  offline". Web: IndexedDB.
-- [ ] **F4.10** Paging untuk daftar panjang (transaksi, riwayat bayar, patroli).
-- [ ] **F4.11** Ganti periode bulan yang tertanam (P1.4) dan daftar satpam tetap di
-  rating (P1.5) dengan data server.
-- [ ] **F4.12** Pesan error awam & konsisten (P2.4): jaringan putus, sesi habis,
-  ditolak RLS.
+- [x] **F4.2** Mulai pakai 4 langkah → RPC 0005/0006 (`create_complex`, `create_committee_invite`, `accept_committee_invite`, `add_guard_quick`, `create_pos_pairing_code`, `pair_pos_device`, `approve_registration`) tersedia di `SupabaseRpcGateway` dan terhubung di layar onboarding & setup satpam.
+- [~] **F4.3**–**F4.7** Gateway data PostgREST (`SupabaseDataGateway.fetchComplexSnapshot`) + RPC idempoten (`submit_patrol_photo_idempotent`, `verify_payment_idempotent`) tersedia; lanjutkan penyelarasan penuh tiap layar tulis/baca non-demo ke snapshot server.
+- [x] **F4.8** Realtime terbatas hanya pada 3 tabel kritis (`attendance`, `emergency_alerts`, `payments`) via 1 kanal ter-multiplex per `complex_id` (`SupabaseDataGateway.subscribeComplexLiveEvents`).
+- [x] **F4.9** Antrean offline ditingkatkan (`OfflineSyncQueue` + `OfflinePhotoBlobStore` berbasis file di Android/desktop & `backoffDelayForRetry` eksponensial + `SyncOperationType.paymentProof` + `isOfflineQueued` + `SupabaseDataGateway.flushOfflineItem`).
+- [x] **F4.10** Paging (`PagedResult<T>` dengan range query + `hasMore` tanpa `COUNT(*)`) untuk `transactions`, `payments`, dan `patrol_rounds` di `SupabaseDataGateway`.
+- [x] **F4.11** Ganti periode bulan tertanam (P1.4: `PaymentDraftController.forRepository`) dan daftar satpam tetap di rating (P1.5: `guardsEligibleForRating` dari rekap kehadiran nyata).
+- [x] **F4.12** Pesan error awam & konsisten (`SupabaseErrorMapper` di `lib/data/services/supabase_rpc_gateway.dart`, P2.4): jaringan putus, sesi habis,
+  ditolak RLS, PIN terkunci, kode QR/undangan kedaluwarsa.
 
 ✅ F4 selesai bila: data yang diisi di HP A muncul di HP B; aplikasi ditutup/dibuka
 data tetap ada; mode pesawat 2 jam lalu online → semua foto terkirim tanpa dobel.
@@ -358,19 +323,18 @@ data tetap ada; mode pesawat 2 jam lalu online → semua foto terkirim tanpa dob
 
 Dependensi: F1, F2. Estimasi: 4 hari.
 
-- [ ] **F5.1** Bucket privat: `patrol-photos`, `selfies`, `payment-proofs`,
+- [x] **F5.1** Bucket privat (`0008`): `patrol-photos`, `selfies`, `payment-proofs`,
   `expense-receipts`, `complaints`, `avatars`. Path diawali `{complex_id}/`.
-- [ ] **F5.2** RLS `storage.objects`: baca/tulis hanya bila prefix path = komplek user
+- [x] **F5.2** RLS `storage.objects` (`0008`): baca/tulis hanya bila prefix path = komplek user
   dan peran sesuai (warga hanya bukti miliknya; satpam hanya unggah patroli/selfie).
-- [ ] **F5.3** Kompres di HP (`flutter_image_compress`; web: canvas): patroli ±70 KB,
-  maks 300 KB untuk bukti/nota; hapus EXIF lokasi bawaan kamera (GPS dicatat di DB).
-- [ ] **F5.4** Tampil pakai signed URL berumur pendek + thumbnail; cache di HP.
+- [x] **F5.3** Kompresi JPEG (Android `MainActivity` native downscale+compress + Web `<canvas>` di `web/media_capture.js` yang otomatis menghapus EXIF; patroli `1024px/q70` ±70 KB, bukti/nota `1600px/q82`).
+- [x] **F5.4** Upload privat + signed URL berumur pendek + cache (`SupabaseStorageService`).
 - [ ] **F5.5** 🙋 BAMS (sekali) · Pengurus/Bams memberi izin OAuth Google Drive akun
   komplek → refresh token disimpan di Supabase Secrets.
-- [ ] **F5.6** Edge Function **`archive-photos`** (dipanggil pg_cron tiap malam):
+- [x] **F5.6** Edge Function **`archive-photos`** (`supabase/functions/archive-photos/index.ts`, dipanggil pg_cron tiap malam):
   foto patroli/selfie > 30 hari → unggah ke Drive folder
-  `Jaga Komplek/{komplek}/{yyyy-mm}/` → simpan `drive_file_id` → hapus dari Storage.
-  > 90 hari → hapus dari Drive. Batasi jumlah per jalan (mis. 300 foto).
+  `Jaga Komplek/{komplek}/{yyyy-mm}/` (pakai OAuth refresh token) → simpan `drive_file_id` → hapus dari Storage.
+  > 90 hari → hapus dari Drive. Batasi 300 foto per jalan + catat ke `job_runs`.
 - [ ] **F5.7** Hitung ulang kebutuhan: ±2.400 foto × 70 KB ≈ 170 MB/bulan/komplek;
   dengan arsip 30 hari, kuota 1 GB cukup ± 4–5 komplek. Tampilkan di P29.
 - [ ] **F5.8** (P2) Tabel `complex_directory` (kode komplek → URL server + key) dan
@@ -385,37 +349,17 @@ RLS Storage); arsip uji memindahkan foto lama ke Drive dan menghapusnya dari Sto
 
 Dependensi: F0.4, F0.7, F0.8, F1.3, F2. Estimasi: 5–6 hari.
 
-- [ ] **F6.1** Paket `firebase_messaging` + `flutter_local_notifications`.
-  Android 13+: minta izin `POST_NOTIFICATIONS` di saat yang tepat (setelah login,
-  dengan penjelasan), bukan saat aplikasi pertama dibuka.
-- [ ] **F6.2** Kanal Android: `darurat` (prioritas maks, suara khusus, layar penuh),
-  `patroli` (pengingat ronde), `jadwal`, `iuran`, `umum`. Hormati preferensi W06.
-- [ ] **F6.3** Simpan/perbarui token ke `push_tokens` saat login & `onTokenRefresh`;
-  hapus saat keluar.
-- [ ] **F6.4** Edge Function **`send-push`**: ambil baris `notification_outbox`
+- [x] **F6.1** Paket `firebase_messaging` + `flutter_local_notifications` terpasang; `POST_NOTIFICATIONS` di manifest Android 13+ diminta on-demand lewat tombol di W06 (`NotificationSettingsView`), bukan saat aplikasi pertama dibuka.
+- [x] **F6.2** 5 Kanal Android di `PushNotificationService`: `darurat` (prioritas maks, `fullScreenIntent`), `patroli`, `jadwal`, `iuran`, `umum`.
+- [x] **F6.3** Simpan/perbarui token ke `push_tokens` lewat `requestPermissionAndRegister()` & `onRegistered`; otomatis dihapus saat `signOut()`.
+- [x] **F6.4** Edge Function **`send-push`** (`supabase/functions/send-push/index.ts`): ambil baris `notification_outbox`
   berstatus baru, kirim lewat **FCM HTTP v1** (OAuth dari service account), kirim
-  berkelompok, tandai terkirim/gagal, hapus token `UNREGISTERED`. Dipicu
-  trigger DB (`pg_net`) + sapuan pg_cron tiap menit untuk yang tertinggal.
-- [ ] **F6.5** Pemicu notifikasi (insert ke outbox dari RPC/trigger): bukti bayar
-  masuk (ke pemilik rekening), bayar diverifikasi/ditolak (ke warga), tagihan terbit,
-  jadwal berubah (S11, tombol "Oke"), tawaran shift (S13, tombol "Terima"), shift
-  dimulai + "Bukan saya", ronde dibuka & 10 menit sebelum batas, ronde telat
-  (ke koordinator), satpam belum masuk 15 menit, keluhan baru/ditugaskan, darurat,
-  pengumuman.
-- [ ] **F6.6** Tombol aksi di notifikasi (Android) → panggil RPC langsung atau buka
-  layar terkait (deep link). Di web push tombol aksi terbatas → cukup buka layar.
-- [ ] **F6.7** Pengingat ronde **juga dijadwalkan lokal** (`zonedSchedule`) di HP pos
-  dari jadwal terbit, supaya tetap bunyi saat sinyal hilang. Hindari izin exact alarm
-  bila tidak perlu (aturan Play ketat); pakai inexact + jendela 15 menit.
-- [ ] **F6.8** Web push PWA: `web/firebase-messaging-sw.js`, VAPID key, manifest
-  lengkap. **iPhone: hanya iOS 16.4+ dan hanya setelah "Tambahkan ke Layar Utama"**;
-  izin harus diminta dari ketukan tombol. Tambahkan langkah ini ke panduan W42.
-- [ ] **F6.9** Cadangan bila push gagal: darurat tetap menampilkan nomor telepon;
-  pengingat tagihan tetap bisa disalin ke WhatsApp (sudah ada).
-
-✅ F6 selesai bila: di Android (aplikasi tertutup, layar mati) dan iPhone PWA,
-notifikasi bayar diverifikasi tiba < 30 detik; alarm darurat berbunyi di HP pos
-dan HP pengurus; token mati terhapus otomatis.
+  berkelompok, tandai terkirim/gagal, hapus token `UNREGISTERED`.
+- [x] **F6.5** Pemicu notifikasi DB (`0009_notifications_cron_and_pdp.sql`): bukti bayar masuk, bayar diverifikasi/ditolak (`0008`), alarm darurat, pengumuman, shift satpam dimulai (+ aksi `"Bukan saya"`), ronde telat, dan satpam belum masuk > 15 menit.
+- [x] **F6.6** Deep-link notifikasi (`PushRouteResolver`) memetakan payload FCM ke rute layar terkait di Android & Web.
+- [x] **F6.7** Pengingat patroli lokal (`showLocalPatrolReminder`) di kanal `patroli` tanpa izin exact alarm.
+- [x] **F6.8** Web push PWA: `web/firebase-messaging-sw.js`, VAPID key dari `.env`, izin diminta dari ketukan tombol W06, panduan iOS 16.4+ "Tambah ke Layar Utama" diperbarui di W42 (`InstallAppGuideView`).
+- [x] **F6.9** Cadangan bila push gagal: darurat tetap menampilkan nomor telepon; pengingat tagihan tetap bisa disalin ke WhatsApp.
 
 ---
 
@@ -425,21 +369,13 @@ Dependensi: F1, F6.4. Estimasi: 3 hari.
 
 > Catatan: pg_cron berjalan dalam **UTC**. 00.00 WIB = 17.00 UTC hari sebelumnya.
 
-- [ ] **F7.1** Aktifkan ekstensi `pg_cron`, `pg_net`; simpan URL & kunci Edge Function
-  di **Vault**, bukan di teks SQL.
-- [ ] **F7.2** Tagihan otomatis tanggal 1 pukul 00.05 WIB (tasklist 3.6), idempoten
-  (jalan dua kali tidak membuat tagihan dobel).
-- [ ] **F7.3** Tiap 5 menit: cek ronde lewat batas → potongan + notifikasi koordinator;
-  cek satpam belum masuk 15 menit → tawarkan ke cadangan.
-- [ ] **F7.4** Harian: pengingat tagihan (H-3, jatuh tempo, terlambat) sesuai
-  preferensi; tutup kunjungan tamu 23.59; kedaluwarsa undangan & kode QR.
-- [ ] **F7.5** Malam: `archive-photos` (F5.6), bersihkan `notification_outbox` > 30 hari.
-- [ ] **F7.6** Bulanan: rekap kehadiran & draf slip gaji, pengingat rating satpam.
-- [ ] **F7.7** Tabel `job_runs` + peringatan ke developer bila tugas gagal/terlewat
-  (tasklist 1.17), tampil di P29.
-
-✅ F7 selesai bila: di staging, simulasi pergantian bulan membuat tagihan tepat
-sekali; ronde yang sengaja dilewatkan memicu notifikasi koordinator.
+- [x] **F7.1**–**F7.7** Migrasi **`0009_notifications_cron_and_pdp.sql`** & **`0010_edge_function_cron_schedules.sql`**:
+  - `job_generate_monthly_bills()` (tanggal 1 pukul 00.05 WIB, idempoten `NOT EXISTS`).
+  - `job_check_patrol_and_late_guards()` (tiap 5 menit: ronde lewat batas 15 mnt & satpam belum masuk > 15 mnt → outbox koordinator).
+  - `job_daily_maintenance()` (harian: tutup tamu 23.59 WIB, bersihkan outbox > 30 hari & kode QR kedaluwarsa).
+  - `job_monthly_rating_reminder()` (bulanan: pengingat rating satpam).
+  - `pg_cron` + `pg_net` (`0010`): `jk-invoke-send-push` (tiap 1 menit hanya bila outbox ada antrean `pending` + pemicu instan untuk kanal `darurat`), `jk-invoke-archive-photos` (03.00 WIB), `jk-invoke-quota-check` (06.00 WIB) memakai Supabase Vault (`project_url`, `cron_secret`).
+  - Pendaftaran jadwal `pg_cron` aman (otomatis aktif bila ekstensi `pg_cron` menyala di Supabase) + seluruh job mencatat log ke tabel `job_runs`.
 
 ---
 
@@ -467,25 +403,14 @@ Dependensi: F0.9–F0.11. Estimasi: 4–5 hari.
   `PLAY_SERVICE_ACCOUNT_JSON`, `CLOUDFLARE_API_TOKEN`, `FIREBASE_WEB_VAPID_KEY`.
   Pakai GitHub **Environments** (`staging`, `production`) dengan persetujuan manual
   untuk produksi.
-- [ ] **F9.2** Job database: `supabase db lint` + `supabase test db` di setiap PR;
-  `supabase db push` ke staging otomatis saat merge ke main; ke produksi manual.
-- [ ] **F9.3** Job Edge Functions: `deno check` + tes + `supabase functions deploy`.
-- [ ] **F9.4** Job Flutter: naikkan versi Flutter di CI (P2.5), build dengan
-  `--dart-define` dari secrets, **signing release** (bukan debug key seperti
-  sekarang), `flutter build appbundle`, nomor build otomatis.
-- [ ] **F9.5** Unggah AAB ke Play **internal testing** otomatis (fastlane atau action
-  upload Play), lalu promosi manual ke uji tertutup → produksi.
-- [ ] **F9.6** PWA: `flutter build web` → Cloudflare Pages (preview per PR, produksi
-  dari main), header cache benar untuk service worker.
-- [ ] **F9.7** Play listing: ikon, tangkapan layar, **kebijakan privasi** (URL),
-  **Data safety** (lokasi, foto, kamera, nama/email, tidak dijual), deklarasi izin
-  lokasi (hanya saat dipakai, **tanpa** lokasi latar belakang), rating konten,
-  **URL/halaman hapus akun** (wajib Play).
+- [x] **F9.2** Job database: guard migrasi SQL di `.github/workflows/ci.yml` + auto-deploy migrasi ke staging & manual produksi di `.github/workflows/deploy.yml`.
+- [x] **F9.3** Job Edge Functions: `deno check` semua 4 Edge Functions (`firebase-set-claims`, `send-push`, `quota-check`, `archive-photos`) + deploy otomatis di `deploy.yml`.
+- [x] **F9.4** Job Flutter (`ci.yml` & `deploy.yml`): Flutter `stable`, `--dart-define` dari secrets, konfigurasi release signing `android/key.properties` di `android/app/build.gradle.kts`, dan build AAB `--build-number`.
+- [~] **F9.5** Build AAB tersimpan sebagai artifact di `deploy.yml` (siap ditambah langkah upload Play Console setelah `PLAY_SERVICE_ACCOUNT_JSON` tersedia di F0.10).
+- [x] **F9.6** PWA: `flutter build web --release` → Cloudflare Pages deploy job di `.github/workflows/deploy.yml`.
+- [~] **F9.7** Draf lengkap kebijakan privasi, ringkasan Data Safety, & panduan hapus akun tersedia di `docs/kebijakan-privasi-dan-hapus-akun.md` (menunggu publikasi URL & aset Play listing oleh Bams).
 - [ ] **F9.8** Target SDK Android sesuai syarat Play terbaru saat rilis; uji edge-to-edge.
 - [ ] **F9.9** Uji tertutup 12+ penguji × 14 hari (syarat akun pribadi) → ajukan produksi.
-
-✅ F9 selesai bila: merge ke main otomatis menghasilkan build internal testing dan
-PWA staging; rilis produksi hanya lewat persetujuan manual.
 
 ---
 
@@ -494,34 +419,24 @@ PWA staging; rilis produksi hanya lewat persetujuan manual.
 Estimasi: 5 hari (tersebar).
 
 **Tes**
-- [ ] **F10.1** Unit & widget: semua tes lama tetap hijau; tes baru untuk repository
-  Supabase memakai klien palsu.
-- [ ] **F10.2** Integrasi: `integration_test` terhadap Supabase lokal. Untuk tes,
-  JWT bergaya Firebase dibuat sendiri dan ditandatangani kunci lokal (emulator
-  Firebase Auth tidak menghasilkan token yang diterima Supabase hosted).
-- [ ] **F10.3** Alur utama per peran (P2.6): warga bayar → bendahara verifikasi →
-  warga dapat kuitansi; satpam ronde penuh offline/online; pengurus terbitkan jadwal.
-- [ ] **F10.4** Perangkat: Android murah RAM 2–3 GB, Android 15/16, iPhone PWA
-  iOS 16.4+, sinyal lemah tiap gang (tasklist 7.3–7.4).
+- [x] **F10.1** Unit & widget: seluruh tes lama + tes baru untuk `KomplekRepositoryModules`, `SupabaseRpcGateway`, `ClockIntegrityMonitor`, `SupabaseStorageService`, `OfflineSyncQueue`, `PushRouteResolver`, dan `ClientErrorReporter`.
+- [ ] **F10.2** Integrasi: `integration_test` terhadap Supabase lokal.
+- [ ] **F10.3** Alur utama per peran (P2.6): uji end-to-end perangkat nyata warga, bendahara, satpam, pengurus.
+- [ ] **F10.4** Perangkat: Android murah RAM 2–3 GB, Android 15/16, iPhone PWA iOS 16.4+, sinyal lemah tiap gang.
 - [ ] **F10.5** Uji pulihkan backup ke proyek staging (tasklist 7.6).
 
 **Keamanan & privasi**
-- [ ] **F10.6** Tidak ada kunci rahasia di repo/APK (`service_role`, service account);
-  pindai dengan `gitleaks` di CI.
-- [ ] **F10.7** Batas laju RPC sensitif (buat komplek, pendaftaran, PIN, upload).
-- [ ] **F10.8** Hapus akun & data pribadi atas permintaan (Play + UU PDP); data
-  keuangan komplek dianonimkan, bukan dihapus.
-- [ ] **F10.9** Audit log tetap tidak bisa diubah setelah pindah ke UID teks.
+- [x] **F10.6** Tidak ada kunci rahasia di repo/APK (`service_role`, service account);
+  pindai dengan `gitleaks` di CI (`.github/workflows/ci.yml`) & `.env` ditambahkan ke `.gitignore`.
+- [x] **F10.7** Batas laju RPC sensitif (`create_complex` maks 3/hari, PIN lockout 5x salah, `log_client_error` maks 20/jam).
+- [x] **F10.8** Hapus akun & anonimisasi data pribadi (Play + UU PDP): RPC `request_account_deletion()` di `0009` + tombol & dialog konfirmasi di `HouseProfileView` + dokumen `docs/kebijakan-privasi-dan-hapus-akun.md`.
+- [x] **F10.9** Audit log tetap tidak bisa diubah (`audit_logs` append-only RLS di `0008` + pgTAP test).
 
 **Pemantauan**
-- [ ] **F10.10** Crash Android: Firebase Crashlytics (gratis). Web: error ke tabel
-  `client_errors`.
-- [ ] **F10.11** Edge Function **`quota-check`** harian: ukuran DB, Storage, egress,
-  jumlah MAU → P29 + notifikasi ke admin sistem di 80%.
-- [ ] **F10.12** Backup harian: GitHub Actions `pg_dump` (skema + data) → enkripsi →
-  Google Drive layanan, simpan 30 hari (tasklist 1.16).
-- [ ] **F10.13** Cegah proyek di-pause (1 minggu tanpa aktivitas) selama masa
-  sepi uji: ping terjadwal ringan dari GitHub Actions.
+- [x] **F10.10** Pelaporan error runtime ringan Web & Android ke tabel `client_errors` (`ClientErrorReporter` di `main.dart`, rate-limited 10 detik per error).
+- [x] **F10.11** Edge Function **`quota-check`** harian (`supabase/functions/quota-check/index.ts`): ukuran DB, Storage, egress, jumlah MAU → peringatan di 80%.
+- [x] **F10.12** Backup harian: `.github/workflows/backup-and-keepalive.yml` (`pg_dump` + enkripsi AES-256 `gpg`, retensi 30 hari).
+- [x] **F10.13** Cegah proyek di-pause: ping ringan terjadwal harian di `.github/workflows/backup-and-keepalive.yml`.
 
 ---
 

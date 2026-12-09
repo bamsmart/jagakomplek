@@ -70,14 +70,15 @@ final class BillingEngine {
 
         final shouldBill = switch (effectiveStatus) {
           HouseStatus.vacant => switch (house.vacantFeeMode) {
-            VacantFeeMode.exempt => false,
-            VacantFeeMode.securityOnly => comp.isSecurityComponent,
-            VacantFeeMode.full => comp.billableStatuses.contains(
-              HouseStatus.occupied,
-            ),
-          },
+              VacantFeeMode.exempt => false,
+              VacantFeeMode.securityOnly => comp.isSecurityComponent,
+              VacantFeeMode.full => comp.billableStatuses.contains(
+                  HouseStatus.occupied,
+                ),
+            },
           HouseStatus.occupied ||
-          HouseStatus.rented => comp.billableStatuses.contains(effectiveStatus),
+          HouseStatus.rented =>
+            comp.billableStatuses.contains(effectiveStatus),
         };
         if (!shouldBill) continue;
 
@@ -202,14 +203,12 @@ final class BillingEngine {
     final houseBills = allBills.where((b) => b.houseId == house.id).toList();
     final otherBills = allBills.where((b) => b.houseId != house.id).toList();
 
-    final unpaid =
-        houseBills
-            .where(
-              (b) =>
-                  b.status != BillStatus.paid && b.status != BillStatus.exempt,
-            )
-            .toList()
-          ..sort((a, b) => a.month.compareTo(b.month));
+    final unpaid = houseBills
+        .where(
+          (b) => b.status != BillStatus.paid && b.status != BillStatus.exempt,
+        )
+        .toList()
+      ..sort((a, b) => a.month.compareTo(b.month));
 
     if (explicitMonthsOrder != null && explicitMonthsOrder.isNotEmpty) {
       unpaid.sort((a, b) {
@@ -273,8 +272,7 @@ final class BillingEngine {
         )
         .fold<int>(0, (sum, b) => sum + b.remainingIdr);
 
-    final isUnderpaid =
-        receivedTransferIdr > 0 &&
+    final isUnderpaid = receivedTransferIdr > 0 &&
         totalDue > 0 &&
         paidBillIds.isEmpty &&
         remainingDueAfter > 0;
@@ -407,11 +405,10 @@ final class BillingEngine {
     }
 
     if (approve) {
-      final shortId =
-          (payment.id.length >= 4
-                  ? payment.id.substring(0, 4)
-                  : payment.id.padRight(4, '0'))
-              .toUpperCase();
+      final shortId = (payment.id.length >= 4
+              ? payment.id.substring(0, 4)
+              : payment.id.padRight(4, '0'))
+          .toUpperCase();
       final receipt =
           'KWT-${nowWib.year}${nowWib.month.toString().padLeft(2, '0')}-${payment.houseLabel.replaceAll('-', '')}-$shortId';
       return AppSuccess(
@@ -430,8 +427,8 @@ final class BillingEngine {
         status: PaymentStatus.rejected,
         rejectionReason:
             (rejectionReason == null || rejectionReason.trim().isEmpty)
-            ? 'Mutasi rekening belum ditemukan'
-            : rejectionReason.trim(),
+                ? 'Mutasi rekening belum ditemukan'
+                : rejectionReason.trim(),
         verifiedByUserId: verifier.id,
         verifiedByName: verifier.fullName,
         verifiedAtWib: nowWib,

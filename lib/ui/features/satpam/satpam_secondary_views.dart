@@ -42,19 +42,17 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
-                children:
-                    <String>[
-                      'Hujan deras / cuaca',
-                      'Menangani kejadian / darurat',
-                      'Kendala GPS / sinyal',
-                    ].map((c) {
-                      return ChoiceChip(
-                        label: Text(c, style: const TextStyle(fontSize: 12)),
-                        selected: reasonCategory == c,
-                        onSelected: (_) =>
-                            setModalState(() => reasonCategory = c),
-                      );
-                    }).toList(),
+                children: <String>[
+                  'Hujan deras / cuaca',
+                  'Menangani kejadian / darurat',
+                  'Kendala GPS / sinyal',
+                ].map((c) {
+                  return ChoiceChip(
+                    label: Text(c, style: const TextStyle(fontSize: 12)),
+                    selected: reasonCategory == c,
+                    onSelected: (_) => setModalState(() => reasonCategory = c),
+                  );
+                }).toList(),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -104,12 +102,10 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final guardId = repository.currentGuard?.id;
-    final rounds = repository.patrolRounds
-        .where((r) => r.guardId == guardId)
-        .toList();
-    final disputes = repository.patrolDisputes
-        .where((d) => d.guardId == guardId)
-        .toList();
+    final rounds =
+        repository.patrolRounds.where((r) => r.guardId == guardId).toList();
+    final disputes =
+        repository.patrolDisputes.where((d) => d.guardId == guardId).toList();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -223,7 +219,7 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                                         final p = r.photos[idx];
                                         final cpName =
                                             cpNames[p.checkpointId] ??
-                                            p.checkpointId;
+                                                p.checkpointId;
                                         return AppPhotoThumbnail(
                                           width: 106,
                                           height: 92,
@@ -238,10 +234,10 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                                           showZoomHint: false,
                                           onTap: () =>
                                               AppPhotoViewerDialog.show(
-                                                context,
-                                                items: galleryItems,
-                                                initialIndex: idx,
-                                              ),
+                                            context,
+                                            items: galleryItems,
+                                            initialIndex: idx,
+                                          ),
                                         );
                                       },
                                     ),
@@ -252,9 +248,9 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                                     child: TextButton.icon(
                                       onPressed: () =>
                                           AppPhotoViewerDialog.show(
-                                            context,
-                                            items: galleryItems,
-                                          ),
+                                        context,
+                                        items: galleryItems,
+                                      ),
                                       icon: const Icon(
                                         Icons.photo_library_outlined,
                                         size: 16,
@@ -300,11 +296,7 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(
-                            '${d.reasonCategory} · ${d.isApproved == null
-                                ? 'Menunggu keputusan'
-                                : d.isApproved!
-                                ? 'Diterima'
-                                : 'Ditolak'}',
+                            '${d.reasonCategory} · ${d.isApproved == null ? 'Menunggu keputusan' : d.isApproved! ? 'Diterima' : 'Ditolak'}',
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                           Text(
@@ -713,11 +705,9 @@ class GuardComplaintTasksView extends StatelessWidget {
                           const SizedBox(height: 10),
                           Row(
                             children: <Widget>[
-                              for (
-                                var i = 0;
-                                i < photoItems.length;
-                                i++
-                              ) ...<Widget>[
+                              for (var i = 0;
+                                  i < photoItems.length;
+                                  i++) ...<Widget>[
                                 if (i > 0) const SizedBox(width: 8),
                                 Expanded(
                                   child: AppPhotoThumbnail(
@@ -947,16 +937,15 @@ class GuardScheduleAndOffersView extends StatelessWidget {
     final me = repository.currentGuard;
     final now = repository.nowWib;
     final today = DateTime.utc(now.year, now.month, now.day);
-    final myAssignments =
-        repository.shiftAssignments
-            .where(
-              (a) =>
-                  me != null &&
-                  a.guardId == me.id &&
-                  !a.shiftDateWib.isBefore(today),
-            )
-            .toList()
-          ..sort((a, b) => a.startWib.compareTo(b.startWib));
+    final myAssignments = repository.shiftAssignments
+        .where(
+          (a) =>
+              me != null &&
+              a.guardId == me.id &&
+              !a.shiftDateWib.isBefore(today),
+        )
+        .toList()
+      ..sort((a, b) => a.startWib.compareTo(b.startWib));
     final openOffers = repository.shiftOffers
         .where((o) => o.status == ShiftOfferStatus.open)
         .toList();
@@ -1128,9 +1117,8 @@ class GuardPointsAndRatingView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final guardId = repository.currentGuard?.id;
-    final entries = repository.pointLedger
-        .where((p) => p.guardId == guardId)
-        .toList();
+    final entries =
+        repository.pointLedger.where((p) => p.guardId == guardId).toList();
     final totalPts = entries.fold<int>(0, (s, p) => s + p.pointsDelta);
     final rating = repository.guardRatings.firstWhere(
       (r) => r.guardId == guardId,
@@ -1314,11 +1302,11 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
                             ],
                             validator: (v) =>
                                 AppInputValidators.validateRupiahAmount(
-                                  v,
-                                  fieldName: 'Jumlah kasbon',
-                                  minIdr: 10000,
-                                  maxIdr: maxKasbon,
-                                ),
+                              v,
+                              fieldName: 'Jumlah kasbon',
+                              minIdr: 10000,
+                              maxIdr: maxKasbon,
+                            ),
                             decoration: const InputDecoration(
                               labelText: 'Jumlah kasbon',
                               prefixText: 'Rp ',
@@ -1331,10 +1319,10 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
                             inputFormatters: AppInputFormatters.note,
                             validator: (v) =>
                                 AppInputValidators.validateRequiredText(
-                                  v,
-                                  fieldName: 'Keperluan kasbon',
-                                  minLength: 3,
-                                ),
+                              v,
+                              fieldName: 'Keperluan kasbon',
+                              minLength: 3,
+                            ),
                             decoration: const InputDecoration(
                               labelText: 'Keperluan',
                               hintText: 'Contoh: Biaya sekolah anak',

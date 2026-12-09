@@ -1,0 +1,89 @@
+// F10.11: Daily capacity & free-tier quota telemetry Edge Function (`quota-check`).
+// Calls `get_system_capacity_metrics()`, logs to `job_runs`, and flags >= 80% usage.
+
+import { corsHeaders, jsonResponse } from '../_shared/firebase_admin.ts';
+
+interface CapacityMetrics {
+  db_size_bytes: number;
+  db_free_limit_bytes: number;
+  complex_count: number;
+  active_users_count: number;
+  pending_notifications: number;
+  patrol_photos_unarchived: number;
+  measured_at: string;
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders });
+  }
+
+  const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  const cronSecret = Deno.env.get('CRON_SECRET');
+  const auth = req.headers.get('Authorization') ?? '';
+  const providedCron = req.headers.get('x-cron-secret');
+
+  if (
+    !supabaseUrl ||
+    !serviceKey ||
+    (auth !== `Bearer ${serviceKey}` && (!cronSecret || providedCron !== cronSecret))
+  ) {
+    return jsonResponse({ ok: false, error: 'Unauthorized' }, 401);
+  }
+
+  const headers = {
+    apikey: serviceKey,
+    Authorization: `Bearer ${serviceKey}`,
+    'Content-Type': 'application/json',
+  };
+
+  try {
+    const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/get_system_capacity_metrics`, {
+      method: 'POST',
+      headers,
+      body: '{}',
+    });
+    if (!rpcRes.ok) {
+      throw new Error(`get_system_capacity_metrics failed: HTTP ${rpcRes.status}`);
+    }
+    const metrics = (await rpcRes.json()) as CapacityMetrics;
+    const dbPercent = Math.round((metrics.db_size_bytes / metrics.db_free_limit_bytes) * 1000) / 10;
+    const warning = dbPercent >= 80;
+
+    await fetch(`${supabaseUrl}/rest/v1/job_runs`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        job_name: 'quota-check',
+        status: 'success',
+        finished_at: new Date().toISOString(),
+        summary: {
+          ...metrics,
+          db_usage_percent: dbPercent,
+          warning_80_percent: warning,
+        },
+      }),
+    });
+
+    return jsonResponse({
+      ok: true,
+      db_usage_percent: dbPercent,
+      warning_80_percent: warning,
+      metrics,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unexpected error';
+    await fetch(`${supabaseUrl}/rest/v1/job_runs`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        job_name: 'quota-check',
+        status: 'failed',
+        finished_at: new Date().toISOString(),
+        error_message: message,
+      }),
+    });
+    return jsonResponse({ ok: false, error: message }, 500);
+  }
+});

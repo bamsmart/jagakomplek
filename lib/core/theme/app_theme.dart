@@ -195,14 +195,13 @@ final class AppTypography {
     final size = variant == AppThemeVariant.papanPos
         ? fontSize * 1.18
         : (variant == AppThemeVariant.bukuKas && !big
-              ? fontSize * 0.94
-              : fontSize);
+            ? fontSize * 0.94
+            : fontSize);
     return TextStyle(
       fontFamily: family,
       fontFamilyFallback: AppTheme.fontFamilyFallback,
       fontSize: size,
-      fontWeight:
-          fontWeight ??
+      fontWeight: fontWeight ??
           switch (variant) {
             AppThemeVariant.bukuKas => FontWeight.w600,
             AppThemeVariant.kawung => FontWeight.w700,
@@ -236,35 +235,38 @@ final class AppTypography {
     double fontSize = 12,
     Color? color,
     FontWeight fontWeight = FontWeight.w500,
-  }) => TextStyle(
-    fontFamily: _s.monoFont,
-    fontFamilyFallback: AppTheme.fontFamilyFallback,
-    fontSize: fontSize,
-    fontWeight: fontWeight,
-    color: color ?? AppColors.textSecondary,
-    letterSpacing: 0.2,
-    fontFeatures: tabular,
-  );
+  }) =>
+      TextStyle(
+        fontFamily: _s.monoFont,
+        fontFamilyFallback: AppTheme.fontFamilyFallback,
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        color: color ?? AppColors.textSecondary,
+        letterSpacing: 0.2,
+        fontFeatures: tabular,
+      );
 
   /// Small caps-like section label (mono in Buku Kas, condensed in Papan Pos).
   static TextStyle get overline => TextStyle(
-    fontFamily: _s.labelFont,
-    fontFamilyFallback: AppTheme.fontFamilyFallback,
-    fontSize: AppThemeController.instance.variant == AppThemeVariant.papanPos
-        ? 13
-        : 11,
-    fontWeight: FontWeight.w700,
-    letterSpacing: AppThemeController.instance.variant == AppThemeVariant.kawung
-        ? 0.2
-        : 1.0,
-    color: AppColors.textSecondary,
-  );
+        fontFamily: _s.labelFont,
+        fontFamilyFallback: AppTheme.fontFamilyFallback,
+        fontSize:
+            AppThemeController.instance.variant == AppThemeVariant.papanPos
+                ? 13
+                : 11,
+        fontWeight: FontWeight.w700,
+        letterSpacing:
+            AppThemeController.instance.variant == AppThemeVariant.kawung
+                ? 0.2
+                : 1.0,
+        color: AppColors.textSecondary,
+      );
 
   /// Labels are written in caps for Buku Kas and Papan Pos.
   static String label(String text) =>
       AppThemeController.instance.variant == AppThemeVariant.kawung
-      ? text
-      : text.toUpperCase();
+          ? text
+          : text.toUpperCase();
 }
 
 /// Reusable semantic button styles across Jaga Komplek.
@@ -272,13 +274,14 @@ final class AppButtonStyles {
   const AppButtonStyles._();
 
   static TextStyle _buttonText(FontWeight weight) => TextStyle(
-    fontFamily: AppTheme.fontFamily,
-    fontFamilyFallback: AppTheme.fontFamilyFallback,
-    fontSize: AppThemeController.instance.variant == AppThemeVariant.papanPos
-        ? 15
-        : 14,
-    fontWeight: weight,
-  );
+        fontFamily: AppTheme.fontFamily,
+        fontFamilyFallback: AppTheme.fontFamilyFallback,
+        fontSize:
+            AppThemeController.instance.variant == AppThemeVariant.papanPos
+                ? 15
+                : 14,
+        fontWeight: weight,
+      );
 
   /// Outlined red-text button for negative / destructive actions
   /// (e.g. "Tolak", "Tetap dipotong", "Batalkan").
@@ -344,14 +347,14 @@ final class AppTheme {
     final borderW = shape.cardBorderWidth;
 
     TextStyle headline(double size) => TextStyle(
-      fontFamily: display,
-      fontFamilyFallback: fontFamilyFallback,
-      fontSize: isSign ? size * 1.15 : size,
-      fontWeight: shape.displayWeight,
-      color: AppColors.darkInk,
-      letterSpacing: shape.displayLetterSpacing * 0.5,
-      height: 1.15,
-    );
+          fontFamily: display,
+          fontFamilyFallback: fontFamilyFallback,
+          fontSize: isSign ? size * 1.15 : size,
+          fontWeight: shape.displayWeight,
+          color: AppColors.darkInk,
+          letterSpacing: shape.displayLetterSpacing * 0.5,
+          height: 1.15,
+        );
 
     final base = ThemeData(
       useMaterial3: true,
@@ -564,10 +567,8 @@ final class AppTheme {
             : RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(shape.buttonRadius),
               ),
-        iconTheme: WidgetStateProperty<IconThemeData?>.fromMap(<
-          WidgetStatesConstraint,
-          IconThemeData?
-        >{
+        iconTheme: WidgetStateProperty<
+            IconThemeData?>.fromMap(<WidgetStatesConstraint, IconThemeData?>{
           WidgetState.selected: IconThemeData(
             size: 26,
             color: isSign ? AppColors.accentInk : AppColors.primary,
@@ -577,10 +578,8 @@ final class AppTheme {
             color: isSign ? AppColors.textOnDarkMuted : AppColors.textSecondary,
           ),
         }),
-        labelTextStyle: WidgetStateProperty<TextStyle?>.fromMap(<
-          WidgetStatesConstraint,
-          TextStyle?
-        >{
+        labelTextStyle: WidgetStateProperty<
+            TextStyle?>.fromMap(<WidgetStatesConstraint, TextStyle?>{
           WidgetState.selected: TextStyle(
             fontFamily: shape.labelFont,
             fontSize: 12,

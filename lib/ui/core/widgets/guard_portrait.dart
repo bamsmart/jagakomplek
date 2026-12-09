@@ -41,8 +41,8 @@ class GuardPortrait extends StatelessWidget {
             // Decode the selfie near the size it is shown, not at full camera
             // resolution (a 56pt avatar needs a few hundred px, not 3000).
             // Twice the box keeps landscape shots sharp under BoxFit.cover.
-            cacheWidth: (2 * height * MediaQuery.devicePixelRatioOf(context))
-                .ceil(),
+            cacheWidth:
+                (2 * height * MediaQuery.devicePixelRatioOf(context)).ceil(),
             gaplessPlayback: true,
             errorBuilder: (_, _, _) => _initials(),
           )
@@ -50,28 +50,28 @@ class GuardPortrait extends StatelessWidget {
 
     final Widget framed = switch (variant) {
       AppThemeVariant.kawung => ClipOval(
-        child: SizedBox(width: size, height: height, child: face),
-      ),
+          child: SizedBox(width: size, height: height, child: face),
+        ),
       AppThemeVariant.bukuKas => Container(
-        width: size,
-        height: height,
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: Border.all(color: AppColors.darkInk),
+          width: size,
+          height: height,
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            border: Border.all(color: AppColors.darkInk),
+          ),
+          child: face,
         ),
-        child: face,
-      ),
       AppThemeVariant.papanPos => Container(
-        width: size,
-        height: height,
-        decoration: BoxDecoration(
-          color: AppColors.darkInk,
-          border: Border.all(color: AppColors.darkInk, width: 2),
-          borderRadius: BorderRadius.circular(4),
+          width: size,
+          height: height,
+          decoration: BoxDecoration(
+            color: AppColors.darkInk,
+            border: Border.all(color: AppColors.darkInk, width: 2),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: ClipRRect(borderRadius: BorderRadius.circular(2), child: face),
         ),
-        child: ClipRRect(borderRadius: BorderRadius.circular(2), child: face),
-      ),
     };
 
     if (!hasPhoto) return framed;

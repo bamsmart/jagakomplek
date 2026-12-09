@@ -76,8 +76,7 @@ class FeeComponent {
     if (isRoutine || startMonth == null || installmentMonths == null) {
       return null;
     }
-    final diff =
-        (month.year - startMonth!.year) * 12 +
+    final diff = (month.year - startMonth!.year) * 12 +
         (month.month - startMonth!.month);
     if (diff < 0 || diff >= installmentMonths!) return null;
     return diff + 1;
@@ -129,8 +128,8 @@ class BillItem {
 
   int get remainingIdr =>
       status == BillStatus.paid || status == BillStatus.exempt
-      ? 0
-      : (amountIdr - paidAmountIdr).clamp(0, amountIdr);
+          ? 0
+          : (amountIdr - paidAmountIdr).clamp(0, amountIdr);
 
   BillItem copyWith({int? paidAmountIdr, BillStatus? status}) {
     return BillItem(

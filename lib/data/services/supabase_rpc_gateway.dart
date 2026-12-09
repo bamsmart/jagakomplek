@@ -1,0 +1,800 @@
+import 'package:flutter/foundation.dart';
+import 'package:jaga_komplek/core/result/app_result.dart';
+import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
+
+/// Translates Postgres, Supabase RLS, Firebase Auth, and network errors into
+/// clear, consistent Indonesian messages for residents, guards, and committee
+/// (F4.12 / P2.4).
+final class SupabaseErrorMapper {
+  const SupabaseErrorMapper._();
+
+  static AppException map(Object error) {
+    if (error is AppException) return error;
+    final raw = error.toString();
+    final upper = raw.toUpperCase();
+
+    if (upper.contains('SOCKETEXCEPTION') ||
+        upper.contains('FAILED HOST LOOKUP') ||
+        upper.contains('NETWORK') ||
+        upper.contains('TIMED OUT') ||
+        upper.contains('TIMEOUTEXCEPTION')) {
+      return const AppException(
+        code: 'NETWORK_OFFLINE',
+        message:
+            'Koneksi internet terputus atau lambat. Coba lagi saat sinyal stabil.',
+      );
+    }
+    if (upper.contains('NOT_SIGNED_IN') ||
+        upper.contains('JWT EXPIRED') ||
+        upper.contains('401')) {
+      return const AppException(
+        code: 'SESSION_EXPIRED',
+        message: 'Sesi masuk Anda sudah habis. Silakan masuk kembali.',
+      );
+    }
+    if (upper.contains('42501') ||
+        upper.contains('ROW-LEVEL SECURITY') ||
+        upper.contains('FORBIDDEN')) {
+      return const AppException(
+        code: 'FORBIDDEN',
+        message:
+            'Anda tidak memiliki izin untuk melakukan tindakan ini. Hubungi pengurus komplek.',
+      );
+    }
+    if (upper.contains('RATE_LIMITED')) {
+      return const AppException(
+        code: 'RATE_LIMITED',
+        message: 'Terlalu banyak permintaan. Coba lagi beberapa saat lagi.',
+      );
+    }
+    if (upper.contains('PIN_LOCKED')) {
+      return const AppException(
+        code: 'PIN_LOCKED',
+        message:
+            'PIN terkunci karena 5x salah. Minta koordinator keamanan mereset PIN.',
+      );
+    }
+    if (upper.contains('WEAK_PIN')) {
+      return const AppException(
+        code: 'WEAK_PIN',
+        message:
+            'PIN terlalu mudah ditebak. Pilih 6 angka lain yang tidak berurutan.',
+      );
+    }
+    if (upper.contains('INVALID_PIN_FORMAT')) {
+      return const AppException(
+        code: 'INVALID_PIN_FORMAT',
+        message: 'PIN harus berupa tepat 6 angka.',
+      );
+    }
+    if (upper.contains('INVALID_PIN')) {
+      return const AppException(
+        code: 'INVALID_PIN',
+        message: 'PIN satpam tidak sesuai. Periksa kembali 6 angka PIN Anda.',
+      );
+    }
+    if (upper.contains('SELFIE_REQUIRED')) {
+      return const AppException(
+        code: 'SELFIE_REQUIRED',
+        message: 'Selfie awal shift wajib diambil sebelum masuk jaga.',
+      );
+    }
+    if (upper.contains('NO_ELIGIBLE_SHIFT')) {
+      return const AppException(
+        code: 'NO_ELIGIBLE_SHIFT',
+        message:
+            'Belum waktunya masuk shift atau tidak ada jadwal aktif (paling cepat 30 menit sebelum mulai).',
+      );
+    }
+    if (upper.contains('ALREADY_CHECKED_IN')) {
+      return const AppException(
+        code: 'ALREADY_CHECKED_IN',
+        message: 'Anda sudah tercatat masuk pada shift ini.',
+      );
+    }
+    if (upper.contains('DUPLICATE_PATROL_PHOTO')) {
+      return const AppException(
+        code: 'DUPLICATE_PATROL_PHOTO',
+        message:
+            'Foto yang sama sudah dikirim pada ronde ini. Ambil foto baru.',
+      );
+    }
+    if (upper.contains('PAIR_CODE_EXPIRED')) {
+      return const AppException(
+        code: 'PAIR_CODE_EXPIRED',
+        message: 'Kode QR HP pos sudah kedaluwarsa (10 menit). Buat kode baru.',
+      );
+    }
+    if (upper.contains('PAIR_CODE_USED')) {
+      return const AppException(
+        code: 'PAIR_CODE_USED',
+        message: 'Kode QR ini sudah dipakai. Buat kode baru dari HP pengurus.',
+      );
+    }
+    if (upper.contains('PAIR_CODE_INVALID')) {
+      return const AppException(
+        code: 'PAIR_CODE_INVALID',
+        message: 'Kode QR tidak dikenal. Periksa ulang kode dari pengurus.',
+      );
+    }
+    if (upper.contains('INVITE_EXPIRED')) {
+      return const AppException(
+        code: 'INVITE_EXPIRED',
+        message:
+            'Link undangan sudah kedaluwarsa. Minta link baru ke pengurus.',
+      );
+    }
+    if (upper.contains('INVITE_USED')) {
+      return const AppException(
+        code: 'INVITE_USED',
+        message:
+            'Link undangan ini sudah dipakai. Minta link baru ke pengurus.',
+      );
+    }
+    if (upper.contains('INVITE_NOT_FOUND') ||
+        upper.contains('INVITE_INVALID')) {
+      return const AppException(
+        code: 'INVITE_NOT_FOUND',
+        message: 'Link undangan tidak ditemukan atau sudah dibatalkan.',
+      );
+    }
+    if (upper.contains('COMPLEX_NOT_FOUND')) {
+      return const AppException(
+        code: 'COMPLEX_NOT_FOUND',
+        message: 'Kode komplek tidak ditemukan. Periksa kembali kodenya.',
+      );
+    }
+    if (upper.contains('HOUSE_LIMIT')) {
+      return const AppException(
+        code: 'HOUSE_LIMIT',
+        message: 'Komplek sudah mencapai batas 999 rumah.',
+      );
+    }
+    return const AppException(
+      code: 'SERVER_ERROR',
+      message: 'Terjadi kendala pada server. Silakan coba beberapa saat lagi.',
+    );
+  }
+}
+
+@immutable
+class RemoteCreatedComplex {
+  const RemoteCreatedComplex({
+    required this.complexId,
+    required this.joinCode,
+    required this.founderUserId,
+  });
+
+  factory RemoteCreatedComplex.fromJson(Map<String, dynamic> json) {
+    return switch (json) {
+      {
+        'complex_id': final String complexId,
+        'join_code': final String joinCode,
+        'founder_user_id': final String founderUserId,
+      } =>
+        RemoteCreatedComplex(
+          complexId: complexId,
+          joinCode: joinCode,
+          founderUserId: founderUserId,
+        ),
+      _ =>
+        throw const FormatException('Format respon create_complex tidak valid'),
+    };
+  }
+
+  final String complexId;
+  final String joinCode;
+  final String founderUserId;
+}
+
+@immutable
+class RemotePosPairingCode {
+  const RemotePosPairingCode({required this.code, required this.expiresAtUtc});
+
+  factory RemotePosPairingCode.fromJson(Map<String, dynamic> json) {
+    return switch (json) {
+      {'code': final String code, 'expires_at': final String expiresAt} =>
+        RemotePosPairingCode(
+          code: code,
+          expiresAtUtc: DateTime.parse(expiresAt).toUtc(),
+        ),
+      _ => throw const FormatException(
+          'Format respon create_pos_pairing_code tidak valid',
+        ),
+    };
+  }
+
+  final String code;
+  final DateTime expiresAtUtc;
+}
+
+@immutable
+class RemotePairedPosDevice {
+  const RemotePairedPosDevice({
+    required this.posDeviceId,
+    required this.complexId,
+    required this.complexName,
+  });
+
+  factory RemotePairedPosDevice.fromJson(Map<String, dynamic> json) {
+    return switch (json) {
+      {
+        'pos_device_id': final String posDeviceId,
+        'complex_id': final String complexId,
+        'complex_name': final String complexName,
+      } =>
+        RemotePairedPosDevice(
+          posDeviceId: posDeviceId,
+          complexId: complexId,
+          complexName: complexName,
+        ),
+      _ => throw const FormatException(
+          'Format respon pair_pos_device tidak valid',
+        ),
+    };
+  }
+
+  final String posDeviceId;
+  final String complexId;
+  final String complexName;
+}
+
+@immutable
+class RemoteGuardCheckInOutcome {
+  const RemoteGuardCheckInOutcome({
+    required this.ok,
+    this.attendanceId,
+    this.assignmentId,
+    this.shiftLabel,
+    this.errorCode,
+    this.message,
+  });
+
+  factory RemoteGuardCheckInOutcome.fromJson(Map<String, dynamic> json) {
+    final ok = json['ok'] == true;
+    return RemoteGuardCheckInOutcome(
+      ok: ok,
+      attendanceId: json['attendance_id'] as String?,
+      assignmentId: json['assignment_id'] as String?,
+      shiftLabel: json['shift_label'] as String?,
+      errorCode: json['code'] as String?,
+      message: json['message'] as String?,
+    );
+  }
+
+  final bool ok;
+  final String? attendanceId;
+  final String? assignmentId;
+  final String? shiftLabel;
+  final String? errorCode;
+  final String? message;
+}
+
+@immutable
+class RemoteSystemCapacityMetrics {
+  const RemoteSystemCapacityMetrics({
+    required this.dbSizeBytes,
+    required this.dbFreeLimitBytes,
+    required this.complexCount,
+    required this.activeUsersCount,
+    required this.pendingNotifications,
+    required this.patrolPhotosUnarchived,
+  });
+
+  factory RemoteSystemCapacityMetrics.fromJson(Map<String, dynamic> json) {
+    return switch (json) {
+      {
+        'db_size_bytes': final num dbSize,
+        'db_free_limit_bytes': final num dbLimit,
+        'complex_count': final num complexes,
+        'active_users_count': final num activeUsers,
+        'pending_notifications': final num pendingNotifs,
+        'patrol_photos_unarchived': final num unarchivedPhotos,
+      } =>
+        RemoteSystemCapacityMetrics(
+          dbSizeBytes: dbSize.toInt(),
+          dbFreeLimitBytes: dbLimit.toInt(),
+          complexCount: complexes.toInt(),
+          activeUsersCount: activeUsers.toInt(),
+          pendingNotifications: pendingNotifs.toInt(),
+          patrolPhotosUnarchived: unarchivedPhotos.toInt(),
+        ),
+      _ => throw const FormatException(
+          'Format respon get_system_capacity_metrics tidak valid',
+        ),
+    };
+  }
+
+  final int dbSizeBytes;
+  final int dbFreeLimitBytes;
+  final int complexCount;
+  final int activeUsersCount;
+  final int pendingNotifications;
+  final int patrolPhotosUnarchived;
+
+  double get dbUsagePercent =>
+      dbFreeLimitBytes <= 0 ? 0 : (dbSizeBytes / dbFreeLimitBytes) * 100.0;
+
+  bool get isWarning80Percent => dbUsagePercent >= 80.0;
+}
+
+/// Typed gateway wrapping all Supabase RPCs from migrations `0005`–`0008`
+/// (F4.2, F3.1–F3.2, F6.3, F10.11).
+class SupabaseRpcGateway {
+  const SupabaseRpcGateway(this._transport);
+
+  final SupabaseRpcTransport _transport;
+
+  Future<AppResult<RemoteCreatedComplex>> createComplex({
+    required String complexName,
+    required String founderName,
+    String founderPhone = '',
+    int securityFeeIdr = 100000,
+    int cleaningFeeIdr = 100000,
+  }) async {
+    return _guard(() async {
+      final res = await _transport.callRpc('create_complex', <String, dynamic>{
+        'p_complex_name': complexName,
+        'p_founder_name': founderName,
+        'p_founder_phone': founderPhone,
+        'p_security_fee_idr': securityFeeIdr,
+        'p_cleaning_fee_idr': cleaningFeeIdr,
+      });
+      return RemoteCreatedComplex.fromJson(res);
+    });
+  }
+
+  Future<AppResult<RemotePosPairingCode>> createPosPairingCode() {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'create_pos_pairing_code',
+        const <String, dynamic>{},
+      );
+      return RemotePosPairingCode.fromJson(res);
+    });
+  }
+
+  Future<AppResult<RemotePairedPosDevice>> pairPosDevice({
+    required String code,
+    required String deviceFingerprint,
+    String label = 'HP Pos',
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc('pair_pos_device', <String, dynamic>{
+        'p_code': code,
+        'p_device_fingerprint': deviceFingerprint,
+        'p_label': label,
+      });
+      return RemotePairedPosDevice.fromJson(res);
+    });
+  }
+
+  Future<AppResult<RemoteGuardCheckInOutcome>> guardCheckIn({
+    required String guardId,
+    required String pin,
+    required String selfieUrl,
+    required double lat,
+    required double lng,
+    required String clientOperationId,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc('guard_check_in', <String, dynamic>{
+        'p_guard_id': guardId,
+        'p_pin': pin,
+        'p_selfie_url': selfieUrl,
+        'p_lat': lat,
+        'p_lng': lng,
+        'p_client_operation_id': clientOperationId,
+      });
+      final outcome = RemoteGuardCheckInOutcome.fromJson(res);
+      if (!outcome.ok) {
+        throw AppException(
+          code: outcome.errorCode ?? 'CHECK_IN_FAILED',
+          message: outcome.message ?? 'Gagal masuk shift.',
+        );
+      }
+      return outcome;
+    });
+  }
+
+  Future<AppResult<List<RemoteComplexMembership>>> myComplexes() {
+    return _guard(() async {
+      final rows = await _transport.callRpcList(
+        'my_complexes',
+        const <String, dynamic>{},
+      );
+      return rows.map(RemoteComplexMembership.fromJson).toList();
+    });
+  }
+
+  Future<AppResult<void>> switchActiveComplex(String complexId) {
+    return _guard(() async {
+      await _transport.callRpc('switch_active_complex', <String, dynamic>{
+        'p_complex_id': complexId,
+      });
+    });
+  }
+
+  Future<AppResult<String>> submitRegistrationByAddress({
+    required String joinCode,
+    required String fullName,
+    required String phone,
+    required String block,
+    required String number,
+    String memberType = 'owner',
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'submit_registration_by_address',
+        <String, dynamic>{
+          'p_join_code': joinCode,
+          'p_full_name': fullName,
+          'p_phone': phone,
+          'p_block': block,
+          'p_number': number,
+          'p_member_type': memberType,
+        },
+      );
+      final value = res['value'] ?? res['request_id'];
+      if (value is! String || value.isEmpty) {
+        throw const FormatException(
+          'Format respon submit_registration_by_address tidak valid',
+        );
+      }
+      return value;
+    });
+  }
+
+  Future<AppResult<String>> createCommitteeInvite(String roleCode) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'create_committee_invite',
+        <String, dynamic>{'p_role_code': roleCode},
+      );
+      final value = res['value'] ?? res['code'];
+      if (value is! String || value.isEmpty) {
+        throw const FormatException(
+          'Format respon create_committee_invite tidak valid',
+        );
+      }
+      return value;
+    });
+  }
+
+  Future<AppResult<String>> acceptCommitteeInvite({
+    required String code,
+    required String fullName,
+    String phone = '',
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'accept_committee_invite',
+        <String, dynamic>{
+          'p_code': code,
+          'p_full_name': fullName,
+          'p_phone': phone,
+        },
+      );
+      final value = res['value'] ?? res['complex_id'];
+      if (value is! String || value.isEmpty) {
+        throw const FormatException(
+          'Format respon accept_committee_invite tidak valid',
+        );
+      }
+      return value;
+    });
+  }
+
+  Future<AppResult<RemoteAddedGuard>> addGuardQuick({
+    required String fullName,
+    String phone = '',
+    String phoneMode = 'post_shared',
+    String guardType = 'permanent',
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc('add_guard_quick', <String, dynamic>{
+        'p_full_name': fullName,
+        'p_phone': phone,
+        'p_phone_mode': phoneMode,
+        'p_guard_type': guardType,
+      });
+      return RemoteAddedGuard.fromJson(res);
+    });
+  }
+
+  Future<AppResult<String>> acceptGuardInvite({
+    required String code,
+    required String newPin,
+    required String deviceFingerprint,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'accept_guard_invite',
+        <String, dynamic>{
+          'p_code': code,
+          'p_new_pin': newPin,
+          'p_device_fingerprint': deviceFingerprint,
+        },
+      );
+      final value = res['value'] ?? res['guard_id'];
+      if (value is! String || value.isEmpty) {
+        throw const FormatException(
+          'Format respon accept_guard_invite tidak valid',
+        );
+      }
+      return value;
+    });
+  }
+
+  Future<AppResult<String>> resetGuardPin(String guardId) {
+    return _guard(() async {
+      final res = await _transport.callRpc('reset_guard_pin', <String, dynamic>{
+        'p_guard_id': guardId,
+      });
+      final value = res['value'] ?? res['new_pin'];
+      if (value is! String || value.isEmpty) {
+        throw const FormatException(
+          'Format respon reset_guard_pin tidak valid',
+        );
+      }
+      return value;
+    });
+  }
+
+  Future<AppResult<String?>> approveRegistration({
+    required String requestId,
+    required bool approve,
+    String? note,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'approve_registration',
+        <String, dynamic>{
+          'p_request_id': requestId,
+          'p_approve': approve,
+          if (note != null && note.trim().isNotEmpty) 'p_note': note.trim(),
+        },
+      );
+      final value = res['value'] ?? res['house_id'];
+      return value is String && value.isNotEmpty ? value : null;
+    });
+  }
+
+  Future<AppResult<RemotePatrolPhotoReceipt>> submitPatrolPhotoIdempotent({
+    required String clientOperationId,
+    required String roundId,
+    required String checkpointId,
+    required String guardId,
+    required String photoUrl,
+    required String photoSha256,
+    required String photoDhash,
+    required double latitude,
+    required double longitude,
+    required double gpsAccuracyMeters,
+    required bool isMockLocation,
+    required int deviceUptimeMs,
+    required DateTime clientCapturedAtUtc,
+    bool isOfflineQueued = false,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'submit_patrol_photo_idempotent',
+        <String, dynamic>{
+          'p_client_operation_id': clientOperationId,
+          'p_round_id': roundId,
+          'p_checkpoint_id': checkpointId,
+          'p_guard_id': guardId,
+          'p_photo_url': photoUrl,
+          'p_photo_sha256': photoSha256,
+          'p_photo_dhash': photoDhash,
+          'p_latitude': latitude,
+          'p_longitude': longitude,
+          'p_gps_accuracy_meters': gpsAccuracyMeters,
+          'p_is_mock_location': isMockLocation,
+          'p_device_uptime_ms': deviceUptimeMs,
+          'p_client_captured_at': clientCapturedAtUtc.toIso8601String(),
+          'p_is_offline_queued': isOfflineQueued,
+        },
+      );
+      return RemotePatrolPhotoReceipt.fromJson(res);
+    });
+  }
+
+  Future<AppResult<RemotePaymentVerificationResult>> verifyPaymentIdempotent({
+    required String paymentId,
+    required bool approve,
+    String? rejectionReason,
+    String? clientOperationId,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'verify_payment_idempotent',
+        <String, dynamic>{
+          'p_payment_id': paymentId,
+          'p_approve': approve,
+          if (rejectionReason != null && rejectionReason.trim().isNotEmpty)
+            'p_rejection_reason': rejectionReason.trim(),
+          if (clientOperationId != null && clientOperationId.trim().isNotEmpty)
+            'p_client_operation_id': clientOperationId.trim(),
+        },
+      );
+      return RemotePaymentVerificationResult.fromJson(res);
+    });
+  }
+
+  Future<AppResult<void>> upsertPushToken({
+    required String token,
+    required String platform,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('upsert_push_token', <String, dynamic>{
+        'p_token': token,
+        'p_platform': platform,
+      });
+    });
+  }
+
+  Future<AppResult<void>> deletePushToken(String token) {
+    return _guard(() async {
+      await _transport.callRpc('delete_push_token', <String, dynamic>{
+        'p_token': token,
+      });
+    });
+  }
+
+  Future<AppResult<RemoteSystemCapacityMetrics>> getSystemCapacityMetrics() {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'get_system_capacity_metrics',
+        const <String, dynamic>{},
+      );
+      return RemoteSystemCapacityMetrics.fromJson(res);
+    });
+  }
+
+  /// Requests account deletion & PII anonymization while keeping complex
+  /// financial audit history intact (Google Play & UU PDP — F10.8).
+  Future<AppResult<void>> requestAccountDeletion() {
+    return _guard(() async {
+      await _transport.callRpc(
+        'request_account_deletion',
+        const <String, dynamic>{},
+      );
+    });
+  }
+
+  /// Persists lightweight client runtime errors to `client_errors` (`F10.10`).
+  Future<AppResult<void>> logClientError({
+    required String platform,
+    required String appVersion,
+    required String route,
+    required String errorMessage,
+    String? stackTrace,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('log_client_error', <String, dynamic>{
+        'p_platform': platform,
+        'p_app_version': appVersion,
+        'p_route': route,
+        'p_error_message': errorMessage,
+        if (stackTrace != null && stackTrace.isNotEmpty)
+          'p_stack_trace': stackTrace,
+      });
+    });
+  }
+
+  Future<AppResult<T>> _guard<T>(Future<T> Function() action) async {
+    try {
+      return AppSuccess<T>(await action());
+    } catch (err) {
+      return AppFailure<T>(SupabaseErrorMapper.map(err));
+    }
+  }
+}
+
+@immutable
+class RemoteComplexMembership {
+  const RemoteComplexMembership({
+    required this.complexId,
+    required this.complexName,
+    required this.isActiveChoice,
+  });
+
+  factory RemoteComplexMembership.fromJson(Map<String, dynamic> json) {
+    return switch (json) {
+      {
+        'complex_id': final String complexId,
+        'complex_name': final String complexName,
+        'is_active_choice': final bool isActiveChoice,
+      } =>
+        RemoteComplexMembership(
+          complexId: complexId,
+          complexName: complexName,
+          isActiveChoice: isActiveChoice,
+        ),
+      _ =>
+        throw const FormatException('Format respon my_complexes tidak valid'),
+    };
+  }
+
+  final String complexId;
+  final String complexName;
+  final bool isActiveChoice;
+}
+
+@immutable
+class RemoteAddedGuard {
+  const RemoteAddedGuard({
+    required this.guardId,
+    this.initialPin,
+    this.inviteCode,
+  });
+
+  factory RemoteAddedGuard.fromJson(Map<String, dynamic> json) {
+    return switch (json) {
+      {'guard_id': final String guardId} => RemoteAddedGuard(
+          guardId: guardId,
+          initialPin: json['initial_pin'] as String?,
+          inviteCode: json['invite_code'] as String?,
+        ),
+      _ => throw const FormatException(
+          'Format respon add_guard_quick tidak valid',
+        ),
+    };
+  }
+
+  final String guardId;
+  final String? initialPin;
+  final String? inviteCode;
+}
+
+@immutable
+class RemotePatrolPhotoReceipt {
+  const RemotePatrolPhotoReceipt({
+    required this.photoId,
+    required this.serverReceivedAtUtc,
+    required this.isFlagged,
+  });
+
+  factory RemotePatrolPhotoReceipt.fromJson(Map<String, dynamic> json) {
+    return switch (json) {
+      {
+        'photo_id': final String photoId,
+        'server_received_at': final String serverReceivedAt,
+      } =>
+        RemotePatrolPhotoReceipt(
+          photoId: photoId,
+          serverReceivedAtUtc: DateTime.parse(serverReceivedAt).toUtc(),
+          isFlagged: json['is_flagged'] == true,
+        ),
+      _ => throw const FormatException(
+          'Format respon submit_patrol_photo_idempotent tidak valid',
+        ),
+    };
+  }
+
+  final String photoId;
+  final DateTime serverReceivedAtUtc;
+  final bool isFlagged;
+}
+
+@immutable
+class RemotePaymentVerificationResult {
+  const RemotePaymentVerificationResult({
+    required this.success,
+    required this.message,
+  });
+
+  factory RemotePaymentVerificationResult.fromJson(Map<String, dynamic> json) {
+    return switch (json) {
+      {'success': final bool success, 'message': final String message} =>
+        RemotePaymentVerificationResult(success: success, message: message),
+      _ => throw const FormatException(
+          'Format respon verify_payment_idempotent tidak valid',
+        ),
+    };
+  }
+
+  final bool success;
+  final String message;
+}

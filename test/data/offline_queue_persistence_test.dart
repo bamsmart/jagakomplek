@@ -7,12 +7,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// P1.3: queued patrol photos survive an app restart while offline.
 void main() {
   OfflineSyncItem item(String id) => OfflineSyncItem(
-    clientOperationId: id,
-    type: SyncOperationType.patrolPhoto,
-    payload: <String, dynamic>{'roundId': 'r1', 'latitude': -6.2},
-    clientCapturedAtWib: WibDateTime.wib(2026, 12, 7, 15, 40),
-    deviceUptimeMs: 1234,
-  );
+        clientOperationId: id,
+        type: SyncOperationType.patrolPhoto,
+        payload: <String, dynamic>{'roundId': 'r1', 'latitude': -6.2},
+        clientCapturedAtWib: WibDateTime.wib(2026, 12, 7, 15, 40),
+        deviceUptimeMs: 1234,
+      );
 
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
 

@@ -33,8 +33,7 @@ class WargaPersistentShell extends StatelessWidget {
         bottomNavigationBar: AnnotatedRegion<SystemUiOverlayStyle>(
           // Navigation buttons sit on the bar's own color (dark in Papan Pos).
           value: AppSystemBars.overlayStyle(
-            bottom:
-                NavigationBarTheme.of(context).backgroundColor ??
+            bottom: NavigationBarTheme.of(context).backgroundColor ??
                 AppColors.surface,
           ),
           child: DecoratedBox(
