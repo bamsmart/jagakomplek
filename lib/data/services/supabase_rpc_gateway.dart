@@ -246,11 +246,56 @@ final class SupabaseErrorMapper {
         message: 'Pilih minimal satu bulan tagihan yang dibayar.',
       );
     }
-    return const AppException(
+    if (raw.contains('firebase_auth/')) {
+      return _mapFirebaseAuth(raw);
+    }
+    // Keep the real cause visible while testing on a physical phone: it is
+    // printed to the `flutter run` console and, in debug builds only, shown
+    // after the friendly message.
+    debugPrint('SupabaseErrorMapper SERVER_ERROR: $raw');
+    return AppException(
       code: 'SERVER_ERROR',
-      message: 'Terjadi kendala pada server. Silakan coba beberapa saat lagi.',
+      message:
+          'Terjadi kendala pada server. Silakan coba beberapa saat lagi.'
+          '${kDebugMode ? '\n[debug] ${_shorten(raw)}' : ''}',
     );
   }
+
+  static AppException _mapFirebaseAuth(String raw) {
+    debugPrint('SupabaseErrorMapper FIREBASE_AUTH: $raw');
+    final lower = raw.toLowerCase();
+    if (lower.contains('canceled') ||
+        lower.contains('cancelled') ||
+        lower.contains('web-context-canceled')) {
+      return const AppException(
+        code: 'SIGN_IN_CANCELLED',
+        message: 'Masuk dengan Google dibatalkan.',
+      );
+    }
+    if (lower.contains('operation-not-allowed')) {
+      return const AppException(
+        code: 'GOOGLE_SIGN_IN_DISABLED',
+        message:
+            'Login Google belum diaktifkan di Firebase (Authentication → Sign-in method).',
+      );
+    }
+    if (lower.contains('unauthorized-domain')) {
+      return const AppException(
+        code: 'UNAUTHORIZED_DOMAIN',
+        message:
+            'Domain ini belum diizinkan untuk login. Tambahkan di Firebase → Authentication → Settings → Authorized domains.',
+      );
+    }
+    return AppException(
+      code: 'GOOGLE_SIGN_IN_FAILED',
+      message:
+          'Login Google gagal. Coba lagi sebentar.'
+          '${kDebugMode ? '\n[debug] ${_shorten(raw)}' : ''}',
+    );
+  }
+
+  static String _shorten(String raw) =>
+      raw.length <= 200 ? raw : '${raw.substring(0, 200)}…';
 }
 
 @immutable
@@ -603,14 +648,12 @@ class SupabaseRpcGateway {
     required String deviceFingerprint,
   }) {
     return _guard(() async {
-      final res = await _transport.callRpc(
-        'accept_guard_invite',
-        <String, dynamic>{
-          'p_code': code,
-          'p_new_pin': newPin,
-          'p_device_fingerprint': deviceFingerprint,
-        },
-      );
+      final res = await _transport
+          .callRpc('accept_guard_invite', <String, dynamic>{
+            'p_code': code,
+            'p_new_pin': newPin,
+            'p_device_fingerprint': deviceFingerprint,
+          });
       final value = res['value'] ?? res['guard_id'];
       if (value is! String || value.isEmpty) {
         throw const FormatException(
