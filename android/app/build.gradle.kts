@@ -1,12 +1,21 @@
 import java.io.FileInputStream
 import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
-    id("com.google.gms.google-services")
+}
+
+// Apply google-services only when the untracked local/CI file exists and the
+// build is not targeting the standalone offline `demo` flavor.
+val isDemoOnlyTask =
+    gradle.startParameter.taskNames.any { it.contains("Demo", ignoreCase = true) } &&
+        gradle.startParameter.taskNames.none { it.contains("Prod", ignoreCase = true) }
+if (file("google-services.json").exists() && !isDemoOnlyTask) {
+    apply(plugin = "com.google.gms.google-services")
 }
 
 val keystoreProperties = Properties()
@@ -26,17 +35,28 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
-    }
-
     defaultConfig {
         // Final Play Store applicationId (F0.1).
         applicationId = "com.yubana.jagakomplek"
-        minSdk = maxOf(flutter.minSdkVersion, 21)
+        minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["appName"] = "Jaga Komplek"
+    }
+
+    flavorDimensions += "mode"
+    productFlavors {
+        create("prod") {
+            dimension = "mode"
+            manifestPlaceholders["appName"] = "Jaga Komplek"
+        }
+        create("demo") {
+            dimension = "mode"
+            applicationIdSuffix = ".demo"
+            versionNameSuffix = "-demo"
+            manifestPlaceholders["appName"] = "Jaga Komplek Demo"
+        }
     }
 
     signingConfigs {
@@ -62,6 +82,12 @@ android {
                 signingConfigs.getByName("debug")
             }
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 

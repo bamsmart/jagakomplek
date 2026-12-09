@@ -157,6 +157,9 @@ abstract interface class SatpamRepository {
     required Map<String, int> starsByGuardId,
     String? comment,
   });
+  AppResult<ShiftAttendance> reportUnauthorizedShiftCheckIn({
+    String? attendanceId,
+  });
   Future<AppResult<int>> flushOfflineSync();
 }
 
@@ -523,6 +526,10 @@ final class _InMemorySatpamRepository implements SatpamRepository {
     starsByGuardId: starsByGuardId,
     comment: comment,
   );
+  @override
+  AppResult<ShiftAttendance> reportUnauthorizedShiftCheckIn({
+    String? attendanceId,
+  }) => _repo.reportUnauthorizedShiftCheckIn(attendanceId: attendanceId);
   @override
   Future<AppResult<int>> flushOfflineSync() => _repo.flushOfflineSync();
 }

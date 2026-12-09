@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/platform/system_bars.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
@@ -9,10 +10,12 @@ import 'package:jaga_komplek/data/services/client_error_reporter.dart';
 import 'package:jaga_komplek/data/services/firebase_supabase_bootstrap.dart';
 import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
+import 'package:jaga_komplek/data/services/supabase_snapshot_hydrator.dart';
 import 'package:jaga_komplek/firebase_options.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/features/auth/login_and_pin_views.dart';
+import 'package:jaga_komplek/ui/features/onboarding/intro_splash_view.dart';
 import 'package:jaga_komplek/ui/features/onboarding/onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_views.dart';
 import 'package:jaga_komplek/ui/features/satpam/satpam_secondary_views.dart';
@@ -39,7 +42,8 @@ Future<void> main() async {
 
   final backendEnv = BackendEnvironment.fromDartDefines();
   FirebaseSupabaseSessionService? cloudAuth;
-  if (backendEnv.isConfigured) {
+  if (backendEnv.isConfigured &&
+      DefaultFirebaseOptions.isCurrentPlatformConfigured) {
     try {
       final ready = await FirebaseSupabaseSessionService.initialize(
         environment: backendEnv,
@@ -53,31 +57,55 @@ Future<void> main() async {
     }
   }
 
+  final isProdMode = !backendEnv.demoModeFlag;
   final isProdSession =
       backendEnv.isProductionBackendReady && cloudAuth != null;
-  final repository = KomplekRepository.createPilotDemo(
-    offlineQueueStorage: const SharedPrefsOfflineQueueStorage(),
-    isDemoMode: !isProdSession,
-  );
-  // Patrol photos queued offline survive an app restart.
+  // NEVER fall back to Komplek Melati Asri pilot demo data when DEMO_MODE=false,
+  // even if Firebase/Supabase init threw while booting offline.
+  final repository = isProdMode
+      ? SupabaseSnapshotHydrator.createAwaitingAuthRepository(
+          offlineQueueStorage: const SharedPrefsOfflineQueueStorage(),
+        )
+      : KomplekRepository.createPilotDemo(
+          offlineQueueStorage: const SharedPrefsOfflineQueueStorage(),
+        );
+  // Patrol & payment photos queued offline survive an app restart.
   unawaited(repository.syncQueue.restore());
-  // The household's chosen theme (Kawung, Buku Kas, Papan Pos) is restored
-  // from the device; until it loads the default Kawung theme is shown.
+  // The household's chosen theme (Kawung, Buku Kas, Papan Pos) & display
+  // language (ID, EN, JV, SU) are restored from the device.
   unawaited(AppThemeController.instance.restore());
+  unawaited(AppLocaleController.instance.restore());
 
-  final initialRoute = isProdSession && cloudAuth.currentFirebaseUser == null
+  final initialRoute =
+      isProdMode && (cloudAuth == null || cloudAuth.currentFirebaseUser == null)
       ? AppRoute.login
       : AppRoute.wargaHome;
   final navController = AppNavigationController(initialRoute: initialRoute);
+  KomplekRepository Function() activeRepoGetter = () => repository;
 
   if (isProdSession) {
     ClientErrorReporter(rpcGateway: cloudAuth.rpcGateway).installGlobalHandlers(
       currentRoute: () => navController.currentRoute.path,
     );
     unawaited(
-      cloudAuth.pushService.initialize(onNotificationRoute: navController.push),
+      cloudAuth.pushService.initialize(
+        onNotificationRoute: navController.push,
+        onUnauthorizedShiftReported: (attendanceId) async {
+          // Update local state without double-firing the cloud RPC; send exactly
+          // one authoritative RPC call to lock the guard's PIN on the server.
+          activeRepoGetter().reportUnauthorizedShiftCheckIn(
+            attendanceId: attendanceId,
+            notifyCloud: false,
+          );
+          await cloudAuth!.rpcGateway.reportUnauthorizedShiftCheckIn(
+            attendanceId: attendanceId,
+          );
+        },
+      ),
     );
   }
+
+  final introSeen = await IntroSplashView.hasBeenSeen();
 
   runApp(
     JagaKomplekApp(
@@ -85,6 +113,10 @@ Future<void> main() async {
       navController: navController,
       environment: backendEnv,
       cloudAuth: cloudAuth,
+      showIntroOnFirstLaunch: !introSeen,
+      onActiveRepositoryChanged: (repo) {
+        activeRepoGetter = () => repo;
+      },
     ),
   );
 }
@@ -98,6 +130,9 @@ class JagaKomplekApp extends StatefulWidget {
     AppNavigationController? navController,
     this.environment,
     this.cloudAuth,
+    this.showIntroOnFirstLaunch = false,
+    this.onActiveRepositoryChanged,
+    this.demoBannerBuilder,
   }) : repository = repository ?? KomplekRepository.createPilotDemo(),
        navController = navController ?? AppNavigationController();
 
@@ -105,6 +140,18 @@ class JagaKomplekApp extends StatefulWidget {
   final AppNavigationController navController;
   final BackendEnvironment? environment;
   final FirebaseSupabaseSessionService? cloudAuth;
+
+  /// Shows the 3-slide product highlight splash (`#6`) before entering the app.
+  final bool showIntroOnFirstLaunch;
+  final ValueChanged<KomplekRepository>? onActiveRepositoryChanged;
+
+  /// Optional top overlay builder used by the dedicated demo app (`lib/main_demo.dart`).
+  final Widget Function(
+    BuildContext context,
+    KomplekRepository repository,
+    AppNavigationController nav,
+  )?
+  demoBannerBuilder;
 
   @override
   State<JagaKomplekApp> createState() => _JagaKomplekAppState();
@@ -118,15 +165,23 @@ class _JagaKomplekAppState extends State<JagaKomplekApp> {
   );
   late KomplekRepository _activeRepository = widget.repository;
   late AppNavigationController _nav = widget.navController;
+  late bool _showingIntro = widget.showIntroOnFirstLaunch;
   bool _ownsNav = false;
 
   @override
   void initState() {
     super.initState();
+    widget.onActiveRepositoryChanged?.call(_activeRepository);
     _session.addListener(_onSessionChanged);
+    AppLocaleController.instance.addListener(_onLocaleChanged);
     if (!widget.repository.isDemoMode && widget.cloudAuth != null) {
       unawaited(_session.restoreCloudSession());
     }
+  }
+
+  void _onLocaleChanged() {
+    if (!mounted) return;
+    setState(() {});
   }
 
   void _onSessionChanged() {
@@ -136,6 +191,7 @@ class _JagaKomplekAppState extends State<JagaKomplekApp> {
       return;
     }
     _activeRepository = _session.repository;
+    widget.onActiveRepositoryChanged?.call(_activeRepository);
     final previousOwnedNav = _ownsNav ? _nav : null;
     setState(() {
       _nav = AppNavigationController(initialRoute: _session.initialRoute);
@@ -152,6 +208,7 @@ class _JagaKomplekAppState extends State<JagaKomplekApp> {
 
   @override
   void dispose() {
+    AppLocaleController.instance.removeListener(_onLocaleChanged);
     _session.removeListener(_onSessionChanged);
     _session.dispose();
     if (_ownsNav) {
@@ -162,6 +219,25 @@ class _JagaKomplekAppState extends State<JagaKomplekApp> {
 
   @override
   Widget build(BuildContext context) {
+    if (_showingIntro) {
+      return MaterialApp(
+        onGenerateTitle: (context) => context.l10n.appTitle,
+        locale: AppLocaleController.instance.locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: appLocalizationsDelegates,
+        localeResolutionCallback: appLocaleResolutionCallback,
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.buildTheme(),
+        home: IntroSplashView(
+          isDemoMode: _session.repository.isDemoMode,
+          onFinished: () {
+            if (mounted) {
+              setState(() => _showingIntro = false);
+            }
+          },
+        ),
+      );
+    }
     return AppSessionScope(
       session: _session,
       child: _ComplexApp(
@@ -169,6 +245,7 @@ class _JagaKomplekAppState extends State<JagaKomplekApp> {
         repository: _session.repository,
         navController: _nav,
         session: _session,
+        demoBannerBuilder: widget.demoBannerBuilder,
       ),
     );
   }
@@ -181,17 +258,26 @@ class _ComplexApp extends StatefulWidget {
     required this.repository,
     required this.navController,
     required this.session,
+    this.demoBannerBuilder,
   });
 
   final KomplekRepository repository;
   final AppNavigationController navController;
   final AppSession session;
+  final Widget Function(
+    BuildContext context,
+    KomplekRepository repository,
+    AppNavigationController nav,
+  )?
+  demoBannerBuilder;
 
   @override
   State<_ComplexApp> createState() => _ComplexAppState();
 }
 
 class _ComplexAppState extends State<_ComplexApp> {
+  final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
+      GlobalKey<ScaffoldMessengerState>();
   late final PaymentDraftController _paymentDraft;
   late final AppRouterDelegate _routerDelegate;
   late final AppRouteInformationParser _routeInformationParser;
@@ -209,10 +295,41 @@ class _ComplexAppState extends State<_ComplexApp> {
       onInviteCode: (code) => widget.session.pendingInviteCode = code,
     );
     AppThemeController.instance.addListener(_onThemeChanged);
+    AppLocaleController.instance.addListener(_onThemeChanged);
+    widget.session.addListener(_onCloudFeedbackChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _flushPendingCloudErrorToast();
+    });
   }
 
-  /// Theme tokens are read statically, so every element is rebuilt when the
-  /// household switches theme. Navigation and form state are preserved.
+  void _onCloudFeedbackChanged() {
+    if (!mounted) return;
+    _flushPendingCloudErrorToast();
+  }
+
+  void _flushPendingCloudErrorToast() {
+    final err = widget.session.consumePendingCloudError();
+    if (err == null || !mounted) return;
+    final messenger = _scaffoldMessengerKey.currentState;
+    if (messenger == null) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.dangerCard,
+          content: Text(
+            err.message,
+            style: const TextStyle(color: Colors.white),
+          ),
+          duration: const Duration(seconds: 5),
+        ),
+      );
+  }
+
+  /// Theme tokens and localized strings are read statically, so every element
+  /// is rebuilt when the household switches theme or language. Navigation and
+  /// form state are preserved.
   void _onThemeChanged() {
     if (!mounted) return;
     setState(() {});
@@ -226,6 +343,8 @@ class _ComplexAppState extends State<_ComplexApp> {
 
   @override
   void dispose() {
+    widget.session.removeListener(_onCloudFeedbackChanged);
+    AppLocaleController.instance.removeListener(_onThemeChanged);
     AppThemeController.instance.removeListener(_onThemeChanged);
     _paymentDraft.dispose();
     _routerDelegate.dispose();
@@ -235,8 +354,13 @@ class _ComplexAppState extends State<_ComplexApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'Jaga Komplek',
+      onGenerateTitle: (context) => context.l10n.appTitle,
+      locale: AppLocaleController.instance.locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: appLocalizationsDelegates,
+      localeResolutionCallback: appLocaleResolutionCallback,
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: _scaffoldMessengerKey,
       theme: AppTheme.buildTheme(),
       // Default system bar style + tap-outside keyboard dismiss + bounded text
       // scaling so lansia large-font settings stay legible without clipping.
@@ -248,12 +372,139 @@ class _ComplexAppState extends State<_ComplexApp> {
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
             onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-            child: child ?? const SizedBox.shrink(),
+            child: _CloudResilienceHost(
+              session: widget.session,
+              repository: widget.repository,
+              demoBanner: widget.demoBannerBuilder?.call(
+                context,
+                widget.repository,
+                widget.navController,
+              ),
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
         ),
       ),
       routerDelegate: _routerDelegate,
       routeInformationParser: _routeInformationParser,
+    );
+  }
+}
+
+class _CloudResilienceHost extends StatelessWidget {
+  const _CloudResilienceHost({
+    required this.session,
+    required this.repository,
+    required this.child,
+    this.demoBanner,
+  });
+
+  final AppSession session;
+  final KomplekRepository repository;
+  final Widget child;
+  final Widget? demoBanner;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: Listenable.merge(<Listenable>[session, repository]),
+      builder: (context, _) {
+        final revokedReason = session.posRevokedReason;
+        final isOfflineCache = session.isUsingCachedOfflineSnapshot;
+        final failedCount = repository.syncQueue.failedItems.length;
+        final hasCloudBanner =
+            revokedReason != null || isOfflineCache || failedCount > 0;
+        if (!hasCloudBanner && demoBanner == null) {
+          return child;
+        }
+
+        final isDanger = revokedReason != null || failedCount > 0;
+        final bg = isDanger ? AppColors.dangerBg : AppColors.warningBg;
+        final border = isDanger
+            ? AppColors.dangerBorderSoft
+            : AppColors.warningBorder;
+        final fg = isDanger ? AppColors.dangerText : AppColors.warningText;
+        final icon = revokedReason != null
+            ? Icons.phonelink_erase_rounded
+            : failedCount > 0
+            ? Icons.sync_problem_rounded
+            : Icons.cloud_off_rounded;
+        final s = AppStrings.current;
+        final text =
+            revokedReason ??
+            (failedCount > 0
+                ? s.failedQueueBanner(failedCount)
+                : s.offlineModeBanner);
+
+        return Column(
+          children: <Widget>[
+            ?demoBanner,
+            if (hasCloudBanner)
+              Material(
+                color: bg,
+                child: SafeArea(
+                  top: demoBanner == null,
+                  bottom: false,
+                  child: Container(
+                    key: const ValueKey<String>('cloud_resilience_banner'),
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      border: Border(bottom: BorderSide(color: border)),
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        Icon(icon, size: 18, color: fg),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            text,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: fg,
+                            ),
+                          ),
+                        ),
+                        if (revokedReason != null)
+                          TextButton(
+                            onPressed: session.clearPosRevokedNotice,
+                            style: TextButton.styleFrom(
+                              foregroundColor: fg,
+                              minimumSize: const Size(44, 32),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                            ),
+                            child: Text(s.close),
+                          )
+                        else if (failedCount > 0)
+                          TextButton(
+                            onPressed: () {
+                              repository.syncQueue.retryFailedItems();
+                              unawaited(session.flushOfflineQueueWithBackoff());
+                            },
+                            style: TextButton.styleFrom(
+                              foregroundColor: fg,
+                              minimumSize: const Size(44, 32),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                            ),
+                            child: Text(s.retry),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            Expanded(child: child),
+          ],
+        );
+      },
     );
   }
 }
@@ -360,6 +611,7 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
 
     _isExitDialogOpen = true;
     try {
+      final s = AppStrings.current;
       final shouldExit = await showDialog<bool>(
         context: ctx,
         builder: (dialogContext) => AlertDialog(
@@ -369,8 +621,8 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
             color: AppColors.dangerBorder,
             size: 32,
           ),
-          title: const Text('Keluar dari aplikasi?'),
-          content: const Text('Yakin mau keluar dari aplikasi Jaga Komplek?'),
+          title: Text(s.exitAppTitle),
+          content: Text(s.exitAppMessage),
           actions: <Widget>[
             TextButton(
               key: const ValueKey<String>('exit_cancel_btn'),
@@ -378,13 +630,13 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
                 foregroundColor: AppColors.textSecondary,
               ),
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Batal'),
+              child: Text(s.cancel),
             ),
             FilledButton(
               key: const ValueKey<String>('exit_confirm_btn'),
               style: AppButtonStyles.destructiveFilled(),
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Ya, keluar'),
+              child: Text(s.exitAppConfirm),
             ),
           ],
         ),

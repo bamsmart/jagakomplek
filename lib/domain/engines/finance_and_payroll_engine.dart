@@ -165,9 +165,16 @@ final class FinanceAndPayrollEngine {
         .where((a) => a.isCashRegister && a.isActive)
         .fold<int>(0, (s, a) => s + a.balanceIdr);
 
+    final reversedIds = <String>{
+      for (final tx in transactions)
+        if (tx.reversesTransactionId != null) tx.reversesTransactionId!,
+    };
     var income = 0;
     var expense = 0;
     for (final tx in transactions) {
+      if (tx.reversesTransactionId != null || reversedIds.contains(tx.id)) {
+        continue;
+      }
       if (tx.txDateWib.year == periodMonth.year &&
           tx.txDateWib.month == periodMonth.month) {
         if (tx.type == TransactionType.income) {

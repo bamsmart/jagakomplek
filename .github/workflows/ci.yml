@@ -21,6 +21,18 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Guard against hardcoded API keys & native secret configs
+        run: |
+          if git ls-files --error-unmatch android/app/google-services.json >/dev/null 2>&1; then
+            echo "ERROR: android/app/google-services.json must not be tracked in Git."
+            exit 1
+          fi
+          if git grep -nE 'AIza[0-9A-Za-z_-]{20,}|eyJhbGciOi|sb_secret_|-----BEGIN (RSA |EC )?PRIVATE KEY-----\s*[A-Za-z0-9+/]{12,}' -- ':!.github/workflows/ci.yml'; then
+            echo "ERROR: Potential secret detected in tracked files."
+            exit 1
+          fi
+          echo "OK: Zero tracked secrets detected."
+
   verify-supabase-sql:
     name: Verify Supabase Migrations & Firebase Identity Guard
     runs-on: ubuntu-latest
@@ -104,5 +116,8 @@ jobs:
       - name: Build Web PWA
         run: flutter build web --release
 
-      - name: Build Android APK
-        run: flutter build apk --release
+      - name: Build Android APK (Prod)
+        run: flutter build apk --release --flavor prod
+
+      - name: Build Android APK (Demo)
+        run: flutter build apk --release --flavor demo -t lib/main_demo.dart

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
@@ -6,6 +7,7 @@ import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/onboarding/onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
@@ -164,7 +166,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Daftarkan rumah Anda'),
+        title: Text(context.l10n.registerHouseTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
@@ -212,9 +214,9 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                           validator: (v) => (v ?? '').trim().length < 4
                               ? 'Kode komplek minimal 4 karakter.'
                               : null,
-                          decoration: const InputDecoration(
-                            labelText: 'Kode komplek',
-                            hintText: 'Contoh: MELATI',
+                          decoration: InputDecoration(
+                            labelText: context.l10n.fieldComplexCode,
+                            hintText: context.l10n.hintComplexCode,
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -224,10 +226,11 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                         controller: _nameController,
                         inputFormatters: AppInputFormatters.personName,
                         textCapitalization: TextCapitalization.words,
+                        onChanged: (_) => setState(() {}),
                         validator: AppInputValidators.validateFullName,
-                        decoration: const InputDecoration(
-                          labelText: 'Nama lengkap sesuai KTP',
-                          hintText: 'Contoh: Hendro Kusuma',
+                        decoration: InputDecoration(
+                          labelText: context.l10n.fieldFullNameKtp,
+                          hintText: context.l10n.hintPersonNameExample,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -236,14 +239,21 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                         controller: _phoneController,
                         inputFormatters: AppInputFormatters.phone,
                         keyboardType: TextInputType.phone,
+                        onChanged: (_) => setState(() {}),
                         validator: (v) =>
                             AppInputValidators.validateIndonesianPhone(
                               v,
                               fieldName: 'Nomor WhatsApp',
                             ),
-                        decoration: const InputDecoration(
-                          labelText: 'Nomor WhatsApp aktif',
-                          hintText: 'Contoh: 0812-8899-8737',
+                        decoration: InputDecoration(
+                          labelText: context.l10n.fieldActiveWhatsapp,
+                          hintText: context.l10n.hintPhoneExample,
+                          suffixIcon: ContactPickerIconButton(
+                            mediaService: widget.repository.mediaOcrService,
+                            phoneController: _phoneController,
+                            nameController: _nameController,
+                            onPicked: (_) => setState(() {}),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -252,10 +262,11 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                         controller: _emailController,
                         inputFormatters: AppInputFormatters.email,
                         keyboardType: TextInputType.emailAddress,
+                        onChanged: (_) => setState(() {}),
                         validator: (v) => AppInputValidators.validateEmail(v),
-                        decoration: const InputDecoration(
-                          labelText: 'Email aktif (opsional)',
-                          hintText: 'nama@email.com',
+                        decoration: InputDecoration(
+                          labelText: context.l10n.fieldActiveEmailOptional,
+                          hintText: context.l10n.hintEmailExample,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -300,13 +311,54 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                             }).toList(),
                       ),
                       const SizedBox(height: 18),
-                      AppPrimaryButton(
-                        key: const ValueKey<String>('reg_submit_btn'),
-                        label: _submitting
-                            ? 'Mengirim pendaftaran...'
-                            : 'Kirim pendaftaran',
-                        icon: Icons.how_to_reg_outlined,
-                        onPressed: _submitting ? null : _submitRegistration,
+                      Builder(
+                        builder: (context) {
+                          final needsCode =
+                              !widget.repository.isDemoMode &&
+                              AppSessionScope.maybeOf(context)?.cloudAuth !=
+                                  null;
+                          final codeOk =
+                              !needsCode ||
+                              _joinCodeController.text.trim().length >= 4;
+                          final canSubmit =
+                              !_submitting &&
+                              codeOk &&
+                              AppInputValidators.validateFullName(
+                                    _nameController.text,
+                                  ) ==
+                                  null &&
+                              AppInputValidators.validateIndonesianPhone(
+                                    _phoneController.text,
+                                    fieldName: 'Nomor WhatsApp',
+                                  ) ==
+                                  null &&
+                              typed != null;
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              AppPrimaryButton(
+                                key: const ValueKey<String>('reg_submit_btn'),
+                                label: _submitting
+                                    ? 'Mengirim pendaftaran...'
+                                    : 'Kirim pendaftaran',
+                                icon: Icons.how_to_reg_outlined,
+                                onPressed: canSubmit
+                                    ? _submitRegistration
+                                    : null,
+                              ),
+                              if (!canSubmit && !_submitting) ...<Widget>[
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Lengkapi nama, nomor WA valid, blok & nomor rumah untuk mengaktifkan tombol.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -343,7 +395,7 @@ class PendingApprovalView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Menunggu persetujuan'),
+        title: Text(context.l10n.waitingApprovalTitle),
         leading: IconButton(
           icon: const Icon(Icons.close),
           onPressed: () => nav.go(AppRoute.login),
@@ -360,8 +412,8 @@ class PendingApprovalView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    const StatusPill(
-                      label: 'Menunggu persetujuan pengurus',
+                    StatusPill(
+                      label: context.l10n.waitingAdminApprovalBadge,
                       tone: SemanticTone.warning,
                       icon: Icons.hourglass_top_outlined,
                     ),
@@ -397,7 +449,7 @@ class PendingApprovalView extends StatelessWidget {
                       const SizedBox(height: 10),
                     ],
                     AppPrimaryButton(
-                      label: 'Kembali ke Masuk / Uji coba demo',
+                      label: context.l10n.backToLoginDemoBtn,
                       onPressed: () => nav.go(AppRoute.login),
                     ),
                   ],
@@ -450,7 +502,7 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
 
     return WargaShell(
       nav: widget.nav,
-      title: 'Daftarkan penyewa',
+      title: context.l10n.registerTenantTitle,
       titleBadge: house.displayLabel,
       showBackButton: true,
       body: SingleChildScrollView(
@@ -478,13 +530,14 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
                       controller: _nameController,
                       inputFormatters: AppInputFormatters.personName,
                       textCapitalization: TextCapitalization.words,
+                      onChanged: (_) => setState(() {}),
                       validator: (v) => AppInputValidators.validateFullName(
                         v,
-                        fieldName: 'Nama penyewa',
+                        fieldName: context.l10n.fieldTenantName,
                       ),
-                      decoration: const InputDecoration(
-                        labelText: 'Nama penyewa',
-                        hintText: 'Contoh: Mas Rizky',
+                      decoration: InputDecoration(
+                        labelText: context.l10n.fieldTenantName,
+                        hintText: context.l10n.hintTenantName,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -492,14 +545,21 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
                       controller: _phoneController,
                       inputFormatters: AppInputFormatters.phone,
                       keyboardType: TextInputType.phone,
+                      onChanged: (_) => setState(() {}),
                       validator: (v) =>
                           AppInputValidators.validateIndonesianPhone(
                             v,
-                            fieldName: 'Nomor HP penyewa',
+                            fieldName: context.l10n.fieldTenantPhone,
                           ),
-                      decoration: const InputDecoration(
-                        labelText: 'Nomor HP / WhatsApp penyewa',
-                        hintText: 'Contoh: 0812-8899-8737',
+                      decoration: InputDecoration(
+                        labelText: context.l10n.fieldTenantPhone,
+                        hintText: context.l10n.hintPhoneExample,
+                        suffixIcon: ContactPickerIconButton(
+                          mediaService: widget.repository.mediaOcrService,
+                          phoneController: _phoneController,
+                          nameController: _nameController,
+                          onPicked: (_) => setState(() {}),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -507,10 +567,11 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
                       controller: _emailController,
                       inputFormatters: AppInputFormatters.email,
                       keyboardType: TextInputType.emailAddress,
+                      onChanged: (_) => setState(() {}),
                       validator: (v) => AppInputValidators.validateEmail(v),
-                      decoration: const InputDecoration(
-                        labelText: 'Email penyewa (opsional)',
-                        hintText: 'penyewa@email.com',
+                      decoration: InputDecoration(
+                        labelText: context.l10n.fieldTenantEmailOptional,
+                        hintText: context.l10n.hintTenantEmail,
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -541,31 +602,57 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    AppPrimaryButton(
-                      label: 'Daftarkan penyewa',
-                      icon: Icons.person_add_outlined,
-                      onPressed: () {
-                        if (!_formKey.currentState!.validate()) return;
-                        final res = widget.repository.registerTenantByOwner(
-                          tenantName: _nameController.text,
-                          tenantPhone: _phoneController.text,
-                          tenantEmail: _emailController.text,
-                          leaseEndDateWib: endDate,
+                    Builder(
+                      builder: (context) {
+                        final canSubmit =
+                            AppInputValidators.validateFullName(
+                                  _nameController.text,
+                                  fieldName: 'Nama penyewa',
+                                ) ==
+                                null &&
+                            AppInputValidators.validateIndonesianPhone(
+                                  _phoneController.text,
+                                  fieldName: 'Nomor HP penyewa',
+                                ) ==
+                                null &&
+                            AppInputValidators.validateEmail(
+                                  _emailController.text,
+                                ) ==
+                                null;
+                        return AppPrimaryButton(
+                          label: 'Daftarkan penyewa',
+                          icon: Icons.person_add_outlined,
+                          onPressed: canSubmit
+                              ? () {
+                                  if (!_formKey.currentState!.validate()) {
+                                    return;
+                                  }
+                                  final res = widget.repository
+                                      .registerTenantByOwner(
+                                        tenantName: _nameController.text,
+                                        tenantPhone: _phoneController.text,
+                                        tenantEmail: _emailController.text,
+                                        leaseEndDateWib: endDate,
+                                      );
+                                  if (res.isFailure) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(res.errorOrNull!.message),
+                                      ),
+                                    );
+                                    return;
+                                  }
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Penyewa diajukan dan menunggu persetujuan pengurus.',
+                                      ),
+                                    ),
+                                  );
+                                  widget.nav.pop();
+                                }
+                              : null,
                         );
-                        if (res.isFailure) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(res.errorOrNull!.message)),
-                          );
-                          return;
-                        }
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Penyewa diajukan dan menunggu persetujuan pengurus.',
-                            ),
-                          ),
-                        );
-                        widget.nav.pop();
                       },
                     ),
                   ],
@@ -596,7 +683,7 @@ class NotificationSettingsView extends StatelessWidget {
 
     return WargaShell(
       nav: nav,
-      title: 'Pengaturan notifikasi',
+      title: context.l10n.notificationSettingsTitle,
       showBackButton: true,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -709,7 +796,7 @@ class InstallAppGuideView extends StatelessWidget {
   Widget build(BuildContext context) {
     return WargaShell(
       nav: nav,
-      title: 'Pasang aplikasi ke layar utama',
+      title: context.l10n.installGuideTitle,
       showBackButton: true,
       body: const SingleChildScrollView(
         padding: EdgeInsets.all(16),

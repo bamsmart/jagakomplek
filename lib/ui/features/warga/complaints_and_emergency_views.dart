@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
@@ -51,6 +52,7 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
           (c) =>
               c.houseId == house.id &&
               c.isAnonymous &&
+              c.createdAtWib.year == widget.repository.nowWib.year &&
               c.createdAtWib.month == widget.repository.nowWib.month,
         )
         .length;
@@ -58,9 +60,10 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
         (widget.repository.config.maxAnonymousComplaintsPerMonth - usedAnon)
             .clamp(0, 10);
 
+    final l10n = context.l10n;
     return WargaShell(
       nav: widget.nav,
-      title: 'Lapor keluhan',
+      title: l10n.reportComplaintTitle,
       showBackButton: true,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -99,22 +102,22 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
                 controller: _descController,
                 inputFormatters: AppInputFormatters.longText,
                 maxLines: 4,
+                onChanged: (_) => setState(() {}),
                 validator: (v) => AppInputValidators.validateRequiredText(
                   v,
                   fieldName: 'Deskripsi keluhan',
                   minLength: 10,
                 ),
-                decoration: const InputDecoration(
-                  labelText: 'Ceritakan keluhan',
-                  hintText:
-                      'Contoh: Lampu depan rumah A-10 mati sejak kemarin.',
+                decoration: InputDecoration(
+                  labelText: l10n.fieldDescribeComplaint,
+                  hintText: l10n.hintDescribeComplaint,
                 ),
               ),
             ),
             const SizedBox(height: 12),
             AppPhotoPickerCard(
-              title: 'Foto kondisi sebelum (before)',
-              subtitle: 'Foto membantu satpam & pengurus langsung cek lokasi.',
+              title: l10n.beforePhotoTitle,
+              subtitle: l10n.beforePhotoSubtitle,
               mediaOcrService: widget.repository.mediaOcrService,
               isDemoMode: widget.repository.isDemoMode,
               photoBytes: _photoBytes,
@@ -146,27 +149,37 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
             const SizedBox(height: 18),
             AppPrimaryButton(
               key: const ValueKey<String>('complaint_submit_btn'),
-              label: 'Kirim laporan',
+              label: l10n.submitReportBtn,
               icon: Icons.send_outlined,
-              onPressed: () {
-                if (!_formKey.currentState!.validate()) return;
-                final res = widget.repository.submitComplaint(
-                  category: _category,
-                  description: _descController.text,
-                  isAnonymous: _isAnonymous,
-                  beforePhotoBytes: _photoBytes,
-                );
-                if (res.isFailure) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(res.errorOrNull!.message)),
-                  );
-                  return;
-                }
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Laporan diterima pengurus.')),
-                );
-                widget.nav.replaceTop(AppRoute.wargaKeluhan);
-              },
+              onPressed:
+                  AppInputValidators.validateRequiredText(
+                        _descController.text,
+                        fieldName: 'Deskripsi keluhan',
+                        minLength: 10,
+                      ) ==
+                      null
+                  ? () {
+                      if (!_formKey.currentState!.validate()) return;
+                      final res = widget.repository.submitComplaint(
+                        category: _category,
+                        description: _descController.text,
+                        isAnonymous: _isAnonymous,
+                        beforePhotoBytes: _photoBytes,
+                      );
+                      if (res.isFailure) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(res.errorOrNull!.message)),
+                        );
+                        return;
+                      }
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Laporan diterima pengurus.'),
+                        ),
+                      );
+                      widget.nav.replaceTop(AppRoute.wargaKeluhan);
+                    }
+                  : null,
             ),
           ],
         ),
@@ -190,15 +203,16 @@ class ComplaintListView extends StatelessWidget {
   Widget build(BuildContext context) {
     final complaints = repository.complaints;
 
+    final l10n = context.l10n;
     return WargaShell(
       nav: nav,
-      title: 'Keluhan warga',
+      title: l10n.complaintsListTitle,
       actions: <Widget>[
         AppPillButton(
           key: const ValueKey<String>('lapor_baru_btn'),
           onPressed: () => nav.push(AppRoute.wargaLapor),
           icon: Icons.add,
-          label: 'Lapor baru',
+          label: l10n.reportNewBtn,
           filled: true,
         ),
       ],
@@ -208,11 +222,11 @@ class ComplaintListView extends StatelessWidget {
                 padding: const EdgeInsets.all(24),
                 child: AppEmptyState(
                   icon: Icons.chat_bubble_outline_rounded,
-                  title: 'Belum ada keluhan warga',
+                  title: l10n.noComplaintsTitle,
                   message:
                       'Laporkan lampu jalan mati, sampah, atau kendala lingkungan agar cepat ditangani satpam dan pengurus.',
                   action: AppPrimaryButton(
-                    label: 'Buat laporan pertama',
+                    label: l10n.createFirstReportBtn,
                     icon: Icons.add,
                     onPressed: () => nav.push(AppRoute.wargaLapor),
                   ),
@@ -368,8 +382,8 @@ class EmergencyActiveView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    const StatusPill(
-                      label: 'SIRINE POS & KOORDINATOR AKTIF',
+                    StatusPill(
+                      label: context.l10n.sirenActiveBadge,
                       tone: SemanticTone.warning,
                     ),
                     const SizedBox(height: 10),
@@ -407,7 +421,7 @@ class EmergencyActiveView extends StatelessWidget {
                       ? ''
                       : ' (${AppInputValidators.formatIndonesianPhone(guardPhone)})';
                   return AppPrimaryButton(
-                    label: 'Telepon Pos Satpam$phoneSuffix',
+                    label: context.l10n.callGuardPost(phoneSuffix),
                     icon: Icons.call,
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -421,7 +435,7 @@ class EmergencyActiveView extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               AppSecondaryButton(
-                label: 'Telepon 112 (Ambulans / Damkar / Polisi)',
+                label: context.l10n.callEmergency112,
                 icon: Icons.local_hospital_outlined,
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -434,7 +448,7 @@ class EmergencyActiveView extends StatelessWidget {
               const SizedBox(height: 12),
               AppDangerButton(
                 key: const ValueKey<String>('cancel_emergency_btn'),
-                label: 'Batalkan (salah tekan)',
+                label: context.l10n.cancelFalseAlarmBtn,
                 icon: Icons.cancel_outlined,
                 height: 48,
                 onPressed: () {

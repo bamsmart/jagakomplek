@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/platform/system_bars.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
@@ -152,18 +153,18 @@ class AppPhotoThumbnail extends StatelessWidget {
                     color: Colors.black.withValues(alpha: 0.62),
                     borderRadius: BorderRadius.circular(AppSpacing.pill),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Icon(
+                      const Icon(
                         Icons.zoom_in_rounded,
                         color: Colors.white,
                         size: 14,
                       ),
-                      SizedBox(width: 4),
+                      const SizedBox(width: 4),
                       Text(
-                        'Lihat',
-                        style: TextStyle(
+                        context.l10n.photoZoomViewLabel,
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,

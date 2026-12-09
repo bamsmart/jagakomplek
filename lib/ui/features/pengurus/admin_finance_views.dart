@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/domain/engines/cashflow_analytics_engine.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/cashflow_chart_card.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
@@ -65,7 +68,7 @@ class _AdminFinanceReportsSectionState
               parsedAmount > repo.config.expenseDualApprovalThresholdIdr;
 
           return AlertDialog(
-            title: const Text('Catat pengeluaran (P16)'),
+            title: Text(ctx.l10n.dialogRecordExpenseTitle),
             content: SingleChildScrollView(
               child: Form(
                 key: formKey,
@@ -76,8 +79,8 @@ class _AdminFinanceReportsSectionState
                   children: <Widget>[
                     DropdownButtonFormField<String>(
                       initialValue: selectedAccId,
-                      decoration: const InputDecoration(
-                        labelText: 'Dari rekening',
+                      decoration: InputDecoration(
+                        labelText: ctx.l10n.fieldFromAccount,
                       ),
                       items: repo.bankAccounts
                           .map(
@@ -98,7 +101,9 @@ class _AdminFinanceReportsSectionState
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
                       initialValue: category,
-                      decoration: const InputDecoration(labelText: 'Kategori'),
+                      decoration: InputDecoration(
+                        labelText: ctx.l10n.fieldCategory,
+                      ),
                       items:
                           const <String>[
                                 'Operasional pos',
@@ -129,10 +134,10 @@ class _AdminFinanceReportsSectionState
                       validator: (v) =>
                           AppInputValidators.validateRupiahAmount(v),
                       onChanged: (_) => setModalState(() {}),
-                      decoration: const InputDecoration(
-                        labelText: 'Nominal',
+                      decoration: InputDecoration(
+                        labelText: ctx.l10n.fieldAmount,
                         prefixText: 'Rp ',
-                        hintText: 'Contoh: 1.250.000',
+                        hintText: ctx.l10n.hintAmountLarge,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -140,14 +145,15 @@ class _AdminFinanceReportsSectionState
                       key: const ValueKey<String>('expense_desc_input'),
                       controller: descCtrl,
                       inputFormatters: AppInputFormatters.note,
+                      onChanged: (_) => setModalState(() {}),
                       validator: (v) => AppInputValidators.validateRequiredText(
                         v,
-                        fieldName: 'Keterangan',
+                        fieldName: ctx.l10n.fieldDescription,
                         minLength: 3,
                       ),
-                      decoration: const InputDecoration(
-                        labelText: 'Keterangan',
-                        hintText: 'Contoh: Perbaikan palang portal gerbang',
+                      decoration: InputDecoration(
+                        labelText: ctx.l10n.fieldDescription,
+                        hintText: ctx.l10n.hintPortalRepair,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -187,33 +193,43 @@ class _AdminFinanceReportsSectionState
               ),
               FilledButton(
                 key: const ValueKey<String>('submit_expense_btn'),
-                onPressed: () {
-                  if (!formKey.currentState!.validate()) return;
-                  final res = repo.recordExpense(
-                    bankAccountId: selectedAccId,
-                    category: category,
-                    amountIdr: parsedAmount,
-                    description: descCtrl.text,
-                    hasReceiptPhoto: receiptPhotoBytes != null,
-                    receiptPhotoBytes: receiptPhotoBytes,
-                  );
-                  if (res.isFailure) {
-                    _showMessage(
-                      context,
-                      res.errorOrNull!.message,
-                      isError: true,
-                    );
-                    return;
-                  }
-                  Navigator.of(ctx).pop();
-                  final saved = res.valueOrNull!;
-                  _showMessage(
-                    context,
-                    saved.isWaitingSecondApproval
-                        ? 'Pengeluaran dicatat & menunggu persetujuan pengurus kedua.'
-                        : 'Pengeluaran berhasil dicatat.',
-                  );
-                },
+                onPressed:
+                    parsedAmount > 0 &&
+                        AppInputValidators.validateRequiredText(
+                              descCtrl.text,
+                              fieldName: 'Keterangan',
+                              minLength: 3,
+                            ) ==
+                            null &&
+                        receiptPhotoBytes != null
+                    ? () {
+                        if (!formKey.currentState!.validate()) return;
+                        final res = repo.recordExpense(
+                          bankAccountId: selectedAccId,
+                          category: category,
+                          amountIdr: parsedAmount,
+                          description: descCtrl.text,
+                          hasReceiptPhoto: receiptPhotoBytes != null,
+                          receiptPhotoBytes: receiptPhotoBytes,
+                        );
+                        if (res.isFailure) {
+                          _showMessage(
+                            context,
+                            res.errorOrNull!.message,
+                            isError: true,
+                          );
+                          return;
+                        }
+                        Navigator.of(ctx).pop();
+                        final saved = res.valueOrNull!;
+                        _showMessage(
+                          context,
+                          saved.isWaitingSecondApproval
+                              ? 'Pengeluaran dicatat & menunggu persetujuan pengurus kedua.'
+                              : 'Pengeluaran berhasil dicatat.',
+                        );
+                      }
+                    : null,
                 child: const Text('Simpan'),
               ),
             ],
@@ -246,7 +262,7 @@ class _AdminFinanceReportsSectionState
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => AlertDialog(
-          title: const Text('Catat pemasukan lain (P15)'),
+          title: Text(ctx.l10n.dialogRecordOtherIncomeTitle),
           content: Form(
             key: formKey,
             autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -255,8 +271,8 @@ class _AdminFinanceReportsSectionState
               children: <Widget>[
                 DropdownButtonFormField<String>(
                   initialValue: selectedAccId,
-                  decoration: const InputDecoration(
-                    labelText: 'Rekening tujuan',
+                  decoration: InputDecoration(
+                    labelText: ctx.l10n.fieldDestinationAccount,
                   ),
                   items: repo.bankAccounts
                       .map(
@@ -273,7 +289,9 @@ class _AdminFinanceReportsSectionState
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   initialValue: category,
-                  decoration: const InputDecoration(labelText: 'Kategori'),
+                  decoration: InputDecoration(
+                    labelText: ctx.l10n.fieldCategory,
+                  ),
                   items:
                       const <String>[
                             'Sumbangan warga',
@@ -300,10 +318,10 @@ class _AdminFinanceReportsSectionState
                     RupiahInputFormatter(),
                   ],
                   validator: (v) => AppInputValidators.validateRupiahAmount(v),
-                  decoration: const InputDecoration(
-                    labelText: 'Nominal',
+                  decoration: InputDecoration(
+                    labelText: ctx.l10n.fieldAmount,
                     prefixText: 'Rp ',
-                    hintText: 'Contoh: 250.000',
+                    hintText: ctx.l10n.hintAmountMedium,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -312,10 +330,12 @@ class _AdminFinanceReportsSectionState
                   inputFormatters: AppInputFormatters.note,
                   validator: (v) => AppInputValidators.validateRequiredText(
                     v,
-                    fieldName: 'Keterangan',
+                    fieldName: ctx.l10n.fieldDescription,
                     minLength: 3,
                   ),
-                  decoration: const InputDecoration(labelText: 'Keterangan'),
+                  decoration: InputDecoration(
+                    labelText: ctx.l10n.fieldDescription,
+                  ),
                 ),
               ],
             ),
@@ -368,7 +388,7 @@ class _AdminFinanceReportsSectionState
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => AlertDialog(
-          title: const Text('Transfer antar rekening (P16)'),
+          title: Text(ctx.l10n.dialogAccountTransferTitle),
           content: Form(
             key: formKey,
             autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -377,7 +397,9 @@ class _AdminFinanceReportsSectionState
               children: <Widget>[
                 DropdownButtonFormField<String>(
                   initialValue: fromId,
-                  decoration: const InputDecoration(labelText: 'Dari rekening'),
+                  decoration: InputDecoration(
+                    labelText: ctx.l10n.fieldFromAccount,
+                  ),
                   items: repo.bankAccounts
                       .map(
                         (a) => DropdownMenuItem<String>(
@@ -393,7 +415,9 @@ class _AdminFinanceReportsSectionState
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   initialValue: toId,
-                  decoration: const InputDecoration(labelText: 'Ke rekening'),
+                  decoration: InputDecoration(
+                    labelText: ctx.l10n.fieldToAccount,
+                  ),
                   items: repo.bankAccounts
                       .map(
                         (a) => DropdownMenuItem<String>(
@@ -414,10 +438,10 @@ class _AdminFinanceReportsSectionState
                     RupiahInputFormatter(),
                   ],
                   validator: (v) => AppInputValidators.validateRupiahAmount(v),
-                  decoration: const InputDecoration(
-                    labelText: 'Nominal',
+                  decoration: InputDecoration(
+                    labelText: ctx.l10n.fieldAmount,
                     prefixText: 'Rp ',
-                    hintText: 'Contoh: 1.000.000',
+                    hintText: ctx.l10n.hintAmountMillion,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -426,9 +450,9 @@ class _AdminFinanceReportsSectionState
                   inputFormatters: AppInputFormatters.note,
                   validator: (v) => AppInputValidators.validateRequiredText(
                     v,
-                    fieldName: 'Catatan',
+                    fieldName: ctx.l10n.fieldNote,
                   ),
-                  decoration: const InputDecoration(labelText: 'Catatan'),
+                  decoration: InputDecoration(labelText: ctx.l10n.fieldNote),
                 ),
               ],
             ),
@@ -490,7 +514,7 @@ class _AdminFinanceReportsSectionState
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => AlertDialog(
-          title: const Text('Rekonsiliasi saldo (P17)'),
+          title: Text(ctx.l10n.dialogReconcileBalanceTitle),
           content: SingleChildScrollView(
             child: Form(
               key: formKey,
@@ -501,8 +525,8 @@ class _AdminFinanceReportsSectionState
                 children: <Widget>[
                   DropdownButtonFormField<String>(
                     initialValue: accountId,
-                    decoration: const InputDecoration(
-                      labelText: 'Pilih rekening',
+                    decoration: InputDecoration(
+                      labelText: ctx.l10n.fieldSelectAccount,
                     ),
                     items: repo.bankAccounts
                         .map(
@@ -536,11 +560,11 @@ class _AdminFinanceReportsSectionState
                     ],
                     validator: (v) => AppInputValidators.validateRupiahAmount(
                       v,
-                      fieldName: 'Saldo mutasi',
+                      fieldName: ctx.l10n.fieldBankOrCashBalance,
                       allowZero: true,
                     ),
-                    decoration: const InputDecoration(
-                      labelText: 'Saldo mutasi bank / hitung fisik',
+                    decoration: InputDecoration(
+                      labelText: ctx.l10n.fieldBankOrCashBalance,
                       prefixText: 'Rp ',
                     ),
                   ),
@@ -548,8 +572,8 @@ class _AdminFinanceReportsSectionState
                   TextFormField(
                     controller: noteCtrl,
                     inputFormatters: AppInputFormatters.note,
-                    decoration: const InputDecoration(
-                      labelText: 'Catatan selisih (bila ada)',
+                    decoration: InputDecoration(
+                      labelText: ctx.l10n.fieldDiscrepancyNote,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -694,6 +718,15 @@ class _AdminFinanceReportsSectionState
                 ),
               ),
             ),
+          CashflowChartCard(
+            report: const CashflowAnalyticsEngine().analyze(
+              accounts: repo.bankAccounts,
+              transactions: repo.transactions,
+              bills: repo.bills,
+              nowWib: repo.nowWib,
+            ),
+          ),
+          const SizedBox(height: 12),
           AppSurfaceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

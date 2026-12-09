@@ -1,0 +1,1291 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'Jaga Komplek';
+
+  @override
+  String get greetingMorning => 'Good morning,';
+
+  @override
+  String get greetingAfternoon => 'Good afternoon,';
+
+  @override
+  String get greetingEvening => 'Good evening,';
+
+  @override
+  String get greetingNight => 'Good night,';
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get skip => 'Skip';
+
+  @override
+  String get next => 'Next';
+
+  @override
+  String get startNow => 'Get Started';
+
+  @override
+  String get seeAll => 'See all';
+
+  @override
+  String get exitAppTitle => 'Exit the app?';
+
+  @override
+  String get exitAppMessage => 'Are you sure you want to close Jaga Komplek?';
+
+  @override
+  String get exitAppConfirm => 'Yes, exit';
+
+  @override
+  String get offlineModeBanner => 'Offline mode · Showing last saved snapshot';
+
+  @override
+  String failedQueueBanner(int count) {
+    return '$count offline uploads failed permanently.';
+  }
+
+  @override
+  String get languageSectionTitle => 'App language';
+
+  @override
+  String get languageSectionSubtitle =>
+      'Choose your favorite display language (ID, EN, Javanese, Sundanese, Betawi).';
+
+  @override
+  String get languageChangedId => 'Bahasa diubah ke Bahasa Indonesia';
+
+  @override
+  String get languageChangedEn => 'Language switched to English';
+
+  @override
+  String get languageChangedJv => 'Basa diganti dadi Basa Jawa — sugeng rawuh!';
+
+  @override
+  String get languageChangedSu =>
+      'Basa digentos jadi Basa Sunda — wilujeng sumping!';
+
+  @override
+  String get languageChangedBew =>
+      'Bahase diganti jadi Betawi Jakarte — monggo, Bang/Mpok!';
+
+  @override
+  String get themeSectionTitle => 'App appearance';
+
+  @override
+  String get themeSectionSubtitle =>
+      'Pick the visual theme easiest on your eyes. Stored on this phone only.';
+
+  @override
+  String get introSlide1Badge => '1 · GATE SECURITY';
+
+  @override
+  String get introSlide1Title => 'Real-Time Security Patrol Tracking';
+
+  @override
+  String get introSlide1Subtitle =>
+      'GPS-tagged patrol photos with live timestamps to prevent proxy check-ins, plus visitor and gate logs.';
+
+  @override
+  String get introSlide1Highlight1 =>
+      'Shift check-in selfie & \"Not me\" PIN hijack lock';
+
+  @override
+  String get introSlide1Highlight2 =>
+      'Keeps working even when the guardhouse loses signal';
+
+  @override
+  String get introSlide2Badge => '2 · DUES & TREASURY';
+
+  @override
+  String get introSlide2Title => 'Clear Dues & Transparent Cash Flow';
+
+  @override
+  String get introSlide2Subtitle =>
+      'Upload multiple payment receipts at once with auto OCR scanning and anomaly-detecting cash flow charts.';
+
+  @override
+  String get introSlide2Highlight1 =>
+      'Digital payment proofs & receipts right on residents’ phones';
+
+  @override
+  String get introSlide2Highlight2 =>
+      'Automatic daily 12:30 WIB dues reminder until paid';
+
+  @override
+  String get introSlide3Badge => '3 · PEACE OF MIND';
+
+  @override
+  String get introSlide3Title => 'One-Tap Emergency Alert & Complex Info';
+
+  @override
+  String get introSlide3Subtitle =>
+      'Summon on-duty guards instantly in emergencies, read announcements, and report neighborhood issues easily.';
+
+  @override
+  String get introSlide3Highlight1 =>
+      'Emergency alarm rings immediately on Guard & Admin phones';
+
+  @override
+  String get introSlide3Highlight2 =>
+      'Designed to be effortless and legible for every age';
+
+  @override
+  String get loginTagline =>
+      'Monitored patrols, clear dues, and peaceful neighborhoods.';
+
+  @override
+  String get signInCardTitle => 'Sign in as Resident / Admin';
+
+  @override
+  String get signInCardSubtitle =>
+      'Use your Google account for fast sign-in with no extra password.';
+
+  @override
+  String get signInGoogle => 'Continue with Google';
+
+  @override
+  String get signingInGoogle => 'Connecting Google account...';
+
+  @override
+  String get orGuardDivider => 'or guard sign-in';
+
+  @override
+  String get guardShiftMode => 'Sign in as Guard (6-digit PIN)';
+
+  @override
+  String get registerHousePill => 'Register house';
+
+  @override
+  String get installAppPill => 'Install app';
+
+  @override
+  String get firstTimeTitle => 'First time here?';
+
+  @override
+  String get firstTimeSubtitle =>
+      'Admins create a complex in 2 minutes. Other admins, guards, and residents simply open the invite link.';
+
+  @override
+  String get createComplex => 'Create new complex';
+
+  @override
+  String get joinComplex => 'Have an invite link? Join';
+
+  @override
+  String get demoRoleWarga => 'Resident';
+
+  @override
+  String get demoRoleSatpam => 'Guard';
+
+  @override
+  String get demoRolePengurus => 'Admin';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navBills => 'Bills';
+
+  @override
+  String get navReport => 'Report';
+
+  @override
+  String get navMore => 'More';
+
+  @override
+  String get switchToAdmin => 'Admin Panel';
+
+  @override
+  String get switchToResident => 'Resident Mode';
+
+  @override
+  String duesForMonth(String monthLabel) {
+    return '$monthLabel Dues';
+  }
+
+  @override
+  String get statusPaid => 'Paid';
+
+  @override
+  String get statusPendingShort => 'Pending';
+
+  @override
+  String get statusUnpaidShort => 'Unpaid';
+
+  @override
+  String get statusUnpaidTiny => 'Unpaid';
+
+  @override
+  String get heroPaidTitle => 'This month’s dues are paid';
+
+  @override
+  String get heroPendingTitle => 'Waiting for treasurer review';
+
+  @override
+  String get heroPaidSubtitle =>
+      'Thank you for helping keep our neighborhood safe & clean.';
+
+  @override
+  String get heroPendingSubtitle =>
+      'Your transfer receipt is being matched with the bank statement.';
+
+  @override
+  String heroUnpaidSubtitle(int unpaidCount) {
+    return 'Your house is among $unpaidCount houses with unpaid dues this month.';
+  }
+
+  @override
+  String housesPaidProgress(int paidCount, int activeHouseCount) {
+    return '$paidCount of $activeHouseCount houses paid';
+  }
+
+  @override
+  String get viewStatusLink => 'View status';
+
+  @override
+  String get payNow => 'Pay now';
+
+  @override
+  String get payShort => 'Pay';
+
+  @override
+  String get viewBillDetails => 'View bill details';
+
+  @override
+  String get quickTileBills => 'Bills';
+
+  @override
+  String get quickTileReport => 'Report';
+
+  @override
+  String get quickTileCash => 'Cash';
+
+  @override
+  String get quickTileRating => 'Rating';
+
+  @override
+  String get announcementRead => 'Read';
+
+  @override
+  String get announcementNew => 'New';
+
+  @override
+  String emergencyIdleLabel(int totalSeconds) {
+    return 'EMERGENCY · hold $totalSeconds sec';
+  }
+
+  @override
+  String emergencyTapHint(int totalSeconds) {
+    return 'Hold for $totalSeconds seconds without releasing';
+  }
+
+  @override
+  String emergencyHoldingLabel(int remainingSeconds) {
+    return 'Holding emergency... (${remainingSeconds}s)';
+  }
+
+  @override
+  String get kasTitle => 'Complex cash';
+
+  @override
+  String get totalCashNow => 'Current complex cash balance';
+
+  @override
+  String get cashInLabel => 'Income';
+
+  @override
+  String get cashOutLabel => 'Expenses';
+
+  @override
+  String get cashInShort => 'In';
+
+  @override
+  String get cashOutShort => 'Out';
+
+  @override
+  String get cashBalanceLabel => 'Cash Balance';
+
+  @override
+  String get cashflowChartTitle => 'Cash Flow Chart & Anomaly Detection';
+
+  @override
+  String get cashflowHealthyBadge => 'Healthy Cash Flow';
+
+  @override
+  String cashflowAlertBadge(int count) {
+    return '$count To Review';
+  }
+
+  @override
+  String get cashflowTapMonthHint =>
+      'Tap a month below to inspect income, expenses, and ending cash balance.';
+
+  @override
+  String cashflowSummaryMonth(String fullMonthName) {
+    return '$fullMonthName Summary';
+  }
+
+  @override
+  String get adminPanelTitle => 'Admin Panel';
+
+  @override
+  String get adminVerifyTitle => 'Verify transfer proofs';
+
+  @override
+  String get adminVerifySubtitle =>
+      'Match resident transfers against bank statements';
+
+  @override
+  String get acceptMatchedBtn => 'Accept matched';
+
+  @override
+  String get adminSectionActionCenter => 'Action center';
+
+  @override
+  String get adminSectionHousesResidents => 'Houses & residents';
+
+  @override
+  String get adminSectionDuesMutations => 'Dues & statements';
+
+  @override
+  String get adminSectionSchedulePatrol => 'Schedule & patrols';
+
+  @override
+  String get adminSectionFinanceReports => 'Finance & reports';
+
+  @override
+  String get adminSectionComplaintsNotices => 'Complaints & notices';
+
+  @override
+  String get adminSectionCommitteeSettings => 'Committee & settings';
+
+  @override
+  String get adminSectionSystemSetup => 'System & setup';
+
+  @override
+  String get billsHouseTitle => 'House bills';
+
+  @override
+  String get historyBtn => 'History';
+
+  @override
+  String get payDuesTitle => 'Pay dues';
+
+  @override
+  String get uploadProofTitle => 'Upload transfer proof';
+
+  @override
+  String get alreadyTransferredBtn => 'I’ve transferred, send proof';
+
+  @override
+  String get viewDigitalReceiptBtn => 'View digital receipt';
+
+  @override
+  String get officialReceiptBadge => 'Official Receipt · Verified';
+
+  @override
+  String get sendProofBtn => 'Submit proof';
+
+  @override
+  String sendBatchReceiptsBtn(int count) {
+    return 'Submit Bundle of $count Receipts';
+  }
+
+  @override
+  String get reportComplaintTitle => 'Report issue';
+
+  @override
+  String get complaintsListTitle => 'Resident complaints';
+
+  @override
+  String get reportNewBtn => 'New report';
+
+  @override
+  String get noComplaintsTitle => 'No resident complaints yet';
+
+  @override
+  String get createFirstReportBtn => 'Create first report';
+
+  @override
+  String get submitReportBtn => 'Submit report';
+
+  @override
+  String get beforePhotoTitle => 'Before photo';
+
+  @override
+  String get beforePhotoSubtitle =>
+      'Photos help guards & admins inspect the spot faster.';
+
+  @override
+  String get afterPhotoTitle => 'After photo';
+
+  @override
+  String get afterPhotoSubtitle =>
+      'A completion photo is required after resolving the issue.';
+
+  @override
+  String get sirenActiveBadge => 'POST & COORDINATOR SIREN ACTIVE';
+
+  @override
+  String callGuardPost(String phoneSuffix) {
+    return 'Call Guard Post$phoneSuffix';
+  }
+
+  @override
+  String get callEmergency112 => 'Call 112 (Ambulance / Fire / Police)';
+
+  @override
+  String get cancelFalseAlarmBtn => 'Cancel (false alarm)';
+
+  @override
+  String get infoCctvTitle => 'Complex info & CCTV';
+
+  @override
+  String guardRatingTitle(String period) {
+    return 'Guard rating · $period';
+  }
+
+  @override
+  String noGuardsOnDutyTitle(String period) {
+    return 'No guards on duty in $period';
+  }
+
+  @override
+  String get alreadyRatedNotice =>
+      'Your household already submitted ratings for this period';
+
+  @override
+  String get profileMoreTitle => 'Profile & more';
+
+  @override
+  String get switchToAdminMode => 'Switch to Admin Mode';
+
+  @override
+  String get menuCashAndReports => 'Complex cash & financial reports';
+
+  @override
+  String get menuPaymentHistory => 'Payment history & receipts';
+
+  @override
+  String get menuAllHousesStatus => 'All houses dues status';
+
+  @override
+  String menuAllHousesCount(int count) {
+    return 'Dues status for $count houses';
+  }
+
+  @override
+  String get menuAllAnnouncements => 'All complex announcements';
+
+  @override
+  String get menuCctvAndContacts => 'CCTV, WhatsApp group & hotlines';
+
+  @override
+  String get menuMonthlyGuardRating => 'Monthly guard ratings';
+
+  @override
+  String get menuRegisterTenant => 'Register house tenant';
+
+  @override
+  String get menuNotificationSettings => 'Notification settings';
+
+  @override
+  String get menuReportIssue => 'Report bug & feedback';
+
+  @override
+  String get menuInstallGuide => 'Install app to home screen';
+
+  @override
+  String get menuSwitchAccount => 'Switch account / sign out';
+
+  @override
+  String get allHousesStatusTitle => 'All houses dues status';
+
+  @override
+  String get registerTenantTitle => 'Register tenant';
+
+  @override
+  String get notificationSettingsTitle => 'Notification settings';
+
+  @override
+  String get installGuideTitle => 'Install app to home screen';
+
+  @override
+  String get waitingAdminApprovalBadge => 'Waiting for admin approval';
+
+  @override
+  String get backToLoginDemoBtn => 'Back to Sign in / Try demo';
+
+  @override
+  String get paymentHistoryTitle => 'Payment history';
+
+  @override
+  String get financeAndSpecialDuesTitle => 'Financial reports & special dues';
+
+  @override
+  String get noMonthlyReportsTitle => 'No monthly reports yet';
+
+  @override
+  String get noSpecialDuesTitle => 'No special dues yet';
+
+  @override
+  String get complaintDetailTitle => 'Complaint details';
+
+  @override
+  String get reopenComplaintBtn => 'Issue not resolved? Reopen';
+
+  @override
+  String get announcementsTitle => 'Complex announcements';
+
+  @override
+  String get activeResidentScoreTitle => 'Active Resident Score';
+
+  @override
+  String get feedbackTitle => 'Report issue & feedback';
+
+  @override
+  String get sendToDevAndAdminBtn => 'Send to developer & admins';
+
+  @override
+  String get communityModulesTitle => 'Community modules';
+
+  @override
+  String get guardPostTitle => 'Guard Post';
+
+  @override
+  String get noRoundYet => 'No round yet';
+
+  @override
+  String patrolRoundLabel(int roundNumber) {
+    return 'Patrol Round $roundNumber';
+  }
+
+  @override
+  String get notCheckedInShift => 'Not checked in';
+
+  @override
+  String get notOnDuty => 'Off duty';
+
+  @override
+  String get noCheckpointsYet => 'No patrol checkpoints yet';
+
+  @override
+  String get askAdminAddCheckpoint =>
+      'Ask an admin to add patrol checkpoints first';
+
+  @override
+  String photoCheckpointBtn(String checkpointName) {
+    return 'Photo $checkpointName';
+  }
+
+  @override
+  String roundCompleteLabel(String roundLabel) {
+    return '$roundLabel complete';
+  }
+
+  @override
+  String get guardMenuShiftSchedule => 'Shift schedule & cover offers';
+
+  @override
+  String get guardMenuPatrolHistory => 'Patrol history & appeals';
+
+  @override
+  String get guardMenuEntrustedHouses => 'Vacant watch houses (confidential)';
+
+  @override
+  String get guardMenuComplaints => 'Resident complaint tasks';
+
+  @override
+  String get guardMenuExtraActivity => 'Report extra activity (+5 pts)';
+
+  @override
+  String get guardMenuShiftSwap => 'Swap shift / Request leave';
+
+  @override
+  String get guardMenuPayslip => 'Monthly payslip';
+
+  @override
+  String get guardMenuCashAdvance => 'Request cash advance';
+
+  @override
+  String get guardMenuEmergency => 'Post emergency response';
+
+  @override
+  String get guardMenuRules => 'Guard duty & points rules';
+
+  @override
+  String get guardSwitchAccountBtn => 'Switch account / leave post';
+
+  @override
+  String patrolCameraTitle(String checkpointName) {
+    return 'Patrol Camera · $checkpointName';
+  }
+
+  @override
+  String get extraActivityTitle => 'Report extra activity';
+
+  @override
+  String get shiftSwapTitle => 'Swap shift / Request leave';
+
+  @override
+  String get payslipTitle => 'Monthly payslip';
+
+  @override
+  String get gateAndLogbookTitle => 'Gate post & logbook';
+
+  @override
+  String get pointsAndRatingTitle => 'Points & rating this month';
+
+  @override
+  String get cashAdvanceTitle => 'Request cash advance';
+
+  @override
+  String get guardRulesTitle => 'Guard duty & points rules';
+
+  @override
+  String get submitRequestBtn => 'Submit request';
+
+  @override
+  String get submitCashAdvanceBtn => 'Submit cash advance';
+
+  @override
+  String get saveToLogbookBtn => 'Save to logbook';
+
+  @override
+  String get notMeLockPinBtn => 'Not me (Lock PIN)';
+
+  @override
+  String get takeThisShiftBtn => 'Take this shift';
+
+  @override
+  String get markHandledAndLogBtn => 'Mark resolved & log to book';
+
+  @override
+  String get activeEmergencyAlarmBadge => 'EMERGENCY ALARM ACTIVE';
+
+  @override
+  String get noActiveEmergencyLabel => 'No active emergency alerts right now';
+
+  @override
+  String get noActiveComplaintsTask => 'No active complaint tasks';
+
+  @override
+  String get proportionalBaseSalary => 'Proportional base salary';
+
+  @override
+  String get patrolDeduction => 'Patrol deduction';
+
+  @override
+  String get netTakeHomePay => 'Net take-home pay';
+
+  @override
+  String get adminShiftPatrolApprovalTitle =>
+      'Shift cover & flagged patrol approvals';
+
+  @override
+  String get adminDualApprovalExpenseTitle =>
+      'Expenses needing 2nd admin approval (>Rp1M)';
+
+  @override
+  String get adminTotalCash => 'Total cash';
+
+  @override
+  String adminPendingTransfers(int count) {
+    return '$count transfer proofs';
+  }
+
+  @override
+  String adminUnpaidCount(int count) {
+    return '$count unpaid';
+  }
+
+  @override
+  String get createComplexTitle => 'Create new complex';
+
+  @override
+  String get joinByInviteTitle => 'Join via invite';
+
+  @override
+  String get securityCategory => 'Security';
+
+  @override
+  String get cleaningCategory => 'Cleaning';
+
+  @override
+  String get committeeInviteBadge => 'Admin invite';
+
+  @override
+  String get guardPersonalPhoneBadge => 'Guard personal phone';
+
+  @override
+  String get pinLabel => 'PIN';
+
+  @override
+  String get repeatPinLabel => 'Confirm PIN';
+
+  @override
+  String get savePinBtn => 'Save PIN';
+
+  @override
+  String onboardingStepProgress(int current, int total) {
+    return 'Step $current of $total';
+  }
+
+  @override
+  String valRequired(String fieldName) {
+    return '$fieldName is required.';
+  }
+
+  @override
+  String valMinChars(String fieldName, int minLength) {
+    return '$fieldName must be at least $minLength characters.';
+  }
+
+  @override
+  String valMaxChars(String fieldName, int maxLength) {
+    return '$fieldName must be at most $maxLength characters.';
+  }
+
+  @override
+  String valPhoneChars(String fieldName) {
+    return '$fieldName may only contain digits, spaces, +, or hyphens.';
+  }
+
+  @override
+  String valPhoneInvalid(String fieldName) {
+    return 'Invalid $fieldName format (use 08... or +628..., 10–14 digits).';
+  }
+
+  @override
+  String valEmailInvalid(String fieldName) {
+    return 'Invalid $fieldName format (e.g., name@email.com).';
+  }
+
+  @override
+  String valNameNeedLetter(String fieldName) {
+    return '$fieldName must contain letters.';
+  }
+
+  @override
+  String valNameChars(String fieldName) {
+    return '$fieldName may only contain letters, spaces, periods, commas, or apostrophes.';
+  }
+
+  @override
+  String get valPlateRequired => 'License plate is required.';
+
+  @override
+  String get valPlateInvalid =>
+      'Invalid license plate format (e.g., B 1234 ABC).';
+
+  @override
+  String get valPinRequired => '6-digit PIN is required.';
+
+  @override
+  String get valPinSixDigits => 'PIN must be 6 digits.';
+
+  @override
+  String valAmountTooBig(String fieldName, String maxFormatted) {
+    return '$fieldName is too large (max $maxFormatted).';
+  }
+
+  @override
+  String valAmountInvalid(String fieldName) {
+    return '$fieldName must be a valid number.';
+  }
+
+  @override
+  String valAmountPositive(String fieldName) {
+    return '$fieldName must be greater than Rp0.';
+  }
+
+  @override
+  String valAmountMin(String fieldName, String minFormatted) {
+    return '$fieldName must be at least $minFormatted.';
+  }
+
+  @override
+  String valAmountMax(String fieldName, String maxFormatted) {
+    return '$fieldName must be at most $maxFormatted.';
+  }
+
+  @override
+  String get valComplexNameMin => 'Complex name must be at least 3 letters.';
+
+  @override
+  String get valFillBlock => 'Enter block';
+
+  @override
+  String get valHouseNumberHint => 'e.g. 12 or 12A';
+
+  @override
+  String get valEnterDigits => 'Enter digits';
+
+  @override
+  String get valAtLeastOneFee => 'Enter at least one monthly due.';
+
+  @override
+  String get valPinMismatch => 'PIN and confirm PIN do not match.';
+
+  @override
+  String get pickFromContactsTooltip => 'Pick from Phone Contacts';
+
+  @override
+  String get photoZoomViewLabel => 'View';
+
+  @override
+  String get createComplexHeadline => 'Just fill this in, the rest can wait';
+
+  @override
+  String get createComplexSubtitle =>
+      'You become the Chairperson. Bank account, opening balance, patrol checkpoints, and other rules can be added anytime.';
+
+  @override
+  String get fieldComplexName => 'Complex name';
+
+  @override
+  String get hintComplexName => 'e.g., Griya Asri Residence';
+
+  @override
+  String get fieldYourName => 'Your name';
+
+  @override
+  String get hintGoogleAccountName => 'Matches Google account';
+
+  @override
+  String get helperFounderHouse =>
+      'Your own house. Committee members are residents too and pay monthly dues.';
+
+  @override
+  String get sectionMonthlyDuesPerHouse => 'Monthly dues per house';
+
+  @override
+  String get helperFirstBillNextMonth =>
+      'First bill is issued next month. Enter 0 if none.';
+
+  @override
+  String get btnCreatingComplex => 'Creating complex...';
+
+  @override
+  String get btnCreateComplex => 'Create complex';
+
+  @override
+  String get fieldBlock => 'Block';
+
+  @override
+  String get hintBlock => 'A';
+
+  @override
+  String get fieldHouseNumber => 'House number';
+
+  @override
+  String get hintHouseNumber => '12';
+
+  @override
+  String get joinCodeHeadline => 'Paste link or type code';
+
+  @override
+  String get joinCodeSubtitle =>
+      'Admins send the link via WhatsApp. Residents can also scan the QR poster at the guard post.';
+
+  @override
+  String get fieldInviteLinkOrCode => 'Invite link or code';
+
+  @override
+  String get hintInviteCode => 'e.g., K7MP4QRA';
+
+  @override
+  String get fieldWhatsappOptional => 'WhatsApp number (optional)';
+
+  @override
+  String btnJoinAsPosition(String position) {
+    return 'Join as $position';
+  }
+
+  @override
+  String get fieldPosQrCode => 'Post phone QR code (8 characters)';
+
+  @override
+  String get hintEnterSixDigitPin => 'Enter 6-digit PIN';
+
+  @override
+  String get fieldComplexCode => 'Complex code';
+
+  @override
+  String get hintComplexCode => 'e.g., MELATI';
+
+  @override
+  String get fieldFullNameKtp => 'Full name per ID card';
+
+  @override
+  String get hintPersonNameExample => 'e.g., Hendro Kusuma';
+
+  @override
+  String get fieldActiveWhatsapp => 'Active WhatsApp number';
+
+  @override
+  String get hintPhoneExample => 'e.g., 0812-8899-8737';
+
+  @override
+  String get fieldActiveEmailOptional => 'Active email (optional)';
+
+  @override
+  String get hintEmailExample => 'name@email.com';
+
+  @override
+  String get fieldTenantName => 'Tenant name';
+
+  @override
+  String get hintTenantName => 'e.g., Mas Rizky';
+
+  @override
+  String get fieldTenantPhone => 'Tenant phone / WhatsApp number';
+
+  @override
+  String get fieldTenantEmailOptional => 'Tenant email (optional)';
+
+  @override
+  String get hintTenantEmail => 'tenant@email.com';
+
+  @override
+  String get fieldReceiptAmount => 'This receipt amount';
+
+  @override
+  String get fieldNoteOptional => 'Note (optional)';
+
+  @override
+  String get hintPayNextMonth => 'e.g., paying next month too';
+
+  @override
+  String get fieldDescribeComplaint => 'Describe the issue';
+
+  @override
+  String get hintDescribeComplaint =>
+      'e.g., Street light near Block B has been out since last night';
+
+  @override
+  String get fieldFeedbackOptional => 'Feedback or appreciation (optional)';
+
+  @override
+  String get fieldLicensePlate => 'License plate';
+
+  @override
+  String get hintLicensePlate => 'e.g., B 1026 EZP';
+
+  @override
+  String get fieldVehicleTypeNote => 'Vehicle type / color (optional)';
+
+  @override
+  String hintSearchHouse(String exampleHouse) {
+    return 'Search house number (e.g. $exampleHouse)…';
+  }
+
+  @override
+  String get fieldExplainProof => 'Explain your proof';
+
+  @override
+  String get hintExplainProof =>
+      'e.g., Transferred from BCA under Budi on the 5th';
+
+  @override
+  String get fieldDescribeIssueOrFeedback => 'Describe the issue or suggestion';
+
+  @override
+  String get hintAppFeedbackExample =>
+      'e.g., The pay button is very easy to use';
+
+  @override
+  String get fieldShortNotes => 'Short notes';
+
+  @override
+  String get hintGateBulbExample => 'e.g., Replaced south gate light bulb';
+
+  @override
+  String get fieldRequestReason => 'Reason for request';
+
+  @override
+  String get hintFamilyEventExample => 'e.g., Family event out of town';
+
+  @override
+  String get fieldAddLogbookNote => 'Add duty log note';
+
+  @override
+  String get hintLogbookExample =>
+      'e.g., Main gate clear, radios & flashlights complete';
+
+  @override
+  String get fieldCoordinatorExplanation => 'Short explanation for coordinator';
+
+  @override
+  String get hintRainHelpExample =>
+      'e.g., Heavy rain and helped resident lock gate';
+
+  @override
+  String get fieldConditionNote => 'Condition notes';
+
+  @override
+  String get hintHouseConditionExample =>
+      'e.g., Gate locked securely, porch light on';
+
+  @override
+  String get fieldResolutionNote => 'Resolution notes';
+
+  @override
+  String get hintLampFixedExample =>
+      'e.g., Light replaced and working normally';
+
+  @override
+  String get fieldFieldHandlingNote => 'Field handling notes';
+
+  @override
+  String get hintAmbulanceCoordExample =>
+      'e.g., Coordinated with ambulance & family';
+
+  @override
+  String get fieldCashAdvanceAmount => 'Cash advance amount';
+
+  @override
+  String get hintCashAdvanceAmount => 'e.g., 500.000';
+
+  @override
+  String get fieldCashAdvancePurpose => 'Purpose';
+
+  @override
+  String get hintCashAdvancePurpose => 'e.g., Child\'s school fee';
+
+  @override
+  String get fieldFromAccount => 'From account';
+
+  @override
+  String get fieldToAccount => 'To account';
+
+  @override
+  String get fieldDestinationAccount => 'Destination account';
+
+  @override
+  String get fieldSelectAccount => 'Select account';
+
+  @override
+  String get fieldCategory => 'Category';
+
+  @override
+  String get fieldAmount => 'Amount';
+
+  @override
+  String get hintAmountLarge => 'e.g., 1.250.000';
+
+  @override
+  String get hintAmountMedium => 'e.g., 250.000';
+
+  @override
+  String get hintAmountMillion => 'e.g., 1.000.000';
+
+  @override
+  String get fieldDescription => 'Description';
+
+  @override
+  String get hintPortalRepair => 'e.g., Gate barrier repair';
+
+  @override
+  String get fieldNote => 'Note';
+
+  @override
+  String get fieldBankOrCashBalance => 'Bank statement / physical cash balance';
+
+  @override
+  String get fieldDiscrepancyNote => 'Discrepancy note (if any)';
+
+  @override
+  String get fieldSelectGuard => 'Select guard';
+
+  @override
+  String get fieldInstructionForGuard => 'Instructions for guard';
+
+  @override
+  String get hintFixedNormal => 'e.g., Repaired and functioning normally';
+
+  @override
+  String get fieldAnnouncementTitle => 'Announcement title';
+
+  @override
+  String get fieldAnnouncementBody => 'Announcement details';
+
+  @override
+  String get fieldPosition => 'Position';
+
+  @override
+  String get fieldSuccessorAdminName => 'Successor admin name';
+
+  @override
+  String get fieldBalanceVerificationNote =>
+      'Balance / discrepancy verification note';
+
+  @override
+  String get hintCsvHouses => 'A,15,Gang Melati';
+
+  @override
+  String get fieldFullName => 'Full name';
+
+  @override
+  String get hintGuardName => 'e.g., Pak Agus';
+
+  @override
+  String get fieldPhoneNumber => 'Phone number';
+
+  @override
+  String get fieldGuardName => 'Guard name';
+
+  @override
+  String get fieldGuardWhatsappOptional => 'Guard WhatsApp (optional)';
+
+  @override
+  String get fieldCheckpointName => 'Checkpoint name';
+
+  @override
+  String get hintCheckpointName => 'e.g., Gang Mawar';
+
+  @override
+  String get fieldBankName => 'Bank name';
+
+  @override
+  String get hintBankName => 'e.g., BCA';
+
+  @override
+  String get fieldAccountNumber => 'Account number';
+
+  @override
+  String get fieldAccountHolder => 'Account holder';
+
+  @override
+  String get fieldMergePrimaryHouse => 'Merge to primary house (2 lots = 1)';
+
+  @override
+  String get fieldSearchHouseOrResident =>
+      'Search house number or resident name';
+
+  @override
+  String get fieldNewMonthlyRate => 'New monthly rate';
+
+  @override
+  String get hintNewMonthlyRate => 'e.g., 120.000';
+
+  @override
+  String get fieldDuesName => 'Dues name';
+
+  @override
+  String get fieldMonthlyAmountPerHouse => 'Monthly amount per house';
+
+  @override
+  String get hintSpecialDuesAmount => 'e.g., 50.000';
+
+  @override
+  String get fieldPasteBankCsv => 'Paste BCA CSV / bank statement';
+
+  @override
+  String get fieldAdditionalNoteOptional => 'Additional note (optional)';
+
+  @override
+  String get hintUniqueCodeShortfall => 'e.g., Missing Rp12 unique code';
+
+  @override
+  String get takeFacePhotoTitle => 'Take face photo';
+
+  @override
+  String get takeFacePhotoSubtitle => 'Face the camera clearly, no hat or mask';
+
+  @override
+  String get pickFromGalleryTitle => 'Pick from gallery';
+
+  @override
+  String get guardCheckInTitle => 'Guard shift check-in';
+
+  @override
+  String get dialogRecordExpenseTitle => 'Record expense (P16)';
+
+  @override
+  String get dialogRecordOtherIncomeTitle => 'Record other income (P15)';
+
+  @override
+  String get dialogAccountTransferTitle => 'Account-to-account transfer (P16)';
+
+  @override
+  String get dialogReconcileBalanceTitle => 'Balance reconciliation (P17)';
+
+  @override
+  String get dialogAssignToGuardTitle => 'Assign to guard (P19)';
+
+  @override
+  String get markImportantAnnouncement => 'Mark as important announcement';
+
+  @override
+  String get flagCommunityVoting => 'Community events & voting';
+
+  @override
+  String get flagGateGuestbook => 'Gate post guestbook';
+
+  @override
+  String get flagEntrustedHouses => 'Vacant house watch';
+
+  @override
+  String get flagNeighborHelp => 'Neighbor help & item lending';
+
+  @override
+  String get flagResidentDirectory => 'Resident businesses (Directory)';
+
+  @override
+  String get flagGangCompetition => 'Alley contest & active resident reward';
+
+  @override
+  String get flagNightWatchNews => 'Resident watch & neighborhood news';
+
+  @override
+  String get flagCommitteeAppreciation =>
+      'Committee appreciation (Residents to Admins)';
+
+  @override
+  String get dialogAddGuardTitle => 'Add guard (P12)';
+
+  @override
+  String get dialogCreateSpecialDuesTitle => 'Create special dues (P08)';
+
+  @override
+  String get adminAuditLogTitle => 'Committee Audit Log';
+
+  @override
+  String get dialogNotYouCheckInTitle => 'Wasn\'t you who checked in?';
+
+  @override
+  String get cashAdvanceShortTitle => 'Cash advance';
+
+  @override
+  String get dialogAddVehicleTitle => 'Add household vehicle';
+
+  @override
+  String get dialogDeleteAccountTitle => 'Delete account & personal data?';
+
+  @override
+  String get registerHouseTitle => 'Register your house';
+
+  @override
+  String get waitingApprovalTitle => 'Waiting for approval';
+}

@@ -40,12 +40,20 @@ class SupabaseStorageService {
     required String complexId,
     required DateTime timestampUtc,
     required String objectName,
+    String? ownerUserId,
   }) {
     final year = timestampUtc.year.toString().padLeft(4, '0');
     final month = timestampUtc.month.toString().padLeft(2, '0');
     final safeName = objectName
         .replaceAll(RegExp(r'\.\.+'), '_')
         .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+    final trimmedOwner = ownerUserId?.trim() ?? '';
+    if (trimmedOwner.isNotEmpty) {
+      final safeOwner = trimmedOwner
+          .replaceAll(RegExp(r'\.\.+'), '_')
+          .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+      return '$complexId/$safeOwner/$year/$month/$safeName';
+    }
     return '$complexId/$year/$month/$safeName';
   }
 
@@ -55,6 +63,7 @@ class SupabaseStorageService {
     required String objectName,
     required Uint8List bytes,
     DateTime? timestampUtc,
+    String? ownerUserId,
   }) async {
     if (bytes.isEmpty) {
       return const AppFailure<String>(
@@ -68,6 +77,7 @@ class SupabaseStorageService {
       complexId: complexId,
       timestampUtc: (timestampUtc ?? DateTime.now()).toUtc(),
       objectName: objectName.endsWith('.jpg') ? objectName : '$objectName.jpg',
+      ownerUserId: ownerUserId,
     );
     try {
       await _client.storage

@@ -1,6 +1,6 @@
 # Tasklist Go-Live: Supabase + Firebase Auth + FCM
 
-Versi: 8 Desember 2026 · Status: sedang dikerjakan (F0.12, F1, Edge Functions F2.2/F6.4/F10.11, CI F9.2–F9.3/F10.6 selesai di repo)
+Versi: 9 Desember 2026 · Status: sedang dikerjakan (F0.12, F1.2–F1.8, F2–F7 di kode & migrasi 0001–0011, CI F9.2–F9.6, F10.1/F10.6–F10.13 selesai di repo; tersisa provisioning konsol 🙋 BAMS & uji perangkat/pilot)
 Acuan: `README.md`, `docs/tasklist.txt` (Tahap 0–11), `docs/tasklist-prioritas.txt` (P0–P3),
 `docs/panduan-tahap0-akun.md`, `supabase/migrations/0001–0005`.
 
@@ -288,7 +288,7 @@ Dependensi: F1.3, F2.1–F2.2. Estimasi: 4–5 hari.
 - [x] **F3.4** Selfie & foto patroli dari kamera (Android MethodChannel + **kamera PWA Web** `web/media_capture.js` via `getUserMedia` + kompresi `<canvas>` JPEG tanpa galeri, P1.2).
 - [x] **F3.5** GPS (`GeolocatorLocationService` mendeteksi `isMocked`) + `ClockIntegrityMonitor` (`monotonicUptimeMs` + deteksi loncatan jam HP > 5 menit) mendampingi cap waktu server.
 - [x] **F3.6** RLS (`0008`): semua tulis data satpam hanya lewat RPC; HP pos tidak bisa membaca data keuangan/warga selain rumah titipan.
-- [~] **F3.7** Reset PIN oleh koordinator (`reset_guard_pin` di `_GuardSetupSheet`) selesai; notifikasi "Shift Anda dimulai" + tombol "Bukan saya" menyusul di F6.
+- [x] **F3.7** Reset PIN oleh koordinator (`reset_guard_pin` di `_GuardSetupSheet`), notifikasi `"Shift Anda dimulai"` dengan tombol aksi `"Bukan saya"` (`PushNotificationService.notMeActionId`), kartu sanggah `"Bukan saya (Kunci PIN)"` di `GuardScheduleAndOffersView`, serta RPC `report_unauthorized_shift_checkin` (`0011`) yang menghentikan shift aktif, mengunci PIN otomatis, dan memberi tahu koordinator & ketua.
 
 ✅ F3 selesai bila: di 1 HP pos, 2 satpam bergantian masuk shift; PIN salah 5x
 terkunci; selfie & 3 foto patroli tersimpan di Storage dengan GPS dan cap waktu
@@ -306,7 +306,7 @@ Dependensi: F1, F2 (F3 untuk modul satpam, F5 untuk foto). Estimasi: 12–15 har
   `interface` + implementasi `InMemory` (demo/tes) + siap `Supabase`.
   ✅ Selesai bila: semua tes lama tetap hijau dengan implementasi InMemory.
 - [x] **F4.2** Mulai pakai 4 langkah → RPC 0005/0006 (`create_complex`, `create_committee_invite`, `accept_committee_invite`, `add_guard_quick`, `create_pos_pairing_code`, `pair_pos_device`, `approve_registration`) tersedia di `SupabaseRpcGateway` dan terhubung di layar onboarding & setup satpam.
-- [~] **F4.3**–**F4.7** Gateway data PostgREST (`SupabaseDataGateway.fetchComplexSnapshot`) + RPC idempoten (`submit_patrol_photo_idempotent`, `verify_payment_idempotent`) tersedia; lanjutkan penyelarasan penuh tiap layar tulis/baca non-demo ke snapshot server.
+- [x] **F4.3**–**F4.7** Hidrasi penuh snapshot server (`SupabaseSnapshotHydrator` + `AppSession.hydrateActiveCloudComplex()` + RPC `get_my_session_profile` di `0011`) tanpa bocoran data demo saat produksi (`createAwaitingAuthRepository`), dilengkapi `SupabaseDataGateway.fetchComplexSnapshot` lintas seluruh tabel domain, Realtime auto-refresh, serta RPC idempoten (`submit_patrol_photo_idempotent`, `submit_payment_idempotent`, `verify_payment_idempotent`).
 - [x] **F4.8** Realtime terbatas hanya pada 3 tabel kritis (`attendance`, `emergency_alerts`, `payments`) via 1 kanal ter-multiplex per `complex_id` (`SupabaseDataGateway.subscribeComplexLiveEvents`).
 - [x] **F4.9** Antrean offline ditingkatkan (`OfflineSyncQueue` + `OfflinePhotoBlobStore` berbasis file di Android/desktop & `backoffDelayForRetry` eksponensial + `SyncOperationType.paymentProof` + `isOfflineQueued` + `SupabaseDataGateway.flushOfflineItem`).
 - [x] **F4.10** Paging (`PagedResult<T>` dengan range query + `hasMore` tanpa `COUNT(*)`) untuk `transactions`, `payments`, dan `patrol_rounds` di `SupabaseDataGateway`.
@@ -335,10 +335,9 @@ Dependensi: F1, F2. Estimasi: 4 hari.
   foto patroli/selfie > 30 hari → unggah ke Drive folder
   `Jaga Komplek/{komplek}/{yyyy-mm}/` (pakai OAuth refresh token) → simpan `drive_file_id` → hapus dari Storage.
   > 90 hari → hapus dari Drive. Batasi 300 foto per jalan + catat ke `job_runs`.
-- [ ] **F5.7** Hitung ulang kebutuhan: ±2.400 foto × 70 KB ≈ 170 MB/bulan/komplek;
-  dengan arsip 30 hari, kuota 1 GB cukup ± 4–5 komplek. Tampilkan di P29.
-- [ ] **F5.8** (P2) Tabel `complex_directory` (kode komplek → URL server + key) dan
-  aplikasi mencari server berdasarkan kode komplek saat login. Disiapkan, belum dipakai.
+- [x] **F5.7** Hitung ulang kebutuhan: ±2.400 foto × 70 KB ≈ 170 MB/bulan/komplek;
+  dengan arsip bergulir 30 hari ke Google Drive, kuota 1 GB cukup ± 4–5 komplek. Ditampilkan dinamis beserta metrik live `get_system_capacity_metrics` & peringatan > 80% di P29 (`AdminSystemAndSetupSection`).
+- [x] **F5.8** (P2) Tabel `complex_directory` + RPC `lookup_complex_server(p_join_code)` (`0011`) dan `SupabaseRpcGateway.lookupComplexServer` terhubung di `JoinWithCodeView` untuk memeriksa routing server komplek saat bergabung dengan kode.
 
 ✅ F5 selesai bila: warga lain tidak bisa membuka URL bukti bayar rumah lain (tes
 RLS Storage); arsip uji memindahkan foto lama ke Drive dan menghapusnya dari Storage.
@@ -419,8 +418,8 @@ Dependensi: F0.9–F0.11. Estimasi: 4–5 hari.
 Estimasi: 5 hari (tersebar).
 
 **Tes**
-- [x] **F10.1** Unit & widget: seluruh tes lama + tes baru untuk `KomplekRepositoryModules`, `SupabaseRpcGateway`, `ClockIntegrityMonitor`, `SupabaseStorageService`, `OfflineSyncQueue`, `PushRouteResolver`, dan `ClientErrorReporter`.
-- [ ] **F10.2** Integrasi: `integration_test` terhadap Supabase lokal.
+- [x] **F10.1** Unit & widget: seluruh tes lama + tes baru untuk `KomplekRepositoryModules`, `SupabaseRpcGateway`, `SupabaseSnapshotHydrator`, `ClockIntegrityMonitor`, `SupabaseStorageService`, `OfflineSyncQueue` (`opblob://` payment & patrol flush), `PushRouteResolver`, aksi `"Bukan saya"`, `lookupComplexServer`, proyeksi kapasitas P29, serta alur lengkap semua peran tanpa data tertanam (`test/ui/non_embedded_role_flows_test.dart`).
+- [~] **F10.2** Integrasi: kontrak hidrasi cloud, Realtime, antrean offline, & RPC teruji otomatis di `test/data/golive_hydration_hijack_and_directory_test.dart`; uji terhadap `supabase start` lokal berjalan di job DB CI (`pgTAP`).
 - [ ] **F10.3** Alur utama per peran (P2.6): uji end-to-end perangkat nyata warga, bendahara, satpam, pengurus.
 - [ ] **F10.4** Perangkat: Android murah RAM 2–3 GB, Android 15/16, iPhone PWA iOS 16.4+, sinyal lemah tiap gang.
 - [ ] **F10.5** Uji pulihkan backup ke proyek staging (tasklist 7.6).

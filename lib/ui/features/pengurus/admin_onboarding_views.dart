@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
@@ -13,6 +14,7 @@ import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
@@ -761,7 +763,9 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
           controller: _name,
           textCapitalization: TextCapitalization.words,
           inputFormatters: AppInputFormatters.personName,
-          decoration: const InputDecoration(labelText: 'Nama satpam'),
+          decoration: InputDecoration(
+            labelText: context.l10n.fieldGuardName,
+          ),
         ),
         const SizedBox(height: 10),
         Wrap(
@@ -790,8 +794,13 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
             controller: _phone,
             keyboardType: TextInputType.phone,
             inputFormatters: AppInputFormatters.phone,
-            decoration: const InputDecoration(
-              labelText: 'Nomor WA satpam (opsional)',
+            decoration: InputDecoration(
+              labelText: context.l10n.fieldGuardWhatsappOptional,
+              suffixIcon: ContactPickerIconButton(
+                mediaService: widget.repository.mediaOcrService,
+                phoneController: _phone,
+                nameController: _name,
+              ),
             ),
           ),
           const SizedBox(height: 6),
@@ -1031,9 +1040,9 @@ class _CheckpointSheetState extends State<_CheckpointSheet> {
           controller: _name,
           textCapitalization: TextCapitalization.words,
           inputFormatters: AppInputFormatters.shortText,
-          decoration: const InputDecoration(
-            labelText: 'Nama titik',
-            hintText: 'Contoh: Gang Mawar',
+          decoration: InputDecoration(
+            labelText: context.l10n.fieldCheckpointName,
+            hintText: context.l10n.hintCheckpointName,
           ),
         ),
         const SizedBox(height: 12),
@@ -1134,9 +1143,9 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
           controller: _bank,
           textCapitalization: TextCapitalization.characters,
           inputFormatters: AppInputFormatters.shortText,
-          decoration: const InputDecoration(
-            labelText: 'Nama bank',
-            hintText: 'Contoh: BCA',
+          decoration: InputDecoration(
+            labelText: context.l10n.fieldBankName,
+            hintText: context.l10n.hintBankName,
           ),
         ),
         const SizedBox(height: 10),
@@ -1148,7 +1157,9 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
             FilteringTextInputFormatter.digitsOnly,
             LengthLimitingTextInputFormatter(20),
           ],
-          decoration: const InputDecoration(labelText: 'Nomor rekening'),
+          decoration: InputDecoration(
+            labelText: context.l10n.fieldAccountNumber,
+          ),
         ),
         const SizedBox(height: 10),
         TextField(
@@ -1156,7 +1167,9 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
           controller: _holder,
           textCapitalization: TextCapitalization.words,
           inputFormatters: AppInputFormatters.personName,
-          decoration: const InputDecoration(labelText: 'Atas nama'),
+          decoration: InputDecoration(
+            labelText: context.l10n.fieldAccountHolder,
+          ),
         ),
         const SizedBox(height: 12),
         AppPrimaryButton(

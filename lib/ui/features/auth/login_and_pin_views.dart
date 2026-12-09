@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/clock_integrity.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
@@ -9,11 +10,13 @@ import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
+import 'package:jaga_komplek/data/services/supabase_data_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
@@ -127,6 +130,7 @@ class _LoginViewState extends State<LoginView> {
   @override
   Widget build(BuildContext context) {
     final accounts = repository.demoAccounts;
+    final s = AppStrings.current;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -145,7 +149,7 @@ class _LoginViewState extends State<LoginView> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       Text(
-                        'Masuk sebagai Warga / Pengurus',
+                        s.signInCardTitle,
                         style: TextStyle(
                           fontFamily: AppTypography.displayFont,
                           fontSize: 17,
@@ -155,7 +159,7 @@ class _LoginViewState extends State<LoginView> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Gunakan akun Google Anda untuk akses cepat tanpa kata sandi tambahan.',
+                        s.signInCardSubtitle,
                         style: TextStyle(
                           fontSize: 13,
                           color: AppColors.textSecondary,
@@ -165,9 +169,7 @@ class _LoginViewState extends State<LoginView> {
                       const SizedBox(height: 16),
                       AppPrimaryButton(
                         key: const ValueKey<String>('login_google_btn'),
-                        label: _signingIn
-                            ? 'Menghubungkan akun Google...'
-                            : 'Lanjutkan dengan Google',
+                        label: _signingIn ? s.signingInGoogle : s.signInGoogle,
                         leading: const _GoogleMark(),
                         onPressed: _signingIn ? null : _handleGoogleSignIn,
                       ),
@@ -178,7 +180,7 @@ class _LoginViewState extends State<LoginView> {
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             child: Text(
-                              'atau masuk petugas',
+                              s.orGuardDivider,
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
@@ -216,9 +218,7 @@ class _LoginViewState extends State<LoginView> {
                             nav.push(AppRoute.satpamMasukShift);
                           },
                           icon: const Icon(Icons.badge_outlined, size: 18),
-                          label: const Text(
-                            'Masuk sebagai Satpam (PIN 6 digit)',
-                          ),
+                          label: Text(s.guardShiftMode),
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -230,7 +230,7 @@ class _LoginViewState extends State<LoginView> {
                                 'login_register_link',
                               ),
                               icon: Icons.home_work_outlined,
-                              label: 'Daftarkan rumah',
+                              label: s.registerHousePill,
                               onPressed: () => nav.push(AppRoute.wargaDaftar),
                             ),
                           ),
@@ -238,7 +238,7 @@ class _LoginViewState extends State<LoginView> {
                           Expanded(
                             child: _SmallOutlinePill(
                               icon: Icons.install_mobile_outlined,
-                              label: 'Pasang aplikasi',
+                              label: s.installAppPill,
                               onPressed: () => nav.push(AppRoute.wargaPasang),
                             ),
                           ),
@@ -359,13 +359,14 @@ class _StartCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.current;
     return AppSurfaceCard(
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Text(
-            'Baru pertama kali?',
+            s.firstTimeTitle,
             style: TextStyle(
               fontFamily: AppTypography.displayFont,
               fontSize: 17,
@@ -375,7 +376,7 @@ class _StartCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Pengurus membuat komplek dalam 2 menit. Pengurus lain, satpam, dan warga cukup membuka link undangan.',
+            s.firstTimeSubtitle,
             style: TextStyle(
               fontSize: 13,
               color: AppColors.textSecondary,
@@ -385,14 +386,14 @@ class _StartCard extends StatelessWidget {
           const SizedBox(height: 14),
           AppPrimaryButton(
             key: const ValueKey<String>('login_create_complex_btn'),
-            label: 'Buat komplek baru',
+            label: s.createComplex,
             icon: Icons.add_home_work_outlined,
             onPressed: () => nav.push(AppRoute.createComplex),
           ),
           const SizedBox(height: 10),
           AppSecondaryButton(
             key: const ValueKey<String>('login_join_btn'),
-            label: 'Punya link undangan? Gabung',
+            label: s.joinComplex,
             icon: Icons.link_rounded,
             onPressed: () => nav.push(AppRoute.joinInvite),
           ),
@@ -410,6 +411,7 @@ class _WelcomeHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.current;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -471,9 +473,11 @@ class _WelcomeHero extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
+                const CompactLanguageChipBar(onDarkBackground: true),
+                const SizedBox(height: 14),
                 Text(
-                  'Patroli satpam terpantau, iuran tercatat, warga tenang.',
+                  s.loginTagline,
                   style: TextStyle(
                     fontSize: 14,
                     color: AppColors.textOnDarkMuted,
@@ -638,6 +642,22 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
   bool _pinVisible = false;
   String? _errorMessage;
 
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_recoverLostSelfie());
+  }
+
+  Future<void> _recoverLostSelfie() async {
+    final lost = await widget.repository.mediaOcrService.recoverLostPhoto();
+    if (!mounted || lost == null || lost.bytes.isEmpty) return;
+    setState(() {
+      _selfieBytes = lost.bytes;
+      _selfieCaptured = true;
+      _errorMessage = null;
+    });
+  }
+
   Future<void> _pairPosDevice() async {
     if (_isPairingPos) return;
     final session = AppSessionScope.maybeOf(context);
@@ -761,6 +781,8 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
 
     final session = AppSessionScope.maybeOf(context);
     final cloudAuth = session?.cloudAuth;
+    var cloudVerified = false;
+    String? cloudAttendanceId;
     if (!widget.repository.isDemoMode && cloudAuth != null) {
       if (!_selfieCaptured || _selfieBytes == null) {
         setState(
@@ -790,8 +812,9 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
           return;
         }
         final clockSnap = ClockIntegrityMonitor.instance.capture();
-        final opId =
-            'checkin_${guardId}_${clockSnap.deviceWallTimeUtc.millisecondsSinceEpoch}';
+        final opId = SupabaseDataGateway.normalizeOperationUuid(
+          'checkin_${guardId}_${clockSnap.deviceWallTimeUtc.millisecondsSinceEpoch}',
+        );
         final uploadRes = await cloudAuth.storageService.uploadJpeg(
           bucket: StorageBuckets.selfies,
           complexId:
@@ -817,9 +840,15 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
         );
         if (!mounted) return;
         if (checkInRes.isFailure) {
-          setState(() => _errorMessage = checkInRes.errorOrNull!.message);
+          final err = checkInRes.errorOrNull!;
+          if (err.code == 'POS_REVOKED') {
+            unawaited(session.handlePosDeviceRevoked(err.message));
+          }
+          setState(() => _errorMessage = err.message);
           return;
         }
+        cloudVerified = true;
+        cloudAttendanceId = checkInRes.valueOrNull!.attendanceId;
       } finally {
         if (mounted) {
           setState(() => _isSubmitting = false);
@@ -832,6 +861,8 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
       enteredPin: _pinController.text.trim(),
       selfieCaptured: _selfieCaptured,
       selfieBytes: _selfieBytes,
+      skipLocalPinCheck: cloudVerified,
+      serverAttendanceId: cloudAttendanceId,
     );
     if (result.isFailure) {
       setState(() => _errorMessage = result.errorOrNull!.message);
@@ -887,7 +918,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Masuk shift satpam'),
+        title: Text(context.l10n.guardCheckInTitle),
         leading: AppRoundBackButton(
           onPressed: () {
             if (!widget.nav.pop()) {
@@ -974,10 +1005,10 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                         key: const ValueKey<String>('pos_pair_code_field'),
                         controller: _pairCodeController,
                         textCapitalization: TextCapitalization.characters,
-                        decoration: const InputDecoration(
-                          labelText: 'Kode QR HP pos (8 karakter)',
-                          hintText: 'Contoh: K7MP4QRA',
-                          prefixIcon: Icon(Icons.qr_code_scanner_rounded),
+                        decoration: InputDecoration(
+                          labelText: context.l10n.fieldPosQrCode,
+                          hintText: context.l10n.hintInviteCode,
+                          prefixIcon: const Icon(Icons.qr_code_scanner_rounded),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -1062,7 +1093,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                           fontWeight: FontWeight.w600,
                         ),
                         decoration: InputDecoration(
-                          hintText: 'Masukkan 6 digit PIN',
+                          hintText: context.l10n.hintEnterSixDigitPin,
                           hintStyle: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 14,

@@ -1,11 +1,155 @@
-import 'dart:typed_data';
+import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:jaga_komplek/data/services/offline_photo_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// Web/fallback photo blob store keeping offline bytes in memory until flushed.
+/// Web/PWA photo blob store persisting compressed JPEG bytes in browser
+/// storage (`SharedPreferences` / `localStorage`) with strict quota caps (`#4`)
+/// so queued offline patrol/payment photos survive reloads without triggering
+/// `QuotaExceededError`.
 OfflinePhotoBlobStore createDefaultOfflinePhotoBlobStore() =>
-    InMemoryOfflinePhotoBlobStore();
+    PersistentWebOfflinePhotoBlobStore();
 
+final class PersistentWebOfflinePhotoBlobStore
+    implements OfflinePhotoBlobStore {
+  PersistentWebOfflinePhotoBlobStore({
+    this.keyPrefix = 'jk_opblob_v1_',
+    this.maxStoredBlobs = 25,
+    this.maxTotalBytes = 2500 * 1024,
+  });
+
+  final String keyPrefix;
+  final int maxStoredBlobs;
+  final int maxTotalBytes;
+  final Map<String, Uint8List> _memoryCache = <String, Uint8List>{};
+  final List<String> _fifoKeys = <String>[];
+  bool _hydratedPersistedKeys = false;
+
+  String _opIdFrom(String reference) {
+    final raw = reference.startsWith(OfflinePhotoBlobStore.opBlobScheme)
+        ? reference.substring(OfflinePhotoBlobStore.opBlobScheme.length)
+        : reference;
+    return raw.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+  }
+
+  String _prefKey(String opId) => '$keyPrefix$opId';
+
+  int get storedBlobCount => _memoryCache.length;
+
+  void _hydratePersistedKeyList(SharedPreferences? prefs) {
+    if (_hydratedPersistedKeys || prefs == null) return;
+    _hydratedPersistedKeys = true;
+    try {
+      final persisted =
+          prefs
+              .getKeys()
+              .where((k) => k.startsWith(keyPrefix))
+              .map((k) => k.substring(keyPrefix.length))
+              .where((id) => !_fifoKeys.contains(id))
+              .toList()
+            ..sort();
+      if (persisted.isNotEmpty) {
+        // Put prior-session blobs ahead of current-session writes so they evict first.
+        _fifoKeys.insertAll(0, persisted);
+      }
+    } catch (_) {
+      // Ignore storage inspection failure.
+    }
+  }
+
+  Future<void> _enforceQuota(SharedPreferences? prefs) async {
+    _hydratePersistedKeyList(prefs);
+    int totalBytes() => _memoryCache.values.fold<int>(
+      0,
+      (sum, data) => sum + data.lengthInBytes,
+    );
+
+    while (_fifoKeys.length > maxStoredBlobs ||
+        (totalBytes() > maxTotalBytes && _fifoKeys.length > 1)) {
+      final oldest = _fifoKeys.removeAt(0);
+      _memoryCache.remove(oldest);
+      try {
+        await prefs?.remove(_prefKey(oldest));
+      } catch (_) {
+        // Ignore cleanup failure.
+      }
+    }
+  }
+
+  @override
+  Future<String> writeBytes(String operationId, Uint8List bytes) async {
+    final opId = _opIdFrom(operationId);
+    final copy = Uint8List.fromList(bytes);
+    _fifoKeys.remove(opId);
+    _fifoKeys.add(opId);
+    _memoryCache[opId] = copy;
+
+    SharedPreferences? prefs;
+    try {
+      prefs = await SharedPreferences.getInstance();
+    } catch (_) {
+      prefs = null;
+    }
+
+    await _enforceQuota(prefs);
+
+    if (prefs != null) {
+      try {
+        await prefs.setString(_prefKey(opId), base64Encode(copy));
+      } catch (err) {
+        // Browser storage full: evict oldest persisted blob and retry once.
+        if (_fifoKeys.length > 1) {
+          final oldest = _fifoKeys.removeAt(0);
+          _memoryCache.remove(oldest);
+          await prefs.remove(_prefKey(oldest));
+          try {
+            await prefs.setString(_prefKey(opId), base64Encode(copy));
+          } catch (_) {
+            debugPrint('Web offline photo persist fallback to memory: $err');
+          }
+        } else {
+          debugPrint('Web offline photo persist fallback to memory: $err');
+        }
+      }
+    }
+    return OfflinePhotoBlobStore.referenceForOperation(operationId);
+  }
+
+  @override
+  Future<Uint8List?> readBytes(String reference) async {
+    final opId = _opIdFrom(reference);
+    final cached = _memoryCache[opId];
+    if (cached != null) return cached;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final encoded = prefs.getString(_prefKey(opId));
+      if (encoded == null || encoded.isEmpty) return null;
+      final decoded = base64Decode(encoded);
+      _memoryCache[opId] = decoded;
+      if (!_fifoKeys.contains(opId)) _fifoKeys.add(opId);
+      return decoded;
+    } catch (err) {
+      debugPrint('Web offline photo read failed: $err');
+      return null;
+    }
+  }
+
+  @override
+  Future<void> delete(String reference) async {
+    final opId = _opIdFrom(reference);
+    _memoryCache.remove(opId);
+    _fifoKeys.remove(opId);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_prefKey(opId));
+    } catch (_) {
+      // Ignore storage cleanup errors.
+    }
+  }
+}
+
+/// Pure in-memory photo blob store intended for fast deterministic unit tests.
 final class InMemoryOfflinePhotoBlobStore implements OfflinePhotoBlobStore {
   final Map<String, Uint8List> _blobs = <String, Uint8List>{};
 
@@ -16,11 +160,22 @@ final class InMemoryOfflinePhotoBlobStore implements OfflinePhotoBlobStore {
     return key;
   }
 
+  String _normalizeKey(String reference) {
+    if (reference.startsWith(OfflinePhotoBlobStore.opBlobScheme)) {
+      final opId = reference.substring(
+        OfflinePhotoBlobStore.opBlobScheme.length,
+      );
+      return 'mem://$opId.jpg';
+    }
+    return reference;
+  }
+
   @override
-  Future<Uint8List?> readBytes(String reference) async => _blobs[reference];
+  Future<Uint8List?> readBytes(String reference) async =>
+      _blobs[_normalizeKey(reference)];
 
   @override
   Future<void> delete(String reference) async {
-    _blobs.remove(reference);
+    _blobs.remove(_normalizeKey(reference));
   }
 }

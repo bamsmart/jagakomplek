@@ -49,6 +49,28 @@ class TransactionEntry {
 
   bool get isWaitingSecondApproval =>
       requiresSecondApproval && secondApprovedByUserId == null;
+
+  TransactionEntry copyWith({String? id}) {
+    return TransactionEntry(
+      id: id ?? this.id,
+      complexId: complexId,
+      bankAccountId: bankAccountId,
+      type: type,
+      category: category,
+      amountIdr: amountIdr,
+      txDateWib: txDateWib,
+      description: description,
+      inputByUserId: inputByUserId,
+      inputByName: inputByName,
+      hasReceiptPhoto: hasReceiptPhoto,
+      receiptPhotoBytes: receiptPhotoBytes,
+      requiresSecondApproval: requiresSecondApproval,
+      secondApprovedByUserId: secondApprovedByUserId,
+      secondApprovedByName: secondApprovedByName,
+      linkedFeeComponentId: linkedFeeComponentId,
+      reversesTransactionId: reversesTransactionId,
+    );
+  }
 }
 
 @immutable

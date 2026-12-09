@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
@@ -61,10 +62,9 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                 controller: explanationCtrl,
                 inputFormatters: AppInputFormatters.note,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Penjelasan singkat untuk koordinator',
-                  hintText:
-                      'Contoh: Hujan deras dan membantu warga kunci gerbang',
+                decoration: InputDecoration(
+                  labelText: ctx.l10n.fieldCoordinatorExplanation,
+                  hintText: ctx.l10n.hintRainHelpExample,
                 ),
               ),
             ],
@@ -114,7 +114,7 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Riwayat patroli & sanggahan'),
+        title: Text(context.l10n.guardMenuPatrolHistory),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => nav.pop(),
@@ -345,7 +345,7 @@ class EntrustedHousesView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Rumah titipan (Rahasia pos)'),
+        title: Text(context.l10n.guardMenuEntrustedHouses),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => nav.pop(),
@@ -485,10 +485,9 @@ class EntrustedHousesView extends StatelessWidget {
                   controller: noteCtrl,
                   inputFormatters: AppInputFormatters.note,
                   maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Catatan kondisi',
-                    hintText:
-                        'Contoh: Pagar terkunci rapat, lampu teras menyala',
+                  decoration: InputDecoration(
+                    labelText: ctx.l10n.fieldConditionNote,
+                    hintText: ctx.l10n.hintHouseConditionExample,
                   ),
                 ),
               ],
@@ -560,8 +559,8 @@ class GuardComplaintTasksView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 AppPhotoPickerCard(
-                  title: 'Foto sesudah (after)',
-                  subtitle: 'Wajib ambil bukti foto setelah masalah ditangani.',
+                  title: context.l10n.afterPhotoTitle,
+                  subtitle: context.l10n.afterPhotoSubtitle,
                   mediaOcrService: repository.mediaOcrService,
                   isDemoMode: repository.isDemoMode,
                   photoBytes: afterPhotoBytes,
@@ -581,9 +580,9 @@ class GuardComplaintTasksView extends StatelessWidget {
                   controller: notesCtrl,
                   inputFormatters: AppInputFormatters.note,
                   maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Catatan penyelesaian',
-                    hintText: 'Contoh: Lampu sudah diganti dan menyala normal',
+                  decoration: InputDecoration(
+                    labelText: ctx.l10n.fieldResolutionNote,
+                    hintText: ctx.l10n.hintLampFixedExample,
                   ),
                 ),
               ],
@@ -636,7 +635,7 @@ class GuardComplaintTasksView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Tugas keluhan warga'),
+        title: Text(context.l10n.guardMenuComplaints),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => nav.pop(),
@@ -644,12 +643,12 @@ class GuardComplaintTasksView extends StatelessWidget {
       ),
       body: MobileResponsiveFrame(
         child: tasks.isEmpty
-            ? const Center(
+            ? Center(
                 child: Padding(
-                  padding: EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(24),
                   child: AppEmptyState(
                     icon: Icons.task_alt_outlined,
-                    title: 'Tidak ada tugas keluhan aktif',
+                    title: context.l10n.noActiveComplaintsTask,
                     message:
                         'Keluhan warga yang ditugaskan pengurus ke satpam akan muncul di sini.',
                   ),
@@ -790,9 +789,9 @@ class _GuardEmergencyViewState extends State<GuardEmergencyView> {
       appBar: AppBar(
         backgroundColor: AppColors.dangerCard,
         foregroundColor: Colors.white,
-        title: const Text(
-          'Penanganan darurat pos',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          context.l10n.guardMenuEmergency,
+          style: const TextStyle(color: Colors.white),
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
@@ -808,8 +807,8 @@ class _GuardEmergencyViewState extends State<GuardEmergencyView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      const StatusPill(
-                        label: 'Tidak ada panggilan darurat aktif saat ini',
+                      StatusPill(
+                        label: context.l10n.noActiveEmergencyLabel,
                         tone: SemanticTone.success,
                       ),
                       const SizedBox(height: 10),
@@ -843,8 +842,8 @@ class _GuardEmergencyViewState extends State<GuardEmergencyView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          const StatusPill(
-                            label: 'ALARM DARURAT AKTIF',
+                          StatusPill(
+                            label: context.l10n.activeEmergencyAlarmBadge,
                             tone: SemanticTone.warning,
                           ),
                           const SizedBox(height: 10),
@@ -897,15 +896,14 @@ class _GuardEmergencyViewState extends State<GuardEmergencyView> {
                       controller: _notesCtrl,
                       inputFormatters: AppInputFormatters.note,
                       maxLines: 3,
-                      decoration: const InputDecoration(
-                        labelText: 'Catatan penanganan di lapangan',
-                        hintText:
-                            'Contoh: Sudah koordinasi ambulans & keluarga',
+                      decoration: InputDecoration(
+                        labelText: context.l10n.fieldFieldHandlingNote,
+                        hintText: context.l10n.hintAmbulanceCoordExample,
                       ),
                     ),
                     const SizedBox(height: 14),
                     AppPrimaryButton(
-                      label: 'Tandai selesai ditangani & catat mutasi',
+                      label: context.l10n.markHandledAndLogBtn,
                       icon: Icons.check_circle_outline,
                       onPressed: () {
                         widget.repository.resolveEmergencyIncident(
@@ -942,9 +940,56 @@ class GuardScheduleAndOffersView extends StatelessWidget {
   final KomplekRepository repository;
   final AppNavigationController nav;
 
+  Future<void> _confirmUnauthorizedCheckIn(
+    BuildContext context,
+    ShiftAttendance activeAttendance,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ctx.l10n.dialogNotYouCheckInTitle),
+        content: const Text(
+          'Shift aktif ini akan langsung dihentikan, PIN Anda dikunci otomatis agar tidak bisa dipakai di HP pos, dan Koordinator Keamanan segera diberi peringatan darurat.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            key: const ValueKey<String>('confirm_not_me_btn'),
+            style: AppButtonStyles.destructiveFilled(),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Ya, Kunci PIN'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final res = repository.reportUnauthorizedShiftCheckIn(
+      attendanceId: activeAttendance.id,
+    );
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: res.isFailure ? AppColors.dangerCard : null,
+        content: Text(
+          res.isFailure
+              ? res.errorOrNull!.message
+              : 'PIN Anda sudah dikunci & koordinator keamanan telah diberi tahu. Minta koordinator mereset PIN baru.',
+        ),
+      ),
+    );
+    if (res.isSuccess) {
+      nav.go(AppRoute.satpamMasukShift);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final me = repository.currentGuard;
+    final activeAttendance = me == null
+        ? null
+        : repository.activeAttendanceFor(me.id);
     final now = repository.nowWib;
     final today = DateTime.utc(now.year, now.month, now.day);
     final myAssignments =
@@ -964,7 +1009,7 @@ class GuardScheduleAndOffersView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Jadwal shift & tawaran ganti'),
+        title: Text(context.l10n.guardMenuShiftSchedule),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => nav.pop(),
@@ -976,6 +1021,56 @@ class GuardScheduleAndOffersView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              if (activeAttendance != null && me != null) ...<Widget>[
+                AppSurfaceCard(
+                  key: const ValueKey<String>('satpam_not_me_card'),
+                  borderColor: AppColors.dangerBorder,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Icon(
+                            Icons.shield_outlined,
+                            size: 18,
+                            color: AppColors.dangerText,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Shift aktif atas nama ${me.fullName}',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Tercatat masuk pukul ${WibDateTime.formatClock(activeAttendance.loginAtWib)} WIB. Jika bukan Anda yang masuk di HP pos, segera kunci PIN Anda.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      AppDangerButton(
+                        key: const ValueKey<String>('satpam_not_me_btn'),
+                        height: 44,
+                        icon: Icons.gpp_bad_outlined,
+                        label: context.l10n.notMeLockPinBtn,
+                        onPressed: () => _confirmUnauthorizedCheckIn(
+                          context,
+                          activeAttendance,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
               const Text(
                 'Tawaran shift terbuka (Siapa cepat dia dapat)',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
@@ -1013,7 +1108,7 @@ class GuardScheduleAndOffersView extends StatelessWidget {
                           AppPrimaryButton(
                             key: ValueKey<String>('claim_offer_${o.id}'),
                             height: 44,
-                            label: 'Ambil shift ini',
+                            label: context.l10n.takeThisShiftBtn,
                             onPressed: () {
                               if (me == null) {
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -1153,7 +1248,7 @@ class GuardPointsAndRatingView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Poin & rating bulan ini'),
+        title: Text(context.l10n.pointsAndRatingTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => nav.pop(),
@@ -1257,7 +1352,7 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
     final guard = widget.repository.currentGuard;
     if (guard == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Kasbon')),
+        appBar: AppBar(title: Text(context.l10n.cashAdvanceShortTitle)),
         body: const Center(
           child: Text('Masuk shift dulu untuk melihat kasbon Anda.'),
         ),
@@ -1271,7 +1366,7 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Ajukan kasbon'),
+        title: Text(context.l10n.cashAdvanceTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => widget.nav.pop(),
@@ -1319,10 +1414,10 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
                                   minIdr: 10000,
                                   maxIdr: maxKasbon,
                                 ),
-                            decoration: const InputDecoration(
-                              labelText: 'Jumlah kasbon',
+                            decoration: InputDecoration(
+                              labelText: context.l10n.fieldCashAdvanceAmount,
                               prefixText: 'Rp ',
-                              hintText: 'Contoh: 500.000',
+                              hintText: context.l10n.hintCashAdvanceAmount,
                             ),
                           ),
                           const SizedBox(height: 10),
@@ -1332,12 +1427,13 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
                             validator: (v) =>
                                 AppInputValidators.validateRequiredText(
                                   v,
-                                  fieldName: 'Keperluan kasbon',
+                                  fieldName:
+                                      context.l10n.fieldCashAdvancePurpose,
                                   minLength: 3,
                                 ),
-                            decoration: const InputDecoration(
-                              labelText: 'Keperluan',
-                              hintText: 'Contoh: Biaya sekolah anak',
+                            decoration: InputDecoration(
+                              labelText: context.l10n.fieldCashAdvancePurpose,
+                              hintText: context.l10n.hintCashAdvancePurpose,
                             ),
                           ),
                         ],
@@ -1345,7 +1441,7 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
                     ),
                     const SizedBox(height: 14),
                     AppPrimaryButton(
-                      label: 'Kirim pengajuan kasbon',
+                      label: context.l10n.submitCashAdvanceBtn,
                       onPressed: () {
                         if (!_formKey.currentState!.validate()) return;
                         final amount = RupiahFormatter.parseDigits(
@@ -1439,7 +1535,7 @@ class GuardRulesView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Aturan tugas & poin satpam'),
+        title: Text(context.l10n.guardRulesTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => nav.pop(),

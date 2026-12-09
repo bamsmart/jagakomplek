@@ -1,4 +1,6 @@
+import 'package:jaga_komplek/core/l10n/app_locale_controller.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
+import 'package:jaga_komplek/l10n/app_localizations.dart';
 
 /// Batas panjang input teks yang dipakai bersama oleh form (UI) dan
 /// repository, supaya data tetap ringkas di HP murah dan di database gratis.
@@ -29,12 +31,16 @@ final class AppTextLimits {
   static const int maxRupiahIdr = 999999999999;
 }
 
-/// Centralized, deterministic Indonesian form & domain validators for Jaga Komplek.
+/// Centralized, deterministic multi-language form & domain validators for Jaga Komplek.
 ///
-/// Each `validate*` method returns `null` when valid, or an actionable Indonesian
-/// error message suitable for `TextFormField.validator` and repository guards.
+/// Each `validate*` method returns `null` when valid, or an actionable localized
+/// error message (ID, EN, JV, SU) suitable for `TextFormField.validator` and
+/// repository guards.
 final class AppInputValidators {
   const AppInputValidators._();
+
+  static AppLocalizations get _l10n =>
+      lookupAppLocalizations(AppLocaleController.instance.locale);
 
   static final RegExp _emailRegex = RegExp(
     r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}$',
@@ -71,11 +77,17 @@ final class AppInputValidators {
     return text;
   }
 
-  /// Normalizes Indonesian phone input (`+62 812-3456-7890` -> `081234567890`).
+  /// Normalizes Indonesian phone input (`+62 812-3456-7890` or `+62 0812...` -> `081234567890`).
   static String normalizeIndonesianPhone(String raw) {
     final compact = raw.trim().replaceAll(RegExp(r'[\s\-().]'), '');
+    if (compact.startsWith('+620')) {
+      return compact.substring(3);
+    }
     if (compact.startsWith('+62')) {
       return '0${compact.substring(3)}';
+    }
+    if (compact.startsWith('620') && compact.length >= 11) {
+      return compact.substring(2);
     }
     if (compact.startsWith('62') && compact.length >= 10) {
       return '0${compact.substring(2)}';
@@ -113,16 +125,16 @@ final class AppInputValidators {
   }) {
     final trimmed = raw?.trim() ?? '';
     if (trimmed.isEmpty) {
-      return required ? '$fieldName wajib diisi.' : null;
+      return required ? _l10n.valRequired(fieldName) : null;
     }
 
     if (RegExp(r'[^0-9+\s\-().]').hasMatch(trimmed)) {
-      return '$fieldName hanya boleh berisi angka, spasi, +, atau tanda hubung.';
+      return _l10n.valPhoneChars(fieldName);
     }
 
     final normalized = normalizeIndonesianPhone(trimmed);
     if (!RegExp(r'^0[2-9]\d{8,12}$').hasMatch(normalized)) {
-      return 'Format $fieldName tidak valid (gunakan 08... atau +628..., 10–14 digit).';
+      return _l10n.valPhoneInvalid(fieldName);
     }
     return null;
   }
@@ -135,12 +147,12 @@ final class AppInputValidators {
   }) {
     final trimmed = raw?.trim() ?? '';
     if (trimmed.isEmpty) {
-      return required ? '$fieldName wajib diisi.' : null;
+      return required ? _l10n.valRequired(fieldName) : null;
     }
     if (trimmed.length > AppTextLimits.email ||
         trimmed.contains('..') ||
         !_emailRegex.hasMatch(trimmed)) {
-      return 'Format $fieldName tidak valid (contoh: nama@email.com).';
+      return _l10n.valEmailInvalid(fieldName);
     }
     return null;
   }
@@ -154,19 +166,19 @@ final class AppInputValidators {
   }) {
     final trimmed = raw?.trim() ?? '';
     if (trimmed.isEmpty) {
-      return '$fieldName wajib diisi.';
+      return _l10n.valRequired(fieldName);
     }
     if (trimmed.length < minLength) {
-      return '$fieldName minimal $minLength karakter.';
+      return _l10n.valMinChars(fieldName, minLength);
     }
     if (trimmed.length > maxLength) {
-      return '$fieldName maksimal $maxLength karakter.';
+      return _l10n.valMaxChars(fieldName, maxLength);
     }
     if (!RegExp(r'[a-zA-Z]').hasMatch(trimmed)) {
-      return '$fieldName harus mengandung huruf.';
+      return _l10n.valNameNeedLetter(fieldName);
     }
     if (RegExp(r'[0-9<>{}\[\]@#$%^*=_|\\~`]').hasMatch(trimmed)) {
-      return '$fieldName hanya boleh berisi huruf, spasi, titik, koma, atau tanda petik.';
+      return _l10n.valNameChars(fieldName);
     }
     return null;
   }
@@ -178,10 +190,10 @@ final class AppInputValidators {
       '',
     );
     if (normalized.isEmpty) {
-      return 'Nomor polisi wajib diisi.';
+      return _l10n.valPlateRequired;
     }
     if (!_indonesianPlateRegex.hasMatch(normalized)) {
-      return 'Format nomor polisi tidak valid (contoh: B 1234 ABC).';
+      return _l10n.valPlateInvalid;
     }
     return null;
   }
@@ -190,10 +202,10 @@ final class AppInputValidators {
   static String? validatePin(String? raw) {
     final trimmed = raw?.trim() ?? '';
     if (trimmed.isEmpty) {
-      return 'PIN 6 digit wajib diisi.';
+      return _l10n.valPinRequired;
     }
     if (!_sixDigitPinRegex.hasMatch(trimmed)) {
-      return 'PIN harus 6 digit angka.';
+      return _l10n.valPinSixDigits;
     }
     return null;
   }
@@ -208,25 +220,31 @@ final class AppInputValidators {
   }) {
     final trimmed = raw?.trim() ?? '';
     if (trimmed.isEmpty) {
-      return '$fieldName wajib diisi.';
+      return _l10n.valRequired(fieldName);
     }
     final digitCount = trimmed.replaceAll(RegExp(r'[^0-9]'), '').length;
     if (digitCount > AppTextLimits.rupiahDigits) {
-      return '$fieldName terlalu besar (maksimal ${RupiahFormatter.format(AppTextLimits.maxRupiahIdr)}).';
+      return _l10n.valAmountTooBig(
+        fieldName,
+        RupiahFormatter.format(AppTextLimits.maxRupiahIdr),
+      );
     }
     final amount = RupiahFormatter.tryParseDigits(trimmed);
     if (amount == null) {
-      return '$fieldName harus berupa angka yang valid.';
+      return _l10n.valAmountInvalid(fieldName);
     }
     final effectiveMin = allowZero ? 0 : minIdr;
     if (amount < effectiveMin) {
       if (effectiveMin <= 1) {
-        return '$fieldName harus lebih dari Rp0.';
+        return _l10n.valAmountPositive(fieldName);
       }
-      return '$fieldName minimal ${RupiahFormatter.format(effectiveMin)}.';
+      return _l10n.valAmountMin(
+        fieldName,
+        RupiahFormatter.format(effectiveMin),
+      );
     }
     if (maxIdr != null && amount > maxIdr) {
-      return '$fieldName maksimal ${RupiahFormatter.format(maxIdr)}.';
+      return _l10n.valAmountMax(fieldName, RupiahFormatter.format(maxIdr));
     }
     return null;
   }
@@ -240,13 +258,13 @@ final class AppInputValidators {
   }) {
     final trimmed = raw?.trim() ?? '';
     if (trimmed.isEmpty) {
-      return '$fieldName wajib diisi.';
+      return _l10n.valRequired(fieldName);
     }
     if (trimmed.length < minLength) {
-      return '$fieldName minimal $minLength karakter.';
+      return _l10n.valMinChars(fieldName, minLength);
     }
     if (maxLength != null && trimmed.length > maxLength) {
-      return '$fieldName maksimal $maxLength karakter.';
+      return _l10n.valMaxChars(fieldName, maxLength);
     }
     return null;
   }
@@ -259,7 +277,7 @@ final class AppInputValidators {
   }) {
     final trimmed = raw?.trim() ?? '';
     if (trimmed.length > maxLength) {
-      return '$fieldName maksimal $maxLength karakter.';
+      return _l10n.valMaxChars(fieldName, maxLength);
     }
     return null;
   }

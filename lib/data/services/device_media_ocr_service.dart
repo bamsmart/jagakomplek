@@ -19,6 +19,16 @@ class CapturedMediaResult {
   final bool isSimulated;
 }
 
+/// Contact selected from the phone's native address book (zero `READ_CONTACTS`
+/// runtime permission needed on Android via `Intent.ACTION_PICK`).
+@immutable
+class PickedContact {
+  const PickedContact({required this.name, required this.phone});
+
+  final String name;
+  final String phone;
+}
+
 /// Typed exception for camera, gallery, or on-device ML Kit OCR failures.
 class MediaOcrException implements Exception {
   const MediaOcrException({
@@ -58,10 +68,29 @@ abstract interface class DeviceMediaOcrService {
 
   Future<CapturedMediaResult?> pickImageFromGallery({bool runOcr = false});
 
+  /// Selects multiple receipt/proof images at once (up to [maxCount]) and
+  /// optionally runs on-device ML Kit OCR on each image (`#13`).
+  Future<List<CapturedMediaResult>> pickMultipleImagesFromGallery({
+    bool runOcr = true,
+    int maxCount = 10,
+  }) async {
+    final single = await pickImageFromGallery(runOcr: runOcr);
+    return single == null
+        ? const <CapturedMediaResult>[]
+        : <CapturedMediaResult>[single];
+  }
+
+  /// Opens the phone's native contact picker (`#5`) and returns name + phone.
+  Future<PickedContact?> pickContact() async => null;
+
   Future<String> recognizeText({
     required Uint8List imageBytes,
     String? filePath,
   });
+
+  /// Recovers a native camera capture if Android killed the Flutter process
+  /// while the camera activity was open (common on 2–3 GB RAM phones).
+  Future<CapturedMediaResult?> recoverLostPhoto() async => null;
 }
 
 /// Default production implementation backed by Android's `MainActivity` MethodChannel
@@ -177,6 +206,79 @@ class PlatformMediaOcrService implements DeviceMediaOcrService {
   }
 
   @override
+  Future<List<CapturedMediaResult>> pickMultipleImagesFromGallery({
+    bool runOcr = true,
+    int maxCount = 10,
+  }) async {
+    if (kIsWeb) {
+      final single = await pickImageFromGallery(runOcr: runOcr);
+      return single == null
+          ? const <CapturedMediaResult>[]
+          : <CapturedMediaResult>[single];
+    }
+    try {
+      final rawList = await _channel.invokeListMethod<dynamic>(
+        'pickMultipleImages',
+        <String, dynamic>{'runOcr': runOcr, 'maxCount': maxCount},
+      );
+      if (rawList == null || rawList.isEmpty) {
+        return const <CapturedMediaResult>[];
+      }
+      final results = <CapturedMediaResult>[];
+      for (final item in rawList) {
+        if (item is Map) {
+          final decoded = _decodeMediaMap(Map<String, dynamic>.from(item));
+          if (decoded != null) results.add(decoded);
+        }
+      }
+      return results;
+    } on MissingPluginException {
+      throw const MediaOcrException(
+        code: 'UNSUPPORTED_PLATFORM',
+        message: 'Pemilih banyak foto tidak tersedia di perangkat ini.',
+        isPluginUnavailable: true,
+      );
+    } on PlatformException catch (e) {
+      throw MediaOcrException(
+        code: e.code,
+        message: e.message ?? 'Gagal memilih banyak foto dari galeri.',
+      );
+    }
+  }
+
+  @override
+  Future<PickedContact?> pickContact() async {
+    if (kIsWeb) {
+      throw const MediaOcrException(
+        code: 'UNSUPPORTED_PLATFORM',
+        message: 'Pilih kontak langsung tersedia di aplikasi Android.',
+        isPluginUnavailable: true,
+      );
+    }
+    try {
+      final raw = await _channel.invokeMapMethod<String, dynamic>(
+        'pickContact',
+      );
+      if (raw == null) return null;
+      final phone = (raw['phone'] as String?)?.trim() ?? '';
+      final name = (raw['name'] as String?)?.trim() ?? '';
+      if (phone.isEmpty) return null;
+      return PickedContact(name: name, phone: phone);
+    } on MissingPluginException {
+      throw const MediaOcrException(
+        code: 'UNSUPPORTED_PLATFORM',
+        message: 'Pemilih kontak HP tidak tersedia di lingkungan ini.',
+        isPluginUnavailable: true,
+      );
+    } on PlatformException catch (e) {
+      throw MediaOcrException(
+        code: e.code,
+        message: e.message ?? 'Gagal memilih kontak dari HP.',
+      );
+    }
+  }
+
+  @override
   Future<String> recognizeText({
     required Uint8List imageBytes,
     String? filePath,
@@ -198,6 +300,21 @@ class PlatformMediaOcrService implements DeviceMediaOcrService {
         code: e.code,
         message: e.message ?? 'Gagal memindai teks OCR.',
       );
+    }
+  }
+
+  @override
+  Future<CapturedMediaResult?> recoverLostPhoto() async {
+    if (kIsWeb) return null;
+    try {
+      final raw = await _channel.invokeMapMethod<String, dynamic>(
+        'recoverLostPhoto',
+      );
+      return _decodeMediaMap(raw);
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
     }
   }
 

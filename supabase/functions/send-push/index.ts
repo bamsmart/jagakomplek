@@ -35,6 +35,14 @@ function isAuthorized(req: Request, serviceKey: string): boolean {
   return auth === `Bearer ${serviceKey}`;
 }
 
+const COMMITTEE_ROLES = new Set([
+  'ketua',
+  'bendahara',
+  'koordinator_keamanan',
+  'sekretaris',
+  'pemeriksa_kas',
+]);
+
 async function fetchTargets(
   supabaseUrl: string,
   serviceKey: string,
@@ -48,13 +56,87 @@ async function fetchTargets(
     );
     return res.ok ? ((await res.json()) as PushTokenRow[]) : [];
   }
-  if (row.recipient_role === 'all_warga') {
+
+  const role = (row.recipient_role ?? '').trim().toLowerCase();
+  if (role === 'all_warga') {
     const res = await fetch(
       `${supabaseUrl}/rest/v1/push_tokens?complex_id=eq.${row.complex_id}&select=id,token,platform`,
       { headers },
     );
     return res.ok ? ((await res.json()) as PushTokenRow[]) : [];
   }
+
+  if (COMMITTEE_ROLES.has(role)) {
+    const termsRes = await fetch(
+      `${supabaseUrl}/rest/v1/committee_terms?complex_id=eq.${row.complex_id}&is_active=eq.true&committee_roles.code=eq.${encodeURIComponent(role)}&select=user_id,committee_roles!inner(code)`,
+      { headers },
+    );
+    if (!termsRes.ok) return [];
+    const termRows = (await termsRes.json()) as Array<{ user_id?: string | null }>;
+    const userIds = Array.from(
+      new Set(termRows.map((t) => t.user_id).filter((id): id is string => Boolean(id))),
+    );
+    if (userIds.length === 0) return [];
+    const tokensRes = await fetch(
+      `${supabaseUrl}/rest/v1/push_tokens?complex_id=eq.${row.complex_id}&user_id=in.(${userIds.join(',')})&select=id,token,platform`,
+      { headers },
+    );
+    return tokensRes.ok ? ((await tokensRes.json()) as PushTokenRow[]) : [];
+  }
+
+  if (role === 'pos' || role === 'satpam') {
+    const byId = new Map<string, PushTokenRow>();
+    const [posRes, guardsRes] = await Promise.all([
+      fetch(
+        `${supabaseUrl}/rest/v1/pos_devices?complex_id=eq.${row.complex_id}&is_active=eq.true&select=firebase_anon_sub`,
+        { headers },
+      ),
+      fetch(
+        `${supabaseUrl}/rest/v1/guards?complex_id=eq.${row.complex_id}&is_active=eq.true&select=user_id`,
+        { headers },
+      ),
+    ]);
+
+    if (posRes.ok) {
+      const posRows = (await posRes.json()) as Array<{ firebase_anon_sub?: string | null }>;
+      const subs = Array.from(
+        new Set(posRows.map((p) => p.firebase_anon_sub).filter((s): s is string => Boolean(s))),
+      );
+      if (subs.length > 0) {
+        const quoted = subs.map((s) => `"${s.replaceAll('"', '')}"`).join(',');
+        const tokRes = await fetch(
+          `${supabaseUrl}/rest/v1/push_tokens?complex_id=eq.${row.complex_id}&auth_sub=in.(${encodeURIComponent(quoted)})&select=id,token,platform`,
+          { headers },
+        );
+        if (tokRes.ok) {
+          for (const t of (await tokRes.json()) as PushTokenRow[]) {
+            byId.set(t.id, t);
+          }
+        }
+      }
+    }
+
+    if (guardsRes.ok) {
+      const guardRows = (await guardsRes.json()) as Array<{ user_id?: string | null }>;
+      const userIds = Array.from(
+        new Set(guardRows.map((g) => g.user_id).filter((id): id is string => Boolean(id))),
+      );
+      if (userIds.length > 0) {
+        const tokRes = await fetch(
+          `${supabaseUrl}/rest/v1/push_tokens?complex_id=eq.${row.complex_id}&user_id=in.(${userIds.join(',')})&select=id,token,platform`,
+          { headers },
+        );
+        if (tokRes.ok) {
+          for (const t of (await tokRes.json()) as PushTokenRow[]) {
+            byId.set(t.id, t);
+          }
+        }
+      }
+    }
+
+    return Array.from(byId.values());
+  }
+
   return [];
 }
 
@@ -124,6 +206,8 @@ Deno.serve(async (req: Request) => {
       }
 
       let anyDelivered = false;
+      let anyTransientFailure = false;
+      let itemDeadTokensRemoved = 0;
       let lastError: string | null = null;
       const isUrgent = item.channel === 'darurat' || item.channel === 'patroli';
 
@@ -165,19 +249,33 @@ Deno.serve(async (req: Request) => {
           anyDelivered = true;
         } else {
           const errText = await fcmRes.text();
-          lastError = `HTTP ${fcmRes.status}: ${errText.slice(0, 200)}`;
-          if (errText.includes('UNREGISTERED') || errText.includes('NOT_FOUND')) {
+          const isDeadToken =
+            fcmRes.status === 404 ||
+            errText.includes('UNREGISTERED') ||
+            errText.includes('NOT_FOUND') ||
+            errText.includes('Requested entity was not found');
+          if (isDeadToken) {
             await fetch(`${supabaseUrl}/rest/v1/push_tokens?id=eq.${target.id}`, {
               method: 'DELETE',
               headers: restHeaders,
             });
             deadTokensRemoved++;
+            itemDeadTokensRemoved++;
+          } else {
+            anyTransientFailure = true;
+            lastError = `HTTP ${fcmRes.status}: ${errText.slice(0, 200)}`;
           }
         }
       }
 
       const nextAttempts = item.attempts + 1;
-      const nextStatus = anyDelivered ? 'sent' : nextAttempts >= 3 ? 'failed' : 'pending';
+      const allDeadTokensCleaned =
+        !anyDelivered && !anyTransientFailure && itemDeadTokensRemoved === targets.length;
+      const nextStatus = anyDelivered || allDeadTokensCleaned
+        ? 'sent'
+        : nextAttempts >= 3
+        ? 'failed'
+        : 'pending';
       if (anyDelivered) sentCount++;
 
       await fetch(`${supabaseUrl}/rest/v1/notification_outbox?id=eq.${item.id}`, {
@@ -186,8 +284,12 @@ Deno.serve(async (req: Request) => {
         body: JSON.stringify({
           status: nextStatus,
           attempts: nextAttempts,
-          sent_at: anyDelivered ? new Date().toISOString() : null,
-          last_error: anyDelivered ? null : lastError,
+          sent_at: anyDelivered || allDeadTokensCleaned ? new Date().toISOString() : null,
+          last_error: anyDelivered
+            ? null
+            : allDeadTokensCleaned
+            ? 'pruned_unregistered_tokens'
+            : lastError,
         }),
       });
     }

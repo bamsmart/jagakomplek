@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/domain/engines/cashflow_analytics_engine.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/cashflow_chart_card.dart';
 import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
@@ -48,9 +51,10 @@ class ComplexCashView extends StatelessWidget {
         .where((t) => t.type == TransactionType.expense)
         .toList();
 
+    final s = AppStrings.current;
     return WargaShell(
       nav: nav,
-      title: 'Kas komplek',
+      title: s.kasTitle,
       showBackButton: true,
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -64,7 +68,7 @@ class ComplexCashView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    'Total kas komplek saat ini',
+                    s.totalCashNow,
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
@@ -130,6 +134,15 @@ class ComplexCashView extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 12),
+            CashflowChartCard(
+              report: const CashflowAnalyticsEngine().analyze(
+                accounts: repository.bankAccounts,
+                transactions: repository.transactions,
+                bills: repository.bills,
+                nowWib: repository.nowWib,
+              ),
             ),
             const SizedBox(height: 12),
             AppSurfaceCard(
@@ -390,9 +403,10 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
         .fold<int>(0, (s, b) => s + b.remainingIdr);
     final pct = total == 0 ? 0 : (paid * 100 / total).round();
 
+    final l10n = context.l10n;
     return WargaShell(
       nav: widget.nav,
-      title: 'Status iuran semua rumah',
+      title: l10n.allHousesStatusTitle,
       showBackButton: true,
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -414,7 +428,7 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
                             HeroOverline('Periode ${period.label}'),
                             const SizedBox(height: 4),
                             Text(
-                              '$paid dari $total rumah lunas',
+                              l10n.housesPaidProgress(paid, total),
                               style: AppTypography.title(
                                 22,
                                 color: Colors.white,
@@ -440,7 +454,7 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
                       Expanded(
                         child: _HeroStat(
                           count: paid,
-                          label: 'Lunas',
+                          label: l10n.statusPaid,
                           dot: AppColors.onlineDot,
                         ),
                       ),
@@ -448,7 +462,7 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
                       Expanded(
                         child: _HeroStat(
                           count: pending,
-                          label: 'Menunggu',
+                          label: l10n.statusPendingShort,
                           dot: AppColors.accent,
                         ),
                       ),
@@ -456,7 +470,7 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
                       Expanded(
                         child: _HeroStat(
                           count: unpaid,
-                          label: 'Belum',
+                          label: l10n.statusUnpaidTiny,
                           dot: AppColors.dangerBorder,
                         ),
                       ),
@@ -471,7 +485,7 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
               onChanged: (v) => setState(() => _query = v),
               textCapitalization: TextCapitalization.characters,
               decoration: InputDecoration(
-                hintText: 'Cari nomor rumah (mis. ${me.displayLabel})…',
+                hintText: context.l10n.hintSearchHouse(me.displayLabel),
                 prefixIcon: const Icon(Icons.search_rounded, size: 20),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppSpacing.pill),
@@ -732,7 +746,11 @@ class _MyHouseCard extends StatelessWidget {
           ),
           if (canPay) ...<Widget>[
             const SizedBox(width: 8),
-            AppPillButton(label: 'Bayar', filled: true, onPressed: onPay),
+            AppPillButton(
+              label: context.l10n.payShort,
+              filled: true,
+              onPressed: onPay,
+            ),
           ],
         ],
       ),

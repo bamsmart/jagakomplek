@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 
@@ -11,15 +12,16 @@ class ThemePickerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = AppThemeController.instance;
+    final s = AppStrings.current;
     return AppSurfaceCard(
       key: const ValueKey<String>('theme_picker_card'),
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          const AppSectionHeader(
-            title: 'Tampilan aplikasi',
-            subtitle: 'Pilih gaya yang paling nyaman dibaca. Hanya di HP ini.',
+          AppSectionHeader(
+            title: s.themeSectionTitle,
+            subtitle: s.themeSectionSubtitle,
           ),
           const SizedBox(height: 10),
           for (final variant in AppThemeVariant.values)

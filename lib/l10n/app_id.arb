@@ -1,0 +1,582 @@
+{
+  "@@locale": "id",
+  "appTitle": "Jaga Komplek",
+  "@appTitle": {
+    "description": "Application display title"
+  },
+  "greetingMorning": "Selamat pagi,",
+  "greetingAfternoon": "Selamat siang,",
+  "greetingEvening": "Selamat sore,",
+  "greetingNight": "Selamat malam,",
+  "back": "Kembali",
+  "cancel": "Batal",
+  "close": "Tutup",
+  "retry": "Coba Ulang",
+  "skip": "Lewati",
+  "next": "Lanjut",
+  "startNow": "Mulai Sekarang",
+  "seeAll": "Lihat semua",
+  "exitAppTitle": "Keluar dari aplikasi?",
+  "exitAppMessage": "Yakin mau keluar dari aplikasi Jaga Komplek?",
+  "exitAppConfirm": "Ya, keluar",
+  "offlineModeBanner": "Mode offline · Menampilkan data terakhir tersimpan",
+  "failedQueueBanner": "{count} kiriman offline gagal permanen.",
+  "@failedQueueBanner": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "languageSectionTitle": "Bahasa aplikasi",
+  "languageSectionSubtitle": "Pilih bahasa paling seru & nyaman dibaca (ID, EN, Jawa, Sunda, Betawi).",
+  "languageChangedId": "Bahasa diubah ke Bahasa Indonesia",
+  "languageChangedEn": "Language switched to English",
+  "languageChangedJv": "Basa diganti dadi Basa Jawa — sugeng rawuh!",
+  "languageChangedSu": "Basa digentos jadi Basa Sunda — wilujeng sumping!",
+  "languageChangedBew": "Bahase diganti jadi Betawi Jakarte — monggo, Bang/Mpok!",
+  "themeSectionTitle": "Tampilan aplikasi",
+  "themeSectionSubtitle": "Pilih gaya yang paling nyaman dibaca. Hanya di HP ini.",
+  "introSlide1Badge": "1 · KEAMANAN POS",
+  "introSlide1Title": "Patroli Satpam Terpantau Real-Time",
+  "introSlide1Subtitle": "Foto patroli bertanda GPS & jam asli anti-titip absen, lengkap dengan log tamu dan gerbang.",
+  "introSlide1Highlight1": "Selfie masuk shift & proteksi PIN \"Bukan saya\"",
+  "introSlide1Highlight2": "Tetap jalan walau sinyal pos hilang (offline-first)",
+  "introSlide2Badge": "2 · IURAN & KAS",
+  "introSlide2Title": "Iuran Tercatat, Arus Kas Transparan",
+  "introSlide2Subtitle": "Upload banyak struk sekaligus dengan baca otomatis OCR, lengkap dengan grafik deteksi kejanggalan kas.",
+  "introSlide2Highlight1": "Bukti bayar & kuitansi digital langsung di HP warga",
+  "introSlide2Highlight2": "Pengingat iuran otomatis tiap 12:30 WIB sampai lunas",
+  "introSlide3Badge": "3 · WARGA TENANG",
+  "introSlide3Title": "Tanggap Darurat 1 Ketukan & Info Komplek",
+  "introSlide3Subtitle": "Panggil satpam jaga seketika saat darurat, pantau pengumuman penting, dan lapor keluhan dengan mudah.",
+  "introSlide3Highlight1": "Alarm darurat langsung bunyi di HP Pos & Pengurus",
+  "introSlide3Highlight2": "Dirancang super mudah, nyaman dibaca segala usia",
+  "loginTagline": "Patroli satpam terpantau, iuran tercatat, warga tenang.",
+  "signInCardTitle": "Masuk sebagai Warga / Pengurus",
+  "signInCardSubtitle": "Gunakan akun Google Anda untuk akses cepat tanpa kata sandi tambahan.",
+  "signInGoogle": "Lanjutkan dengan Google",
+  "signingInGoogle": "Menghubungkan akun Google...",
+  "orGuardDivider": "atau masuk petugas",
+  "guardShiftMode": "Masuk sebagai Satpam (PIN 6 digit)",
+  "registerHousePill": "Daftarkan rumah",
+  "installAppPill": "Pasang aplikasi",
+  "firstTimeTitle": "Baru pertama kali?",
+  "firstTimeSubtitle": "Pengurus membuat komplek dalam 2 menit. Pengurus lain, satpam, dan warga cukup membuka link undangan.",
+  "createComplex": "Buat komplek baru",
+  "joinComplex": "Punya link undangan? Gabung",
+  "demoRoleWarga": "Warga",
+  "demoRoleSatpam": "Satpam",
+  "demoRolePengurus": "Pengurus",
+  "navHome": "Beranda",
+  "navBills": "Tagihan",
+  "navReport": "Lapor",
+  "navMore": "Lainnya",
+  "switchToAdmin": "Panel Pengurus",
+  "switchToResident": "Mode Warga",
+  "duesForMonth": "Iuran {monthLabel}",
+  "@duesForMonth": {
+    "placeholders": {
+      "monthLabel": { "type": "String" }
+    }
+  },
+  "statusPaid": "Lunas",
+  "statusPendingShort": "Menunggu",
+  "statusUnpaidShort": "Belum bayar",
+  "statusUnpaidTiny": "Belum",
+  "heroPaidTitle": "Iuran bulan ini lunas",
+  "heroPendingTitle": "Menunggu verifikasi bendahara",
+  "heroPaidSubtitle": "Terima kasih sudah menjaga komplek tetap aman & bersih.",
+  "heroPendingSubtitle": "Bukti transfer Anda sedang dicocokkan dengan mutasi rekening.",
+  "heroUnpaidSubtitle": "Rumah Anda termasuk {unpaidCount} rumah yang belum bayar bulan ini.",
+  "@heroUnpaidSubtitle": {
+    "placeholders": {
+      "unpaidCount": { "type": "int" }
+    }
+  },
+  "housesPaidProgress": "{paidCount} dari {activeHouseCount} rumah sudah lunas",
+  "@housesPaidProgress": {
+    "placeholders": {
+      "paidCount": { "type": "int" },
+      "activeHouseCount": { "type": "int" }
+    }
+  },
+  "viewStatusLink": "Lihat status",
+  "payNow": "Bayar sekarang",
+  "payShort": "Bayar",
+  "viewBillDetails": "Lihat rincian tagihan",
+  "quickTileBills": "Tagihan",
+  "quickTileReport": "Lapor",
+  "quickTileCash": "Kas",
+  "quickTileRating": "Rating",
+  "announcementRead": "Dibaca",
+  "announcementNew": "Baru",
+  "emergencyIdleLabel": "DARURAT · tahan {totalSeconds} detik",
+  "@emergencyIdleLabel": {
+    "placeholders": {
+      "totalSeconds": { "type": "int" }
+    }
+  },
+  "emergencyTapHint": "Tahan {totalSeconds} detik tanpa dilepas",
+  "@emergencyTapHint": {
+    "placeholders": {
+      "totalSeconds": { "type": "int" }
+    }
+  },
+  "emergencyHoldingLabel": "Menahan darurat... ({remainingSeconds} dtk)",
+  "@emergencyHoldingLabel": {
+    "placeholders": {
+      "remainingSeconds": { "type": "int" }
+    }
+  },
+  "kasTitle": "Kas komplek",
+  "totalCashNow": "Total kas komplek saat ini",
+  "cashInLabel": "Penerimaan",
+  "cashOutLabel": "Pengeluaran",
+  "cashInShort": "Masuk",
+  "cashOutShort": "Keluar",
+  "cashBalanceLabel": "Saldo Kas",
+  "cashflowChartTitle": "Grafik Arus Kas & Deteksi Kejanggalan",
+  "cashflowHealthyBadge": "Arus Kas Sehat",
+  "cashflowAlertBadge": "{count} Perlu Cek",
+  "@cashflowAlertBadge": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "cashflowTapMonthHint": "Ketuk bulan di bawah untuk melihat detail penerimaan, pengeluaran, dan saldo akhir kas.",
+  "cashflowSummaryMonth": "Ringkasan {fullMonthName}",
+  "@cashflowSummaryMonth": {
+    "placeholders": {
+      "fullMonthName": { "type": "String" }
+    }
+  },
+  "adminPanelTitle": "Panel Pengurus",
+  "adminVerifyTitle": "Verifikasi bukti transfer",
+  "adminVerifySubtitle": "Cocokkan transfer warga dengan mutasi rekening",
+  "acceptMatchedBtn": "Terima yang cocok",
+  "adminSectionActionCenter": "Perlu tindakan",
+  "adminSectionHousesResidents": "Rumah & warga",
+  "adminSectionDuesMutations": "Iuran & mutasi",
+  "adminSectionSchedulePatrol": "Jadwal & patroli",
+  "adminSectionFinanceReports": "Keuangan & laporan",
+  "adminSectionComplaintsNotices": "Keluhan & pengumuman",
+  "adminSectionCommitteeSettings": "Pengurus & pengaturan",
+  "adminSectionSystemSetup": "Sistem & setup",
+  "billsHouseTitle": "Tagihan rumah",
+  "historyBtn": "Riwayat",
+  "payDuesTitle": "Bayar iuran",
+  "uploadProofTitle": "Kirim bukti transfer",
+  "alreadyTransferredBtn": "Saya sudah transfer, kirim bukti",
+  "viewDigitalReceiptBtn": "Lihat kuitansi digital",
+  "officialReceiptBadge": "Kuitansi Resmi · Terverifikasi",
+  "sendProofBtn": "Kirim bukti",
+  "sendBatchReceiptsBtn": "Kirim Paket {count} Struk",
+  "@sendBatchReceiptsBtn": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "reportComplaintTitle": "Lapor keluhan",
+  "complaintsListTitle": "Keluhan warga",
+  "reportNewBtn": "Lapor baru",
+  "noComplaintsTitle": "Belum ada keluhan warga",
+  "createFirstReportBtn": "Buat laporan pertama",
+  "submitReportBtn": "Kirim laporan",
+  "beforePhotoTitle": "Foto kondisi sebelum (before)",
+  "beforePhotoSubtitle": "Foto membantu satpam & pengurus langsung cek lokasi.",
+  "afterPhotoTitle": "Foto sesudah (after)",
+  "afterPhotoSubtitle": "Wajib ambil bukti foto setelah masalah ditangani.",
+  "sirenActiveBadge": "SIRINE POS & KOORDINATOR AKTIF",
+  "callGuardPost": "Telepon Pos Satpam{phoneSuffix}",
+  "@callGuardPost": {
+    "placeholders": {
+      "phoneSuffix": { "type": "String" }
+    }
+  },
+  "callEmergency112": "Telepon 112 (Ambulans / Damkar / Polisi)",
+  "cancelFalseAlarmBtn": "Batalkan (salah tekan)",
+  "infoCctvTitle": "Info & CCTV komplek",
+  "guardRatingTitle": "Rating satpam {period}",
+  "@guardRatingTitle": {
+    "placeholders": {
+      "period": { "type": "String" }
+    }
+  },
+  "noGuardsOnDutyTitle": "Belum ada satpam bertugas di {period}",
+  "@noGuardsOnDutyTitle": {
+    "placeholders": {
+      "period": { "type": "String" }
+    }
+  },
+  "alreadyRatedNotice": "Rumah Anda sudah mengirim penilaian periode ini",
+  "profileMoreTitle": "Profil & menu lainnya",
+  "switchToAdminMode": "Beralih ke Mode Pengurus",
+  "menuCashAndReports": "Kas & laporan keuangan komplek",
+  "menuPaymentHistory": "Riwayat bayar & kuitansi",
+  "menuAllHousesStatus": "Status iuran semua rumah",
+  "menuAllHousesCount": "Status iuran {count} rumah",
+  "@menuAllHousesCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "menuAllAnnouncements": "Semua pengumuman komplek",
+  "menuCctvAndContacts": "CCTV, grup WA & nomor penting",
+  "menuMonthlyGuardRating": "Rating satpam bulanan",
+  "menuRegisterTenant": "Daftarkan penyewa rumah",
+  "menuNotificationSettings": "Pengaturan notifikasi",
+  "menuReportIssue": "Laporkan masalah & saran",
+  "menuInstallGuide": "Panduan pasang aplikasi ke layar utama",
+  "menuSwitchAccount": "Ganti akun / keluar",
+  "allHousesStatusTitle": "Status iuran semua rumah",
+  "registerTenantTitle": "Daftarkan penyewa",
+  "notificationSettingsTitle": "Pengaturan notifikasi",
+  "installGuideTitle": "Pasang aplikasi ke layar utama",
+  "waitingAdminApprovalBadge": "Menunggu persetujuan pengurus",
+  "backToLoginDemoBtn": "Kembali ke Masuk / Uji coba demo",
+  "paymentHistoryTitle": "Riwayat pembayaran",
+  "financeAndSpecialDuesTitle": "Laporan keuangan & iuran tambahan",
+  "noMonthlyReportsTitle": "Belum ada laporan bulanan",
+  "noSpecialDuesTitle": "Belum ada iuran tambahan",
+  "complaintDetailTitle": "Detail keluhan",
+  "reopenComplaintBtn": "Masalah belum tuntas? Buka ulang",
+  "announcementsTitle": "Pengumuman komplek",
+  "activeResidentScoreTitle": "Skor Warga Aktif",
+  "feedbackTitle": "Laporkan masalah & saran",
+  "sendToDevAndAdminBtn": "Kirim ke developer & pengurus",
+  "communityModulesTitle": "Modul komunitas warga",
+  "guardPostTitle": "Pos Satpam",
+  "noRoundYet": "Belum ada ronde",
+  "patrolRoundLabel": "Patroli Ronde {roundNumber}",
+  "@patrolRoundLabel": {
+    "placeholders": {
+      "roundNumber": { "type": "int" }
+    }
+  },
+  "notCheckedInShift": "Belum masuk shift",
+  "notOnDuty": "Tidak bertugas",
+  "noCheckpointsYet": "Belum ada pos patroli",
+  "askAdminAddCheckpoint": "Minta pengurus menambahkan titik pos terlebih dahulu",
+  "photoCheckpointBtn": "Foto {checkpointName}",
+  "@photoCheckpointBtn": {
+    "placeholders": {
+      "checkpointName": { "type": "String" }
+    }
+  },
+  "roundCompleteLabel": "{roundLabel} lengkap",
+  "@roundCompleteLabel": {
+    "placeholders": {
+      "roundLabel": { "type": "String" }
+    }
+  },
+  "guardMenuShiftSchedule": "Jadwal shift & tawaran ganti",
+  "guardMenuPatrolHistory": "Riwayat patroli & sanggahan",
+  "guardMenuEntrustedHouses": "Rumah titipan (rahasia pos)",
+  "guardMenuComplaints": "Tugas keluhan warga",
+  "guardMenuExtraActivity": "Lapor aktivitas tambahan (+5 poin)",
+  "guardMenuShiftSwap": "Tukar shift / Ajukan izin",
+  "guardMenuPayslip": "Slip gaji bulanan",
+  "guardMenuCashAdvance": "Ajukan kasbon",
+  "guardMenuEmergency": "Penanganan darurat pos",
+  "guardMenuRules": "Aturan tugas & poin satpam",
+  "guardSwitchAccountBtn": "Ganti akun / keluar pos",
+  "patrolCameraTitle": "Kamera Patroli · {checkpointName}",
+  "@patrolCameraTitle": {
+    "placeholders": {
+      "checkpointName": { "type": "String" }
+    }
+  },
+  "extraActivityTitle": "Lapor aktivitas tambahan",
+  "shiftSwapTitle": "Tukar shift / Ajukan izin",
+  "payslipTitle": "Slip gaji bulanan",
+  "gateAndLogbookTitle": "Pos gerbang & buku mutasi",
+  "pointsAndRatingTitle": "Poin & rating bulan ini",
+  "cashAdvanceTitle": "Ajukan kasbon",
+  "guardRulesTitle": "Aturan tugas & poin satpam",
+  "submitRequestBtn": "Kirim pengajuan",
+  "submitCashAdvanceBtn": "Kirim pengajuan kasbon",
+  "saveToLogbookBtn": "Simpan ke buku mutasi",
+  "notMeLockPinBtn": "Bukan saya (Kunci PIN)",
+  "takeThisShiftBtn": "Ambil shift ini",
+  "markHandledAndLogBtn": "Tandai selesai ditangani & catat mutasi",
+  "activeEmergencyAlarmBadge": "ALARM DARURAT AKTIF",
+  "noActiveEmergencyLabel": "Tidak ada panggilan darurat aktif saat ini",
+  "noActiveComplaintsTask": "Tidak ada tugas keluhan aktif",
+  "proportionalBaseSalary": "Gaji pokok proporsional",
+  "patrolDeduction": "Potongan patroli",
+  "netTakeHomePay": "Total diterima bersih",
+  "adminShiftPatrolApprovalTitle": "Persetujuan pengganti shift & patroli ditandai",
+  "adminDualApprovalExpenseTitle": "Pengeluaran butuh persetujuan pengurus kedua (>Rp1 jt)",
+  "adminTotalCash": "Total kas",
+  "adminPendingTransfers": "{count} bukti transfer",
+  "@adminPendingTransfers": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "adminUnpaidCount": "{count} belum bayar",
+  "@adminUnpaidCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "createComplexTitle": "Buat komplek baru",
+  "joinByInviteTitle": "Gabung lewat undangan",
+  "securityCategory": "Keamanan",
+  "cleaningCategory": "Kebersihan",
+  "committeeInviteBadge": "Undangan pengurus",
+  "guardPersonalPhoneBadge": "HP pribadi satpam",
+  "pinLabel": "PIN",
+  "repeatPinLabel": "Ulangi PIN",
+  "savePinBtn": "Simpan PIN",
+  "onboardingStepProgress": "Langkah {current} dari {total}",
+  "@onboardingStepProgress": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "valRequired": "{fieldName} wajib diisi.",
+  "@valRequired": {
+    "placeholders": {
+      "fieldName": { "type": "String" }
+    }
+  },
+  "valMinChars": "{fieldName} minimal {minLength} karakter.",
+  "@valMinChars": {
+    "placeholders": {
+      "fieldName": { "type": "String" },
+      "minLength": { "type": "int" }
+    }
+  },
+  "valMaxChars": "{fieldName} maksimal {maxLength} karakter.",
+  "@valMaxChars": {
+    "placeholders": {
+      "fieldName": { "type": "String" },
+      "maxLength": { "type": "int" }
+    }
+  },
+  "valPhoneChars": "{fieldName} hanya boleh berisi angka, spasi, +, atau tanda hubung.",
+  "@valPhoneChars": {
+    "placeholders": {
+      "fieldName": { "type": "String" }
+    }
+  },
+  "valPhoneInvalid": "Format {fieldName} tidak valid (gunakan 08... atau +628..., 10–14 digit).",
+  "@valPhoneInvalid": {
+    "placeholders": {
+      "fieldName": { "type": "String" }
+    }
+  },
+  "valEmailInvalid": "Format {fieldName} tidak valid (contoh: nama@email.com).",
+  "@valEmailInvalid": {
+    "placeholders": {
+      "fieldName": { "type": "String" }
+    }
+  },
+  "valNameNeedLetter": "{fieldName} harus mengandung huruf.",
+  "@valNameNeedLetter": {
+    "placeholders": {
+      "fieldName": { "type": "String" }
+    }
+  },
+  "valNameChars": "{fieldName} hanya boleh berisi huruf, spasi, titik, koma, atau tanda petik.",
+  "@valNameChars": {
+    "placeholders": {
+      "fieldName": { "type": "String" }
+    }
+  },
+  "valPlateRequired": "Nomor polisi wajib diisi.",
+  "valPlateInvalid": "Format nomor polisi tidak valid (contoh: B 1234 ABC).",
+  "valPinRequired": "PIN 6 digit wajib diisi.",
+  "valPinSixDigits": "PIN harus 6 digit angka.",
+  "valAmountTooBig": "{fieldName} terlalu besar (maksimal {maxFormatted}).",
+  "@valAmountTooBig": {
+    "placeholders": {
+      "fieldName": { "type": "String" },
+      "maxFormatted": { "type": "String" }
+    }
+  },
+  "valAmountInvalid": "{fieldName} harus berupa angka yang valid.",
+  "@valAmountInvalid": {
+    "placeholders": {
+      "fieldName": { "type": "String" }
+    }
+  },
+  "valAmountPositive": "{fieldName} harus lebih dari Rp0.",
+  "@valAmountPositive": {
+    "placeholders": {
+      "fieldName": { "type": "String" }
+    }
+  },
+  "valAmountMin": "{fieldName} minimal {minFormatted}.",
+  "@valAmountMin": {
+    "placeholders": {
+      "fieldName": { "type": "String" },
+      "minFormatted": { "type": "String" }
+    }
+  },
+  "valAmountMax": "{fieldName} maksimal {maxFormatted}.",
+  "@valAmountMax": {
+    "placeholders": {
+      "fieldName": { "type": "String" },
+      "maxFormatted": { "type": "String" }
+    }
+  },
+  "valComplexNameMin": "Nama komplek minimal 3 huruf.",
+  "valFillBlock": "Isi blok",
+  "valHouseNumberHint": "Contoh 12 atau 12A",
+  "valEnterDigits": "Isi angka",
+  "valAtLeastOneFee": "Isi minimal satu iuran bulanan.",
+  "valPinMismatch": "PIN dan ulangi PIN belum sama.",
+  "pickFromContactsTooltip": "Pilih dari Kontak HP",
+  "photoZoomViewLabel": "Lihat",
+  "createComplexHeadline": "Cukup isi ini, sisanya bisa nanti",
+  "createComplexSubtitle": "Anda menjadi Ketua. Rekening, saldo awal, titik patroli, dan aturan lain bisa dilengkapi kapan saja.",
+  "fieldComplexName": "Nama komplek",
+  "hintComplexName": "Contoh: Perumahan Griya Asri",
+  "fieldYourName": "Nama Anda",
+  "hintGoogleAccountName": "Sesuai akun Google",
+  "helperFounderHouse": "Rumah Anda sendiri. Pengurus juga warga dan ikut bayar iuran.",
+  "sectionMonthlyDuesPerHouse": "Iuran per rumah per bulan",
+  "helperFirstBillNextMonth": "Tagihan pertama terbit bulan depan. Isi 0 kalau tidak ada.",
+  "btnCreatingComplex": "Membuat komplek...",
+  "btnCreateComplex": "Buat komplek",
+  "fieldBlock": "Blok",
+  "hintBlock": "A",
+  "fieldHouseNumber": "Nomor rumah",
+  "hintHouseNumber": "12",
+  "joinCodeHeadline": "Tempel link atau ketik kode",
+  "joinCodeSubtitle": "Link dikirim pengurus lewat WhatsApp. Warga juga bisa memindai poster QR di pos.",
+  "fieldInviteLinkOrCode": "Link atau kode undangan",
+  "hintInviteCode": "Contoh: K7MP4QRA",
+  "fieldWhatsappOptional": "Nomor WhatsApp (opsional)",
+  "btnJoinAsPosition": "Gabung sebagai {position}",
+  "@btnJoinAsPosition": {
+    "placeholders": {
+      "position": { "type": "String" }
+    }
+  },
+  "fieldPosQrCode": "Kode QR HP pos (8 karakter)",
+  "hintEnterSixDigitPin": "Masukkan 6 digit PIN",
+  "fieldComplexCode": "Kode komplek",
+  "hintComplexCode": "Contoh: MELATI",
+  "fieldFullNameKtp": "Nama lengkap sesuai KTP",
+  "hintPersonNameExample": "Contoh: Hendro Kusuma",
+  "fieldActiveWhatsapp": "Nomor WhatsApp aktif",
+  "hintPhoneExample": "Contoh: 0812-8899-8737",
+  "fieldActiveEmailOptional": "Email aktif (opsional)",
+  "hintEmailExample": "nama@email.com",
+  "fieldTenantName": "Nama penyewa",
+  "hintTenantName": "Contoh: Mas Rizky",
+  "fieldTenantPhone": "Nomor HP / WhatsApp penyewa",
+  "fieldTenantEmailOptional": "Email penyewa (opsional)",
+  "hintTenantEmail": "penyewa@email.com",
+  "fieldReceiptAmount": "Nominal struk ini",
+  "fieldNoteOptional": "Catatan (opsional)",
+  "hintPayNextMonth": "Misal: bayar sekalian bulan depan",
+  "fieldDescribeComplaint": "Ceritakan keluhan",
+  "hintDescribeComplaint": "Contoh: Lampu jalan dekat blok B mati sejak kemarin malam",
+  "fieldFeedbackOptional": "Masukan atau apresiasi (opsional)",
+  "fieldLicensePlate": "Nomor polisi",
+  "hintLicensePlate": "Contoh: B 1026 EZP",
+  "fieldVehicleTypeNote": "Jenis / warna kendaraan (opsional)",
+  "hintSearchHouse": "Cari nomor rumah (mis. {exampleHouse})…",
+  "@hintSearchHouse": {
+    "placeholders": {
+      "exampleHouse": { "type": "String" }
+    }
+  },
+  "fieldExplainProof": "Jelaskan bukti Anda",
+  "hintExplainProof": "Contoh: Sudah transfer dari BCA a.n. Budi tanggal 5",
+  "fieldDescribeIssueOrFeedback": "Ceritakan kendala atau masukan",
+  "hintAppFeedbackExample": "Contoh: Tombol bayar sudah mudah digunakan",
+  "fieldShortNotes": "Keterangan singkat",
+  "hintGateBulbExample": "Contoh: Ganti bohlam gerbang sisi selatan",
+  "fieldRequestReason": "Alasan pengajuan",
+  "hintFamilyEventExample": "Contoh: Acara keluarga di luar kota",
+  "fieldAddLogbookNote": "Tambah catatan jaga",
+  "hintLogbookExample": "Contoh: Portal gerbang lancar, HT & senter lengkap",
+  "fieldCoordinatorExplanation": "Penjelasan singkat untuk koordinator",
+  "hintRainHelpExample": "Contoh: Hujan deras dan membantu warga kunci gerbang",
+  "fieldConditionNote": "Catatan kondisi",
+  "hintHouseConditionExample": "Contoh: Pagar terkunci rapat, lampu teras menyala",
+  "fieldResolutionNote": "Catatan penyelesaian",
+  "hintLampFixedExample": "Contoh: Lampu sudah diganti dan menyala normal",
+  "fieldFieldHandlingNote": "Catatan penanganan di lapangan",
+  "hintAmbulanceCoordExample": "Contoh: Sudah koordinasi ambulans & keluarga",
+  "fieldCashAdvanceAmount": "Jumlah kasbon",
+  "hintCashAdvanceAmount": "Contoh: 500.000",
+  "fieldCashAdvancePurpose": "Keperluan",
+  "hintCashAdvancePurpose": "Contoh: Biaya sekolah anak",
+  "fieldFromAccount": "Dari rekening",
+  "fieldToAccount": "Ke rekening",
+  "fieldDestinationAccount": "Rekening tujuan",
+  "fieldSelectAccount": "Pilih rekening",
+  "fieldCategory": "Kategori",
+  "fieldAmount": "Nominal",
+  "hintAmountLarge": "Contoh: 1.250.000",
+  "hintAmountMedium": "Contoh: 250.000",
+  "hintAmountMillion": "Contoh: 1.000.000",
+  "fieldDescription": "Keterangan",
+  "hintPortalRepair": "Contoh: Perbaikan palang portal gerbang",
+  "fieldNote": "Catatan",
+  "fieldBankOrCashBalance": "Saldo mutasi bank / hitung fisik",
+  "fieldDiscrepancyNote": "Catatan selisih (bila ada)",
+  "fieldSelectGuard": "Pilih satpam",
+  "fieldInstructionForGuard": "Arahan untuk satpam",
+  "hintFixedNormal": "Contoh: Sudah diperbaiki dan berfungsi normal",
+  "fieldAnnouncementTitle": "Judul pengumuman",
+  "fieldAnnouncementBody": "Isi pengumuman",
+  "fieldPosition": "Jabatan",
+  "fieldSuccessorAdminName": "Nama pengurus penerus",
+  "fieldBalanceVerificationNote": "Catatan verifikasi saldo / selisih",
+  "hintCsvHouses": "A,15,Gang Melati",
+  "fieldFullName": "Nama lengkap",
+  "hintGuardName": "Contoh: Pak Agus",
+  "fieldPhoneNumber": "Nomor HP",
+  "fieldGuardName": "Nama satpam",
+  "fieldGuardWhatsappOptional": "Nomor WA satpam (opsional)",
+  "fieldCheckpointName": "Nama titik",
+  "hintCheckpointName": "Contoh: Gang Mawar",
+  "fieldBankName": "Nama bank",
+  "hintBankName": "Contoh: BCA",
+  "fieldAccountNumber": "Nomor rekening",
+  "fieldAccountHolder": "Atas nama",
+  "fieldMergePrimaryHouse": "Gabung ke rumah utama (2 kavling = 1)",
+  "fieldSearchHouseOrResident": "Cari nomor rumah atau nama warga",
+  "fieldNewMonthlyRate": "Tarif baru per bulan",
+  "hintNewMonthlyRate": "Contoh: 120.000",
+  "fieldDuesName": "Nama iuran",
+  "fieldMonthlyAmountPerHouse": "Nominal per rumah per bulan",
+  "hintSpecialDuesAmount": "Contoh: 50.000",
+  "fieldPasteBankCsv": "Tempel CSV / mutasi rekening BCA",
+  "fieldAdditionalNoteOptional": "Catatan tambahan (opsional)",
+  "hintUniqueCodeShortfall": "Contoh: Kurang kode unik Rp12",
+  "takeFacePhotoTitle": "Ambil foto wajah",
+  "takeFacePhotoSubtitle": "Wajah menghadap kamera, tanpa topi/masker",
+  "pickFromGalleryTitle": "Pilih dari galeri",
+  "guardCheckInTitle": "Masuk shift satpam",
+  "dialogRecordExpenseTitle": "Catat pengeluaran (P16)",
+  "dialogRecordOtherIncomeTitle": "Catat pemasukan lain (P15)",
+  "dialogAccountTransferTitle": "Transfer antar rekening (P16)",
+  "dialogReconcileBalanceTitle": "Rekonsiliasi saldo (P17)",
+  "dialogAssignToGuardTitle": "Tugaskan ke satpam (P19)",
+  "markImportantAnnouncement": "Tandai pengumuman penting",
+  "flagCommunityVoting": "Kegiatan & Voting warga",
+  "flagGateGuestbook": "Buku tamu di pos gerbang",
+  "flagEntrustedHouses": "Titip Rumah",
+  "flagNeighborHelp": "Tolong-menolong & Pinjam Barang",
+  "flagResidentDirectory": "Usaha Warga (Direktori)",
+  "flagGangCompetition": "Lomba Gang & Hadiah Warga Teraktif",
+  "flagNightWatchNews": "Ronda Warga & Kabar Warga",
+  "flagCommitteeAppreciation": "Apresiasi Pengurus (Warga ke Pengurus)",
+  "dialogAddGuardTitle": "Tambah satpam (P12)",
+  "dialogCreateSpecialDuesTitle": "Buat iuran tambahan (P08)",
+  "adminAuditLogTitle": "Log Audit Pengurus",
+  "dialogNotYouCheckInTitle": "Bukan Anda yang masuk shift?",
+  "cashAdvanceShortTitle": "Kasbon",
+  "dialogAddVehicleTitle": "Tambah kendaraan rumah",
+  "dialogDeleteAccountTitle": "Hapus akun & data pribadi?",
+  "registerHouseTitle": "Daftarkan rumah Anda",
+  "waitingApprovalTitle": "Menunggu persetujuan"
+}

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
@@ -196,8 +197,8 @@ class _AdminHousesResidentsSectionState
                     child: DropdownButtonFormField<String>(
                       initialValue: mergeTargetId,
                       isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Gabung ke rumah utama (2 kavling = 1)',
+                      decoration: InputDecoration(
+                        labelText: ctx.l10n.fieldMergePrimaryHouse,
                       ),
                       items: widget.repository.houses
                           .where((o) => o.id != house.id && !o.isMergedChild)
@@ -392,9 +393,9 @@ class _AdminHousesResidentsSectionState
               ),
         ] else ...<Widget>[
           TextField(
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              labelText: 'Cari nomor rumah atau nama warga',
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              labelText: context.l10n.fieldSearchHouseOrResident,
             ),
             inputFormatters: AppInputFormatters.shortText,
             onChanged: (v) => setState(() {
@@ -542,10 +543,10 @@ class _AdminDuesAndMutationsSectionState
               fieldName: 'Tarif baru',
               minIdr: 1000,
             ),
-            decoration: const InputDecoration(
-              labelText: 'Tarif baru per bulan',
+            decoration: InputDecoration(
+              labelText: ctx.l10n.fieldNewMonthlyRate,
               prefixText: 'Rp ',
-              hintText: 'Contoh: 120.000',
+              hintText: ctx.l10n.hintNewMonthlyRate,
               helperText:
                   'Otomatis membuat selisih kenaikan untuk tahun berjalan',
             ),
@@ -594,7 +595,7 @@ class _AdminDuesAndMutationsSectionState
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => AlertDialog(
-          title: const Text('Buat iuran tambahan (P08)'),
+          title: Text(ctx.l10n.dialogCreateSpecialDuesTitle),
           content: Form(
             key: formKey,
             autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -606,10 +607,12 @@ class _AdminDuesAndMutationsSectionState
                   inputFormatters: AppInputFormatters.shortText,
                   validator: (v) => AppInputValidators.validateRequiredText(
                     v,
-                    fieldName: 'Nama iuran',
+                    fieldName: ctx.l10n.fieldDuesName,
                     minLength: 3,
                   ),
-                  decoration: const InputDecoration(labelText: 'Nama iuran'),
+                  decoration: InputDecoration(
+                    labelText: ctx.l10n.fieldDuesName,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 TextFormField(
@@ -620,13 +623,13 @@ class _AdminDuesAndMutationsSectionState
                   ],
                   validator: (v) => AppInputValidators.validateRupiahAmount(
                     v,
-                    fieldName: 'Nominal iuran',
+                    fieldName: ctx.l10n.fieldMonthlyAmountPerHouse,
                     minIdr: 1000,
                   ),
-                  decoration: const InputDecoration(
-                    labelText: 'Nominal per rumah per bulan',
+                  decoration: InputDecoration(
+                    labelText: ctx.l10n.fieldMonthlyAmountPerHouse,
                     prefixText: 'Rp ',
-                    hintText: 'Contoh: 50.000',
+                    hintText: ctx.l10n.hintSpecialDuesAmount,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -713,8 +716,8 @@ class _AdminDuesAndMutationsSectionState
                 controller: _csvCtrl,
                 inputFormatters: AppInputFormatters.csv,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Tempel CSV / mutasi rekening BCA',
+                decoration: InputDecoration(
+                  labelText: context.l10n.fieldPasteBankCsv,
                 ),
               ),
               const SizedBox(height: 10),

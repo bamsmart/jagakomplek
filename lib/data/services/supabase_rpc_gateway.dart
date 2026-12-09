@@ -13,6 +13,16 @@ final class SupabaseErrorMapper {
     final raw = error.toString();
     final upper = raw.toUpperCase();
 
+    if (upper.contains('540') ||
+        upper.contains('503') ||
+        upper.contains('PROJECT_PAUSED') ||
+        upper.contains('SERVICE UNAVAILABLE')) {
+      return const AppException(
+        code: 'SUPABASE_PAUSED',
+        message:
+            'Server komplek sedang bersiap atau sementara tidak tersedia. Data tetap aman di HP dan akan disinkronkan otomatis.',
+      );
+    }
     if (upper.contains('SOCKETEXCEPTION') ||
         upper.contains('FAILED HOST LOOKUP') ||
         upper.contains('NETWORK') ||
@@ -32,6 +42,13 @@ final class SupabaseErrorMapper {
         message: 'Sesi masuk Anda sudah habis. Silakan masuk kembali.',
       );
     }
+    if (upper.contains('POS_REVOKED') || upper.contains('DEVICE_REVOKED')) {
+      return const AppException(
+        code: 'POS_REVOKED',
+        message:
+            'Perangkat HP Pos ini telah dicabut aksesnya oleh pengurus. Minta kode aktivasi baru dari pengurus.',
+      );
+    }
     if (upper.contains('42501') ||
         upper.contains('ROW-LEVEL SECURITY') ||
         upper.contains('FORBIDDEN')) {
@@ -39,6 +56,12 @@ final class SupabaseErrorMapper {
         code: 'FORBIDDEN',
         message:
             'Anda tidak memiliki izin untuk melakukan tindakan ini. Hubungi pengurus komplek.',
+      );
+    }
+    if (upper.contains('ANON_LIMIT_REACHED')) {
+      return const AppException(
+        code: 'ANON_LIMIT_REACHED',
+        message: 'Batas keluhan tanpa nama (2 kali/bulan) sudah tercapai.',
       );
     }
     if (upper.contains('RATE_LIMITED')) {
@@ -99,6 +122,13 @@ final class SupabaseErrorMapper {
             'Foto yang sama sudah dikirim pada ronde ini. Ambil foto baru.',
       );
     }
+    if (upper.contains('ROUND_NOT_FOUND')) {
+      return const AppException(
+        code: 'ROUND_NOT_FOUND',
+        message:
+            'Ronde patroli tidak ditemukan di server. Muat ulang jadwal shift satpam.',
+      );
+    }
     if (upper.contains('PAIR_CODE_EXPIRED')) {
       return const AppException(
         code: 'PAIR_CODE_EXPIRED',
@@ -148,6 +178,30 @@ final class SupabaseErrorMapper {
       return const AppException(
         code: 'HOUSE_LIMIT',
         message: 'Komplek sudah mencapai batas 999 rumah.',
+      );
+    }
+    if (upper.contains('NO_ACTIVE_ATTENDANCE')) {
+      return const AppException(
+        code: 'NO_ACTIVE_ATTENDANCE',
+        message: 'Tidak ada sesi masuk shift aktif yang dapat disanggah.',
+      );
+    }
+    if (upper.contains('HOUSE_ACCESS_DENIED')) {
+      return const AppException(
+        code: 'HOUSE_ACCESS_DENIED',
+        message: 'Anda belum terdaftar sebagai penghuni aktif pada rumah ini.',
+      );
+    }
+    if (upper.contains('ACCOUNT_NOT_FOUND')) {
+      return const AppException(
+        code: 'ACCOUNT_NOT_FOUND',
+        message: 'Rekening tujuan komplek tidak ditemukan atau tidak aktif.',
+      );
+    }
+    if (upper.contains('NO_MONTH_SELECTED')) {
+      return const AppException(
+        code: 'NO_MONTH_SELECTED',
+        message: 'Pilih minimal satu bulan tagihan yang dibayar.',
       );
     }
     return const AppException(
@@ -572,6 +626,8 @@ class SupabaseRpcGateway {
     required int deviceUptimeMs,
     required DateTime clientCapturedAtUtc,
     bool isOfflineQueued = false,
+    String? assignmentId,
+    int? roundNumber,
   }) {
     return _guard(() async {
       final res = await _transport
@@ -590,8 +646,31 @@ class SupabaseRpcGateway {
             'p_device_uptime_ms': deviceUptimeMs,
             'p_client_captured_at': clientCapturedAtUtc.toIso8601String(),
             'p_is_offline_queued': isOfflineQueued,
+            if (assignmentId != null && assignmentId.trim().isNotEmpty)
+              'p_assignment_id': assignmentId.trim(),
+            if (roundNumber != null && roundNumber > 0)
+              'p_round_number': roundNumber,
           });
       return RemotePatrolPhotoReceipt.fromJson(res);
+    });
+  }
+
+  /// Syncs queued offline gate/activity records (`extra_activity`, `guest_visit`,
+  /// `logbook`) idempotently via `0012` RPC (`F4.9`).
+  Future<AppResult<Map<String, dynamic>>> submitOfflineGateEventIdempotent({
+    required String clientOperationId,
+    required String eventType,
+    required Map<String, dynamic> payload,
+    required DateTime clientRecordedAtUtc,
+  }) {
+    return _guard(() async {
+      return _transport
+          .callRpc('submit_offline_gate_event_idempotent', <String, dynamic>{
+            'p_client_operation_id': clientOperationId,
+            'p_event_type': eventType,
+            'p_payload': payload,
+            'p_client_recorded_at': clientRecordedAtUtc.toIso8601String(),
+          });
     });
   }
 
@@ -675,6 +754,235 @@ class SupabaseRpcGateway {
         if (stackTrace != null && stackTrace.isNotEmpty)
           'p_stack_trace': stackTrace,
       });
+    });
+  }
+
+  /// Hydrates the authenticated user/POS profile & active complex context (`F4.3`–`F4.7`).
+  Future<AppResult<RemoteSessionProfile>> getMySessionProfile() {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'get_my_session_profile',
+        const <String, dynamic>{},
+      );
+      return RemoteSessionProfile.fromJson(res);
+    });
+  }
+
+  /// Reports an unauthorized shift check-in ("Bukan saya") and locks the guard
+  /// PIN immediately (`F3.7`).
+  Future<AppResult<RemoteShiftHijackReport>> reportUnauthorizedShiftCheckIn({
+    String? attendanceId,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('report_unauthorized_shift_checkin', <String, dynamic>{
+            if (attendanceId != null && attendanceId.trim().isNotEmpty)
+              'p_attendance_id': attendanceId.trim(),
+          });
+      return RemoteShiftHijackReport.fromJson(res);
+    });
+  }
+
+  /// Offline-queue-safe, idempotent citizen payment submission (`F4.4` & `F4.9`).
+  Future<AppResult<RemoteSubmittedPayment>> submitPaymentIdempotent({
+    required String clientOperationId,
+    required String houseId,
+    required String bankAccountId,
+    required List<String> billingMonthsIso,
+    required int baseAmountIdr,
+    required int uniqueCodeIdr,
+    required int totalTransferIdr,
+    String? proofUrl,
+    String? proofSha256,
+    String? proofDhash,
+    String? bankReference,
+    int? ocrAmountIdr,
+    String? ocrDateIso,
+    String? ocrStatusKeyword,
+    DateTime? clientRecordedAtUtc,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'submit_payment_idempotent',
+        <String, dynamic>{
+          'p_client_operation_id': clientOperationId,
+          'p_house_id': houseId,
+          'p_bank_account_id': bankAccountId,
+          'p_billing_months': billingMonthsIso,
+          'p_base_amount_idr': baseAmountIdr,
+          'p_unique_code_idr': uniqueCodeIdr,
+          'p_total_transfer_idr': totalTransferIdr,
+          if (proofUrl != null && proofUrl.isNotEmpty) 'p_proof_url': proofUrl,
+          if (proofSha256 != null && proofSha256.isNotEmpty)
+            'p_proof_sha256': proofSha256,
+          if (proofDhash != null && proofDhash.isNotEmpty)
+            'p_proof_dhash': proofDhash,
+          if (bankReference != null && bankReference.isNotEmpty)
+            'p_bank_reference': bankReference,
+          'p_ocr_amount_idr': ?ocrAmountIdr,
+          if (ocrDateIso != null && ocrDateIso.isNotEmpty)
+            'p_ocr_date': ocrDateIso,
+          if (ocrStatusKeyword != null && ocrStatusKeyword.isNotEmpty)
+            'p_ocr_status_keyword': ocrStatusKeyword,
+          if (clientRecordedAtUtc != null)
+            'p_client_recorded_at': clientRecordedAtUtc.toIso8601String(),
+        },
+      );
+      return RemoteSubmittedPayment.fromJson(res);
+    });
+  }
+
+  /// Resolves dedicated vs shared Supabase server metadata for a join code (`F5.8`).
+  Future<AppResult<RemoteComplexDirectoryEntry>> lookupComplexServer(
+    String joinCode,
+  ) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'lookup_complex_server',
+        <String, dynamic>{'p_join_code': joinCode.trim().toUpperCase()},
+      );
+      return RemoteComplexDirectoryEntry.fromJson(res);
+    });
+  }
+
+  /// Revokes a paired guard post device immediately (committee only — `0013`).
+  Future<AppResult<void>> revokePosDevice(String posDeviceId) {
+    return _guard(() async {
+      await _transport.callRpc('revoke_pos_device', <String, dynamic>{
+        'p_pos_device_id': posDeviceId,
+      });
+    });
+  }
+
+  /// Persists an urgent citizen emergency alert (fires `0009` push outbox trigger).
+  Future<AppResult<String>> triggerEmergencyAlert({
+    required String houseId,
+    required String incidentType,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'trigger_emergency_alert',
+        <String, dynamic>{
+          'p_house_id': houseId,
+          'p_incident_type': incidentType,
+        },
+      );
+      final alertId = res['alert_id'] ?? res['value'];
+      if (alertId is! String || alertId.isEmpty) {
+        throw const FormatException(
+          'Format respon trigger_emergency_alert tidak valid',
+        );
+      }
+      return alertId;
+    });
+  }
+
+  /// Marks an active emergency alert as `resolved` or `false_alarm_cancelled`.
+  Future<AppResult<void>> resolveEmergencyAlert({
+    required String alertId,
+    required String status,
+    String? resolutionNote,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('resolve_emergency_alert', <String, dynamic>{
+        'p_alert_id': alertId,
+        'p_status': status,
+        if (resolutionNote != null && resolutionNote.trim().isNotEmpty)
+          'p_resolution_note': resolutionNote.trim(),
+      });
+    });
+  }
+
+  /// Publishes a complex announcement (fires `0009` push outbox trigger).
+  Future<AppResult<String>> publishAnnouncement({
+    required String title,
+    required String body,
+    bool isImportant = false,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'publish_announcement',
+        <String, dynamic>{
+          'p_title': title,
+          'p_body': body,
+          'p_is_important': isImportant,
+        },
+      );
+      final id = res['announcement_id'] ?? res['value'];
+      if (id is! String || id.isEmpty) {
+        throw const FormatException(
+          'Format respon publish_announcement tidak valid',
+        );
+      }
+      return id;
+    });
+  }
+
+  /// Submits a resident complaint with server-enforced monthly anonymous cap.
+  Future<AppResult<String>> submitComplaint({
+    required String houseId,
+    required String category,
+    required String description,
+    bool isAnonymous = false,
+    String? locationLabel,
+    String? beforePhotoUrl,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('submit_complaint', <String, dynamic>{
+            'p_house_id': houseId,
+            'p_category': category,
+            'p_description': description,
+            'p_is_anonymous': isAnonymous,
+            if (locationLabel != null && locationLabel.trim().isNotEmpty)
+              'p_location_label': locationLabel.trim(),
+            if (beforePhotoUrl != null && beforePhotoUrl.trim().isNotEmpty)
+              'p_before_photo_url': beforePhotoUrl.trim(),
+          });
+      final id = res['complaint_id'] ?? res['value'];
+      if (id is! String || id.isEmpty) {
+        throw const FormatException(
+          'Format respon submit_complaint tidak valid',
+        );
+      }
+      return id;
+    });
+  }
+
+  /// Records a committee cash expense idempotently & updates account balance.
+  Future<AppResult<String>> recordExpenseIdempotent({
+    required String clientOperationId,
+    required String bankAccountId,
+    required String category,
+    required int amountIdr,
+    required String description,
+    required String txDateIso,
+    String? proofUrl,
+    String? linkedComponentId,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'record_expense_idempotent',
+        <String, dynamic>{
+          'p_client_operation_id': clientOperationId,
+          'p_bank_account_id': bankAccountId,
+          'p_category': category,
+          'p_amount_idr': amountIdr,
+          'p_description': description,
+          'p_tx_date': txDateIso,
+          if (proofUrl != null && proofUrl.trim().isNotEmpty)
+            'p_proof_url': proofUrl.trim(),
+          if (linkedComponentId != null && linkedComponentId.trim().isNotEmpty)
+            'p_linked_component_id': linkedComponentId.trim(),
+        },
+      );
+      final id = res['transaction_id'] ?? res['value'];
+      if (id is! String || id.isEmpty) {
+        throw const FormatException(
+          'Format respon record_expense_idempotent tidak valid',
+        );
+      }
+      return id;
     });
   }
 
@@ -793,4 +1101,178 @@ class RemotePaymentVerificationResult {
 
   final bool success;
   final String message;
+}
+
+@immutable
+class RemoteSessionProfile {
+  const RemoteSessionProfile({
+    required this.hasActiveComplex,
+    this.complexId,
+    this.complexName,
+    this.joinCode = '',
+    this.isSetupLocked = false,
+    this.isPosDevice = false,
+    this.posLabel,
+    this.userId,
+    this.fullName = 'Warga',
+    this.phone = '',
+    this.email,
+    this.primaryRole = 'warga',
+    this.isApproved = false,
+    this.whatsappReminderEnabled = true,
+    this.houseIds = const <String>[],
+    this.committeeRoles = const <String>[],
+    this.guardId,
+  });
+
+  factory RemoteSessionProfile.fromJson(Map<String, dynamic> json) {
+    final hasActive = json['has_active_complex'] == true;
+    if (!hasActive) {
+      return RemoteSessionProfile(
+        hasActiveComplex: false,
+        isPosDevice: json['is_pos_device'] == true,
+      );
+    }
+    final rawHouses = json['house_ids'];
+    final rawRoles = json['committee_roles'];
+    return RemoteSessionProfile(
+      hasActiveComplex: true,
+      complexId: json['complex_id'] as String?,
+      complexName: json['complex_name'] as String?,
+      joinCode: (json['join_code'] as String?) ?? '',
+      isSetupLocked: json['is_setup_locked'] == true,
+      isPosDevice: json['is_pos_device'] == true,
+      posLabel: json['pos_label'] as String?,
+      userId: json['user_id'] as String?,
+      fullName: (json['full_name'] as String?) ?? 'Warga',
+      phone: (json['phone'] as String?) ?? '',
+      email: json['email'] as String?,
+      primaryRole: (json['primary_role'] as String?) ?? 'warga',
+      isApproved: json['is_approved'] == true,
+      whatsappReminderEnabled: json['whatsapp_reminder_enabled'] != false,
+      houseIds: rawHouses is List
+          ? rawHouses.whereType<String>().toList()
+          : const <String>[],
+      committeeRoles: rawRoles is List
+          ? rawRoles.whereType<String>().toList()
+          : const <String>[],
+      guardId: json['guard_id'] as String?,
+    );
+  }
+
+  final bool hasActiveComplex;
+  final String? complexId;
+  final String? complexName;
+  final String joinCode;
+  final bool isSetupLocked;
+  final bool isPosDevice;
+  final String? posLabel;
+  final String? userId;
+  final String fullName;
+  final String phone;
+  final String? email;
+  final String primaryRole;
+  final bool isApproved;
+  final bool whatsappReminderEnabled;
+  final List<String> houseIds;
+  final List<String> committeeRoles;
+  final String? guardId;
+}
+
+@immutable
+class RemoteShiftHijackReport {
+  const RemoteShiftHijackReport({
+    required this.ok,
+    required this.attendanceId,
+    required this.guardId,
+    required this.pinLocked,
+  });
+
+  factory RemoteShiftHijackReport.fromJson(Map<String, dynamic> json) {
+    return switch (json) {
+      {
+        'ok': final bool ok,
+        'attendance_id': final String attendanceId,
+        'guard_id': final String guardId,
+      } =>
+        RemoteShiftHijackReport(
+          ok: ok,
+          attendanceId: attendanceId,
+          guardId: guardId,
+          pinLocked: json['pin_locked'] != false,
+        ),
+      _ => throw const FormatException(
+        'Format respon report_unauthorized_shift_checkin tidak valid',
+      ),
+    };
+  }
+
+  final bool ok;
+  final String attendanceId;
+  final String guardId;
+  final bool pinLocked;
+}
+
+@immutable
+class RemoteSubmittedPayment {
+  const RemoteSubmittedPayment({
+    required this.paymentId,
+    required this.status,
+    required this.isFlaggedSuspicious,
+  });
+
+  factory RemoteSubmittedPayment.fromJson(Map<String, dynamic> json) {
+    return switch (json) {
+      {'payment_id': final String paymentId, 'status': final String status} =>
+        RemoteSubmittedPayment(
+          paymentId: paymentId,
+          status: status,
+          isFlaggedSuspicious: json['is_flagged_suspicious'] == true,
+        ),
+      _ => throw const FormatException(
+        'Format respon submit_payment_idempotent tidak valid',
+      ),
+    };
+  }
+
+  final String paymentId;
+  final String status;
+  final bool isFlaggedSuspicious;
+}
+
+@immutable
+class RemoteComplexDirectoryEntry {
+  const RemoteComplexDirectoryEntry({
+    required this.found,
+    this.joinCode = '',
+    this.complexId,
+    this.complexName = '',
+    this.supabaseUrl = '',
+    this.supabasePublishableKey = '',
+    this.isDedicatedServer = false,
+  });
+
+  factory RemoteComplexDirectoryEntry.fromJson(Map<String, dynamic> json) {
+    if (json['found'] != true) {
+      return const RemoteComplexDirectoryEntry(found: false);
+    }
+    return RemoteComplexDirectoryEntry(
+      found: true,
+      joinCode: (json['join_code'] as String?) ?? '',
+      complexId: json['complex_id'] as String?,
+      complexName: (json['complex_name'] as String?) ?? '',
+      supabaseUrl: (json['supabase_url'] as String?) ?? '',
+      supabasePublishableKey:
+          (json['supabase_publishable_key'] as String?) ?? '',
+      isDedicatedServer: json['is_dedicated_server'] == true,
+    );
+  }
+
+  final bool found;
+  final String joinCode;
+  final String? complexId;
+  final String complexName;
+  final String supabaseUrl;
+  final String supabasePublishableKey;
+  final bool isDedicatedServer;
 }

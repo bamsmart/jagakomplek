@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
@@ -10,6 +11,7 @@ import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
+import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
@@ -39,7 +41,7 @@ class ComplexInfoView extends StatelessWidget {
 
     return WargaShell(
       nav: nav,
-      title: 'Info & CCTV komplek',
+      title: context.l10n.infoCctvTitle,
       showBackButton: true,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -221,9 +223,10 @@ class _GuardRatingViewState extends State<GuardRatingView> {
     final alreadyRated = widget.repository.hasRatedGuardsThisPeriod;
     final eligibleGuards = widget.repository.guardsEligibleForRating(period);
 
+    final l10n = context.l10n;
     return WargaShell(
       nav: widget.nav,
-      title: 'Rating satpam ${period.fullName}',
+      title: l10n.guardRatingTitle(period.fullName),
       showBackButton: true,
       body: eligibleGuards.isEmpty
           ? Center(
@@ -231,7 +234,7 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                 padding: const EdgeInsets.all(24),
                 child: AppEmptyState(
                   icon: Icons.shield_outlined,
-                  title: 'Belum ada satpam bertugas di ${period.shortLabel}',
+                  title: l10n.noGuardsOnDutyTitle(period.shortLabel),
                   message:
                       'Daftar penilaian hanya menampilkan satpam yang benar-benar mencatat kehadiran pada ${period.label}.',
                 ),
@@ -244,8 +247,8 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   if (alreadyRated) ...<Widget>[
-                    const StatusPill(
-                      label: 'Rumah Anda sudah mengirim penilaian periode ini',
+                    StatusPill(
+                      label: l10n.alreadyRatedNotice,
                       tone: SemanticTone.success,
                       icon: Icons.check_circle_outline,
                     ),
@@ -340,8 +343,8 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                     controller: _commentController,
                     enabled: !alreadyRated,
                     inputFormatters: AppInputFormatters.note,
-                    decoration: const InputDecoration(
-                      labelText: 'Masukan atau apresiasi (opsional)',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.fieldFeedbackOptional,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -417,7 +420,7 @@ class HouseProfileView extends StatelessWidget {
 
     return WargaShell(
       nav: nav,
-      title: 'Profil & menu lainnya',
+      title: context.l10n.profileMoreTitle,
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         child: Column(
@@ -548,72 +551,98 @@ class HouseProfileView extends StatelessWidget {
                       final labelCtrl = TextEditingController();
                       showDialog<void>(
                         context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: const Text('Tambah kendaraan rumah'),
-                          content: Form(
-                            key: formKey,
-                            autovalidateMode:
-                                AutovalidateMode.onUserInteraction,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                TextFormField(
-                                  controller: plateCtrl,
-                                  inputFormatters: AppInputFormatters.plate,
-                                  textCapitalization:
-                                      TextCapitalization.characters,
-                                  validator:
-                                      AppInputValidators.validateLicensePlate,
-                                  decoration: const InputDecoration(
-                                    labelText:
-                                        'Nomor polisi (misal B 1234 ABC)',
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                TextFormField(
-                                  controller: labelCtrl,
-                                  inputFormatters: AppInputFormatters.shortText,
-                                  validator: (v) =>
-                                      AppInputValidators.validateRequiredText(
-                                        v,
-                                        fieldName: 'Jenis & warna kendaraan',
-                                        minLength: 2,
+                        builder: (ctx) => StatefulBuilder(
+                          builder: (ctx, setModalState) {
+                            final canSave =
+                                AppInputValidators.validateLicensePlate(
+                                      plateCtrl.text,
+                                    ) ==
+                                    null &&
+                                AppInputValidators.validateRequiredText(
+                                      labelCtrl.text,
+                                      fieldName: 'Jenis & warna kendaraan',
+                                      minLength: 2,
+                                    ) ==
+                                    null;
+                            return AlertDialog(
+                              title: Text(ctx.l10n.dialogAddVehicleTitle),
+                              content: Form(
+                                key: formKey,
+                                autovalidateMode:
+                                    AutovalidateMode.onUserInteraction,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    TextFormField(
+                                      controller: plateCtrl,
+                                      inputFormatters: AppInputFormatters.plate,
+                                      textCapitalization:
+                                          TextCapitalization.characters,
+                                      onChanged: (_) => setModalState(() {}),
+                                      validator: AppInputValidators
+                                          .validateLicensePlate,
+                                      decoration: InputDecoration(
+                                        labelText: ctx.l10n.fieldLicensePlate,
+                                        hintText: ctx.l10n.hintLicensePlate,
                                       ),
-                                  decoration: const InputDecoration(
-                                    labelText:
-                                        'Jenis & warna (misal Vario Hitam)',
-                                  ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    TextFormField(
+                                      controller: labelCtrl,
+                                      inputFormatters:
+                                          AppInputFormatters.shortText,
+                                      onChanged: (_) => setModalState(() {}),
+                                      validator: (v) =>
+                                          AppInputValidators.validateRequiredText(
+                                            v,
+                                            fieldName:
+                                                ctx.l10n.fieldVehicleTypeNote,
+                                            minLength: 2,
+                                          ),
+                                      decoration: InputDecoration(
+                                        labelText:
+                                            ctx.l10n.fieldVehicleTypeNote,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              actions: <Widget>[
+                                TextButton(
+                                  onPressed: () => Navigator.of(ctx).pop(),
+                                  child: const Text('Batal'),
+                                ),
+                                FilledButton(
+                                  onPressed: canSave
+                                      ? () {
+                                          if (!formKey.currentState!
+                                              .validate()) {
+                                            return;
+                                          }
+                                          final res = repository.addVehicle(
+                                            plate: plateCtrl.text,
+                                            vehicleType: 'Kendaraan',
+                                            label: labelCtrl.text,
+                                          );
+                                          Navigator.of(ctx).pop();
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                res.isFailure
+                                                    ? res.errorOrNull!.message
+                                                    : 'Kendaraan ditambahkan.',
+                                              ),
+                                            ),
+                                          );
+                                        }
+                                      : null,
+                                  child: const Text('Simpan'),
                                 ),
                               ],
-                            ),
-                          ),
-                          actions: <Widget>[
-                            TextButton(
-                              onPressed: () => Navigator.of(ctx).pop(),
-                              child: const Text('Batal'),
-                            ),
-                            FilledButton(
-                              onPressed: () {
-                                if (!formKey.currentState!.validate()) return;
-                                final res = repository.addVehicle(
-                                  plate: plateCtrl.text,
-                                  vehicleType: 'Kendaraan',
-                                  label: labelCtrl.text,
-                                );
-                                Navigator.of(ctx).pop();
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      res.isFailure
-                                          ? res.errorOrNull!.message
-                                          : 'Kendaraan ditambahkan.',
-                                    ),
-                                  ),
-                                );
-                              },
-                              child: const Text('Simpan'),
-                            ),
-                          ],
+                            );
+                          },
                         ),
                       ).whenComplete(() {
                         plateCtrl.dispose();
@@ -630,7 +659,7 @@ class HouseProfileView extends StatelessWidget {
             if (user.hasCommitteeRole) ...<Widget>[
               AppPrimaryButton(
                 key: const ValueKey<String>('switch_to_pengurus_btn'),
-                label: 'Beralih ke Mode Pengurus',
+                label: context.l10n.switchToAdminMode,
                 icon: Icons.admin_panel_settings_outlined,
                 onPressed: () {
                   repository.setAppMode(AppMode.pengurus);
@@ -645,49 +674,51 @@ class HouseProfileView extends StatelessWidget {
                 children: <Widget>[
                   _MenuRow(
                     icon: Icons.account_balance_wallet_outlined,
-                    label: 'Kas & laporan keuangan komplek',
+                    label: context.l10n.menuCashAndReports,
                     onTap: () => nav.push(AppRoute.wargaKas),
                   ),
                   Divider(height: 1, color: AppColors.border),
                   _MenuRow(
                     icon: Icons.receipt_long_outlined,
-                    label: 'Riwayat bayar & kuitansi',
+                    label: context.l10n.menuPaymentHistory,
                     onTap: () => nav.push(AppRoute.wargaRiwayatBayar),
                   ),
                   Divider(height: 1, color: AppColors.border),
                   _MenuRow(
                     icon: Icons.grid_view_outlined,
-                    label: 'Status iuran 40 rumah',
+                    label: context.l10n.menuAllHousesCount(
+                      repository.houses.length,
+                    ),
                     onTap: () => nav.push(AppRoute.wargaStatusRumah),
                   ),
                   Divider(height: 1, color: AppColors.border),
                   _MenuRow(
                     icon: Icons.campaign_outlined,
-                    label: 'Semua pengumuman komplek',
+                    label: context.l10n.menuAllAnnouncements,
                     onTap: () => nav.push(AppRoute.wargaPengumuman),
                   ),
                   Divider(height: 1, color: AppColors.border),
                   _MenuRow(
                     icon: Icons.videocam_outlined,
-                    label: 'CCTV, grup WA & nomor penting',
+                    label: context.l10n.menuCctvAndContacts,
                     onTap: () => nav.push(AppRoute.wargaInfo),
                   ),
                   Divider(height: 1, color: AppColors.border),
                   _MenuRow(
                     icon: Icons.star_outline,
-                    label: 'Rating satpam bulanan',
+                    label: context.l10n.menuMonthlyGuardRating,
                     onTap: () => nav.push(AppRoute.wargaRating),
                   ),
                   Divider(height: 1, color: AppColors.border),
                   _MenuRow(
                     icon: Icons.person_add_outlined,
-                    label: 'Daftarkan penyewa rumah',
+                    label: context.l10n.menuRegisterTenant,
                     onTap: () => nav.push(AppRoute.wargaSewa),
                   ),
                   Divider(height: 1, color: AppColors.border),
                   _MenuRow(
                     icon: Icons.notifications_outlined,
-                    label: 'Pengaturan notifikasi',
+                    label: context.l10n.menuNotificationSettings,
                     onTap: () => nav.push(AppRoute.wargaNotifikasi),
                   ),
                   Divider(height: 1, color: AppColors.border),
@@ -705,13 +736,13 @@ class HouseProfileView extends StatelessWidget {
                   Divider(height: 1, color: AppColors.border),
                   _MenuRow(
                     icon: Icons.feedback_outlined,
-                    label: 'Laporkan masalah & saran',
+                    label: context.l10n.menuReportIssue,
                     onTap: () => nav.push(AppRoute.wargaSaran),
                   ),
                   Divider(height: 1, color: AppColors.border),
                   _MenuRow(
                     icon: Icons.install_mobile_outlined,
-                    label: 'Panduan pasang aplikasi ke layar utama',
+                    label: context.l10n.menuInstallGuide,
                     onTap: () => nav.push(AppRoute.wargaPasang),
                   ),
                 ],
@@ -744,11 +775,13 @@ class HouseProfileView extends StatelessWidget {
               _CloudComplexSwitcherCard(
                 session: AppSessionScope.maybeOf(context)!,
               ),
+            const LanguagePickerCard(),
+            const SizedBox(height: 12),
             const ThemePickerCard(),
             const SizedBox(height: 16),
             AppDangerButton(
               key: const ValueKey<String>('switch_account_btn'),
-              label: 'Ganti akun / keluar',
+              label: context.l10n.menuSwitchAccount,
               icon: Icons.logout_rounded,
               onPressed: () async {
                 final session = AppSessionScope.maybeOf(context);
@@ -787,7 +820,7 @@ class HouseProfileView extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Hapus akun & data pribadi?'),
+        title: Text(dialogContext.l10n.dialogDeleteAccountTitle),
         content: const Text(
           'Nama, nomor telepon, email, dan token notifikasi Anda akan dihapus dari akun ini. '
           'Catatan iuran & pembukuan kas komplek tetap disimpan secara anonim untuk transparansi audit warga.',

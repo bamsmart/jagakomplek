@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
@@ -27,11 +28,7 @@ class WargaHomeView extends StatelessWidget {
   final AppNavigationController nav;
 
   String _greetingForWib(DateTime nowWib) {
-    final hour = nowWib.hour;
-    if (hour < 11) return 'Selamat pagi,';
-    if (hour < 15) return 'Selamat siang,';
-    if (hour < 18) return 'Selamat sore,';
-    return 'Selamat malam,';
+    return AppStrings.current.greetingForHour(nowWib.hour);
   }
 
   @override
@@ -223,28 +220,28 @@ class WargaHomeView extends StatelessWidget {
                 _QuickTile(
                   key: const ValueKey<String>('quick_tagihan'),
                   icon: Icons.receipt_long_outlined,
-                  label: 'Tagihan',
+                  label: AppStrings.current.quickTileBills,
                   onTap: () => nav.push(AppRoute.wargaTagihan),
                 ),
                 const SizedBox(width: 8),
                 _QuickTile(
                   key: const ValueKey<String>('quick_lapor'),
                   icon: Icons.photo_camera_outlined,
-                  label: 'Lapor',
+                  label: AppStrings.current.quickTileReport,
                   onTap: () => nav.push(AppRoute.wargaLapor),
                 ),
                 const SizedBox(width: 8),
                 _QuickTile(
                   key: const ValueKey<String>('quick_kas'),
                   icon: Icons.trending_up_rounded,
-                  label: 'Kas',
+                  label: AppStrings.current.quickTileCash,
                   onTap: () => nav.push(AppRoute.wargaKas),
                 ),
                 const SizedBox(width: 8),
                 _QuickTile(
                   key: const ValueKey<String>('quick_rating'),
                   icon: Icons.star_outline_rounded,
-                  label: 'Rating',
+                  label: AppStrings.current.quickTileRating,
                   onTap: () => nav.push(AppRoute.wargaRating),
                 ),
               ],
@@ -301,8 +298,8 @@ class WargaHomeView extends StatelessWidget {
                       StatusPill(
                         label:
                             latestAnnouncement.readHouseIds.contains(house.id)
-                            ? 'Dibaca'
-                            : 'Baru',
+                            ? AppStrings.current.announcementRead
+                            : AppStrings.current.announcementNew,
                         tone: latestAnnouncement.readHouseIds.contains(house.id)
                             ? SemanticTone.neutral
                             : SemanticTone.success,
@@ -390,7 +387,7 @@ class _DuesHeroCard extends StatelessWidget {
                   children: <Widget>[
                     Expanded(
                       child: Text(
-                        'Iuran $monthLabel',
+                        AppStrings.current.duesForMonth(monthLabel),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
@@ -401,10 +398,10 @@ class _DuesHeroCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     StatusPill(
                       label: isPaid
-                          ? 'Lunas'
+                          ? AppStrings.current.statusPaid
                           : isPending
-                          ? 'Menunggu'
-                          : 'Belum bayar',
+                          ? AppStrings.current.statusPendingShort
+                          : AppStrings.current.statusUnpaidShort,
                       tone: isPaid
                           ? SemanticTone.success
                           : isPending
@@ -416,9 +413,9 @@ class _DuesHeroCard extends StatelessWidget {
                 const SizedBox(height: 10),
                 Text(
                   isPaid
-                      ? 'Iuran bulan ini lunas'
+                      ? AppStrings.current.heroPaidTitle
                       : isPending
-                      ? 'Menunggu verifikasi bendahara'
+                      ? AppStrings.current.heroPendingTitle
                       : RupiahFormatter.format(totalDueIdr),
                   style: AppTypography.displayAmount(
                     fontSize: isPending ? 22 : 32,
@@ -427,10 +424,10 @@ class _DuesHeroCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   isPaid
-                      ? 'Terima kasih sudah menjaga komplek tetap aman & bersih.'
+                      ? AppStrings.current.heroPaidSubtitle
                       : isPending
-                      ? 'Bukti transfer Anda sedang dicocokkan dengan mutasi rekening.'
-                      : 'Rumah Anda termasuk $unpaidCount rumah yang belum bayar bulan ini.',
+                      ? AppStrings.current.heroPendingSubtitle
+                      : AppStrings.current.heroUnpaidSubtitle(unpaidCount),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -453,7 +450,10 @@ class _DuesHeroCard extends StatelessWidget {
                         children: <Widget>[
                           Expanded(
                             child: Text(
-                              '$paidCount dari $activeHouseCount rumah sudah lunas',
+                              AppStrings.current.housesPaidProgress(
+                                paidCount,
+                                activeHouseCount,
+                              ),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
@@ -464,7 +464,7 @@ class _DuesHeroCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            'Lihat status',
+                            AppStrings.current.viewStatusLink,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -507,8 +507,8 @@ class _DuesHeroCard extends StatelessWidget {
                   AppPrimaryButton(
                     key: const ValueKey<String>('home_bayar_btn'),
                     label: isPending
-                        ? 'Lihat rincian tagihan'
-                        : 'Bayar sekarang',
+                        ? AppStrings.current.viewBillDetails
+                        : AppStrings.current.payNow,
                     trailingIcon: Icons.arrow_forward_rounded,
                     backgroundColor: AppColors.heroCta,
                     foregroundColor: AppColors.heroCtaInk,

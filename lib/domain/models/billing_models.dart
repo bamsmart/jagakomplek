@@ -181,6 +181,7 @@ class PaymentSubmission {
     this.receiptNumber,
     this.note,
     this.proofImageBytes,
+    this.receiptItems = const <ReceiptProofItem>[],
   });
 
   final String id;
@@ -213,6 +214,15 @@ class PaymentSubmission {
   final String? receiptNumber;
   final String? note;
 
+  /// Individual receipt items when a citizen uploads multiple transfer receipts
+  /// in a single grouped verification packet (`#13`).
+  final List<ReceiptProofItem> receiptItems;
+
+  bool get isMultiReceipt => receiptItems.length > 1;
+  int get receiptCount => receiptItems.isEmpty ? 1 : receiptItems.length;
+  bool get hasManualOcrEdits =>
+      receiptItems.any((item) => item.wasManuallyEdited);
+
   PaymentSubmission copyWith({
     PaymentStatus? status,
     String? rejectionReason,
@@ -224,6 +234,7 @@ class PaymentSubmission {
     bool? isFlaggedSuspicious,
     String? suspiciousReason,
     Uint8List? proofImageBytes,
+    List<ReceiptProofItem>? receiptItems,
   }) {
     return PaymentSubmission(
       id: id,
@@ -255,6 +266,48 @@ class PaymentSubmission {
       verifiedAtWib: verifiedAtWib ?? this.verifiedAtWib,
       receiptNumber: receiptNumber ?? this.receiptNumber,
       note: note,
+      receiptItems: receiptItems ?? this.receiptItems,
+    );
+  }
+}
+
+/// One receipt photo inside a multi-receipt batch payment submission (`#13`).
+@immutable
+class ReceiptProofItem {
+  const ReceiptProofItem({
+    required this.id,
+    required this.imageBytes,
+    required this.sha256,
+    required this.userAmountIdr,
+    this.ocrAmountIdr,
+    this.ocrDateText,
+    this.bankReference,
+    this.ocrStatusLabel = 'Perlu cek manual',
+  });
+
+  final String id;
+  final Uint8List imageBytes;
+  final String sha256;
+  final int? ocrAmountIdr;
+  final int userAmountIdr;
+  final String? ocrDateText;
+  final String? bankReference;
+  final String ocrStatusLabel;
+
+  /// True when the citizen changed the OCR-detected nominal before submitting.
+  bool get wasManuallyEdited =>
+      ocrAmountIdr != null && ocrAmountIdr != userAmountIdr;
+
+  ReceiptProofItem copyWith({int? userAmountIdr}) {
+    return ReceiptProofItem(
+      id: id,
+      imageBytes: imageBytes,
+      sha256: sha256,
+      ocrAmountIdr: ocrAmountIdr,
+      userAmountIdr: userAmountIdr ?? this.userAmountIdr,
+      ocrDateText: ocrDateText,
+      bankReference: bankReference,
+      ocrStatusLabel: ocrStatusLabel,
     );
   }
 }

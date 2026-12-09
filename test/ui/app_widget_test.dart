@@ -1069,6 +1069,21 @@ class _FakeDeviceMediaOcrService implements DeviceMediaOcrService {
   }
 
   @override
+  Future<List<CapturedMediaResult>> pickMultipleImagesFromGallery({
+    bool runOcr = true,
+    int maxCount = 10,
+  }) async {
+    final first = await pickImageFromGallery(runOcr: runOcr);
+    return first == null
+        ? const <CapturedMediaResult>[]
+        : <CapturedMediaResult>[first];
+  }
+
+  @override
+  Future<PickedContact?> pickContact() async =>
+      const PickedContact(name: 'Budi Santoso', phone: '081288998737');
+
+  @override
   Future<String> recognizeText({
     required Uint8List imageBytes,
     String? filePath,
@@ -1076,6 +1091,9 @@ class _FakeDeviceMediaOcrService implements DeviceMediaOcrService {
     recognizeCalls++;
     return 'Transfer Berhasil\nRp. 200.012,00\n07/12/2026\nNo. Referensi 99887766';
   }
+
+  @override
+  Future<CapturedMediaResult?> recoverLostPhoto() async => null;
 }
 
 /// GPS fix standing in Gang Kenanga (the gang still missing photos in the demo).

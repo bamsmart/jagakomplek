@@ -4,8 +4,10 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
+import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Canonical Android notification channels matching `notification_outbox.channel` (F6.2).
 final class PushChannels {
@@ -30,11 +32,14 @@ final class PushRouteResolver {
     }
     return switch (type) {
       'payment_verified' || 'payment_submitted' => AppRoute.wargaRiwayatBayar,
-      'bill_issued' || 'bill_reminder' => AppRoute.wargaTagihan,
+      'bill_issued' ||
+      'bill_reminder' ||
+      'bill_daily_noon_reminder' => AppRoute.wargaTagihan,
       'patrol_reminder' || 'patrol_late' => AppRoute.satpamPatroli,
       'schedule_changed' ||
       'shift_offer' ||
       'shift_started' => AppRoute.satpamJadwal,
+      'shift_hijack_reported' => AppRoute.pengurusDashboard,
       'announcement' => AppRoute.wargaPengumuman,
       'complaint' => AppRoute.wargaKeluhan,
       _ => null,
@@ -65,13 +70,68 @@ class PushNotificationService {
   String? _registeredToken;
   bool _initialized = false;
 
+  static const String notMeActionId = 'not_me';
+
   String? get registeredToken => _registeredToken;
+
+  static String encodeNotificationPayload(Map<String, dynamic> data) {
+    final type = (data['type'] as String? ?? '').trim();
+    final attendanceId = (data['attendance_id'] as String? ?? '').trim();
+    if (attendanceId.isNotEmpty) {
+      return '$type::$attendanceId';
+    }
+    return type;
+  }
+
+  static ({String type, String? attendanceId}) decodeNotificationPayload(
+    String? payload,
+  ) {
+    final raw = (payload ?? '').trim();
+    final idx = raw.indexOf('::');
+    if (idx == -1) {
+      return (type: raw, attendanceId: null);
+    }
+    final type = raw.substring(0, idx).trim();
+    final att = raw.substring(idx + 2).trim();
+    return (type: type, attendanceId: att.isEmpty ? null : att);
+  }
+
+  /// Processes a local notification tap or action button (`not_me` for F3.7).
+  Future<void> handleNotificationResponse({
+    required String? actionId,
+    required String? payload,
+    void Function(AppRoute route)? onNotificationRoute,
+    Future<void> Function(String? attendanceId)? onUnauthorizedShiftReported,
+  }) async {
+    final decoded = decodeNotificationPayload(payload);
+    if (actionId == notMeActionId) {
+      if (onUnauthorizedShiftReported != null) {
+        await onUnauthorizedShiftReported(decoded.attendanceId);
+      } else {
+        await rpcGateway.reportUnauthorizedShiftCheckIn(
+          attendanceId: decoded.attendanceId,
+        );
+      }
+      onNotificationRoute?.call(AppRoute.satpamJadwal);
+      return;
+    }
+    if (decoded.type.isEmpty || onNotificationRoute == null) {
+      return;
+    }
+    final route = PushRouteResolver.resolveRoute(<String, dynamic>{
+      'type': decoded.type,
+    });
+    if (route != null) {
+      onNotificationRoute(route);
+    }
+  }
 
   /// Initializes Android notification channels & foreground listeners (does NOT
   /// prompt for OS permission yet — call [requestPermissionAndRegister] from a
   /// user tap in settings or post-login prompt per F6.1 & F6.8).
   Future<void> initialize({
     void Function(AppRoute route)? onNotificationRoute,
+    Future<void> Function(String? attendanceId)? onUnauthorizedShiftReported,
   }) async {
     if (_initialized) return;
     _initialized = true;
@@ -83,21 +143,36 @@ class PushNotificationService {
       await _local.initialize(
         settings: initSettings,
         onDidReceiveNotificationResponse: (response) {
-          final payload = response.payload;
-          if (payload == null ||
-              payload.isEmpty ||
-              onNotificationRoute == null) {
-            return;
-          }
-          final route = PushRouteResolver.resolveRoute(<String, dynamic>{
-            'type': payload,
-          });
-          if (route != null) {
-            onNotificationRoute(route);
-          }
+          unawaited(
+            handleNotificationResponse(
+              actionId: response.actionId,
+              payload: response.payload,
+              onNotificationRoute: onNotificationRoute,
+              onUnauthorizedShiftReported: onUnauthorizedShiftReported,
+            ),
+          );
         },
       );
       await _createAndroidChannels();
+      // Cold-start action recovery: if the guard tapped "Bukan saya" while the
+      // app process was terminated, process that launch response immediately.
+      try {
+        final launchDetails = await _local.getNotificationAppLaunchDetails();
+        final launchResp = launchDetails?.notificationResponse;
+        if (launchDetails?.didNotificationLaunchApp == true &&
+            launchResp != null) {
+          unawaited(
+            handleNotificationResponse(
+              actionId: launchResp.actionId,
+              payload: launchResp.payload,
+              onNotificationRoute: onNotificationRoute,
+              onUnauthorizedShiftReported: onUnauthorizedShiftReported,
+            ),
+          );
+        }
+      } catch (err) {
+        debugPrint('Skip notification launch details check: $err');
+      }
     }
 
     _foregroundMsgSub = FirebaseMessaging.onMessage.listen(_showForeground);
@@ -182,6 +257,10 @@ class PushNotificationService {
         'Ada pembaruan baru.';
     final channelId = _resolveChannelId(message.data);
     final isEmergency = channelId == PushChannels.darurat;
+    final msgType = (message.data['type'] as String? ?? '')
+        .trim()
+        .toLowerCase();
+    final isShiftStarted = msgType == 'shift_started';
 
     await _local.show(
       id: message.hashCode & 0x7fffffff,
@@ -196,9 +275,18 @@ class PushNotificationService {
           importance: isEmergency ? Importance.max : Importance.high,
           priority: isEmergency ? Priority.max : Priority.high,
           fullScreenIntent: isEmergency,
+          actions: isShiftStarted
+              ? const <AndroidNotificationAction>[
+                  AndroidNotificationAction(
+                    notMeActionId,
+                    'Bukan saya (Kunci PIN)',
+                    showsUserInterface: true,
+                  ),
+                ]
+              : null,
         ),
       ),
-      payload: message.data['type'] as String?,
+      payload: encodeNotificationPayload(message.data),
     );
   }
 
@@ -211,6 +299,80 @@ class PushNotificationService {
       PushChannels.iuran => PushChannels.iuran,
       _ => PushChannels.umum,
     };
+  }
+
+  /// Daily 12:30 WIB local notification ID (`#15`).
+  static const int dailyNoonReminderId = 1230;
+  static const String _noonReminderPrefKey = 'jk_noon_reminder_last_date_v1';
+
+  /// Computes the duration until the next 12:30 WIB reminder window.
+  static Duration nextNoonWibDelay(DateTime nowWib) {
+    var next = DateTime(nowWib.year, nowWib.month, nowWib.day, 12, 30);
+    if (!next.isAfter(nowWib)) {
+      next = next.add(const Duration(days: 1));
+    }
+    return next.difference(nowWib);
+  }
+
+  /// Evaluates whether the local 12:30 WIB unpaid-dues reminder should fire
+  /// today (`#15`). Cancels automatically when [hasUnpaidBill] becomes false.
+  Future<bool> syncDailyUnpaidNoonReminder({
+    required bool hasUnpaidBill,
+    required String houseLabel,
+    required int unpaidAmountIdr,
+    required DateTime nowWib,
+  }) async {
+    if (!hasUnpaidBill || unpaidAmountIdr <= 0) {
+      if (!kIsWeb) {
+        try {
+          await _local.cancel(id: dailyNoonReminderId);
+        } catch (_) {
+          // Safe in unit test / headless environments.
+        }
+      }
+      return false;
+    }
+
+    final isPastNoonWindow =
+        nowWib.hour > 12 || (nowWib.hour == 12 && nowWib.minute >= 30);
+    if (!isPastNoonWindow) return false;
+
+    final todayKey =
+        '${nowWib.year.toString().padLeft(4, '0')}-${nowWib.month.toString().padLeft(2, '0')}-${nowWib.day.toString().padLeft(2, '0')}';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString(_noonReminderPrefKey) == todayKey) {
+        return false;
+      }
+      await prefs.setString(_noonReminderPrefKey, todayKey);
+    } catch (_) {
+      // Continue safely if SharedPreferences is unavailable.
+    }
+
+    if (!kIsWeb) {
+      try {
+        await _local.show(
+          id: dailyNoonReminderId,
+          title: 'Pengingat Iuran · Rumah $houseLabel',
+          body:
+              'Iuran sebesar ${RupiahFormatter.format(unpaidAmountIdr)} belum tercatat lunas. Ketuk untuk bayar atau kirim bukti transfer.',
+          notificationDetails: const NotificationDetails(
+            android: AndroidNotificationDetails(
+              PushChannels.iuran,
+              'Iuran & Pembayaran',
+              importance: Importance.high,
+              priority: Priority.high,
+            ),
+          ),
+          payload: encodeNotificationPayload(const <String, dynamic>{
+            'type': 'bill_daily_noon_reminder',
+          }),
+        );
+      } catch (_) {
+        // Safe in non-Android / unit-test environments.
+      }
+    }
+    return true;
   }
 
   /// Requests OS/browser push permission (call from user tap!) and registers

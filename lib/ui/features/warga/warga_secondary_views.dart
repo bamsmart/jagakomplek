@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
@@ -37,10 +38,9 @@ class PaymentHistoryView extends StatelessWidget {
           controller: controller,
           inputFormatters: AppInputFormatters.note,
           maxLines: 3,
-          decoration: const InputDecoration(
-            labelText: 'Jelaskan bukti Anda',
-            hintText:
-                'Contoh: Sudah transfer ke BCA Rina jam 10.12 WIB ref 8821',
+          decoration: InputDecoration(
+            labelText: ctx.l10n.fieldExplainProof,
+            hintText: ctx.l10n.hintExplainProof,
           ),
         ),
         actions: <Widget>[
@@ -81,7 +81,7 @@ class PaymentHistoryView extends StatelessWidget {
 
     return WargaShell(
       nav: nav,
-      title: 'Riwayat pembayaran',
+      title: context.l10n.paymentHistoryTitle,
       titleBadge: house.displayLabel,
       showBackButton: true,
       body: list.isEmpty
@@ -273,7 +273,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
 
     return WargaShell(
       nav: widget.nav,
-      title: 'Laporan keuangan & iuran tambahan',
+      title: context.l10n.financeAndSpecialDuesTitle,
       showBackButton: true,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -295,11 +295,11 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
             const SizedBox(height: 14),
             if (_tab == 'Bulanan') ...<Widget>[
               if (reports.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 28),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 28),
                   child: AppEmptyState(
                     icon: Icons.summarize_outlined,
-                    title: 'Belum ada laporan bulanan',
+                    title: context.l10n.noMonthlyReportsTitle,
                     message:
                         'Laporan tutup buku bulanan dari bendahara akan muncul di sini setelah diterbitkan.',
                   ),
@@ -387,11 +387,11 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
               ),
             ] else ...<Widget>[
               if (adHocComponents.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 28),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 28),
                   child: AppEmptyState(
                     icon: Icons.savings_outlined,
-                    title: 'Belum ada iuran tambahan',
+                    title: context.l10n.noSpecialDuesTitle,
                     message:
                         'Iuran non-rutin seperti perbaikan jalan atau acara komplek akan tampil di sini.',
                   ),
@@ -451,7 +451,7 @@ class ComplaintDetailView extends StatelessWidget {
     if (repository.complaints.isEmpty) {
       return WargaShell(
         nav: nav,
-        title: 'Detail keluhan',
+        title: context.l10n.complaintDetailTitle,
         showBackButton: true,
         body: Center(
           child: Padding(
@@ -475,7 +475,7 @@ class ComplaintDetailView extends StatelessWidget {
 
     return WargaShell(
       nav: nav,
-      title: 'Detail keluhan',
+      title: context.l10n.complaintDetailTitle,
       showBackButton: true,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -628,7 +628,7 @@ class ComplaintDetailView extends StatelessWidget {
             if (c.status == ComplaintStatus.resolved) ...<Widget>[
               const SizedBox(height: 8),
               AppSecondaryButton(
-                label: 'Masalah belum tuntas? Buka ulang',
+                label: context.l10n.reopenComplaintBtn,
                 icon: Icons.refresh,
                 onPressed: () {
                   repository.reopenComplaint(
@@ -670,7 +670,7 @@ class AnnouncementsView extends StatelessWidget {
 
     return WargaShell(
       nav: nav,
-      title: 'Pengumuman komplek',
+      title: context.l10n.announcementsTitle,
       showBackButton: true,
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
@@ -807,7 +807,7 @@ class CitizenActivenessView extends StatelessWidget {
 
     return WargaShell(
       nav: nav,
-      title: 'Skor Warga Aktif',
+      title: context.l10n.activeResidentScoreTitle,
       showBackButton: true,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -899,7 +899,7 @@ class _AppFeedbackViewState extends State<AppFeedbackView> {
   Widget build(BuildContext context) {
     return WargaShell(
       nav: widget.nav,
-      title: 'Laporkan masalah & saran',
+      title: context.l10n.feedbackTitle,
       showBackButton: true,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -945,14 +945,14 @@ class _AppFeedbackViewState extends State<AppFeedbackView> {
               controller: _controller,
               inputFormatters: AppInputFormatters.longText,
               maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: 'Ceritakan kendala atau masukan',
-                hintText: 'Contoh: Tombol bayar sudah mudah digunakan',
+              decoration: InputDecoration(
+                labelText: context.l10n.fieldDescribeIssueOrFeedback,
+                hintText: context.l10n.hintAppFeedbackExample,
               ),
             ),
             const SizedBox(height: 16),
             AppPrimaryButton(
-              label: 'Kirim ke developer & pengurus',
+              label: context.l10n.sendToDevAndAdminBtn,
               icon: Icons.send_outlined,
               onPressed: () {
                 final res = widget.repository.submitAppFeedback(
@@ -1019,7 +1019,7 @@ class WargaCommunityHubView extends StatelessWidget {
 
     return WargaShell(
       nav: nav,
-      title: 'Modul komunitas warga',
+      title: context.l10n.communityModulesTitle,
       showBackButton: true,
       body: Padding(
         padding: const EdgeInsets.all(16),

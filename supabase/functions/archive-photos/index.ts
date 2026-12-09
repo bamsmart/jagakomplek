@@ -131,9 +131,19 @@ Deno.serve(async (req: Request) => {
   }
 
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const cronSecret = Deno.env.get("CRON_SECRET") ?? serviceRoleKey;
+  if (!serviceRoleKey) {
+    return new Response(
+      JSON.stringify({ error: "SUPABASE_SERVICE_ROLE_KEY not configured" }),
+      { status: 500 },
+    );
+  }
+  const cronSecret = Deno.env.get("CRON_SECRET") ?? "";
   const authHeader = req.headers.get("Authorization") ?? "";
-  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+  const xCronSecret = req.headers.get("x-cron-secret") ?? "";
+  const isAuthorized =
+    (cronSecret && (xCronSecret === cronSecret || authHeader === `Bearer ${cronSecret}`)) ||
+    authHeader === `Bearer ${serviceRoleKey}`;
+  if (!isAuthorized) {
     return new Response(JSON.stringify({ error: "UNAUTHORIZED" }), { status: 401 });
   }
 
@@ -145,15 +155,34 @@ Deno.serve(async (req: Request) => {
     const rootFolderId = await ensureDriveFolder(driveToken, "Jaga Komplek");
     const folderCache = new Map<string, string>();
 
-    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
+    // Storage-Full Protection (#4): check Supabase 1 GB free-tier usage and
+    // accelerate archival retention automatically if approaching quota.
+    const FREE_TIER_BYTES = 1024 * 1024 * 1024;
+    const { data: usageBytesRaw } = await supabase.rpc("get_storage_usage_bytes");
+    const usageBytes = typeof usageBytesRaw === "number" ? usageBytesRaw : Number(usageBytesRaw ?? 0);
+    const usagePct = Math.round((usageBytes / FREE_TIER_BYTES) * 100);
+
+    let retentionDays = 30;
+    let batchLimit = MAX_BATCH_PER_RUN;
+    if (usagePct >= 95) {
+      retentionDays = 7;
+      batchLimit = 600;
+    } else if (usagePct >= 85) {
+      retentionDays = 14;
+      batchLimit = 450;
+    }
+
+    const archiveCutoff = new Date(
+      Date.now() - retentionDays * 24 * 3600 * 1000,
+    ).toISOString();
     const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 3600 * 1000).toISOString();
 
     const { data: candidates, error: selErr } = await supabase
       .from("patrol_photos")
       .select("id, complex_id, photo_url, server_received_at, complexes(name)")
       .is("archived_at", null)
-      .lt("server_received_at", thirtyDaysAgo)
-      .limit(MAX_BATCH_PER_RUN);
+      .lt("server_received_at", archiveCutoff)
+      .limit(batchLimit);
     if (selErr) throw selErr;
 
     let archivedCount = 0;
@@ -186,7 +215,7 @@ Deno.serve(async (req: Request) => {
       );
 
       const archivedAt = new Date().toISOString();
-      await supabase
+      const { error: updErr } = await supabase
         .from("patrol_photos")
         .update({
           drive_file_id: fileId,
@@ -194,6 +223,10 @@ Deno.serve(async (req: Request) => {
           deleted_from_storage_at: archivedAt,
         })
         .eq("id", row.id);
+      if (updErr) {
+        // Do NOT delete from Storage if DB metadata failed to record drive_file_id!
+        continue;
+      }
 
       await supabase.storage.from("patrol-photos").remove([photoPath]);
       archivedCount++;
@@ -222,13 +255,24 @@ Deno.serve(async (req: Request) => {
     await supabase.from("job_runs").insert({
       job_name: "archive-photos",
       status: "success",
-      summary: { archived_count: archivedCount, purged_count: purgedCount },
+      summary: {
+        archived_count: archivedCount,
+        purged_count: purgedCount,
+        storage_usage_pct: usagePct,
+        retention_days_used: retentionDays,
+      },
       started_at: startedAt,
       finished_at: new Date().toISOString(),
     });
 
     return new Response(
-      JSON.stringify({ ok: true, archivedCount, purgedCount }),
+      JSON.stringify({
+        ok: true,
+        archivedCount,
+        purgedCount,
+        storageUsagePct: usagePct,
+        retentionDaysUsed: retentionDays,
+      }),
       { status: 200, headers: { "Content-Type": "application/json" } },
     );
   } catch (err) {

@@ -266,16 +266,53 @@ class FirebaseSupabaseSessionService {
     }
   }
 
+  /// Completes a pending Web/PWA Google redirect sign-in (Safari iOS fallback)
+  /// if the browser just returned from Google's OAuth page.
+  Future<AppResult<fb_auth.User?>> consumePendingWebRedirect() async {
+    if (!kIsWeb) return const AppSuccess<fb_auth.User?>(null);
+    try {
+      final redirectResult = await _auth.getRedirectResult();
+      final user = redirectResult.user;
+      if (user == null) return const AppSuccess<fb_auth.User?>(null);
+      final claimsRes = await ensureSupabaseClaims();
+      if (claimsRes.isFailure) {
+        return AppFailure<fb_auth.User?>(claimsRes.errorOrNull!);
+      }
+      return AppSuccess<fb_auth.User?>(user);
+    } catch (err) {
+      return AppFailure<fb_auth.User?>(SupabaseErrorMapper.map(err));
+    }
+  }
+
   /// Signs out cleanly and deletes the current device's push token.
+  /// Wrapped in short timeouts so sign-out never hangs when the device is offline.
   Future<void> signOut({String? fcmToken}) async {
     final tokenToDelete = (fcmToken != null && fcmToken.trim().isNotEmpty)
         ? fcmToken
         : pushService.registeredToken;
     if (tokenToDelete != null && tokenToDelete.trim().isNotEmpty) {
-      await rpcGateway.deletePushToken(tokenToDelete);
+      try {
+        await rpcGateway
+            .deletePushToken(tokenToDelete)
+            .timeout(const Duration(seconds: 3));
+      } catch (err) {
+        debugPrint('Skip remote push token cleanup while offline: $err');
+      }
     }
-    await pushService.unregisterCurrentToken();
-    await dataGateway.unsubscribeLiveEvents();
+    try {
+      await pushService.unregisterCurrentToken().timeout(
+        const Duration(seconds: 2),
+      );
+    } catch (_) {
+      // Offline sign-out still clears local Firebase session cleanly.
+    }
+    try {
+      await dataGateway.unsubscribeLiveEvents().timeout(
+        const Duration(seconds: 2),
+      );
+    } catch (_) {
+      // Ignore realtime socket teardown errors while offline.
+    }
     await _auth.signOut();
   }
 }

@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
+import 'package:jaga_komplek/core/utils/image_hasher.dart';
 import 'package:jaga_komplek/data/services/offline_photo_store.dart';
 import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
@@ -39,6 +41,23 @@ class RemoteComplexSnapshot {
     required this.announcements,
     required this.complaints,
     required this.configurations,
+    this.users = const <Map<String, dynamic>>[],
+    this.houseMembers = const <Map<String, dynamic>>[],
+    this.feeRates = const <Map<String, dynamic>>[],
+    this.bills = const <Map<String, dynamic>>[],
+    this.payments = const <Map<String, dynamic>>[],
+    this.guardRates = const <Map<String, dynamic>>[],
+    this.shifts = const <Map<String, dynamic>>[],
+    this.shiftAssignments = const <Map<String, dynamic>>[],
+    this.shiftOffers = const <Map<String, dynamic>>[],
+    this.attendances = const <Map<String, dynamic>>[],
+    this.patrolRounds = const <Map<String, dynamic>>[],
+    this.patrolPhotos = const <Map<String, dynamic>>[],
+    this.transactions = const <Map<String, dynamic>>[],
+    this.openingBalances = const <Map<String, dynamic>>[],
+    this.links = const <Map<String, dynamic>>[],
+    this.emergencyAlerts = const <Map<String, dynamic>>[],
+    this.auditLogs = const <Map<String, dynamic>>[],
   });
 
   final String complexId;
@@ -51,6 +70,23 @@ class RemoteComplexSnapshot {
   final List<Map<String, dynamic>> announcements;
   final List<Map<String, dynamic>> complaints;
   final Map<String, dynamic> configurations;
+  final List<Map<String, dynamic>> users;
+  final List<Map<String, dynamic>> houseMembers;
+  final List<Map<String, dynamic>> feeRates;
+  final List<Map<String, dynamic>> bills;
+  final List<Map<String, dynamic>> payments;
+  final List<Map<String, dynamic>> guardRates;
+  final List<Map<String, dynamic>> shifts;
+  final List<Map<String, dynamic>> shiftAssignments;
+  final List<Map<String, dynamic>> shiftOffers;
+  final List<Map<String, dynamic>> attendances;
+  final List<Map<String, dynamic>> patrolRounds;
+  final List<Map<String, dynamic>> patrolPhotos;
+  final List<Map<String, dynamic>> transactions;
+  final List<Map<String, dynamic>> openingBalances;
+  final List<Map<String, dynamic>> links;
+  final List<Map<String, dynamic>> emergencyAlerts;
+  final List<Map<String, dynamic>> auditLogs;
 }
 
 /// Scoped Realtime event types strictly limited to the 3 free-tier-safe tables
@@ -100,7 +136,7 @@ class SupabaseDataGateway {
         Future<List<Map<String, dynamic>>>
       >[
         _selectList('houses', complexId: complexId, orderBy: 'block'),
-        _selectList(
+        _selectListOptional(
           'registration_requests',
           complexId: complexId,
           orderBy: 'created_at',
@@ -112,23 +148,104 @@ class SupabaseDataGateway {
           orderBy: 'bank_name',
         ),
         _selectList('fee_components', complexId: complexId, orderBy: 'name'),
-        _selectList('guards', complexId: complexId, orderBy: 'created_at'),
+        _selectList('guards', complexId: complexId),
         _selectList('checkpoints', complexId: complexId, orderBy: 'sort_order'),
-        _selectList(
+        _selectListOptional(
           'announcements',
           complexId: complexId,
-          orderBy: 'created_at',
+          orderBy: 'published_at',
           ascending: false,
           limit: 30,
         ),
-        _selectList(
+        _selectListOptional(
           'complaints',
           complexId: complexId,
           orderBy: 'created_at',
           ascending: false,
           limit: 30,
         ),
-        _selectList('configurations', complexId: complexId),
+        _selectListOptional('configurations', complexId: complexId),
+        _selectListOptional('users', complexId: complexId),
+        _selectListOptional('house_members', complexId: complexId),
+        _selectListOptional('fee_rates', complexId: complexId),
+        _selectListOptional(
+          'bills',
+          complexId: complexId,
+          orderBy: 'billing_month',
+          ascending: false,
+          limit: 500,
+        ),
+        _selectListOptional(
+          'payments',
+          complexId: complexId,
+          orderBy: 'created_at',
+          ascending: false,
+          limit: 100,
+        ),
+        _selectListOptional('guard_rates', complexId: complexId),
+        _selectListOptional('shifts', complexId: complexId),
+        _selectListOptional(
+          'shift_assignments',
+          complexId: complexId,
+          orderBy: 'shift_date',
+          ascending: false,
+          limit: 240,
+        ),
+        _selectListOptional(
+          'shift_offers',
+          complexId: complexId,
+          orderBy: 'created_at',
+          ascending: false,
+          limit: 40,
+        ),
+        _selectListOptional(
+          'attendance',
+          complexId: complexId,
+          orderBy: 'login_at',
+          ascending: false,
+          limit: 120,
+        ),
+        _selectListOptional(
+          'patrol_rounds',
+          complexId: complexId,
+          orderBy: 'window_start',
+          ascending: false,
+          limit: 120,
+        ),
+        _selectListOptional(
+          'patrol_photos',
+          complexId: complexId,
+          orderBy: 'client_captured_at',
+          ascending: false,
+          limit: 360,
+        ),
+        _selectListOptional(
+          'transactions',
+          complexId: complexId,
+          orderBy: 'tx_date',
+          ascending: false,
+          limit: 100,
+        ),
+        _selectListOptional('opening_balances', complexId: complexId),
+        _selectListOptional(
+          'links',
+          complexId: complexId,
+          orderBy: 'sort_order',
+        ),
+        _selectListOptional(
+          'emergency_alerts',
+          complexId: complexId,
+          orderBy: 'created_at',
+          ascending: false,
+          limit: 10,
+        ),
+        _selectListOptional(
+          'audit_logs',
+          complexId: complexId,
+          orderBy: 'created_at',
+          ascending: false,
+          limit: 60,
+        ),
       ]);
 
       final configMap = <String, dynamic>{};
@@ -150,6 +267,23 @@ class SupabaseDataGateway {
         announcements: results[6],
         complaints: results[7],
         configurations: configMap,
+        users: results[9],
+        houseMembers: results[10],
+        feeRates: results[11],
+        bills: results[12],
+        payments: results[13],
+        guardRates: results[14],
+        shifts: results[15],
+        shiftAssignments: results[16],
+        shiftOffers: results[17],
+        attendances: results[18],
+        patrolRounds: results[19],
+        patrolPhotos: results[20],
+        transactions: results[21],
+        openingBalances: results[22],
+        links: results[23],
+        emergencyAlerts: results[24],
+        auditLogs: results[25],
       );
     });
   }
@@ -162,7 +296,7 @@ class SupabaseDataGateway {
   }) => _fetchPagedTable(
     table: 'transactions',
     complexId: complexId,
-    orderBy: 'occurred_at',
+    orderBy: 'tx_date',
     page: page,
     pageSize: pageSize,
   );
@@ -175,7 +309,7 @@ class SupabaseDataGateway {
   }) => _fetchPagedTable(
     table: 'payments',
     complexId: complexId,
-    orderBy: 'submitted_at',
+    orderBy: 'created_at',
     page: page,
     pageSize: pageSize,
   );
@@ -281,12 +415,31 @@ class SupabaseDataGateway {
     }
   }
 
+  /// Converts arbitrary operation IDs (e.g. `op-pay-1`) into deterministic
+  /// RFC-4122 UUIDs so Postgres `UUID` RPC arguments never reject legacy IDs.
+  static String normalizeOperationUuid(String raw) {
+    final trimmed = raw.trim().toLowerCase();
+    final uuidPattern = RegExp(
+      r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+    );
+    if (uuidPattern.hasMatch(trimmed)) return trimmed;
+    final hex = ImageHasher.sha256Hex(
+      Uint8List.fromList(utf8.encode('op:$trimmed')),
+    );
+    return '${hex.substring(0, 8)}-'
+        '${hex.substring(8, 12)}-'
+        '5${hex.substring(13, 16)}-'
+        'a${hex.substring(17, 20)}-'
+        '${hex.substring(20, 32)}';
+  }
+
   /// Sends one queued offline operation idempotently to Supabase Storage + RPC
   /// (`F4.9`). Deletes the local photo blob once confirmed.
   Future<AppResult<void>> flushOfflineItem({
     required String complexId,
     required OfflineSyncItem item,
   }) async {
+    final normalizedOpId = normalizeOperationUuid(item.clientOperationId);
     if (item.type == SyncOperationType.patrolPhoto) {
       final p = item.payload;
       final localBlobRef = p['photoBlobRef'] as String?;
@@ -298,7 +451,7 @@ class SupabaseDataGateway {
           final upRes = await storageService.uploadJpeg(
             bucket: StorageBuckets.patrolPhotos,
             complexId: complexId,
-            objectName: '${item.clientOperationId}.jpg',
+            objectName: '$normalizedOpId.jpg',
             bytes: bytes,
             timestampUtc: item.clientCapturedAtWib.toUtc(),
           );
@@ -309,14 +462,24 @@ class SupabaseDataGateway {
         }
       }
 
+      final rawRoundId = (p['roundId'] as String?) ?? '';
+      final normalizedRoundId = rawRoundId.trim().isEmpty
+          ? normalizeOperationUuid(
+              'round:${p['assignmentId'] ?? ''}:${p['roundNumber'] ?? 1}',
+            )
+          : normalizeOperationUuid(rawRoundId);
+      final rawAssignmentId = (p['assignmentId'] as String?)?.trim();
       final rpcRes = await rpcGateway.submitPatrolPhotoIdempotent(
-        clientOperationId: item.clientOperationId,
-        roundId: (p['roundId'] as String?) ?? '',
+        clientOperationId: normalizedOpId,
+        roundId: normalizedRoundId,
         checkpointId: (p['checkpointId'] as String?) ?? '',
         guardId: (p['guardId'] as String?) ?? '',
         photoUrl: uploadedPath,
         photoSha256: (p['photoSha256'] as String?) ?? '',
-        photoDhash: (p['photoDhash'] as String?) ?? '',
+        photoDhash:
+            (p['photoDhash'] as String?) ??
+            (p['photoPerceptualSig'] as String?) ??
+            '',
         latitude: (p['latitude'] as num?)?.toDouble() ?? 0,
         longitude: (p['longitude'] as num?)?.toDouble() ?? 0,
         gpsAccuracyMeters: (p['gpsAccuracyMeters'] as num?)?.toDouble() ?? 0,
@@ -324,6 +487,10 @@ class SupabaseDataGateway {
         deviceUptimeMs: item.deviceUptimeMs,
         clientCapturedAtUtc: item.clientCapturedAtWib.toUtc(),
         isOfflineQueued: item.isOfflineQueued,
+        assignmentId: rawAssignmentId != null && rawAssignmentId.isNotEmpty
+            ? rawAssignmentId
+            : null,
+        roundNumber: (p['roundNumber'] as num?)?.toInt(),
       );
       if (rpcRes.isFailure) {
         return AppFailure<void>(rpcRes.errorOrNull!);
@@ -334,7 +501,103 @@ class SupabaseDataGateway {
       return const AppSuccess<void>(null);
     }
 
+    if (item.type == SyncOperationType.paymentProof) {
+      final p = item.payload;
+      final localBlobRef = p['photoBlobRef'] as String?;
+      var uploadedPath = (p['proofUrl'] as String?) ?? '';
+      final submittedByUserId = (p['submittedByUserId'] as String?)?.trim();
+
+      if (localBlobRef != null && localBlobRef.isNotEmpty) {
+        final bytes = await photoBlobStore.readBytes(localBlobRef);
+        if (bytes != null && bytes.isNotEmpty) {
+          final upRes = await storageService.uploadJpeg(
+            bucket: StorageBuckets.paymentProofs,
+            complexId: complexId,
+            ownerUserId: submittedByUserId,
+            objectName: '$normalizedOpId.jpg',
+            bytes: bytes,
+            timestampUtc: item.clientCapturedAtWib.toUtc(),
+          );
+          if (upRes.isFailure) {
+            return AppFailure<void>(upRes.errorOrNull!);
+          }
+          uploadedPath = upRes.valueOrNull!;
+        }
+      }
+
+      final rawMonths = p['billingMonthsIso'];
+      final monthsIso = rawMonths is List
+          ? rawMonths.whereType<String>().toList()
+          : const <String>[];
+
+      final rpcRes = await rpcGateway.submitPaymentIdempotent(
+        clientOperationId: normalizedOpId,
+        houseId: (p['houseId'] as String?) ?? '',
+        bankAccountId: (p['bankAccountId'] as String?) ?? '',
+        billingMonthsIso: monthsIso,
+        baseAmountIdr: (p['baseAmountIdr'] as num?)?.toInt() ?? 0,
+        uniqueCodeIdr: (p['uniqueCodeIdr'] as num?)?.toInt() ?? 0,
+        totalTransferIdr: (p['totalTransferIdr'] as num?)?.toInt() ?? 0,
+        proofUrl: uploadedPath.isEmpty ? null : uploadedPath,
+        proofSha256: p['proofSha256'] as String?,
+        proofDhash: p['proofDhash'] as String?,
+        bankReference: p['bankReference'] as String?,
+        ocrAmountIdr: (p['ocrAmountIdr'] as num?)?.toInt(),
+        ocrDateIso: p['ocrDateIso'] as String?,
+        ocrStatusKeyword: p['ocrStatusKeyword'] as String?,
+        clientRecordedAtUtc: item.clientCapturedAtWib.toUtc(),
+      );
+      if (rpcRes.isFailure) {
+        return AppFailure<void>(rpcRes.errorOrNull!);
+      }
+      if (localBlobRef != null && localBlobRef.isNotEmpty) {
+        await photoBlobStore.delete(localBlobRef);
+      }
+      return const AppSuccess<void>(null);
+    }
+
+    if (item.type == SyncOperationType.extraActivity ||
+        item.type == SyncOperationType.guestVisit ||
+        item.type == SyncOperationType.logbook) {
+      final eventType = switch (item.type) {
+        SyncOperationType.extraActivity => 'extra_activity',
+        SyncOperationType.guestVisit => 'guest_visit',
+        SyncOperationType.logbook => 'logbook',
+        _ => 'event',
+      };
+      final res = await rpcGateway.submitOfflineGateEventIdempotent(
+        clientOperationId: normalizedOpId,
+        eventType: eventType,
+        payload: item.payload,
+        clientRecordedAtUtc: item.clientCapturedAtWib.toUtc(),
+      );
+      if (res.isFailure) {
+        return AppFailure<void>(res.errorOrNull!);
+      }
+      return const AppSuccess<void>(null);
+    }
+
     return const AppSuccess<void>(null);
+  }
+
+  Future<List<Map<String, dynamic>>> _selectListOptional(
+    String table, {
+    required String complexId,
+    String? orderBy,
+    bool ascending = true,
+    int? limit,
+  }) async {
+    try {
+      return await _selectList(
+        table,
+        complexId: complexId,
+        orderBy: orderBy,
+        ascending: ascending,
+        limit: limit,
+      );
+    } catch (_) {
+      return const <Map<String, dynamic>>[];
+    }
   }
 
   Future<List<Map<String, dynamic>>> _selectList(
