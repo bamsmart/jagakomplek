@@ -12,9 +12,11 @@ import 'package:jaga_komplek/data/services/biometric_unlock_service.dart';
 import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/data/services/supabase_data_gateway.dart';
+import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
+import 'package:jaga_komplek/firebase_options.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
@@ -44,6 +46,17 @@ class _LoginViewState extends State<LoginView> {
   Future<void> _handleGoogleSignIn() async {
     final session = AppSessionScope.maybeOf(context);
     final cloudAuth = session?.cloudAuth;
+    if (!repository.isDemoMode && cloudAuth == null) {
+      // Production build (DEMO_MODE=false) whose Firebase/Supabase bootstrap
+      // was skipped: never pretend the Google sign-in worked.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 8),
+          content: Text(_cloudNotReadyMessage(session?.environment)),
+        ),
+      );
+      return;
+    }
     if (repository.isDemoMode || cloudAuth == null) {
       final accounts = repository.demoAccounts;
       final budi = accounts.firstWhere(
@@ -97,6 +110,25 @@ class _LoginViewState extends State<LoginView> {
         setState(() => _signingIn = false);
       }
     }
+  }
+
+  /// Explains which build-time setting is missing so a test build on a
+  /// physical phone points straight at the `.env` value to fix.
+  static String _cloudNotReadyMessage(BackendEnvironment? env) {
+    final missing = <String>[
+      if (env == null || env.supabaseUrl.isEmpty) 'SUPABASE_URL',
+      if (env == null || env.supabasePublishableKey.isEmpty)
+        'SUPABASE_PUBLISHABLE_KEY',
+      if (!DefaultFirebaseOptions.isCurrentPlatformConfigured)
+        'FIREBASE_PROJECT_ID / FIREBASE_MESSAGING_SENDER_ID / '
+            'FIREBASE_ANDROID_API_KEY / FIREBASE_ANDROID_APP_ID',
+    ];
+    if (missing.isEmpty) {
+      return 'Server belum tersambung (Firebase/Supabase gagal dimulai). '
+          'Cek koneksi internet lalu buka ulang aplikasi.';
+    }
+    return 'Server belum tersambung. Isi di .env: ${missing.join(', ')}, '
+        'lalu jalankan dengan --dart-define-from-file=.env.';
   }
 
   String _accountSubtitle(UserAccount account) {

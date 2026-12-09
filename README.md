@@ -21,9 +21,21 @@ Sumber online: [dokumen rancangan](https://claude.ai/artifact/8t52MRBfANQrhb6a7N
 
 ```bash
 flutter pub get
-flutter run            # Android
-flutter run -d chrome  # versi web / PWA
+
+# Mode demo (data contoh, tanpa server)
+flutter run --flavor demo -t lib/main_demo.dart
+
+# Mode server sungguhan (login Google + Supabase) di HP Android fisik
+cp .env.example .env    # lalu isi nilainya, DEMO_MODE=false
+flutter run --flavor prod --dart-define-from-file=.env
+
+flutter run -d chrome --dart-define-from-file=.env  # versi web / PWA
 ```
+
+Aplikasi Android punya dua *flavor*, jadi `--flavor` wajib diisi. Tanpa
+`--dart-define-from-file=.env`, aplikasi jalan dalam mode demo. Untuk login
+Google di HP, SHA-1 dan SHA-256 dari keystore debug (`cd android && ./gradlew
+signingReport`) harus didaftarkan di Firebase.
 
 Di layar Masuk ada dua jalan: data contoh pilot (Komplek Melati Asri) untuk mencoba semua fitur, atau **Buat komplek baru** untuk mencoba alur mulai pakai dari nol. Selama aplikasi belum tersambung ke server, data komplek baru hanya tersimpan di HP itu.
 
