@@ -15,10 +15,10 @@ class ClockIntegritySnapshot {
   final bool clockDriftSuspected;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'device_wall_time_utc': deviceWallTimeUtc.toIso8601String(),
-        'monotonic_uptime_ms': monotonicUptimeMs,
-        'clock_drift_suspected': clockDriftSuspected,
-      };
+    'device_wall_time_utc': deviceWallTimeUtc.toIso8601String(),
+    'monotonic_uptime_ms': monotonicUptimeMs,
+    'clock_drift_suspected': clockDriftSuspected,
+  };
 }
 
 /// Tracks elapsed monotonic time since app startup against wall-clock deltas.
@@ -26,9 +26,9 @@ class ClockIntegritySnapshot {
 /// [isClockDriftSuspected] flags it without blocking legitimate patrol uploads.
 class ClockIntegrityMonitor {
   ClockIntegrityMonitor({DateTime Function()? wallClock})
-      : _wallClock = wallClock ?? (() => DateTime.now().toUtc()),
-        _bootWallUtc = (wallClock ?? (() => DateTime.now().toUtc()))(),
-        _stopwatch = Stopwatch()..start();
+    : _wallClock = wallClock ?? (() => DateTime.now().toUtc()),
+      _bootWallUtc = (wallClock ?? (() => DateTime.now().toUtc()))(),
+      _stopwatch = Stopwatch()..start();
 
   static final ClockIntegrityMonitor instance = ClockIntegrityMonitor();
 

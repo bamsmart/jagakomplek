@@ -17,13 +17,13 @@ final class IdempotencyKeyGenerator {
   /// `pay_m8x9k2_0001_a7f3c9d2e1b0`.
   static String next(String prefix) {
     final cleanPrefix = prefix.trim().toLowerCase().replaceAll(
-          RegExp(r'[^a-z0-9]'),
-          '',
-        );
+      RegExp(r'[^a-z0-9]'),
+      '',
+    );
     final tag = cleanPrefix.isEmpty ? 'op' : cleanPrefix;
     final epoch = DateTime.now().toUtc().millisecondsSinceEpoch.toRadixString(
-          36,
-        );
+      36,
+    );
     _sequence = (_sequence + 1) & 0xFFFF;
     final seq = _sequence.toRadixString(36).padLeft(4, '0');
     final hi = _random.nextInt(0x1000000).toRadixString(16).padLeft(6, '0');

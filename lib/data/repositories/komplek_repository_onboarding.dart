@@ -218,9 +218,9 @@ extension KomplekOnboarding on KomplekRepository {
   static const String _codeAlphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
   static String generateCode(int length) => List<String>.generate(
-        length,
-        (_) => _codeAlphabet[_random.nextInt(_codeAlphabet.length)],
-      ).join();
+    length,
+    (_) => _codeAlphabet[_random.nextInt(_codeAlphabet.length)],
+  ).join();
 
   /// PINs that are too easy to guess are never handed out or accepted.
   static const Set<String> weakPins = <String>{
@@ -250,13 +250,13 @@ extension KomplekOnboarding on KomplekRepository {
   /// Stand-in patrol point before real points are saved: no GPS radius check
   /// against a point (GPS is still recorded with every photo).
   static Checkpoint wholeComplexCheckpoint(ComplexConfig config) => Checkpoint(
-        id: 'cp_keliling_${config.complexId}',
-        complexId: config.complexId,
-        name: 'Keliling komplek',
-        latitude: 0,
-        longitude: 0,
-        radiusMeters: 20000000,
-      );
+    id: 'cp_keliling_${config.complexId}',
+    complexId: config.complexId,
+    name: 'Keliling komplek',
+    latitude: 0,
+    longitude: 0,
+    radiusMeters: 20000000,
+  );
 
   static String houseIdFor(String block, String number) =>
       'house_$block${number.padLeft(2, '0')}';
@@ -299,14 +299,14 @@ extension KomplekOnboarding on KomplekRepository {
       _invites.where((i) => i.isUsableAt(nowWib)).toList();
 
   bool isOnboardingStepDone(OnboardingStep step) => switch (step) {
-        OnboardingStep.buatKomplek => true,
-        OnboardingStep.ajakPengurus => _demoAccounts.any(
-            (u) => u.id != _currentUser.id && u.hasCommitteeRole,
-          ),
-        OnboardingStep.siapkanSatpam => _guards.any((g) => g.isActive),
-        OnboardingStep.undangWarga =>
-          _registrationRequests.isNotEmpty || _houses.length > 1,
-      };
+    OnboardingStep.buatKomplek => true,
+    OnboardingStep.ajakPengurus => _demoAccounts.any(
+      (u) => u.id != _currentUser.id && u.hasCommitteeRole,
+    ),
+    OnboardingStep.siapkanSatpam => _guards.any((g) => g.isActive),
+    OnboardingStep.undangWarga =>
+      _registrationRequests.isNotEmpty || _houses.length > 1,
+  };
 
   int get onboardingDoneCount =>
       OnboardingStep.values.where(isOnboardingStepDone).length;
@@ -315,9 +315,9 @@ extension KomplekOnboarding on KomplekRepository {
       onboardingDoneCount == OnboardingStep.values.length;
 
   List<SetupTask> get setupTasks => <SetupTask>[
-        for (final id in SetupTaskId.values)
-          SetupTask(id: id, isDone: _isSetupTaskDone(id)),
-      ];
+    for (final id in SetupTaskId.values)
+      SetupTask(id: id, isDone: _isSetupTaskDone(id)),
+  ];
 
   List<SetupTask> get pendingSetupTasks =>
       setupTasks.where((t) => !t.isDone).toList();
@@ -326,16 +326,15 @@ extension KomplekOnboarding on KomplekRepository {
     if (_dismissedSetupTasks.contains(id)) return true;
     return switch (id) {
       SetupTaskId.rekening => _bankAccounts.any(
-          (a) => a.isActive && !a.isCashRegister,
-        ),
+        (a) => a.isActive && !a.isCashRegister,
+      ),
       SetupTaskId.jadwalShift => _shiftAssignments.isNotEmpty,
       SetupTaskId.titikPatroli => _checkpoints.isNotEmpty,
       SetupTaskId.infoKomplek => _links.isNotEmpty,
       SetupTaskId.saldoAwal ||
       SetupTaskId.tunggakanLama ||
       SetupTaskId.aturanPoin ||
-      SetupTaskId.imporExcel =>
-        false,
+      SetupTaskId.imporExcel => false,
     };
   }
 
@@ -1041,8 +1040,7 @@ extension KomplekOnboarding on KomplekRepository {
     final months = <BillingMonth>{
       for (final b in _bills)
         if (b.month.compareTo(current) >= 0) b.month,
-    }.toList()
-      ..sort();
+    }.toList()..sort();
     for (final m in months) {
       _bills = billingEngine.generateBillsForMonth(
         houses: <House>[house],

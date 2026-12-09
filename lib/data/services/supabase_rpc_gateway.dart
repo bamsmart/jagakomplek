@@ -177,8 +177,9 @@ class RemoteCreatedComplex {
           joinCode: joinCode,
           founderUserId: founderUserId,
         ),
-      _ =>
-        throw const FormatException('Format respon create_complex tidak valid'),
+      _ => throw const FormatException(
+        'Format respon create_complex tidak valid',
+      ),
     };
   }
 
@@ -199,8 +200,8 @@ class RemotePosPairingCode {
           expiresAtUtc: DateTime.parse(expiresAt).toUtc(),
         ),
       _ => throw const FormatException(
-          'Format respon create_pos_pairing_code tidak valid',
-        ),
+        'Format respon create_pos_pairing_code tidak valid',
+      ),
     };
   }
 
@@ -229,8 +230,8 @@ class RemotePairedPosDevice {
           complexName: complexName,
         ),
       _ => throw const FormatException(
-          'Format respon pair_pos_device tidak valid',
-        ),
+        'Format respon pair_pos_device tidak valid',
+      ),
     };
   }
 
@@ -300,8 +301,8 @@ class RemoteSystemCapacityMetrics {
           patrolPhotosUnarchived: unarchivedPhotos.toInt(),
         ),
       _ => throw const FormatException(
-          'Format respon get_system_capacity_metrics tidak valid',
-        ),
+        'Format respon get_system_capacity_metrics tidak valid',
+      ),
     };
   }
 
@@ -424,17 +425,15 @@ class SupabaseRpcGateway {
     String memberType = 'owner',
   }) {
     return _guard(() async {
-      final res = await _transport.callRpc(
-        'submit_registration_by_address',
-        <String, dynamic>{
-          'p_join_code': joinCode,
-          'p_full_name': fullName,
-          'p_phone': phone,
-          'p_block': block,
-          'p_number': number,
-          'p_member_type': memberType,
-        },
-      );
+      final res = await _transport
+          .callRpc('submit_registration_by_address', <String, dynamic>{
+            'p_join_code': joinCode,
+            'p_full_name': fullName,
+            'p_phone': phone,
+            'p_block': block,
+            'p_number': number,
+            'p_member_type': memberType,
+          });
       final value = res['value'] ?? res['request_id'];
       if (value is! String || value.isEmpty) {
         throw const FormatException(
@@ -547,14 +546,12 @@ class SupabaseRpcGateway {
     String? note,
   }) {
     return _guard(() async {
-      final res = await _transport.callRpc(
-        'approve_registration',
-        <String, dynamic>{
-          'p_request_id': requestId,
-          'p_approve': approve,
-          if (note != null && note.trim().isNotEmpty) 'p_note': note.trim(),
-        },
-      );
+      final res = await _transport
+          .callRpc('approve_registration', <String, dynamic>{
+            'p_request_id': requestId,
+            'p_approve': approve,
+            if (note != null && note.trim().isNotEmpty) 'p_note': note.trim(),
+          });
       final value = res['value'] ?? res['house_id'];
       return value is String && value.isNotEmpty ? value : null;
     });
@@ -577,25 +574,23 @@ class SupabaseRpcGateway {
     bool isOfflineQueued = false,
   }) {
     return _guard(() async {
-      final res = await _transport.callRpc(
-        'submit_patrol_photo_idempotent',
-        <String, dynamic>{
-          'p_client_operation_id': clientOperationId,
-          'p_round_id': roundId,
-          'p_checkpoint_id': checkpointId,
-          'p_guard_id': guardId,
-          'p_photo_url': photoUrl,
-          'p_photo_sha256': photoSha256,
-          'p_photo_dhash': photoDhash,
-          'p_latitude': latitude,
-          'p_longitude': longitude,
-          'p_gps_accuracy_meters': gpsAccuracyMeters,
-          'p_is_mock_location': isMockLocation,
-          'p_device_uptime_ms': deviceUptimeMs,
-          'p_client_captured_at': clientCapturedAtUtc.toIso8601String(),
-          'p_is_offline_queued': isOfflineQueued,
-        },
-      );
+      final res = await _transport
+          .callRpc('submit_patrol_photo_idempotent', <String, dynamic>{
+            'p_client_operation_id': clientOperationId,
+            'p_round_id': roundId,
+            'p_checkpoint_id': checkpointId,
+            'p_guard_id': guardId,
+            'p_photo_url': photoUrl,
+            'p_photo_sha256': photoSha256,
+            'p_photo_dhash': photoDhash,
+            'p_latitude': latitude,
+            'p_longitude': longitude,
+            'p_gps_accuracy_meters': gpsAccuracyMeters,
+            'p_is_mock_location': isMockLocation,
+            'p_device_uptime_ms': deviceUptimeMs,
+            'p_client_captured_at': clientCapturedAtUtc.toIso8601String(),
+            'p_is_offline_queued': isOfflineQueued,
+          });
       return RemotePatrolPhotoReceipt.fromJson(res);
     });
   }
@@ -712,8 +707,9 @@ class RemoteComplexMembership {
           complexName: complexName,
           isActiveChoice: isActiveChoice,
         ),
-      _ =>
-        throw const FormatException('Format respon my_complexes tidak valid'),
+      _ => throw const FormatException(
+        'Format respon my_complexes tidak valid',
+      ),
     };
   }
 
@@ -733,13 +729,13 @@ class RemoteAddedGuard {
   factory RemoteAddedGuard.fromJson(Map<String, dynamic> json) {
     return switch (json) {
       {'guard_id': final String guardId} => RemoteAddedGuard(
-          guardId: guardId,
-          initialPin: json['initial_pin'] as String?,
-          inviteCode: json['invite_code'] as String?,
-        ),
+        guardId: guardId,
+        initialPin: json['initial_pin'] as String?,
+        inviteCode: json['invite_code'] as String?,
+      ),
       _ => throw const FormatException(
-          'Format respon add_guard_quick tidak valid',
-        ),
+        'Format respon add_guard_quick tidak valid',
+      ),
     };
   }
 
@@ -768,8 +764,8 @@ class RemotePatrolPhotoReceipt {
           isFlagged: json['is_flagged'] == true,
         ),
       _ => throw const FormatException(
-          'Format respon submit_patrol_photo_idempotent tidak valid',
-        ),
+        'Format respon submit_patrol_photo_idempotent tidak valid',
+      ),
     };
   }
 
@@ -790,8 +786,8 @@ class RemotePaymentVerificationResult {
       {'success': final bool success, 'message': final String message} =>
         RemotePaymentVerificationResult(success: success, message: message),
       _ => throw const FormatException(
-          'Format respon verify_payment_idempotent tidak valid',
-        ),
+        'Format respon verify_payment_idempotent tidak valid',
+      ),
     };
   }
 

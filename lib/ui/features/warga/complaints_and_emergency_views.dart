@@ -230,13 +230,13 @@ class ComplaintListView extends StatelessWidget {
                   SemanticTone tone,
                 ) = switch (c.status) {
                   ComplaintStatus.received => (
-                      'Diterima',
-                      SemanticTone.neutral,
-                    ),
+                    'Diterima',
+                    SemanticTone.neutral,
+                  ),
                   ComplaintStatus.inProgress => (
-                      'Diproses',
-                      SemanticTone.warning,
-                    ),
+                    'Diproses',
+                    SemanticTone.warning,
+                  ),
                   ComplaintStatus.resolved => ('Selesai', SemanticTone.success),
                   ComplaintStatus.rejected => ('Ditolak', SemanticTone.danger),
                 };
@@ -397,7 +397,8 @@ class EmergencyActiveView extends StatelessWidget {
               const SizedBox(height: 16),
               Builder(
                 builder: (context) {
-                  final guardPhone = repository.currentGuard?.phone ??
+                  final guardPhone =
+                      repository.currentGuard?.phone ??
                       repository.guards
                           .where((g) => g.isActive && g.phone.isNotEmpty)
                           .map((g) => g.phone)

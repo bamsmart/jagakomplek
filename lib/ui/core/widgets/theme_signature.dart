@@ -16,23 +16,23 @@ class HouseBadge extends StatelessWidget {
     final variant = AppThemeController.instance.variant;
     final (Color bg, Color ink, Color? line, double radius) = switch (variant) {
       AppThemeVariant.kawung => (
-          AppColors.tertiarySoft,
-          AppColors.tertiary,
-          null,
-          999.0,
-        ),
+        AppColors.tertiarySoft,
+        AppColors.tertiary,
+        null,
+        999.0,
+      ),
       AppThemeVariant.bukuKas => (
-          AppColors.surface,
-          AppColors.darkInk,
-          AppColors.darkInk,
-          AppSpacing.buttonRadius,
-        ),
+        AppColors.surface,
+        AppColors.darkInk,
+        AppColors.darkInk,
+        AppSpacing.buttonRadius,
+      ),
       AppThemeVariant.papanPos => (
-          AppColors.darkInk,
-          AppColors.accent,
-          null,
-          4.0,
-        ),
+        AppColors.darkInk,
+        AppColors.accent,
+        null,
+        4.0,
+      ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -70,8 +70,8 @@ class HeroMotif extends StatelessWidget {
           painter: switch (variant) {
             AppThemeVariant.kawung => _KawungFieldPainter(AppColors.motif),
             AppThemeVariant.bukuKas => _LedgerPainter(
-                AppColors.darkInk.withAlpha(20),
-              ),
+              AppColors.darkInk.withAlpha(20),
+            ),
             AppThemeVariant.papanPos => _HazardPainter(AppColors.motif),
           },
         ),

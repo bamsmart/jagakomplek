@@ -50,8 +50,9 @@ class AdminStartCard extends StatelessWidget {
               ),
               StatusPill(
                 label: '$done dari $total selesai',
-                tone:
-                    done == total ? SemanticTone.success : SemanticTone.warning,
+                tone: done == total
+                    ? SemanticTone.success
+                    : SemanticTone.warning,
               ),
             ],
           ),
@@ -79,8 +80,8 @@ class AdminStartCard extends StatelessWidget {
                 OnboardingStep.buatKomplek => null,
                 OnboardingStep.ajakPengurus =>
                   repository.currentUser.committeePositions.contains(
-                    CommitteePosition.ketua,
-                  )
+                        CommitteePosition.ketua,
+                      )
                       ? (
                           'Kirim link',
                           () => showInviteCommitteeSheet(context, repository),
@@ -91,9 +92,9 @@ class AdminStartCard extends StatelessWidget {
                       ? ('Atur', () => showGuardSetupSheet(context, repository))
                       : null,
                 OnboardingStep.undangWarga => (
-                    'Bagikan',
-                    () => showInviteResidentsSheet(context, repository),
-                  ),
+                  'Bagikan',
+                  () => showInviteResidentsSheet(context, repository),
+                ),
               },
             ),
         ],
@@ -221,13 +222,13 @@ class AdminLaterTasksCard extends StatelessWidget {
                       key: ValueKey<String>('later_open_${task.id.name}'),
                       onPressed: () => switch (task.id) {
                         SetupTaskId.titikPatroli => showCheckpointSheet(
-                            context,
-                            repository,
-                          ),
+                          context,
+                          repository,
+                        ),
                         SetupTaskId.rekening => showBankAccountSheet(
-                            context,
-                            repository,
-                          ),
+                          context,
+                          repository,
+                        ),
                         _ => nav.selectAdminSection(task.id.adminSection),
                       },
                       child: const Text('Buka'),
@@ -463,8 +464,8 @@ class _InviteCommitteeSheetState extends State<_InviteCommitteeSheet> {
               i.isUsed
                   ? 'Sudah bergabung: ${i.usedByName}'
                   : i.isRevoked
-                      ? 'Dibatalkan'
-                      : 'Menunggu dibuka',
+                  ? 'Dibatalkan'
+                  : 'Menunggu dibuka',
             ),
             trailing: i.isUsableAt(widget.repository.nowWib)
                 ? TextButton(
@@ -551,8 +552,9 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
         final remoteRes = await cloudAuth.rpcGateway.addGuardQuick(
           fullName: _name.text.trim(),
           phone: _phone.text.trim(),
-          phoneMode:
-              _mode == GuardPhoneMode.personal ? 'personal' : 'post_shared',
+          phoneMode: _mode == GuardPhoneMode.personal
+              ? 'personal'
+              : 'post_shared',
         );
         if (!mounted) return;
         if (remoteRes.isFailure) {
@@ -577,8 +579,9 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
                       code: added.inviteCode!,
                       kind: InviteKind.satpam,
                       createdAtWib: widget.repository.nowWib,
-                      expiresAtWib:
-                          widget.repository.nowWib.add(const Duration(days: 7)),
+                      expiresAtWib: widget.repository.nowWib.add(
+                        const Duration(days: 7),
+                      ),
                       createdByName: widget.repository.currentUser.fullName,
                       guardId: added.guardId,
                     ),

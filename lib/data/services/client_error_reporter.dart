@@ -42,8 +42,9 @@ class ClientErrorReporter {
     String route = '/',
   }) async {
     final message = _truncate(error.toString(), 400);
-    final stack =
-        stackTrace == null ? null : _truncate(stackTrace.toString(), 1800);
+    final stack = stackTrace == null
+        ? null
+        : _truncate(stackTrace.toString(), 1800);
     if (!shouldReport('$route::$message')) return;
     await rpcGateway.logClientError(
       platform: kIsWeb ? 'web' : defaultTargetPlatform.name,

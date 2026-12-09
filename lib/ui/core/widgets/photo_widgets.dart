@@ -734,8 +734,8 @@ class _AppPhotoPickerCardState extends State<AppPhotoPickerCard> {
                 tone: hasPhoto
                     ? SemanticTone.success
                     : (widget.requiredPhoto
-                        ? SemanticTone.warning
-                        : SemanticTone.neutral),
+                          ? SemanticTone.warning
+                          : SemanticTone.neutral),
               ),
             ],
           ),
@@ -773,8 +773,9 @@ class _AppPhotoPickerCardState extends State<AppPhotoPickerCard> {
               Expanded(
                 child: OutlinedButton.icon(
                   key: widget.cameraButtonKey,
-                  onPressed:
-                      _capturing ? null : () => _capture(fromCamera: true),
+                  onPressed: _capturing
+                      ? null
+                      : () => _capture(fromCamera: true),
                   icon: _capturing
                       ? const SizedBox(
                           width: 16,
@@ -790,8 +791,9 @@ class _AppPhotoPickerCardState extends State<AppPhotoPickerCard> {
                 Expanded(
                   child: OutlinedButton.icon(
                     key: widget.galleryButtonKey,
-                    onPressed:
-                        _capturing ? null : () => _capture(fromCamera: false),
+                    onPressed: _capturing
+                        ? null
+                        : () => _capture(fromCamera: false),
                     icon: const Icon(Icons.photo_library_outlined, size: 18),
                     label: const Text('Galeri'),
                   ),

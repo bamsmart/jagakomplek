@@ -94,7 +94,8 @@ class _AppPressableState extends State<AppPressable> {
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: const Color(0x0F14201B),
-                          borderRadius: widget.borderRadius ??
+                          borderRadius:
+                              widget.borderRadius ??
                               BorderRadius.circular(AppSpacing.r(16)),
                         ),
                       ),
@@ -141,14 +142,15 @@ class _AppFadeSlideInState extends State<AppFadeSlideIn>
     super.initState();
     final delayMs = AppMotion.stagger.inMilliseconds * widget.index.clamp(0, 8);
     final totalMs = AppMotion.entrance.inMilliseconds + delayMs;
-    _controller = AnimationController(
-      vsync: this,
-      duration: Duration(milliseconds: totalMs),
-    )..addStatusListener((status) {
-        if (status == AnimationStatus.completed && !_settled && mounted) {
-          setState(() => _settled = true);
-        }
-      });
+    _controller =
+        AnimationController(
+          vsync: this,
+          duration: Duration(milliseconds: totalMs),
+        )..addStatusListener((status) {
+          if (status == AnimationStatus.completed && !_settled && mounted) {
+            setState(() => _settled = true);
+          }
+        });
     _curve = CurvedAnimation(
       parent: _controller,
       curve: Interval(delayMs / totalMs, 1, curve: AppMotion.emphasized),

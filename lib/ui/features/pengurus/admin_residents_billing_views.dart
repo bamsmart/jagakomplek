@@ -153,11 +153,11 @@ class _AdminHousesResidentsSectionState
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () {
-                        final res =
-                            widget.repository.recordCashPaymentByCommittee(
-                          houseId: house.id,
-                          month: currentMonth,
-                        );
+                        final res = widget.repository
+                            .recordCashPaymentByCommittee(
+                              houseId: house.id,
+                              month: currentMonth,
+                            );
                         Navigator.of(ctx).pop();
                         _showMessage(
                           context,
@@ -271,23 +271,24 @@ class _AdminHousesResidentsSectionState
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: <String>[
-            'Semua rumah',
-            'Menunggu (${pendingRegs.length})',
-            'Penyewa',
-            'Belum bayar',
-          ].map((t) {
-            final key = t.startsWith('Menunggu') ? 'Menunggu' : t;
-            final selected = _tab == key;
-            return ChoiceChip(
-              label: Text(t),
-              selected: selected,
-              onSelected: (_) => setState(() {
-                _tab = key;
-                _houseLimit = _housePageSize;
-              }),
-            );
-          }).toList(),
+          children:
+              <String>[
+                'Semua rumah',
+                'Menunggu (${pendingRegs.length})',
+                'Penyewa',
+                'Belum bayar',
+              ].map((t) {
+                final key = t.startsWith('Menunggu') ? 'Menunggu' : t;
+                final selected = _tab == key;
+                return ChoiceChip(
+                  label: Text(t),
+                  selected: selected,
+                  onSelected: (_) => setState(() {
+                    _tab = key;
+                    _houseLimit = _housePageSize;
+                  }),
+                );
+              }).toList(),
         ),
         const SizedBox(height: 12),
         if (_tab == 'Menunggu') ...<Widget>[
@@ -345,9 +346,9 @@ class _AdminHousesResidentsSectionState
                               onPressed: () {
                                 final res = widget.repository
                                     .reviewResidentRegistration(
-                                  requestId: reg.id,
-                                  approve: false,
-                                );
+                                      requestId: reg.id,
+                                      approve: false,
+                                    );
                                 _showMessage(
                                   context,
                                   res.isFailure
@@ -369,9 +370,9 @@ class _AdminHousesResidentsSectionState
                               onPressed: () {
                                 final res = widget.repository
                                     .reviewResidentRegistration(
-                                  requestId: reg.id,
-                                  approve: true,
-                                );
+                                      requestId: reg.id,
+                                      approve: true,
+                                    );
                                 _showMessage(
                                   context,
                                   res.isFailure

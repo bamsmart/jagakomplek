@@ -56,9 +56,9 @@ class _LoginViewState extends State<LoginView> {
       final signInRes = await cloudAuth.signInWithGoogle();
       if (!mounted) return;
       if (signInRes.isFailure) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(signInRes.errorOrNull!.message)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(signInRes.errorOrNull!.message)));
         return;
       }
 
@@ -794,7 +794,8 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
             'checkin_${guardId}_${clockSnap.deviceWallTimeUtc.millisecondsSinceEpoch}';
         final uploadRes = await cloudAuth.storageService.uploadJpeg(
           bucket: StorageBuckets.selfies,
-          complexId: session!.activeCloudComplexId ??
+          complexId:
+              session!.activeCloudComplexId ??
               widget.repository.config.complexId,
           objectName: '$opId.jpg',
           bytes: _selfieBytes!,
@@ -862,11 +863,12 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
     final deviceLabel = bound != null
         ? 'HP pribadi ${bound.fullName}'
         : isPosReady
-            ? (_pairedComplexName != null
-                ? 'HP Pos ${_pairedComplexName!}'
-                : 'HP Pos Komplek Terdaftar')
-            : 'HP ini belum dijadikan HP pos';
-    final showCloudPosPairingCard = !widget.repository.isDemoMode &&
+        ? (_pairedComplexName != null
+              ? 'HP Pos ${_pairedComplexName!}'
+              : 'HP Pos Komplek Terdaftar')
+        : 'HP ini belum dijadikan HP pos';
+    final showCloudPosPairingCard =
+        !widget.repository.isDemoMode &&
         AppSessionScope.maybeOf(context)?.cloudAuth != null &&
         bound == null &&
         !isPosReady;
@@ -879,8 +881,8 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
     final shiftTitle = selectedId == null
         ? 'Pilih nama Anda di bawah'
         : assignment == null
-            ? 'Belum ada jadwal Anda saat ini'
-            : '${assignment.shiftConfig.label} · ${WibDateTime.formatClock(assignment.startWib)}–${WibDateTime.formatClock(assignment.endWib)} WIB';
+        ? 'Belum ada jadwal Anda saat ini'
+        : '${assignment.shiftConfig.label} · ${WibDateTime.formatClock(assignment.startWib)}–${WibDateTime.formatClock(assignment.endWib)} WIB';
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -917,7 +919,8 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                         children: <Widget>[
                           StatusPill(
                             label: deviceLabel,
-                            tone: bound != null ||
+                            tone:
+                                bound != null ||
                                     widget.repository.isGuardPostDevice
                                 ? SemanticTone.success
                                 : SemanticTone.warning,
@@ -1145,19 +1148,18 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                             onTap: _selfieBytes == null
                                 ? null
                                 : () => AppPhotoViewerDialog.show(
-                                      context,
-                                      items: <PhotoGalleryItem>[
-                                        PhotoGalleryItem(
-                                          title: 'Selfie masuk shift',
-                                          subtitle:
-                                              'Bukti kehadiran satpam di pos komplek',
-                                          imageBytes: _selfieBytes,
-                                          badgeLabel: 'Terlampir',
-                                          accentIcon:
-                                              Icons.camera_front_rounded,
-                                        ),
-                                      ],
-                                    ),
+                                    context,
+                                    items: <PhotoGalleryItem>[
+                                      PhotoGalleryItem(
+                                        title: 'Selfie masuk shift',
+                                        subtitle:
+                                            'Bukti kehadiran satpam di pos komplek',
+                                        imageBytes: _selfieBytes,
+                                        badgeLabel: 'Terlampir',
+                                        accentIcon: Icons.camera_front_rounded,
+                                      ),
+                                    ],
+                                  ),
                           ),
                           const SizedBox(height: 14),
                           Text(
@@ -1216,8 +1218,9 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                             height: 46,
                             child: OutlinedButton.icon(
                               key: const ValueKey<String>('capture_selfie_btn'),
-                              onPressed:
-                                  _isCapturingSelfie ? null : _captureSelfie,
+                              onPressed: _isCapturingSelfie
+                                  ? null
+                                  : _captureSelfie,
                               style: OutlinedButton.styleFrom(
                                 backgroundColor: AppColors.surface,
                                 foregroundColor: AppColors.darkInk,
@@ -1240,8 +1243,8 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                                 _isCapturingSelfie
                                     ? 'Membuka kamera depan...'
                                     : _selfieCaptured
-                                        ? 'Ambil ulang selfie'
-                                        : 'Buka kamera depan',
+                                    ? 'Ambil ulang selfie'
+                                    : 'Buka kamera depan',
                               ),
                             ),
                           ),
@@ -1384,8 +1387,8 @@ class _SelfieDisc extends StatelessWidget {
                       bytes!,
                       fit: BoxFit.cover,
                       gaplessPlayback: true,
-                      cacheWidth:
-                          (120 * MediaQuery.devicePixelRatioOf(context)).ceil(),
+                      cacheWidth: (120 * MediaQuery.devicePixelRatioOf(context))
+                          .ceil(),
                     )
                   : Icon(
                       captured

@@ -67,8 +67,8 @@ class FirebaseSupabaseSessionService {
     required this.environment,
     fb_auth.FirebaseAuth? firebaseAuth,
     SupabaseClient? supabaseClient,
-  })  : _auth = firebaseAuth ?? fb_auth.FirebaseAuth.instance,
-        _supabase = supabaseClient ?? Supabase.instance.client;
+  }) : _auth = firebaseAuth ?? fb_auth.FirebaseAuth.instance,
+       _supabase = supabaseClient ?? Supabase.instance.client;
 
   final BackendEnvironment environment;
   final fb_auth.FirebaseAuth _auth;
@@ -112,8 +112,9 @@ class FirebaseSupabaseSessionService {
   SupabaseRpcGateway get rpcGateway =>
       SupabaseRpcGateway(SupabaseFlutterRpcTransport(_supabase));
 
-  late final SupabaseStorageService storageService =
-      SupabaseStorageService(_supabase);
+  late final SupabaseStorageService storageService = SupabaseStorageService(
+    _supabase,
+  );
 
   late final SupabaseDataGateway dataGateway = SupabaseDataGateway(
     _supabase,

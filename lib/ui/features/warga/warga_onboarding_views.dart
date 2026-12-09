@@ -76,11 +76,11 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
   }
 
   String _memberTypeCode(HouseMemberType type) => switch (type) {
-        HouseMemberType.owner => 'owner',
-        HouseMemberType.tenant => 'tenant',
-        HouseMemberType.family => 'family',
-        HouseMemberType.heirRepresentative => 'heir_representative',
-      };
+    HouseMemberType.owner => 'owner',
+    HouseMemberType.tenant => 'tenant',
+    HouseMemberType.family => 'family',
+    HouseMemberType.heirRepresentative => 'heir_representative',
+  };
 
   Future<void> _submitRegistration() async {
     if (_submitting) return;
@@ -93,23 +93,24 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
       if (joinCode.length < 4) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content:
-                Text('Masukkan kode komplek dari pengurus terlebih dahulu.'),
+            content: Text(
+              'Masukkan kode komplek dari pengurus terlebih dahulu.',
+            ),
           ),
         );
         return;
       }
       setState(() => _submitting = true);
       try {
-        final remoteRes =
-            await cloudAuth.rpcGateway.submitRegistrationByAddress(
-          joinCode: joinCode,
-          fullName: _nameController.text.trim(),
-          phone: _phoneController.text.trim(),
-          block: _blockController.text.trim(),
-          number: _numberController.text.trim(),
-          memberType: _memberTypeCode(_memberType),
-        );
+        final remoteRes = await cloudAuth.rpcGateway
+            .submitRegistrationByAddress(
+              joinCode: joinCode,
+              fullName: _nameController.text.trim(),
+              phone: _phoneController.text.trim(),
+              block: _blockController.text.trim(),
+              number: _numberController.text.trim(),
+              memberType: _memberTypeCode(_memberType),
+            );
         if (!mounted) return;
         if (remoteRes.isFailure) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -137,9 +138,9 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
     );
     if (res.isFailure) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(res.errorOrNull!.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(res.errorOrNull!.message)));
       return;
     }
     widget.nav.push(AppRoute.wargaMenunggu);
@@ -157,8 +158,8 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
     final addressHint = typed == null
         ? 'Ketik blok dan nomor rumah Anda.'
         : match != null
-            ? 'Rumah ${match.displayLabel} (${match.gang}) ada di daftar komplek.'
-            : 'Rumah ${typed.block}-${typed.number} belum ada di daftar. Otomatis ditambahkan setelah pengurus menyetujui.';
+        ? 'Rumah ${match.displayLabel} (${match.gang}) ada di daftar komplek.'
+        : 'Rumah ${typed.block}-${typed.number} belum ada di daftar. Otomatis ditambahkan setelah pengurus menyetujui.';
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -237,9 +238,9 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                         keyboardType: TextInputType.phone,
                         validator: (v) =>
                             AppInputValidators.validateIndonesianPhone(
-                          v,
-                          fieldName: 'Nomor WhatsApp',
-                        ),
+                              v,
+                              fieldName: 'Nomor WhatsApp',
+                            ),
                         decoration: const InputDecoration(
                           labelText: 'Nomor WhatsApp aktif',
                           hintText: 'Contoh: 0812-8899-8737',
@@ -277,23 +278,26 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
-                        children: <HouseMemberType>[
-                          HouseMemberType.owner,
-                          HouseMemberType.tenant,
-                          HouseMemberType.family,
-                        ].map((t) {
-                          final label = switch (t) {
-                            HouseMemberType.owner => 'Pemilik',
-                            HouseMemberType.tenant => 'Penyewa',
-                            HouseMemberType.family => 'Anggota keluarga',
-                            HouseMemberType.heirRepresentative => 'Ahli waris',
-                          };
-                          return ChoiceChip(
-                            label: Text(label),
-                            selected: _memberType == t,
-                            onSelected: (_) => setState(() => _memberType = t),
-                          );
-                        }).toList(),
+                        children:
+                            <HouseMemberType>[
+                              HouseMemberType.owner,
+                              HouseMemberType.tenant,
+                              HouseMemberType.family,
+                            ].map((t) {
+                              final label = switch (t) {
+                                HouseMemberType.owner => 'Pemilik',
+                                HouseMemberType.tenant => 'Penyewa',
+                                HouseMemberType.family => 'Anggota keluarga',
+                                HouseMemberType.heirRepresentative =>
+                                  'Ahli waris',
+                              };
+                              return ChoiceChip(
+                                label: Text(label),
+                                selected: _memberType == t,
+                                onSelected: (_) =>
+                                    setState(() => _memberType = t),
+                              );
+                            }).toList(),
                       ),
                       const SizedBox(height: 18),
                       AppPrimaryButton(
@@ -490,9 +494,9 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
                       keyboardType: TextInputType.phone,
                       validator: (v) =>
                           AppInputValidators.validateIndonesianPhone(
-                        v,
-                        fieldName: 'Nomor HP penyewa',
-                      ),
+                            v,
+                            fieldName: 'Nomor HP penyewa',
+                          ),
                       decoration: const InputDecoration(
                         labelText: 'Nomor HP / WhatsApp penyewa',
                         hintText: 'Contoh: 0812-8899-8737',
@@ -602,9 +606,7 @@ class NotificationSettingsView extends StatelessWidget {
             if (!repository.isDemoMode &&
                 AppSessionScope.maybeOf(context)?.cloudAuth !=
                     null) ...<Widget>[
-              _PushActivationCard(
-                session: AppSessionScope.maybeOf(context)!,
-              ),
+              _PushActivationCard(session: AppSessionScope.maybeOf(context)!),
               const SizedBox(height: 12),
             ],
             AppSurfaceCard(
@@ -646,8 +648,8 @@ class NotificationSettingsView extends StatelessWidget {
                       value: pref.guestAlerts,
                       onChanged: (v) =>
                           repository.updateNotificationPreferences(
-                        pref.copyWith(guestAlerts: v),
-                      ),
+                            pref.copyWith(guestAlerts: v),
+                          ),
                       title: const Text(
                         'Persetujuan tamu di gerbang',
                         style: TextStyle(fontWeight: FontWeight.w700),
@@ -803,7 +805,8 @@ class _PushActivationCardState extends State<_PushActivationCard> {
 
   @override
   Widget build(BuildContext context) {
-    final active = _enabled ||
+    final active =
+        _enabled ||
         (widget.session.cloudAuth?.pushService.registeredToken != null);
     return AppSurfaceCard(
       padding: const EdgeInsets.all(16),
@@ -832,8 +835,8 @@ class _PushActivationCardState extends State<_PushActivationCard> {
             label: _busy
                 ? 'Mengaktifkan notifikasi...'
                 : active
-                    ? 'Perbarui token notifikasi'
-                    : 'Aktifkan notifikasi di perangkat ini',
+                ? 'Perbarui token notifikasi'
+                : 'Aktifkan notifikasi di perangkat ini',
             icon: Icons.notifications_active_rounded,
             onPressed: _busy ? null : _activate,
           ),

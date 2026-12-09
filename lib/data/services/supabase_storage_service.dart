@@ -70,7 +70,9 @@ class SupabaseStorageService {
       objectName: objectName.endsWith('.jpg') ? objectName : '$objectName.jpg',
     );
     try {
-      await _client.storage.from(bucket).uploadBinary(
+      await _client.storage
+          .from(bucket)
+          .uploadBinary(
             path,
             bytes,
             fileOptions: const FileOptions(

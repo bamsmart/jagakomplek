@@ -1084,8 +1084,8 @@ class _FakeLocationService implements DeviceLocationService {
 
   @override
   Future<LocationFix> currentFix() async => const LocationFix(
-        latitude: -6.209400,
-        longitude: 106.846200,
-        accuracyMeters: 6,
-      );
+    latitude: -6.209400,
+    longitude: 106.846200,
+    accuracyMeters: 6,
+  );
 }

@@ -24,10 +24,11 @@ class PaymentDraftController extends ChangeNotifier {
     List<BillingMonth>? initialMonths,
     String? initialBankAccountId,
     int? initialTransferIdr,
-  })  : selectedMonths = initialMonths ??
-            <BillingMonth>[BillingMonth.fromDateTime(DateTime.now())],
-        selectedBankAccountId = initialBankAccountId ?? '',
-        totalTransferIdr = initialTransferIdr ?? 0;
+  }) : selectedMonths =
+           initialMonths ??
+           <BillingMonth>[BillingMonth.fromDateTime(DateTime.now())],
+       selectedBankAccountId = initialBankAccountId ?? '',
+       totalTransferIdr = initialTransferIdr ?? 0;
 
   /// Builds an initial payment draft from the repository's live clock,
   /// active household bills, and first configured bank account (P1.4).
@@ -125,13 +126,15 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
           BillingMonth(_selectedYear, i),
         ),
     };
-    final paidCount =
-        yearStatuses.values.where((s) => s == BillStatus.paid).length;
-    final openMonths = yearStatuses.entries
-        .where((e) => e.value == BillStatus.unpaid)
-        .map((e) => e.key)
-        .toList()
-      ..sort();
+    final paidCount = yearStatuses.values
+        .where((s) => s == BillStatus.paid)
+        .length;
+    final openMonths =
+        yearStatuses.entries
+            .where((e) => e.value == BillStatus.unpaid)
+            .map((e) => e.key)
+            .toList()
+          ..sort();
     final openTotal = widget.repository.bills
         .where((b) => b.houseId == house.id && openMonths.contains(b.month))
         .fold<int>(0, (s, b) => s + b.remainingIdr);
@@ -278,11 +281,11 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                     itemCount: 12,
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 4,
-                      crossAxisSpacing: 8,
-                      mainAxisSpacing: 8,
-                      childAspectRatio: 0.92,
-                    ),
+                          crossAxisCount: 4,
+                          crossAxisSpacing: 8,
+                          mainAxisSpacing: 8,
+                          childAspectRatio: 0.92,
+                        ),
                     itemBuilder: (context, index) {
                       final m = BillingMonth(_selectedYear, index + 1);
                       final status = yearStatuses[m]!;
@@ -295,29 +298,29 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                         String shortText,
                       ) = switch (status) {
                         BillStatus.paid => (
-                            AppColors.successBg,
-                            AppColors.successText,
-                            Icons.check_circle,
-                            'Lunas',
-                          ),
+                          AppColors.successBg,
+                          AppColors.successText,
+                          Icons.check_circle,
+                          'Lunas',
+                        ),
                         BillStatus.pendingVerification => (
-                            AppColors.warningBg,
-                            AppColors.warningText,
-                            Icons.schedule,
-                            'Tunggu',
-                          ),
+                          AppColors.warningBg,
+                          AppColors.warningText,
+                          Icons.schedule,
+                          'Tunggu',
+                        ),
                         BillStatus.unpaid => (
-                            AppColors.dangerBg,
-                            AppColors.dangerText,
-                            Icons.cancel,
-                            'Belum',
-                          ),
+                          AppColors.dangerBg,
+                          AppColors.dangerText,
+                          Icons.cancel,
+                          'Belum',
+                        ),
                         BillStatus.exempt => (
-                            AppColors.surfaceSubtle,
-                            AppColors.textSecondary,
-                            Icons.remove_circle_outline,
-                            '—',
-                          ),
+                          AppColors.surfaceSubtle,
+                          AppColors.textSecondary,
+                          Icons.remove_circle_outline,
+                          '—',
+                        ),
                       };
 
                       return AppPressable(
@@ -511,9 +514,9 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                         final subtotal = totalRemaining;
                         final transfer = widget.repository.billingEngine
                             .computeUniqueTransferAmount(
-                          subtotalIdr: subtotal,
-                          house: house,
-                        );
+                              subtotalIdr: subtotal,
+                              house: house,
+                            );
                         widget.draft.updateDraft(
                           months: <BillingMonth>[_selectedMonth],
                           bankAccountId: widget.draft.selectedBankAccountId,
@@ -640,17 +643,18 @@ class _PayDuesViewState extends State<PayDuesView> {
 
   List<BillingMonth> _oldestUnpaidMonths(int count) {
     final house = widget.repository.currentHouse;
-    final unpaidMonths = widget.repository.bills
-        .where(
-          (b) =>
-              b.houseId == house.id &&
-              b.status != BillStatus.paid &&
-              b.status != BillStatus.exempt,
-        )
-        .map((b) => b.month)
-        .toSet()
-        .toList()
-      ..sort();
+    final unpaidMonths =
+        widget.repository.bills
+            .where(
+              (b) =>
+                  b.houseId == house.id &&
+                  b.status != BillStatus.paid &&
+                  b.status != BillStatus.exempt,
+            )
+            .map((b) => b.month)
+            .toSet()
+            .toList()
+          ..sort();
     return unpaidMonths.take(count).toList();
   }
 
@@ -1040,7 +1044,8 @@ class _UploadProofViewState extends State<UploadProofView> {
         : 'Transfer Berhasil\nRp ${RupiahFormatter.formatDigits(draft.totalTransferIdr)}\n$nowDateLabel\nRef: 4482910';
     final parsed = BankOcrNormalizer.parse(effectiveOcrText);
 
-    final amountMismatch = hasRealPhoto &&
+    final amountMismatch =
+        hasRealPhoto &&
         parsed.amountIdr != null &&
         parsed.amountIdr != draft.totalTransferIdr;
     final statusLabel = switch (parsed.status) {
@@ -1053,9 +1058,10 @@ class _UploadProofViewState extends State<UploadProofView> {
     final ocrTone = switch (parsed.status) {
       OcrTransferStatus.failed => SemanticTone.danger,
       OcrTransferStatus.inProgress => SemanticTone.warning,
-      _ => amountMismatch || (hasRealPhoto && parsed.amountIdr == null)
-          ? SemanticTone.warning
-          : SemanticTone.success,
+      _ =>
+        amountMismatch || (hasRealPhoto && parsed.amountIdr == null)
+            ? SemanticTone.warning
+            : SemanticTone.success,
     };
 
     return WargaShell(
@@ -1088,8 +1094,9 @@ class _UploadProofViewState extends State<UploadProofView> {
             ),
             const SizedBox(height: 14),
             AppSurfaceCard(
-              borderColor:
-                  hasProof ? AppColors.successBorder : AppColors.border,
+              borderColor: hasProof
+                  ? AppColors.successBorder
+                  : AppColors.border,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -1211,11 +1218,11 @@ class _UploadProofViewState extends State<UploadProofView> {
                           onPressed: _isScanning
                               ? null
                               : () => setState(() {
-                                    _capturedBytes = null;
-                                    _capturedFilePath = null;
-                                    _ocrRawText = null;
-                                    _mediaError = null;
-                                  }),
+                                  _capturedBytes = null;
+                                  _capturedFilePath = null;
+                                  _ocrRawText = null;
+                                  _mediaError = null;
+                                }),
                           icon: const Icon(
                             Icons.delete_outline_rounded,
                             size: 16,
@@ -1303,7 +1310,8 @@ class _UploadProofViewState extends State<UploadProofView> {
               onPressed: !hasProof || _isScanning
                   ? null
                   : () {
-                      final proofBytes = _capturedBytes ??
+                      final proofBytes =
+                          _capturedBytes ??
                           Uint8List.fromList(
                             utf8.encode(
                               '${house.id}-${draft.totalTransferIdr}-${DateTime.now().microsecondsSinceEpoch}',
@@ -1312,7 +1320,8 @@ class _UploadProofViewState extends State<UploadProofView> {
                       final hasDraftAcc = widget.repository.bankAccounts.any(
                         (a) => a.id == draft.selectedBankAccountId,
                       );
-                      final fallbackAccId = widget.repository.bankAccounts
+                      final fallbackAccId =
+                          widget.repository.bankAccounts
                               .where((a) => !a.isCashRegister && a.isActive)
                               .map((a) => a.id)
                               .firstOrNull ??

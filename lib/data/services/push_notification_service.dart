@@ -34,8 +34,7 @@ final class PushRouteResolver {
       'patrol_reminder' || 'patrol_late' => AppRoute.satpamPatroli,
       'schedule_changed' ||
       'shift_offer' ||
-      'shift_started' =>
-        AppRoute.satpamJadwal,
+      'shift_started' => AppRoute.satpamJadwal,
       'announcement' => AppRoute.wargaPengumuman,
       'complaint' => AppRoute.wargaKeluhan,
       _ => null,
@@ -52,8 +51,8 @@ class PushNotificationService {
     this.webVapidKey = '',
     FirebaseMessaging? messaging,
     FlutterLocalNotificationsPlugin? localNotifications,
-  })  : _messaging = messaging ?? FirebaseMessaging.instance,
-        _local = localNotifications ?? FlutterLocalNotificationsPlugin();
+  }) : _messaging = messaging ?? FirebaseMessaging.instance,
+       _local = localNotifications ?? FlutterLocalNotificationsPlugin();
 
   final SupabaseRpcGateway rpcGateway;
   final String webVapidKey;
@@ -129,8 +128,10 @@ class PushNotificationService {
   }
 
   Future<void> _createAndroidChannels() async {
-    final androidPlugin = _local.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final androidPlugin = _local
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     if (androidPlugin == null) return;
 
     const channels = <AndroidNotificationChannel>[
@@ -171,10 +172,12 @@ class PushNotificationService {
 
   Future<void> _showForeground(RemoteMessage message) async {
     if (kIsWeb) return;
-    final title = message.notification?.title ??
+    final title =
+        message.notification?.title ??
         (message.data['title'] as String?) ??
         'Jaga Komplek';
-    final body = message.notification?.body ??
+    final body =
+        message.notification?.body ??
         (message.data['body'] as String?) ??
         'Ada pembaruan baru.';
     final channelId = _resolveChannelId(message.data);
@@ -226,8 +229,10 @@ class PushNotificationService {
       }
 
       if (!kIsWeb) {
-        final androidPlugin = _local.resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+        final androidPlugin = _local
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
         await androidPlugin?.requestNotificationsPermission();
       }
 

@@ -36,14 +36,14 @@ class OfflineSyncItem {
   final bool isOfflineQueued;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': clientOperationId,
-        'type': type.name,
-        'payload': payload,
-        'capturedAt': clientCapturedAtWib.toIso8601String(),
-        'uptimeMs': deviceUptimeMs,
-        'retry': retryCount,
-        'offline': isOfflineQueued,
-      };
+    'id': clientOperationId,
+    'type': type.name,
+    'payload': payload,
+    'capturedAt': clientCapturedAtWib.toIso8601String(),
+    'uptimeMs': deviceUptimeMs,
+    'retry': retryCount,
+    'offline': isOfflineQueued,
+  };
 
   static OfflineSyncItem? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
@@ -51,8 +51,9 @@ class OfflineSyncItem {
         .where((t) => t.name == json['type'])
         .firstOrNull;
     final capturedAtRaw = json['capturedAt'];
-    final capturedAt =
-        capturedAtRaw is String ? DateTime.tryParse(capturedAtRaw) : null;
+    final capturedAt = capturedAtRaw is String
+        ? DateTime.tryParse(capturedAtRaw)
+        : null;
     final id = json['id'];
     if (type == null || capturedAt == null || id is! String || id.isEmpty) {
       return null;
@@ -75,14 +76,14 @@ class OfflineSyncItem {
   }
 
   OfflineSyncItem incrementRetry() => OfflineSyncItem(
-        clientOperationId: clientOperationId,
-        type: type,
-        payload: payload,
-        clientCapturedAtWib: clientCapturedAtWib,
-        deviceUptimeMs: deviceUptimeMs,
-        retryCount: retryCount + 1,
-        isOfflineQueued: isOfflineQueued,
-      );
+    clientOperationId: clientOperationId,
+    type: type,
+    payload: payload,
+    clientCapturedAtWib: clientCapturedAtWib,
+    deviceUptimeMs: deviceUptimeMs,
+    retryCount: retryCount + 1,
+    isOfflineQueued: isOfflineQueued,
+  );
 }
 
 /// Idempotent offline-first queue for guard patrol photos & gate logs (Task 1.11 & 4.18).

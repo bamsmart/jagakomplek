@@ -97,7 +97,7 @@ class AppSession extends ChangeNotifier {
   }
 
   Future<AppResult<List<RemoteComplexMembership>>>
-      refreshCloudMemberships() async {
+  refreshCloudMemberships() async {
     final auth = cloudAuth;
     if (auth == null || auth.currentFirebaseUser == null) {
       _cloudMemberships = const <RemoteComplexMembership>[];
@@ -110,9 +110,11 @@ class AppSession extends ChangeNotifier {
     final res = await auth.rpcGateway.myComplexes();
     if (res.isSuccess) {
       _cloudMemberships = res.valueOrNull!;
-      final active =
-          _cloudMemberships.where((m) => m.isActiveChoice).firstOrNull;
-      _activeCloudComplexId = active?.complexId ??
+      final active = _cloudMemberships
+          .where((m) => m.isActiveChoice)
+          .firstOrNull;
+      _activeCloudComplexId =
+          active?.complexId ??
           (_cloudMemberships.isNotEmpty
               ? _cloudMemberships.first.complexId
               : null);

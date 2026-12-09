@@ -23,16 +23,16 @@ class AppThemeController extends ChangeNotifier {
   AppShape get shape => shapeOf(_variant);
 
   static AppPalette paletteOf(AppThemeVariant v) => switch (v) {
-        AppThemeVariant.kawung => AppPalette.kawung,
-        AppThemeVariant.bukuKas => AppPalette.bukuKas,
-        AppThemeVariant.papanPos => AppPalette.papanPos,
-      };
+    AppThemeVariant.kawung => AppPalette.kawung,
+    AppThemeVariant.bukuKas => AppPalette.bukuKas,
+    AppThemeVariant.papanPos => AppPalette.papanPos,
+  };
 
   static AppShape shapeOf(AppThemeVariant v) => switch (v) {
-        AppThemeVariant.kawung => AppShape.kawung,
-        AppThemeVariant.bukuKas => AppShape.bukuKas,
-        AppThemeVariant.papanPos => AppShape.papanPos,
-      };
+    AppThemeVariant.kawung => AppShape.kawung,
+    AppThemeVariant.bukuKas => AppShape.bukuKas,
+    AppThemeVariant.papanPos => AppShape.papanPos,
+  };
 
   /// Restores the saved choice. Safe to call before `runApp`.
   Future<void> restore() async {

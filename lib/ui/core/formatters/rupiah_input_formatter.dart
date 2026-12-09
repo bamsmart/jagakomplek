@@ -44,8 +44,8 @@ class RupiahInputFormatter extends TextInputFormatter {
 
     var digitsSeen = 0;
     var formattedOffset = 0;
-    while (
-        formattedOffset < formatted.length && digitsSeen < targetDigitIndex) {
+    while (formattedOffset < formatted.length &&
+        digitsSeen < targetDigitIndex) {
       if (RegExp(r'[0-9]').hasMatch(formatted[formattedOffset])) {
         digitsSeen++;
       }

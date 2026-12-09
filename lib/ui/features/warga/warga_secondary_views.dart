@@ -75,8 +75,9 @@ class PaymentHistoryView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final house = repository.currentHouse;
-    final list =
-        repository.payments.where((p) => p.houseId == house.id).toList();
+    final list = repository.payments
+        .where((p) => p.houseId == house.id)
+        .toList();
 
     return WargaShell(
       nav: nav,
@@ -127,13 +128,13 @@ class PaymentHistoryView extends StatelessWidget {
                   PaymentStatus.pending => ('Menunggu', SemanticTone.warning),
                   PaymentStatus.rejected => ('Ditolak', SemanticTone.danger),
                   PaymentStatus.underpaid => (
-                      'Kurang bayar',
-                      SemanticTone.danger,
-                    ),
+                    'Kurang bayar',
+                    SemanticTone.danger,
+                  ),
                   PaymentStatus.reversed => (
-                      'Dibatalkan',
-                      SemanticTone.neutral,
-                    ),
+                    'Dibatalkan',
+                    SemanticTone.neutral,
+                  ),
                 };
                 return AppSurfaceCard(
                   child: Column(
@@ -247,8 +248,9 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
     final period = BillingMonth.fromWib(widget.repository.nowWib);
     final annualLabel = 'Tahunan ${period.year}';
     final reports = widget.repository.publishedReports;
-    final adHocComponents =
-        widget.repository.feeComponents.where((c) => !c.isRoutine).toList();
+    final adHocComponents = widget.repository.feeComponents
+        .where((c) => !c.isRoutine)
+        .toList();
     final yearlyIncomeIdr = widget.repository.transactions
         .where(
           (t) =>
@@ -557,9 +559,11 @@ class ComplaintDetailView extends StatelessWidget {
                         ];
                         return Row(
                           children: <Widget>[
-                            for (var i = 0;
-                                i < galleryItems.length;
-                                i++) ...<Widget>[
+                            for (
+                              var i = 0;
+                              i < galleryItems.length;
+                              i++
+                            ) ...<Widget>[
                               if (i > 0) const SizedBox(width: 8),
                               Expanded(
                                 child: AppPhotoThumbnail(
@@ -791,8 +795,9 @@ class CitizenActivenessView extends StatelessWidget {
       ratedAllGuardsInWindow: rated,
       ratedWithinFirst24Hours: rated,
       ratingCompletedAtWib: rated ? repository.nowWib : null,
-      houseComplaintsInMonth:
-          repository.complaints.where((c) => c.houseId == house.id).toList(),
+      houseComplaintsInMonth: repository.complaints
+          .where((c) => c.houseId == house.id)
+          .toList(),
       paidDuesByTenth: isPaidCurrentMonth,
       attendedEventsCount: 1,
       isCommitteeHouse: repository.currentUser.hasCommitteeRole,
@@ -903,17 +908,18 @@ class _AppFeedbackViewState extends State<AppFeedbackView> {
           children: <Widget>[
             Wrap(
               spacing: 8,
-              children: <String>[
-                'Masalah aplikasi',
-                'Saran fitur',
-                'Survei kepuasan',
-              ].map((c) {
-                return ChoiceChip(
-                  label: Text(c),
-                  selected: _category == c,
-                  onSelected: (_) => setState(() => _category = c),
-                );
-              }).toList(),
+              children:
+                  <String>[
+                    'Masalah aplikasi',
+                    'Saran fitur',
+                    'Survei kepuasan',
+                  ].map((c) {
+                    return ChoiceChip(
+                      label: Text(c),
+                      selected: _category == c,
+                      onSelected: (_) => setState(() => _category = c),
+                    );
+                  }).toList(),
             ),
             const SizedBox(height: 12),
             const Text(
@@ -1064,12 +1070,12 @@ class WargaCommunityHubView extends StatelessWidget {
 
 /// Compact pill action used on announcement cards.
 ButtonStyle _pillButton(Color bg, Color fg) => FilledButton.styleFrom(
-      backgroundColor: bg,
-      foregroundColor: fg,
-      minimumSize: const Size(0, 38),
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.pill),
-      ),
-      textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-    );
+  backgroundColor: bg,
+  foregroundColor: fg,
+  minimumSize: const Size(0, 38),
+  padding: const EdgeInsets.symmetric(horizontal: 14),
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(AppSpacing.pill),
+  ),
+  textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+);

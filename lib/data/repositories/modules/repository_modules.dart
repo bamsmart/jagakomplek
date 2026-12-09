@@ -151,7 +151,7 @@ abstract interface class SatpamRepository {
   });
   GuardAttendanceRecap attendanceRecapFor(String guardId, BillingMonth month);
   List<({GuardProfile guard, GuardAttendanceRecap recap})>
-      guardsEligibleForRating(BillingMonth month);
+  guardsEligibleForRating(BillingMonth month);
   Payslip payslipFor(String guardId, BillingMonth month);
   AppResult<void> submitGuardRatings({
     required Map<String, int> starsByGuardId,
@@ -279,13 +279,12 @@ final class _InMemoryOnboardingRepository implements OnboardingRepository {
     required String fullName,
     String phone = '',
     String email = '',
-  }) =>
-      _repo.acceptCommitteeInvite(
-        code: code,
-        fullName: fullName,
-        phone: phone,
-        email: email,
-      );
+  }) => _repo.acceptCommitteeInvite(
+    code: code,
+    fullName: fullName,
+    phone: phone,
+    email: email,
+  );
   @override
   AppResult<void> setGuardPostDevice(bool isPost) =>
       _repo.setGuardPostDevice(isPost);
@@ -294,36 +293,33 @@ final class _InMemoryOnboardingRepository implements OnboardingRepository {
     required String bankName,
     required String accountNumber,
     required String holderName,
-  }) =>
-      _repo.addBankAccount(
-        bankName: bankName,
-        accountNumber: accountNumber,
-        holderName: holderName,
-      );
+  }) => _repo.addBankAccount(
+    bankName: bankName,
+    accountNumber: accountNumber,
+    holderName: holderName,
+  );
   @override
   AppResult<GuardEnrollment> addGuardQuick({
     required String fullName,
     String phone = '',
     GuardPhoneMode phoneMode = GuardPhoneMode.postShared,
     GuardType guardType = GuardType.permanent,
-  }) =>
-      _repo.addGuardQuick(
-        fullName: fullName,
-        phone: phone,
-        phoneMode: phoneMode,
-        guardType: guardType,
-      );
+  }) => _repo.addGuardQuick(
+    fullName: fullName,
+    phone: phone,
+    phoneMode: phoneMode,
+    guardType: guardType,
+  );
   @override
   AppResult<Checkpoint> saveCheckpointHere({
     required String name,
     required double latitude,
     required double longitude,
-  }) =>
-      _repo.saveCheckpointHere(
-        name: name,
-        latitude: latitude,
-        longitude: longitude,
-      );
+  }) => _repo.saveCheckpointHere(
+    name: name,
+    latitude: latitude,
+    longitude: longitude,
+  );
   @override
   AppResult<String> regenerateGuardPin(String guardId) =>
       _repo.regenerateGuardPin(guardId);
@@ -331,8 +327,7 @@ final class _InMemoryOnboardingRepository implements OnboardingRepository {
   AppResult<GuardProfile> acceptGuardInvite({
     required String code,
     required String newPin,
-  }) =>
-      _repo.acceptGuardInvite(code: code, newPin: newPin);
+  }) => _repo.acceptGuardInvite(code: code, newPin: newPin);
   @override
   AppResult<ResidentRegistrationRequest> submitResidentRegistrationByAddress({
     required String fullName,
@@ -341,15 +336,14 @@ final class _InMemoryOnboardingRepository implements OnboardingRepository {
     required String number,
     required HouseMemberType memberType,
     String email = '',
-  }) =>
-      _repo.submitResidentRegistrationByAddress(
-        fullName: fullName,
-        phone: phone,
-        block: block,
-        number: number,
-        memberType: memberType,
-        email: email,
-      );
+  }) => _repo.submitResidentRegistrationByAddress(
+    fullName: fullName,
+    phone: phone,
+    block: block,
+    number: number,
+    memberType: memberType,
+    email: email,
+  );
 }
 
 final class _InMemoryRumahWargaRepository implements RumahWargaRepository {
@@ -371,25 +365,23 @@ final class _InMemoryRumahWargaRepository implements RumahWargaRepository {
     required String houseId,
     required HouseMemberType memberType,
     String email = '',
-  }) =>
-      _repo.submitResidentRegistration(
-        fullName: fullName,
-        phone: phone,
-        houseId: houseId,
-        memberType: memberType,
-        email: email,
-      );
+  }) => _repo.submitResidentRegistration(
+    fullName: fullName,
+    phone: phone,
+    houseId: houseId,
+    memberType: memberType,
+    email: email,
+  );
   @override
   AppResult<ResidentRegistrationRequest> reviewResidentRegistration({
     required String requestId,
     required bool approve,
     String? rejectionNote,
-  }) =>
-      _repo.reviewResidentRegistration(
-        requestId: requestId,
-        approve: approve,
-        rejectionNote: rejectionNote,
-      );
+  }) => _repo.reviewResidentRegistration(
+    requestId: requestId,
+    approve: approve,
+    rejectionNote: rejectionNote,
+  );
   @override
   AppResult<House> updateHouseStatus({
     required String houseId,
@@ -397,23 +389,21 @@ final class _InMemoryRumahWargaRepository implements RumahWargaRepository {
     VacantFeeMode? vacantFeeMode,
     bool? heirProcess,
     String? agreementNote,
-  }) =>
-      _repo.updateHouseStatus(
-        houseId: houseId,
-        status: status,
-        vacantFeeMode: vacantFeeMode,
-        heirProcess: heirProcess,
-        agreementNote: agreementNote,
-      );
+  }) => _repo.updateHouseStatus(
+    houseId: houseId,
+    status: status,
+    vacantFeeMode: vacantFeeMode,
+    heirProcess: heirProcess,
+    agreementNote: agreementNote,
+  );
   @override
   AppResult<House> mergeHouses({
     required String childHouseId,
     required String targetHouseId,
-  }) =>
-      _repo.mergeHouses(
-        childHouseId: childHouseId,
-        targetHouseId: targetHouseId,
-      );
+  }) => _repo.mergeHouses(
+    childHouseId: childHouseId,
+    targetHouseId: targetHouseId,
+  );
 }
 
 final class _InMemoryIuranRepository implements IuranRepository {
@@ -440,27 +430,25 @@ final class _InMemoryIuranRepository implements IuranRepository {
     required String? rawOcrText,
     required Uint8List? proofImageBytes,
     String? note,
-  }) =>
-      _repo.submitPayment(
-        house: house,
-        selectedMonths: selectedMonths,
-        bankAccountId: bankAccountId,
-        totalTransferIdr: totalTransferIdr,
-        rawOcrText: rawOcrText,
-        proofImageBytes: proofImageBytes,
-        note: note,
-      );
+  }) => _repo.submitPayment(
+    house: house,
+    selectedMonths: selectedMonths,
+    bankAccountId: bankAccountId,
+    totalTransferIdr: totalTransferIdr,
+    rawOcrText: rawOcrText,
+    proofImageBytes: proofImageBytes,
+    note: note,
+  );
   @override
   AppResult<PaymentSubmission> verifyPayment({
     required String paymentId,
     required bool approve,
     String? rejectionReason,
-  }) =>
-      _repo.verifyPayment(
-        paymentId: paymentId,
-        approve: approve,
-        rejectionReason: rejectionReason,
-      );
+  }) => _repo.verifyPayment(
+    paymentId: paymentId,
+    approve: approve,
+    rejectionReason: rejectionReason,
+  );
 }
 
 final class _InMemorySatpamRepository implements SatpamRepository {
@@ -485,13 +473,12 @@ final class _InMemorySatpamRepository implements SatpamRepository {
     required String enteredPin,
     required bool selfieCaptured,
     Uint8List? selfieBytes,
-  }) =>
-      _repo.startGuardShift(
-        guardId: guardId,
-        enteredPin: enteredPin,
-        selfieCaptured: selfieCaptured,
-        selfieBytes: selfieBytes,
-      );
+  }) => _repo.startGuardShift(
+    guardId: guardId,
+    enteredPin: enteredPin,
+    selfieCaptured: selfieCaptured,
+    selfieBytes: selfieBytes,
+  );
   @override
   AppResult<PatrolPhotoCapture> capturePatrolPhoto({
     required String roundId,
@@ -505,27 +492,26 @@ final class _InMemorySatpamRepository implements SatpamRepository {
     String? filePath,
     bool isMockLocation = false,
     int deviceUptimeMs = 500000,
-  }) =>
-      _repo.capturePatrolPhoto(
-        roundId: roundId,
-        checkpoint: checkpoint,
-        guardId: guardId,
-        imageBytes: imageBytes,
-        latitude: latitude,
-        longitude: longitude,
-        gpsAccuracyMeters: gpsAccuracyMeters,
-        capturedAtWib: capturedAtWib,
-        filePath: filePath,
-        isMockLocation: isMockLocation,
-        deviceUptimeMs: deviceUptimeMs,
-      );
+  }) => _repo.capturePatrolPhoto(
+    roundId: roundId,
+    checkpoint: checkpoint,
+    guardId: guardId,
+    imageBytes: imageBytes,
+    latitude: latitude,
+    longitude: longitude,
+    gpsAccuracyMeters: gpsAccuracyMeters,
+    capturedAtWib: capturedAtWib,
+    filePath: filePath,
+    isMockLocation: isMockLocation,
+    deviceUptimeMs: deviceUptimeMs,
+  );
   @override
   GuardAttendanceRecap attendanceRecapFor(String guardId, BillingMonth month) =>
       _repo.attendanceRecapFor(guardId, month);
   @override
   List<({GuardProfile guard, GuardAttendanceRecap recap})>
-      guardsEligibleForRating(BillingMonth month) =>
-          _repo.guardsEligibleForRating(month);
+  guardsEligibleForRating(BillingMonth month) =>
+      _repo.guardsEligibleForRating(month);
   @override
   Payslip payslipFor(String guardId, BillingMonth month) =>
       _repo.payslipFor(guardId, month);
@@ -533,11 +519,10 @@ final class _InMemorySatpamRepository implements SatpamRepository {
   AppResult<void> submitGuardRatings({
     required Map<String, int> starsByGuardId,
     String? comment,
-  }) =>
-      _repo.submitGuardRatings(
-        starsByGuardId: starsByGuardId,
-        comment: comment,
-      );
+  }) => _repo.submitGuardRatings(
+    starsByGuardId: starsByGuardId,
+    comment: comment,
+  );
   @override
   Future<AppResult<int>> flushOfflineSync() => _repo.flushOfflineSync();
 }
@@ -559,29 +544,27 @@ final class _InMemoryKeuanganRepository implements KeuanganRepository {
     required bool hasReceiptPhoto,
     Uint8List? receiptPhotoBytes,
     String? linkedFeeComponentId,
-  }) =>
-      _repo.recordExpense(
-        bankAccountId: bankAccountId,
-        category: category,
-        amountIdr: amountIdr,
-        description: description,
-        hasReceiptPhoto: hasReceiptPhoto,
-        receiptPhotoBytes: receiptPhotoBytes,
-        linkedFeeComponentId: linkedFeeComponentId,
-      );
+  }) => _repo.recordExpense(
+    bankAccountId: bankAccountId,
+    category: category,
+    amountIdr: amountIdr,
+    description: description,
+    hasReceiptPhoto: hasReceiptPhoto,
+    receiptPhotoBytes: receiptPhotoBytes,
+    linkedFeeComponentId: linkedFeeComponentId,
+  );
   @override
   AppResult<TransactionEntry> recordOtherIncome({
     required String bankAccountId,
     required String category,
     required int amountIdr,
     required String description,
-  }) =>
-      _repo.recordOtherIncome(
-        bankAccountId: bankAccountId,
-        category: category,
-        amountIdr: amountIdr,
-        description: description,
-      );
+  }) => _repo.recordOtherIncome(
+    bankAccountId: bankAccountId,
+    category: category,
+    amountIdr: amountIdr,
+    description: description,
+  );
   @override
   AppResult<String> exportComplexSnapshotJson() =>
       _repo.exportComplexSnapshotJson();
@@ -605,26 +588,24 @@ final class _InMemoryKomunitasRepository implements KomunitasRepository {
     required String description,
     required bool isAnonymous,
     Uint8List? beforePhotoBytes,
-  }) =>
-      _repo.submitComplaint(
-        category: category,
-        description: description,
-        isAnonymous: isAnonymous,
-        beforePhotoBytes: beforePhotoBytes,
-      );
+  }) => _repo.submitComplaint(
+    category: category,
+    description: description,
+    isAnonymous: isAnonymous,
+    beforePhotoBytes: beforePhotoBytes,
+  );
   @override
   AppResult<Announcement> publishAnnouncement({
     required String title,
     required String body,
     required String audienceLabel,
     bool isImportant = false,
-  }) =>
-      _repo.publishAnnouncement(
-        title: title,
-        body: body,
-        audienceLabel: audienceLabel,
-        isImportant: isImportant,
-      );
+  }) => _repo.publishAnnouncement(
+    title: title,
+    body: body,
+    audienceLabel: audienceLabel,
+    isImportant: isImportant,
+  );
   @override
   AppResult<void> updateFeatureFlags(FeatureFlags updatedFlags) =>
       _repo.updateFeatureFlags(updatedFlags);

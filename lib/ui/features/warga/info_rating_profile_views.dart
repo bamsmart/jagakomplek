@@ -109,8 +109,8 @@ class ComplexInfoView extends StatelessWidget {
                     onTap: () {
                       final formatted =
                           AppInputValidators.formatIndonesianPhone(
-                        numLink.targetValue,
-                      );
+                            numLink.targetValue,
+                          );
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text('Menghubungi $formatted...')),
                       );
@@ -405,8 +405,9 @@ class HouseProfileView extends StatelessWidget {
       ratedAllGuardsInWindow: rated,
       ratedWithinFirst24Hours: rated,
       ratingCompletedAtWib: rated ? repository.nowWib : null,
-      houseComplaintsInMonth:
-          repository.complaints.where((c) => c.houseId == house.id).toList(),
+      houseComplaintsInMonth: repository.complaints
+          .where((c) => c.houseId == house.id)
+          .toList(),
       paidDuesByTenth: isPaidCurrentMonth,
       attendedEventsCount: 1,
       isCommitteeHouse: user.hasCommitteeRole,
@@ -574,10 +575,10 @@ class HouseProfileView extends StatelessWidget {
                                   inputFormatters: AppInputFormatters.shortText,
                                   validator: (v) =>
                                       AppInputValidators.validateRequiredText(
-                                    v,
-                                    fieldName: 'Jenis & warna kendaraan',
-                                    minLength: 2,
-                                  ),
+                                        v,
+                                        fieldName: 'Jenis & warna kendaraan',
+                                        minLength: 2,
+                                      ),
                                   decoration: const InputDecoration(
                                     labelText:
                                         'Jenis & warna (misal Vario Hitam)',
@@ -692,8 +693,11 @@ class HouseProfileView extends StatelessWidget {
                   Divider(height: 1, color: AppColors.border),
                   _MenuRow(
                     icon: Icons.groups_outlined,
-                    label: repository
-                            .config.featureFlags.hasAnyCommunityModuleEnabled
+                    label:
+                        repository
+                            .config
+                            .featureFlags
+                            .hasAnyCommunityModuleEnabled
                         ? 'Modul komunitas warga (Aktif)'
                         : 'Modul komunitas warga (Pilot)',
                     onTap: () => nav.push(AppRoute.wargaKomunitas),
@@ -805,9 +809,9 @@ class HouseProfileView extends StatelessWidget {
     final res = await cloudAuth.rpcGateway.requestAccountDeletion();
     if (!context.mounted) return;
     if (res.isFailure) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(res.errorOrNull!.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(res.errorOrNull!.message)));
       return;
     }
     await session!.signOutCloud();

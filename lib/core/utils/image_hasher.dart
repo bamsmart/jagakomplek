@@ -103,10 +103,12 @@ final class ImageHasher {
         w[i] = dataView.getUint32(offset + i * 4);
       }
       for (var i = 16; i < 64; i++) {
-        final s0 = _rotr(w[i - 15], 7) ^
+        final s0 =
+            _rotr(w[i - 15], 7) ^
             _rotr(w[i - 15], 18) ^
             ((w[i - 15] & 0xffffffff) >>> 3);
-        final s1 = _rotr(w[i - 2], 17) ^
+        final s1 =
+            _rotr(w[i - 2], 17) ^
             _rotr(w[i - 2], 19) ^
             ((w[i - 2] & 0xffffffff) >>> 10);
         w[i] = (w[i - 16] + s0 + w[i - 7] + s1) & 0xffffffff;

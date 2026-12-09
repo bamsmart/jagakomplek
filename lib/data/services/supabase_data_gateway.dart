@@ -58,7 +58,7 @@ class RemoteComplexSnapshot {
 enum ComplexLiveEventKind {
   activeGuardChanged,
   emergencyChanged,
-  paymentChanged
+  paymentChanged,
 }
 
 @immutable
@@ -96,8 +96,9 @@ class SupabaseDataGateway {
     String complexId,
   ) {
     return _guard(() async {
-      final results = await Future.wait<
-          List<Map<String, dynamic>>>(<Future<List<Map<String, dynamic>>>>[
+      final results = await Future.wait<List<Map<String, dynamic>>>(<
+        Future<List<Map<String, dynamic>>>
+      >[
         _selectList('houses', complexId: complexId, orderBy: 'block'),
         _selectList(
           'registration_requests',
@@ -105,8 +106,11 @@ class SupabaseDataGateway {
           orderBy: 'created_at',
           ascending: false,
         ),
-        _selectList('bank_accounts',
-            complexId: complexId, orderBy: 'bank_name'),
+        _selectList(
+          'bank_accounts',
+          complexId: complexId,
+          orderBy: 'bank_name',
+        ),
         _selectList('fee_components', complexId: complexId, orderBy: 'name'),
         _selectList('guards', complexId: complexId, orderBy: 'created_at'),
         _selectList('checkpoints', complexId: complexId, orderBy: 'sort_order'),
@@ -155,42 +159,39 @@ class SupabaseDataGateway {
     required String complexId,
     int page = 0,
     int pageSize = 25,
-  }) =>
-      _fetchPagedTable(
-        table: 'transactions',
-        complexId: complexId,
-        orderBy: 'occurred_at',
-        page: page,
-        pageSize: pageSize,
-      );
+  }) => _fetchPagedTable(
+    table: 'transactions',
+    complexId: complexId,
+    orderBy: 'occurred_at',
+    page: page,
+    pageSize: pageSize,
+  );
 
   /// Paged payments history query (`F4.10`).
   Future<AppResult<PagedResult<Map<String, dynamic>>>> fetchPaymentsPage({
     required String complexId,
     int page = 0,
     int pageSize = 25,
-  }) =>
-      _fetchPagedTable(
-        table: 'payments',
-        complexId: complexId,
-        orderBy: 'submitted_at',
-        page: page,
-        pageSize: pageSize,
-      );
+  }) => _fetchPagedTable(
+    table: 'payments',
+    complexId: complexId,
+    orderBy: 'submitted_at',
+    page: page,
+    pageSize: pageSize,
+  );
 
   /// Paged patrol rounds query (`F4.10`).
   Future<AppResult<PagedResult<Map<String, dynamic>>>> fetchPatrolRoundsPage({
     required String complexId,
     int page = 0,
     int pageSize = 20,
-  }) =>
-      _fetchPagedTable(
-        table: 'patrol_rounds',
-        complexId: complexId,
-        orderBy: 'window_start',
-        page: page,
-        pageSize: pageSize,
-      );
+  }) => _fetchPagedTable(
+    table: 'patrol_rounds',
+    complexId: complexId,
+    orderBy: 'window_start',
+    page: page,
+    pageSize: pageSize,
+  );
 
   /// Subscribes one multiplexed Realtime channel scoped to `complex_id` for
   /// ONLY the 3 time-critical surfaces: active guard, emergency alerts, and
@@ -343,8 +344,10 @@ class SupabaseDataGateway {
     bool ascending = true,
     int? limit,
   }) async {
-    PostgrestTransformBuilder<PostgrestList> query =
-        _client.from(table).select().eq('complex_id', complexId);
+    PostgrestTransformBuilder<PostgrestList> query = _client
+        .from(table)
+        .select()
+        .eq('complex_id', complexId);
     if (orderBy != null) {
       query = query.order(orderBy, ascending: ascending);
     }
@@ -376,9 +379,9 @@ class SupabaseDataGateway {
           .range(from, to);
       final list = raw is List
           ? raw
-              .whereType<Map<dynamic, dynamic>>()
-              .map((e) => Map<String, dynamic>.from(e))
-              .toList()
+                .whereType<Map<dynamic, dynamic>>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList()
           : <Map<String, dynamic>>[];
       final hasMore = list.length > safeSize;
       final trimmed = hasMore ? list.sublist(0, safeSize) : list;

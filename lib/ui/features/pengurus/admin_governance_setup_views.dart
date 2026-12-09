@@ -325,9 +325,11 @@ class _AdminComplaintsAnnouncementsSectionState
                           ];
                           return Row(
                             children: <Widget>[
-                              for (var i = 0;
-                                  i < items.length;
-                                  i++) ...<Widget>[
+                              for (
+                                var i = 0;
+                                i < items.length;
+                                i++
+                              ) ...<Widget>[
                                 if (i > 0) const SizedBox(width: 8),
                                 Expanded(
                                   child: AppPhotoThumbnail(
@@ -406,18 +408,19 @@ class _AdminComplaintsAnnouncementsSectionState
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
-                  children: <String>[
-                    'Semua warga',
-                    'Blok A',
-                    'Blok B',
-                    'Pemilik saja',
-                  ].map((aud) {
-                    return ChoiceChip(
-                      label: Text(aud),
-                      selected: _audience == aud,
-                      onSelected: (_) => setState(() => _audience = aud),
-                    );
-                  }).toList(),
+                  children:
+                      <String>[
+                        'Semua warga',
+                        'Blok A',
+                        'Blok B',
+                        'Pemilik saja',
+                      ].map((aud) {
+                        return ChoiceChip(
+                          label: Text(aud),
+                          selected: _audience == aud,
+                          onSelected: (_) => setState(() => _audience = aud),
+                        );
+                      }).toList(),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -561,8 +564,9 @@ class _AdminGovernanceSettingsSectionState
     final cfg = repo.config;
     final flags = cfg.featureFlags;
     final isAuditor = repo.currentUser.isAuditorOnly;
-    final committeeUsers =
-        repo.demoAccounts.where((u) => u.hasCommitteeRole).toList();
+    final committeeUsers = repo.demoAccounts
+        .where((u) => u.hasCommitteeRole)
+        .toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -636,19 +640,20 @@ class _AdminGovernanceSettingsSectionState
                 initialValue: _position,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Jabatan'),
-                items: const <String>[
-                  'Bendahara',
-                  'Ketua',
-                  'Koordinator Keamanan',
-                  'Sekretaris',
-                ]
-                    .map(
-                      (p) => DropdownMenuItem<String>(
-                        value: p,
-                        child: Text(p),
-                      ),
-                    )
-                    .toList(),
+                items:
+                    const <String>[
+                          'Bendahara',
+                          'Ketua',
+                          'Koordinator Keamanan',
+                          'Sekretaris',
+                        ]
+                        .map(
+                          (p) => DropdownMenuItem<String>(
+                            value: p,
+                            child: Text(p),
+                          ),
+                        )
+                        .toList(),
                 onChanged: (v) {
                   if (v != null) setState(() => _position = v);
                 },
@@ -767,8 +772,8 @@ class _AdminGovernanceSettingsSectionState
                         : () {
                             final nextCap =
                                 cfg.missedRoundDeductionCapPercent == 20
-                                    ? 15
-                                    : 20;
+                                ? 15
+                                : 20;
                             final res = repo.updateComplexConfig(
                               cfg.copyWith(
                                 missedRoundDeductionCapPercent: nextCap,
@@ -788,8 +793,9 @@ class _AdminGovernanceSettingsSectionState
                     onPressed: isAuditor
                         ? null
                         : () {
-                            final nextInterval =
-                                cfg.patrolIntervalHours == 3 ? 2 : 3;
+                            final nextInterval = cfg.patrolIntervalHours == 3
+                                ? 2
+                                : 3;
                             final res = repo.updateComplexConfig(
                               cfg.copyWith(patrolIntervalHours: nextInterval),
                             );
@@ -819,8 +825,8 @@ class _AdminGovernanceSettingsSectionState
                 onChanged: isAuditor
                     ? null
                     : (v) => repo.updateFeatureFlags(
-                          flags.copyWith(kegiatanVoting: v),
-                        ),
+                        flags.copyWith(kegiatanVoting: v),
+                      ),
               ),
               SwitchListTile(
                 key: const ValueKey<String>('flag_buku_tamu'),
@@ -833,7 +839,7 @@ class _AdminGovernanceSettingsSectionState
                 onChanged: isAuditor
                     ? null
                     : (v) =>
-                        repo.updateFeatureFlags(flags.copyWith(bukuTamu: v)),
+                          repo.updateFeatureFlags(flags.copyWith(bukuTamu: v)),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -842,8 +848,8 @@ class _AdminGovernanceSettingsSectionState
                 onChanged: isAuditor
                     ? null
                     : (v) => repo.updateFeatureFlags(
-                          flags.copyWith(titipRumah: v),
-                        ),
+                        flags.copyWith(titipRumah: v),
+                      ),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -852,8 +858,8 @@ class _AdminGovernanceSettingsSectionState
                 onChanged: isAuditor
                     ? null
                     : (v) => repo.updateFeatureFlags(
-                          flags.copyWith(tolongMenolong: v, pinjamBarang: v),
-                        ),
+                        flags.copyWith(tolongMenolong: v, pinjamBarang: v),
+                      ),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -862,8 +868,8 @@ class _AdminGovernanceSettingsSectionState
                 onChanged: isAuditor
                     ? null
                     : (v) => repo.updateFeatureFlags(
-                          flags.copyWith(usahaWarga: v),
-                        ),
+                        flags.copyWith(usahaWarga: v),
+                      ),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -872,8 +878,8 @@ class _AdminGovernanceSettingsSectionState
                 onChanged: isAuditor
                     ? null
                     : (v) => repo.updateFeatureFlags(
-                          flags.copyWith(lombaGang: v, hadiahWargaTeraktif: v),
-                        ),
+                        flags.copyWith(lombaGang: v, hadiahWargaTeraktif: v),
+                      ),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -882,8 +888,8 @@ class _AdminGovernanceSettingsSectionState
                 onChanged: isAuditor
                     ? null
                     : (v) => repo.updateFeatureFlags(
-                          flags.copyWith(rondaWarga: v, kabarWarga: v),
-                        ),
+                        flags.copyWith(rondaWarga: v, kabarWarga: v),
+                      ),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -892,8 +898,8 @@ class _AdminGovernanceSettingsSectionState
                 onChanged: isAuditor
                     ? null
                     : (v) => repo.updateFeatureFlags(
-                          flags.copyWith(apresiasiPengurus: v),
-                        ),
+                        flags.copyWith(apresiasiPengurus: v),
+                      ),
               ),
             ],
           ),

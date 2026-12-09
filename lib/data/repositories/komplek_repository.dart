@@ -84,52 +84,52 @@ class KomplekRepository extends ChangeNotifier {
     String joinCode = 'MELATI',
     bool isGuardPostDevice = true,
     List<ComplexInvite> invites = const <ComplexInvite>[],
-  })  : _clock = clock ?? (() => WibDateTime.toWib(DateTime.now())),
-        _config = config,
-        _currentUser = currentUser,
-        _demoAccounts = demoAccounts,
-        _houses = houses,
-        _bankAccounts = bankAccounts,
-        _feeComponents = feeComponents,
-        _billStore = bills,
-        _payments = payments,
-        _bankMutations = bankMutations,
-        _guards = guards,
-        _shiftConfigs = shiftConfigs,
-        _shiftAssignments = shiftAssignments,
-        _attendances = attendances,
-        _shiftOffers = shiftOffers,
-        _checkpoints = checkpoints,
-        _patrolRounds = patrolRounds,
-        _extraActivities = extraActivities,
-        _pointLedger = pointLedger,
-        _guardRatings = guardRatings,
-        _transactions = transactions,
-        _complaints = complaints,
-        _announcements = announcements,
-        _links = links,
-        _guestVisits = guestVisits,
-        _packages = packages,
-        _logbookEntries = logbookEntries,
-        _auditLogs = auditLogs,
-        _registrationRequests = List<ResidentRegistrationRequest>.from(
-          registrationRequests,
-        ),
-        _vehicles = List<VehicleInfo>.from(vehicles),
-        _paymentDisputes = List<PaymentDispute>.from(paymentDisputes),
-        _publishedReports = List<PublishedFinancialReport>.from(
-          publishedReports,
-        ),
-        _patrolDisputes = List<PatrolDispute>.from(patrolDisputes),
-        _entrustedHouses = List<EntrustedHouseEntry>.from(entrustedHouses),
-        _cashAdvances = List<CashAdvance>.from(cashAdvances),
-        _feedbackItems = List<AppFeedbackItem>.from(feedbackItems),
-        _reconciliations = List<AccountReconciliation>.from(reconciliations),
-        _handovers = List<HandoverRecord>.from(handovers),
-        _notificationPreference = notificationPreference,
-        _joinCode = joinCode,
-        _isGuardPostDevice = isGuardPostDevice,
-        _invites = List<ComplexInvite>.from(invites);
+  }) : _clock = clock ?? (() => WibDateTime.toWib(DateTime.now())),
+       _config = config,
+       _currentUser = currentUser,
+       _demoAccounts = demoAccounts,
+       _houses = houses,
+       _bankAccounts = bankAccounts,
+       _feeComponents = feeComponents,
+       _billStore = bills,
+       _payments = payments,
+       _bankMutations = bankMutations,
+       _guards = guards,
+       _shiftConfigs = shiftConfigs,
+       _shiftAssignments = shiftAssignments,
+       _attendances = attendances,
+       _shiftOffers = shiftOffers,
+       _checkpoints = checkpoints,
+       _patrolRounds = patrolRounds,
+       _extraActivities = extraActivities,
+       _pointLedger = pointLedger,
+       _guardRatings = guardRatings,
+       _transactions = transactions,
+       _complaints = complaints,
+       _announcements = announcements,
+       _links = links,
+       _guestVisits = guestVisits,
+       _packages = packages,
+       _logbookEntries = logbookEntries,
+       _auditLogs = auditLogs,
+       _registrationRequests = List<ResidentRegistrationRequest>.from(
+         registrationRequests,
+       ),
+       _vehicles = List<VehicleInfo>.from(vehicles),
+       _paymentDisputes = List<PaymentDispute>.from(paymentDisputes),
+       _publishedReports = List<PublishedFinancialReport>.from(
+         publishedReports,
+       ),
+       _patrolDisputes = List<PatrolDispute>.from(patrolDisputes),
+       _entrustedHouses = List<EntrustedHouseEntry>.from(entrustedHouses),
+       _cashAdvances = List<CashAdvance>.from(cashAdvances),
+       _feedbackItems = List<AppFeedbackItem>.from(feedbackItems),
+       _reconciliations = List<AccountReconciliation>.from(reconciliations),
+       _handovers = List<HandoverRecord>.from(handovers),
+       _notificationPreference = notificationPreference,
+       _joinCode = joinCode,
+       _isGuardPostDevice = isGuardPostDevice,
+       _invites = List<ComplexInvite>.from(invites);
 
   /// A brand-new, empty complex created from the phone in under two minutes:
   /// only a name and the monthly dues are needed. The founder becomes Ketua.
@@ -151,25 +151,24 @@ class KomplekRepository extends ChangeNotifier {
     String? complexId,
     String? joinCode,
     String? founderUserId,
-  }) =>
-      _buildNewComplex(
-        complexName: complexName,
-        founderName: founderName,
-        founderEmail: founderEmail,
-        founderPhone: founderPhone,
-        securityFeeIdr: securityFeeIdr,
-        cleaningFeeIdr: cleaningFeeIdr,
-        founderBlock: founderBlock,
-        founderNumber: founderNumber,
-        mediaOcrService: mediaOcrService,
-        locationService: locationService,
-        clock: clock,
-        offlineQueueStorage: offlineQueueStorage,
-        isDemoMode: isDemoMode,
-        complexIdOverride: complexId,
-        joinCodeOverride: joinCode,
-        founderUserIdOverride: founderUserId,
-      );
+  }) => _buildNewComplex(
+    complexName: complexName,
+    founderName: founderName,
+    founderEmail: founderEmail,
+    founderPhone: founderPhone,
+    securityFeeIdr: securityFeeIdr,
+    cleaningFeeIdr: cleaningFeeIdr,
+    founderBlock: founderBlock,
+    founderNumber: founderNumber,
+    mediaOcrService: mediaOcrService,
+    locationService: locationService,
+    clock: clock,
+    offlineQueueStorage: offlineQueueStorage,
+    isDemoMode: isDemoMode,
+    complexIdOverride: complexId,
+    joinCodeOverride: joinCode,
+    founderUserIdOverride: founderUserId,
+  );
 
   /// Creates realistic pilot dataset matching `docs/rancangan` & `.dc.html` screens:
   /// 40 houses (`A-01..C-13`), 3 gangs, 3 permanent + 1 reserve guards, 32 paid /
@@ -290,17 +289,18 @@ class KomplekRepository extends ChangeNotifier {
           status: label == 'C-06'
               ? HouseStatus.vacant
               : label == 'B-08'
-                  ? HouseStatus.rented
-                  : HouseStatus.occupied,
+              ? HouseStatus.rented
+              : HouseStatus.occupied,
           residentNames: label == 'A-12'
               ? const <String>['Budi Santoso', 'Sari Santoso']
               : label == 'B-08'
-                  ? const <String>['Pak Rahmat (Pemilik)', 'Mas Andi (Penyewa)']
-                  : <String>['Warga $label'],
+              ? const <String>['Pak Rahmat (Pemilik)', 'Mas Andi (Penyewa)']
+              : <String>['Warga $label'],
           isRegisteredInApp: label != 'B-05' && label != 'A-03',
           daysSinceLastOpen: label == 'C-09' ? 34 : 1,
-          leaseEndDateWib:
-              label == 'B-08' ? WibDateTime.wib(2027, 6, 30) : null,
+          leaseEndDateWib: label == 'B-08'
+              ? WibDateTime.wib(2027, 6, 30)
+              : null,
         ),
       );
     }
@@ -1489,10 +1489,10 @@ class KomplekRepository extends ChangeNotifier {
   /// nanti"), one virtual point covering the whole complex keeps patrol photos
   /// working from day one.
   List<Checkpoint> get checkpoints => UnmodifiableListView<Checkpoint>(
-        _checkpoints.isEmpty
-            ? <Checkpoint>[KomplekOnboarding.wholeComplexCheckpoint(_config)]
-            : _checkpoints,
-      );
+    _checkpoints.isEmpty
+        ? <Checkpoint>[KomplekOnboarding.wholeComplexCheckpoint(_config)]
+        : _checkpoints,
+  );
   List<PatrolRound> get patrolRounds =>
       UnmodifiableListView<PatrolRound>(_patrolRounds);
   List<ExtraActivitySubmission> get extraActivities =>
@@ -1731,8 +1731,9 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
     final updated = current.copyWith(
-      status:
-          approve ? RegistrationStatus.approved : RegistrationStatus.rejected,
+      status: approve
+          ? RegistrationStatus.approved
+          : RegistrationStatus.rejected,
       reviewedByName: _currentUser.fullName,
       rejectionNote: rejectionNote,
     );
@@ -1753,8 +1754,8 @@ class KomplekRepository extends ChangeNotifier {
           status: current.memberType == HouseMemberType.tenant
               ? HouseStatus.rented
               : house.status == HouseStatus.vacant
-                  ? HouseStatus.occupied
-                  : house.status,
+              ? HouseStatus.occupied
+              : house.status,
           leaseEndDateWib: current.leaseEndDateWib,
         );
       }
@@ -1944,10 +1945,12 @@ class KomplekRepository extends ChangeNotifier {
       note,
       maxLength: AppTextLimits.note,
     );
-    final parsedOcr =
-        rawOcrText != null ? BankOcrNormalizer.parse(rawOcrText) : null;
-    final sha256 =
-        proofImageBytes != null ? ImageHasher.sha256Hex(proofImageBytes) : null;
+    final parsedOcr = rawOcrText != null
+        ? BankOcrNormalizer.parse(rawOcrText)
+        : null;
+    final sha256 = proofImageBytes != null
+        ? ImageHasher.sha256Hex(proofImageBytes)
+        : null;
     final sig = proofImageBytes != null
         ? ImageHasher.perceptualSignatureHex(proofImageBytes)
         : null;
@@ -1962,8 +1965,7 @@ class KomplekRepository extends ChangeNotifier {
       OcrTransferStatus.inProgress => 'Dalam proses',
       OcrTransferStatus.failed => 'Gagal',
       OcrTransferStatus.unknown ||
-      null =>
-        hasRealProof ? 'Perlu cek manual' : 'Berhasil',
+      null => hasRealProof ? 'Perlu cek manual' : 'Berhasil',
     };
 
     var submission = PaymentSubmission(
@@ -1986,7 +1988,8 @@ class KomplekRepository extends ChangeNotifier {
           parsedOcr?.referenceNumber ?? (hasRealProof ? null : '4482910'),
       ocrAmountIdr:
           parsedOcr?.amountIdr ?? (hasRealProof ? null : totalTransferIdr),
-      ocrDateText: parsedOcr?.dateText ??
+      ocrDateText:
+          parsedOcr?.dateText ??
           (hasRealProof ? null : WibDateTime.formatDayMonthYear(nowWib)),
       ocrStatusLabel: ocrStatusLabel,
       note: cleanNote.isEmpty ? null : cleanNote,
@@ -2180,8 +2183,9 @@ class KomplekRepository extends ChangeNotifier {
       subtotalIdr: subtotal,
       house: house,
     );
-    final primaryBank =
-        _bankAccounts.where((a) => a.isActive && !a.isCashRegister).firstOrNull;
+    final primaryBank = _bankAccounts
+        .where((a) => a.isActive && !a.isCashRegister)
+        .firstOrNull;
     final destination = primaryBank != null
         ? 'ke ${primaryBank.bankName} ${primaryBank.accountNumberMasked} a.n. ${primaryBank.holderName}'
         : 'atau tunai ke pengurus';
@@ -2382,9 +2386,9 @@ class KomplekRepository extends ChangeNotifier {
   /// Returns `null` when no digits or the value is unrealistically large.
   static int? parseMutationAmount(String cell) {
     var text = cell.trim().replaceAll(
-          RegExp(r'rp|idr|\s|cr|db', caseSensitive: false),
-          '',
-        );
+      RegExp(r'rp|idr|\s|cr|db', caseSensitive: false),
+      '',
+    );
     // Drop a trailing 2-digit decimal part (",00" / ".00").
     text = text.replaceFirst(RegExp(r'[.,]\d{2}$'), '');
     final digits = text.replaceAll(RegExp(r'[^0-9]'), '');
@@ -3094,8 +3098,8 @@ class KomplekRepository extends ChangeNotifier {
       window: round.window,
       status: allCheckpointsDone
           ? (updatedPhotos.any((p) => p.isFlagged)
-              ? PatrolRoundStatus.flagged
-              : PatrolRoundStatus.valid)
+                ? PatrolRoundStatus.flagged
+                : PatrolRoundStatus.valid)
           : round.status,
       photos: updatedPhotos,
       flagReason: round.flagReason,
@@ -4344,8 +4348,8 @@ class KomplekRepository extends ChangeNotifier {
   }
 
   AppResult<String> exportComplexSnapshotJson() {
-    final allowed = _currentUser.committeePositions
-            .contains(CommitteePosition.ketua) ||
+    final allowed =
+        _currentUser.committeePositions.contains(CommitteePosition.ketua) ||
         _currentUser.committeePositions.contains(CommitteePosition.bendahara);
     if (!allowed) {
       return const AppFailure(
@@ -4459,8 +4463,8 @@ class KomplekRepository extends ChangeNotifier {
 
   /// Whether the active house already rated guards for the open rating month.
   bool get hasRatedGuardsThisPeriod => _ratedHouseMonthKeys.contains(
-        '${currentHouse.id}_${lastClosedPayrollMonth.isoMonth}',
-      );
+    '${currentHouse.id}_${lastClosedPayrollMonth.isoMonth}',
+  );
 
   /// Resolves aggregate status for a house in a specific [month].
   ///
@@ -4490,13 +4494,13 @@ class KomplekRepository extends ChangeNotifier {
         houseId: allPaid[houseId]!
             ? BillStatus.paid
             : (anyPending[houseId] ?? false)
-                ? BillStatus.pendingVerification
-                : BillStatus.unpaid,
+            ? BillStatus.pendingVerification
+            : BillStatus.unpaid,
     };
   }
 
   ({int paidCount, int pendingCount, int unpaidCount, int activeHouseCount})
-      collectionProgressForMonth(BillingMonth month) {
+  collectionProgressForMonth(BillingMonth month) {
     var paid = 0;
     var pending = 0;
     var unpaid = 0;
@@ -4781,8 +4785,9 @@ class KomplekRepository extends ChangeNotifier {
         assignment: assign,
         config: _config,
       );
-      final dueRounds =
-          windows.where((w) => now.isAfter(w.toleranceEndWib)).length;
+      final dueRounds = windows
+          .where((w) => now.isAfter(w.toleranceEndWib))
+          .length;
       final expected = (dueRounds * att.shiftFraction).round();
       final missed = expected - att.completedRoundsCount;
       if (missed > 0) missedRounds += missed;
@@ -4817,7 +4822,7 @@ class KomplekRepository extends ChangeNotifier {
   /// Guards who actually worked at least one shift (regular or substitute/extra)
   /// during [month], sorted by total shifts worked descending (P1.5 / 5.7).
   List<({GuardProfile guard, GuardAttendanceRecap recap})>
-      guardsEligibleForRating(BillingMonth month) {
+  guardsEligibleForRating(BillingMonth month) {
     final eligible = <({GuardProfile guard, GuardAttendanceRecap recap})>[];
     for (final guard in _guards) {
       final recap = attendanceRecapFor(guard.id, month);
@@ -4873,8 +4878,9 @@ class KomplekRepository extends ChangeNotifier {
     for (final a in _cashAdvances) {
       if (a.guardId == guardId && a.isActive) advance = a;
     }
-    String shiftLabel =
-        guard.guardType == GuardType.reserve ? 'Cadangan' : 'Tetap';
+    String shiftLabel = guard.guardType == GuardType.reserve
+        ? 'Cadangan'
+        : 'Tetap';
     final labels = <String, int>{};
     for (final a in _shiftAssignments) {
       if (a.guardId == guardId &&
@@ -4951,8 +4957,9 @@ class KomplekRepository extends ChangeNotifier {
     final submission = ExtraActivitySubmission(
       id: 'act_${DateTime.now().microsecondsSinceEpoch}',
       guardId: guardId,
-      activityType:
-          cleanActivityType.isEmpty ? activityType : cleanActivityType,
+      activityType: cleanActivityType.isEmpty
+          ? activityType
+          : cleanActivityType,
       activityDateWib: nowWib,
       pointsAwarded: _config.pointsPerExtraActivity,
       notes: cleanNotes,
@@ -5011,14 +5018,15 @@ class KomplekRepository extends ChangeNotifier {
         'Belum ada jadwal shift untuk diajukan izin atau tukar.',
       );
     }
-    final upcomingForGuard = _shiftAssignments
-        .where((a) => a.guardId == guardId && a.startWib.isAfter(nowWib))
-        .toList()
-      ..sort((a, b) => a.startWib.compareTo(b.startWib));
+    final upcomingForGuard =
+        _shiftAssignments
+            .where((a) => a.guardId == guardId && a.startWib.isAfter(nowWib))
+            .toList()
+          ..sort((a, b) => a.startWib.compareTo(b.startWib));
     final tomorrowAssign = upcomingForGuard.isNotEmpty
         ? upcomingForGuard.first
         : _shiftAssignments.where((a) => a.guardId == guardId).lastOrNull ??
-            _shiftAssignments.last;
+              _shiftAssignments.last;
 
     final offer = ShiftOffer(
       id: 'offer_${DateTime.now().microsecondsSinceEpoch}',
@@ -5116,7 +5124,7 @@ class KomplekRepository extends ChangeNotifier {
         .firstOrNull;
     final assign = activeAtt != null
         ? _assignmentById(activeAtt.assignmentId) ??
-            _shiftAssignments.firstOrNull
+              _shiftAssignments.firstOrNull
         : null;
     final guard = activeAtt != null ? _guardById(activeAtt.guardId) : null;
     return scheduleEngine.resolveCurrentGuardCard(

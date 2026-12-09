@@ -33,9 +33,6 @@ Future<Uint8List?> pickWebImage({
   required int maxDimension,
   required int jpegQuality,
 }) async {
-  final result = await _jsPickImage(
-    maxDimension.toJS,
-    jpegQuality.toJS,
-  ).toDart;
+  final result = await _jsPickImage(maxDimension.toJS, jpegQuality.toJS).toDart;
   return result?.toDart;
 }

@@ -198,11 +198,13 @@ void main() {
       'cash advance limits, carry-over when net <= 0, and THR allocation',
       () {
         expect(
-          engine.validateCashAdvanceRequest(
-            guard: permanentGuard,
-            requestedAmountIdr: 1400000, // > 50% of 2.6jt
-            existingAdvances: const <CashAdvance>[],
-          ).isFailure,
+          engine
+              .validateCashAdvanceRequest(
+                guard: permanentGuard,
+                requestedAmountIdr: 1400000, // > 50% of 2.6jt
+                existingAdvances: const <CashAdvance>[],
+              )
+              .isFailure,
           isTrue,
         );
 

@@ -11,12 +11,12 @@ enum CommitteePosition {
 
   /// Nama jabatan untuk ditampilkan ke pengguna.
   String get label => switch (this) {
-        CommitteePosition.ketua => 'Ketua',
-        CommitteePosition.bendahara => 'Bendahara',
-        CommitteePosition.koordinatorKeamanan => 'Koordinator Keamanan',
-        CommitteePosition.sekretaris => 'Sekretaris',
-        CommitteePosition.pemeriksaKas => 'Pemeriksa Kas',
-      };
+    CommitteePosition.ketua => 'Ketua',
+    CommitteePosition.bendahara => 'Bendahara',
+    CommitteePosition.koordinatorKeamanan => 'Koordinator Keamanan',
+    CommitteePosition.sekretaris => 'Sekretaris',
+    CommitteePosition.pemeriksaKas => 'Pemeriksa Kas',
+  };
 }
 
 enum AppMode { warga, pengurus }
@@ -28,10 +28,10 @@ enum HouseStatus {
 
   /// Status rumah dalam bahasa sehari-hari.
   String get label => switch (this) {
-        HouseStatus.occupied => 'Dihuni',
-        HouseStatus.rented => 'Disewa',
-        HouseStatus.vacant => 'Kosong',
-      };
+    HouseStatus.occupied => 'Dihuni',
+    HouseStatus.rented => 'Disewa',
+    HouseStatus.vacant => 'Kosong',
+  };
 }
 
 enum VacantFeeMode { securityOnly, exempt, full }
@@ -44,11 +44,11 @@ enum HouseMemberType {
 
   /// Peran anggota rumah untuk ditampilkan.
   String get label => switch (this) {
-        HouseMemberType.owner => 'Pemilik',
-        HouseMemberType.tenant => 'Penyewa',
-        HouseMemberType.family => 'Keluarga',
-        HouseMemberType.heirRepresentative => 'Wakil ahli waris',
-      };
+    HouseMemberType.owner => 'Pemilik',
+    HouseMemberType.tenant => 'Penyewa',
+    HouseMemberType.family => 'Keluarga',
+    HouseMemberType.heirRepresentative => 'Wakil ahli waris',
+  };
 }
 
 enum RegistrationStatus { pending, approved, rejected }
@@ -149,17 +149,17 @@ class UserAccount {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'complexId': complexId,
-        'fullName': fullName,
-        'phone': phone,
-        'email': email,
-        'primaryRole': primaryRole.name,
-        'houseIds': houseIds,
-        'committeePositions': committeePositions.map((p) => p.name).toList(),
-        'isApproved': isApproved,
-        'whatsappReminderEnabled': whatsappReminderEnabled,
-      };
+    'id': id,
+    'complexId': complexId,
+    'fullName': fullName,
+    'phone': phone,
+    'email': email,
+    'primaryRole': primaryRole.name,
+    'houseIds': houseIds,
+    'committeePositions': committeePositions.map((p) => p.name).toList(),
+    'isApproved': isApproved,
+    'whatsappReminderEnabled': whatsappReminderEnabled,
+  };
 }
 
 @immutable

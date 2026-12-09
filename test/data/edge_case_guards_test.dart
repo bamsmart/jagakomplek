@@ -36,13 +36,13 @@ void main() {
       final repo = KomplekRepository.createPilotDemo();
       final c02 = repo.houses.firstWhere((h) => h.displayLabel == 'C-02');
       AppResult<Object?> submit() => repo.submitPayment(
-            house: c02,
-            selectedMonths: const <BillingMonth>[_dec],
-            bankAccountId: 'acc_bca_rina',
-            totalTransferIdr: 200000 + c02.uniqueCode,
-            rawOcrText: null,
-            proofImageBytes: null,
-          );
+        house: c02,
+        selectedMonths: const <BillingMonth>[_dec],
+        bankAccountId: 'acc_bca_rina',
+        totalTransferIdr: 200000 + c02.uniqueCode,
+        rawOcrText: null,
+        proofImageBytes: null,
+      );
       final paymentsBefore = repo.payments.length;
       expect(submit().isSuccess, isTrue);
       final second = submit();
@@ -207,11 +207,11 @@ void main() {
     test('daftar ganda ditolak, persetujuan tidak bisa diulang', () {
       final repo = KomplekRepository.createPilotDemo();
       AppResult<Object?> register() => repo.submitResidentRegistration(
-            fullName: 'Ibu Ratna',
-            phone: '+62 813-5566-7788',
-            houseId: 'house_A03',
-            memberType: HouseMemberType.owner,
-          );
+        fullName: 'Ibu Ratna',
+        phone: '+62 813-5566-7788',
+        houseId: 'house_A03',
+        memberType: HouseMemberType.owner,
+      );
       final first = register();
       expect(first.isSuccess, isTrue);
       expect(register().errorOrNull!.code, 'DUPLICATE_REGISTRATION');
@@ -317,11 +317,11 @@ void main() {
       () {
         final repo = _repoAs(CommitteePosition.koordinatorKeamanan);
         AppResult<Object?> dispute() => repo.submitPatrolDispute(
-              roundId: 'round_dec6_siang_3',
-              guardId: 'guard_darto',
-              reasonCategory: 'Menangani tamu darurat',
-              explanation: 'Mengantar tamu medis ke rumah A-09.',
-            );
+          roundId: 'round_dec6_siang_3',
+          guardId: 'guard_darto',
+          reasonCategory: 'Menangani tamu darurat',
+          explanation: 'Mengantar tamu medis ke rumah A-09.',
+        );
         final first = dispute();
         expect(first.isSuccess, isTrue);
         expect(dispute().errorOrNull!.code, 'DUPLICATE_DISPUTE');
@@ -364,8 +364,9 @@ void main() {
       );
       expect(repo.hasRatedGuardsThisPeriod, isFalse);
       expect(
-        repo.submitGuardRatings(
-            starsByGuardId: <String, int>{guardId: 5}).isSuccess,
+        repo
+            .submitGuardRatings(starsByGuardId: <String, int>{guardId: 5})
+            .isSuccess,
         isTrue,
       );
       expect(repo.hasRatedGuardsThisPeriod, isTrue);

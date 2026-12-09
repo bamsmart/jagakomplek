@@ -241,7 +241,8 @@ final class FinanceAndPayrollEngine {
         rating.citizenStars.length < config.minCitizenVotesForWeightedRating) {
       finalScore = rating.coordinatorStars;
     } else {
-      final citizenAvg = rating.citizenStars.reduce((a, b) => a + b) /
+      final citizenAvg =
+          rating.citizenStars.reduce((a, b) => a + b) /
           rating.citizenStars.length;
       finalScore = (citizenAvg * 0.5) + (rating.coordinatorStars * 0.5);
     }
@@ -332,7 +333,8 @@ final class FinanceAndPayrollEngine {
             .round();
     final cappedBonus = math.min(rawBonus, config.maxMonthlyBonusIdr);
 
-    final grossBeforeAdvance = proratedBase +
+    final grossBeforeAdvance =
+        proratedBase +
         extraShiftsIdr +
         cappedBonus -
         pointsSummary.cappedMissedRoundDeductionIdr +
@@ -395,7 +397,8 @@ final class FinanceAndPayrollEngine {
         continue;
       }
 
-      final monthsWorked = (lebaranDateWib.year - guard.joinDateWib.year) * 12 +
+      final monthsWorked =
+          (lebaranDateWib.year - guard.joinDateWib.year) * 12 +
           (lebaranDateWib.month - guard.joinDateWib.month);
       if (monthsWorked >= 12) {
         totalThr += guard.baseSalaryIdr;
@@ -404,8 +407,9 @@ final class FinanceAndPayrollEngine {
       }
     }
 
-    final perHouseTotal =
-        eligibleHouseCount <= 0 ? 0 : (totalThr / eligibleHouseCount).ceil();
+    final perHouseTotal = eligibleHouseCount <= 0
+        ? 0
+        : (totalThr / eligibleHouseCount).ceil();
     final perHouseMonthly = installmentMonths <= 0
         ? perHouseTotal
         : (perHouseTotal / installmentMonths).ceil();

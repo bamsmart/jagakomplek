@@ -109,11 +109,11 @@ class PlatformMediaOcrService implements DeviceMediaOcrService {
     try {
       final raw = await _channel
           .invokeMapMethod<String, dynamic>('capturePhoto', <String, dynamic>{
-        'preferFrontCamera': preferFrontCamera,
-        'runOcr': runOcr,
-        'maxDimension': maxDimension,
-        'jpegQuality': jpegQuality,
-      });
+            'preferFrontCamera': preferFrontCamera,
+            'runOcr': runOcr,
+            'maxDimension': maxDimension,
+            'jpegQuality': jpegQuality,
+          });
       return _decodeMediaMap(raw);
     } on MissingPluginException {
       throw const MediaOcrException(

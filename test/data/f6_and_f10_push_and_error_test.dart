@@ -22,8 +22,7 @@ class _RecordingRpcTransport implements SupabaseRpcTransport {
   Future<List<Map<String, dynamic>>> callRpcList(
     String functionName,
     Map<String, dynamic> params,
-  ) async =>
-      const <Map<String, dynamic>>[];
+  ) async => const <Map<String, dynamic>>[];
 }
 
 void main() {
@@ -59,40 +58,41 @@ void main() {
         }),
         AppRoute.wargaPengumuman,
       );
-      expect(
-        PushRouteResolver.resolveRoute(const <String, dynamic>{}),
-        isNull,
-      );
+      expect(PushRouteResolver.resolveRoute(const <String, dynamic>{}), isNull);
     });
   });
 
   group('ClientErrorReporter & UU PDP Account Deletion (F10.8 / F10.10)', () {
-    test('menahan duplikasi error cepat dalam 10 detik agar tidak spam server',
-        () async {
-      final transport = _RecordingRpcTransport();
-      var now = DateTime.utc(2026, 12, 9, 7);
-      final reporter = ClientErrorReporter(
-        rpcGateway: SupabaseRpcGateway(transport),
-        clock: () => now,
-      );
+    test(
+      'menahan duplikasi error cepat dalam 10 detik agar tidak spam server',
+      () async {
+        final transport = _RecordingRpcTransport();
+        var now = DateTime.utc(2026, 12, 9, 7);
+        final reporter = ClientErrorReporter(
+          rpcGateway: SupabaseRpcGateway(transport),
+          clock: () => now,
+        );
 
-      await reporter.report(error: StateError('Boom'), route: '/warga');
-      await reporter.report(error: StateError('Boom'), route: '/warga');
-      expect(transport.calls.length, 1);
+        await reporter.report(error: StateError('Boom'), route: '/warga');
+        await reporter.report(error: StateError('Boom'), route: '/warga');
+        expect(transport.calls.length, 1);
 
-      now = now.add(const Duration(seconds: 15));
-      await reporter.report(error: StateError('Boom'), route: '/warga');
-      expect(transport.calls.length, 2);
-      expect(transport.calls.first.fn, 'log_client_error');
-    });
+        now = now.add(const Duration(seconds: 15));
+        await reporter.report(error: StateError('Boom'), route: '/warga');
+        expect(transport.calls.length, 2);
+        expect(transport.calls.first.fn, 'log_client_error');
+      },
+    );
 
-    test('requestAccountDeletion memanggil RPC request_account_deletion',
-        () async {
-      final transport = _RecordingRpcTransport();
-      final gateway = SupabaseRpcGateway(transport);
-      final res = await gateway.requestAccountDeletion();
-      expect(res.isSuccess, isTrue);
-      expect(transport.calls.single.fn, 'request_account_deletion');
-    });
+    test(
+      'requestAccountDeletion memanggil RPC request_account_deletion',
+      () async {
+        final transport = _RecordingRpcTransport();
+        final gateway = SupabaseRpcGateway(transport);
+        final res = await gateway.requestAccountDeletion();
+        expect(res.isSuccess, isTrue);
+        expect(transport.calls.single.fn, 'request_account_deletion');
+      },
+    );
   });
 }

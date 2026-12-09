@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 @immutable
 class BillingMonth implements Comparable<BillingMonth> {
   const BillingMonth(this.year, this.month)
-      : assert(month >= 1 && month <= 12, 'Bulan harus 1–12');
+    : assert(month >= 1 && month <= 12, 'Bulan harus 1–12');
 
   /// Converts a real system/UTC [DateTime] to WIB before extracting the month.
   ///

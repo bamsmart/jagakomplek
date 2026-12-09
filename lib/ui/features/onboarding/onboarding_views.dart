@@ -259,8 +259,9 @@ class _CreateComplexViewState extends State<CreateComplexView> {
                       const SizedBox(height: 18),
                       AppPrimaryButton(
                         key: const ValueKey<String>('create_submit_btn'),
-                        label:
-                            _submitting ? 'Membuat komplek...' : 'Buat komplek',
+                        label: _submitting
+                            ? 'Membuat komplek...'
+                            : 'Buat komplek',
                         icon: Icons.check_rounded,
                         onPressed: _submitting ? null : _submit,
                       ),
@@ -471,7 +472,8 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
         _error = null;
       });
       try {
-        final uid = cloudAuth.currentFirebaseUser?.uid ??
+        final uid =
+            cloudAuth.currentFirebaseUser?.uid ??
             'pos_${DateTime.now().millisecondsSinceEpoch}';
         final res = await cloudAuth.rpcGateway.acceptGuardInvite(
           code: _invite!.code,
@@ -560,125 +562,125 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
   }
 
   List<Widget> _codeStage() => <Widget>[
-        Text(
-          'Tempel link atau ketik kode',
-          style: TextStyle(
-            fontFamily: AppTypography.displayFont,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Link dikirim pengurus lewat WhatsApp. Warga juga bisa memindai poster QR di pos.',
-          style: TextStyle(
-            fontSize: 13,
-            color: AppColors.textSecondary,
-            height: 1.4,
-          ),
-        ),
-        const SizedBox(height: 14),
-        TextField(
-          key: const ValueKey<String>('join_code_field'),
-          controller: _code,
-          inputFormatters: AppInputFormatters.note,
-          textCapitalization: TextCapitalization.characters,
-          textInputAction: TextInputAction.done,
-          autocorrect: false,
-          onChanged: (_) {
-            if (_error != null) setState(() => _error = null);
-          },
-          onSubmitted: (_) => _next(),
-          decoration: const InputDecoration(
-            labelText: 'Link atau kode undangan',
-            hintText: 'Contoh: K7MP4QRA',
-            prefixIcon: Icon(Icons.link_rounded),
-          ),
-        ),
-        const SizedBox(height: 16),
-        AppPrimaryButton(
-          key: const ValueKey<String>('join_next_btn'),
-          label: 'Lanjut',
-          icon: Icons.arrow_forward_rounded,
-          onPressed: _next,
-        ),
-      ];
+    Text(
+      'Tempel link atau ketik kode',
+      style: TextStyle(
+        fontFamily: AppTypography.displayFont,
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+    const SizedBox(height: 4),
+    Text(
+      'Link dikirim pengurus lewat WhatsApp. Warga juga bisa memindai poster QR di pos.',
+      style: TextStyle(
+        fontSize: 13,
+        color: AppColors.textSecondary,
+        height: 1.4,
+      ),
+    ),
+    const SizedBox(height: 14),
+    TextField(
+      key: const ValueKey<String>('join_code_field'),
+      controller: _code,
+      inputFormatters: AppInputFormatters.note,
+      textCapitalization: TextCapitalization.characters,
+      textInputAction: TextInputAction.done,
+      autocorrect: false,
+      onChanged: (_) {
+        if (_error != null) setState(() => _error = null);
+      },
+      onSubmitted: (_) => _next(),
+      decoration: const InputDecoration(
+        labelText: 'Link atau kode undangan',
+        hintText: 'Contoh: K7MP4QRA',
+        prefixIcon: Icon(Icons.link_rounded),
+      ),
+    ),
+    const SizedBox(height: 16),
+    AppPrimaryButton(
+      key: const ValueKey<String>('join_next_btn'),
+      label: 'Lanjut',
+      icon: Icons.arrow_forward_rounded,
+      onPressed: _next,
+    ),
+  ];
 
   List<Widget> _committeeStage(KomplekRepository repo) => <Widget>[
-        const StatusPill(
-          label: 'Undangan pengurus',
-          tone: SemanticTone.success,
-          icon: Icons.verified_outlined,
-        ),
-        const SizedBox(height: 10),
-        Text(
-          'Anda diundang menjadi ${_invite!.position!.label} di ${repo.config.complexName}',
-          style: TextStyle(
-            fontFamily: AppTypography.displayFont,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            height: 1.25,
+    const StatusPill(
+      label: 'Undangan pengurus',
+      tone: SemanticTone.success,
+      icon: Icons.verified_outlined,
+    ),
+    const SizedBox(height: 10),
+    Text(
+      'Anda diundang menjadi ${_invite!.position!.label} di ${repo.config.complexName}',
+      style: TextStyle(
+        fontFamily: AppTypography.displayFont,
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        height: 1.25,
+      ),
+    ),
+    const SizedBox(height: 4),
+    Text(
+      'Dari ${_invite!.createdByName}. Anda tetap tercatat sebagai warga dan bisa beralih ke mode pengurus di profil.',
+      style: TextStyle(
+        fontSize: 13,
+        color: AppColors.textSecondary,
+        height: 1.4,
+      ),
+    ),
+    const SizedBox(height: 14),
+    Form(
+      key: _committeeFormKey,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          TextFormField(
+            key: const ValueKey<String>('join_name_field'),
+            controller: _name,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
+            inputFormatters: AppInputFormatters.personName,
+            validator: (v) =>
+                AppInputValidators.validateFullName(v, fieldName: 'Nama Anda'),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            decoration: const InputDecoration(labelText: 'Nama Anda'),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Dari ${_invite!.createdByName}. Anda tetap tercatat sebagai warga dan bisa beralih ke mode pengurus di profil.',
-          style: TextStyle(
-            fontSize: 13,
-            color: AppColors.textSecondary,
-            height: 1.4,
+          const SizedBox(height: 12),
+          TextFormField(
+            key: const ValueKey<String>('join_phone_field'),
+            controller: _phone,
+            keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.done,
+            inputFormatters: AppInputFormatters.phone,
+            validator: (v) => AppInputValidators.validateIndonesianPhone(
+              v,
+              fieldName: 'Nomor WhatsApp',
+              required: false,
+            ),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            decoration: const InputDecoration(
+              labelText: 'Nomor WhatsApp (opsional)',
+            ),
           ),
-        ),
-        const SizedBox(height: 14),
-        Form(
-          key: _committeeFormKey,
-          autovalidateMode: AutovalidateMode.onUserInteraction,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              TextFormField(
-                key: const ValueKey<String>('join_name_field'),
-                controller: _name,
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.next,
-                inputFormatters: AppInputFormatters.personName,
-                validator: (v) => AppInputValidators.validateFullName(v,
-                    fieldName: 'Nama Anda'),
-                onChanged: (_) {
-                  if (_error != null) setState(() => _error = null);
-                },
-                decoration: const InputDecoration(labelText: 'Nama Anda'),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                key: const ValueKey<String>('join_phone_field'),
-                controller: _phone,
-                keyboardType: TextInputType.phone,
-                textInputAction: TextInputAction.done,
-                inputFormatters: AppInputFormatters.phone,
-                validator: (v) => AppInputValidators.validateIndonesianPhone(
-                  v,
-                  fieldName: 'Nomor WhatsApp',
-                  required: false,
-                ),
-                onChanged: (_) {
-                  if (_error != null) setState(() => _error = null);
-                },
-                decoration: const InputDecoration(
-                  labelText: 'Nomor WhatsApp (opsional)',
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        AppPrimaryButton(
-          key: const ValueKey<String>('join_accept_btn'),
-          label: 'Gabung sebagai ${_invite!.position!.label}',
-          icon: Icons.check_rounded,
-          onPressed: _acceptCommittee,
-        ),
-      ];
+        ],
+      ),
+    ),
+    const SizedBox(height: 16),
+    AppPrimaryButton(
+      key: const ValueKey<String>('join_accept_btn'),
+      label: 'Gabung sebagai ${_invite!.position!.label}',
+      icon: Icons.check_rounded,
+      onPressed: _acceptCommittee,
+    ),
+  ];
 
   List<Widget> _guardStage(KomplekRepository repo) {
     final guardName = repo.guards
@@ -767,9 +769,9 @@ class _FieldTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-        text,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-      );
+    text,
+    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+  );
 }
 
 class _FeeField extends StatelessWidget {
@@ -881,7 +883,8 @@ class AddressFields extends StatelessWidget {
                 inputFormatters: <TextInputFormatter>[
                   LengthLimitingTextInputFormatter(5),
                 ],
-                validator: (v) => KomplekOnboarding.normalizeAddress(
+                validator: (v) =>
+                    KomplekOnboarding.normalizeAddress(
                           block.text.isEmpty ? 'A' : block.text,
                           v ?? '',
                         ) ==

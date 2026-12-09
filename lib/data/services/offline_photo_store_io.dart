@@ -10,7 +10,7 @@ OfflinePhotoBlobStore createDefaultOfflinePhotoBlobStore() =>
 
 final class FileOfflinePhotoBlobStore implements OfflinePhotoBlobStore {
   FileOfflinePhotoBlobStore({Directory? baseDirectory})
-      : _baseDirectory = baseDirectory;
+    : _baseDirectory = baseDirectory;
 
   final Directory? _baseDirectory;
 

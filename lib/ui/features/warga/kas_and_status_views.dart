@@ -365,12 +365,12 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
     final total = activeHouses.length;
 
     bool matchesFilter(BillStatus status) => switch (_filter) {
-          'Lunas' => status == BillStatus.paid,
-          'Menunggu' => status == BillStatus.pendingVerification,
-          'Belum' => status != BillStatus.paid &&
-              status != BillStatus.pendingVerification,
-          _ => true,
-        };
+      'Lunas' => status == BillStatus.paid,
+      'Menunggu' => status == BillStatus.pendingVerification,
+      'Belum' =>
+        status != BillStatus.paid && status != BillStatus.pendingVerification,
+      _ => true,
+    };
     final q = _query.trim().toUpperCase().replaceAll(' ', '');
     final filtered = activeHouses.where((h) {
       if (!matchesFilter(statusOf[h.id]!)) return false;
@@ -510,25 +510,26 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: <(String, int)>[
-                ('Semua', total),
-                ('Lunas', paid),
-                ('Menunggu', pending),
-                ('Belum', unpaid),
-              ].map((f) {
-                final (name, n) = f;
-                return ChoiceChip(
-                  key: ValueKey<String>('status_filter_$name'),
-                  label: Text(
-                    '$name ($n)',
-                    style: name == 'Belum' && _filter != name
-                        ? TextStyle(color: AppColors.dangerText)
-                        : null,
-                  ),
-                  selected: _filter == name,
-                  onSelected: (_) => setState(() => _filter = name),
-                );
-              }).toList(),
+              children:
+                  <(String, int)>[
+                    ('Semua', total),
+                    ('Lunas', paid),
+                    ('Menunggu', pending),
+                    ('Belum', unpaid),
+                  ].map((f) {
+                    final (name, n) = f;
+                    return ChoiceChip(
+                      key: ValueKey<String>('status_filter_$name'),
+                      label: Text(
+                        '$name ($n)',
+                        style: name == 'Belum' && _filter != name
+                            ? TextStyle(color: AppColors.dangerText)
+                            : null,
+                      ),
+                      selected: _filter == name,
+                      onSelected: (_) => setState(() => _filter = name),
+                    );
+                  }).toList(),
             ),
             if (myStatus != null) ...<Widget>[
               const SizedBox(height: 14),
@@ -610,18 +611,18 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
 }
 
 (Color, Color, IconData) _statusColors(BillStatus status) => switch (status) {
-      BillStatus.paid => (
-          AppColors.successBg,
-          AppColors.successText,
-          Icons.check_circle,
-        ),
-      BillStatus.pendingVerification => (
-          AppColors.warningBg,
-          AppColors.warningText,
-          Icons.watch_later,
-        ),
-      _ => (AppColors.dangerBg, AppColors.dangerText, Icons.cancel),
-    };
+  BillStatus.paid => (
+    AppColors.successBg,
+    AppColors.successText,
+    Icons.check_circle,
+  ),
+  BillStatus.pendingVerification => (
+    AppColors.warningBg,
+    AppColors.warningText,
+    Icons.watch_later,
+  ),
+  _ => (AppColors.dangerBg, AppColors.dangerText, Icons.cancel),
+};
 
 class _HeroStat extends StatelessWidget {
   const _HeroStat({

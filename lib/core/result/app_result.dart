@@ -22,14 +22,14 @@ sealed class AppResult<T> {
   bool get isFailure => this is AppFailure<T>;
 
   T? get valueOrNull => switch (this) {
-        AppSuccess<T>(value: final v) => v,
-        AppFailure<T>() => null,
-      };
+    AppSuccess<T>(value: final v) => v,
+    AppFailure<T>() => null,
+  };
 
   AppException? get errorOrNull => switch (this) {
-        AppSuccess<T>() => null,
-        AppFailure<T>(error: final e) => e,
-      };
+    AppSuccess<T>() => null,
+    AppFailure<T>(error: final e) => e,
+  };
 
   R fold<R>({
     required R Function(T value) onSuccess,

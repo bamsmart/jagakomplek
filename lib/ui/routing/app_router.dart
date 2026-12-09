@@ -129,8 +129,8 @@ class AppRoute {
 /// Centralized declarative navigation state supporting back stack & web history.
 class AppNavigationController extends ChangeNotifier {
   AppNavigationController({AppRoute initialRoute = AppRoute.wargaHome})
-      : _stack = <AppRoute>[initialRoute],
-        hasCustomInitialRoute = initialRoute != AppRoute.wargaHome;
+    : _stack = <AppRoute>[initialRoute],
+      hasCustomInitialRoute = initialRoute != AppRoute.wargaHome;
 
   static const String defaultAdminSection = 'Perlu tindakan';
 
@@ -150,8 +150,7 @@ class AppNavigationController extends ChangeNotifier {
       '/warga/tagihan' ||
       '/warga/bayar' ||
       '/warga/upload-bukti' ||
-      '/warga/riwayat-bayar' =>
-        1,
+      '/warga/riwayat-bayar' => 1,
       '/warga/lapor' || '/warga/keluhan' || '/warga/keluhan/detail' => 2,
       '/warga/profil' ||
       '/warga/sewa' ||
@@ -159,8 +158,7 @@ class AppNavigationController extends ChangeNotifier {
       '/warga/keaktifan' ||
       '/warga/saran' ||
       '/warga/pasang' ||
-      '/warga/komunitas' =>
-        3,
+      '/warga/komunitas' => 3,
       _ => 0,
     };
   }

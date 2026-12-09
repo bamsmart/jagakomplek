@@ -92,8 +92,9 @@ class SatpamHomeView extends StatelessWidget {
                 size: 16,
                 color: isOnline ? AppColors.successText : AppColors.warningText,
               ),
-              backgroundColor:
-                  isOnline ? AppColors.successBg : AppColors.warningBg,
+              backgroundColor: isOnline
+                  ? AppColors.successBg
+                  : AppColors.warningBg,
               side: BorderSide(
                 color:
                     (isOnline ? AppColors.successText : AppColors.warningText)
@@ -106,8 +107,9 @@ class SatpamHomeView extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color:
-                      isOnline ? AppColors.successText : AppColors.warningText,
+                  color: isOnline
+                      ? AppColors.successText
+                      : AppColors.warningText,
                   fontFeatures: AppTypography.tabular,
                 ),
               ),
@@ -870,11 +872,11 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
       // Prefer the unfinished gang the guard is actually standing in.
       final gpsFix = fix;
       double dist(Checkpoint cp) => GeoMath.distanceMeters(
-            lat1: gpsFix.latitude,
-            lon1: gpsFix.longitude,
-            lat2: cp.latitude,
-            lon2: cp.longitude,
-          );
+        lat1: gpsFix.latitude,
+        lon1: gpsFix.longitude,
+        lat2: cp.latitude,
+        lon2: cp.longitude,
+      );
       final nearest = unfinished.reduce((a, b) => dist(a) <= dist(b) ? a : b);
       if (dist(nearest) <= nearest.radiusMeters) targetCheckpoint = nearest;
     }
@@ -932,7 +934,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
     final count = gangPhotos.length;
     final latestGangBytes =
         (gangPhotos.isNotEmpty ? gangPhotos.last.imageBytes : null) ??
-            _lastPhotoBytes;
+        _lastPhotoBytes;
     final galleryItems = buildPatrolGalleryItems(
       photos: gangPhotos,
       checkpoints: checkpoints,
@@ -990,8 +992,8 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                             color: selected
                                 ? Colors.white
                                 : (cpDone
-                                    ? AppColors.onlineDot
-                                    : AppColors.textOnDarkMuted),
+                                      ? AppColors.onlineDot
+                                      : AppColors.textOnDarkMuted),
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
@@ -1079,8 +1081,9 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                 key: const ValueKey<String>('patrol_shutter_btn'),
                 height: 64,
                 icon: Icons.camera_alt,
-                label:
-                    _isCapturing ? 'Membuka kamera...' : 'Ambil foto patroli',
+                label: _isCapturing
+                    ? 'Membuka kamera...'
+                    : 'Ambil foto patroli',
                 onPressed: _isCapturing ? null : _captureFromDeviceCamera,
               ),
               if (gangPhotos.isNotEmpty) ...<Widget>[
@@ -1148,9 +1151,9 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                   onPressed: _isCapturing
                       ? null
                       : () => _captureSimulated(
-                            simulateDuplicate: false,
-                            simulateFastTap: true,
-                          ),
+                          simulateDuplicate: false,
+                          simulateFastTap: true,
+                        ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.textOnDarkMuted,
                     side: BorderSide(color: AppColors.darkBorder),
@@ -1493,23 +1496,24 @@ class _LeaveSwapViewState extends State<LeaveSwapView> {
 
   @override
   Widget build(BuildContext context) {
-    final candidates = widget.repository.guards
-        .where(
-          (g) => g.id != widget.repository.currentGuard?.id && g.isActive,
-        )
-        .toList()
-      ..sort((a, b) {
-        // Reserve guards prioritized first per spec
-        if (a.guardType == GuardType.reserve &&
-            b.guardType != GuardType.reserve) {
-          return -1;
-        }
-        if (a.guardType != GuardType.reserve &&
-            b.guardType == GuardType.reserve) {
-          return 1;
-        }
-        return a.fullName.compareTo(b.fullName);
-      });
+    final candidates =
+        widget.repository.guards
+            .where(
+              (g) => g.id != widget.repository.currentGuard?.id && g.isActive,
+            )
+            .toList()
+          ..sort((a, b) {
+            // Reserve guards prioritized first per spec
+            if (a.guardType == GuardType.reserve &&
+                b.guardType != GuardType.reserve) {
+              return -1;
+            }
+            if (a.guardType != GuardType.reserve &&
+                b.guardType == GuardType.reserve) {
+              return 1;
+            }
+            return a.fullName.compareTo(b.fullName);
+          });
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -2024,8 +2028,8 @@ class _GuardFacePhotoCard extends StatelessWidget {
             res.isFailure
                 ? res.errorOrNull!.message
                 : bytes.isEmpty
-                    ? 'Foto profil dihapus.'
-                    : 'Foto profil diperbarui. Warga melihatnya saat Anda bertugas.',
+                ? 'Foto profil dihapus.'
+                : 'Foto profil diperbarui. Warga melihatnya saat Anda bertugas.',
           ),
         ),
       );
@@ -2164,9 +2168,11 @@ class _NoActiveGuardScaffold extends StatelessWidget {
           child: Center(
             child: AppEmptyState(
               icon: Icons.badge_outlined,
-              title:
-                  message == null ? 'Belum ada yang jaga' : 'Belum bisa dibuka',
-              message: message ??
+              title: message == null
+                  ? 'Belum ada yang jaga'
+                  : 'Belum bisa dibuka',
+              message:
+                  message ??
                   'Belum ada satpam yang masuk shift di HP ini. '
                       'Masuk shift dulu untuk mulai patroli.',
               action: AppPrimaryButton(
@@ -2270,8 +2276,9 @@ void _showGangPhotosSheet({
                   subtitle:
                       '${WibDateTime.formatClock(p.clientCapturedAtWib)} WIB',
                   badgeLabel: '#${idx + 1}',
-                  badgeTone:
-                      p.isFlagged ? SemanticTone.warning : SemanticTone.success,
+                  badgeTone: p.isFlagged
+                      ? SemanticTone.warning
+                      : SemanticTone.success,
                   onTap: () => AppPhotoViewerDialog.show(
                     sheetCtx,
                     items: items,

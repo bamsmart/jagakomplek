@@ -93,8 +93,9 @@ void main() {
       expect(round.guardId, 'guard_darto');
       expect(round.status, PatrolRoundStatus.open);
 
-      final attBefore =
-          repo.activeAttendanceFor('guard_darto')!.completedRoundsCount;
+      final attBefore = repo
+          .activeAttendanceFor('guard_darto')!
+          .completedRoundsCount;
       final remaining = repo.checkpoints.where((cp) {
         return round.photos.where((p) => p.checkpointId == cp.id).length <
             repo.config.patrolMinPhotosPerCheckpoint;

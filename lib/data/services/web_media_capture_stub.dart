@@ -5,11 +5,9 @@ Future<Uint8List?> captureWebPhoto({
   required bool preferFrontCamera,
   required int maxDimension,
   required int jpegQuality,
-}) async =>
-    null;
+}) async => null;
 
 Future<Uint8List?> pickWebImage({
   required int maxDimension,
   required int jpegQuality,
-}) async =>
-    null;
+}) async => null;
