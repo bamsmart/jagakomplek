@@ -100,12 +100,12 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
               child: TextFormField(
                 key: const ValueKey<String>('complaint_desc_field'),
                 controller: _descController,
-                inputFormatters: AppInputFormatters.longText,
                 autofocus: true,
+                textCapitalization: TextCapitalization.sentences,
+                inputFormatters: AppInputFormatters.longText,
                 minLines: 4,
                 maxLines: 6,
                 textAlignVertical: TextAlignVertical.top,
-                textCapitalization: TextCapitalization.sentences,
                 onChanged: (_) => setState(() {}),
                 validator: (v) => AppInputValidators.validateRequiredText(
                   v,
