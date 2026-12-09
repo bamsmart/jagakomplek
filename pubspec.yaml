@@ -69,6 +69,10 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Ilustrasi slide intro (3 fitur unggulan) — gaya Melati Asri.
+  assets:
+    - assets/illustrations/
+
   # Font tema (semua SIL OFL 1.1) dibundel agar tampilan sama di semua HP
   # dan tidak bergantung pada unduhan internet. Lihat assets/fonts/OFL.txt.
   fonts:

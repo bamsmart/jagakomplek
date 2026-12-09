@@ -51,7 +51,7 @@ class _IntroSlide {
     required this.title,
     required this.subtitle,
     required this.highlights,
-    required this.icon,
+    required this.illustration,
     required this.accentColor,
   });
 
@@ -59,7 +59,9 @@ class _IntroSlide {
   final String title;
   final String subtitle;
   final List<String> highlights;
-  final IconData icon;
+
+  /// Ilustrasi fitur unggulan (Melati Asri), lihat `assets/illustrations/`.
+  final String illustration;
   final Color accentColor;
 }
 
@@ -75,7 +77,7 @@ class _IntroSplashViewState extends State<IntroSplashView> {
         title: s.introSlide1Title,
         subtitle: s.introSlide1Subtitle,
         highlights: s.introSlide1Highlights,
-        icon: Icons.verified_user_rounded,
+        illustration: 'assets/illustrations/intro_patroli.png',
         accentColor: AppColors.primary,
       ),
       _IntroSlide(
@@ -83,7 +85,7 @@ class _IntroSplashViewState extends State<IntroSplashView> {
         title: s.introSlide2Title,
         subtitle: s.introSlide2Subtitle,
         highlights: s.introSlide2Highlights,
-        icon: Icons.insights_rounded,
+        illustration: 'assets/illustrations/intro_iuran_kas.png',
         accentColor: AppColors.primaryDeep,
       ),
       _IntroSlide(
@@ -91,7 +93,7 @@ class _IntroSplashViewState extends State<IntroSplashView> {
         title: s.introSlide3Title,
         subtitle: s.introSlide3Subtitle,
         highlights: s.introSlide3Highlights,
-        icon: Icons.notifications_active_rounded,
+        illustration: 'assets/illustrations/intro_darurat.png',
         accentColor: AppColors.dangerCard,
       ),
     ];
@@ -202,72 +204,43 @@ class _IntroSplashViewState extends State<IntroSplashView> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(vertical: 36),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: <Color>[
-                                    slide.accentColor,
-                                    slide.accentColor.withValues(alpha: 0.82),
-                                  ],
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(24),
+                              child: AspectRatio(
+                                aspectRatio: 4 / 3,
+                                child: Image.asset(
+                                  slide.illustration,
+                                  key: ValueKey<String>(
+                                    'intro_illustration_$index',
+                                  ),
+                                  fit: BoxFit.cover,
+                                  excludeFromSemantics: true,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      ColoredBox(color: AppColors.primarySoft),
                                 ),
-                                borderRadius: BorderRadius.circular(24),
-                                boxShadow: <BoxShadow>[
-                                  BoxShadow(
-                                    color: slide.accentColor.withValues(
-                                      alpha: 0.24,
-                                    ),
-                                    blurRadius: 24,
-                                    offset: const Offset(0, 12),
-                                  ),
-                                ],
-                              ),
-                              child: Column(
-                                children: <Widget>[
-                                  Container(
-                                    width: 84,
-                                    height: 84,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.16,
-                                      ),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      slide.icon,
-                                      size: 44,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 14),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.18,
-                                      ),
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Text(
-                                      slide.badge,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: 0.8,
-                                      ),
-                                    ),
-                                  ),
-                                ],
                               ),
                             ),
-                            const SizedBox(height: 28),
+                            const SizedBox(height: 20),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.primarySoft,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                slide.badge,
+                                style: TextStyle(
+                                  color: AppColors.primary,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
                             Text(
                               slide.title,
                               style: TextStyle(
