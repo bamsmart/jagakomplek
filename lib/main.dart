@@ -14,6 +14,7 @@ import 'package:jaga_komplek/data/services/supabase_snapshot_hydrator.dart';
 import 'package:jaga_komplek/firebase_options.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/visible_route_listenable_builder.dart';
 import 'package:jaga_komplek/ui/features/auth/login_and_pin_views.dart';
 import 'package:jaga_komplek/ui/features/onboarding/intro_splash_view.dart';
 import 'package:jaga_komplek/ui/features/onboarding/onboarding_views.dart';
@@ -818,9 +819,9 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
       for (final route in innerRoutes)
         MaterialPage<void>(
           key: ValueKey<String>(route.path),
-          child: ListenableBuilder(
+          child: VisibleRouteListenableBuilder(
             listenable: _screenListenable,
-            builder: (_, _) => _buildScreenForRoute(route),
+            builder: (_) => _buildScreenForRoute(route),
           ),
         ),
     ];
@@ -857,9 +858,9 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
   }
 
   Page<void> _buildPage({required AppRoute route, required bool isRoot}) {
-    Widget child = ListenableBuilder(
+    Widget child = VisibleRouteListenableBuilder(
       listenable: _screenListenable,
-      builder: (_, _) => _buildScreenForRoute(route),
+      builder: (_) => _buildScreenForRoute(route),
     );
     if (isRoot) {
       child = PopScope(
