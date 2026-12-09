@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:jaga_komplek/data/services/push_notification_service.dart';
 import 'package:jaga_komplek/data/services/supabase_data_gateway.dart';
@@ -219,6 +220,22 @@ class FirebaseSupabaseSessionService {
           }
           credential = redirectResult;
         }
+      } else if (_googleWebClientId.isNotEmpty) {
+        // Native account picker (Credential Manager). Avoids the browser
+        // redirect of signInWithProvider, which fails with "missing initial
+        // state" on storage-partitioned browsers such as Samsung Internet.
+        final idToken = await _nativeGoogleIdToken();
+        if (idToken == null) {
+          return const AppFailure<fb_auth.User>(
+            AppException(
+              code: 'SIGN_IN_CANCELLED',
+              message: 'Masuk dengan Google dibatalkan.',
+            ),
+          );
+        }
+        credential = await _auth.signInWithCredential(
+          fb_auth.GoogleAuthProvider.credential(idToken: idToken),
+        );
       } else {
         credential = await _auth.signInWithProvider(provider);
       }
@@ -240,6 +257,34 @@ class FirebaseSupabaseSessionService {
       return AppSuccess<fb_auth.User>(user);
     } catch (err) {
       return AppFailure<fb_auth.User>(SupabaseErrorMapper.map(err));
+    }
+  }
+
+  /// OAuth "Web client ID" of the Firebase project (Authentication → Google →
+  /// Web SDK configuration). Needed by the native Android account picker to
+  /// mint an ID token Firebase accepts; when empty the browser flow is used.
+  static const String _googleWebClientId = String.fromEnvironment(
+    'GOOGLE_WEB_CLIENT_ID',
+  );
+
+  static bool _googleSignInReady = false;
+
+  /// Returns a Google ID token from the native account picker, or `null`
+  /// when the user closes the picker.
+  Future<String?> _nativeGoogleIdToken() async {
+    final google = GoogleSignIn.instance;
+    if (!_googleSignInReady) {
+      await google.initialize(serverClientId: _googleWebClientId);
+      _googleSignInReady = true;
+    }
+    try {
+      final account = await google.authenticate(
+        scopeHint: const <String>['email'],
+      );
+      return account.authentication.idToken;
+    } on GoogleSignInException catch (err) {
+      if (err.code == GoogleSignInExceptionCode.canceled) return null;
+      rethrow;
     }
   }
 
@@ -312,6 +357,13 @@ class FirebaseSupabaseSessionService {
       );
     } catch (_) {
       // Ignore realtime socket teardown errors while offline.
+    }
+    if (_googleSignInReady) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {
+        // Next sign-in still shows the account picker.
+      }
     }
     await _auth.signOut();
   }
