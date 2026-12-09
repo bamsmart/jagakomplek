@@ -4,6 +4,9 @@ import 'package:flutter/foundation.dart';
 /// for detecting duplicate payment proofs & identical patrol photos offline.
 ///
 /// Designed as top-level / static functions so heavy payloads can run inside `compute()`.
+/// SHA-256 hex + 64-bit perceptual signature of one image.
+typedef ImageSignatures = ({String sha256, String perceptualSig});
+
 final class ImageHasher {
   const ImageHasher._();
 
@@ -212,14 +215,23 @@ final class ImageHasher {
     return hammingDistance(sigA, sigB) <= maxHammingBits;
   }
 
-  /// Isolate helper for large photo buffers.
-  static Future<({String sha256, String perceptualSig})> computeSignatures(
-    Uint8List bytes,
-  ) {
-    return compute(_computeSync, bytes);
+  /// Below this size the isolate hop (±5–15 ms on low-end phones) costs more
+  /// than hashing on the UI thread.
+  static const int isolateThresholdBytes = 64 * 1024;
+
+  /// Hashes a photo off the UI thread (audit #19): SHA-256 of a 300–500 KB
+  /// patrol photo or payment proof takes ±10–30 ms on a 2 GB RAM phone, enough
+  /// to drop frames during the capture animation. Web has no isolates, and
+  /// tiny buffers are cheaper inline, so both stay synchronous.
+  static Future<ImageSignatures> computeSignatures(Uint8List bytes) async {
+    if (kIsWeb || bytes.length < isolateThresholdBytes) {
+      return computeSignaturesSync(bytes);
+    }
+    return compute(computeSignaturesSync, bytes);
   }
 
-  static ({String sha256, String perceptualSig}) _computeSync(Uint8List bytes) {
+  /// Synchronous variant used by tests, small buffers and web.
+  static ImageSignatures computeSignaturesSync(Uint8List bytes) {
     return (
       sha256: sha256Hex(bytes),
       perceptualSig: perceptualSignatureHex(bytes),

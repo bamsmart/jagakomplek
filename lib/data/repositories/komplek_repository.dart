@@ -2119,6 +2119,7 @@ class KomplekRepository extends ChangeNotifier {
     required String? rawOcrText,
     required Uint8List? proofImageBytes,
     String? note,
+    ImageSignatures? proofSignatures,
   }) {
     if (_houseById(house.id) == null) {
       return _fail('HOUSE_NOT_FOUND', 'Rumah tidak ditemukan.');
@@ -2170,12 +2171,13 @@ class KomplekRepository extends ChangeNotifier {
     final parsedOcr = rawOcrText != null
         ? BankOcrNormalizer.parse(rawOcrText)
         : null;
-    final sha256 = proofImageBytes != null
-        ? ImageHasher.sha256Hex(proofImageBytes)
-        : null;
-    final sig = proofImageBytes != null
-        ? ImageHasher.perceptualSignatureHex(proofImageBytes)
-        : null;
+    final proofHashes =
+        proofSignatures ??
+        (proofImageBytes != null
+            ? ImageHasher.computeSignaturesSync(proofImageBytes)
+            : null);
+    final sha256 = proofHashes?.sha256;
+    final sig = proofHashes?.perceptualSig;
 
     final baseAmount = totalTransferIdr > house.uniqueCode
         ? totalTransferIdr - house.uniqueCode
@@ -3679,6 +3681,7 @@ class KomplekRepository extends ChangeNotifier {
     String? filePath,
     bool isMockLocation = false,
     int deviceUptimeMs = 500000,
+    ImageSignatures? signatures,
   }) {
     final roundIdx = _patrolRounds.indexWhere((r) => r.id == roundId);
     if (roundIdx == -1) {
@@ -3691,8 +3694,10 @@ class KomplekRepository extends ChangeNotifier {
     }
 
     final round = _patrolRounds[roundIdx];
-    final sha = ImageHasher.sha256Hex(imageBytes);
-    final sig = ImageHasher.perceptualSignatureHex(imageBytes);
+    // Caller may hash off the UI thread first (ImageHasher.computeSignatures).
+    final hashes = signatures ?? ImageHasher.computeSignaturesSync(imageBytes);
+    final sha = hashes.sha256;
+    final sig = hashes.perceptualSig;
     final opId = _generateOperationUuid();
 
     final candidate = PatrolPhotoCapture(

@@ -7,6 +7,7 @@ import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/clock_integrity.dart';
 import 'package:jaga_komplek/core/utils/geo_math.dart';
+import 'package:jaga_komplek/core/utils/image_hasher.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
@@ -934,6 +935,9 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
     }
 
     final resolvedCheckpoint = targetCheckpoint;
+    // Audit #19: hash foto di isolate agar animasi kamera tidak patah-patah.
+    final signatures = await ImageHasher.computeSignatures(bytes);
+    if (!mounted) return;
     final clockSnap = ClockIntegrityMonitor.instance.capture();
     final result = widget.repository.capturePatrolPhoto(
       roundId: round.id,
@@ -948,6 +952,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
       isMockLocation: fix?.isMocked ?? false,
       capturedAtWib: captureTime,
       deviceUptimeMs: clockSnap.monotonicUptimeMs,
+      signatures: signatures,
     );
 
     setState(() {

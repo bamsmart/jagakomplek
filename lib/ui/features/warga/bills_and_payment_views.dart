@@ -964,6 +964,9 @@ class _UploadProofViewState extends State<UploadProofView> {
   bool _isSubmitting = false;
   int _batchReceiptCounter = 0;
   Uint8List? _capturedBytes;
+
+  /// Hash bukti dihitung di isolate saat foto diambil (audit #19).
+  ImageSignatures? _capturedSignatures;
   String? _capturedFilePath;
   String? _ocrRawText;
   String? _mediaError;
@@ -1000,7 +1003,8 @@ class _UploadProofViewState extends State<UploadProofView> {
       var duplicatesSkipped = 0;
       for (final res in results) {
         if (_batchReceipts.length >= 10) break;
-        final sha = ImageHasher.sha256Hex(res.bytes);
+        final sha = (await ImageHasher.computeSignatures(res.bytes)).sha256;
+        if (!mounted) return;
         if (!existingHashes.add(sha)) {
           duplicatesSkipped++;
           continue;
@@ -1036,6 +1040,7 @@ class _UploadProofViewState extends State<UploadProofView> {
         if (_batchReceipts.isNotEmpty) {
           // Isolate batch mode from any previous single-receipt capture.
           _capturedBytes = null;
+          _capturedSignatures = null;
           _capturedFilePath = null;
           _ocrRawText = null;
         }
@@ -1086,6 +1091,8 @@ class _UploadProofViewState extends State<UploadProofView> {
         setState(() => _isScanning = false);
         return;
       }
+      final signatures = await ImageHasher.computeSignatures(result.bytes);
+      if (!mounted) return;
       setState(() {
         // Switching to single-receipt mode: clear any batch receipts so both modes never conflict.
         if (_batchReceipts.isNotEmpty) {
@@ -1096,6 +1103,7 @@ class _UploadProofViewState extends State<UploadProofView> {
           _batchReceipts.clear();
         }
         _capturedBytes = result.bytes;
+        _capturedSignatures = signatures;
         _capturedFilePath = result.filePath;
         _ocrRawText = result.ocrRawText ?? '';
         _proofAttached = true;
@@ -1229,6 +1237,9 @@ class _UploadProofViewState extends State<UploadProofView> {
                                 '${house.id}-${draft.totalTransferIdr}-${DateTime.now().microsecondsSinceEpoch}',
                               ),
                             ),
+                        proofSignatures: _capturedBytes != null
+                            ? _capturedSignatures
+                            : null,
                         note: _noteController.text.trim(),
                       );
                 if (res.isSuccess) {
@@ -1580,6 +1591,7 @@ class _UploadProofViewState extends State<UploadProofView> {
                               ? null
                               : () => setState(() {
                                   _capturedBytes = null;
+                                  _capturedSignatures = null;
                                   _capturedFilePath = null;
                                   _ocrRawText = null;
                                   _mediaError = null;

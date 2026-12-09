@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:jaga_komplek/core/config/complex_config.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
+import 'package:jaga_komplek/core/utils/image_hasher.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
@@ -113,6 +114,7 @@ abstract interface class IuranRepository {
     required String? rawOcrText,
     required Uint8List? proofImageBytes,
     String? note,
+    ImageSignatures? proofSignatures,
   });
   AppResult<PaymentSubmission> verifyPayment({
     required String paymentId,
@@ -148,6 +150,7 @@ abstract interface class SatpamRepository {
     String? filePath,
     bool isMockLocation = false,
     int deviceUptimeMs = 500000,
+    ImageSignatures? signatures,
   });
   GuardAttendanceRecap attendanceRecapFor(String guardId, BillingMonth month);
   List<({GuardProfile guard, GuardAttendanceRecap recap})>
@@ -434,6 +437,7 @@ final class _InMemoryIuranRepository implements IuranRepository {
     required String? rawOcrText,
     required Uint8List? proofImageBytes,
     String? note,
+    ImageSignatures? proofSignatures,
   }) => _repo.submitPayment(
     house: house,
     selectedMonths: selectedMonths,
@@ -442,6 +446,7 @@ final class _InMemoryIuranRepository implements IuranRepository {
     rawOcrText: rawOcrText,
     proofImageBytes: proofImageBytes,
     note: note,
+    proofSignatures: proofSignatures,
   );
   @override
   AppResult<PaymentSubmission> verifyPayment({
@@ -496,6 +501,7 @@ final class _InMemorySatpamRepository implements SatpamRepository {
     String? filePath,
     bool isMockLocation = false,
     int deviceUptimeMs = 500000,
+    ImageSignatures? signatures,
   }) => _repo.capturePatrolPhoto(
     roundId: roundId,
     checkpoint: checkpoint,
@@ -508,6 +514,7 @@ final class _InMemorySatpamRepository implements SatpamRepository {
     filePath: filePath,
     isMockLocation: isMockLocation,
     deviceUptimeMs: deviceUptimeMs,
+    signatures: signatures,
   );
   @override
   GuardAttendanceRecap attendanceRecapFor(String guardId, BillingMonth month) =>
