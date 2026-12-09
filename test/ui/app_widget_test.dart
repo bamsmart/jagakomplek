@@ -311,10 +311,14 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
 
-        // Open October (paid) and tap digital receipt modal sheet
-        await tester.tap(
-          find.byKey(const ValueKey<String>('calendar_month_2026-10')),
+        // Open October (paid) and tap digital receipt modal sheet. The
+        // pinned "Bayar sekarang" bar sits under the grid, so scroll first.
+        final octTile = find.byKey(
+          const ValueKey<String>('calendar_month_2026-10'),
         );
+        await tester.ensureVisible(octTile);
+        await tester.pumpAndSettle();
+        await tester.tap(octTile);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         final receiptBtn = find.text('Lihat kuitansi digital');

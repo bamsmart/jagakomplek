@@ -101,7 +101,11 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
                 key: const ValueKey<String>('complaint_desc_field'),
                 controller: _descController,
                 inputFormatters: AppInputFormatters.longText,
-                maxLines: 4,
+                autofocus: true,
+                minLines: 4,
+                maxLines: 6,
+                textAlignVertical: TextAlignVertical.top,
+                textCapitalization: TextCapitalization.sentences,
                 onChanged: (_) => setState(() {}),
                 validator: (v) => AppInputValidators.validateRequiredText(
                   v,
@@ -111,6 +115,9 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
                 decoration: InputDecoration(
                   labelText: l10n.fieldDescribeComplaint,
                   hintText: l10n.hintDescribeComplaint,
+                  // Label & hint start at the top-left, like a note pad.
+                  alignLabelWithHint: true,
+                  floatingLabelBehavior: FloatingLabelBehavior.always,
                 ),
               ),
             ),

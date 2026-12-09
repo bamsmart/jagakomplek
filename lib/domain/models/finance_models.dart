@@ -197,6 +197,7 @@ class GuardMonthlyRatingSummary {
     required this.citizenStars,
     required this.coordinatorStars,
     this.isLocked = false,
+    this.citizenComments = const <String>[],
   });
 
   final String guardId;
@@ -205,10 +206,14 @@ class GuardMonthlyRatingSummary {
   final double coordinatorStars;
   final bool isLocked;
 
+  /// Optional notes residents wrote for this guard (anonymous, per month).
+  final List<String> citizenComments;
+
   GuardMonthlyRatingSummary copyWith({
     List<int>? citizenStars,
     double? coordinatorStars,
     bool? isLocked,
+    List<String>? citizenComments,
   }) {
     return GuardMonthlyRatingSummary(
       guardId: guardId,
@@ -216,6 +221,7 @@ class GuardMonthlyRatingSummary {
       citizenStars: citizenStars ?? this.citizenStars,
       coordinatorStars: coordinatorStars ?? this.coordinatorStars,
       isLocked: isLocked ?? this.isLocked,
+      citizenComments: citizenComments ?? this.citizenComments,
     );
   }
 }

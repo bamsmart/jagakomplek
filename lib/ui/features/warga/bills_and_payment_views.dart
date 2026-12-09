@@ -147,6 +147,30 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
       nav: widget.nav,
       title: l10n.billsHouseTitle,
       titleBadge: house.displayLabel,
+      bottomAction: monthStatus != BillStatus.paid && totalRemaining > 0
+          ? AppPrimaryButton(
+              key: const ValueKey<String>('tagihan_bayar_btn'),
+              label:
+                  '${l10n.payNow} (${RupiahFormatter.format(totalRemaining)})',
+              trailingIcon: Icons.arrow_forward_rounded,
+              backgroundColor: AppColors.accent,
+              foregroundColor: AppColors.accentInk,
+              onPressed: () {
+                final subtotal = totalRemaining;
+                final transfer = widget.repository.billingEngine
+                    .computeUniqueTransferAmount(
+                      subtotalIdr: subtotal,
+                      house: house,
+                    );
+                widget.draft.updateDraft(
+                  months: <BillingMonth>[_selectedMonth],
+                  bankAccountId: widget.draft.selectedBankAccountId,
+                  transferIdr: transfer,
+                );
+                widget.nav.push(AppRoute.wargaBayar);
+              },
+            )
+          : null,
       actions: <Widget>[
         AppPillButton(
           key: const ValueKey<String>('tagihan_riwayat_btn'),
@@ -505,29 +529,6 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                           ),
                         );
                       },
-                    )
-                  else if (totalRemaining > 0)
-                    AppPrimaryButton(
-                      key: const ValueKey<String>('tagihan_bayar_btn'),
-                      label:
-                          '${l10n.payNow} (${RupiahFormatter.format(totalRemaining)})',
-                      trailingIcon: Icons.arrow_forward_rounded,
-                      backgroundColor: AppColors.accent,
-                      foregroundColor: AppColors.accentInk,
-                      onPressed: () {
-                        final subtotal = totalRemaining;
-                        final transfer = widget.repository.billingEngine
-                            .computeUniqueTransferAmount(
-                              subtotalIdr: subtotal,
-                              house: house,
-                            );
-                        widget.draft.updateDraft(
-                          months: <BillingMonth>[_selectedMonth],
-                          bankAccountId: widget.draft.selectedBankAccountId,
-                          transferIdr: transfer,
-                        );
-                        widget.nav.push(AppRoute.wargaBayar);
-                      },
                     ),
                 ],
               ),
@@ -714,6 +715,23 @@ class _PayDuesViewState extends State<PayDuesView> {
       nav: widget.nav,
       title: l10n.payDuesTitle,
       showBackButton: true,
+      bottomAction: AppPrimaryButton(
+        key: const ValueKey<String>('pay_to_upload_btn'),
+        label: l10n.alreadyTransferredBtn,
+        backgroundColor: AppColors.accent,
+        foregroundColor: AppColors.accentInk,
+        icon: Icons.upload_file_outlined,
+        onPressed: totalTransfer <= 0
+            ? null
+            : () {
+                widget.draft.updateDraft(
+                  months: months,
+                  bankAccountId: selectedAcc.id,
+                  transferIdr: totalTransfer,
+                );
+                widget.nav.push(AppRoute.wargaUploadBukti);
+              },
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -729,17 +747,11 @@ class _PayDuesViewState extends State<PayDuesView> {
                 for (final count in <int>[1, 3, 6, 12]) ...<Widget>[
                   if (count != 1) const SizedBox(width: 8),
                   Expanded(
-                    child: ChoiceChip(
+                    child: _MonthCountChip(
                       key: ValueKey<String>('pay_months_$count'),
-                      label: SizedBox(
-                        width: double.infinity,
-                        child: Text('$count bln', textAlign: TextAlign.center),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      showCheckmark: true,
+                      label: '$count bln',
                       selected: _selectedMonthCount == count,
-                      onSelected: (_) =>
-                          setState(() => _selectedMonthCount = count),
+                      onTap: () => setState(() => _selectedMonthCount = count),
                     ),
                   ),
                 ],
@@ -917,24 +929,6 @@ class _PayDuesViewState extends State<PayDuesView> {
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 16),
-            AppPrimaryButton(
-              key: const ValueKey<String>('pay_to_upload_btn'),
-              label: l10n.alreadyTransferredBtn,
-              backgroundColor: AppColors.accent,
-              foregroundColor: AppColors.accentInk,
-              icon: Icons.upload_file_outlined,
-              onPressed: totalTransfer <= 0
-                  ? null
-                  : () {
-                      widget.draft.updateDraft(
-                        months: months,
-                        bankAccountId: selectedAcc.id,
-                        transferIdr: totalTransfer,
-                      );
-                      widget.nav.push(AppRoute.wargaUploadBukti);
-                    },
             ),
           ],
         ),
@@ -1671,6 +1665,73 @@ class _UploadProofViewState extends State<UploadProofView> {
                     },
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Month-count option on Bayar iuran: the check mark sits right beside the
+/// label, and the pair stays centred in the chip.
+class _MonthCountChip extends StatelessWidget {
+  const _MonthCountChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? AppColors.onPrimary : AppColors.textPrimary;
+    final radius = BorderRadius.circular(AppSpacing.buttonRadius);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? AppColors.primary : AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(
+            color: selected ? AppColors.primary : AppColors.border,
+            width: 1.2,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: radius,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          child: SizedBox(
+            height: 44,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                if (selected) ...<Widget>[
+                  Icon(Icons.check_rounded, size: 16, color: fg),
+                  const SizedBox(width: 4),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.fade,
+                    softWrap: false,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: fg,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

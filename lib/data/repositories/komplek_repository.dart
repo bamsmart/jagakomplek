@@ -5206,6 +5206,7 @@ class KomplekRepository extends ChangeNotifier {
   AppResult<void> submitGuardRatings({
     required Map<String, int> starsByGuardId,
     String? comment,
+    Map<String, String>? commentsByGuardId,
   }) {
     final month = lastClosedPayrollMonth;
     if (isRatingMonthLocked(month)) {
@@ -5230,6 +5231,10 @@ class KomplekRepository extends ChangeNotifier {
     }
     _ratedHouseMonthKeys.add(ratingKey);
     for (final entry in starsByGuardId.entries) {
+      final note = AppInputValidators.sanitizeText(
+        commentsByGuardId?[entry.key] ?? '',
+      );
+      final notes = note.isEmpty ? const <String>[] : <String>[note];
       final idx = _guardRatings.indexWhere(
         (r) =>
             r.guardId == entry.key && r.periodMonth == lastClosedPayrollMonth,
@@ -5241,6 +5246,8 @@ class KomplekRepository extends ChangeNotifier {
           periodMonth: existing.periodMonth,
           citizenStars: <int>[...existing.citizenStars, entry.value],
           coordinatorStars: existing.coordinatorStars,
+          isLocked: existing.isLocked,
+          citizenComments: <String>[...existing.citizenComments, ...notes],
         );
       } else if (_guardById(entry.key) != null) {
         _guardRatings.add(
@@ -5249,6 +5256,7 @@ class KomplekRepository extends ChangeNotifier {
             periodMonth: lastClosedPayrollMonth,
             citizenStars: <int>[entry.value],
             coordinatorStars: 4.0,
+            citizenComments: notes,
           ),
         );
       }

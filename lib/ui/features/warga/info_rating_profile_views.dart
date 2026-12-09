@@ -176,11 +176,20 @@ class GuardRatingView extends StatefulWidget {
 class _GuardRatingViewState extends State<GuardRatingView> {
   /// Starts empty: residents pick the stars themselves (no pre-filled votes).
   final Map<String, int> _stars = <String, int>{};
-  final TextEditingController _commentController = TextEditingController();
+
+  /// One optional note per guard, so praise or feedback reaches the right
+  /// person.
+  final Map<String, TextEditingController> _comments =
+      <String, TextEditingController>{};
+
+  TextEditingController _commentFor(String guardId) =>
+      _comments.putIfAbsent(guardId, TextEditingController.new);
 
   @override
   void dispose() {
-    _commentController.dispose();
+    for (final c in _comments.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -228,6 +237,39 @@ class _GuardRatingViewState extends State<GuardRatingView> {
       nav: widget.nav,
       title: l10n.guardRatingTitle(period.fullName),
       showBackButton: true,
+      bottomAction: eligibleGuards.isEmpty
+          ? null
+          : AppPrimaryButton(
+              key: const ValueKey<String>('submit_rating_btn'),
+              label: alreadyRated
+                  ? 'Penilaian sudah terkirim'
+                  : 'Kirim rating satpam',
+              icon: Icons.check_circle_outline,
+              onPressed: alreadyRated || _stars.isEmpty
+                  ? null
+                  : () {
+                      final res = widget.repository.submitGuardRatings(
+                        starsByGuardId: _stars,
+                        commentsByGuardId: <String, String>{
+                          for (final e in _comments.entries)
+                            if (e.value.text.trim().isNotEmpty)
+                              e.key: e.value.text.trim(),
+                        },
+                      );
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            res.isSuccess
+                                ? 'Terima kasih! Penilaian satpam sudah tercatat.'
+                                : res.errorOrNull!.message,
+                          ),
+                        ),
+                      );
+                      if (res.isSuccess) {
+                        widget.nav.go(AppRoute.wargaHome);
+                      }
+                    },
+            ),
       body: eligibleGuards.isEmpty
           ? Center(
               child: Padding(
@@ -335,47 +377,34 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                                 );
                               }),
                             ),
+                            const SizedBox(height: 4),
+                            TextField(
+                              key: ValueKey<String>(
+                                'rating_comment_${entry.guard.id}',
+                              ),
+                              controller: _commentFor(entry.guard.id),
+                              enabled: !alreadyRated,
+                              inputFormatters: AppInputFormatters.note,
+                              minLines: 1,
+                              maxLines: 3,
+                              textCapitalization: TextCapitalization.sentences,
+                              style: const TextStyle(fontSize: 14),
+                              decoration: InputDecoration(
+                                isDense: true,
+                                hintText:
+                                    'Tulis komentar untuk ${entry.guard.fullName} (opsional)',
+                                prefixIcon: const Icon(
+                                  Icons.chat_bubble_outline_rounded,
+                                  size: 18,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
                           ],
                         ),
                       ),
                     ),
                   ],
-                  TextField(
-                    controller: _commentController,
-                    enabled: !alreadyRated,
-                    inputFormatters: AppInputFormatters.note,
-                    decoration: InputDecoration(
-                      labelText: context.l10n.fieldFeedbackOptional,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  AppPrimaryButton(
-                    key: const ValueKey<String>('submit_rating_btn'),
-                    label: alreadyRated
-                        ? 'Penilaian sudah terkirim'
-                        : 'Kirim rating satpam',
-                    icon: Icons.check_circle_outline,
-                    onPressed: alreadyRated || _stars.isEmpty
-                        ? null
-                        : () {
-                            final res = widget.repository.submitGuardRatings(
-                              starsByGuardId: _stars,
-                              comment: _commentController.text,
-                            );
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  res.isSuccess
-                                      ? 'Terima kasih! Penilaian satpam sudah tercatat.'
-                                      : res.errorOrNull!.message,
-                                ),
-                              ),
-                            );
-                            if (res.isSuccess) {
-                              widget.nav.go(AppRoute.wargaHome);
-                            }
-                          },
-                  ),
                 ],
               ),
             ),

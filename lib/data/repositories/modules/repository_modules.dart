@@ -156,6 +156,7 @@ abstract interface class SatpamRepository {
   AppResult<void> submitGuardRatings({
     required Map<String, int> starsByGuardId,
     String? comment,
+    Map<String, String>? commentsByGuardId,
   });
   AppResult<ShiftAttendance> reportUnauthorizedShiftCheckIn({
     String? attendanceId,
@@ -522,9 +523,11 @@ final class _InMemorySatpamRepository implements SatpamRepository {
   AppResult<void> submitGuardRatings({
     required Map<String, int> starsByGuardId,
     String? comment,
+    Map<String, String>? commentsByGuardId,
   }) => _repo.submitGuardRatings(
     starsByGuardId: starsByGuardId,
     comment: comment,
+    commentsByGuardId: commentsByGuardId,
   );
   @override
   AppResult<ShiftAttendance> reportUnauthorizedShiftCheckIn({

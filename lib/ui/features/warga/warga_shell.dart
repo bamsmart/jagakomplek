@@ -115,12 +115,17 @@ class WargaShell extends StatelessWidget {
     this.actions,
     this.titleBadge,
     this.floatingActionButton,
+    this.bottomAction,
   });
 
   final AppNavigationController nav;
 
   /// Optional pill FAB pinned bottom-right ("Lapor baru").
   final Widget? floatingActionButton;
+
+  /// Main action pinned to the bottom of the page ("Bayar sekarang"), so it
+  /// stays visible on small phones instead of scrolling out of view.
+  final Widget? bottomAction;
   final Widget body;
   final String? title;
 
@@ -135,6 +140,9 @@ class WargaShell extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       floatingActionButton: floatingActionButton,
+      bottomNavigationBar: bottomAction == null
+          ? null
+          : _BottomActionBar(safeBottom: !insideShell, child: bottomAction!),
       appBar: title == null
           ? null
           : AppBar(
@@ -194,6 +202,37 @@ class WargaShell extends StatelessWidget {
         top: title == null,
         bottom: !insideShell,
         child: MobileResponsiveFrame(safeAreaBottom: !insideShell, child: body),
+      ),
+    );
+  }
+}
+
+class _BottomActionBar extends StatelessWidget {
+  const _BottomActionBar({required this.child, required this.safeBottom});
+
+  final Widget child;
+  final bool safeBottom;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        bottom: safeBottom,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              child: child,
+            ),
+          ),
+        ),
       ),
     );
   }
