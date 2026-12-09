@@ -173,7 +173,7 @@ class WargaShell extends StatelessWidget {
                         child: Icon(
                           Icons.arrow_back_rounded,
                           size: 18,
-                          color: AppColors.darkInk,
+                          color: AppColors.textPrimary,
                         ),
                       ),
                       onPressed: () {

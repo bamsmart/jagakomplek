@@ -132,7 +132,7 @@ class _ThemeOption extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.darkInk,
+                          color: AppColors.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),

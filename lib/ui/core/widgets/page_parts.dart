@@ -121,7 +121,7 @@ class AppPillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = filled ? AppColors.onPrimary : AppColors.darkInk;
+    final fg = filled ? AppColors.onPrimary : AppColors.textPrimary;
     final radius = BorderRadius.circular(AppSpacing.buttonRadius);
     return Material(
       color: filled ? AppColors.primary : AppColors.surface,
@@ -193,7 +193,7 @@ class MonoTag extends StatelessWidget {
         style: AppTypography.mono(
           fontSize: fontSize,
           fontWeight: FontWeight.w700,
-          color: AppColors.darkInk,
+          color: AppColors.textPrimary,
         ),
       ),
     );

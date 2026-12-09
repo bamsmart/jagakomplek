@@ -1074,7 +1074,7 @@ class _KpiBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = highlighted ? Colors.white : AppColors.darkInk;
+    final fg = highlighted ? Colors.white : AppColors.textPrimary;
     final muted = highlighted ? AppColors.primaryTint : AppColors.textSecondary;
     return AppSurfaceCard(
       padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
@@ -1197,7 +1197,7 @@ class AuditLogView extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w800,
-                                color: AppColors.darkInk,
+                                color: AppColors.textPrimary,
                               ),
                             ),
                             const SizedBox(height: 6),

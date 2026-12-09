@@ -1827,7 +1827,7 @@ class _SlipRow extends StatelessWidget {
             style: TextStyle(
               fontSize: bold ? 16 : 14,
               fontWeight: FontWeight.w800,
-              color: isNegative ? AppColors.dangerText : AppColors.darkInk,
+              color: isNegative ? AppColors.dangerText : AppColors.textPrimary,
             ),
           ),
         ],
@@ -2184,7 +2184,7 @@ class _SatpamMenuRow extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.darkInk,
+                  color: AppColors.textPrimary,
                 ),
               ),
             ),

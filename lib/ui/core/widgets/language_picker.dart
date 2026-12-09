@@ -117,7 +117,7 @@ class _LanguageOptionTile extends StatelessWidget {
                       fontSize: 14,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 0.6,
-                      color: selected ? Colors.white : AppColors.darkInk,
+                      color: selected ? Colors.white : AppColors.textPrimary,
                     ),
                   ),
                 ),
@@ -131,7 +131,7 @@ class _LanguageOptionTile extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.darkInk,
+                          color: AppColors.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -197,7 +197,7 @@ class CompactLanguageChipBar extends StatelessWidget {
                     ? Colors.white
                     : onDarkBackground
                     ? Colors.white
-                    : AppColors.darkInk;
+                    : AppColors.textPrimary;
                 return Semantics(
                   button: true,
                   selected: selected,

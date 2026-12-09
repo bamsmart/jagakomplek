@@ -108,6 +108,7 @@ class AppPalette {
     required this.tertiarySoft,
     required this.iconPlate,
     required this.iconPlateInk,
+    required this.textPrimary,
   });
 
   final Color background;
@@ -185,61 +186,66 @@ class AppPalette {
   final Color iconPlate;
   final Color iconPlateInk;
 
-  /// Melati Asri design system: nila #05113E, soga #573E30, kunyit #D0A355
-  /// on a warm mori surface #FBF9F3.
+  /// Body text and headings on light surfaces. Kept separate from
+  /// [darkInk], which fills dark hero panels.
+  final Color textPrimary;
+
+  /// Melati Asri design system: nila #021141, soga #5C3D2E, kunyit #D9A144
+  /// on a warm mori surface #FCF9F2, charcoal #1C1C18 text.
   static const AppPalette kawung = AppPalette(
-    background: Color(0xFFFBF9F3),
+    background: Color(0xFFFCF9F2),
     surface: Color(0xFFFFFFFF),
-    surfaceSubtle: Color(0xFFF0EEE8),
-    primary: Color(0xFF05113E),
+    surfaceSubtle: Color(0xFFF1EEE7),
+    primary: Color(0xFF021141),
     primaryDeep: Color(0xFF020A2B),
-    primarySoft: Color(0xFFE6E8F1),
+    primarySoft: Color(0xFFE0E6FF),
     primaryTint: Color(0xFFC6CADC),
     onPrimary: Color(0xFFFFFFFF),
-    darkInk: Color(0xFF1D2753),
+    darkInk: Color(0xFF1A2756),
     darkInkElevated: Color(0xFF2A3462),
     darkSurfaceSecondary: Color(0xFF2E3866),
     darkBorder: Color(0xFF424C7B),
-    textSecondary: Color(0xFF51525D),
+    textSecondary: Color(0xFF45464F),
     textMuted: Color(0xFF76767F),
     textOnDarkMuted: Color(0xFFC6CADC),
-    border: Color(0xFFE7E4DC),
-    inputBorder: Color(0xFFCECBC2),
-    accent: Color(0xFFD0A355),
-    accentInk: Color(0xFF2B1D05),
-    successBg: Color(0xFFE0EEE4),
-    successBorder: Color(0xFF3C7950),
-    successText: Color(0xFF2B5E3B),
+    border: Color(0xFFDDDAD2),
+    inputBorder: Color(0xFFC6C5D0),
+    accent: Color(0xFFD9A144),
+    accentInk: Color(0xFF281800),
+    successBg: Color(0xFFE3F5EB),
+    successBorder: Color(0xFF1E7B4C),
+    successText: Color(0xFF0F4D2D),
     onlineDot: Color(0xFF6DCB8C),
-    warningBg: Color(0xFFFBF0DA),
-    warningBorder: Color(0xFF855F1D),
-    warningText: Color(0xFF6B4A10),
-    dangerCard: Color(0xFFAB2D25),
-    dangerCardDeep: Color(0xFF86201A),
-    dangerBg: Color(0xFFF9DBD7),
+    warningBg: Color(0xFFFFF0D6),
+    warningBorder: Color(0xFF8C5D00),
+    warningText: Color(0xFF6B4700),
+    dangerCard: Color(0xFFBA1A1A),
+    dangerCardDeep: Color(0xFF93000A),
+    dangerBg: Color(0xFFFFDAD6),
     dangerSurface: Color(0xFFFCEDEB),
     dangerBorderSoft: Color(0xFFEDB3AC),
-    dangerBorder: Color(0xFFAB2D25),
-    dangerText: Color(0xFF962720),
+    dangerBorder: Color(0xFFBA1A1A),
+    dangerText: Color(0xFF93000A),
     dangerOnCardMuted: Color(0xFFF7D6D2),
-    dangerPillBg: Color(0xFFF9DBD7),
-    dangerPillText: Color(0xFF8E241D),
-    heroUnpaid: Color(0xFF1D2753),
-    heroPaid: Color(0xFF2F6640),
+    dangerPillBg: Color(0xFFFFDAD6),
+    dangerPillText: Color(0xFF93000A),
+    heroUnpaid: Color(0xFF1A2756),
+    heroPaid: Color(0xFF175E3A),
     heroPending: Color(0xFF6E4F14),
     heroAmount: Color(0xFFFFFFFF),
-    heroMuted: Color(0xFFD3D6E4),
+    heroMuted: Color(0xFFE0E6FF),
     motif: Color(0xFFFFFFFF),
     heroOn: Color(0xFFFFFFFF),
     heroBorder: Color(0x00000000),
-    heroCta: Color(0xFFD0A355),
-    heroCtaInk: Color(0xFF2B1D05),
-    amountOnDark: Color(0xFFD0A355),
+    heroCta: Color(0xFFD9A144),
+    heroCtaInk: Color(0xFF281800),
+    amountOnDark: Color(0xFFD9A144),
     rating: Color(0xFF8F6514),
-    tertiary: Color(0xFF573E30),
-    tertiarySoft: Color(0xFFF4E7DB),
-    iconPlate: Color(0xFFF0EEE8),
-    iconPlateInk: Color(0xFF1D2753),
+    tertiary: Color(0xFF5C3D2E),
+    tertiarySoft: Color(0xFFF7E6DA),
+    iconPlate: Color(0xFFF1EEE7),
+    iconPlateInk: Color(0xFF021141),
+    textPrimary: Color(0xFF1C1C18),
   );
 
   static const AppPalette bukuKas = AppPalette(
@@ -295,6 +301,7 @@ class AppPalette {
     tertiarySoft: Color(0xFFFFFDF8),
     iconPlate: Color(0xFFE8E2D2),
     iconPlateInk: Color(0xFF1C1B17),
+    textPrimary: Color(0xFF1C1B17),
   );
 
   static const AppPalette papanPos = AppPalette(
@@ -350,6 +357,7 @@ class AppPalette {
     tertiarySoft: Color(0xFF121417),
     iconPlate: Color(0xFFFFF1B8),
     iconPlateInk: Color(0xFF121417),
+    textPrimary: Color(0xFF121417),
   );
 }
 

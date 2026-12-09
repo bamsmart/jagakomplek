@@ -344,7 +344,7 @@ class _CodeBox extends StatelessWidget {
             style: AppTypography.mono(
               fontSize: 24,
               fontWeight: FontWeight.w700,
-              color: AppColors.darkInk,
+              color: AppColors.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
@@ -748,7 +748,7 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
                       style: AppTypography.mono(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.darkInk,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                   ),
@@ -842,7 +842,7 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
                 style: AppTypography.mono(
                   fontSize: 28,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.darkInk,
+                  color: AppColors.textPrimary,
                 ),
               ),
             ),

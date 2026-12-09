@@ -210,7 +210,7 @@ class ComplexCashView extends StatelessWidget {
                         key: const ValueKey<String>('kas_reports_btn'),
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.surfaceSubtle,
-                          foregroundColor: AppColors.darkInk,
+                          foregroundColor: AppColors.textPrimary,
                           minimumSize: const Size(0, 52),
                           textStyle: TextStyle(
                             fontFamily: AppTypography.labelFont,
@@ -513,7 +513,7 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
                     text: me.displayLabel,
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
-                      color: AppColors.darkInk,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                   const TextSpan(text: ') ditandai bingkai biru.'),

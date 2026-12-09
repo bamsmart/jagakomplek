@@ -110,7 +110,7 @@ class StatusPill extends StatelessWidget {
           SemanticTone.success => (AppColors.successBorder, Colors.white),
           SemanticTone.warning => (AppColors.accent, AppColors.accentInk),
           SemanticTone.danger => (AppColors.dangerBorder, Colors.white),
-          SemanticTone.neutral => (AppColors.surfaceSubtle, AppColors.darkInk),
+          SemanticTone.neutral => (AppColors.surfaceSubtle, AppColors.textPrimary),
         };
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

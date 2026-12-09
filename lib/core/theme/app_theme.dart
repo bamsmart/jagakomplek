@@ -73,6 +73,7 @@ final class AppColors {
   static Color get tertiarySoft => _p.tertiarySoft;
   static Color get iconPlate => _p.iconPlate;
   static Color get iconPlateInk => _p.iconPlateInk;
+  static Color get textPrimary => _p.textPrimary;
 
   static const Color whatsAppGreen = Color(0xFF1FA855);
 }
@@ -170,7 +171,7 @@ final class AppTypography {
       fontFamilyFallback: AppTheme.fontFamilyFallback,
       fontSize: condensed ? fontSize * 1.2 : fontSize,
       fontWeight: _s.displayWeight,
-      color: color ?? AppColors.darkInk,
+      color: color ?? AppColors.textPrimary,
       letterSpacing: _s.displayLetterSpacing * 0.6,
       height: 1.1,
       fontFeatures: tabular,
@@ -208,7 +209,7 @@ final class AppTypography {
             AppThemeVariant.kawung => FontWeight.w700,
             AppThemeVariant.papanPos => FontWeight.w800,
           },
-      color: color ?? AppColors.darkInk,
+      color: color ?? AppColors.textPrimary,
       letterSpacing: big ? _s.displayLetterSpacing * 0.6 : 0,
       height: 1.1,
       fontFeatures: tabular,
@@ -225,7 +226,7 @@ final class AppTypography {
       fontFamilyFallback: AppTheme.fontFamilyFallback,
       fontSize: isSign ? size * 1.1 : size,
       fontWeight: weight ?? _s.displayWeight,
-      color: color ?? AppColors.darkInk,
+      color: color ?? AppColors.textPrimary,
       letterSpacing: _s.displayLetterSpacing * 0.5,
       height: 1.2,
     );
@@ -348,7 +349,7 @@ final class AppTheme {
       fontFamilyFallback: fontFamilyFallback,
       fontSize: isSign ? size * 1.15 : size,
       fontWeight: shape.displayWeight,
-      color: AppColors.darkInk,
+      color: AppColors.textPrimary,
       letterSpacing: shape.displayLetterSpacing * 0.5,
       height: 1.15,
     );
@@ -370,7 +371,7 @@ final class AppTheme {
         surface: AppColors.background,
         surfaceContainerLowest: AppColors.surface,
         surfaceContainerLow: AppColors.surfaceSubtle,
-        onSurface: AppColors.darkInk,
+        onSurface: AppColors.textPrimary,
         onSurfaceVariant: AppColors.textSecondary,
         outline: AppColors.inputBorder,
         outlineVariant: AppColors.border,
@@ -403,7 +404,7 @@ final class AppTheme {
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
           minimumSize: const Size(48, 48),
-          foregroundColor: AppColors.darkInk,
+          foregroundColor: AppColors.textPrimary,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -418,7 +419,7 @@ final class AppTheme {
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.background,
-        foregroundColor: AppColors.darkInk,
+        foregroundColor: AppColors.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
@@ -434,7 +435,7 @@ final class AppTheme {
               fontFamilyFallback: fontFamilyFallback,
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: AppColors.darkInk,
+              color: AppColors.textPrimary,
               letterSpacing: -0.1,
             ),
             bodyLarge: TextStyle(
@@ -442,7 +443,7 @@ final class AppTheme {
               fontFamilyFallback: fontFamilyFallback,
               fontSize: 16,
               fontWeight: FontWeight.w500,
-              color: AppColors.darkInk,
+              color: AppColors.textPrimary,
               height: 1.45,
             ),
             bodyMedium: TextStyle(
@@ -450,7 +451,7 @@ final class AppTheme {
               fontFamilyFallback: fontFamilyFallback,
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              color: AppColors.darkInk,
+              color: AppColors.textPrimary,
               height: 1.4,
             ),
             bodySmall: TextStyle(
@@ -506,7 +507,7 @@ final class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 48),
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          foregroundColor: AppColors.darkInk,
+          foregroundColor: AppColors.textPrimary,
           backgroundColor: AppColors.surface,
           side: BorderSide(
             color: isSign ? AppColors.darkInk : AppColors.inputBorder,
@@ -534,7 +535,7 @@ final class AppTheme {
         labelStyle: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w700,
-          color: AppColors.darkInk,
+          color: AppColors.textPrimary,
         ),
         // Used for the selected state: light text on the filled chip.
         secondaryLabelStyle: TextStyle(

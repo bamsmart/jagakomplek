@@ -465,7 +465,7 @@ class HouseProfileView extends StatelessWidget {
                     'WhatsApp: ${AppInputValidators.formatIndonesianPhone(user.phone)}',
                     style: AppTypography.mono(
                       fontSize: 13.5,
-                      color: AppColors.darkInk,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -535,7 +535,7 @@ class HouseProfileView extends StatelessWidget {
                               style: AppTypography.mono(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.darkInk,
+                                color: AppColors.textPrimary,
                               ),
                             ),
                           ),
@@ -949,7 +949,7 @@ class _MenuRow extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: TextStyle(fontSize: 16, color: AppColors.darkInk),
+                style: TextStyle(fontSize: 16, color: AppColors.textPrimary),
               ),
             ),
             const SizedBox(width: 8),

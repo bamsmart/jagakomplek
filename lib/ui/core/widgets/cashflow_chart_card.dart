@@ -239,7 +239,7 @@ class _CashflowChartCardState extends State<CashflowChartCard> {
                               anomaly.detail,
                               style: TextStyle(
                                 fontSize: 12,
-                                color: AppColors.darkInk,
+                                color: AppColors.textPrimary,
                               ),
                             ),
                           ],

@@ -440,7 +440,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                                     item.label,
                                     style: TextStyle(
                                       fontSize: 15,
-                                      color: AppColors.darkInk,
+                                      color: AppColors.textPrimary,
                                     ),
                                   ),
                                   if (item.installmentNote != null)

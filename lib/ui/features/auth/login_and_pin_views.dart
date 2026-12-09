@@ -596,7 +596,7 @@ class _SmallOutlinePill extends StatelessWidget {
         },
         style: OutlinedButton.styleFrom(
           backgroundColor: AppColors.surface,
-          foregroundColor: AppColors.darkInk,
+          foregroundColor: AppColors.textPrimary,
           side: BorderSide(color: AppColors.border),
           padding: const EdgeInsets.symmetric(horizontal: 10),
           shape: RoundedRectangleBorder(
@@ -1089,7 +1089,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                         maxLength: 6,
                         style: AppTypography.mono(
                           fontSize: 16,
-                          color: AppColors.darkInk,
+                          color: AppColors.textPrimary,
                           fontWeight: FontWeight.w600,
                         ),
                         decoration: InputDecoration(
@@ -1254,7 +1254,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                                   : _captureSelfie,
                               style: OutlinedButton.styleFrom(
                                 backgroundColor: AppColors.surface,
-                                foregroundColor: AppColors.darkInk,
+                                foregroundColor: AppColors.textPrimary,
                                 side: BorderSide(color: AppColors.primary),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(
@@ -1335,7 +1335,7 @@ class _GuardNameOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? AppColors.onPrimary : AppColors.darkInk;
+    final fg = selected ? AppColors.onPrimary : AppColors.textPrimary;
     return Semantics(
       button: true,
       selected: selected,
@@ -1474,7 +1474,7 @@ class _SelfieTip extends StatelessWidget {
             padding: const EdgeInsets.only(top: 5),
             child: Text(
               text,
-              style: TextStyle(fontSize: 12, color: AppColors.darkInk),
+              style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
             ),
           ),
         ),

@@ -145,7 +145,7 @@ class WargaHomeView extends StatelessWidget {
                         Icon(
                           Icons.notifications_none_rounded,
                           size: 20,
-                          color: AppColors.darkInk,
+                          color: AppColors.textPrimary,
                         ),
                         if (unreadCount > 0)
                           Positioned(
@@ -761,7 +761,7 @@ class _GuestApprovalCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     'Plat $plate',
-                    style: AppTypography.mono(color: AppColors.darkInk),
+                    style: AppTypography.mono(color: AppColors.textPrimary),
                   ),
                 ],
               ],
@@ -816,7 +816,7 @@ class _QuickTile extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.darkInk,
+                  color: AppColors.textPrimary,
                 ),
               ),
             ],

@@ -274,7 +274,7 @@ class _IntroSplashViewState extends State<IntroSplashView> {
                                 fontSize: 24,
                                 fontWeight: FontWeight.w800,
                                 height: 1.2,
-                                color: AppColors.darkInk,
+                                color: AppColors.textPrimary,
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -305,7 +305,7 @@ class _IntroSplashViewState extends State<IntroSplashView> {
                                         style: TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w600,
-                                          color: AppColors.darkInk,
+                                          color: AppColors.textPrimary,
                                         ),
                                       ),
                                     ),
