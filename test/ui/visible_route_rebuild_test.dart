@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jaga_komplek/ui/core/widgets/visible_route_listenable_builder.dart';
@@ -27,14 +29,16 @@ void main() {
     );
     expect(find.text('bawah 0'), findsOneWidget);
 
-    navKey.currentState!.push(
-      MaterialPageRoute<void>(
-        builder: (_) => VisibleRouteListenableBuilder(
-          listenable: data,
-          builder: (_) {
-            topBuilds++;
-            return Scaffold(body: Text('atas ${data.value}'));
-          },
+    unawaited(
+      navKey.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => VisibleRouteListenableBuilder(
+            listenable: data,
+            builder: (_) {
+              topBuilds++;
+              return Scaffold(body: Text('atas ${data.value}'));
+            },
+          ),
         ),
       ),
     );
