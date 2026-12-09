@@ -8,6 +8,7 @@ import 'package:jaga_komplek/core/utils/clock_integrity.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/biometric_unlock_service.dart';
 import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/data/services/supabase_data_gateway.dart';
@@ -650,11 +651,74 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
   bool _pinVisible = false;
   String? _errorMessage;
 
+  // 1.9 / P3.2: sidik jari/wajah hanya di HP pribadi satpam (bukan HP pos).
+  BiometricUnlockService get _biometric => BiometricUnlockService.instance;
+  bool _biometricAvailable = false;
+  bool _biometricPinSaved = false;
+  bool _rememberWithBiometric = true;
+  bool _usedBiometricPin = false;
+
+  bool get _isPersonalPhone =>
+      widget.repository.boundGuard != null &&
+      !widget.repository.isGuardPostDevice;
+
   @override
   void initState() {
     super.initState();
     unawaited(_recoverLostSelfie());
+    unawaited(_loadBiometricState());
   }
+
+  Future<void> _loadBiometricState() async {
+    final guardId = widget.repository.boundGuard?.id;
+    if (!_isPersonalPhone || guardId == null) return;
+    final available = await _biometric.isAvailable();
+    final saved = available && await _biometric.hasSavedPin(guardId);
+    if (!mounted) return;
+    setState(() {
+      _biometricAvailable = available;
+      _biometricPinSaved = saved;
+    });
+  }
+
+  Future<void> _unlockWithBiometric() async {
+    final guardId = _selectedGuardId;
+    if (guardId == null || _isSubmitting) return;
+    final pin = await _biometric.unlockPin(guardId);
+    if (!mounted) return;
+    if (pin == null) {
+      setState(
+        () => _errorMessage =
+            'Sidik jari/wajah tidak dikenali. Coba lagi atau ketik PIN.',
+      );
+      return;
+    }
+    _pinController.text = pin;
+    _usedBiometricPin = true;
+    await _submit();
+  }
+
+  /// PIN tersimpan ternyata ditolak (diganti/direset koordinator): hapus
+  /// supaya satpam mengetik PIN baru, lalu bisa menyimpannya lagi.
+  Future<void> _forgetStalePin(String guardId) async {
+    await _biometric.clear(guardId);
+    if (!mounted) return;
+    setState(() {
+      _biometricPinSaved = false;
+      _pinController.clear();
+      _errorMessage =
+          'PIN di sidik jari/wajah sudah tidak berlaku. Ketik PIN baru Anda.';
+    });
+  }
+
+  static const Set<String> _pinErrorCodes = <String>{
+    'WRONG_PIN',
+    'INVALID_PIN',
+    'INVALID_PIN_FORMAT',
+    'PIN_LOCKED',
+  };
+
+  bool _isPinError(String? code) => _pinErrorCodes.contains(code);
 
   Future<void> _recoverLostSelfie() async {
     final lost = await widget.repository.mediaOcrService.recoverLostPhoto();
@@ -852,6 +916,11 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
           if (err.code == 'POS_REVOKED') {
             unawaited(session.handlePosDeviceRevoked(err.message));
           }
+          if (_usedBiometricPin && _isPinError(err.code)) {
+            _usedBiometricPin = false;
+            await _forgetStalePin(guardId);
+            return;
+          }
           setState(() => _errorMessage = err.message);
           return;
         }
@@ -873,9 +942,24 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
       serverAttendanceId: cloudAttendanceId,
     );
     if (result.isFailure) {
+      if (_usedBiometricPin && _isPinError(result.errorOrNull!.code)) {
+        _usedBiometricPin = false;
+        await _forgetStalePin(guardId);
+        return;
+      }
       setState(() => _errorMessage = result.errorOrNull!.message);
       return;
     }
+    if (_isPersonalPhone &&
+        _biometricAvailable &&
+        _rememberWithBiometric &&
+        !_usedBiometricPin) {
+      // PIN baru saja terbukti benar; simpan untuk dibuka biometrik nanti.
+      unawaited(
+        _biometric.savePin(guardId: guardId, pin: _pinController.text.trim()),
+      );
+    }
+    _usedBiometricPin = false;
     setState(() => _errorMessage = null);
     unawaited(
       Future<void>.microtask(() {
@@ -1079,6 +1163,32 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                       },
                     ),
                     const SizedBox(height: 18),
+                    if (_isPersonalPhone &&
+                        _biometricAvailable &&
+                        _biometricPinSaved) ...<Widget>[
+                      OutlinedButton.icon(
+                        key: const ValueKey<String>('biometric_unlock_btn'),
+                        onPressed: _isSubmitting ? null : _unlockWithBiometric,
+                        icon: const Icon(Icons.fingerprint_rounded, size: 26),
+                        label: const Text('Masuk pakai sidik jari / wajah'),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(56),
+                          textStyle: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Selfie & lokasi di pos tetap wajib. Atau ketik PIN:',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     const _FieldLabel('PIN 6 digit'),
                     const SizedBox(height: 8),
                     Form(
@@ -1295,6 +1405,27 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                       StatusPill(
                         label: _errorMessage!,
                         tone: SemanticTone.danger,
+                      ),
+                    ],
+                    if (_isPersonalPhone &&
+                        _biometricAvailable &&
+                        !_biometricPinSaved) ...<Widget>[
+                      const SizedBox(height: 8),
+                      CheckboxListTile(
+                        key: const ValueKey<String>('biometric_remember_tile'),
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        value: _rememberWithBiometric,
+                        onChanged: (v) =>
+                            setState(() => _rememberWithBiometric = v ?? false),
+                        title: const Text(
+                          'Lain kali masuk pakai sidik jari / wajah',
+                          style: TextStyle(fontSize: 14),
+                        ),
+                        subtitle: const Text(
+                          'PIN disimpan aman di HP ini saja.',
+                          style: TextStyle(fontSize: 14),
+                        ),
                       ),
                     ],
                     const SizedBox(height: 18),
