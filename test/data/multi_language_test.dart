@@ -444,135 +444,149 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Name komplek'), findsOneWidget);
         expect(find.text('Name ente'), findsOneWidget);
-        expect(
-          find.text('Name komplek paling kagak 3 huruf.'),
-          findsOneWidget,
-        );
+        expect(find.text('Name komplek paling kagak 3 huruf.'), findsOneWidget);
       },
     );
   });
 
   group('Localization audit & AppInputValidators parity', () {
-    test('AppInputValidators returns distinct localized messages for id/en/jv/su/bew', () {
-      final phoneErrors = <String>{};
-      final plateErrors = <String>{};
-      final pinErrors = <String>{};
-      final nameErrors = <String>{};
-      final amountErrors = <String>{};
+    test(
+      'AppInputValidators returns distinct localized messages for id/en/jv/su/bew',
+      () {
+        final phoneErrors = <String>{};
+        final plateErrors = <String>{};
+        final pinErrors = <String>{};
+        final nameErrors = <String>{};
+        final amountErrors = <String>{};
 
-      for (final lang in AppLanguage.values) {
-        AppLocaleController.instance.debugSet(lang);
-        final phoneErr = AppInputValidators.validateIndonesianPhone('123');
-        final plateErr = AppInputValidators.validateLicensePlate('INVALID!!!');
-        final pinErr = AppInputValidators.validatePin('12');
-        final nameErr = AppInputValidators.validateFullName('12345');
-        final amountErr = AppInputValidators.validateRupiahAmount('0');
-
-        expect(phoneErr, isNotNull);
-        expect(plateErr, isNotNull);
-        expect(pinErr, isNotNull);
-        expect(nameErr, isNotNull);
-        expect(amountErr, isNotNull);
-
-        phoneErrors.add(phoneErr!);
-        plateErrors.add(plateErr!);
-        pinErrors.add(pinErr!);
-        nameErrors.add(nameErr!);
-        amountErrors.add(amountErr!);
-      }
-
-      expect(phoneErrors.length, 5);
-      expect(plateErrors.length, 5);
-      expect(pinErrors.length, 5);
-      expect(nameErrors.length, 5);
-      expect(amountErrors.length, 5);
-    });
-
-    test('ARB files (id, en, jv, su, bew) have 100% key and placeholder parity', () {
-      final locales = <String>['id', 'en', 'jv', 'su', 'bew'];
-      final maps = <String, Map<String, String>>{};
-      for (final code in locales) {
-        final file = File('lib/l10n/app_$code.arb');
-        expect(file.existsSync(), isTrue, reason: 'Missing ${file.path}');
-        final raw = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
-        final strings = <String, String>{};
-        for (final entry in raw.entries) {
-          if (entry.key.startsWith('@')) continue;
-          expect(entry.value, isA<String>());
-          final value = entry.value as String;
-          expect(
-            value.trim(),
-            isNotEmpty,
-            reason: '[$code] key "${entry.key}" is empty',
+        for (final lang in AppLanguage.values) {
+          AppLocaleController.instance.debugSet(lang);
+          final phoneErr = AppInputValidators.validateIndonesianPhone('123');
+          final plateErr = AppInputValidators.validateLicensePlate(
+            'INVALID!!!',
           );
-          strings[entry.key] = value;
+          final pinErr = AppInputValidators.validatePin('12');
+          final nameErr = AppInputValidators.validateFullName('12345');
+          final amountErr = AppInputValidators.validateRupiahAmount('0');
+
+          expect(phoneErr, isNotNull);
+          expect(plateErr, isNotNull);
+          expect(pinErr, isNotNull);
+          expect(nameErr, isNotNull);
+          expect(amountErr, isNotNull);
+
+          phoneErrors.add(phoneErr!);
+          plateErrors.add(plateErr!);
+          pinErrors.add(pinErr!);
+          nameErrors.add(nameErr!);
+          amountErrors.add(amountErr!);
         }
-        maps[code] = strings;
-      }
 
-      final template = maps['id']!;
-      final placeholderRegex = RegExp(r'\{([a-zA-Z0-9_]+)\}');
+        expect(phoneErrors.length, 5);
+        expect(plateErrors.length, 5);
+        expect(pinErrors.length, 5);
+        expect(nameErrors.length, 5);
+        expect(amountErrors.length, 5);
+      },
+    );
 
-      for (final code in <String>['en', 'jv', 'su', 'bew']) {
-        final target = maps[code]!;
-        expect(
-          target.keys.toSet(),
-          equals(template.keys.toSet()),
-          reason: '[$code] ARB keys differ from app_id.arb',
+    test(
+      'ARB files (id, en, jv, su, bew) have 100% key and placeholder parity',
+      () {
+        final locales = <String>['id', 'en', 'jv', 'su', 'bew'];
+        final maps = <String, Map<String, String>>{};
+        for (final code in locales) {
+          final file = File('lib/l10n/app_$code.arb');
+          expect(file.existsSync(), isTrue, reason: 'Missing ${file.path}');
+          final raw =
+              jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+          final strings = <String, String>{};
+          for (final entry in raw.entries) {
+            if (entry.key.startsWith('@')) continue;
+            expect(entry.value, isA<String>());
+            final value = entry.value as String;
+            expect(
+              value.trim(),
+              isNotEmpty,
+              reason: '[$code] key "${entry.key}" is empty',
+            );
+            strings[entry.key] = value;
+          }
+          maps[code] = strings;
+        }
+
+        final template = maps['id']!;
+        final placeholderRegex = RegExp(r'\{([a-zA-Z0-9_]+)\}');
+
+        for (final code in <String>['en', 'jv', 'su', 'bew']) {
+          final target = maps[code]!;
+          expect(
+            target.keys.toSet(),
+            equals(template.keys.toSet()),
+            reason: '[$code] ARB keys differ from app_id.arb',
+          );
+          for (final key in template.keys) {
+            final expectedPh = placeholderRegex
+                .allMatches(template[key]!)
+                .map((m) => m.group(1)!)
+                .toSet();
+            final actualPh = placeholderRegex
+                .allMatches(target[key]!)
+                .map((m) => m.group(1)!)
+                .toSet();
+            expect(
+              actualPh,
+              equals(expectedPh),
+              reason: '[$code] placeholder mismatch on "$key"',
+            );
+          }
+        }
+      },
+    );
+
+    test(
+      'lib/ui/ has zero hardcoded labelText, hintText, or title: const Text',
+      () {
+        final uiDir = Directory('lib/ui');
+        expect(uiDir.existsSync(), isTrue);
+
+        final labelHintRegex = RegExp(r'''\b(labelText|hintText)\s*:\s*['"]''');
+        final constTitleRegex = RegExp(
+          r'''\btitle\s*:\s*const\s+Text\s*\(\s*['"]''',
         );
-        for (final key in template.keys) {
-          final expectedPh = placeholderRegex
-              .allMatches(template[key]!)
-              .map((m) => m.group(1)!)
-              .toSet();
-          final actualPh = placeholderRegex
-              .allMatches(target[key]!)
-              .map((m) => m.group(1)!)
-              .toSet();
-          expect(
-            actualPh,
-            equals(expectedPh),
-            reason: '[$code] placeholder mismatch on "$key"',
-          );
-        }
-      }
-    });
+        final violations = <String>[];
 
-    test('lib/ui/ has zero hardcoded labelText, hintText, or title: const Text', () {
-      final uiDir = Directory('lib/ui');
-      expect(uiDir.existsSync(), isTrue);
+        final files = uiDir
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.dart'));
 
-      final labelHintRegex = RegExp(r'''\b(labelText|hintText)\s*:\s*['"]''');
-      final constTitleRegex = RegExp(
-        r'''\btitle\s*:\s*const\s+Text\s*\(\s*['"]''',
-      );
-      final violations = <String>[];
-
-      final files = uiDir
-          .listSync(recursive: true)
-          .whereType<File>()
-          .where((f) => f.path.endsWith('.dart'));
-
-      for (final file in files) {
-        final lines = file.readAsLinesSync();
-        for (var i = 0; i < lines.length; i++) {
-          final line = lines[i];
-          final trimmed = line.trimLeft();
-          if (trimmed.startsWith('//') || trimmed.startsWith('///')) continue;
-          if (labelHintRegex.hasMatch(line)) {
-            violations.add('${file.path}:${i + 1} labelText/hintText: $trimmed');
-          }
-          if (constTitleRegex.hasMatch(line)) {
-            violations.add('${file.path}:${i + 1} title const Text: $trimmed');
+        for (final file in files) {
+          final lines = file.readAsLinesSync();
+          for (var i = 0; i < lines.length; i++) {
+            final line = lines[i];
+            final trimmed = line.trimLeft();
+            if (trimmed.startsWith('//') || trimmed.startsWith('///')) continue;
+            if (labelHintRegex.hasMatch(line)) {
+              violations.add(
+                '${file.path}:${i + 1} labelText/hintText: $trimmed',
+              );
+            }
+            if (constTitleRegex.hasMatch(line)) {
+              violations.add(
+                '${file.path}:${i + 1} title const Text: $trimmed',
+              );
+            }
           }
         }
-      }
 
-      expect(
-        violations,
-        isEmpty,
-        reason: 'Hardcoded UI labels/hints/titles found:\n${violations.join('\n')}',
-      );
-    });
+        expect(
+          violations,
+          isEmpty,
+          reason:
+              'Hardcoded UI labels/hints/titles found:\n${violations.join('\n')}',
+        );
+      },
+    );
   });
 }

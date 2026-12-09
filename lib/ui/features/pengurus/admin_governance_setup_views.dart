@@ -78,7 +78,9 @@ class _AdminComplaintsAnnouncementsSectionState
             children: <Widget>[
               DropdownButtonFormField<String>(
                 initialValue: selectedGuardId,
-                decoration: InputDecoration(labelText: ctx.l10n.fieldSelectGuard),
+                decoration: InputDecoration(
+                  labelText: ctx.l10n.fieldSelectGuard,
+                ),
                 items: repo.guards
                     .map(
                       (g) => DropdownMenuItem<String>(

@@ -136,9 +136,9 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
                 contentPadding: EdgeInsets.zero,
                 value: _isAnonymous,
                 onChanged: (v) => setState(() => _isAnonymous = v),
-                title: const Text(
+                title: Text(
                   'Kirim tanpa nama (anonim)',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                  style: AppTypography.title(15, weight: FontWeight.w700),
                 ),
                 subtitle: Text(
                   'Nomor rumah & gang tidak ditampilkan · sisa jatah $remainingAnon kali bulan ini',
@@ -189,7 +189,7 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
 }
 
 /// W18-Keluhan-warga: List of resident complaints with status history & before/after flag.
-class ComplaintListView extends StatelessWidget {
+class ComplaintListView extends StatefulWidget {
   const ComplaintListView({
     super.key,
     required this.repository,
@@ -200,23 +200,36 @@ class ComplaintListView extends StatelessWidget {
   final AppNavigationController nav;
 
   @override
+  State<ComplaintListView> createState() => _ComplaintListViewState();
+}
+
+class _ComplaintListViewState extends State<ComplaintListView> {
+  /// null = Semua.
+  ComplaintStatus? _filter;
+
+  @override
   Widget build(BuildContext context) {
-    final complaints = repository.complaints;
+    final repository = widget.repository;
+    final nav = widget.nav;
+    final all = repository.complaints;
+    int count(ComplaintStatus s) => all.where((c) => c.status == s).length;
+    final complaints = _filter == null
+        ? all
+        : all.where((c) => c.status == _filter).toList();
 
     final l10n = context.l10n;
     return WargaShell(
       nav: nav,
       title: l10n.complaintsListTitle,
-      actions: <Widget>[
-        AppPillButton(
-          key: const ValueKey<String>('lapor_baru_btn'),
-          onPressed: () => nav.push(AppRoute.wargaLapor),
-          icon: Icons.add,
-          label: l10n.reportNewBtn,
-          filled: true,
-        ),
-      ],
-      body: complaints.isEmpty
+      floatingActionButton: all.isEmpty
+          ? null
+          : AppPillFab(
+              key: const ValueKey<String>('lapor_baru_btn'),
+              onPressed: () => nav.push(AppRoute.wargaLapor),
+              icon: Icons.add,
+              label: l10n.reportNewBtn,
+            ),
+      body: all.isEmpty
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -234,11 +247,37 @@ class ComplaintListView extends StatelessWidget {
               ),
             )
           : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-              itemCount: complaints.length,
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 96),
+              itemCount: complaints.length + 1,
               separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
-                final c = complaints[index];
+                if (index == 0) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: AppFilterChips<ComplaintStatus?>(
+                      selected: _filter,
+                      onSelected: (v) => setState(() => _filter = v),
+                      options: <AppFilterOption<ComplaintStatus?>>[
+                        AppFilterOption<ComplaintStatus?>(
+                          null,
+                          'Semua (${all.length})',
+                        ),
+                        for (final s in <ComplaintStatus>[
+                          ComplaintStatus.inProgress,
+                          ComplaintStatus.received,
+                          ComplaintStatus.resolved,
+                          ComplaintStatus.rejected,
+                        ])
+                          if (count(s) > 0)
+                            AppFilterOption<ComplaintStatus?>(
+                              s,
+                              '${_statusLabel(s)} (${count(s)})',
+                            ),
+                      ],
+                    ),
+                  );
+                }
+                final c = complaints[index - 1];
                 final (
                   String statusLabel,
                   SemanticTone tone,
@@ -303,7 +342,7 @@ class ComplaintListView extends StatelessWidget {
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.title(
-                            18,
+                            17,
                             weight: FontWeight.w700,
                           ),
                         ),
@@ -325,6 +364,11 @@ class ComplaintListView extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 22,
+                              color: AppColors.textSecondary,
+                            ),
                           ],
                         ),
                       ],
@@ -335,6 +379,13 @@ class ComplaintListView extends StatelessWidget {
             ),
     );
   }
+
+  static String _statusLabel(ComplaintStatus s) => switch (s) {
+    ComplaintStatus.received => 'Diterima',
+    ComplaintStatus.inProgress => 'Diproses',
+    ComplaintStatus.resolved => 'Selesai',
+    ComplaintStatus.rejected => 'Ditolak',
+  };
 }
 
 /// W20-Darurat-aktif: Active emergency alert screen with responding guard timeline

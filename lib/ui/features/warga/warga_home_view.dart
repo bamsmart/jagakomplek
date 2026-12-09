@@ -57,70 +57,97 @@ class WargaHomeView extends StatelessWidget {
     return WargaShell(
       nav: nav,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 22),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
         child: AppStaggeredColumn(
           children: <Widget>[
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        _greetingForWib(repository.nowWib),
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
+                  child: Semantics(
+                    button: true,
+                    label: 'Profil rumah ${house.displayLabel}',
+                    child: AppPressable(
+                      key: const ValueKey<String>('home_profile_avatar'),
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.cardRadius,
+                      ),
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        nav.push(AppRoute.wargaProfil);
+                      },
+                      child: AppSurfaceCard(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+                        child: Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    _greetingForWib(repository.nowWib),
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Wrap(
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    spacing: 8,
+                                    runSpacing: 4,
+                                    children: <Widget>[
+                                      Text(
+                                        repository.currentUser.fullName,
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.titleLarge,
+                                      ),
+                                      HouseBadge(label: house.displayLabel),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Row(
+                                    children: <Widget>[
+                                      Icon(
+                                        Icons.location_on_outlined,
+                                        size: 14,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Expanded(
+                                        child: Text(
+                                          '${house.gang} · ${repository.config.complexName}',
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.bodySmall,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                color: AppColors.surfaceSubtle,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.chevron_right_rounded,
+                                size: 20,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: <Widget>[
-                          Text(
-                            repository.currentUser.fullName,
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          Semantics(
-                            button: true,
-                            label: 'Profil rumah ${house.displayLabel}',
-                            child: AppPressable(
-                              key: const ValueKey<String>(
-                                'home_profile_avatar',
-                              ),
-                              borderRadius: BorderRadius.circular(
-                                AppSpacing.pill,
-                              ),
-                              onTap: () {
-                                HapticFeedback.selectionClick();
-                                nav.push(AppRoute.wargaProfil);
-                              },
-                              child: HouseBadge(label: house.displayLabel),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: <Widget>[
-                          Icon(
-                            Icons.location_on_outlined,
-                            size: 14,
-                            color: AppColors.textSecondary,
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              '${house.gang} · ${repository.config.complexName}',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -170,7 +197,7 @@ class WargaHomeView extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             _DuesHeroCard(
               houseStatus: houseStatus,
               monthLabel: currentMonth.label,
@@ -181,40 +208,7 @@ class WargaHomeView extends StatelessWidget {
               onPayTap: () => nav.push(AppRoute.wargaBayar),
               onProgressTap: () => nav.push(AppRoute.wargaStatusRumah),
             ),
-            const SizedBox(height: 14),
-            _CurrentGuardCard(
-              state: guardCard,
-              onCallTap: () {
-                HapticFeedback.lightImpact();
-                final formattedPhone = AppInputValidators.formatIndonesianPhone(
-                  guardCard.phoneToCall,
-                );
-                ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Menghubungi $formattedPhone (${guardCard.phoneLabel})...',
-                      ),
-                    ),
-                  );
-              },
-              onInfoTap: () => nav.push(AppRoute.wargaInfo),
-            ),
-            if (pendingGuest.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 14),
-              _GuestApprovalCard(
-                guestName: pendingGuest.first.guestName,
-                plate: pendingGuest.first.plateNormalized,
-                isAllowed:
-                    pendingGuest.first.status == GuestVisitStatus.allowed,
-                onAllow: () {
-                  HapticFeedback.lightImpact();
-                  repository.allowGuestVisit(pendingGuest.first.id);
-                },
-              ),
-            ],
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             Row(
               children: <Widget>[
                 _QuickTile(
@@ -245,6 +239,38 @@ class WargaHomeView extends StatelessWidget {
                   onTap: () => nav.push(AppRoute.wargaRating),
                 ),
               ],
+            ),
+            const SizedBox(height: 14),
+            _CurrentGuardCard(
+              state: guardCard,
+              onCallTap: () {
+                HapticFeedback.lightImpact();
+                final formattedPhone = AppInputValidators.formatIndonesianPhone(
+                  guardCard.phoneToCall,
+                );
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Menghubungi $formattedPhone (${guardCard.phoneLabel})...',
+                      ),
+                    ),
+                  );
+              },
+              onInfoTap: () => nav.push(AppRoute.wargaInfo),
+              guest: pendingGuest.isEmpty
+                  ? null
+                  : _GuestApprovalCard(
+                      guestName: pendingGuest.first.guestName,
+                      plate: pendingGuest.first.plateNormalized,
+                      isAllowed:
+                          pendingGuest.first.status == GuestVisitStatus.allowed,
+                      onAllow: () {
+                        HapticFeedback.lightImpact();
+                        repository.allowGuestVisit(pendingGuest.first.id);
+                      },
+                    ),
             ),
             if (latestAnnouncement != null) ...<Widget>[
               const SizedBox(height: 14),
@@ -418,7 +444,7 @@ class _DuesHeroCard extends StatelessWidget {
                       ? AppStrings.current.heroPendingTitle
                       : RupiahFormatter.format(totalDueIdr),
                   style: AppTypography.displayAmount(
-                    fontSize: isPending ? 22 : 32,
+                    fontSize: isPending ? 22 : 30,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -463,14 +489,32 @@ class _DuesHeroCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Text(
-                            AppStrings.current.viewStatusLink,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: linkColor,
-                              decoration: TextDecoration.underline,
-                              decorationColor: linkColor,
+                          Container(
+                            padding: const EdgeInsets.fromLTRB(12, 5, 8, 5),
+                            decoration: BoxDecoration(
+                              color: onHero.withAlpha(26),
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.pill,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Text(
+                                  AppStrings.current.viewStatusLink,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: linkColor,
+                                  ),
+                                ),
+                                const SizedBox(width: 2),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 16,
+                                  color: linkColor,
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -530,11 +574,15 @@ class _CurrentGuardCard extends StatelessWidget {
     required this.state,
     required this.onCallTap,
     required this.onInfoTap,
+    this.guest,
   });
 
   final GuardCurrentDisplayState state;
   final VoidCallback onCallTap;
   final VoidCallback onInfoTap;
+
+  /// Guest waiting at the gate, shown inside the card under the guard.
+  final Widget? guest;
 
   @override
   Widget build(BuildContext context) {
@@ -703,6 +751,7 @@ class _CurrentGuardCard extends StatelessWidget {
               ),
             ],
           ),
+          if (guest != null) ...<Widget>[const SizedBox(height: 14), guest!],
         ],
       ),
     );
@@ -724,12 +773,20 @@ class _GuestApprovalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppSurfaceCard(
-      // Kawung keeps the tint alone; the other themes also rule the edge.
-      borderColor: AppThemeController.instance.variant == AppThemeVariant.kawung
-          ? (isAllowed ? AppColors.successBg : AppColors.warningBg)
-          : (isAllowed ? AppColors.successBorder : AppColors.warningBorder),
-      backgroundColor: isAllowed ? AppColors.successBg : AppColors.warningBg,
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isAllowed ? AppColors.successBg : AppColors.warningBg,
+        borderRadius: BorderRadius.circular(AppSpacing.r(14)),
+        // Kawung keeps the tint alone; the other themes also rule the edge.
+        border: AppThemeController.instance.variant == AppThemeVariant.kawung
+            ? null
+            : Border.all(
+                color: isAllowed
+                    ? AppColors.successBorder
+                    : AppColors.warningBorder,
+              ),
+      ),
       child: Row(
         children: <Widget>[
           AppTintedIcon(
@@ -748,15 +805,16 @@ class _GuestApprovalCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  isAllowed ? 'Tamu diizinkan masuk' : 'Tamu di pos gerbang',
+                  isAllowed ? 'Tamu diizinkan: $guestName' : 'Tamu: $guestName',
                   style: TextStyle(
                     fontFamily: AppTypography.displayFont,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
+                    color: isAllowed
+                        ? AppColors.successText
+                        : AppColors.warningText,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(guestName, style: const TextStyle(fontSize: 13)),
                 if (plate != null) ...<Widget>[
                   const SizedBox(height: 2),
                   Text(

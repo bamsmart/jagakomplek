@@ -698,10 +698,10 @@ class _AppPhotoPickerCardState extends State<AppPhotoPickerCard> {
     final hasPhoto = widget.photoBytes != null && widget.photoBytes!.isNotEmpty;
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: hasPhoto ? AppColors.primarySoft : AppColors.surfaceSubtle,
-        borderRadius: BorderRadius.circular(AppSpacing.r(14)),
+        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
         border: Border.all(
           color: hasPhoto ? AppColors.primary : AppColors.border,
         ),
@@ -711,21 +711,26 @@ class _AppPhotoPickerCardState extends State<AppPhotoPickerCard> {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(
-                hasPhoto
-                    ? Icons.check_circle_rounded
-                    : Icons.photo_camera_outlined,
-                size: 18,
-                color: hasPhoto ? AppColors.primary : AppColors.textSecondary,
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppSpacing.r(8)),
+                ),
+                child: Icon(
+                  hasPhoto
+                      ? Icons.check_circle_rounded
+                      : Icons.photo_camera_outlined,
+                  size: 18,
+                  color: hasPhoto ? AppColors.primary : AppColors.textPrimary,
+                ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   widget.title,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: AppTypography.title(15, weight: FontWeight.w700),
                 ),
               ),
               StatusPill(

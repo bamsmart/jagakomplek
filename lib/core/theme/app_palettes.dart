@@ -399,17 +399,17 @@ class AppShape {
   final double displayLetterSpacing;
 
   static const AppShape kawung = AppShape(
-    cardRadius: 20,
+    cardRadius: 18,
     heroRadius: 24,
     buttonRadius: 26,
     inputRadius: 14,
     cardBorderWidth: 1,
     cardShadow: <BoxShadow>[
-      BoxShadow(color: Color(0x0D1D2753), offset: Offset(0, 4), blurRadius: 14),
+      BoxShadow(color: Color(0x0A021141), offset: Offset(0, 2), blurRadius: 12),
     ],
     heroShadow: <BoxShadow>[
       BoxShadow(
-        color: Color(0x2E1D2753),
+        color: Color(0x47021141),
         offset: Offset(0, 12),
         blurRadius: 28,
         spreadRadius: -6,

@@ -442,22 +442,18 @@ void main() {
         expect(side?.color, AppColors.dangerBorder);
         expect(bg, AppColors.dangerSurface);
 
-        // Verify Warga "Ganti akun / keluar" logout button uses pink-red danger styling
+        // Warga "Ganti akun / keluar": white outlined pill with red text
+        // (Melati Asri design system).
         nav.go(AppRoute.wargaProfil);
         await tester.pumpAndSettle();
         final logoutFinder = find.byKey(
           const ValueKey<String>('switch_account_btn'),
         );
         await tester.ensureVisible(logoutFinder);
-        final logoutOutlined = tester.widget<OutlinedButton>(
-          find.descendant(
-            of: logoutFinder,
-            matching: find.byType(OutlinedButton),
-          ),
-        );
+        final logoutOutlined = tester.widget<OutlinedButton>(logoutFinder);
         expect(
           logoutOutlined.style?.backgroundColor?.resolve(<WidgetState>{}),
-          AppColors.dangerSurface,
+          AppColors.surface,
         );
         expect(
           logoutOutlined.style?.foregroundColor?.resolve(<WidgetState>{}),

@@ -653,7 +653,7 @@ class ComplaintDetailView extends StatelessWidget {
 }
 
 /// W22-Pengumuman: Dedicated announcements list with read tracking & WhatsApp share text.
-class AnnouncementsView extends StatelessWidget {
+class AnnouncementsView extends StatefulWidget {
   const AnnouncementsView({
     super.key,
     required this.repository,
@@ -664,20 +664,54 @@ class AnnouncementsView extends StatelessWidget {
   final AppNavigationController nav;
 
   @override
+  State<AnnouncementsView> createState() => _AnnouncementsViewState();
+}
+
+/// Filter for the announcement list: null = Semua, true = Baru, false = Dibaca.
+class _AnnouncementsViewState extends State<AnnouncementsView> {
+  bool? _unreadOnly;
+
+  @override
   Widget build(BuildContext context) {
+    final repository = widget.repository;
+    final nav = widget.nav;
     final houseId = repository.currentHouse.id;
-    final list = repository.announcements;
+    final all = repository.announcements;
+    bool isRead(Announcement a) => a.readHouseIds.contains(houseId);
+    final unread = all.where((a) => !isRead(a)).length;
+    final list = switch (_unreadOnly) {
+      null => all,
+      true => all.where((a) => !isRead(a)).toList(),
+      false => all.where(isRead).toList(),
+    };
 
     return WargaShell(
       nav: nav,
       title: context.l10n.announcementsTitle,
       showBackButton: true,
       body: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: list.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        itemCount: list.length + 1,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
-          final a = list[index];
+          if (index == 0) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: AppFilterChips<bool?>(
+                selected: _unreadOnly,
+                onSelected: (v) => setState(() => _unreadOnly = v),
+                options: <AppFilterOption<bool?>>[
+                  AppFilterOption<bool?>(null, 'Semua (${all.length})'),
+                  AppFilterOption<bool?>(true, 'Baru ($unread)'),
+                  AppFilterOption<bool?>(
+                    false,
+                    'Dibaca (${all.length - unread})',
+                  ),
+                ],
+              ),
+            );
+          }
+          final a = list[index - 1];
           final read = a.readHouseIds.contains(houseId);
           return AppSurfaceCard(
             child: Column(
@@ -687,34 +721,33 @@ class AnnouncementsView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     AppTintedIcon(
-                      icon: index == 0
-                          ? Icons.campaign_rounded
-                          : Icons.payments_outlined,
-                      size: 36,
-                      iconSize: 18,
-                      borderRadius: AppSpacing.r(10),
+                      icon: _iconFor(a.title),
+                      size: 40,
+                      borderRadius: AppSpacing.r(8),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         a.title,
-                        style: TextStyle(
-                          fontFamily: AppTypography.displayFont,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: AppTypography.title(17, weight: FontWeight.w700),
                       ),
                     ),
                     const SizedBox(width: 8),
                     StatusPill(
                       label: read ? 'Dibaca' : 'Baru',
                       tone: read ? SemanticTone.neutral : SemanticTone.success,
+                      icon: read
+                          ? Icons.info_outline_rounded
+                          : Icons.check_circle_outline_rounded,
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
-                Text(a.body, style: const TextStyle(fontSize: 13)),
-                const SizedBox(height: 6),
+                const SizedBox(height: 10),
+                Text(
+                  a.body,
+                  style: const TextStyle(fontSize: 14, height: 1.45),
+                ),
+                const SizedBox(height: 8),
                 Text(
                   'Oleh ${a.publishedByName} · ${a.readHouseIds.length} rumah sudah baca',
                   style: TextStyle(
@@ -737,10 +770,18 @@ class AnnouncementsView extends StatelessWidget {
                         icon: const Icon(Icons.check_rounded, size: 16),
                         label: const Text('Tandai dibaca'),
                       ),
-                    FilledButton.icon(
-                      style: _pillButton(
-                        AppColors.iconPlate,
-                        AppColors.iconPlateInk,
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: AppColors.surfaceSubtle,
+                        foregroundColor: AppColors.textPrimary,
+                        side: BorderSide(color: AppColors.border),
+                        minimumSize: const Size(0, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        shape: const StadiumBorder(),
+                        textStyle: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       onPressed: () {
                         Clipboard.setData(
@@ -768,6 +809,17 @@ class AnnouncementsView extends StatelessWidget {
         },
       ),
     );
+  }
+
+  static IconData _iconFor(String title) {
+    final t = title.toLowerCase();
+    if (t.contains('iuran') || t.contains('bayar')) {
+      return Icons.payments_outlined;
+    }
+    if (t.contains('keamanan') || t.contains('satpam')) {
+      return Icons.shield_outlined;
+    }
+    return Icons.campaign_outlined;
   }
 }
 

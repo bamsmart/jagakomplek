@@ -390,7 +390,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                         child: Text(
                           'Rincian ${_selectedMonth.label}',
                           style: AppTypography.title(
-                            19,
+                            17,
                             weight: FontWeight.w700,
                           ),
                         ),
@@ -427,8 +427,8 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                           children: <Widget>[
                             AppTintedIcon(
                               icon: _feeIcon(item.label),
-                              size: 40,
-                              iconSize: 19,
+                              size: 32,
+                              iconSize: 16,
                               borderRadius: 999,
                             ),
                             const SizedBox(width: 12),
@@ -439,7 +439,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                                   Text(
                                     item.label,
                                     style: TextStyle(
-                                      fontSize: 15,
+                                      fontSize: 14,
                                       color: AppColors.textPrimary,
                                     ),
                                   ),
@@ -456,7 +456,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                             ),
                             Text(
                               RupiahFormatter.format(item.amountIdr),
-                              style: AppTypography.amount(fontSize: 15),
+                              style: AppTypography.amount(fontSize: 14),
                             ),
                           ],
                         ),
@@ -480,7 +480,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                             bills.fold<int>(0, (s, b) => s + b.amountIdr),
                           ),
                           style: AppTypography.displayAmount(
-                            fontSize: 20,
+                            fontSize: 18,
                             color: AppColors.primary,
                           ),
                         ),
@@ -787,7 +787,7 @@ class _PayDuesViewState extends State<PayDuesView> {
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
-            for (final acc in accounts) ...<Widget>[
+            for (final (i, acc) in accounts.indexed) ...<Widget>[
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: AppPressable(
@@ -808,9 +808,10 @@ class _PayDuesViewState extends State<PayDuesView> {
                           acc.id == _selectedAccountId
                               ? Icons.radio_button_checked
                               : Icons.radio_button_unchecked,
+                          size: 22,
                           color: acc.id == _selectedAccountId
                               ? AppColors.primary
-                              : AppColors.textSecondary,
+                              : AppColors.textMuted,
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -835,6 +836,13 @@ class _PayDuesViewState extends State<PayDuesView> {
                             ],
                           ),
                         ),
+                        if (accounts.length > 1) ...<Widget>[
+                          const SizedBox(width: 8),
+                          StatusPill(
+                            label: i == 0 ? 'Utama' : 'Alternatif',
+                            tone: SemanticTone.neutral,
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -845,13 +853,8 @@ class _PayDuesViewState extends State<PayDuesView> {
             Container(
               padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: <Color>[AppColors.darkInk, AppColors.darkInkElevated],
-                ),
+                color: AppColors.darkInk,
                 borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
-                border: Border.all(color: AppColors.darkBorder),
                 boxShadow: AppShadows.heroDark,
               ),
               child: Column(

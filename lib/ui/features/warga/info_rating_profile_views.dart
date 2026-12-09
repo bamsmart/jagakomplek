@@ -242,7 +242,7 @@ class _GuardRatingViewState extends State<GuardRatingView> {
             )
           : SingleChildScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
@@ -264,8 +264,9 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                   const SizedBox(height: 14),
                   for (final entry in eligibleGuards) ...<Widget>[
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.only(bottom: 12),
                       child: AppSurfaceCard(
+                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
@@ -274,7 +275,7 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                                 GuardPortrait(
                                   initials: entry.guard.initials,
                                   photoBytes: entry.guard.photoBytes,
-                                  size: 44,
+                                  size: 52,
                                   viewerTitle: entry.guard.fullName,
                                 ),
                                 const SizedBox(width: 12),
@@ -285,10 +286,9 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                                     children: <Widget>[
                                       Text(
                                         entry.guard.fullName,
-                                        style: TextStyle(
-                                          fontFamily: AppTypography.displayFont,
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w700,
+                                        style: AppTypography.title(
+                                          17,
+                                          weight: FontWeight.w700,
                                         ),
                                       ),
                                       const SizedBox(height: 2),
@@ -311,6 +311,7 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                             ),
                             const SizedBox(height: 8),
                             Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: List<Widget>.generate(5, (i) {
                                 final starVal = i + 1;
                                 final current = _stars[entry.guard.id] ?? 0;
@@ -329,7 +330,7 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                                         ? Icons.star_rounded
                                         : Icons.star_border_rounded,
                                     color: AppColors.rating,
-                                    size: 30,
+                                    size: 32,
                                   ),
                                 );
                               }),
@@ -422,12 +423,12 @@ class HouseProfileView extends StatelessWidget {
       nav: nav,
       title: context.l10n.profileMoreTitle,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             AppSurfaceCard(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -438,7 +439,7 @@ class HouseProfileView extends StatelessWidget {
                         child: Text(
                           'Rumah ${house.displayLabel}',
                           style: AppTypography.title(
-                            25,
+                            22,
                             weight: FontWeight.w700,
                           ),
                         ),
@@ -499,13 +500,10 @@ class HouseProfileView extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            Text(
-                              'Lihat →',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.tertiary,
-                              ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 20,
+                              color: AppColors.tertiary,
                             ),
                           ],
                         ),
@@ -542,9 +540,21 @@ class HouseProfileView extends StatelessWidget {
                         )
                         .toList(),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   Divider(height: 1, color: AppColors.border),
-                  TextButton.icon(
+                  const SizedBox(height: 14),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      backgroundColor: AppColors.surface,
+                      side: BorderSide(color: AppColors.border, width: 1.2),
+                      minimumSize: const Size.fromHeight(46),
+                      shape: const StadiumBorder(),
+                      textStyle: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     onPressed: () {
                       final formKey = GlobalKey<FormState>();
                       final plateCtrl = TextEditingController();
@@ -649,7 +659,7 @@ class HouseProfileView extends StatelessWidget {
                         labelCtrl.dispose();
                       });
                     },
-                    icon: const Icon(Icons.directions_car_outlined, size: 16),
+                    icon: const Icon(Icons.directions_car_outlined, size: 18),
                     label: const Text('Tambah kendaraan'),
                   ),
                 ],
@@ -779,10 +789,21 @@ class HouseProfileView extends StatelessWidget {
             const SizedBox(height: 12),
             const ThemePickerCard(),
             const SizedBox(height: 16),
-            AppDangerButton(
+            OutlinedButton.icon(
               key: const ValueKey<String>('switch_account_btn'),
-              label: context.l10n.menuSwitchAccount,
-              icon: Icons.logout_rounded,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.dangerText,
+                backgroundColor: AppColors.surface,
+                side: BorderSide(color: AppColors.border, width: 1.2),
+                minimumSize: const Size.fromHeight(52),
+                shape: const StadiumBorder(),
+                textStyle: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              icon: const Icon(Icons.logout_rounded, size: 20),
+              label: Text(context.l10n.menuSwitchAccount),
               onPressed: () async {
                 final session = AppSessionScope.maybeOf(context);
                 if (!repository.isDemoMode && session?.cloudAuth != null) {
@@ -944,12 +965,17 @@ class _MenuRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         child: Row(
           children: <Widget>[
-            AppTintedIcon(icon: icon, size: 44),
+            AppTintedIcon(
+              icon: icon,
+              size: 36,
+              iconSize: 18,
+              borderRadius: AppSpacing.r(8),
+            ),
             const SizedBox(width: 16),
             Expanded(
               child: Text(
                 label,
-                style: TextStyle(fontSize: 16, color: AppColors.textPrimary),
+                style: TextStyle(fontSize: 15, color: AppColors.textPrimary),
               ),
             ),
             const SizedBox(width: 8),

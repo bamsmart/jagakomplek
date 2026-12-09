@@ -763,9 +763,7 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
           controller: _name,
           textCapitalization: TextCapitalization.words,
           inputFormatters: AppInputFormatters.personName,
-          decoration: InputDecoration(
-            labelText: context.l10n.fieldGuardName,
-          ),
+          decoration: InputDecoration(labelText: context.l10n.fieldGuardName),
         ),
         const SizedBox(height: 10),
         Wrap(

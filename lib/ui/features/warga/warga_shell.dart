@@ -114,9 +114,13 @@ class WargaShell extends StatelessWidget {
     this.showBackButton = false,
     this.actions,
     this.titleBadge,
+    this.floatingActionButton,
   });
 
   final AppNavigationController nav;
+
+  /// Optional pill FAB pinned bottom-right ("Lapor baru").
+  final Widget? floatingActionButton;
   final Widget body;
   final String? title;
 
@@ -130,6 +134,7 @@ class WargaShell extends StatelessWidget {
     final insideShell = WargaPersistentShell.isInside(context);
     return Scaffold(
       backgroundColor: AppColors.background,
+      floatingActionButton: floatingActionButton,
       appBar: title == null
           ? null
           : AppBar(
@@ -145,10 +150,7 @@ class WargaShell extends StatelessWidget {
                       title!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.title(
-                        showBackButton ? 19 : 22,
-                        weight: FontWeight.w700,
-                      ),
+                      style: AppTypography.title(20, weight: FontWeight.w700),
                     ),
                   ),
                   if (titleBadge != null) ...<Widget>[

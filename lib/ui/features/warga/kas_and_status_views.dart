@@ -57,7 +57,7 @@ class ComplexCashView extends StatelessWidget {
       title: s.kasTitle,
       showBackButton: true,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -82,20 +82,20 @@ class ComplexCashView extends StatelessWidget {
                     child: Text(
                       RupiahFormatter.format(summary.totalBalanceIdr),
                       style: AppTypography.displayAmount(
-                        fontSize: 34,
+                        fontSize: 30,
                         color: AppColors.amountOnDark,
                       ),
                     ),
                   ),
                   const SizedBox(height: 16),
                   Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                    spacing: 6,
+                    runSpacing: 6,
                     children: repository.bankAccounts.map((acc) {
                       return Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
+                          horizontal: 12,
+                          vertical: 6,
                         ),
                         decoration: BoxDecoration(
                           color: AppColors.primaryDeep,
@@ -104,8 +104,8 @@ class ComplexCashView extends StatelessWidget {
                         child: Text(
                           '${acc.bankName} · ${RupiahFormatter.formatCompact(acc.balanceIdr)}',
                           style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
                             color: Colors.white,
                           ),
                         ),
@@ -161,9 +161,10 @@ class ComplexCashView extends StatelessWidget {
                           ),
                         ),
                       ),
-                      TextButton(
+                      AppPillButton(
+                        label: 'Lihat semua',
+                        trailingIcon: Icons.chevron_right_rounded,
                         onPressed: () => nav.push(AppRoute.wargaStatusRumah),
-                        child: const Text('Lihat semua →'),
                       ),
                     ],
                   ),
@@ -206,12 +207,15 @@ class ComplexCashView extends StatelessWidget {
                     padding: const EdgeInsets.only(right: 8),
                     child: SizedBox(
                       width: double.infinity,
-                      child: FilledButton.icon(
+                      child: OutlinedButton(
                         key: const ValueKey<String>('kas_reports_btn'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.surfaceSubtle,
-                          foregroundColor: AppColors.textPrimary,
-                          minimumSize: const Size(0, 52),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: AppColors.surface,
+                          foregroundColor: AppColors.primary,
+                          side: BorderSide(color: AppColors.border, width: 1.2),
+                          minimumSize: const Size(0, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          shape: const StadiumBorder(),
                           textStyle: TextStyle(
                             fontFamily: AppTypography.labelFont,
                             fontSize: 13.5,
@@ -219,9 +223,17 @@ class ComplexCashView extends StatelessWidget {
                           ),
                         ),
                         onPressed: () => nav.push(AppRoute.wargaLaporan),
-                        icon: const Icon(Icons.assessment_outlined, size: 18),
-                        label: const Text(
-                          'Laporan bulanan, tahunan & iuran tambahan',
+                        child: const Row(
+                          children: <Widget>[
+                            Icon(Icons.assessment_outlined, size: 18),
+                            SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Laporan bulanan, tahunan & iuran tambahan',
+                              ),
+                            ),
+                            Icon(Icons.chevron_right_rounded, size: 20),
+                          ],
                         ),
                       ),
                     ),
@@ -232,7 +244,7 @@ class ComplexCashView extends StatelessWidget {
             const SizedBox(height: 20),
             Text(
               'Pengeluaran terbaru (wajib lampir nota)',
-              style: AppTypography.title(16, weight: FontWeight.w500),
+              style: AppTypography.title(16, weight: FontWeight.w700),
             ),
             const SizedBox(height: 10),
             for (final tx in recentExpenses)
@@ -242,7 +254,11 @@ class ComplexCashView extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
                   child: Row(
                     children: <Widget>[
-                      AppTintedIcon(icon: _expenseIcon(tx), size: 46),
+                      AppTintedIcon(
+                        icon: _expenseIcon(tx),
+                        size: 40,
+                        borderRadius: AppSpacing.r(8),
+                      ),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(
@@ -251,7 +267,7 @@ class ComplexCashView extends StatelessWidget {
                             Text(
                               tx.description,
                               style: AppTypography.title(
-                                16.5,
+                                15.5,
                                 weight: FontWeight.w700,
                               ),
                             ),
@@ -325,7 +341,7 @@ class _FlowTile extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               RupiahFormatter.format(amountIdr),
-              style: AppTypography.displayAmount(fontSize: 21, color: color),
+              style: AppTypography.displayAmount(fontSize: 18, color: color),
             ),
           ),
         ],
@@ -439,11 +455,7 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      StatusPill(
-                        label: '$pct%',
-                        tone: SemanticTone.success,
-                        icon: Icons.trending_up_rounded,
-                      ),
+                      StatusPill(label: '$pct%', tone: SemanticTone.success),
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -746,10 +758,22 @@ class _MyHouseCard extends StatelessWidget {
           ),
           if (canPay) ...<Widget>[
             const SizedBox(width: 8),
-            AppPillButton(
-              label: context.l10n.payShort,
-              filled: true,
+            FilledButton.icon(
               onPressed: onPay,
+              iconAlignment: IconAlignment.end,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.heroCta,
+                foregroundColor: AppColors.heroCtaInk,
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                shape: const StadiumBorder(),
+                textStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+              label: Text(context.l10n.payShort),
             ),
           ],
         ],

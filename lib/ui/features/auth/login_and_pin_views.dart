@@ -194,11 +194,19 @@ class _LoginViewState extends State<LoginView> {
                       const SizedBox(height: 14),
                       SizedBox(
                         height: 48,
-                        child: FilledButton.icon(
+                        child: OutlinedButton.icon(
                           key: const ValueKey<String>('login_satpam_link'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.iconPlate,
-                            foregroundColor: AppColors.iconPlateInk,
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: AppColors.surface,
+                            foregroundColor: AppColors.primary,
+                            side: BorderSide(
+                              color: AppColors.border,
+                              width: 1.2,
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(
                                 AppSpacing.buttonRadius,
@@ -1357,10 +1365,28 @@ class _GuardNameOption extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              if (selected) ...<Widget>[
-                Icon(Icons.check_rounded, size: 16, color: fg),
-                const SizedBox(width: 6),
-              ],
+              Container(
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: selected
+                      ? AppColors.onPrimary.withValues(alpha: 0.16)
+                      : AppColors.surfaceSubtle,
+                ),
+                child: selected
+                    ? Icon(Icons.check_rounded, size: 15, color: fg)
+                    : Text(
+                        _initials(name),
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+              ),
+              const SizedBox(width: 8),
               Flexible(
                 child: Text(
                   name,
@@ -1379,6 +1405,17 @@ class _GuardNameOption extends StatelessWidget {
       ),
     );
   }
+}
+
+String _initials(String name) {
+  final parts = name
+      .split(' ')
+      .where((p) => p.isNotEmpty && p.toLowerCase() != 'pak')
+      .toList();
+  if (parts.isEmpty) return name.isEmpty ? '?' : name[0].toUpperCase();
+  return parts.first
+      .substring(0, parts.first.length >= 2 ? 2 : 1)
+      .toUpperCase();
 }
 
 /// Round selfie preview: the captured face, or a face glyph waiting for it.
