@@ -606,6 +606,8 @@ final class AppTheme {
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
+        // Multi-line fields keep label & hint at the top-left, not centred.
+        alignLabelWithHint: true,
         filled: true,
         fillColor: AppColors.surface,
         contentPadding: const EdgeInsets.symmetric(
