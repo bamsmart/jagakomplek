@@ -99,15 +99,18 @@ void main() {
     failures.add('Missing lib/ui directory at ${uiDir.path}');
   } else {
     final labelHintRegex = RegExp(r'''\b(labelText|hintText)\s*:\s*['"]''');
-    final constTitleTextRegex = RegExp(r'''\btitle\s*:\s*const\s+Text\s*\(\s*['"]''');
+    final constTitleTextRegex = RegExp(
+      r'''\btitle\s*:\s*const\s+Text\s*\(\s*['"]''',
+    );
     final rawTextRegex = RegExp(r'''\bText\s*\(\s*['"][^'"]{2,}['"]''');
 
-    final uiFiles = uiDir
-        .listSync(recursive: true)
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.dart'))
-        .toList()
-      ..sort((a, b) => a.path.compareTo(b.path));
+    final uiFiles =
+        uiDir
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.dart'))
+            .toList()
+          ..sort((a, b) => a.path.compareTo(b.path));
 
     var remainingBodyTextCount = 0;
     final bodyTextByFile = <String, int>{};
@@ -146,7 +149,9 @@ void main() {
   }
 
   if (failures.isNotEmpty) {
-    stderr.writeln('\nLocalization audit FAILED with ${failures.length} issue(s):');
+    stderr.writeln(
+      '\nLocalization audit FAILED with ${failures.length} issue(s):',
+    );
     for (final issue in failures) {
       stderr.writeln('  - $issue');
     }
