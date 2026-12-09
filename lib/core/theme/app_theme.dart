@@ -1,3 +1,7 @@
+// Flutter 3.50+ memindah CupertinoPageTransitionsBuilder ke pustaka cupertino;
+// impor keduanya agar kode jalan di 3.38 (CI) dan 3.50+ (P2.5).
+// ignore: unnecessary_import
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:jaga_komplek/core/theme/app_palettes.dart';
 import 'package:jaga_komplek/core/theme/app_theme_controller.dart';

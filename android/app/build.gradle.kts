@@ -26,7 +26,8 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.yubana.jagakomplek.app.jaga_komplek"
-    compileSdk = flutter.compileSdkVersion
+    // F9.8: Play Store mewajibkan target API 36 sejak 31 Agustus 2026.
+    compileSdk = maxOf(flutter.compileSdkVersion, 36)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -39,7 +40,7 @@ android {
         // Final Play Store applicationId (F0.1).
         applicationId = "com.yubana.jagakomplek"
         minSdk = maxOf(flutter.minSdkVersion, 24)
-        targetSdk = flutter.targetSdkVersion
+        targetSdk = maxOf(flutter.targetSdkVersion, 36)
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         manifestPlaceholders["appName"] = "Jaga Komplek"

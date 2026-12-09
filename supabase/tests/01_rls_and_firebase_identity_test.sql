@@ -8,7 +8,7 @@
 --   6. Non-self payment verification guardrail & idempotent guard check-in with 5x PIN lockout.
 
 BEGIN;
-SELECT plan(14);
+SELECT plan(16);
 
 -- Helper: impersonate a Firebase-authenticated JWT inside this test transaction
 CREATE OR REPLACE FUNCTION pg_temp.set_firebase_jwt(p_sub TEXT, p_email TEXT DEFAULT NULL, p_kind TEXT DEFAULT 'user')

@@ -405,10 +405,10 @@ Dependensi: F0.9–F0.11. Estimasi: 4–5 hari.
 - [x] **F9.2** Job database: guard migrasi SQL di `.github/workflows/ci.yml` + auto-deploy migrasi ke staging & manual produksi di `.github/workflows/deploy.yml`.
 - [x] **F9.3** Job Edge Functions: `deno check` semua 4 Edge Functions (`firebase-set-claims`, `send-push`, `quota-check`, `archive-photos`) + deploy otomatis di `deploy.yml`.
 - [x] **F9.4** Job Flutter (`ci.yml` & `deploy.yml`): Flutter `stable`, `--dart-define` dari secrets, konfigurasi release signing `android/key.properties` di `android/app/build.gradle.kts`, dan build AAB `--build-number`.
-- [~] **F9.5** Build AAB tersimpan sebagai artifact di `deploy.yml` (siap ditambah langkah upload Play Console setelah `PLAY_SERVICE_ACCOUNT_JSON` tersedia di F0.10).
+- [~] **F9.5** `deploy.yml` membangun AAB + APK per-ABI dan mengunggah AAB ke Play **internal testing** (status `draft`) otomatis begitu `PLAY_SERVICE_ACCOUNT_JSON` & keystore upload diisi. Sisa: isi secret (F0.10).
 - [x] **F9.6** PWA: `flutter build web --release` → Cloudflare Pages deploy job di `.github/workflows/deploy.yml`.
 - [~] **F9.7** Draf lengkap kebijakan privasi, ringkasan Data Safety, & panduan hapus akun tersedia di `docs/kebijakan-privasi-dan-hapus-akun.md` (menunggu publikasi URL & aset Play listing oleh Bams).
-- [ ] **F9.8** Target SDK Android sesuai syarat Play terbaru saat rilis; uji edge-to-edge.
+- [~] **F9.8** Target SDK dikunci minimal 36 (syarat Play sejak 31 Agu 2026) dan dicek CI dari APK jadi; edge-to-edge sudah aktif (`system_bars.dart`). Sisa: uji tampilan di HP Android 15/16 nyata.
 - [ ] **F9.9** Uji tertutup 12+ penguji × 14 hari (syarat akun pribadi) → ajukan produksi.
 
 ---
@@ -436,6 +436,7 @@ Estimasi: 5 hari (tersebar).
 - [x] **F10.11** Edge Function **`quota-check`** harian (`supabase/functions/quota-check/index.ts`): ukuran DB, Storage, egress, jumlah MAU → peringatan di 80%.
 - [x] **F10.12** Backup harian: `.github/workflows/backup-and-keepalive.yml` (`pg_dump` + enkripsi AES-256 `gpg`, retensi 30 hari).
 - [x] **F10.13** Cegah proyek di-pause: ping ringan terjadwal harian di `.github/workflows/backup-and-keepalive.yml`.
+- [x] **1.17** Peringatan tugas terjadwal gagal: `job_health_report()` (0016) dicek tiap 6 jam; backup/keep-alive/cek gagal → issue GitHub `ops-alert` (email ke pemilik repo). Butuh secret `SUPABASE_SERVICE_ROLE_KEY`.
 
 ---
 

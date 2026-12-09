@@ -116,6 +116,7 @@ jobs:
     env:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
     environment: ${{ github.event_name == 'workflow_dispatch' && inputs.environment || 'staging' }}
     steps:
       - uses: actions/checkout@v4
@@ -168,3 +169,49 @@ jobs:
           name: jaga-komplek-aab-${{ github.run_number }}
           path: build/app/outputs/bundle/prodRelease/app-prod-release.aab
           retention-days: 14
+
+      # Audit #21: APK per-ABI untuk HP satpam/pos yang dipasang tanpa Play Store
+      # (sideload). ML Kit OCR membuat APK universal ±20 MB lebih besar; APK
+      # per-ABI hanya membawa library untuk arsitektur HP itu.
+      - name: Build Split-per-ABI APKs (sideload)
+        run: |
+          flutter build apk --release \
+            --flavor prod \
+            --split-per-abi \
+            --target-platform android-arm,android-arm64 \
+            --build-number=${{ github.run_number }} \
+            --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="${{ secrets.SUPABASE_PUBLISHABLE_KEY }}" \
+            --dart-define=FIREBASE_PROJECT_ID="${{ secrets.FIREBASE_PROJECT_ID }}" \
+            --dart-define=FIREBASE_MESSAGING_SENDER_ID="${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}" \
+            --dart-define=FIREBASE_STORAGE_BUCKET="${{ secrets.FIREBASE_STORAGE_BUCKET }}" \
+            --dart-define=FIREBASE_ANDROID_API_KEY="${{ secrets.FIREBASE_ANDROID_API_KEY }}" \
+            --dart-define=FIREBASE_ANDROID_APP_ID="${{ secrets.FIREBASE_ANDROID_APP_ID }}" \
+            --dart-define=DEMO_MODE=false
+          ls -lh build/app/outputs/flutter-apk/*.apk
+
+      - name: Upload Split APK Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: jaga-komplek-apk-per-abi-${{ github.run_number }}
+          path: build/app/outputs/flutter-apk/app-*-prod-release.apk
+          retention-days: 14
+
+      # F9.5: unggah AAB ke jalur internal testing Play Console. Hanya jalan bila
+      # PLAY_SERVICE_ACCOUNT_JSON dan keystore upload sudah diisi di Environment
+      # ini (simpan di Environment `production` agar hanya rilis manual yang
+      # mengunggah). Status bawaan `draft` (wajib sebelum aplikasi pertama kali
+      # dirilis); ganti lewat variabel repo PLAY_RELEASE_STATUS=completed.
+      - name: Upload AAB to Play Console (internal testing)
+        if: ${{ env.PLAY_SERVICE_ACCOUNT_JSON != '' && env.ANDROID_KEYSTORE_BASE64 != '' }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.yubana.jagakomplek
+          releaseFiles: build/app/outputs/bundle/prodRelease/app-prod-release.aab
+          track: ${{ vars.PLAY_TRACK || 'internal' }}
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
+
+      - name: Play upload skipped
+        if: ${{ env.PLAY_SERVICE_ACCOUNT_JSON == '' || env.ANDROID_KEYSTORE_BASE64 == '' }}
+        run: echo "PLAY_SERVICE_ACCOUNT_JSON atau keystore upload belum diatur; AAB hanya disimpan sebagai artifact."

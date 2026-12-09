@@ -54,7 +54,7 @@ Kerangka aplikasi
 Otomasi dan operasional
 [~] 1.15 CI GitHub Actions: lint, tes, build APK/PWA/web, deploy ke Cloudflare Pages.
 [ ] 1.16 Backup harian database ke Google Drive (GitHub Actions) + uji pulihkan.
-[ ] 1.17 Peringatan ke developer bila tugas terjadwal gagal.
+[x] 1.17 Peringatan ke developer bila tugas terjadwal gagal (issue GitHub ops-alert).
 [x] 1.18 Halaman "Kesehatan sistem & kapasitas" (P29: kuota gratis, umpan balik warga).
 
 
