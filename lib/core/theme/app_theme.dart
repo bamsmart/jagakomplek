@@ -238,7 +238,7 @@ final class AppTypography {
 
   /// Phone numbers, number plates and codes: the theme's monospace.
   static TextStyle mono({
-    double fontSize = 12,
+    double fontSize = 14,
     Color? color,
     FontWeight fontWeight = FontWeight.w500,
   }) => TextStyle(
@@ -256,8 +256,8 @@ final class AppTypography {
     fontFamily: _s.labelFont,
     fontFamilyFallback: AppTheme.fontFamilyFallback,
     fontSize: AppThemeController.instance.variant == AppThemeVariant.papanPos
-        ? 13
-        : 11,
+        ? 15
+        : 14,
     fontWeight: FontWeight.w700,
     letterSpacing: AppThemeController.instance.variant == AppThemeVariant.kawung
         ? 0.2
@@ -461,7 +461,7 @@ final class AppTheme {
             bodySmall: TextStyle(
               fontFamily: body,
               fontFamilyFallback: fontFamilyFallback,
-              fontSize: 12,
+              fontSize: 14,
               fontWeight: FontWeight.w500,
               color: AppColors.textSecondary,
               height: 1.35,
@@ -487,7 +487,7 @@ final class AppTheme {
         contentTextStyle: TextStyle(
           fontFamily: body,
           color: Colors.white,
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: FontWeight.w600,
         ),
         shape: RoundedRectangleBorder(
@@ -537,13 +537,13 @@ final class AppTheme {
               ),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         labelStyle: TextStyle(
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: FontWeight.w700,
           color: AppColors.textPrimary,
         ),
         // Used for the selected state: light text on the filled chip.
         secondaryLabelStyle: TextStyle(
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: FontWeight.w800,
           color: AppColors.onPrimary,
         ),
@@ -559,7 +559,7 @@ final class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: 72,
+        height: 80,
         elevation: 0,
         backgroundColor: isSign ? AppColors.darkInk : AppColors.surface,
         surfaceTintColor: Colors.transparent,
@@ -588,13 +588,13 @@ final class AppTheme {
         >{
           WidgetState.selected: TextStyle(
             fontFamily: shape.labelFont,
-            fontSize: 12,
+            fontSize: 14,
             fontWeight: FontWeight.w800,
             color: isSign ? AppColors.accent : AppColors.primary,
           ),
           WidgetState.any: TextStyle(
             fontFamily: shape.labelFont,
-            fontSize: 12,
+            fontSize: 14,
             fontWeight: FontWeight.w600,
             color: isSign ? AppColors.textOnDarkMuted : AppColors.textSecondary,
           ),
@@ -639,7 +639,7 @@ final class AppTheme {
           borderSide: BorderSide(color: AppColors.dangerBorder, width: 2),
         ),
         errorStyle: TextStyle(
-          fontSize: 12,
+          fontSize: 14,
           fontWeight: FontWeight.w600,
           color: AppColors.dangerText,
         ),

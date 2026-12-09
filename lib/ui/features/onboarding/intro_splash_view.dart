@@ -166,7 +166,7 @@ class _IntroSplashViewState extends State<IntroSplashView> {
                                   ? 'Jaga Komplek · Demo'
                                   : 'Jaga Komplek',
                               style: TextStyle(
-                                fontSize: 12.5,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.primary,
                               ),
@@ -234,7 +234,7 @@ class _IntroSplashViewState extends State<IntroSplashView> {
                                 slide.badge,
                                 style: TextStyle(
                                   color: AppColors.primary,
-                                  fontSize: 11.5,
+                                  fontSize: 14,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: 0.8,
                                 ),

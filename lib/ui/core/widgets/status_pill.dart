@@ -52,9 +52,8 @@ class StatusPill extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
         fontFamily: style == PillStyle.soft ? null : AppTypography.labelFont,
-        fontSize: style == PillStyle.solid
-            ? 13
-            : (style == PillStyle.stamp ? 11 : 12),
+        // P2.3: minimal 14 px agar status Lunas/Belum terbaca lansia.
+        fontSize: 14,
         fontWeight: FontWeight.w700,
         color: fg,
         letterSpacing: style == PillStyle.soft ? -0.1 : 0.8,
@@ -97,7 +96,7 @@ class StatusPill extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: AppTypography.labelFont,
-                        fontSize: 11,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: stampColor,
                         letterSpacing: 0.8,

@@ -134,7 +134,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                 Text(
                   'Alasan penolakan akan ditampilkan ke warga agar dapat mengirim ulang atau menyanggah.',
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 14,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -144,7 +144,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                   runSpacing: 6,
                   children: presets.map((reason) {
                     return ChoiceChip(
-                      label: Text(reason, style: const TextStyle(fontSize: 12)),
+                      label: Text(reason, style: const TextStyle(fontSize: 14)),
                       selected: selectedReason == reason,
                       onSelected: (_) =>
                           setModalState(() => selectedReason = reason),
@@ -288,7 +288,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                           child: Text(
                             p.houseLabel,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               fontWeight: FontWeight.w800,
                               color: AppColors.primary,
                             ),
@@ -331,7 +331,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                           child: Text(
                             p.months.map((m) => m.shortLabel).join(', '),
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: AppColors.textSecondary,
                             ),
@@ -365,7 +365,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                         child: Text(
                           p.suspiciousReason!,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: AppColors.dangerText,
                           ),
@@ -512,7 +512,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                         Text(
                           offer.reason,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             color: AppColors.textSecondary,
                           ),
                         ),
@@ -607,7 +607,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                           Text(
                             'Diinput oleh ${tx.inputByName}',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               color: AppColors.textSecondary,
                             ),
                           ),
@@ -871,7 +871,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       color: AppColors.textOnDarkMuted,
-                                      fontSize: 12,
+                                      fontSize: 14,
                                     ),
                                   ),
                                 ],
@@ -917,7 +917,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                                                       ? Colors.white
                                                       : AppColors
                                                             .textOnDarkMuted,
-                                                  fontSize: 13,
+                                                  fontSize: 14,
                                                   fontWeight: _section == s
                                                       ? FontWeight.w800
                                                       : FontWeight.w600,
@@ -943,7 +943,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                                                   '$actionNeededCount',
                                                   style: TextStyle(
                                                     color: AppColors.accentInk,
-                                                    fontSize: 11,
+                                                    fontSize: 14,
                                                     fontWeight: FontWeight.w800,
                                                     fontFeatures:
                                                         AppTypography.tabular,
@@ -973,7 +973,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                                   'Log Audit',
                                   style: TextStyle(
                                     color: AppColors.textOnDarkMuted,
-                                    fontSize: 13,
+                                    fontSize: 14,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -1091,7 +1091,7 @@ class _KpiBox extends StatelessWidget {
               title,
               maxLines: 1,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: muted,
               ),
@@ -1109,7 +1109,7 @@ class _KpiBox extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               color: muted,
               fontFeatures: AppTypography.tabular,
             ),
@@ -1182,7 +1182,7 @@ class AuditLogView extends StatelessWidget {
                                   child: Text(
                                     '${entry.actorName} · ${WibDateTime.formatDayMonthYear(entry.occurredAtWib)} ${WibDateTime.formatClock(entry.occurredAtWib)} WIB',
                                     style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: 14,
                                       fontWeight: FontWeight.w600,
                                       color: AppColors.textSecondary,
                                       fontFeatures: AppTypography.tabular,
@@ -1204,7 +1204,7 @@ class AuditLogView extends StatelessWidget {
                             Text(
                               'Perubahan: ${entry.oldValue} → ${entry.newValue}',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 color: AppColors.textSecondary,
                                 fontFeatures: AppTypography.tabular,
                               ),

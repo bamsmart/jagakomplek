@@ -50,7 +50,7 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                       'Kendala GPS / sinyal',
                     ].map((c) {
                       return ChoiceChip(
-                        label: Text(c, style: const TextStyle(fontSize: 12)),
+                        label: Text(c, style: const TextStyle(fontSize: 14)),
                         selected: reasonCategory == c,
                         onSelected: (_) =>
                             setModalState(() => reasonCategory = c),
@@ -139,7 +139,7 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                     SizedBox(height: 4),
                     Text(
                       'Foto yang diterima sebelumnya tetap tersimpan. Ambil foto ulang dari sudut berbeda setelah jeda 5 detik.',
-                      style: TextStyle(fontSize: 12),
+                      style: TextStyle(fontSize: 14),
                     ),
                   ],
                 ),
@@ -193,7 +193,7 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                         Text(
                           '${r.photos.length} foto tercatat${r.flagReason != null ? ' · ${r.flagReason}' : ''}',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             color: AppColors.textSecondary,
                           ),
                         ),
@@ -310,7 +310,7 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                           Text(
                             d.explanation,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               color: AppColors.textSecondary,
                             ),
                           ),
@@ -396,13 +396,13 @@ class EntrustedHousesView extends StatelessWidget {
                         const SizedBox(height: 6),
                         Text(
                           'Titip: ${WibDateTime.formatDayMonthYear(e.startDateWib)} – ${WibDateTime.formatDayMonthYear(e.endDateWib)}',
-                          style: const TextStyle(fontSize: 12),
+                          style: const TextStyle(fontSize: 14),
                         ),
                         if (e.notes != null)
                           Text(
                             e.notes!,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               color: AppColors.textSecondary,
                             ),
                           ),
@@ -815,7 +815,7 @@ class _GuardEmergencyViewState extends State<GuardEmergencyView> {
                       Text(
                         'Bila warga menahan tombol darurat 2 detik, layar ini otomatis berbunyi keras dan menampilkan nomor rumah serta telepon warga.',
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -869,7 +869,7 @@ class _GuardEmergencyViewState extends State<GuardEmergencyView> {
                     const Text(
                       'Jenis kejadian (S09)',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -1040,7 +1040,7 @@ class GuardScheduleAndOffersView extends StatelessWidget {
                             child: Text(
                               'Shift aktif atas nama ${me.fullName}',
                               style: const TextStyle(
-                                fontSize: 13,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -1051,7 +1051,7 @@ class GuardScheduleAndOffersView extends StatelessWidget {
                       Text(
                         'Tercatat masuk pukul ${WibDateTime.formatClock(activeAttendance.loginAtWib)} WIB. Jika bukan Anda yang masuk di HP pos, segera kunci PIN Anda.',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -1100,7 +1100,7 @@ class GuardScheduleAndOffersView extends StatelessWidget {
                           Text(
                             o.reason,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               color: AppColors.textSecondary,
                             ),
                           ),
@@ -1180,7 +1180,7 @@ class GuardScheduleAndOffersView extends StatelessWidget {
                           Text(
                             a.note!,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               color: AppColors.warningText,
                             ),
                           ),
@@ -1281,7 +1281,7 @@ class GuardPointsAndRatingView extends StatelessWidget {
                     Text(
                       'Perkiraan bonus bulan ini: ${RupiahFormatter.format(estBonus)} (maks ${RupiahFormatter.format(repository.config.maxMonthlyBonusIdr)})',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         color: AppColors.onlineDot,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1391,7 +1391,7 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
                     Text(
                       'Dipotong otomatis dari slip gaji bulan berjalan.',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: AppColors.textSecondary,
                       ),
                     ),
@@ -1490,7 +1490,7 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
                                 Text(
                                   a.reason,
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 14,
                                     color: AppColors.textSecondary,
                                   ),
                                 ),
@@ -1565,7 +1565,7 @@ class GuardRulesView extends StatelessWidget {
                       '• Wajib minimal ${cfg.patrolMinPhotosPerCheckpoint} foto per gang langsung dari kamera aplikasi.\n'
                       '• Jeda antar foto minimal ${cfg.patrolPhotoMinGapSeconds} detik dengan sudut berbeda.\n'
                       '• Jika ada hujan deras atau kejadian darurat, laporkan lewat fitur sanggahan.',
-                      style: const TextStyle(fontSize: 13, height: 1.5),
+                      style: const TextStyle(fontSize: 14, height: 1.5),
                     ),
                   ],
                 ),
@@ -1590,7 +1590,7 @@ class GuardRulesView extends StatelessWidget {
                       '• Potongan ronde terlewat tanpa keterangan: ${RupiahFormatter.format(cfg.missedRoundDeductionIdr)}/ronde.\n'
                       '• Pengali rating bulanan: 4,5–5,0 (1,2x) · 3,5–4,4 (1,0x) · 2,5–3,4 (0,8x).\n'
                       '• Batas maksimal bonus bulanan: ${RupiahFormatter.format(cfg.maxMonthlyBonusIdr)}.',
-                      style: const TextStyle(fontSize: 13, height: 1.5),
+                      style: const TextStyle(fontSize: 14, height: 1.5),
                     ),
                   ],
                 ),

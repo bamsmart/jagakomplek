@@ -72,7 +72,7 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
           children: <Widget>[
             const Text(
               'Kategori masalah',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -149,7 +149,7 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
                 ),
                 subtitle: Text(
                   'Nomor rumah & gang tidak ditampilkan · sisa jatah $remainingAnon kali bulan ini',
-                  style: const TextStyle(fontSize: 12),
+                  style: const TextStyle(fontSize: 14),
                 ),
               ),
             ),
@@ -328,7 +328,7 @@ class _ComplaintListViewState extends State<ComplaintListView> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 13.5,
+                                    fontSize: 14,
                                     color: AppColors.textSecondary,
                                   ),
                                 ),
@@ -366,7 +366,7 @@ class _ComplaintListViewState extends State<ComplaintListView> {
                               child: Text(
                                 'Dilaporkan ${WibDateTime.formatDayMonthYear(c.createdAtWib)} · Foto before ${c.hasAfterPhoto ? '+ after' : 'tersedia'}',
                                 style: TextStyle(
-                                  fontSize: 12.5,
+                                  fontSize: 14,
                                   color: AppColors.textSecondary,
                                 ),
                               ),
@@ -459,7 +459,7 @@ class EmergencyActiveView extends StatelessWidget {
                     Text(
                       'Lokasi rumah dan nama sudah dikirim otomatis ke HP pos satpam dan pengurus.',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         color: AppColors.dangerOnCardMuted,
                       ),
                     ),

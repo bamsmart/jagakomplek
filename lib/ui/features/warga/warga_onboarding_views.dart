@@ -198,7 +198,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                       Text(
                         'Isi blok dan nomor rumah sendiri. Pengurus tinggal menyetujui.',
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -281,7 +281,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                       const Text(
                         'Status di rumah',
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -351,7 +351,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                                 Text(
                                   'Lengkapi nama, nomor WA valid, blok & nomor rumah untuk mengaktifkan tombol.',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 14,
                                     color: AppColors.textSecondary,
                                   ),
                                 ),
@@ -428,7 +428,7 @@ class PendingApprovalView extends StatelessWidget {
                     Text(
                       'Ketua atau Sekretaris akan memeriksa data Anda. Jika disetujui, semua fitur iuran dan keamanan langsung aktif.',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         color: AppColors.textSecondary,
                       ),
                     ),
@@ -521,7 +521,7 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
                     Text(
                       'Selama masa sewa aktif, penyewa dapat melihat tagihan bulanan dan mengakses tombol darurat pos satpam.',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         color: AppColors.textSecondary,
                       ),
                     ),
@@ -578,7 +578,7 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
                     const Text(
                       'Masa sewa berlaku',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -597,7 +597,7 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
                     Text(
                       'Berakhir sekitar: ${WibDateTime.formatDayMonthYear(endDate)}',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: AppColors.textSecondary,
                       ),
                     ),
@@ -819,7 +819,7 @@ class InstallAppGuideView extends StatelessWidget {
                     '3. Pilih "Tambah ke Layar Utama" (Add to Home Screen).\n'
                     '4. Ketuk "Tambah" di pojok kanan atas.\n'
                     '5. Buka aplikasi dari ikon di Layar Utama, lalu masuk ke Profil → Pengaturan Notifikasi → ketuk "Aktifkan notifikasi" agar alarm darurat & verifikasi iuran masuk.',
-                    style: TextStyle(fontSize: 13, height: 1.5),
+                    style: TextStyle(fontSize: 14, height: 1.5),
                   ),
                 ],
               ),
@@ -838,7 +838,7 @@ class InstallAppGuideView extends StatelessWidget {
                   Text(
                     '1. Unduh aplikasi Jaga Komplek dari Play Store, atau\n'
                     '2. Buka di Google Chrome lalu ketuk menu ⋮ -> "Tambahkan ke layar utama".',
-                    style: TextStyle(fontSize: 13, height: 1.5),
+                    style: TextStyle(fontSize: 14, height: 1.5),
                   ),
                 ],
               ),
@@ -911,7 +911,7 @@ class _PushActivationCardState extends State<_PushActivationCard> {
           Text(
             'Aktifkan notifikasi supaya alarm darurat, status verifikasi iuran, dan jadwal patroli masuk langsung ke HP Anda.',
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 14,
               color: AppColors.textSecondary,
               height: 1.4,
             ),

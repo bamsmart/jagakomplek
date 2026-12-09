@@ -138,7 +138,7 @@ class _LanguageOptionTile extends StatelessWidget {
                       Text(
                         '${language.flavorSubtitle} · “${language.sampleGreeting}”',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           height: 1.35,
                           color: AppColors.textSecondary,
                         ),
@@ -223,7 +223,7 @@ class CompactLanguageChipBar extends StatelessWidget {
                       child: Text(
                         lang.shortBadge,
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.4,
                           color: fg,

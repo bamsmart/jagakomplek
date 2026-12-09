@@ -111,7 +111,7 @@ class SatpamHomeView extends StatelessWidget {
                     ? (pendingSync > 0 ? 'Sinkronkan ($pendingSync)' : 'Online')
                     : 'Offline · $pendingSync antre',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: isOnline
                       ? AppColors.successText
@@ -161,47 +161,53 @@ class SatpamHomeView extends StatelessWidget {
                           child: Text(
                             '${guard.fullName} · $shiftLabel',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: AppColors.textOnDarkMuted,
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.darkSurfaceSecondary,
-                            borderRadius: BorderRadius.circular(
-                              AppSpacing.pill,
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
                             ),
-                            border: Border.all(color: AppColors.darkBorder),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              Container(
-                                width: 6,
-                                height: 6,
-                                decoration: BoxDecoration(
-                                  color: AppColors.onlineDot,
-                                  shape: BoxShape.circle,
-                                ),
+                            decoration: BoxDecoration(
+                              color: AppColors.darkSurfaceSecondary,
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.pill,
                               ),
-                              const SizedBox(width: 6),
-                              Text(
-                                remainingLabel,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.accent,
-                                  fontFeatures: AppTypography.tabular,
+                              border: Border.all(color: AppColors.darkBorder),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.onlineDot,
+                                    shape: BoxShape.circle,
+                                  ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    remainingLabel,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.accent,
+                                      fontFeatures: AppTypography.tabular,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
@@ -220,7 +226,7 @@ class SatpamHomeView extends StatelessWidget {
                     Text(
                       '${completedCheckpoints.length} dari ${checkpoints.length} gang selesai (min $minPhotos foto/gang)',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: AppColors.textOnDarkMuted,
                         fontFeatures: AppTypography.tabular,
                       ),
@@ -330,7 +336,7 @@ class SatpamHomeView extends StatelessWidget {
                                               style: TextStyle(
                                                 color:
                                                     AppColors.textOnDarkMuted,
-                                                fontSize: 11,
+                                                fontSize: 14,
                                               ),
                                             ),
                                           ],
@@ -351,7 +357,7 @@ class SatpamHomeView extends StatelessWidget {
                                           color: done
                                               ? AppColors.onlineDot
                                               : AppColors.accent,
-                                          fontSize: 12,
+                                          fontSize: 14,
                                           fontWeight: FontWeight.w700,
                                           fontFeatures: AppTypography.tabular,
                                         ),
@@ -451,7 +457,7 @@ class SatpamHomeView extends StatelessWidget {
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       color: AppColors.primaryTint,
-                                      fontSize: 12,
+                                      fontSize: 14,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
@@ -496,7 +502,7 @@ class SatpamHomeView extends StatelessWidget {
                                 l10n.activeEmergencyAlarmBadge,
                                 style: TextStyle(
                                   color: AppColors.dangerOnCardMuted,
-                                  fontSize: 11,
+                                  fontSize: 14,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 0.5,
                                 ),
@@ -531,7 +537,7 @@ class SatpamHomeView extends StatelessWidget {
                             Text(
                               'Poin bulan ini',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.textSecondary,
                               ),
@@ -561,7 +567,7 @@ class SatpamHomeView extends StatelessWidget {
                             Text(
                               'Rating warga',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.textSecondary,
                               ),
@@ -1050,7 +1056,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                                 : (cpDone
                                       ? AppColors.onlineDot
                                       : AppColors.textOnDarkMuted),
-                            fontSize: 12,
+                            fontSize: 14,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -1116,7 +1122,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                                 : 'Mode offline aktif · Foto diantrekan aman',
                             style: TextStyle(
                               color: AppColors.textOnDarkMuted,
-                              fontSize: 12,
+                              fontSize: 14,
                             ),
                           ),
                         ],
@@ -1305,7 +1311,7 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
             children: <Widget>[
               Text(
                 'Setiap aktivitas dengan foto sebelum & sesudah mendapat +5 poin (maks 2 kali/hari).',
-                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -1442,7 +1448,7 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
                           Text(
                             '${act.notes} · ${WibDateTime.formatDayMonthYear(act.activityDateWib)}',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               color: AppColors.textSecondary,
                             ),
                           ),
@@ -1604,7 +1610,7 @@ class _LeaveSwapViewState extends State<LeaveSwapView> {
                 const SizedBox(height: 14),
                 const Text(
                   'Tawarkan ke pengganti (cadangan diprioritaskan)',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 8),
                 Wrap(
@@ -1721,7 +1727,7 @@ class PayslipView extends StatelessWidget {
                     Text(
                       '${slip.guardName} · ${slip.periodMonth.label}',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         color: AppColors.textOnDarkMuted,
                       ),
                     ),
@@ -1738,7 +1744,7 @@ class PayslipView extends StatelessWidget {
                       '${_fmtShift(slip.attendedShifts)}/${_fmtShift(slip.scheduledShifts)} shift · Rating ${slip.ratingScore} ★ (${slip.ratingMultiplier}x)\n'
                       'Ronde valid ${recap.validPatrolRounds} · terlewat ${recap.missedPatrolRounds} · tidak masuk ${_fmtShift(recap.absentShifts)} shift',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: AppColors.onlineDot,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1817,7 +1823,7 @@ class _SlipRow extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                fontSize: bold ? 15 : 13,
+                fontSize: bold ? 15 : 14,
                 fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
               ),
             ),
@@ -1907,7 +1913,7 @@ class _GateOperationsViewState extends State<GateOperationsView> {
                                 Text(
                                   '${g.purpose} · Plat ${g.plateNormalized ?? '-'}',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 14,
                                     color: AppColors.textSecondary,
                                   ),
                                 ),
@@ -1955,7 +1961,7 @@ class _GateOperationsViewState extends State<GateOperationsView> {
                               Text(
                                 'Kode ambil: ${p.pickupCode}',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 14,
                                   color: AppColors.textSecondary,
                                 ),
                               ),
@@ -2030,7 +2036,7 @@ class _GateOperationsViewState extends State<GateOperationsView> {
                         Text(
                           '${log.guardName} · ${WibDateTime.formatClock(log.occurredAtWib)} WIB',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             fontWeight: FontWeight.w800,
                             color: AppColors.primary,
                           ),
@@ -2041,7 +2047,7 @@ class _GateOperationsViewState extends State<GateOperationsView> {
                           Text(
                             log.inventorySummary!,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               color: AppColors.textSecondary,
                             ),
                           ),
@@ -2118,7 +2124,7 @@ class _GuardFacePhotoCard extends StatelessWidget {
                 Text(
                   'Tampil di beranda warga selama Anda bertugas, supaya warga kenal wajah satpamnya.',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -2293,7 +2299,7 @@ void _showGangPhotosSheet({
                       Text(
                         '${photos.length} dari $minPhotos foto wajib · Ketuk foto untuk perbesar',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           color: AppColors.textSecondary,
                         ),
                       ),

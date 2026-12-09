@@ -166,7 +166,7 @@ class AppPhotoThumbnail extends StatelessWidget {
                         context.l10n.photoZoomViewLabel,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 11,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -218,46 +218,53 @@ class _DemoPhotoPlaceholder extends StatelessWidget {
           colors: <Color>[Color(0xFF173D2A), Color(0xFF0F281C)],
         ),
       ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Container(
-            width: iconBoxSize,
-            height: iconBoxSize,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.14),
-              shape: BoxShape.circle,
+      // Ubin kecil (grid galeri) mengecilkan isi alih-alih overflow; ukuran
+      // teks dasar tetap minimal 12/14 px (P2.3).
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Container(
+              width: iconBoxSize,
+              height: iconBoxSize,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.14),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.photo_camera_back_rounded,
+                color: Colors.white,
+                size: iconSize,
+              ),
             ),
-            child: Icon(
-              Icons.photo_camera_back_rounded,
-              color: Colors.white,
-              size: iconSize,
-            ),
-          ),
-          SizedBox(height: compact ? 3 : 6),
-          Text(
-            label,
-            maxLines: compact ? 1 : 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: compact ? 10 : 12,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          if (!compact && subtitle != null && subtitle!.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 2),
+            SizedBox(height: compact ? 3 : 6),
             Text(
-              subtitle!,
-              maxLines: 1,
+              label,
+              maxLines: compact ? 1 : 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 10),
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: compact ? 12 : 14,
+                fontWeight: FontWeight.w700,
+              ),
             ),
+            if (!compact &&
+                subtitle != null &&
+                subtitle!.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 2),
+              Text(
+                subtitle!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 14),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -361,7 +368,7 @@ class _AppPhotoViewerDialogState extends State<AppPhotoViewerDialog> {
                               'Foto ${_currentIndex + 1} dari ${widget.items.length}',
                               style: const TextStyle(
                                 color: Color(0xB3FFFFFF),
-                                fontSize: 12,
+                                fontSize: 14,
                               ),
                             ),
                         ],
@@ -474,7 +481,7 @@ class _AppPhotoViewerDialogState extends State<AppPhotoViewerDialog> {
                         current.subtitle!,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -485,7 +492,7 @@ class _AppPhotoViewerDialogState extends State<AppPhotoViewerDialog> {
                         current.metaLine!,
                         style: const TextStyle(
                           color: Color(0xB3FFFFFF),
-                          fontSize: 12,
+                          fontSize: 14,
                           fontFeatures: <FontFeature>[
                             FontFeature.tabularFigures(),
                           ],
@@ -576,7 +583,7 @@ class _DemoFullPhotoCard extends StatelessWidget {
             Text(
               item.subtitle!,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13),
+              style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 14),
             ),
           ],
           const SizedBox(height: 12),
@@ -589,7 +596,7 @@ class _DemoFullPhotoCard extends StatelessWidget {
             child: const Text(
               'Foto arsip demo · Ambil foto baru via kamera untuk pratinjau langsung',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xB3FFFFFF), fontSize: 11),
+              style: TextStyle(color: Color(0xB3FFFFFF), fontSize: 14),
             ),
           ),
         ],
@@ -750,7 +757,7 @@ class _AppPhotoPickerCardState extends State<AppPhotoPickerCard> {
             const SizedBox(height: 4),
             Text(
               widget.subtitle!,
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
           ],
           if (hasPhoto) ...<Widget>[
@@ -835,7 +842,7 @@ class _AppPhotoPickerCardState extends State<AppPhotoPickerCard> {
             Text(
               _statusMessage!,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 14,
                 color: AppColors.dangerText,
                 fontWeight: FontWeight.w600,
               ),

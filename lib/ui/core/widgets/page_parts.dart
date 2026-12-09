@@ -50,7 +50,7 @@ class HeroOverline extends StatelessWidget {
       text,
       style: TextStyle(
         fontFamily: AppTypography.labelFont,
-        fontSize: 13,
+        fontSize: 14,
         fontWeight: FontWeight.w600,
         color: AppColors.accent,
       ),
@@ -174,7 +174,7 @@ class AppPillButton extends StatelessWidget {
 
 /// Grey chip with a monospace label: house numbers and number plates.
 class MonoTag extends StatelessWidget {
-  const MonoTag(this.text, {super.key, this.fontSize = 12.5});
+  const MonoTag(this.text, {super.key, this.fontSize = 14});
 
   final String text;
   final double fontSize;
@@ -286,7 +286,7 @@ class _FilterPill extends StatelessWidget {
                     label,
                     style: TextStyle(
                       fontFamily: AppTypography.labelFont,
-                      fontSize: 13,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: fg,
                       fontFeatures: const <FontFeature>[

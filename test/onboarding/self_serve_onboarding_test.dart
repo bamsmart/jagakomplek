@@ -437,10 +437,14 @@ void main() {
       );
       expect(find.text('1 dari 4 selesai'), findsOneWidget);
 
-      // Langkah 3 lewat lembar HP pos & satpam.
-      await tester.tap(
-        find.byKey(const ValueKey<String>('start_step_siapkanSatpam')),
+      // Langkah 3 lewat lembar HP pos & satpam. Teks minimal 14 px (P2.3)
+      // membuat kartu lebih tinggi, jadi gulir dulu sebelum mengetuk.
+      final stepSatpam = find.byKey(
+        const ValueKey<String>('start_step_siapkanSatpam'),
       );
+      await tester.ensureVisible(stepSatpam);
+      await tester.pumpAndSettle();
+      await tester.tap(stepSatpam);
       await tester.pumpAndSettle();
       await tester.tap(
         find.byKey(const ValueKey<String>('post_device_switch')),

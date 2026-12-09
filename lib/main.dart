@@ -463,7 +463,7 @@ class _CloudResilienceHost extends StatelessWidget {
                           child: Text(
                             text,
                             style: TextStyle(
-                              fontSize: 12.5,
+                              fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: fg,
                             ),

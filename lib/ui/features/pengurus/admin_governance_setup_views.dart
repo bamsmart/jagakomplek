@@ -302,7 +302,7 @@ class _AdminComplaintsAnnouncementsSectionState
                       Text(
                         'Ditugaskan ke: ${c.assignedGuardName}',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           color: AppColors.primary,
                           fontWeight: FontWeight.w700,
                         ),
@@ -512,12 +512,12 @@ class _AdminComplaintsAnnouncementsSectionState
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(a.body, style: const TextStyle(fontSize: 13)),
+                    Text(a.body, style: const TextStyle(fontSize: 14)),
                     const SizedBox(height: 4),
                     Text(
                       '${a.publishedByName} · Dibaca ${a.readHouseIds.length} rumah',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: AppColors.textSecondary,
                       ),
                     ),
@@ -608,7 +608,7 @@ class _AdminGovernanceSettingsSectionState
                                   .map((p) => p.label)
                                   .join(', '),
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -643,7 +643,7 @@ class _AdminGovernanceSettingsSectionState
               const SizedBox(height: 6),
               Text(
                 '1. Pilih penerus · 2. Cek saldo rekening · 3. Catat berita acara · 4. Pengurus baru konfirmasi · 5. Alihkan rekening & hak akses.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
@@ -726,7 +726,7 @@ class _AdminGovernanceSettingsSectionState
                               ),
                               Text(
                                 'Saldo: ${RupiahFormatter.format(h.verifiedBalanceIdr)} · ${h.varianceNote}',
-                                style: const TextStyle(fontSize: 12),
+                                style: const TextStyle(fontSize: 14),
                               ),
                             ],
                           ),
@@ -771,7 +771,7 @@ class _AdminGovernanceSettingsSectionState
                 'Interval patroli: ${cfg.patrolIntervalHours} jam · Toleransi: ${cfg.patrolToleranceMinutes} mnt\n'
                 'Batas kas tunai: ${RupiahFormatter.format(cfg.cashRegisterMaxIdr)} · Dual-approval: ${RupiahFormatter.format(cfg.expenseDualApprovalThresholdIdr)}\n'
                 'Batas potongan ronde (rahasia pengurus): ${cfg.missedRoundDeductionCapPercent}% dari gaji pokok',
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: 14),
               ),
               const SizedBox(height: 8),
               Wrap(
@@ -1089,7 +1089,7 @@ class _AdminSystemAndSetupSectionState
                   child: Text(
                     'Peringatan: Pemakaian database melebihi 80%. Segera jalankan arsip data lama atau siapkan server komplek khusus.',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: AppColors.dangerText,
                     ),
@@ -1135,7 +1135,7 @@ class _AdminSystemAndSetupSectionState
                     const Text(
                       'Proyeksi foto & retensi otomatis 30 hari',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -1145,7 +1145,7 @@ class _AdminSystemAndSetupSectionState
                       '(±$_avgCompressedPhotoKb KB/foto ≈ $monthlyStorageMbEst MB/bulan/komplek). '
                       'Foto > 30 hari diarsip otomatis ke Google Drive sehingga 1 GB Supabase Storage muat ±$maxComplexesOnFreeStorage komplek di paket Rp0.',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         height: 1.4,
                         color: AppColors.textSecondary,
                         fontFeatures: AppTypography.tabular,
@@ -1156,7 +1156,7 @@ class _AdminSystemAndSetupSectionState
                       Text(
                         'Server aktif: ${metrics.complexCount} komplek · ${metrics.activeUsersCount} pengguna · ${metrics.pendingNotifications} antrean notifikasi.',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: AppColors.primary,
                           fontFeatures: AppTypography.tabular,
@@ -1177,7 +1177,7 @@ class _AdminSystemAndSetupSectionState
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Text(
                     '• ${fb.houseLabel} (${fb.category}, ${fb.satisfactionScore}★): ${fb.description}',
-                    style: const TextStyle(fontSize: 13),
+                    style: const TextStyle(fontSize: 14),
                   ),
                 ),
             ],
@@ -1205,7 +1205,7 @@ class _AdminSystemAndSetupSectionState
               const SizedBox(height: 6),
               Text(
                 'Tidak wajib. Rumah juga terbentuk sendiri dari warga yang mendaftar lewat link. Pakai ini kalau sudah punya daftar rumah (kolom Blok,Nomor,Gang).',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 6),
               TextField(
@@ -1256,7 +1256,7 @@ class _AdminSystemAndSetupSectionState
               const SizedBox(height: 6),
               Text(
                 'Hanya tersedia untuk Ketua dan Bendahara sebagai cadangan portabel lintas layanan.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 10),
               Wrap(
@@ -1318,7 +1318,7 @@ class _AdminSystemAndSetupSectionState
                     _exportedPreview!,
                     style: const TextStyle(
                       fontFamily: 'monospace',
-                      fontSize: 11,
+                      fontSize: 14,
                     ),
                   ),
                 ),
@@ -1352,12 +1352,12 @@ class _QuotaBar extends StatelessWidget {
           Row(
             children: <Widget>[
               Expanded(
-                child: Text(label, style: const TextStyle(fontSize: 12)),
+                child: Text(label, style: const TextStyle(fontSize: 14)),
               ),
               Text(
                 usedText,
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
               ),

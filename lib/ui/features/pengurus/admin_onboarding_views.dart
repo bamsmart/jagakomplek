@@ -61,7 +61,7 @@ class AdminStartCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             'Semua dari HP ini. Tidak perlu Excel.',
-            style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 12),
           ClipRRect(
@@ -138,7 +138,7 @@ class _StepRow extends StatelessWidget {
                 Text(
                   step.hint,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -191,7 +191,7 @@ class AdminLaterTasksCard extends StatelessWidget {
           ),
           subtitle: Text(
             'Opsional. Warga dan satpam sudah bisa memakai aplikasi.',
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
           children: <Widget>[
             for (final task in pending)
@@ -213,7 +213,7 @@ class AdminLaterTasksCard extends StatelessWidget {
                           Text(
                             task.id.hint,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               color: AppColors.textSecondary,
                             ),
                           ),
@@ -309,7 +309,7 @@ class _SheetTitle extends StatelessWidget {
         Text(
           subtitle,
           style: TextStyle(
-            fontSize: 13,
+            fontSize: 14,
             color: AppColors.textSecondary,
             height: 1.4,
           ),
@@ -351,7 +351,7 @@ class _CodeBox extends StatelessWidget {
           SelectableText(
             link,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
         ],
       ),
@@ -687,7 +687,7 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
               repo.isGuardPostDevice
                   ? 'Aktif. Taruh HP ini di pos satpam.'
                   : 'Nyalakan di HP yang akan ditaruh di pos.',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
             value: repo.isGuardPostDevice,
             onChanged: (v) {
@@ -710,7 +710,7 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
                 Text(
                   'Buat kode sekali pakai (berlaku 10 menit) lalu masukkan atau pindai di layar Masuk Shift pada HP pos satpam.',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -804,7 +804,7 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
           const SizedBox(height: 6),
           Text(
             'Satpam membuat PIN sendiri lewat link. Pengingat patroli dan tawaran tukar shift masuk ke HP-nya. Tetap wajib selfie dan berada di area komplek saat masuk shift.',
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
         ],
         const SizedBox(height: 12),
@@ -847,7 +847,7 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
             const SizedBox(height: 6),
             Text(
               'Berikan langsung ke satpam. PIN ini hanya tampil sekali; kalau lupa, buat PIN baru.',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 8),
             AppSecondaryButton(
@@ -961,7 +961,7 @@ class _InviteResidentsSheet extends StatelessWidget {
           pending == 0
               ? 'Pendaftaran yang masuk muncul di Perlu tindakan. Cukup ketuk Setujui; rumah yang belum ada otomatis ditambahkan.'
               : '$pending pendaftaran menunggu persetujuan di Rumah & warga.',
-          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
         ),
       ],
     );

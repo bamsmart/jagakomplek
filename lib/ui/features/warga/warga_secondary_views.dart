@@ -108,7 +108,7 @@ class PaymentHistoryView extends StatelessWidget {
                         'Bukti transfer atau pembayaran tunai rumah Anda akan muncul di sini.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -159,7 +159,7 @@ class PaymentHistoryView extends StatelessWidget {
                       Text(
                         'Transfer ${RupiahFormatter.format(p.totalTransferIdr)} · ${WibDateTime.formatDayMonthYear(p.submittedAtWib)}',
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -167,7 +167,7 @@ class PaymentHistoryView extends StatelessWidget {
                         Text(
                           'Kuitansi: ${p.receiptNumber} · Verifikator: ${p.verifiedByName ?? '-'}',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             color: AppColors.textSecondary,
                           ),
                         ),
@@ -206,7 +206,7 @@ class PaymentHistoryView extends StatelessWidget {
                         Text(
                           'Alasan tolak: ${p.rejectionReason}',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             color: AppColors.dangerText,
                           ),
                         ),
@@ -347,7 +347,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                             Text(
                               rep.notes!,
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -371,7 +371,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                       'Total penerimaan tercatat: ${RupiahFormatter.format(yearlyIncomeIdr)}\n'
                       'Total pengeluaran & gaji tercatat: ${RupiahFormatter.format(yearlyExpenseIdr)}\n'
                       'Saldo kas komplek saat ini: ${RupiahFormatter.format(currentBalanceIdr)}',
-                      style: const TextStyle(fontSize: 13, height: 1.5),
+                      style: const TextStyle(fontSize: 14, height: 1.5),
                     ),
                     const SizedBox(height: 10),
                     StatusPill(
@@ -414,12 +414,12 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                           const SizedBox(height: 4),
                           Text(
                             'Cicilan ${comp.installmentMonths ?? 1} bulan × ${RupiahFormatter.format(comp.rates.last.amountIdr)} / bulan',
-                            style: const TextStyle(fontSize: 13),
+                            style: const TextStyle(fontSize: 14),
                           ),
                           Text(
                             'Mulai ${comp.startMonth?.label ?? '-'}',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               color: AppColors.textSecondary,
                             ),
                           ),
@@ -590,7 +590,7 @@ class ComplaintDetailView extends StatelessWidget {
                     Text(
                       'Petugas ditugaskan: ${c.assignedGuardName}',
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -614,7 +614,7 @@ class ComplaintDetailView extends StatelessWidget {
                       Text(
                         '${h.actorName} · ${WibDateTime.formatDayMonthYear(h.atWib)} ${WibDateTime.formatClock(h.atWib)} WIB',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: AppColors.primary,
                         ),
@@ -751,7 +751,7 @@ class _AnnouncementsViewState extends State<AnnouncementsView> {
                 Text(
                   'Oleh ${a.publishedByName} · ${a.readHouseIds.length} rumah sudah baca',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -779,7 +779,7 @@ class _AnnouncementsViewState extends State<AnnouncementsView> {
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         shape: const StadiumBorder(),
                         textStyle: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -886,7 +886,7 @@ class CitizenActivenessView extends StatelessWidget {
                         ? 'Memenuhi syarat program apresiasi warga aktif'
                         : 'Rumah pengurus / dalam jeda pemenang tidak ikut undian',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 14,
                       color: AppColors.textOnDarkMuted,
                     ),
                   ),
@@ -909,7 +909,7 @@ class CitizenActivenessView extends StatelessWidget {
                     '• Bayar iuran maksimal tgl 10: +5 poin\n'
                     '• Laporan keluhan valid non-anonim: +5 poin (maks 15)\n'
                     '• Hadir kegiatan warga (kerja bakti): +5 poin (maks 10)',
-                    style: TextStyle(fontSize: 13, height: 1.5),
+                    style: TextStyle(fontSize: 14, height: 1.5),
                   ),
                 ],
               ),
@@ -976,7 +976,7 @@ class _AppFeedbackViewState extends State<AppFeedbackView> {
             const SizedBox(height: 12),
             const Text(
               'Seberapa puas Anda dengan aplikasi Jaga Komplek?',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
             Row(
               children: List<Widget>.generate(5, (i) {
@@ -1089,7 +1089,7 @@ class WargaCommunityHubView extends StatelessWidget {
                     SizedBox(height: 10),
                     Text(
                       'Modul tambahan warga (Voting, Lomba Gang, Pinjam Barang, Usaha Warga, Ronda, Titip Rumah) saat ini belum diaktifkan oleh pengurus selama masa pilot.',
-                      style: TextStyle(fontSize: 13, height: 1.5),
+                      style: TextStyle(fontSize: 14, height: 1.5),
                     ),
                   ],
                 ),
@@ -1129,5 +1129,5 @@ ButtonStyle _pillButton(Color bg, Color fg) => FilledButton.styleFrom(
   shape: RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(AppSpacing.pill),
   ),
-  textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+  textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
 );

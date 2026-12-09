@@ -161,7 +161,7 @@ class _LoginViewState extends State<LoginView> {
                       Text(
                         s.signInCardSubtitle,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           color: AppColors.textSecondary,
                           height: 1.4,
                         ),
@@ -182,7 +182,7 @@ class _LoginViewState extends State<LoginView> {
                             child: Text(
                               s.orGuardDivider,
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.textSecondary,
                               ),
@@ -265,7 +265,7 @@ class _LoginViewState extends State<LoginView> {
                         child: Text(
                           'Coba peran uji coba pilot',
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: AppColors.textSecondary,
                           ),
@@ -310,7 +310,7 @@ class _LoginViewState extends State<LoginView> {
                                   style: TextStyle(
                                     fontFamily: AppTypography.labelFont,
                                     fontWeight: FontWeight.w700,
-                                    fontSize: 13,
+                                    fontSize: 14,
                                     color: AppColors.iconPlateInk,
                                   ),
                                 ),
@@ -332,7 +332,7 @@ class _LoginViewState extends State<LoginView> {
                                     Text(
                                       _accountSubtitle(account),
                                       style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: 14,
                                         color: AppColors.textSecondary,
                                       ),
                                     ),
@@ -386,7 +386,7 @@ class _StartCard extends StatelessWidget {
           Text(
             s.firstTimeSubtitle,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 14,
               color: AppColors.textSecondary,
               height: 1.4,
             ),
@@ -460,7 +460,7 @@ class _WelcomeHero extends StatelessWidget {
                             complexName,
                             style: TextStyle(
                               color: AppColors.accent,
-                              fontSize: 12,
+                              fontSize: 14,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -544,7 +544,7 @@ class _HeroFeatureChip extends StatelessWidget {
             label,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 12,
+              fontSize: 14,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -610,7 +610,7 @@ class _SmallOutlinePill extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
           ),
-          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         ),
         icon: Icon(icon, size: 16),
         label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -981,7 +981,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                           Text(
                             'Minimal 3 ronde patroli (setiap 3 jam · toleransi 15 mnt)',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: 14,
                               color: AppColors.textOnDarkMuted,
                             ),
                           ),
@@ -1003,7 +1003,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                       Text(
                         'Minta pengurus membuka menu Mulai pakai → HP pos & satpam → Buat kode QR HP pos, lalu ketik kodenya di sini.',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           color: AppColors.textSecondary,
                           height: 1.4,
                         ),
@@ -1047,7 +1047,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                         'Belum ada satpam terdaftar. Pengurus cukup menambah nama satpam di menu Mulai pakai, lalu PIN dibuat otomatis.',
                         key: const ValueKey<String>('checkin_no_guards'),
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           color: AppColors.textSecondary,
                           height: 1.4,
                         ),
@@ -1219,7 +1219,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                                 : 'Selfie wajib diambil langsung di pos menggunakan kamera depan.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               color: AppColors.textSecondary,
                               height: 1.4,
                             ),
@@ -1324,7 +1324,7 @@ class _FieldLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
     );
   }
 }
@@ -1380,7 +1380,7 @@ class _GuardNameOption extends StatelessWidget {
                     : Text(
                         _initials(name),
                         style: TextStyle(
-                          fontSize: 10.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textSecondary,
                         ),
@@ -1511,7 +1511,7 @@ class _SelfieTip extends StatelessWidget {
             padding: const EdgeInsets.only(top: 5),
             child: Text(
               text,
-              style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
+              style: TextStyle(fontSize: 14, color: AppColors.textPrimary),
             ),
           ),
         ),

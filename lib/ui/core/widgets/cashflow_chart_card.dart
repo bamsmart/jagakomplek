@@ -69,7 +69,7 @@ class _CashflowChartCardState extends State<CashflowChartCard> {
           const SizedBox(height: 6),
           Text(
             s.cashflowTapMonthHint,
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -120,7 +120,7 @@ class _CashflowChartCardState extends State<CashflowChartCard> {
                       points[i].month.shortName.split(' ').first,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         fontWeight: active ? FontWeight.w800 : FontWeight.w600,
                         color: active
                             ? AppColors.primary
@@ -146,7 +146,7 @@ class _CashflowChartCardState extends State<CashflowChartCard> {
                 Text(
                   s.cashflowSummaryMonth(selected.month.fullName),
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -284,7 +284,7 @@ class _LegendItem extends StatelessWidget {
         Text(
           label,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: 14,
             fontWeight: FontWeight.w600,
             color: AppColors.textSecondary,
           ),
@@ -312,10 +312,10 @@ class _MetricCol extends StatelessWidget {
       children: <Widget>[
         Text(
           label,
-          style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
         ),
         const SizedBox(height: 2),
-        Text(value, style: AppTypography.amount(fontSize: 13.5, color: color)),
+        Text(value, style: AppTypography.amount(fontSize: 14, color: color)),
       ],
     );
   }

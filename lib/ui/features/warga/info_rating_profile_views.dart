@@ -299,7 +299,7 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                   Text(
                     'Penilaian warga memengaruhi bonus bulanan satpam. Hanya satpam yang benar-benar bertugas pada ${period.label} yang ditampilkan.',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 14,
                       color: AppColors.textSecondary,
                     ),
                   ),
@@ -341,7 +341,7 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                                           period,
                                         ),
                                         style: TextStyle(
-                                          fontSize: 12,
+                                          fontSize: 14,
                                           color: AppColors.textSecondary,
                                           fontFeatures: AppTypography.tabular,
                                         ),
@@ -497,10 +497,7 @@ class HouseProfileView extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     'WhatsApp: ${AppInputValidators.formatIndonesianPhone(user.phone)}',
-                    style: AppTypography.mono(
-                      fontSize: 13.5,
-                      color: AppColors.textPrimary,
-                    ),
+                    style: AppTypography.mono(color: AppColors.textPrimary),
                   ),
                   const SizedBox(height: 14),
                   Material(
@@ -564,7 +561,6 @@ class HouseProfileView extends StatelessWidget {
                             child: Text(
                               '${v.plateNormalized} · ${v.label}',
                               style: AppTypography.mono(
-                                fontSize: 13,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.textPrimary,
                               ),
@@ -806,7 +802,7 @@ class HouseProfileView extends StatelessWidget {
                 subtitle: Text(
                   'Kirim pengingat saat awal bulan & mendekati tanggal 10',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -936,7 +932,7 @@ class _CloudComplexSwitcherCard extends StatelessWidget {
                 Text(
                   'Akun Google Anda terdaftar di lebih dari satu komplek.',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     color: AppColors.textSecondary,
                   ),
                 ),

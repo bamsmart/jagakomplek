@@ -70,7 +70,7 @@ class ComplexCashView extends StatelessWidget {
                   Text(
                     s.totalCashNow,
                     style: TextStyle(
-                      fontSize: 13.5,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: AppColors.textOnDarkMuted,
                     ),
@@ -104,7 +104,7 @@ class ComplexCashView extends StatelessWidget {
                         child: Text(
                           '${acc.bankName} · ${RupiahFormatter.formatCompact(acc.balanceIdr)}',
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: Colors.white,
                           ),
@@ -196,7 +196,7 @@ class ComplexCashView extends StatelessWidget {
                     child: Text(
                       'Titipan iuran bulan depan: ${RupiahFormatter.format(summary.prepaidFutureDuesIdr)} (terpisah dari kas berjalan)',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         height: 1.45,
                         color: AppColors.textSecondary,
                       ),
@@ -218,7 +218,7 @@ class ComplexCashView extends StatelessWidget {
                           shape: const StadiumBorder(),
                           textStyle: TextStyle(
                             fontFamily: AppTypography.labelFont,
-                            fontSize: 13.5,
+                            fontSize: 14,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -275,7 +275,7 @@ class ComplexCashView extends StatelessWidget {
                             Text(
                               '${tx.category} · ${WibDateTime.formatDayMonthYear(tx.txDateWib)}${tx.isWaitingSecondApproval ? ' · Menunggu persetujuan ketua' : ''}',
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: 14,
                                 height: 1.4,
                                 color: AppColors.textSecondary,
                               ),
@@ -333,7 +333,7 @@ class _FlowTile extends StatelessWidget {
         children: <Widget>[
           Text(
             label,
-            style: TextStyle(fontSize: 13.5, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 6),
           FittedBox(
@@ -516,7 +516,7 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
             Text.rich(
               TextSpan(
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: 14,
                   height: 1.45,
                   color: AppColors.textSecondary,
                 ),
@@ -594,7 +594,7 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
                             Text(
                               '${blocks[block]!.where((h) => statusOf[h.id] == BillStatus.paid).length}/${blocks[block]!.length} lunas',
                               style: TextStyle(
-                                fontSize: 12.5,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textSecondary,
                               ),
@@ -697,7 +697,7 @@ class _HeroStat extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 14,
                     color: AppColors.textOnDarkMuted,
                   ),
                 ),
@@ -756,7 +756,7 @@ class _MyHouseCard extends StatelessWidget {
                   style: AppTypography.title(15.5, weight: FontWeight.w700),
                 ),
                 const SizedBox(height: 2),
-                Text(note, style: TextStyle(fontSize: 12.5, color: fg)),
+                Text(note, style: TextStyle(fontSize: 14, color: fg)),
               ],
             ),
           ),

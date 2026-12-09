@@ -754,7 +754,7 @@ class _AdminFinanceReportsSectionState
                               Text(
                                 '${acc.accountNumberMasked} · a.n. ${acc.holderName}',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 14,
                                   color: AppColors.textSecondary,
                                 ),
                               ),
@@ -775,7 +775,7 @@ class _AdminFinanceReportsSectionState
                       child: Text(
                         'Dana tersedia (dikurangi bayar di muka)',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -857,7 +857,7 @@ class _AdminFinanceReportsSectionState
                           Text(
                             '${tx.category} · ${WibDateTime.formatDayMonthYear(tx.txDateWib)} · ${tx.inputByName}',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               color: AppColors.textSecondary,
                             ),
                           ),
@@ -982,7 +982,7 @@ class _AdminFinanceReportsSectionState
                     Text(
                       'Saldo aplikasi: ${RupiahFormatter.format(rec.appBalanceIdr)} · Saldo bank/fisik: ${RupiahFormatter.format(rec.bankStatementBalanceIdr)}',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: AppColors.textSecondary,
                       ),
                     ),
@@ -990,7 +990,7 @@ class _AdminFinanceReportsSectionState
                         rec.varianceNote!.isNotEmpty)
                       Text(
                         'Catatan: ${rec.varianceNote}',
-                        style: const TextStyle(fontSize: 12),
+                        style: const TextStyle(fontSize: 14),
                       ),
                     const SizedBox(height: 8),
                     Wrap(
@@ -1071,7 +1071,7 @@ class _AdminFinanceReportsSectionState
                 Text(
                   'Masuk: ${RupiahFormatter.format(summary.incomeInPeriodIdr)} · Keluar: ${RupiahFormatter.format(summary.expenseInPeriodIdr)} · Saldo akhir: ${RupiahFormatter.format(summary.totalBalanceIdr)}',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -1136,7 +1136,7 @@ class _AdminFinanceReportsSectionState
                     const SizedBox(height: 4),
                     Text(
                       'Masuk ${RupiahFormatter.format(rep.totalIncomeIdr)} · Keluar ${RupiahFormatter.format(rep.totalExpenseIdr)} · Saldo ${RupiahFormatter.format(rep.endingBalanceIdr)}',
-                      style: const TextStyle(fontSize: 12),
+                      style: const TextStyle(fontSize: 14),
                     ),
                     const SizedBox(height: 8),
                     Wrap(

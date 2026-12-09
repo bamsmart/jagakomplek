@@ -139,7 +139,7 @@ class _ThemeOption extends StatelessWidget {
                       Text(
                         variant.tagline,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           height: 1.35,
                           color: AppColors.textSecondary,
                         ),

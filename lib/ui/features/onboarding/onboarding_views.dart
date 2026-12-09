@@ -175,7 +175,7 @@ class _CreateComplexViewState extends State<CreateComplexView> {
                       Text(
                         l10n.createComplexSubtitle,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           color: AppColors.textSecondary,
                           height: 1.4,
                         ),
@@ -243,7 +243,7 @@ class _CreateComplexViewState extends State<CreateComplexView> {
                       Text(
                         l10n.helperFirstBillNextMonth,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -253,7 +253,7 @@ class _CreateComplexViewState extends State<CreateComplexView> {
                           _error!,
                           style: TextStyle(
                             color: AppColors.dangerText,
-                            fontSize: 13,
+                            fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -589,7 +589,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
                     key: const ValueKey<String>('join_error_text'),
                     style: TextStyle(
                       color: AppColors.dangerText,
-                      fontSize: 13,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -615,7 +615,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     Text(
       context.l10n.joinCodeSubtitle,
       style: TextStyle(
-        fontSize: 13,
+        fontSize: 14,
         color: AppColors.textSecondary,
         height: 1.4,
       ),
@@ -667,7 +667,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     Text(
       'Dari ${_invite!.createdByName}. Anda tetap tercatat sebagai warga dan bisa beralih ke mode pengurus di profil.',
       style: TextStyle(
-        fontSize: 13,
+        fontSize: 14,
         color: AppColors.textSecondary,
         height: 1.4,
       ),
@@ -757,7 +757,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       Text(
         'PIN ini untuk masuk shift. HP ini akan terikat ke Anda, jadi tidak perlu memilih nama lagi. Saat masuk shift tetap wajib selfie dan berada di area komplek.',
         style: TextStyle(
-          fontSize: 13,
+          fontSize: 14,
           color: AppColors.textSecondary,
           height: 1.4,
         ),
@@ -828,7 +828,7 @@ class _FieldTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
   );
 }
 
@@ -964,7 +964,7 @@ class AddressFields extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             helper!,
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
         ],
       ],

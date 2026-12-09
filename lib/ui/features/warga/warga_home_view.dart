@@ -87,7 +87,7 @@ class WargaHomeView extends StatelessWidget {
                                   Text(
                                     _greetingForWib(repository.nowWib),
                                     style: TextStyle(
-                                      fontSize: 13,
+                                      fontSize: 14,
                                       fontWeight: FontWeight.w600,
                                       color: AppColors.textSecondary,
                                     ),
@@ -313,7 +313,7 @@ class WargaHomeView extends StatelessWidget {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -415,7 +415,7 @@ class _DuesHeroCard extends StatelessWidget {
                       child: Text(
                         AppStrings.current.duesForMonth(monthLabel),
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: mutedColor,
                         ),
@@ -455,7 +455,7 @@ class _DuesHeroCard extends StatelessWidget {
                       ? AppStrings.current.heroPendingSubtitle
                       : AppStrings.current.heroUnpaidSubtitle(unpaidCount),
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: mutedColor,
                     height: 1.35,
@@ -481,7 +481,7 @@ class _DuesHeroCard extends StatelessWidget {
                                 activeHouseCount,
                               ),
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w700,
                                 color: onHero,
                                 fontFeatures: AppTypography.tabular,
@@ -503,7 +503,7 @@ class _DuesHeroCard extends StatelessWidget {
                                 Text(
                                   AppStrings.current.viewStatusLink,
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 14,
                                     fontWeight: FontWeight.w700,
                                     color: linkColor,
                                   ),
@@ -609,7 +609,7 @@ class _CurrentGuardCard extends StatelessWidget {
                 child: Text(
                   state.headline,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textSecondary,
                   ),
@@ -660,7 +660,7 @@ class _CurrentGuardCard extends StatelessWidget {
                     Text(
                       state.subtitle,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: AppColors.textSecondary,
                         fontFeatures: AppTypography.tabular,
                       ),
@@ -694,7 +694,7 @@ class _CurrentGuardCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.successText,
                               ),
@@ -872,7 +872,7 @@ class _QuickTile extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary,
                 ),

@@ -77,20 +77,20 @@ class _AdminHousesResidentsSectionState
               const SizedBox(height: 6),
               Text(
                 'Penghuni: ${house.residentNames.join(', ')}',
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: 14),
               ),
               if (house.agreementNote != null)
                 Text(
                   'Catatan: ${house.agreementNote}',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     color: AppColors.textSecondary,
                   ),
                 ),
               const SizedBox(height: 12),
               const Text(
                 'Ubah status rumah (P04)',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 6),
               Wrap(
@@ -333,7 +333,7 @@ class _AdminHousesResidentsSectionState
                         'WA: ${AppInputValidators.formatIndonesianPhone(reg.phone)} · ${reg.memberType.label}'
                         '${reg.isNewHouse ? ' · Rumah baru, otomatis ditambahkan saat disetujui' : ''}',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -428,7 +428,7 @@ class _AdminHousesResidentsSectionState
                         child: Text(
                           h.displayLabel,
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: 14,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -447,7 +447,7 @@ class _AdminHousesResidentsSectionState
                             Text(
                               '${h.status.label}${h.isMergedChild ? ' · Digabung' : ''}${h.isRegisteredInApp ? '' : ' · Belum daftar aplikasi'}',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -709,7 +709,7 @@ class _AdminDuesAndMutationsSectionState
               const SizedBox(height: 4),
               Text(
                 'Format: nominal;keterangan per baris. Otomatis mencocokkan kode unik pembayaran warga.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -750,7 +750,7 @@ class _AdminDuesAndMutationsSectionState
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     '• ${RupiahFormatter.format(m.amountIdr)} — ${m.description}',
-                    style: const TextStyle(fontSize: 12),
+                    style: const TextStyle(fontSize: 14),
                   ),
                 ),
             ],
@@ -790,7 +790,7 @@ class _AdminDuesAndMutationsSectionState
                         Text(
                           'Tarif aktif: ${RupiahFormatter.format(c.rates.last.amountIdr)} · Berlaku ${c.rates.last.effectiveMonth.shortLabel}',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             color: AppColors.textSecondary,
                           ),
                         ),
