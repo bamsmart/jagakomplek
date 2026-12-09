@@ -13,6 +13,7 @@ import 'package:jaga_komplek/domain/engines/billing_engine.dart';
 import 'package:jaga_komplek/domain/engines/schedule_and_patrol_engine.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
+import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
@@ -689,8 +690,30 @@ void main() {
         final summary = repo.guardRatings.where((r) => r.guardId == guardId);
         expect(summary.length, 1);
         expect(summary.first.citizenStars, const <int>[5]);
+        expect(summary.first.citizenComments, isEmpty);
       },
     );
+
+    test('komentar rating tersimpan per satpam, komentar kosong diabaikan', () {
+      final repo = KomplekRepository.createPilotDemo();
+      final eligible = repo.guardsEligibleForRating(
+        repo.lastClosedPayrollMonth,
+      );
+      expect(eligible.length, greaterThanOrEqualTo(2));
+      final a = eligible[0].guard.id;
+      final b = eligible[1].guard.id;
+      final res = repo.submitGuardRatings(
+        starsByGuardId: <String, int>{a: 5, b: 3},
+        commentsByGuardId: <String, String>{a: '  Sigap buka portal ', b: ' '},
+      );
+      expect(res.isSuccess, isTrue);
+      GuardMonthlyRatingSummary of(String id) => repo.guardRatings.firstWhere(
+        (r) => r.guardId == id && r.periodMonth == repo.lastClosedPayrollMonth,
+      );
+      expect(of(a).citizenComments.last, 'Sigap buka portal');
+      expect(of(b).citizenComments, isNot(contains(' ')));
+      expect(of(b).citizenComments, isNot(contains('')));
+    });
 
     test('AppNavigationController.push menduplikasi-bersih rute yang sama', () {
       final nav = AppNavigationController();

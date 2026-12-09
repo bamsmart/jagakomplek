@@ -292,6 +292,8 @@
   "fieldDescribeComplaint": "Critakake keluhan",
   "hintDescribeComplaint": "Contone: Lampu dalan cedhak blok B mati wiwit mau bengi",
   "fieldFeedbackOptional": "Saran utawa apresiasi (opsional)",
+  "guardCommentLabel": "Komentar kanggo {name} (opsional)",
+  "guardCommentHint": "Tuladha: grapyak, cekatan mbukak portal",
   "fieldLicensePlate": "Nomor polisi",
   "hintLicensePlate": "Contone: B 1026 EZP",
   "fieldVehicleTypeNote": "Jenis / warna kendaraan (opsional)",

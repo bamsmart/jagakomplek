@@ -988,6 +988,14 @@ class AppLocalizationsJv extends AppLocalizations {
   String get fieldFeedbackOptional => 'Saran utawa apresiasi (opsional)';
 
   @override
+  String guardCommentLabel(String name) {
+    return 'Komentar kanggo $name (opsional)';
+  }
+
+  @override
+  String get guardCommentHint => 'Tuladha: grapyak, cekatan mbukak portal';
+
+  @override
   String get fieldLicensePlate => 'Nomor polisi';
 
   @override

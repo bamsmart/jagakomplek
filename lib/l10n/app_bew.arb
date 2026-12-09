@@ -292,6 +292,8 @@
   "fieldDescribeComplaint": "Ceritain keluhannye",
   "hintDescribeComplaint": "Contoh: Lampu jalan deket blok B mati dari kemaren malem",
   "fieldFeedbackOptional": "Masukan atau pujian (kalo ade)",
+  "guardCommentLabel": "Komentar buat {name} (kalo ade)",
+  "guardCommentHint": "Contoh: ramah, gesit bukain portal",
   "fieldLicensePlate": "Pelat nomor",
   "hintLicensePlate": "Contoh: B 1026 EZP",
   "fieldVehicleTypeNote": "Jenis / warne kendaraan (kalo ade)",

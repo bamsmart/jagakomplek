@@ -391,8 +391,12 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                               style: const TextStyle(fontSize: 14),
                               decoration: InputDecoration(
                                 isDense: true,
-                                hintText:
-                                    'Tulis komentar untuk ${entry.guard.fullName} (opsional)',
+                                labelText: l10n.guardCommentLabel(
+                                  entry.guard.fullName,
+                                ),
+                                hintText: l10n.guardCommentHint,
+                                floatingLabelBehavior:
+                                    FloatingLabelBehavior.auto,
                                 prefixIcon: const Icon(
                                   Icons.chat_bubble_outline_rounded,
                                   size: 18,

@@ -721,6 +721,21 @@ class _AdminGuardsAndPatrolSectionState
                                   color: AppColors.textSecondary,
                                 ),
                               ),
+                              // Latest resident comments for this guard.
+                              for (final c in r.citizenComments.reversed.take(
+                                3,
+                              ))
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Text(
+                                    '“$c”',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontStyle: FontStyle.italic,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                ),
                             ],
                           ),
                         ),

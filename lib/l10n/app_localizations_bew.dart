@@ -989,6 +989,14 @@ class AppLocalizationsBew extends AppLocalizations {
   String get fieldFeedbackOptional => 'Masukan atau pujian (kalo ade)';
 
   @override
+  String guardCommentLabel(String name) {
+    return 'Komentar buat $name (kalo ade)';
+  }
+
+  @override
+  String get guardCommentHint => 'Contoh: ramah, gesit bukain portal';
+
+  @override
   String get fieldLicensePlate => 'Pelat nomor';
 
   @override

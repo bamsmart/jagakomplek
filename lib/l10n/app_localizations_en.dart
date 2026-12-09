@@ -987,6 +987,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldFeedbackOptional => 'Feedback or appreciation (optional)';
 
   @override
+  String guardCommentLabel(String name) {
+    return 'Comment for $name (optional)';
+  }
+
+  @override
+  String get guardCommentHint => 'E.g. friendly, quick to open the gate';
+
+  @override
   String get fieldLicensePlate => 'License plate';
 
   @override

@@ -1177,6 +1177,77 @@ class _UploadProofViewState extends State<UploadProofView> {
       nav: widget.nav,
       title: l10n.uploadProofTitle,
       showBackButton: true,
+      bottomAction: AppPrimaryButton(
+        key: const ValueKey<String>('submit_proof_btn'),
+        label: _batchReceipts.isNotEmpty
+            ? l10n.sendBatchReceiptsBtn(_batchReceipts.length)
+            : l10n.sendProofBtn,
+        icon: Icons.send_outlined,
+        onPressed:
+            _isScanning ||
+                _isSubmitting ||
+                (_batchReceipts.isNotEmpty
+                    ? _batchReceipts.any((r) => r.userAmountIdr <= 0)
+                    : !hasProof)
+            ? null
+            : () {
+                setState(() => _isSubmitting = true);
+                final hasDraftAcc = widget.repository.bankAccounts.any(
+                  (a) => a.id == draft.selectedBankAccountId,
+                );
+                final fallbackAccId =
+                    widget.repository.bankAccounts
+                        .where((a) => !a.isCashRegister && a.isActive)
+                        .map((a) => a.id)
+                        .firstOrNull ??
+                    widget.repository.bankAccounts
+                        .map((a) => a.id)
+                        .firstOrNull ??
+                    draft.selectedBankAccountId;
+                final targetAccId = hasDraftAcc
+                    ? draft.selectedBankAccountId
+                    : fallbackAccId;
+
+                final res = _batchReceipts.isNotEmpty
+                    ? widget.repository.submitBatchPayment(
+                        house: house,
+                        bankAccountId: targetAccId,
+                        receipts: _batchReceipts,
+                        selectedMonths: draft.selectedMonths,
+                        note: _noteController.text.trim(),
+                      )
+                    : widget.repository.submitPayment(
+                        house: house,
+                        selectedMonths: draft.selectedMonths,
+                        bankAccountId: targetAccId,
+                        totalTransferIdr: draft.totalTransferIdr,
+                        rawOcrText: effectiveOcrText,
+                        proofImageBytes:
+                            _capturedBytes ??
+                            Uint8List.fromList(
+                              utf8.encode(
+                                '${house.id}-${draft.totalTransferIdr}-${DateTime.now().microsecondsSinceEpoch}',
+                              ),
+                            ),
+                        note: _noteController.text.trim(),
+                      );
+                if (res.isSuccess) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Bukti terkirim! Status tagihan menunggu verifikasi.',
+                      ),
+                    ),
+                  );
+                  widget.nav.go(AppRoute.wargaHome);
+                } else {
+                  setState(() => _isSubmitting = false);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(res.errorOrNull!.message)),
+                  );
+                }
+              },
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -1591,78 +1662,6 @@ class _UploadProofViewState extends State<UploadProofView> {
                 labelText: context.l10n.fieldNoteOptional,
                 hintText: context.l10n.hintPayNextMonth,
               ),
-            ),
-            const SizedBox(height: 18),
-            AppPrimaryButton(
-              key: const ValueKey<String>('submit_proof_btn'),
-              label: _batchReceipts.isNotEmpty
-                  ? l10n.sendBatchReceiptsBtn(_batchReceipts.length)
-                  : l10n.sendProofBtn,
-              icon: Icons.send_outlined,
-              onPressed:
-                  _isScanning ||
-                      _isSubmitting ||
-                      (_batchReceipts.isNotEmpty
-                          ? _batchReceipts.any((r) => r.userAmountIdr <= 0)
-                          : !hasProof)
-                  ? null
-                  : () {
-                      setState(() => _isSubmitting = true);
-                      final hasDraftAcc = widget.repository.bankAccounts.any(
-                        (a) => a.id == draft.selectedBankAccountId,
-                      );
-                      final fallbackAccId =
-                          widget.repository.bankAccounts
-                              .where((a) => !a.isCashRegister && a.isActive)
-                              .map((a) => a.id)
-                              .firstOrNull ??
-                          widget.repository.bankAccounts
-                              .map((a) => a.id)
-                              .firstOrNull ??
-                          draft.selectedBankAccountId;
-                      final targetAccId = hasDraftAcc
-                          ? draft.selectedBankAccountId
-                          : fallbackAccId;
-
-                      final res = _batchReceipts.isNotEmpty
-                          ? widget.repository.submitBatchPayment(
-                              house: house,
-                              bankAccountId: targetAccId,
-                              receipts: _batchReceipts,
-                              selectedMonths: draft.selectedMonths,
-                              note: _noteController.text.trim(),
-                            )
-                          : widget.repository.submitPayment(
-                              house: house,
-                              selectedMonths: draft.selectedMonths,
-                              bankAccountId: targetAccId,
-                              totalTransferIdr: draft.totalTransferIdr,
-                              rawOcrText: effectiveOcrText,
-                              proofImageBytes:
-                                  _capturedBytes ??
-                                  Uint8List.fromList(
-                                    utf8.encode(
-                                      '${house.id}-${draft.totalTransferIdr}-${DateTime.now().microsecondsSinceEpoch}',
-                                    ),
-                                  ),
-                              note: _noteController.text.trim(),
-                            );
-                      if (res.isSuccess) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Bukti terkirim! Status tagihan menunggu verifikasi.',
-                            ),
-                          ),
-                        );
-                        widget.nav.go(AppRoute.wargaHome);
-                      } else {
-                        setState(() => _isSubmitting = false);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(res.errorOrNull!.message)),
-                        );
-                      }
-                    },
             ),
           ],
         ),

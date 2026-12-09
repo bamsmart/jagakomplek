@@ -292,6 +292,8 @@
   "fieldDescribeComplaint": "Describe the issue",
   "hintDescribeComplaint": "e.g., Street light near Block B has been out since last night",
   "fieldFeedbackOptional": "Feedback or appreciation (optional)",
+  "guardCommentLabel": "Comment for {name} (optional)",
+  "guardCommentHint": "E.g. friendly, quick to open the gate",
   "fieldLicensePlate": "License plate",
   "hintLicensePlate": "e.g., B 1026 EZP",
   "fieldVehicleTypeNote": "Vehicle type / color (optional)",

@@ -477,6 +477,13 @@
   "fieldDescribeComplaint": "Ceritakan keluhan",
   "hintDescribeComplaint": "Contoh: Lampu jalan dekat blok B mati sejak kemarin malam",
   "fieldFeedbackOptional": "Masukan atau apresiasi (opsional)",
+  "guardCommentLabel": "Komentar untuk {name} (opsional)",
+  "@guardCommentLabel": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "guardCommentHint": "Contoh: ramah, sigap bantu buka portal",
   "fieldLicensePlate": "Nomor polisi",
   "hintLicensePlate": "Contoh: B 1026 EZP",
   "fieldVehicleTypeNote": "Jenis / warna kendaraan (opsional)",

@@ -1856,6 +1856,18 @@ abstract class AppLocalizations {
   /// **'Masukan atau apresiasi (opsional)'**
   String get fieldFeedbackOptional;
 
+  /// No description provided for @guardCommentLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Komentar untuk {name} (opsional)'**
+  String guardCommentLabel(String name);
+
+  /// No description provided for @guardCommentHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: ramah, sigap bantu buka portal'**
+  String get guardCommentHint;
+
   /// No description provided for @fieldLicensePlate.
   ///
   /// In id, this message translates to:

@@ -292,6 +292,8 @@
   "fieldDescribeComplaint": "Carioskeun keluhan",
   "hintDescribeComplaint": "Conto: Lampu jalan caket blok B pareum ti wengi tadi",
   "fieldFeedbackOptional": "Saran atanapi apresiasi (opsional)",
+  "guardCommentLabel": "Koméntar kanggo {name} (opsional)",
+  "guardCommentHint": "Conto: someah, gancang muka portal",
   "fieldLicensePlate": "Nomor pulisi",
   "hintLicensePlate": "Conto: B 1026 EZP",
   "fieldVehicleTypeNote": "Jenis / warna kandaraan (opsional)",

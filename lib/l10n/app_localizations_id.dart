@@ -989,6 +989,14 @@ class AppLocalizationsId extends AppLocalizations {
   String get fieldFeedbackOptional => 'Masukan atau apresiasi (opsional)';
 
   @override
+  String guardCommentLabel(String name) {
+    return 'Komentar untuk $name (opsional)';
+  }
+
+  @override
+  String get guardCommentHint => 'Contoh: ramah, sigap bantu buka portal';
+
+  @override
   String get fieldLicensePlate => 'Nomor polisi';
 
   @override
