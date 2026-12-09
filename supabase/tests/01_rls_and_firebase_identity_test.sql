@@ -29,6 +29,9 @@ BEGIN
   EXECUTE 'SET LOCAL ROLE authenticated';
 END;
 $$;
+-- 0015 removes the implicit EXECUTE-to-PUBLIC default; the helper is called
+-- again while already impersonating `authenticated`.
+GRANT EXECUTE ON FUNCTION pg_temp.set_firebase_jwt(TEXT, TEXT, TEXT) TO PUBLIC;
 
 -- 1. Verify no active function in public/app still references auth.uid()
 SELECT is(
@@ -37,6 +40,7 @@ SELECT is(
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname IN ('public', 'app')
+      AND p.prokind = 'f'
       AND pg_get_functiondef(p.oid) ILIKE '%auth.uid()%'
   ),
   0,

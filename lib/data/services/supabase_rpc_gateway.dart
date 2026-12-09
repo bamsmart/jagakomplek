@@ -8,13 +8,24 @@ import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 final class SupabaseErrorMapper {
   const SupabaseErrorMapper._();
 
+  /// Matches a status code reported by PostgREST / FunctionsException, e.g.
+  /// `statusCode: 401`, `code: 503` or `status 540`.
+  static final RegExp _httpStatus = RegExp(
+    r'\b(http|status(code)?|code)\s*[:=]?\s*"?(401|503|540)\b',
+    caseSensitive: false,
+  );
+
   static AppException map(Object error) {
     if (error is AppException) return error;
     final raw = error.toString();
     final upper = raw.toUpperCase();
+    final httpStatus = _httpStatus.firstMatch(raw)?.group(3);
 
-    if (upper.contains('540') ||
-        upper.contains('503') ||
+    // HTTP status codes are matched as whole numbers only: a bare
+    // `contains('401')` also matched UUIDs, amounts and hints in the message
+    // and turned real server errors into "session expired".
+    if (httpStatus == '540' ||
+        httpStatus == '503' ||
         upper.contains('PROJECT_PAUSED') ||
         upper.contains('SERVICE UNAVAILABLE')) {
       return const AppException(
@@ -36,7 +47,7 @@ final class SupabaseErrorMapper {
     }
     if (upper.contains('NOT_SIGNED_IN') ||
         upper.contains('JWT EXPIRED') ||
-        upper.contains('401')) {
+        httpStatus == '401') {
       return const AppException(
         code: 'SESSION_EXPIRED',
         message: 'Sesi masuk Anda sudah habis. Silakan masuk kembali.',
@@ -196,6 +207,37 @@ final class SupabaseErrorMapper {
       return const AppException(
         code: 'ACCOUNT_NOT_FOUND',
         message: 'Rekening tujuan komplek tidak ditemukan atau tidak aktif.',
+      );
+    }
+    if (upper.contains('INVALID_CAPTURE_TIME')) {
+      return const AppException(
+        code: 'INVALID_CAPTURE_TIME',
+        message:
+            'Jam di HP tidak sesuai. Nyalakan "Waktu otomatis" di pengaturan HP lalu ulangi.',
+      );
+    }
+    if (upper.contains('CHECKPOINT_NOT_FOUND')) {
+      return const AppException(
+        code: 'CHECKPOINT_NOT_FOUND',
+        message: 'Titik patroli tidak ditemukan. Muat ulang data komplek.',
+      );
+    }
+    if (upper.contains('NO_ACTIVE_SHIFT')) {
+      return const AppException(
+        code: 'NO_ACTIVE_SHIFT',
+        message: 'Masuk shift terlebih dahulu sebelum menulis buku jaga.',
+      );
+    }
+    if (upper.contains('ALERT_NOT_FOUND')) {
+      return const AppException(
+        code: 'ALERT_NOT_FOUND',
+        message: 'Alarm darurat ini sudah tidak aktif.',
+      );
+    }
+    if (upper.contains('HOUSE_NOT_FOUND')) {
+      return const AppException(
+        code: 'HOUSE_NOT_FOUND',
+        message: 'Rumah tidak ditemukan di komplek ini.',
       );
     }
     if (upper.contains('NO_MONTH_SELECTED')) {

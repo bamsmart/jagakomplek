@@ -120,6 +120,26 @@ class SupabaseDataGateway {
     OfflinePhotoBlobStore? photoBlobStore,
   }) : photoBlobStore = photoBlobStore ?? OfflinePhotoBlobStore.createDefault();
 
+  /// Tables whose secret columns are not readable by `authenticated`
+  /// (migration 0015). `select=*` on them fails with 42501, so the client must
+  /// request only the granted columns. Keep in sync with 0015 section 4.
+  @visibleForTesting
+  static const Map<String, String> restrictedSelectColumns = <String, String>{
+    // Hidden: pin_hash.
+    'guards':
+        'id,complex_id,user_id,guard_type,phone_mode,failed_pin_attempts,'
+        'pin_locked_until,join_date,end_date,is_active,pin_locked_at,'
+        'pin_updated_at',
+    // Hidden: qr_secret.
+    'checkpoints':
+        'id,complex_id,name,latitude,longitude,radius_meters,sort_order,'
+        'is_active',
+    // Hidden: auth_uid.
+    'users':
+        'id,complex_id,full_name,phone,email,primary_role,is_approved,'
+        'is_active,whatsapp_reminder_enabled,last_active_at,created_at',
+  };
+
   final SupabaseClient _client;
   final SupabaseRpcGateway rpcGateway;
   final SupabaseStorageService storageService;
@@ -609,7 +629,7 @@ class SupabaseDataGateway {
   }) async {
     PostgrestTransformBuilder<PostgrestList> query = _client
         .from(table)
-        .select()
+        .select(restrictedSelectColumns[table] ?? '*')
         .eq('complex_id', complexId);
     if (orderBy != null) {
       query = query.order(orderBy, ascending: ascending);
@@ -636,7 +656,7 @@ class SupabaseDataGateway {
       final to = from + safeSize;
       final dynamic raw = await _client
           .from(table)
-          .select()
+          .select(restrictedSelectColumns[table] ?? '*')
           .eq('complex_id', complexId)
           .order(orderBy, ascending: false)
           .range(from, to);

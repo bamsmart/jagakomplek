@@ -10,9 +10,14 @@ jobs:
   daily-encrypted-backup:
     name: Encrypted pg_dump Backup
     runs-on: ubuntu-latest
+    # `secrets` is not allowed in step-level `if:`; expose them as env so
+    # optional steps can be skipped when a secret is not configured.
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
     steps:
       - name: Dump & Encrypt Supabase Database
-        if: ${{ secrets.SUPABASE_DB_URL != '' && secrets.BACKUP_ENCRYPTION_PASSPHRASE != '' }}
+        if: ${{ env.SUPABASE_DB_URL != '' && env.BACKUP_ENCRYPTION_PASSPHRASE != '' }}
         run: |
           sudo apt-get update && sudo apt-get install -y postgresql-client gnupg
           STAMP=$(date -u +"%Y%m%d_%H%M%S")
@@ -25,7 +30,7 @@ jobs:
           BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
 
       - name: Upload Encrypted Backup Artifact (30 days retention)
-        if: ${{ secrets.SUPABASE_DB_URL != '' && secrets.BACKUP_ENCRYPTION_PASSPHRASE != '' }}
+        if: ${{ env.SUPABASE_DB_URL != '' && env.BACKUP_ENCRYPTION_PASSPHRASE != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: db-backup-encrypted
@@ -35,11 +40,20 @@ jobs:
   keepalive-and-quota:
     name: Prevent Free-Tier Pause & Run Quota Check
     runs-on: ubuntu-latest
+    # `secrets` is not allowed in step-level `if:`; expose them as env so
+    # optional steps can be skipped when a secret is not configured.
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - name: Lightweight REST Ping (prevents 7-day auto-pause)
-        if: ${{ secrets.SUPABASE_URL != '' && secrets.SUPABASE_PUBLISHABLE_KEY != '' }}
+        if: ${{ env.SUPABASE_URL != '' && env.SUPABASE_PUBLISHABLE_KEY != '' }}
         run: |
-          curl -fsS -o /dev/null \
-            -H "apikey: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}" \
-            "${{ secrets.SUPABASE_URL }}/rest/v1/"
+          # Hits a real DB query (anon-callable RPC) so the project counts as
+          # active; the bare /rest/v1/ root does not touch any table.
+          curl -fsS -o /dev/null -X POST \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"p_join_code":"KEEPALIVE"}' \
+            "$SUPABASE_URL/rest/v1/rpc/lookup_complex_server"
           echo "Keep-alive ping OK."

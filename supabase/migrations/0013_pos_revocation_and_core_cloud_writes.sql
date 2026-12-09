@@ -37,7 +37,7 @@ AS $$
   AND NOT EXISTS (
     SELECT 1
     FROM users u
-    WHERE u.firebase_uid = app.current_sub()
+    WHERE u.auth_uid = app.current_sub()
       AND u.is_active = TRUE
   );
 $$;
@@ -84,10 +84,12 @@ BEGIN
   WHERE id = v_pos.id;
 
   INSERT INTO audit_logs (
-    complex_id, actor_user_id, module, entity_id, action, old_value, new_value
+    complex_id, actor_user_id, actor_label, module, target_table, target_id, action, old_value, new_value
   ) VALUES (
     v_complex_id,
     v_actor_id,
+    COALESCE((SELECT full_name FROM users WHERE id = v_actor_id), 'Pengurus'),
+    'pos_devices',
     'pos_devices',
     v_pos.id,
     'Cabut akses perangkat HP Pos',
@@ -511,11 +513,13 @@ BEGIN
 
   IF v_user_id IS NOT NULL THEN
     INSERT INTO audit_logs (
-      complex_id, actor_user_id, module, entity_id, action, old_value, new_value
+      complex_id, actor_user_id, actor_label, module, target_table, target_id, action, old_value, new_value
     ) VALUES (
       v_complex_id,
       v_user_id,
+      COALESCE((SELECT full_name FROM users WHERE id = v_user_id), 'Pengguna'),
       'emergency',
+      'emergency_alerts',
       v_alert.id,
       CASE WHEN v_clean_status = 'false_alarm_cancelled'
         THEN 'Batalkan alarm darurat (salah tekan)'
@@ -570,9 +574,10 @@ BEGIN
   RETURNING id INTO v_id;
 
   INSERT INTO audit_logs (
-    complex_id, actor_user_id, module, entity_id, action, new_value
+    complex_id, actor_user_id, actor_label, module, target_table, target_id, action, new_value
   ) VALUES (
-    v_complex_id, v_user_id, 'announcements', v_id, 'Terbitkan pengumuman', jsonb_build_object('title', left(v_title, 160))
+    v_complex_id, v_user_id, COALESCE((SELECT full_name FROM users WHERE id = v_user_id), 'Pengurus'),
+    'announcements', 'announcements', v_id, 'Terbitkan pengumuman', jsonb_build_object('title', left(v_title, 160))
   );
 
   RETURN jsonb_build_object('announcement_id', v_id);
@@ -756,10 +761,12 @@ BEGIN
   WHERE id = v_acc.id;
 
   INSERT INTO audit_logs (
-    complex_id, actor_user_id, module, entity_id, action, old_value, new_value
+    complex_id, actor_user_id, actor_label, module, target_table, target_id, action, old_value, new_value
   ) VALUES (
     v_complex_id,
     v_user_id,
+    COALESCE((SELECT full_name FROM users WHERE id = v_user_id), 'Pengurus'),
+    'transactions',
     'transactions',
     v_tx_id,
     'Input pengeluaran kas',
