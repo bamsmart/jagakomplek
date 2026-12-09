@@ -106,7 +106,10 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy build/web --project-name=jaga-komplek-pwa
+          # Staging goes to the `staging` preview branch
+          # (https://staging.jaga-komplek-pwa.pages.dev); only a manual
+          # `production` run updates the main URL (jaga-komplek-pwa.pages.dev).
+          command: pages deploy build/web --project-name=jaga-komplek-pwa --branch=${{ (github.event_name == 'workflow_dispatch' && inputs.environment == 'production') && 'main' || 'staging' }}
 
   build-android-aab:
     name: Build Signed Android App Bundle (AAB)
