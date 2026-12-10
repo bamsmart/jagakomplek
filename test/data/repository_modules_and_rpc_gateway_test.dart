@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/repositories/modules/repository_modules.dart';
+import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
@@ -201,6 +202,12 @@ void main() {
           SupabaseErrorMapper.map('Exception: PAIR_CODE_EXPIRED').code,
           'PAIR_CODE_EXPIRED',
         );
+        // 0026: bukti ganda dari HP lain ditolak permanen (tidak diulang).
+        final alreadySubmitted = SupabaseErrorMapper.map(
+          'PostgrestException(message: ALREADY_SUBMITTED, code: P0001)',
+        );
+        expect(alreadySubmitted.code, 'ALREADY_SUBMITTED');
+        expect(OfflineSyncQueue.isPermanentError(alreadySubmitted), isTrue);
       },
     );
 

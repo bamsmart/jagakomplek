@@ -150,6 +150,8 @@ class OfflineSyncQueue extends ChangeNotifier {
     'HOUSE_NOT_FOUND',
     'PAYMENT_NOT_FOUND',
     'ALREADY_CHECKED_IN',
+    // Another house member already sent proof for the same month (0026).
+    'ALREADY_SUBMITTED',
   };
 
   /// Error codes representing network unavailability or temporary server pause.
