@@ -82,6 +82,8 @@ class LocalSnapshotCache {
           'links': snapshot.links,
           'emergency_alerts': snapshot.emergencyAlerts,
           'audit_logs': snapshot.auditLogs,
+          'committee_members': snapshot.committeeMembers,
+          'invites': snapshot.invites,
         },
       };
       await prefs.setString(storageKey, jsonEncode(payload));
@@ -149,6 +151,8 @@ class LocalSnapshotCache {
         links: rows('links'),
         emergencyAlerts: rows('emergency_alerts'),
         auditLogs: rows('audit_logs'),
+        committeeMembers: rows('committee_members'),
+        invites: rows('invites'),
       );
 
       final savedAt =

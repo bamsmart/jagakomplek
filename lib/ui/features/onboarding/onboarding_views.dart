@@ -8,7 +8,9 @@ import 'package:jaga_komplek/core/utils/idempotency_key.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
+import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
@@ -238,7 +240,6 @@ class _CreateComplexViewState extends State<CreateComplexView> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      const SizedBox(height: 12),
                       TextFormField(
                         key: const ValueKey<String>('create_phone_field'),
                         controller: _phone,
@@ -403,6 +404,26 @@ class _CreateComplexViewState extends State<CreateComplexView> {
   }
 }
 
+/// One plain message per dead-code status, by who sends new links.
+String inviteStatusMessage(RemoteInviteStatus status, InviteKind? kind) {
+  final sender = switch (kind) {
+    InviteKind.satpam => 'koordinator keamanan',
+    InviteKind.pengurus => 'ketua',
+    _ => 'pengurus',
+  };
+  return switch (status) {
+    RemoteInviteStatus.used =>
+      'Link ini sudah dipakai. Satu link hanya untuk satu orang. Minta link baru ke $sender.',
+    RemoteInviteStatus.expired =>
+      'Link ini sudah lewat 7 hari dan tidak berlaku lagi. Minta link baru ke $sender.',
+    RemoteInviteStatus.revoked =>
+      'Link ini sudah dibatalkan oleh $sender. Minta link baru kalau memang diundang.',
+    RemoteInviteStatus.notFound =>
+      'Kode tidak ditemukan. Periksa lagi kodenya, atau tempel link lengkap dari WhatsApp.',
+    RemoteInviteStatus.active => '',
+  };
+}
+
 enum _JoinStage { enterCode, pengurus, satpam }
 
 /// Opens any invite: a committee invite, a personal-phone guard invite, or the
@@ -426,13 +447,23 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
   final TextEditingController _code = TextEditingController();
   final TextEditingController _name = TextEditingController();
   final TextEditingController _phone = TextEditingController();
+  final TextEditingController _block = TextEditingController();
+  final TextEditingController _number = TextEditingController();
   final TextEditingController _pin = TextEditingController();
   final TextEditingController _pinRepeat = TextEditingController();
   _JoinStage _stage = _JoinStage.enterCode;
   ComplexInvite? _invite;
+
+  /// Server preview of the opened code (cloud mode, Tahap 2.4).
+  RemoteInvitePreview? _preview;
+  bool _houseRented = false;
   String? _error;
   bool _consumedPending = false;
   bool _submitting = false;
+
+  bool get _isCloud =>
+      !widget.repository.isDemoMode &&
+      AppSessionScope.maybeOf(context)?.effectiveRpcGateway != null;
 
   @override
   void didChangeDependencies() {
@@ -442,8 +473,14 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     final session = AppSessionScope.maybeOf(context);
     final pending = session?.pendingInviteCode;
     if (pending != null) {
-      session!.pendingInviteCode = null;
+      // The saved code stays until the server has processed it (Tahap 2.7):
+      // it is cleared on success, on a dead code, or when the person leaves.
       _code.text = pending;
+      if (_isCloud) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(_next());
+        });
+      }
     }
   }
 
@@ -452,12 +489,20 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     _code.dispose();
     _name.dispose();
     _phone.dispose();
+    _block.dispose();
+    _number.dispose();
     _pin.dispose();
     _pinRepeat.dispose();
     super.dispose();
   }
 
+  void _clearPendingCode() {
+    AppSessionScope.maybeOf(context)?.pendingInviteCode = null;
+  }
+
   String _extractCleanCode(String raw) {
+    final fromLink = OnboardingLinks.extractCode(raw);
+    if (fromLink != null) return fromLink;
     final trimmed = raw.trim();
     final lastSlash = trimmed.lastIndexOf('/');
     final segment = lastSlash >= 0 ? trimmed.substring(lastSlash + 1) : trimmed;
@@ -478,24 +523,33 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
         return;
       }
       unawaited(HapticFeedback.selectionClick());
-      if (cleanCode.length <= 6) {
-        setState(() {
-          _submitting = true;
-          _error = null;
-        });
-        try {
-          final dirRes = await rpc.lookupComplexServer(cleanCode);
-          if (!mounted) return;
-          if (dirRes.isSuccess) {
-            final entry = dirRes.valueOrNull!;
-            if (!entry.found) {
-              setState(
-                () => _error =
-                    'Kode komplek "$cleanCode" tidak ditemukan. Periksa kembali kodenya.',
-              );
-              return;
-            }
-            if (entry.isDedicatedServer &&
+      setState(() {
+        _submitting = true;
+        _error = null;
+      });
+      try {
+        final previewRes = await rpc.previewInvite(cleanCode);
+        if (!mounted) return;
+        if (previewRes.isFailure) {
+          setState(() => _error = previewRes.errorOrNull!.message);
+          return;
+        }
+        final preview = previewRes.valueOrNull!;
+        if (!preview.isActive) {
+          _clearPendingCode();
+          setState(
+            () => _error = inviteStatusMessage(preview.status, preview.kind),
+          );
+          return;
+        }
+        switch (preview.kind) {
+          case InviteKind.warga:
+            final dirRes = await rpc.lookupComplexServer(cleanCode);
+            if (!mounted) return;
+            final entry = dirRes.valueOrNull;
+            if (entry != null &&
+                entry.found &&
+                entry.isDedicatedServer &&
                 entry.supabaseUrl.isNotEmpty &&
                 entry.supabaseUrl != session!.environment.supabaseUrl) {
               setState(
@@ -504,29 +558,40 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
               );
               return;
             }
-          }
-          session!.activeJoinCode = cleanCode;
-          setState(() => _error = null);
-          widget.nav.push(AppRoute.wargaDaftar);
-          return;
-        } finally {
-          if (mounted) {
-            setState(() => _submitting = false);
-          }
+            session!.activeJoinCode = cleanCode;
+            setState(() => _error = null);
+            widget.nav.push(AppRoute.wargaDaftar);
+          case InviteKind.pengurus:
+            if (CommitteePosition.fromServerCode(preview.roleCode) == null) {
+              setState(
+                () => _error =
+                    'Undangan ini tidak menyebut jabatan. Minta link baru ke ketua.',
+              );
+              return;
+            }
+            setState(() {
+              _preview = preview;
+              _stage = _JoinStage.pengurus;
+            });
+          case InviteKind.satpam:
+            setState(() {
+              _preview = preview;
+              _stage = _JoinStage.satpam;
+            });
+          case null:
+            setState(
+              () => _error = inviteStatusMessage(
+                RemoteInviteStatus.notFound,
+                null,
+              ),
+            );
+        }
+        return;
+      } finally {
+        if (mounted) {
+          setState(() => _submitting = false);
         }
       }
-      setState(() {
-        _invite = ComplexInvite(
-          code: cleanCode,
-          kind: InviteKind.pengurus,
-          createdAtWib: widget.repository.nowWib,
-          expiresAtWib: widget.repository.nowWib.add(const Duration(days: 7)),
-          createdByName: 'Pengurus',
-        );
-        _stage = _JoinStage.pengurus;
-        _error = null;
-      });
-      return;
     }
 
     final invite = widget.repository.findInvite(_code.text);
@@ -566,27 +631,37 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     }
   }
 
+  String get _activeCode => _preview?.code ?? _invite?.code ?? '';
+
+  CommitteePosition? get _position => _preview != null
+      ? CommitteePosition.fromServerCode(_preview!.roleCode)
+      : _invite?.position;
+
   Future<void> _acceptCommittee() async {
     if (_submitting) return;
     if (!(_committeeFormKey.currentState?.validate() ?? false)) return;
     final session = AppSessionScope.maybeOf(context);
-    final cloudAuth = session?.cloudAuth;
-    if (!widget.repository.isDemoMode && cloudAuth != null) {
+    final rpc = session?.effectiveRpcGateway;
+    if (!widget.repository.isDemoMode && rpc != null) {
       setState(() {
         _submitting = true;
         _error = null;
       });
       try {
-        final res = await cloudAuth.rpcGateway.acceptCommitteeInvite(
-          code: _invite!.code,
+        final res = await rpc.acceptCommitteeInviteV2(
+          code: _activeCode,
           fullName: _name.text.trim(),
           phone: _phone.text.trim(),
+          houseBlock: _block.text.trim(),
+          houseNumber: _number.text.trim(),
+          houseRented: _houseRented,
         );
         if (!mounted) return;
         if (res.isFailure) {
           setState(() => _error = res.errorOrNull!.message);
           return;
         }
+        _clearPendingCode();
         await session!.refreshCloudMemberships();
         final hydrateRes = await session.hydrateActiveCloudComplex();
         if (!mounted) return;
@@ -603,7 +678,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     }
 
     final res = widget.repository.acceptCommitteeInvite(
-      code: _invite!.code,
+      code: _activeCode,
       fullName: _name.text,
       phone: _phone.text,
     );
@@ -611,6 +686,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       setState(() => _error = res.errorOrNull!.message);
       return;
     }
+    _clearPendingCode();
     unawaited(HapticFeedback.mediumImpact());
     widget.nav.go(AppRoute.pengurusDashboard);
   }
@@ -629,16 +705,20 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     final session = AppSessionScope.maybeOf(context);
     final cloudAuth = session?.cloudAuth;
     if (!widget.repository.isDemoMode && cloudAuth != null) {
+      // Decision 5: a guard on their own phone signs in with Google, so the
+      // phone and the guard's data are tied to that account.
+      final uid = cloudAuth.currentFirebaseUser?.uid;
+      if (uid == null || !session!.isSignedIn) {
+        setState(() => _error = guardNeedsGoogleMessage);
+        return;
+      }
       setState(() {
         _submitting = true;
         _error = null;
       });
       try {
-        final uid =
-            cloudAuth.currentFirebaseUser?.uid ??
-            'pos_${DateTime.now().millisecondsSinceEpoch}';
         final res = await cloudAuth.rpcGateway.acceptGuardInvite(
-          code: _invite!.code,
+          code: _activeCode,
           newPin: _pin.text,
           deviceFingerprint: uid,
         );
@@ -647,7 +727,8 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
           setState(() => _error = res.errorOrNull!.message);
           return;
         }
-        await session!.refreshCloudMemberships();
+        _clearPendingCode();
+        await session.refreshCloudMemberships();
         await session.hydrateActiveCloudComplex();
         if (!mounted) return;
         unawaited(HapticFeedback.mediumImpact());
@@ -661,16 +742,22 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     }
 
     final res = widget.repository.acceptGuardInvite(
-      code: _invite!.code,
+      code: _activeCode,
       newPin: _pin.text,
     );
     if (res.isFailure) {
       setState(() => _error = res.errorOrNull!.message);
       return;
     }
+    _clearPendingCode();
     unawaited(HapticFeedback.mediumImpact());
     widget.nav.go(AppRoute.satpamMasukShift);
   }
+
+  static const String guardNeedsGoogleMessage =
+      'Satpam yang memakai HP pribadi perlu masuk dengan akun Google dulu. '
+      'Keluar dari layar ini, pilih "Masuk dengan Google", lalu buka link dari koordinator keamanan lagi. '
+      'Kalau memakai HP pos bersama, tidak perlu link ini: minta koordinator memasangkan HP pos.';
 
   @override
   Widget build(BuildContext context) {
@@ -684,10 +771,12 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
             if (_stage != _JoinStage.enterCode) {
               setState(() {
                 _stage = _JoinStage.enterCode;
+                _preview = null;
                 _error = null;
               });
               return;
             }
+            _clearPendingCode();
             if (!widget.nav.pop()) widget.nav.go(AppRoute.login);
           },
         ),
@@ -779,7 +868,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     ),
     const SizedBox(height: 10),
     Text(
-      'Anda diundang menjadi ${_invite!.position!.label} di ${repo.config.complexName}',
+      'Anda diundang menjadi ${_position?.label ?? 'pengurus'} di ${_preview?.complexName ?? repo.config.complexName}',
       style: TextStyle(
         fontFamily: AppTypography.displayFont,
         fontSize: 18,
@@ -789,7 +878,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     ),
     const SizedBox(height: 4),
     Text(
-      'Dari ${_invite!.createdByName}. Anda tetap tercatat sebagai warga dan bisa beralih ke mode pengurus di profil.',
+      'Dari ${_preview?.inviterName ?? _invite?.createdByName ?? 'Pengurus'}. Pengurus juga warga, jadi daftarkan rumah Anda di komplek ini. Rumah disetujui pengurus lain; selama menunggu, Anda sudah bisa memakai menu pengurus.',
       style: TextStyle(
         fontSize: 14,
         color: AppColors.textSecondary,
@@ -827,14 +916,13 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
             inputFormatters: AppInputFormatters.phone,
             validator: (v) => AppInputValidators.validateIndonesianPhone(
               v,
-              fieldName: context.l10n.fieldWhatsappOptional,
-              required: false,
+              fieldName: 'Nomor WhatsApp',
             ),
             onChanged: (_) {
               if (_error != null) setState(() => _error = null);
             },
             decoration: InputDecoration(
-              labelText: context.l10n.fieldWhatsappOptional,
+              labelText: context.l10n.fieldActiveWhatsapp,
               suffixIcon: ContactPickerIconButton(
                 mediaService: widget.repository.mediaOcrService,
                 phoneController: _phone,
@@ -845,23 +933,55 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
               ),
             ),
           ),
+          const SizedBox(height: 12),
+          AddressFields(
+            block: _block,
+            number: _number,
+            keyPrefix: 'join',
+            helper: context.l10n.helperFounderHouse,
+            onChanged: () {
+              if (_error != null) setState(() => _error = null);
+            },
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            children: <Widget>[
+              ChoiceChip(
+                key: const ValueKey<String>('join_house_occupied'),
+                label: const Text('Dihuni'),
+                selected: !_houseRented,
+                onSelected: (_) => setState(() => _houseRented = false),
+              ),
+              ChoiceChip(
+                key: const ValueKey<String>('join_house_rented'),
+                label: const Text('Disewakan'),
+                selected: _houseRented,
+                onSelected: (_) => setState(() => _houseRented = true),
+              ),
+            ],
+          ),
         ],
       ),
     ),
     const SizedBox(height: 16),
     AppPrimaryButton(
       key: const ValueKey<String>('join_accept_btn'),
-      label: context.l10n.btnJoinAsPosition(_invite!.position!.label),
+      label: context.l10n.btnJoinAsPosition(_position?.label ?? 'Pengurus'),
       icon: Icons.check_rounded,
-      onPressed: _acceptCommittee,
+      onPressed: _submitting ? null : () => unawaited(_acceptCommittee()),
     ),
   ];
 
   List<Widget> _guardStage(KomplekRepository repo) {
-    final guardName = repo.guards
-        .where((g) => g.id == _invite!.guardId)
-        .map((g) => g.fullName)
-        .firstOrNull;
+    final guardName =
+        _preview?.guardName ??
+        repo.guards
+            .where((g) => g.id == _invite?.guardId)
+            .map((g) => g.fullName)
+            .firstOrNull;
+    final session = AppSessionScope.maybeOf(context);
+    final needsGoogle = _isCloud && session != null && !session.isSignedIn;
     return <Widget>[
       StatusPill(
         label: context.l10n.guardPersonalPhoneBadge,
@@ -899,11 +1019,25 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
         label: context.l10n.repeatPinLabel,
       ),
       const SizedBox(height: 16),
+      if (needsGoogle) ...<Widget>[
+        Text(
+          guardNeedsGoogleMessage,
+          key: const ValueKey<String>('join_guard_google_text'),
+          style: TextStyle(
+            fontSize: 14,
+            color: AppColors.warningText,
+            height: 1.4,
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
       AppPrimaryButton(
         key: const ValueKey<String>('join_guard_btn'),
         label: context.l10n.savePinBtn,
         icon: Icons.lock_outline_rounded,
-        onPressed: _acceptGuard,
+        onPressed: _submitting || needsGoogle
+            ? null
+            : () => unawaited(_acceptGuard()),
       ),
     ];
   }

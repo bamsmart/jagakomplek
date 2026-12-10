@@ -1586,6 +1586,9 @@ class KomplekRepository extends ChangeNotifier {
     _demoAccounts
       ..clear()
       ..addAll(fresh._demoAccounts);
+    _invites
+      ..clear()
+      ..addAll(fresh._invites);
     _houses
       ..clear()
       ..addAll(fresh._houses);
@@ -1923,6 +1926,13 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
     final current = _registrationRequests[idx];
+    if (current.requesterUserId != null &&
+        current.requesterUserId == _currentUser.id) {
+      return _fail(
+        'SELF_APPROVAL',
+        'Pendaftaran rumah Anda sendiri harus disetujui pengurus lain.',
+      );
+    }
     if (current.status != RegistrationStatus.pending) {
       return _fail(
         'ALREADY_REVIEWED',

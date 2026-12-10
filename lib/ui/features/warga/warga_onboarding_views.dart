@@ -121,6 +121,8 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
           return;
         }
         session!.activeJoinCode = joinCode;
+        // The server has the registration now; the saved link is done.
+        session.pendingInviteCode = null;
         await session.refreshCloudMemberships();
         if (!mounted) return;
       } finally {

@@ -338,55 +338,68 @@ class _AdminHousesResidentsSectionState
                         ),
                       ),
                       const SizedBox(height: 10),
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: OutlinedButton(
-                              key: ValueKey<String>('reject_reg_${reg.id}'),
-                              style: AppButtonStyles.destructiveOutlined(),
-                              onPressed: () {
-                                final res = widget.repository
-                                    .reviewResidentRegistration(
-                                      requestId: reg.id,
-                                      approve: false,
-                                    );
-                                _showMessage(
-                                  context,
-                                  res.isFailure
-                                      ? res.errorOrNull!.message
-                                      : 'Pendaftaran ditolak.',
-                                  isError: res.isFailure,
-                                );
-                              },
-                              child: const Text('Tolak'),
-                            ),
+                      if (reg.requesterUserId != null &&
+                          reg.requesterUserId ==
+                              widget.repository.currentUser.id)
+                        Text(
+                          'Ini rumah Anda. Pengurus lain yang menyetujui.',
+                          key: ValueKey<String>('own_reg_${reg.id}'),
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textSecondary,
+                            fontStyle: FontStyle.italic,
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: FilledButton(
-                              key: ValueKey<String>('approve_reg_${reg.id}'),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: AppColors.primary,
+                        )
+                      else
+                        Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: OutlinedButton(
+                                key: ValueKey<String>('reject_reg_${reg.id}'),
+                                style: AppButtonStyles.destructiveOutlined(),
+                                onPressed: () {
+                                  final res = widget.repository
+                                      .reviewResidentRegistration(
+                                        requestId: reg.id,
+                                        approve: false,
+                                      );
+                                  _showMessage(
+                                    context,
+                                    res.isFailure
+                                        ? res.errorOrNull!.message
+                                        : 'Pendaftaran ditolak.',
+                                    isError: res.isFailure,
+                                  );
+                                },
+                                child: const Text('Tolak'),
                               ),
-                              onPressed: () {
-                                final res = widget.repository
-                                    .reviewResidentRegistration(
-                                      requestId: reg.id,
-                                      approve: true,
-                                    );
-                                _showMessage(
-                                  context,
-                                  res.isFailure
-                                      ? res.errorOrNull!.message
-                                      : 'Pendaftaran disetujui.',
-                                  isError: res.isFailure,
-                                );
-                              },
-                              child: const Text('Setujui'),
                             ),
-                          ),
-                        ],
-                      ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: FilledButton(
+                                key: ValueKey<String>('approve_reg_${reg.id}'),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+                                ),
+                                onPressed: () {
+                                  final res = widget.repository
+                                      .reviewResidentRegistration(
+                                        requestId: reg.id,
+                                        approve: true,
+                                      );
+                                  _showMessage(
+                                    context,
+                                    res.isFailure
+                                        ? res.errorOrNull!.message
+                                        : 'Pendaftaran disetujui.',
+                                    isError: res.isFailure,
+                                  );
+                                },
+                                child: const Text('Setujui'),
+                              ),
+                            ),
+                          ],
+                        ),
                     ],
                   ),
                 ),

@@ -387,30 +387,149 @@ class _InviteCommitteeSheetState extends State<_InviteCommitteeSheet> {
   CommitteePosition _position = CommitteePosition.bendahara;
   ComplexInvite? _invite;
   String? _error;
+  bool _busy = false;
+  bool _loadedFromServer = false;
+
+  KomplekRepository get _repo => widget.repository;
+
+  /// Cloud mode: invites live on the server (Tahap 2.3), not on this phone.
+  SupabaseRpcGateway? get _rpc {
+    if (_repo.isDemoMode) return null;
+    return AppSessionScope.maybeOf(context)?.effectiveRpcGateway;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loadedFromServer) return;
+    _loadedFromServer = true;
+    if (_rpc != null) unawaited(_refreshFromServer());
+  }
+
+  Future<void> _refreshFromServer() async {
+    final rpc = _rpc;
+    if (rpc == null) return;
+    final res = await rpc.listInvites();
+    if (!mounted) return;
+    final rows = res.valueOrNull;
+    if (rows == null) return;
+    _repo.replaceInvitesFromServer(
+      rows.map((r) => r.toComplexInvite()).toList(),
+    );
+    setState(() {});
+  }
 
   String _message(ComplexInvite i) =>
-      'Halo, Anda diundang menjadi ${i.position!.label} di '
-      '${widget.repository.config.complexName} lewat aplikasi Jaga Komplek. '
+      'Halo, Anda diundang menjadi ${i.position?.label ?? 'pengurus'} di '
+      '${_repo.config.complexName} lewat aplikasi Jaga Komplek. '
       'Pasang aplikasinya, lalu buka link ini: ${i.link} '
       '(berlaku 7 hari, hanya untuk satu orang).';
 
-  void _create() {
-    final res = widget.repository.createCommitteeInvite(_position);
+  Future<void> _create() async {
+    if (_busy) return;
+    final rpc = _rpc;
+    if (rpc == null) {
+      final res = _repo.createCommitteeInvite(_position);
+      setState(() {
+        _invite = res.valueOrNull;
+        _error = res.errorOrNull?.message;
+      });
+      return;
+    }
     setState(() {
-      _invite = res.valueOrNull;
-      _error = res.errorOrNull?.message;
+      _busy = true;
+      _error = null;
     });
+    try {
+      final res = await rpc.createCommitteeInvite(_position.serverCode);
+      if (!mounted) return;
+      if (res.isFailure) {
+        setState(() => _error = res.errorOrNull!.message);
+        return;
+      }
+      final now = _repo.nowWib;
+      setState(() {
+        _invite = ComplexInvite(
+          code: res.valueOrNull!,
+          kind: InviteKind.pengurus,
+          position: _position,
+          createdAtWib: now,
+          expiresAtWib: now.add(ComplexInvite.validity),
+          createdByName: _repo.currentUser.fullName,
+        );
+      });
+      unawaited(HapticFeedback.mediumImpact());
+      await _refreshFromServer();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _revoke(ComplexInvite i) async {
+    if (_busy) return;
+    final rpc = _rpc;
+    if (rpc == null) {
+      _repo.revokeInvite(i.code);
+      setState(() {
+        if (_invite?.code == i.code) _invite = null;
+      });
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final res = await rpc.revokeInvite(i.code);
+      if (!mounted) return;
+      if (res.isFailure) {
+        setState(() => _error = res.errorOrNull!.message);
+        return;
+      }
+      setState(() {
+        if (_invite?.code == i.code) _invite = null;
+      });
+      await _refreshFromServer();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Warns before a second link goes out for the same position.
+  String? _warningFor(CommitteePosition p) {
+    final holders = <String>[
+      if (_repo.currentUser.committeePositions.contains(p))
+        _repo.currentUser.fullName,
+      for (final u in _repo.otherCommitteeMembers)
+        if (u.committeePositions.contains(p)) u.fullName,
+    ];
+    if (holders.isNotEmpty) {
+      return '${p.label} sudah dipegang ${holders.join(', ')}. '
+          'Buat link baru hanya kalau memang perlu orang kedua.';
+    }
+    final now = _repo.nowWib;
+    final active = _repo.invites.where(
+      (i) =>
+          i.kind == InviteKind.pengurus && i.position == p && i.isUsableAt(now),
+    );
+    if (active.isNotEmpty) {
+      return 'Masih ada link ${p.label} yang belum dibuka (${active.first.code}). '
+          'Kirim ulang link itu, atau batalkan dulu sebelum membuat yang baru.';
+    }
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
     final invite = _invite;
+    final warning = invite == null ? _warningFor(_position) : null;
+    final now = _repo.nowWib;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         const _SheetTitle(
           'Ajak pengurus',
-          'Pilih jabatan, lalu kirim link-nya lewat WhatsApp. Yang menerima cukup masuk dengan Google.',
+          'Pilih jabatan, lalu kirim link-nya lewat WhatsApp. Yang menerima masuk dengan Google dan mendaftarkan rumahnya di komplek ini.',
         ),
         Wrap(
           spacing: 8,
@@ -424,17 +543,30 @@ class _InviteCommitteeSheetState extends State<_InviteCommitteeSheet> {
                 onSelected: (_) => setState(() {
                   _position = p;
                   _invite = null;
+                  _error = null;
                 }),
               ),
           ],
         ),
+        if (warning != null) ...<Widget>[
+          const SizedBox(height: 12),
+          Text(
+            warning,
+            key: const ValueKey<String>('invite_warning_text'),
+            style: TextStyle(
+              color: AppColors.warningText,
+              fontSize: 14,
+              height: 1.4,
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         if (invite == null)
           AppPrimaryButton(
             key: const ValueKey<String>('invite_create_btn'),
             label: 'Buat link ${_position.label}',
             icon: Icons.link_rounded,
-            onPressed: _create,
+            onPressed: _busy ? null : () => unawaited(_create()),
           )
         else ...<Widget>[
           _CodeBox(code: invite.code, link: invite.link),
@@ -448,35 +580,37 @@ class _InviteCommitteeSheetState extends State<_InviteCommitteeSheet> {
         ],
         if (_error != null) ...<Widget>[
           const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: AppColors.dangerText)),
+          Text(
+            _error!,
+            key: const ValueKey<String>('invite_error_text'),
+            style: TextStyle(color: AppColors.dangerText),
+          ),
         ],
         const SizedBox(height: 16),
-        for (final i in widget.repository.invites.where(
+        for (final i in _repo.invites.where(
           (i) => i.kind == InviteKind.pengurus,
         ))
           ListTile(
+            key: ValueKey<String>('invite_row_${i.code}'),
             contentPadding: EdgeInsets.zero,
             dense: true,
             leading: Icon(
               i.isUsed ? Icons.check_circle_rounded : Icons.schedule_rounded,
               color: i.isUsed ? AppColors.successText : AppColors.textMuted,
             ),
-            title: Text('${i.position!.label} · ${i.code}'),
+            title: Text('${i.position?.label ?? 'Pengurus'} · ${i.code}'),
             subtitle: Text(
               i.isUsed
                   ? 'Sudah bergabung: ${i.usedByName}'
                   : i.isRevoked
                   ? 'Dibatalkan'
+                  : !now.isBefore(i.expiresAtWib)
+                  ? 'Kedaluwarsa'
                   : 'Menunggu dibuka',
             ),
-            trailing: i.isUsableAt(widget.repository.nowWib)
+            trailing: i.isUsableAt(now)
                 ? TextButton(
-                    onPressed: () {
-                      widget.repository.revokeInvite(i.code);
-                      setState(() {
-                        if (_invite?.code == i.code) _invite = null;
-                      });
-                    },
+                    onPressed: _busy ? null : () => unawaited(_revoke(i)),
                     child: const Text('Batalkan'),
                   )
                 : null,

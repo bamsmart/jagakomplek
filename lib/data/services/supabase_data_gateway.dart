@@ -58,6 +58,8 @@ class RemoteComplexSnapshot {
     this.links = const <Map<String, dynamic>>[],
     this.emergencyAlerts = const <Map<String, dynamic>>[],
     this.auditLogs = const <Map<String, dynamic>>[],
+    this.committeeMembers = const <Map<String, dynamic>>[],
+    this.invites = const <Map<String, dynamic>>[],
   });
 
   final String complexId;
@@ -87,6 +89,12 @@ class RemoteComplexSnapshot {
   final List<Map<String, dynamic>> links;
   final List<Map<String, dynamic>> emergencyAlerts;
   final List<Map<String, dynamic>> auditLogs;
+
+  /// Rows of `list_committee_members` (0018): who holds which position.
+  final List<Map<String, dynamic>> committeeMembers;
+
+  /// Rows of `list_invites` (0018); empty for non-ketua / non-koordinator.
+  final List<Map<String, dynamic>> invites;
 }
 
 /// Scoped Realtime event types strictly limited to the 3 free-tier-safe tables
@@ -266,6 +274,8 @@ class SupabaseDataGateway {
           ascending: false,
           limit: 60,
         ),
+        _rpcListOptional('list_committee_members'),
+        _rpcListOptional('list_invites'),
       ]);
 
       final configMap = <String, dynamic>{};
@@ -304,6 +314,8 @@ class SupabaseDataGateway {
         links: results[23],
         emergencyAlerts: results[24],
         auditLogs: results[25],
+        committeeMembers: results[26],
+        invites: results[27],
       );
     });
   }
@@ -598,6 +610,21 @@ class SupabaseDataGateway {
     }
 
     return const AppSuccess<void>(null);
+  }
+
+  /// Calls a list-returning RPC; a missing function (older server) or a
+  /// FORBIDDEN answer yields an empty list instead of failing the snapshot.
+  Future<List<Map<String, dynamic>>> _rpcListOptional(String fn) async {
+    try {
+      final raw = await _client.rpc<dynamic>(fn);
+      if (raw is! List) return const <Map<String, dynamic>>[];
+      return raw
+          .whereType<Map<dynamic, dynamic>>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    } catch (_) {
+      return const <Map<String, dynamic>>[];
+    }
   }
 
   Future<List<Map<String, dynamic>>> _selectListOptional(

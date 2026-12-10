@@ -226,6 +226,28 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        if (repo.currentUser.hasCommitteeRole &&
+            pendingRegistrations.any(
+              (r) => r.requesterUserId == repo.currentUser.id,
+            )) ...<Widget>[
+          AppSurfaceCard(
+            key: const ValueKey<String>('own_house_pending_card'),
+            child: Row(
+              children: <Widget>[
+                Icon(Icons.home_work_outlined, color: AppColors.warningText),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text(
+                    'Rumah Anda menunggu persetujuan pengurus lain. '
+                    'Menu pengurus tetap bisa dipakai; tagihan iuran rumah Anda muncul setelah disetujui.',
+                    style: TextStyle(fontSize: 14, height: 1.4),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
         if (!repo.isOnboardingComplete) ...<Widget>[
           AdminStartCard(repository: repo),
           const SizedBox(height: 14),

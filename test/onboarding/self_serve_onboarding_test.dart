@@ -529,6 +529,21 @@ void main() {
       find.byKey(const ValueKey<String>('join_name_field')),
       'Pak Yusuf',
     );
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('join_phone_field')),
+      '081234567890',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('join_block_field')),
+      'C',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('join_number_field')),
+      '12',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey<String>('join_accept_btn')),
+    );
     await tester.tap(find.byKey(const ValueKey<String>('join_accept_btn')));
     await tester.pumpAndSettle();
     expect(nav.currentRoute, AppRoute.pengurusDashboard);

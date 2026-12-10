@@ -297,6 +297,25 @@ extension KomplekOnboarding on KomplekRepository {
   List<ComplexInvite> get invites =>
       UnmodifiableListView<ComplexInvite>(_invites);
 
+  /// Replaces the invite list with the server's (`list_invites`, Tahap 2.3).
+  void replaceInvitesFromServer(List<ComplexInvite> invites) {
+    _invites
+      ..clear()
+      ..addAll(invites);
+    _notify();
+  }
+
+  /// Committee members other than the current user (from the snapshot).
+  List<UserAccount> get otherCommitteeMembers => _demoAccounts
+      .where((u) => u.id != _currentUser.id && u.hasCommitteeRole)
+      .toList();
+
+  /// Positions already held by someone, the current user included.
+  Set<CommitteePosition> get filledCommitteePositions => <CommitteePosition>{
+    ..._currentUser.committeePositions,
+    for (final u in otherCommitteeMembers) ...u.committeePositions,
+  };
+
   List<ComplexInvite> get activeInvites =>
       _invites.where((i) => i.isUsableAt(nowWib)).toList();
 

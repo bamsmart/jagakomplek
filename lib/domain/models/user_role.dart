@@ -17,6 +17,22 @@ enum CommitteePosition {
     CommitteePosition.sekretaris => 'Sekretaris',
     CommitteePosition.pemeriksaKas => 'Pemeriksa Kas',
   };
+
+  /// Kode jabatan di server (`committee_roles.code`).
+  String get serverCode => switch (this) {
+    CommitteePosition.ketua => 'ketua',
+    CommitteePosition.bendahara => 'bendahara',
+    CommitteePosition.koordinatorKeamanan => 'koordinator_keamanan',
+    CommitteePosition.sekretaris => 'sekretaris',
+    CommitteePosition.pemeriksaKas => 'pemeriksa_kas',
+  };
+
+  static CommitteePosition? fromServerCode(String? code) {
+    for (final p in CommitteePosition.values) {
+      if (p.serverCode == code) return p;
+    }
+    return null;
+  }
 }
 
 enum AppMode { warga, pengurus }
@@ -300,9 +316,14 @@ class ResidentRegistrationRequest {
     this.status = RegistrationStatus.pending,
     this.reviewedByName,
     this.rejectionNote,
+    this.requesterUserId,
   });
 
   final String id;
+
+  /// Account that submitted the request; a committee member never reviews
+  /// their own house (server rule SELF_APPROVAL, 0018).
+  final String? requesterUserId;
   final String fullName;
   final String phone;
   final String email;
@@ -340,6 +361,7 @@ class ResidentRegistrationRequest {
       status: status ?? this.status,
       reviewedByName: reviewedByName ?? this.reviewedByName,
       rejectionNote: rejectionNote ?? this.rejectionNote,
+      requesterUserId: requesterUserId,
     );
   }
 }

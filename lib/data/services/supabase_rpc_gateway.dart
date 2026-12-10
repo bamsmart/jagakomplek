@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
+import 'package:jaga_komplek/domain/models/onboarding_models.dart';
+import 'package:jaga_komplek/domain/models/user_role.dart';
 
 /// Translates Postgres, Supabase RLS, Firebase Auth, and network errors into
 /// clear, consistent Indonesian messages for residents, guards, and committee
@@ -25,6 +28,29 @@ final class SupabaseErrorMapper {
     ),
     ('INVALID_FEE', 'Iuran bulanan harus lebih dari Rp0.'),
     ('INVALID_NAME', 'Periksa nama: minimal 3 huruf.'),
+    // Undangan v2 (0018).
+    (
+      'INVITE_REVOKED',
+      'Link ini sudah dibatalkan. Minta link baru ke pengurus.',
+    ),
+    (
+      'TOO_MANY_ATTEMPTS',
+      'Terlalu banyak kode yang salah. Coba lagi satu jam lagi, atau minta link baru.',
+    ),
+    (
+      'SELF_APPROVAL',
+      'Pendaftaran rumah Anda sendiri harus disetujui pengurus lain.',
+    ),
+    ('ALREADY_MEMBER', 'Anda sudah memegang jabatan ini di komplek tersebut.'),
+    (
+      'GUARD_ALREADY_LINKED',
+      'Data satpam ini sudah terhubung ke akun Google lain. Hubungi koordinator keamanan.',
+    ),
+    (
+      'ACCOUNT_IN_USE',
+      'Akun Google ini sudah dipakai sebagai warga atau pengurus di komplek ini. Pakai akun Google lain untuk satpam.',
+    ),
+    ('INVALID_ROLE', 'Pilih jabatan yang diundang.'),
   ];
 
   static AppException map(Object error) {
@@ -170,6 +196,12 @@ final class SupabaseErrorMapper {
         message: 'Kode QR tidak dikenal. Periksa ulang kode dari pengurus.',
       );
     }
+    // Form validation raised by onboarding RPCs (0017, 0018).
+    for (final (code, message) in _formErrors) {
+      if (upper.contains(code)) {
+        return AppException(code: code, message: message);
+      }
+    }
     if (upper.contains('INVITE_EXPIRED')) {
       return const AppException(
         code: 'INVITE_EXPIRED',
@@ -190,12 +222,6 @@ final class SupabaseErrorMapper {
         code: 'INVITE_NOT_FOUND',
         message: 'Link undangan tidak ditemukan atau sudah dibatalkan.',
       );
-    }
-    // Form validation raised by onboarding RPCs (create_complex_v2, 0017).
-    for (final (code, message) in _formErrors) {
-      if (upper.contains(code)) {
-        return AppException(code: code, message: message);
-      }
     }
     if (upper.contains('COMPLEX_NOT_FOUND')) {
       return const AppException(
@@ -684,6 +710,68 @@ class SupabaseRpcGateway {
         );
       }
       return value;
+    });
+  }
+
+  /// Tahap 2.1: what a code opens and whether it is still valid.
+  Future<AppResult<RemoteInvitePreview>> previewInvite(String code) {
+    return _guard(() async {
+      final res = await _transport.callRpc('preview_invite', <String, dynamic>{
+        'p_code': code,
+      });
+      return RemoteInvitePreview.fromJson(res);
+    });
+  }
+
+  Future<AppResult<List<RemoteInviteRow>>> listInvites() {
+    return _guard(() async {
+      final rows = await _transport.callRpcList(
+        'list_invites',
+        const <String, dynamic>{},
+      );
+      return rows.map(RemoteInviteRow.fromJson).toList();
+    });
+  }
+
+  Future<AppResult<void>> revokeInvite(String code) {
+    return _guard(() async {
+      await _transport.callRpc('revoke_invite', <String, dynamic>{
+        'p_code': code,
+      });
+    });
+  }
+
+  Future<AppResult<List<RemoteCommitteeMember>>> listCommitteeMembers() {
+    return _guard(() async {
+      final rows = await _transport.callRpcList(
+        'list_committee_members',
+        const <String, dynamic>{},
+      );
+      return rows.map(RemoteCommitteeMember.fromJson).toList();
+    });
+  }
+
+  /// Tahap 2.5: a new committee member must link a house in the complex
+  /// (decision 4). The house is approved by another committee member.
+  Future<AppResult<RemoteAcceptedCommitteeInvite>> acceptCommitteeInviteV2({
+    required String code,
+    required String fullName,
+    required String phone,
+    required String houseBlock,
+    required String houseNumber,
+    required bool houseRented,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('accept_committee_invite_v2', <String, dynamic>{
+            'p_code': code,
+            'p_full_name': fullName,
+            'p_phone': phone,
+            'p_house_block': houseBlock,
+            'p_house_number': houseNumber,
+            'p_house_status': houseRented ? 'rented' : 'occupied',
+          });
+      return RemoteAcceptedCommitteeInvite.fromJson(res);
     });
   }
 
@@ -1424,4 +1512,194 @@ class RemoteComplexDirectoryEntry {
   final String supabaseUrl;
   final String supabasePublishableKey;
   final bool isDedicatedServer;
+}
+
+/// Status of an invite code as reported by `preview_invite` (0018).
+enum RemoteInviteStatus { active, used, expired, revoked, notFound }
+
+/// What a code opens, before the person fills in anything (Tahap 2.1).
+@immutable
+class RemoteInvitePreview {
+  const RemoteInvitePreview({
+    required this.status,
+    required this.code,
+    this.kind,
+    this.complexName,
+    this.roleCode,
+    this.guardName,
+    this.inviterName,
+    this.expiresAt,
+  });
+
+  factory RemoteInvitePreview.fromJson(Map<String, dynamic> json) {
+    final status = switch (json['status']) {
+      'active' => RemoteInviteStatus.active,
+      'used' => RemoteInviteStatus.used,
+      'expired' => RemoteInviteStatus.expired,
+      'revoked' => RemoteInviteStatus.revoked,
+      'not_found' => RemoteInviteStatus.notFound,
+      _ => throw const FormatException(
+        'Format respon preview_invite tidak valid',
+      ),
+    };
+    final kind = switch (json['kind']) {
+      'warga' => InviteKind.warga,
+      'pengurus' => InviteKind.pengurus,
+      'satpam' => InviteKind.satpam,
+      _ => null,
+    };
+    final expires = json['expires_at'];
+    return RemoteInvitePreview(
+      status: status,
+      code: (json['code'] as String?) ?? '',
+      kind: kind,
+      complexName: json['complex_name'] as String?,
+      roleCode: json['role_code'] as String?,
+      guardName: json['guard_name'] as String?,
+      inviterName: json['inviter_name'] as String?,
+      expiresAt: expires is String ? DateTime.tryParse(expires) : null,
+    );
+  }
+
+  final RemoteInviteStatus status;
+  final String code;
+  final InviteKind? kind;
+  final String? complexName;
+  final String? roleCode;
+  final String? guardName;
+  final String? inviterName;
+  final DateTime? expiresAt;
+
+  bool get isActive => status == RemoteInviteStatus.active;
+}
+
+/// One row of `list_invites` (0018).
+@immutable
+class RemoteInviteRow {
+  const RemoteInviteRow({
+    required this.code,
+    required this.kind,
+    required this.createdAt,
+    required this.expiresAt,
+    required this.inviterName,
+    this.roleCode,
+    this.guardId,
+    this.guardName,
+    this.usedByName,
+    this.isRevoked = false,
+  });
+
+  factory RemoteInviteRow.fromJson(Map<String, dynamic> json) {
+    final code = json['code'];
+    final kind = switch (json['kind']) {
+      'pengurus' => InviteKind.pengurus,
+      'satpam' => InviteKind.satpam,
+      _ => null,
+    };
+    if (code is! String || kind == null) {
+      throw const FormatException('Format respon list_invites tidak valid');
+    }
+    final now = DateTime.now().toUtc();
+    final used = json['used_at'] != null;
+    return RemoteInviteRow(
+      code: code,
+      kind: kind,
+      createdAt: DateTime.tryParse('${json['created_at']}') ?? now,
+      expiresAt: DateTime.tryParse('${json['expires_at']}') ?? now,
+      inviterName: (json['inviter_name'] as String?) ?? 'Pengurus',
+      roleCode: json['role_code'] as String?,
+      guardId: json['guard_id'] as String?,
+      guardName: json['guard_name'] as String?,
+      usedByName: used ? ((json['used_by_name'] as String?) ?? 'Sudah') : null,
+      isRevoked: json['revoked_at'] != null,
+    );
+  }
+
+  final String code;
+  final InviteKind kind;
+  final DateTime createdAt;
+  final DateTime expiresAt;
+  final String inviterName;
+  final String? roleCode;
+  final String? guardId;
+  final String? guardName;
+  final String? usedByName;
+  final bool isRevoked;
+
+  ComplexInvite toComplexInvite() => ComplexInvite(
+    code: code,
+    kind: kind,
+    createdAtWib: WibDateTime.toWib(createdAt),
+    expiresAtWib: WibDateTime.toWib(expiresAt),
+    createdByName: inviterName,
+    position: CommitteePosition.fromServerCode(roleCode),
+    guardId: guardId,
+    usedByName: usedByName,
+    isRevoked: isRevoked,
+  );
+}
+
+/// One committee member from `list_committee_members` (0018).
+@immutable
+class RemoteCommitteeMember {
+  const RemoteCommitteeMember({
+    required this.userId,
+    required this.fullName,
+    required this.phone,
+    required this.roleCodes,
+    this.hasHouse = false,
+    this.housePending = false,
+  });
+
+  factory RemoteCommitteeMember.fromJson(Map<String, dynamic> json) {
+    final id = json['user_id'];
+    if (id is! String) {
+      throw const FormatException(
+        'Format respon list_committee_members tidak valid',
+      );
+    }
+    final roles = json['role_codes'];
+    return RemoteCommitteeMember(
+      userId: id,
+      fullName: (json['full_name'] as String?) ?? 'Pengurus',
+      phone: (json['phone'] as String?) ?? '',
+      roleCodes: roles is List
+          ? roles.whereType<String>().toList()
+          : const <String>[],
+      hasHouse: json['has_house'] == true,
+      housePending: json['house_pending'] == true,
+    );
+  }
+
+  final String userId;
+  final String fullName;
+  final String phone;
+  final List<String> roleCodes;
+  final bool hasHouse;
+  final bool housePending;
+}
+
+/// Result of `accept_committee_invite_v2` (0018).
+@immutable
+class RemoteAcceptedCommitteeInvite {
+  const RemoteAcceptedCommitteeInvite({
+    required this.complexId,
+    this.housePending = false,
+  });
+
+  factory RemoteAcceptedCommitteeInvite.fromJson(Map<String, dynamic> json) {
+    final id = json['complex_id'];
+    if (id is! String || id.isEmpty) {
+      throw const FormatException(
+        'Format respon accept_committee_invite_v2 tidak valid',
+      );
+    }
+    return RemoteAcceptedCommitteeInvite(
+      complexId: id,
+      housePending: json['house_pending'] == true,
+    );
+  }
+
+  final String complexId;
+  final bool housePending;
 }

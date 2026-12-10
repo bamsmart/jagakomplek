@@ -14,6 +14,7 @@ import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
+import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 
 /// Hydrates a live, zero-embedded-demo [KomplekRepository] from Supabase
@@ -688,7 +689,11 @@ final class SupabaseSnapshotHydrator {
       mediaOcrService: mediaOcrService,
       locationService: locationService,
       currentUser: currentUser,
-      demoAccounts: <UserAccount>[currentUser],
+      demoAccounts: <UserAccount>[
+        currentUser,
+        ..._mapCommitteeMembers(snapshot.committeeMembers, currentUser),
+      ],
+      invites: _mapInvites(snapshot.invites),
       houses: houses,
       bankAccounts: bankAccounts,
       feeComponents: feeComponents,
@@ -770,6 +775,7 @@ final class SupabaseSnapshotHydrator {
     final reviewedBy = row['reviewed_by'] as String?;
     return ResidentRegistrationRequest(
       id: row['id'] as String,
+      requesterUserId: userId.isEmpty ? null : userId,
       fullName: ((userRow?['full_name'] as String?) ?? 'Warga Baru').trim(),
       phone: ((userRow?['phone'] as String?) ?? '').trim(),
       email: ((userRow?['email'] as String?) ?? '').trim(),
@@ -846,15 +852,55 @@ final class SupabaseSnapshotHydrator {
     _ => AppRole.warga,
   };
 
+  /// Other committee members, so the readiness card and the invite sheet
+  /// know which positions are filled (Tahap 2.2).
+  static List<UserAccount> _mapCommitteeMembers(
+    List<Map<String, dynamic>> rows,
+    UserAccount currentUser,
+  ) {
+    final out = <UserAccount>[];
+    for (final row in rows) {
+      final RemoteCommitteeMember member;
+      try {
+        member = RemoteCommitteeMember.fromJson(row);
+      } on FormatException {
+        continue;
+      }
+      if (member.userId == currentUser.id) continue;
+      out.add(
+        UserAccount(
+          id: member.userId,
+          complexId: currentUser.complexId,
+          fullName: member.fullName,
+          phone: member.phone,
+          primaryRole: AppRole.warga,
+          committeePositions: member.roleCodes
+              .map(_parseCommitteePosition)
+              .whereType<CommitteePosition>()
+              .toList(),
+          isApproved: member.hasHouse,
+        ),
+      );
+    }
+    return out;
+  }
+
+  static List<ComplexInvite> _mapInvites(List<Map<String, dynamic>> rows) {
+    final out = <ComplexInvite>[];
+    for (final row in rows) {
+      final RemoteInviteRow r;
+      try {
+        r = RemoteInviteRow.fromJson(row);
+      } on FormatException {
+        continue;
+      }
+      out.add(r.toComplexInvite());
+    }
+    return out;
+  }
+
   static CommitteePosition? _parseCommitteePosition(String raw) =>
-      switch (raw) {
-        'ketua' => CommitteePosition.ketua,
-        'bendahara' => CommitteePosition.bendahara,
-        'koordinator_keamanan' => CommitteePosition.koordinatorKeamanan,
-        'sekretaris' => CommitteePosition.sekretaris,
-        'pemeriksa_kas' => CommitteePosition.pemeriksaKas,
-        _ => null,
-      };
+      CommitteePosition.fromServerCode(raw);
 
   static HouseStatus _parseHouseStatus(String? raw) => switch (raw) {
     'rented' => HouseStatus.rented,
