@@ -102,13 +102,13 @@ jobs:
 
       - name: Publish to Cloudflare Workers (static assets)
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
-        # wrangler.jsonc serves build/web as a single-page app. Staging goes
-        # to the `jaga-komplek-pwa-staging` Worker; only a manual
-        # `production` run updates the main `jaga-komplek-pwa` Worker.
+        # wrangler.jsonc serves build/web as a single-page app. There is one
+        # Worker (`jaga-komplek-pwa`), the same one the Supabase project feeds:
+        # a separate staging Worker would still talk to the production database.
         # Wrangler 4 is called directly: wrangler-action picked an older
         # Wrangler that does not know assets-only Workers ("Missing entry-point").
         run: |
-          npx --yes wrangler@4 deploy --name="${{ (github.event_name == 'workflow_dispatch' && inputs.environment == 'production') && 'jaga-komplek-pwa' || 'jaga-komplek-pwa-staging' }}"
+          npx --yes wrangler@4 deploy --name=jaga-komplek-pwa
 
       - name: Cloudflare publish skipped
         if: ${{ env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == '' }}
