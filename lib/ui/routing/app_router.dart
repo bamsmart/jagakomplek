@@ -12,7 +12,11 @@ class AppRoute {
   /// screen is ever painted before the session profile decides the target.
   static const AppRoute loading = AppRoute._('/memuat');
 
-  /// Langkah 1: buat komplek baru (pengurus).
+  /// After Google sign-in, for an account without a complex yet: "Baru
+  /// pertama kali?" with Buat komplek baru or Gabung lewat undangan.
+  static const AppRoute startChoice = AppRoute._('/awal');
+
+  /// Langkah 1: buat komplek baru (pengurus), 4 langkah singkat.
   static const AppRoute createComplex = AppRoute._('/mulai');
 
   /// Buka link undangan: pengurus, satpam HP pribadi, atau warga.
@@ -70,6 +74,10 @@ class AppRoute {
   static const AppRoute satpamPos = AppRoute._('/satpam/pos');
 
   static const AppRoute pengurusDashboard = AppRoute._('/pengurus');
+
+  /// Right after the complex is made: "Komplek siap", then invite at least
+  /// one pengurus, set the guard shifts, and add the active guards.
+  static const AppRoute pengurusPersiapan = AppRoute._('/pengurus/persiapan');
   static const AppRoute pengurusAudit = AppRoute._('/pengurus/audit');
 
   final String path;
@@ -81,6 +89,7 @@ class AppRoute {
   static const List<AppRoute> allRoutes = <AppRoute>[
     login,
     loading,
+    startChoice,
     createComplex,
     joinInvite,
     wargaHome,
@@ -124,6 +133,7 @@ class AppRoute {
     satpamAturan,
     satpamPos,
     pengurusDashboard,
+    pengurusPersiapan,
     pengurusAudit,
   ];
 
@@ -200,6 +210,7 @@ class AppNavigationController extends ChangeNotifier {
         currentRoute == AppRoute.satpamHome ||
         currentRoute == AppRoute.pengurusDashboard ||
         currentRoute == AppRoute.login ||
+        currentRoute == AppRoute.startChoice ||
         currentRoute == AppRoute.loading;
   }
 
@@ -207,10 +218,9 @@ class AppNavigationController extends ChangeNotifier {
   /// route (e.g. opened directly via deep link).
   AppRoute get fallbackHomeRoute {
     final path = currentRoute.path;
+    if (path == '/mulai' || path == '/gabung') return AppRoute.startChoice;
     if (path == '/satpam/masuk-shift' ||
         path == '/memuat' ||
-        path == '/mulai' ||
-        path == '/gabung' ||
         path == '/warga/daftar' ||
         path == '/warga/menunggu') {
       return AppRoute.login;

@@ -41,6 +41,18 @@ class ComplexReadinessCard extends StatelessWidget {
       repository.currentUser.hasCommitteeRole &&
       !repository.readiness.allRequiredDone;
 
+  /// The ketua still has the guided steps after "Komplek siap" open: no
+  /// other pengurus yet, or no guard schedule yet.
+  static bool showSetupButton(KomplekRepository repository) {
+    final user = repository.currentUser;
+    if (!user.committeePositions.contains(CommitteePosition.ketua)) {
+      return false;
+    }
+    final r = repository.readiness;
+    return !r.isDone(ReadinessItem.pengurusBergabung) ||
+        !r.isDone(ReadinessItem.jadwalShift);
+  }
+
   @override
   Widget build(BuildContext context) {
     final readiness = repository.readiness;
@@ -83,6 +95,15 @@ class ComplexReadinessCard extends StatelessWidget {
                 : 'Ketuk tiap baris untuk melengkapinya. Centang muncul sendiri setelah datanya tersimpan.',
             style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
+          if (showSetupButton(repository)) ...<Widget>[
+            const SizedBox(height: 12),
+            AppPrimaryButton(
+              key: const ValueKey<String>('readiness_setup_btn'),
+              label: 'Lanjutkan persiapan: pengurus, shift, satpam',
+              icon: Icons.playlist_add_check_rounded,
+              onPressed: () => nav.push(AppRoute.pengurusPersiapan),
+            ),
+          ],
           const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
@@ -485,19 +506,26 @@ Future<void> showInviteCommitteeSheet(
   BuildContext context,
   KomplekRepository repository,
 ) {
-  return _showSheet(context, (_) => _InviteCommitteeSheet(repository));
+  return _showSheet(context, (_) => InviteCommitteePanel(repository));
 }
 
-class _InviteCommitteeSheet extends StatefulWidget {
-  const _InviteCommitteeSheet(this.repository);
+/// Pick a position, make a one-person link, and send it over WhatsApp. Used
+/// in the "Ajak pengurus" sheet and in the "Persiapan komplek" page.
+class InviteCommitteePanel extends StatefulWidget {
+  const InviteCommitteePanel(
+    this.repository, {
+    super.key,
+    this.showTitle = true,
+  });
 
   final KomplekRepository repository;
+  final bool showTitle;
 
   @override
-  State<_InviteCommitteeSheet> createState() => _InviteCommitteeSheetState();
+  State<InviteCommitteePanel> createState() => _InviteCommitteePanelState();
 }
 
-class _InviteCommitteeSheetState extends State<_InviteCommitteeSheet> {
+class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
   static const List<CommitteePosition> _positions = <CommitteePosition>[
     CommitteePosition.bendahara,
     CommitteePosition.koordinatorKeamanan,
@@ -648,10 +676,11 @@ class _InviteCommitteeSheetState extends State<_InviteCommitteeSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const _SheetTitle(
-          'Ajak pengurus',
-          'Pilih jabatan, lalu kirim link-nya lewat WhatsApp. Yang menerima masuk dengan Google dan mendaftarkan rumahnya di komplek ini.',
-        ),
+        if (widget.showTitle)
+          const _SheetTitle(
+            'Ajak pengurus',
+            'Pilih jabatan, lalu kirim link-nya lewat WhatsApp. Yang menerima masuk dengan Google dan mendaftarkan rumahnya di komplek ini.',
+          ),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -746,19 +775,29 @@ Future<void> showGuardSetupSheet(
   BuildContext context,
   KomplekRepository repository,
 ) {
-  return _showSheet(context, (_) => _GuardSetupSheet(repository));
+  return _showSheet(context, (_) => GuardSetupPanel(repository));
 }
 
-class _GuardSetupSheet extends StatefulWidget {
-  const _GuardSetupSheet(this.repository);
+/// Post phone pairing, the shift schedule, and adding guards by name. Used in
+/// the "HP pos & satpam" sheet and in the "Persiapan komplek" page, where the
+/// page publishes the schedule itself ([showSchedule] false).
+class GuardSetupPanel extends StatefulWidget {
+  const GuardSetupPanel(
+    this.repository, {
+    super.key,
+    this.showTitle = true,
+    this.showSchedule = true,
+  });
 
   final KomplekRepository repository;
+  final bool showTitle;
+  final bool showSchedule;
 
   @override
-  State<_GuardSetupSheet> createState() => _GuardSetupSheetState();
+  State<GuardSetupPanel> createState() => _GuardSetupPanelState();
 }
 
-class _GuardSetupSheetState extends State<_GuardSetupSheet> {
+class _GuardSetupPanelState extends State<GuardSetupPanel> {
   final TextEditingController _name = TextEditingController();
   final TextEditingController _phone = TextEditingController();
   GuardPhoneMode _mode = GuardPhoneMode.postShared;
@@ -937,10 +976,11 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const _SheetTitle(
-          'HP pos & satpam',
-          'Satu HP di pos dipakai bergantian. Satpam memilih namanya, memasukkan PIN, lalu selfie. Satpam tidak perlu punya HP sendiri.',
-        ),
+        if (widget.showTitle)
+          const _SheetTitle(
+            'HP pos & satpam',
+            'Satu HP di pos dipakai bergantian. Satpam memilih namanya, memasukkan PIN, lalu selfie. Satpam tidak perlu punya HP sendiri.',
+          ),
         // Production: a post phone is paired with the QR below (its own
         // anonymous session); this switch only marks the local demo phone.
         if (!isCloudMode)
@@ -1026,8 +1066,10 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
             ),
           ),
         ],
-        const SizedBox(height: 16),
-        _ScheduleCard(repository: repo),
+        if (widget.showSchedule) ...<Widget>[
+          const SizedBox(height: 16),
+          _ScheduleCard(repository: repo),
+        ],
         const SizedBox(height: 16),
         TextField(
           key: const ValueKey<String>('guard_quick_name_field'),

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
+import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 
@@ -70,6 +71,11 @@ final class SupabaseErrorMapper {
     ('INVALID_SCHEDULE', 'Ada tanggal atau shift yang tidak sesuai.'),
     ('MONTH_PASSED', 'Bulan itu sudah lewat. Pilih bulan berjalan atau depan.'),
     ('EMPTY_SCHEDULE', 'Jadwal masih kosong.'),
+    // Persiapan shift (0023).
+    (
+      'INVALID_SHIFTS',
+      'Periksa jam shift: 2 atau 3 shift yang berurutan dan menutup 24 jam.',
+    ),
     // Kesiapan komplek (0020).
     (
       'LAST_ACCOUNT',
@@ -874,6 +880,21 @@ class SupabaseRpcGateway {
           });
       final saved = res['saved'];
       return saved is int ? saved : int.tryParse('$saved') ?? 0;
+    });
+  }
+
+  /// Number of guard shifts and their hours (0023). Returns the number of
+  /// active shifts.
+  Future<AppResult<int>> setShiftConfigs(List<ShiftConfig> plan) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'set_shift_configs',
+        <String, dynamic>{
+          'p_shifts': plan.map((s) => s.toServerJson()).toList(),
+        },
+      );
+      final v = res['value'];
+      return v is int ? v : int.tryParse('$v') ?? plan.length;
     });
   }
 

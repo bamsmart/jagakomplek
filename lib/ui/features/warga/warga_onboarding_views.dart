@@ -206,7 +206,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
             if (!widget.nav.pop()) {
-              widget.nav.go(AppRoute.login);
+              widget.nav.go(AppRoute.startChoice);
             }
           },
         ),

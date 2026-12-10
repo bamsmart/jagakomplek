@@ -250,7 +250,10 @@ void main() {
       ),
     );
     expect(find.text('0 dari 10 wajib'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey<String>('readiness_optional')));
+    final optional = find.byKey(const ValueKey<String>('readiness_optional'));
+    await tester.ensureVisible(optional);
+    await tester.pumpAndSettle();
+    await tester.tap(optional);
     await tester.pumpAndSettle();
     final skip = find.byKey(
       const ValueKey<String>('readiness_skip_tunggakanLama'),

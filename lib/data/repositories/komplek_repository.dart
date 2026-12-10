@@ -99,7 +99,7 @@ class KomplekRepository extends ChangeNotifier {
        _payments = payments,
        _bankMutations = bankMutations,
        _guards = guards,
-       _shiftConfigs = shiftConfigs,
+       _shiftConfigs = List<ShiftConfig>.of(shiftConfigs),
        _shiftAssignments = shiftAssignments,
        _attendances = attendances,
        _shiftOffers = shiftOffers,

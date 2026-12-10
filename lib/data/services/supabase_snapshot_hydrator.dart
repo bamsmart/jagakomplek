@@ -409,7 +409,9 @@ final class SupabaseSnapshotHydrator {
         endHour: (row['end_hour'] as num?)?.toInt() ?? 14,
       );
       shiftConfigById[sId] = cfg;
-      shiftConfigs.add(cfg);
+      // A shift turned off in "Atur shift" (0023) keeps its old assignments
+      // readable but is not scheduled again.
+      if (row['is_active'] != false) shiftConfigs.add(cfg);
     }
     if (shiftConfigs.isEmpty) {
       shiftConfigs.addAll(defaultShiftConfigs);

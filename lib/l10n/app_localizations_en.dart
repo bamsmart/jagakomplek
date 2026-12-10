@@ -1332,4 +1332,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rotateCodeDialogTitle => 'Change the complex code?';
+
+  @override
+  String get complexSetupTitle => 'Complex setup';
 }

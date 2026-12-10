@@ -19,7 +19,9 @@ import 'package:jaga_komplek/ui/features/auth/login_and_pin_views.dart';
 import 'package:jaga_komplek/ui/features/onboarding/intro_splash_view.dart';
 import 'package:jaga_komplek/ui/features/onboarding/onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/onboarding/session_loading_view.dart';
+import 'package:jaga_komplek/ui/features/onboarding/start_choice_view.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_views.dart';
+import 'package:jaga_komplek/ui/features/pengurus/complex_setup_view.dart';
 import 'package:jaga_komplek/ui/features/satpam/satpam_secondary_views.dart';
 import 'package:jaga_komplek/ui/features/satpam/satpam_views.dart';
 import 'package:jaga_komplek/ui/features/warga/bills_and_payment_views.dart';
@@ -693,6 +695,7 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
     return switch (route.path) {
       '/masuk' => LoginView(repository: repository, nav: nav),
       '/memuat' => SessionLoadingView(nav: nav),
+      '/awal' => StartChoiceView(nav: nav),
       '/mulai' => CreateComplexView(repository: repository, nav: nav),
       '/gabung' => JoinWithCodeView(repository: repository, nav: nav),
       '/warga' => WargaHomeView(repository: repository, nav: nav),
@@ -802,6 +805,10 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
       '/satpam/aturan' => GuardRulesView(repository: repository, nav: nav),
       '/satpam/pos' => GateOperationsView(repository: repository, nav: nav),
       '/pengurus' => AdminDashboardView(repository: repository, nav: nav),
+      '/pengurus/persiapan' => ComplexSetupView(
+        repository: repository,
+        nav: nav,
+      ),
       '/pengurus/audit' => AuditLogView(repository: repository, nav: nav),
       _ => WargaHomeView(repository: repository, nav: nav),
     };

@@ -20,9 +20,13 @@ Catat untuk setiap skenario: lulus atau gagal, tangkapan layar bila gagal, dan j
 
 | No | Langkah | Hasil yang diharapkan |
 | --- | --- | --- |
-| 1.1 | Pasang aplikasi, buka pertama kali | Layar Masuk, bukan Beranda |
-| 1.2 | Masuk dengan Google akun 1 | Layar Memuat lalu pilihan Buat komplek / Gabung |
-| 1.3 | Buat komplek: nama, rumah sendiri (dihuni), rekening, iuran | Masuk beranda pengurus, kartu Kesiapan komplek tampil "1 dari 10 wajib" (rekening) |
+| 1.1 | Pasang aplikasi, buka pertama kali | Layar Masuk hanya berisi Masuk dengan Google dan Masuk sebagai Satpam |
+| 1.2 | Masuk dengan Google akun 1 | Layar Memuat lalu "Baru pertama kali?": Buat komplek baru / Punya link undangan |
+| 1.3 | Buat komplek 4 langkah: data komplek, rumah Anda (dihuni), rekening, item iuran (IPL) | Halaman "Komplek ... sudah siap" dengan ringkasan rumah, rekening, item iuran |
+| 1.3a | Lanjutkan: undang minimal 1 pengurus | Tombol lanjut baru aktif setelah link pengurus dibuat |
+| 1.3b | Jadwal shift: pilih 2 shift, Pagi mulai 06.00 | Malam otomatis 18.00 sampai 06.00; tersimpan |
+| 1.3c | Satpam aktif: tambah 1 satpam HP pos, Terbitkan jadwal & selesai | Masuk beranda pengurus; info satpam muncul di beranda warga |
+| 1.3d | Kasus tepi: lewati langkah satpam | Beranda warga tidak menampilkan kartu satpam bertugas dan menu Rating |
 | 1.4 | Buka Tagihan rumah sendiri | Ada tagihan bulan berjalan, bukan bulan depan |
 | 1.5 | Kasus tepi: matikan data tepat saat menekan Buat, lalu coba lagi | Hanya satu komplek terbentuk |
 | 1.6 | Kasus tepi: tutup aplikasi lalu buka lagi | Langsung ke beranda pengurus, tanpa kedip ke layar Masuk |
@@ -33,7 +37,7 @@ Catat untuk setiap skenario: lulus atau gagal, tangkapan layar bila gagal, dan j
 | No | Langkah | Hasil yang diharapkan |
 | --- | --- | --- |
 | 2.1 | HP A: Kesiapan komplek, Pengurus lain bergabung, Kirim link, pilih Bendahara | Link dan kode tampil, bisa dibagikan ke WhatsApp |
-| 2.2 | HP B: buka link dari WhatsApp | Tampil nama komplek dan jabatan Bendahara sebelum masuk Google |
+| 2.2 | HP B: buka link dari WhatsApp | Kartu "Anda membuka link undangan" dengan Terima dan Tolak; Terima membuka Google, lalu tampil nama komplek dan jabatan Bendahara |
 | 2.3 | HP B: masuk Google akun 2, isi WA, blok dan nomor rumah | Menjadi bendahara; banner "Rumah Anda menunggu persetujuan pengurus lain" |
 | 2.4 | HP B: buka daftar pendaftaran | Rumahnya sendiri tidak bisa disetujui olehnya |
 | 2.5 | HP A: setujui rumah bendahara | HP B mendapat tagihan bulan berjalan; centang "Pengurus lain bergabung" di HP A |
@@ -55,7 +59,7 @@ Catat untuk setiap skenario: lulus atau gagal, tangkapan layar bila gagal, dan j
 | 3.7 | Kasus tepi: buka link Budi dengan akun 1 (sudah warga/pengurus) | Ditolak: akun sudah dipakai |
 | 3.8 | HP A: simpan titik patroli di dalam rumah (GPS buruk) | Ditolak, diminta pindah ke tempat terbuka |
 | 3.9 | HP A: simpan titik patroli di gang | Tersimpan; nama yang sama ditolak |
-| 3.10 | HP A: terbitkan jadwal sebelum ada titik | Tombol menjelaskan yang kurang |
+| 3.10 | HP A: terbitkan jadwal sebelum ada satpam | Tombol menjelaskan yang kurang (titik patroli tidak wajib lebih dulu) |
 | 3.11 | HP A: terbitkan jadwal | Shift bulan ini terisi; di 10 hari terakhir bulan, bulan depan ikut |
 | 3.12 | HP C: Slamet masuk shift (PIN + selfie) | Berhasil; centang "Satpam masuk shift pertama" di HP A |
 

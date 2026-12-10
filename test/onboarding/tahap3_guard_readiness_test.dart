@@ -138,18 +138,15 @@ void main() {
   });
 
   group('Tahap 3.4: jadwal shift', () {
-    test('jadwal baru bisa dibuat setelah ada satpam dan titik patroli', () {
-      final repo = _newComplex();
-      expect(repo.scheduleBlocker, contains('satpam'));
-      repo.addGuardQuick(fullName: 'Pak Andi');
-      expect(repo.scheduleBlocker, contains('titik patroli'));
-      repo.saveCheckpointHere(
-        name: 'Gang Mawar',
-        latitude: -6.2,
-        longitude: 106.8,
-      );
-      expect(repo.scheduleBlocker, isNull);
-    });
+    test(
+      'jadwal baru bisa dibuat begitu ada satpam (titik patroli belakangan)',
+      () {
+        final repo = _newComplex();
+        expect(repo.scheduleBlocker, contains('satpam'));
+        repo.addGuardQuick(fullName: 'Pak Andi');
+        expect(repo.scheduleBlocker, isNull);
+      },
+    );
 
     test('satu satpam mengisi semua shift yang belum lewat', () {
       final repo = _newComplex();

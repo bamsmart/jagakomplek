@@ -402,5 +402,6 @@
   "profileWaReminderSubtitle": "Dikirim sebelon jatoh tempo.",
   "profileCompletionTitle": "Lengkapin data diri",
   "rejectReasonLabel": "Alesan ditolak",
-  "rotateCodeDialogTitle": "Ganti kode komplek?"
+  "rotateCodeDialogTitle": "Ganti kode komplek?",
+  "complexSetupTitle": "Persiapan komplek"
 }

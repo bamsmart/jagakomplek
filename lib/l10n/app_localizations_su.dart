@@ -1335,4 +1335,7 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String get rotateCodeDialogTitle => 'Gentos kode komplek?';
+
+  @override
+  String get complexSetupTitle => 'Persiapan komplek';
 }

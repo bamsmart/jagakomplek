@@ -597,5 +597,6 @@
   "profileWaReminderSubtitle": "Dikirim menjelang jatuh tempo.",
   "profileCompletionTitle": "Lengkapi data diri",
   "rejectReasonLabel": "Alasan penolakan",
-  "rotateCodeDialogTitle": "Ganti kode komplek?"
+  "rotateCodeDialogTitle": "Ganti kode komplek?",
+  "complexSetupTitle": "Persiapan komplek"
 }

@@ -60,13 +60,14 @@ class _LoginViewState extends State<LoginView> {
       return;
     }
     if (repository.isDemoMode || cloudAuth == null) {
-      final accounts = repository.demoAccounts;
-      final budi = accounts.firstWhere(
-        (u) => u.primaryRole == AppRole.warga && !u.hasCommitteeRole,
-        orElse: () => accounts.first,
+      // Demo: act like a new Google account without a complex, so the whole
+      // start flow (Buat komplek or Gabung) can be tried. The pilot roles
+      // stay one tap away in the list below.
+      nav.push(
+        session?.pendingInviteCode != null
+            ? AppRoute.joinInvite
+            : AppRoute.startChoice,
       );
-      repository.switchDemoAccount(budi, mode: AppMode.warga);
-      nav.go(AppRoute.wargaHome);
       return;
     }
 
@@ -107,18 +108,40 @@ class _LoginViewState extends State<LoginView> {
     return !repository.isDemoMode && session?.cloudAuth != null;
   }
 
-  /// Buat komplek, Gabung, and Daftar rumah need a Google account first in
-  /// production: remember the choice, sign in, and continue there.
-  Future<void> _openAfterSignIn(AppRoute route) async {
+  /// A `/gabung/KODE` link opened before signing in: accept it here, then
+  /// sign in with Google and continue to the invite.
+  String? get _pendingInvite {
     final session = AppSessionScope.maybeOf(context);
-    if (!_isCloudLogin || session == null || session.isSignedIn) {
-      nav.push(route);
+    if (session == null || _signedInEmail != null) return null;
+    return session.pendingInviteCode;
+  }
+
+  Future<void> _acceptPendingInvite() async {
+    final session = AppSessionScope.maybeOf(context);
+    if (session == null) return;
+    session.inviteAcceptedBeforeSignIn = true;
+    if (!_isCloudLogin || session.isSignedIn) {
+      nav.push(AppRoute.joinInvite);
       return;
     }
-    session.postLoginIntent = route;
+    session.postLoginIntent = AppRoute.joinInvite;
     await _handleGoogleSignIn();
     if (!mounted) return;
-    if (!session.isSignedIn) session.postLoginIntent = null;
+    if (!session.isSignedIn) {
+      session
+        ..postLoginIntent = null
+        ..inviteAcceptedBeforeSignIn = false;
+    }
+  }
+
+  void _declinePendingInvite() {
+    final session = AppSessionScope.maybeOf(context);
+    if (session == null) return;
+    HapticFeedback.selectionClick();
+    session
+      ..pendingInviteCode = null
+      ..inviteAcceptedBeforeSignIn = false;
+    setState(() {});
   }
 
   /// Explains which build-time setting is missing so a test build on a
@@ -188,6 +211,15 @@ class _LoginViewState extends State<LoginView> {
               children: <Widget>[
                 _WelcomeHero(complexName: repository.config.complexName),
                 const SizedBox(height: 16),
+                if (_pendingInvite case final code?) ...<Widget>[
+                  _PendingInviteCard(
+                    code: code,
+                    busy: _signingIn,
+                    onAccept: () => unawaited(_acceptPendingInvite()),
+                    onDecline: _declinePendingInvite,
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 AppSurfaceCard(
                   padding: const EdgeInsets.all(18),
                   child: Column(
@@ -212,14 +244,21 @@ class _LoginViewState extends State<LoginView> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      if (_signedInEmail case final email?)
+                      if (_signedInEmail case final email?) ...<Widget>[
                         _SignedInBanner(
                           email: email,
                           onSignOut: () => unawaited(
                             AppSessionScope.maybeOf(context)?.signOutCloud(),
                           ),
-                        )
-                      else
+                        ),
+                        const SizedBox(height: 10),
+                        AppPrimaryButton(
+                          key: const ValueKey<String>('login_continue_btn'),
+                          label: context.l10n.next,
+                          icon: Icons.arrow_forward_rounded,
+                          onPressed: () => nav.go(AppRoute.startChoice),
+                        ),
+                      ] else
                         AppPrimaryButton(
                           key: const ValueKey<String>('login_google_btn'),
                           label: _signingIn
@@ -284,35 +323,9 @@ class _LoginViewState extends State<LoginView> {
                           label: Text(s.guardShiftMode),
                         ),
                       ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: _SmallOutlinePill(
-                              key: const ValueKey<String>(
-                                'login_register_link',
-                              ),
-                              icon: Icons.home_work_outlined,
-                              label: s.registerHousePill,
-                              onPressed: () =>
-                                  _openAfterSignIn(AppRoute.wargaDaftar),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _SmallOutlinePill(
-                              icon: Icons.install_mobile_outlined,
-                              label: s.installAppPill,
-                              onPressed: () => nav.push(AppRoute.wargaPasang),
-                            ),
-                          ),
-                        ],
-                      ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                _StartCard(onOpen: _openAfterSignIn),
                 if (repository.isDemoMode) ...<Widget>[
                   const SizedBox(height: 22),
                   Row(
@@ -439,7 +452,7 @@ class _SignedInBanner extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Masuk sebagai $email. Pilih Buat komplek atau Gabung di bawah.',
+              'Masuk sebagai $email.',
               style: const TextStyle(fontSize: 14, height: 1.35),
             ),
           ),
@@ -450,32 +463,51 @@ class _SignedInBanner extends StatelessWidget {
   }
 }
 
-/// First-time entry: create a complex (pengurus) or open an invite link.
-class _StartCard extends StatelessWidget {
-  const _StartCard({required this.onOpen});
+/// An invite link was opened before signing in: accept (then Google sign-in
+/// and the invite's own form) or decline it.
+class _PendingInviteCard extends StatelessWidget {
+  const _PendingInviteCard({
+    required this.code,
+    required this.busy,
+    required this.onAccept,
+    required this.onDecline,
+  });
 
-  final Future<void> Function(AppRoute route) onOpen;
+  final String code;
+  final bool busy;
+  final VoidCallback onAccept;
+  final VoidCallback onDecline;
 
   @override
   Widget build(BuildContext context) {
-    final s = AppStrings.current;
     return AppSurfaceCard(
+      key: const ValueKey<String>('login_invite_card'),
       padding: const EdgeInsets.all(18),
+      borderColor: AppColors.primary,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Text(
-            s.firstTimeTitle,
-            style: TextStyle(
-              fontFamily: AppTypography.displayFont,
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.2,
-            ),
+          Row(
+            children: <Widget>[
+              Icon(Icons.mail_outline_rounded, color: AppColors.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Anda membuka link undangan',
+                  style: TextStyle(
+                    fontFamily: AppTypography.displayFont,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
-            s.firstTimeSubtitle,
+            'Kode $code. Terima undangan ini untuk lanjut masuk dengan Google, '
+            'lalu daftarkan data rumah Anda. Detail komplek dan jabatan tampil '
+            'setelah masuk.',
             style: TextStyle(
               fontSize: 14,
               color: AppColors.textSecondary,
@@ -484,17 +516,17 @@ class _StartCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           AppPrimaryButton(
-            key: const ValueKey<String>('login_create_complex_btn'),
-            label: s.createComplex,
-            icon: Icons.add_home_work_outlined,
-            onPressed: () => onOpen(AppRoute.createComplex),
+            key: const ValueKey<String>('login_invite_accept_btn'),
+            label: busy ? 'Membuka Google...' : 'Terima undangan',
+            icon: Icons.check_rounded,
+            onPressed: busy ? null : onAccept,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           AppSecondaryButton(
-            key: const ValueKey<String>('login_join_btn'),
-            label: s.joinComplex,
-            icon: Icons.link_rounded,
-            onPressed: () => onOpen(AppRoute.joinInvite),
+            key: const ValueKey<String>('login_invite_decline_btn'),
+            label: 'Tolak',
+            icon: Icons.close_rounded,
+            onPressed: busy ? null : onDecline,
           ),
         ],
       ),
@@ -667,44 +699,6 @@ class _GoogleMark extends StatelessWidget {
           fontWeight: FontWeight.w800,
           height: 1,
         ),
-      ),
-    );
-  }
-}
-
-class _SmallOutlinePill extends StatelessWidget {
-  const _SmallOutlinePill({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 44,
-      child: OutlinedButton.icon(
-        onPressed: () {
-          HapticFeedback.selectionClick();
-          onPressed();
-        },
-        style: OutlinedButton.styleFrom(
-          backgroundColor: AppColors.surface,
-          foregroundColor: AppColors.textPrimary,
-          side: BorderSide(color: AppColors.border),
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
-          ),
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-        ),
-        icon: Icon(icon, size: 16),
-        label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
     );
   }

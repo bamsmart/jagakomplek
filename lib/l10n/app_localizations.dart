@@ -2521,6 +2521,12 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Ganti kode komplek?'**
   String get rotateCodeDialogTitle;
+
+  /// No description provided for @complexSetupTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Persiapan komplek'**
+  String get complexSetupTitle;
 }
 
 class _AppLocalizationsDelegate

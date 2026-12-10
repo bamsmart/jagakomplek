@@ -121,6 +121,67 @@ class ShiftConfig {
     final endStr = '${endHour.toString().padLeft(2, '0')}.00';
     return '$startStr–$endStr';
   }
+
+  /// Codes used for a plan of [count] shifts: 2 shifts are Pagi and Malam,
+  /// 3 shifts add Siang in between.
+  static List<ShiftCode> codesFor(int count) => count == 2
+      ? const <ShiftCode>[ShiftCode.pagi, ShiftCode.malam]
+      : const <ShiftCode>[ShiftCode.pagi, ShiftCode.siang, ShiftCode.malam];
+
+  static String labelFor(ShiftCode code) => switch (code) {
+    ShiftCode.pagi => 'Pagi',
+    ShiftCode.siang => 'Siang',
+    ShiftCode.malam => 'Malam',
+  };
+
+  /// Common starting hours: 06/18 for two shifts, 06/14/22 for three.
+  static List<int> defaultStartsFor(int count) =>
+      count == 2 ? const <int>[6, 18] : const <int>[6, 14, 22];
+
+  /// Builds back-to-back shifts from their start hours: each shift ends when
+  /// the next one starts, and the last ends when the first starts, so the
+  /// plan always covers 24 hours.
+  static List<ShiftConfig> planFromStarts(List<int> starts) {
+    final codes = codesFor(starts.length);
+    return <ShiftConfig>[
+      for (var i = 0; i < starts.length; i++)
+        ShiftConfig(
+          code: codes[i],
+          label: labelFor(codes[i]),
+          startHour: starts[i],
+          endHour: starts[(i + 1) % starts.length],
+        ),
+    ];
+  }
+
+  /// Why [plan] cannot be saved, or null. Same rules as `set_shift_configs`
+  /// (0023): 2 or 3 shifts, start differs from end, 24 hours in total.
+  static String? validatePlan(List<ShiftConfig> plan) {
+    if (plan.length != 2 && plan.length != 3) return 'Pilih 2 atau 3 shift.';
+    if (plan.map((s) => s.code).toSet().length != plan.length) {
+      return 'Ada shift yang sama dua kali.';
+    }
+    for (final s in plan) {
+      if (s.startHour < 0 ||
+          s.startHour > 23 ||
+          s.endHour < 0 ||
+          s.endHour > 23 ||
+          s.startHour == s.endHour) {
+        return 'Jam mulai dan selesai shift ${s.label} tidak boleh sama.';
+      }
+    }
+    final total = plan.fold<int>(0, (sum, s) => sum + s.durationHours);
+    if (total != 24) {
+      return 'Jam shift harus berurutan dan menutup 24 jam tanpa celah.';
+    }
+    return null;
+  }
+
+  Map<String, dynamic> toServerJson() => <String, dynamic>{
+    'code': code.name,
+    'start_hour': startHour,
+    'end_hour': endHour,
+  };
 }
 
 @immutable

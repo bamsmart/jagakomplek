@@ -11,11 +11,11 @@ BEGIN
     RAISE EXCEPTION 'harusnya ditolak';
   EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM = 'NO_GUARDS', SQLERRM; END;
   SELECT guard_id INTO v_guard FROM add_guard_quick('Pak Satpam Andi', '', 'post_shared');
-  -- belum ada titik patroli
+  -- 0023: titik patroli tidak lagi wajib; tanggal di luar bulan tetap ditolak
   BEGIN
     PERFORM publish_shift_schedule(v_today, '[{"shift_date":"2000-01-01","shift_code":"pagi"}]'::jsonb);
     RAISE EXCEPTION 'harusnya ditolak';
-  EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM = 'NO_CHECKPOINTS', SQLERRM; END;
+  EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM = 'INVALID_SCHEDULE', SQLERRM; END;
   -- GPS tidak akurat ditolak
   BEGIN
     PERFORM upsert_checkpoint(NULL, 'Gang Mawar', -6.2, 106.8, 75);

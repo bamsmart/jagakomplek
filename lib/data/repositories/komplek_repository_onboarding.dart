@@ -926,15 +926,54 @@ extension KomplekOnboarding on KomplekRepository {
   }
 
   /// Why a schedule cannot be made yet, or null when it can (Tahap 3.4).
-  /// Server rule (0019): at least one active guard and one patrol point.
+  /// Server rule (0023): at least one active guard. Patrol points are no
+  /// longer needed first; they stay on the readiness card.
   String? get scheduleBlocker {
     if (!_guards.any((g) => g.isActive)) {
       return 'Tambah minimal 1 satpam dulu, lalu buat jadwal.';
     }
-    if (!_checkpoints.any((c) => !c.id.startsWith('cp_keliling_'))) {
-      return 'Simpan minimal 1 titik patroli dulu, lalu buat jadwal.';
-    }
     return null;
+  }
+
+  /// True once a guard schedule exists. Until then the residents' home hides
+  /// the guard-on-duty card and the guard rating tile, which would only show
+  /// empty or made-up information.
+  bool get hasGuardSchedule => _shiftAssignments.any(
+    (a) => a.isPublished && a.guardId != null && !a.isWeeklyOffSlot,
+  );
+
+  /// Demo / offline counterpart of `set_shift_configs` (0023). Upcoming
+  /// slots are rebuilt with the new hours; shifts that already started stay.
+  AppResult<int> setShiftConfigsLocally(List<ShiftConfig> plan) {
+    if (!_currentUser.canManageGuards) {
+      return KomplekRepository._fail(
+        'FORBIDDEN',
+        'Hanya ketua atau koordinator keamanan yang bisa mengatur shift.',
+      );
+    }
+    final invalid = ShiftConfig.validatePlan(plan);
+    if (invalid != null) {
+      return KomplekRepository._fail('INVALID_SHIFTS', invalid);
+    }
+    final hadSchedule = _shiftAssignments.any(
+      (a) => a.startWib.isAfter(nowWib),
+    );
+    _shiftConfigs
+      ..clear()
+      ..addAll(plan);
+    final now = nowWib;
+    _shiftAssignments.removeWhere((a) => a.startWib.isAfter(now));
+    if (hadSchedule && _guards.any((g) => g.isActive)) {
+      _regenerateStarterSchedule();
+    }
+    _appendAudit(
+      module: 'schedules',
+      action: 'Atur shift satpam',
+      oldValue: '-',
+      newValue: plan.map((p) => '${p.label} ${p.timeRangeLabel}').join(', '),
+    );
+    _notify();
+    return AppSuccess(plan.length);
   }
 
   /// Rotating schedule for [month] using every active guard (one guard

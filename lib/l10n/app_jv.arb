@@ -402,5 +402,6 @@
   "profileWaReminderSubtitle": "Dikirim sadurunge jatuh tempo.",
   "profileCompletionTitle": "Lengkapi data diri",
   "rejectReasonLabel": "Alesan ditolak",
-  "rotateCodeDialogTitle": "Ganti kode komplek?"
+  "rotateCodeDialogTitle": "Ganti kode komplek?",
+  "complexSetupTitle": "Persiapan komplek"
 }

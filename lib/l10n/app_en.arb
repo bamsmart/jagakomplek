@@ -402,5 +402,6 @@
   "profileWaReminderSubtitle": "Sent before the due date.",
   "profileCompletionTitle": "Complete your profile",
   "rejectReasonLabel": "Reason for rejection",
-  "rotateCodeDialogTitle": "Change the complex code?"
+  "rotateCodeDialogTitle": "Change the complex code?",
+  "complexSetupTitle": "Complex setup"
 }

@@ -19,9 +19,11 @@ import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
-/// Langkah 1: the ketua creates the complex with its name, their own house
-/// (wajib: blok, nomor, dihuni atau disewa), their WhatsApp, the destination
-/// bank account (wajib), and the monthly dues, which start this month.
+/// Langkah 1: the ketua creates the complex in four short pages: the complex
+/// (name, their own name and WhatsApp), their own house (blok, nomor, dihuni
+/// atau disewa), the destination bank account, and the dues items (IPL:
+/// keamanan and kebersihan), which start this month. Nothing is saved until
+/// the last page.
 class CreateComplexView extends StatefulWidget {
   const CreateComplexView({
     super.key,
@@ -59,6 +61,30 @@ class _CreateComplexViewState extends State<CreateComplexView> {
   );
   String? _error;
   bool _submitting = false;
+
+  /// 0 komplek, 1 rumah, 2 rekening, 3 item iuran.
+  int _step = 0;
+  static const int _stepCount = 4;
+
+  void _goNext() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _error = null;
+      _step++;
+    });
+  }
+
+  void _goBack() {
+    if (_step > 0) {
+      setState(() {
+        _error = null;
+        _step--;
+      });
+      return;
+    }
+    if (!widget.nav.pop()) widget.nav.go(AppRoute.startChoice);
+  }
 
   @override
   void dispose() {
@@ -118,7 +144,9 @@ class _CreateComplexViewState extends State<CreateComplexView> {
           return;
         }
         // The server is the source of truth: load what it saved (house,
-        // account, this month's bill) instead of building data on the phone.
+        // account, this month's bill) instead of building data on the phone,
+        // then continue with "Komplek siap" and the guided next steps.
+        session.postLoginIntent = AppRoute.pengurusPersiapan;
         await session.refreshCloudMemberships();
         final hydrated = await session.hydrateActiveCloudComplex();
         if (!mounted) return;
@@ -160,246 +188,320 @@ class _CreateComplexViewState extends State<CreateComplexView> {
       setState(() => _error = accountRes.errorOrNull!.message);
       return;
     }
-    session.openComplex(repo);
+    session.openComplex(repo, initialRoute: AppRoute.pengurusPersiapan);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(l10n.createComplexTitle),
-        leading: AppRoundBackButton(
-          onPressed: () {
-            if (!widget.nav.pop()) widget.nav.go(AppRoute.login);
-          },
-        ),
+    final (title, subtitle) = switch (_step) {
+      0 => (
+        'Data komplek',
+        'Anda menjadi Ketua komplek ini. Nama dan WhatsApp Anda dipakai '
+            'pengurus lain dan warga untuk menghubungi.',
       ),
-      body: MobileResponsiveFrame(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          child: Form(
-            key: _formKey,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                const _StepStrip(current: 0),
-                const SizedBox(height: 14),
-                AppSurfaceCard(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Text(
-                        l10n.createComplexHeadline,
-                        style: TextStyle(
-                          fontFamily: AppTypography.displayFont,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.2,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        l10n.createComplexSubtitle,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textSecondary,
-                          height: 1.4,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        key: const ValueKey<String>('create_name_field'),
-                        controller: _complexName,
-                        textCapitalization: TextCapitalization.words,
-                        inputFormatters: AppInputFormatters.shortText,
-                        validator: (v) => (v ?? '').trim().length < 3
-                            ? l10n.valComplexNameMin
-                            : null,
-                        decoration: InputDecoration(
-                          labelText: l10n.fieldComplexName,
-                          hintText: l10n.hintComplexName,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        key: const ValueKey<String>('create_founder_field'),
-                        controller: _founderName,
-                        textCapitalization: TextCapitalization.words,
-                        inputFormatters: AppInputFormatters.personName,
-                        validator: (v) => AppInputValidators.validateFullName(
-                          v,
-                          fieldName: l10n.fieldYourName,
-                        ),
-                        decoration: InputDecoration(
-                          labelText: l10n.fieldYourName,
-                          hintText: l10n.hintGoogleAccountName,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        key: const ValueKey<String>('create_phone_field'),
-                        controller: _phone,
-                        keyboardType: TextInputType.phone,
-                        inputFormatters: AppInputFormatters.phone,
-                        validator: (v) =>
-                            AppInputValidators.validateIndonesianPhone(
-                              v,
-                              fieldName: 'Nomor WhatsApp',
-                            ),
-                        decoration: InputDecoration(
-                          labelText: l10n.fieldActiveWhatsapp,
-                          hintText: l10n.hintPhoneExample,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      AddressFields(
-                        block: _block,
-                        number: _number,
-                        keyPrefix: 'create',
-                        helper: l10n.helperFounderHouse,
-                      ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        children: <Widget>[
-                          ChoiceChip(
-                            key: const ValueKey<String>(
-                              'create_house_occupied',
-                            ),
-                            label: const Text('Dihuni'),
-                            selected: !_houseRented,
-                            onSelected: (_) =>
-                                setState(() => _houseRented = false),
-                          ),
-                          ChoiceChip(
-                            key: const ValueKey<String>('create_house_rented'),
-                            label: const Text('Disewakan'),
-                            selected: _houseRented,
-                            onSelected: (_) =>
-                                setState(() => _houseRented = true),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      const _FieldTitle('Rekening tujuan transfer iuran'),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        key: const ValueKey<String>('create_bank_name_field'),
-                        controller: _bankName,
-                        textCapitalization: TextCapitalization.characters,
-                        inputFormatters: AppInputFormatters.shortText,
-                        validator: (v) => (v ?? '').trim().length < 2
-                            ? 'Isi nama bank, misalnya BCA.'
-                            : null,
-                        decoration: InputDecoration(
-                          labelText: l10n.fieldBankName,
-                          hintText: l10n.hintBankName,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        key: const ValueKey<String>('create_bank_number_field'),
-                        controller: _bankNumber,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: <TextInputFormatter>[
-                          FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(20),
-                        ],
-                        validator: (v) {
-                          final n = (v ?? '').trim().length;
-                          return n < 6 || n > 20
-                              ? 'Nomor rekening 6 sampai 20 angka.'
-                              : null;
-                        },
-                        decoration: InputDecoration(
-                          labelText: l10n.fieldAccountNumber,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        key: const ValueKey<String>('create_bank_holder_field'),
-                        controller: _bankHolder,
-                        textCapitalization: TextCapitalization.words,
-                        inputFormatters: AppInputFormatters.personName,
-                        validator: (v) => (v ?? '').trim().length < 2
-                            ? 'Isi nama pemilik rekening.'
-                            : null,
-                        decoration: InputDecoration(
-                          labelText: l10n.fieldAccountHolder,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Warga mentransfer iuran ke rekening ini. Rekening lain '
-                        'bisa ditambah nanti.',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      _FieldTitle(l10n.sectionMonthlyDuesPerHouse),
-                      const SizedBox(height: 8),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Expanded(
-                            child: _FeeField(
-                              fieldKey: 'create_fee_security_field',
-                              controller: _securityFee,
-                              label: l10n.securityCategory,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _FeeField(
-                              fieldKey: 'create_fee_cleaning_field',
-                              controller: _cleaningFee,
-                              label: l10n.cleaningCategory,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        l10n.helperFirstBillNextMonth,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      if (_error != null) ...<Widget>[
-                        const SizedBox(height: 12),
+      1 => (
+        'Rumah Anda',
+        'Pengurus juga warga dan ikut bayar iuran. Rumah ini jadi rumah '
+            'pertama di komplek.',
+      ),
+      2 => (
+        'Rekening untuk iuran',
+        'Warga mentransfer iuran ke rekening ini. Rekening lain bisa '
+            'ditambah nanti.',
+      ),
+      _ => (
+        'Item iuran (IPL)',
+        'Iuran bulanan tiap rumah. Isi 0 untuk item yang tidak dipungut.',
+      ),
+    };
+    return PopScope(
+      canPop: _step == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _goBack();
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          title: Text(l10n.createComplexTitle),
+          leading: AppRoundBackButton(onPressed: _goBack),
+        ),
+        body: MobileResponsiveFrame(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            child: Form(
+              key: _formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  _WizardProgress(step: _step, total: _stepCount, label: title),
+                  const SizedBox(height: 14),
+                  AppSurfaceCard(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
                         Text(
-                          _error!,
+                          title,
+                          key: ValueKey<String>('create_step_title_$_step'),
                           style: TextStyle(
-                            color: AppColors.dangerText,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                            fontFamily: AppTypography.displayFont,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.2,
                           ),
                         ),
+                        const SizedBox(height: 4),
+                        Text(
+                          subtitle,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textSecondary,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        ...switch (_step) {
+                          0 => _complexFields(l10n),
+                          1 => _houseFields(l10n),
+                          2 => _bankFields(l10n),
+                          _ => _feeFields(l10n),
+                        },
+                        if (_error != null) ...<Widget>[
+                          const SizedBox(height: 12),
+                          Text(
+                            _error!,
+                            key: const ValueKey<String>('create_error_text'),
+                            style: TextStyle(
+                              color: AppColors.dangerText,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 18),
+                        if (_step < _stepCount - 1)
+                          AppPrimaryButton(
+                            key: const ValueKey<String>('create_next_btn'),
+                            label: l10n.next,
+                            icon: Icons.arrow_forward_rounded,
+                            onPressed: _goNext,
+                          )
+                        else
+                          AppPrimaryButton(
+                            key: const ValueKey<String>('create_submit_btn'),
+                            label: _submitting
+                                ? l10n.btnCreatingComplex
+                                : l10n.btnCreateComplex,
+                            icon: Icons.check_rounded,
+                            onPressed: _submitting ? null : _submit,
+                          ),
                       ],
-                      const SizedBox(height: 18),
-                      AppPrimaryButton(
-                        key: const ValueKey<String>('create_submit_btn'),
-                        label: _submitting
-                            ? l10n.btnCreatingComplex
-                            : l10n.btnCreateComplex,
-                        icon: Icons.check_rounded,
-                        onPressed: _submitting ? null : _submit,
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  List<Widget> _complexFields(AppLocalizations l10n) => <Widget>[
+    TextFormField(
+      key: const ValueKey<String>('create_name_field'),
+      controller: _complexName,
+      textCapitalization: TextCapitalization.words,
+      textInputAction: TextInputAction.next,
+      inputFormatters: AppInputFormatters.shortText,
+      validator: (v) =>
+          (v ?? '').trim().length < 3 ? l10n.valComplexNameMin : null,
+      decoration: InputDecoration(
+        labelText: l10n.fieldComplexName,
+        hintText: l10n.hintComplexName,
+      ),
+    ),
+    const SizedBox(height: 12),
+    TextFormField(
+      key: const ValueKey<String>('create_founder_field'),
+      controller: _founderName,
+      textCapitalization: TextCapitalization.words,
+      textInputAction: TextInputAction.next,
+      inputFormatters: AppInputFormatters.personName,
+      validator: (v) =>
+          AppInputValidators.validateFullName(v, fieldName: l10n.fieldYourName),
+      decoration: InputDecoration(
+        labelText: l10n.fieldYourName,
+        hintText: l10n.hintGoogleAccountName,
+      ),
+    ),
+    const SizedBox(height: 12),
+    TextFormField(
+      key: const ValueKey<String>('create_phone_field'),
+      controller: _phone,
+      keyboardType: TextInputType.phone,
+      inputFormatters: AppInputFormatters.phone,
+      validator: (v) => AppInputValidators.validateIndonesianPhone(
+        v,
+        fieldName: 'Nomor WhatsApp',
+      ),
+      decoration: InputDecoration(
+        labelText: l10n.fieldActiveWhatsapp,
+        hintText: l10n.hintPhoneExample,
+      ),
+    ),
+  ];
+
+  List<Widget> _houseFields(AppLocalizations l10n) => <Widget>[
+    AddressFields(
+      block: _block,
+      number: _number,
+      keyPrefix: 'create',
+      helper: l10n.helperFounderHouse,
+    ),
+    const SizedBox(height: 12),
+    const _FieldTitle('Status rumah'),
+    const SizedBox(height: 6),
+    Wrap(
+      spacing: 8,
+      children: <Widget>[
+        ChoiceChip(
+          key: const ValueKey<String>('create_house_occupied'),
+          label: const Text('Dihuni'),
+          selected: !_houseRented,
+          onSelected: (_) => setState(() => _houseRented = false),
+        ),
+        ChoiceChip(
+          key: const ValueKey<String>('create_house_rented'),
+          label: const Text('Disewakan'),
+          selected: _houseRented,
+          onSelected: (_) => setState(() => _houseRented = true),
+        ),
+      ],
+    ),
+  ];
+
+  List<Widget> _bankFields(AppLocalizations l10n) => <Widget>[
+    TextFormField(
+      key: const ValueKey<String>('create_bank_name_field'),
+      controller: _bankName,
+      textCapitalization: TextCapitalization.characters,
+      textInputAction: TextInputAction.next,
+      inputFormatters: AppInputFormatters.shortText,
+      validator: (v) =>
+          (v ?? '').trim().length < 2 ? 'Isi nama bank, misalnya BCA.' : null,
+      decoration: InputDecoration(
+        labelText: l10n.fieldBankName,
+        hintText: l10n.hintBankName,
+      ),
+    ),
+    const SizedBox(height: 12),
+    TextFormField(
+      key: const ValueKey<String>('create_bank_number_field'),
+      controller: _bankNumber,
+      keyboardType: TextInputType.number,
+      textInputAction: TextInputAction.next,
+      inputFormatters: <TextInputFormatter>[
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(20),
+      ],
+      validator: (v) {
+        final n = (v ?? '').trim().length;
+        return n < 6 || n > 20 ? 'Nomor rekening 6 sampai 20 angka.' : null;
+      },
+      decoration: InputDecoration(labelText: l10n.fieldAccountNumber),
+    ),
+    const SizedBox(height: 12),
+    TextFormField(
+      key: const ValueKey<String>('create_bank_holder_field'),
+      controller: _bankHolder,
+      textCapitalization: TextCapitalization.words,
+      inputFormatters: AppInputFormatters.personName,
+      validator: (v) =>
+          (v ?? '').trim().length < 2 ? 'Isi nama pemilik rekening.' : null,
+      decoration: InputDecoration(labelText: l10n.fieldAccountHolder),
+    ),
+  ];
+
+  List<Widget> _feeFields(AppLocalizations l10n) {
+    final total =
+        RupiahFormatter.parseDigits(_securityFee.text) +
+        RupiahFormatter.parseDigits(_cleaningFee.text);
+    return <Widget>[
+      _FieldTitle(l10n.sectionMonthlyDuesPerHouse),
+      const SizedBox(height: 8),
+      _FeeField(
+        fieldKey: 'create_fee_security_field',
+        controller: _securityFee,
+        label: l10n.securityCategory,
+        onChanged: () => setState(() {}),
+      ),
+      const SizedBox(height: 12),
+      _FeeField(
+        fieldKey: 'create_fee_cleaning_field',
+        controller: _cleaningFee,
+        label: l10n.cleaningCategory,
+        onChanged: () => setState(() {}),
+      ),
+      const SizedBox(height: 12),
+      Row(
+        children: <Widget>[
+          const Expanded(child: _FieldTitle('Total per rumah per bulan')),
+          Text(
+            RupiahFormatter.format(total),
+            key: const ValueKey<String>('create_fee_total_text'),
+            style: AppTypography.amount(fontSize: 17),
+          ),
+        ],
+      ),
+      const SizedBox(height: 6),
+      Text(
+        l10n.helperFirstBillNextMonth,
+        style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+      ),
+    ];
+  }
+}
+
+/// "Langkah 2 dari 4 · Rumah Anda" with a thin progress bar.
+class _WizardProgress extends StatelessWidget {
+  const _WizardProgress({
+    required this.step,
+    required this.total,
+    required this.label,
+  });
+
+  final int step;
+  final int total;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(
+          'Langkah ${step + 1} dari $total · $label',
+          key: const ValueKey<String>('wizard_progress_text'),
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: (step + 1) / total,
+            minHeight: 6,
+            backgroundColor: AppColors.border,
+            color: AppColors.primary,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -424,7 +526,7 @@ String inviteStatusMessage(RemoteInviteStatus status, InviteKind? kind) {
   };
 }
 
-enum _JoinStage { enterCode, pengurus, satpam }
+enum _JoinStage { enterCode, warga, pengurus, satpam }
 
 /// Opens any invite: a committee invite, a personal-phone guard invite, or the
 /// complex's resident code (continues to house registration).
@@ -500,6 +602,29 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     AppSessionScope.maybeOf(context)?.pendingInviteCode = null;
   }
 
+  /// True once when the person already tapped "Terima undangan" on the
+  /// sign-in screen, so a resident invite is not asked twice.
+  bool _consumeAcceptedBeforeSignIn() {
+    final session = AppSessionScope.maybeOf(context);
+    if (session == null || !session.inviteAcceptedBeforeSignIn) return false;
+    session.inviteAcceptedBeforeSignIn = false;
+    return true;
+  }
+
+  void _decline() {
+    HapticFeedback.selectionClick();
+    final session = AppSessionScope.maybeOf(context);
+    _clearPendingCode();
+    session?.activeJoinCode = null;
+    session?.inviteAcceptedBeforeSignIn = false;
+    widget.nav.go(AppRoute.startChoice);
+  }
+
+  void _acceptResidentInvite() {
+    HapticFeedback.selectionClick();
+    widget.nav.push(AppRoute.wargaDaftar);
+  }
+
   String _extractCleanCode(String raw) {
     final fromLink = OnboardingLinks.extractCode(raw);
     if (fromLink != null) return fromLink;
@@ -559,8 +684,16 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
               return;
             }
             session!.activeJoinCode = cleanCode;
-            setState(() => _error = null);
-            widget.nav.push(AppRoute.wargaDaftar);
+            if (_consumeAcceptedBeforeSignIn()) {
+              setState(() => _error = null);
+              widget.nav.push(AppRoute.wargaDaftar);
+            } else {
+              setState(() {
+                _error = null;
+                _preview = preview;
+                _stage = _JoinStage.warga;
+              });
+            }
           case InviteKind.pengurus:
             if (CommitteePosition.fromServerCode(preview.roleCode) == null) {
               setState(
@@ -614,8 +747,16 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     unawaited(HapticFeedback.selectionClick());
     switch (invite.kind) {
       case InviteKind.warga:
-        setState(() => _error = null);
-        widget.nav.push(AppRoute.wargaDaftar);
+        if (_consumeAcceptedBeforeSignIn()) {
+          setState(() => _error = null);
+          widget.nav.push(AppRoute.wargaDaftar);
+        } else {
+          setState(() {
+            _invite = invite;
+            _stage = _JoinStage.warga;
+            _error = null;
+          });
+        }
       case InviteKind.pengurus:
         setState(() {
           _invite = invite;
@@ -777,7 +918,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
               return;
             }
             _clearPendingCode();
-            if (!widget.nav.pop()) widget.nav.go(AppRoute.login);
+            if (!widget.nav.pop()) widget.nav.go(AppRoute.startChoice);
           },
         ),
       ),
@@ -792,6 +933,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
               children: <Widget>[
                 ...switch (_stage) {
                   _JoinStage.enterCode => _codeStage(),
+                  _JoinStage.warga => _residentStage(repo),
                   _JoinStage.pengurus => _committeeStage(repo),
                   _JoinStage.satpam => _guardStage(repo),
                 },
@@ -857,6 +999,50 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       label: context.l10n.next,
       icon: Icons.arrow_forward_rounded,
       onPressed: _next,
+    ),
+  ];
+
+  List<Widget> _residentStage(KomplekRepository repo) => <Widget>[
+    const StatusPill(
+      label: 'Undangan warga',
+      tone: SemanticTone.success,
+      icon: Icons.home_work_outlined,
+    ),
+    const SizedBox(height: 10),
+    Text(
+      'Anda diundang bergabung ke ${_preview?.complexName ?? repo.config.complexName}',
+      key: const ValueKey<String>('join_warga_title'),
+      style: TextStyle(
+        fontFamily: AppTypography.displayFont,
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        height: 1.25,
+      ),
+    ),
+    const SizedBox(height: 4),
+    Text(
+      'Terima untuk mendaftarkan data rumah Anda: nama, WhatsApp, blok, '
+      'nomor, dan status rumah (dihuni atau disewa). Pengurus lalu '
+      'menyetujui pendaftarannya.',
+      style: TextStyle(
+        fontSize: 14,
+        color: AppColors.textSecondary,
+        height: 1.4,
+      ),
+    ),
+    const SizedBox(height: 16),
+    AppPrimaryButton(
+      key: const ValueKey<String>('join_warga_accept_btn'),
+      label: 'Terima & daftarkan rumah',
+      icon: Icons.check_rounded,
+      onPressed: _acceptResidentInvite,
+    ),
+    const SizedBox(height: 8),
+    AppSecondaryButton(
+      key: const ValueKey<String>('join_decline_btn'),
+      label: 'Tolak undangan',
+      icon: Icons.close_rounded,
+      onPressed: _decline,
     ),
   ];
 
@@ -971,6 +1157,13 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       icon: Icons.check_rounded,
       onPressed: _submitting ? null : () => unawaited(_acceptCommittee()),
     ),
+    const SizedBox(height: 8),
+    AppSecondaryButton(
+      key: const ValueKey<String>('join_decline_btn'),
+      label: 'Tolak undangan',
+      icon: Icons.close_rounded,
+      onPressed: _submitting ? null : _decline,
+    ),
   ];
 
   List<Widget> _guardStage(KomplekRepository repo) {
@@ -1043,45 +1236,6 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
   }
 }
 
-/// Dots showing where a step sits in the start-up flow: creating the
-/// complex, then the required groups of the readiness card.
-class _StepStrip extends StatelessWidget {
-  const _StepStrip({required this.current});
-
-  final int current;
-
-  static int get _total =>
-      1 +
-      ReadinessSection.values
-          .where((s) => s != ReadinessSection.opsional)
-          .length;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        StatusPill(
-          label: context.l10n.onboardingStepProgress(current + 1, _total),
-          tone: SemanticTone.neutral,
-          icon: Icons.flag_outlined,
-        ),
-        const SizedBox(width: 10),
-        for (var i = 0; i < _total; i++)
-          Expanded(
-            child: Container(
-              height: 4,
-              margin: const EdgeInsets.symmetric(horizontal: 2),
-              decoration: BoxDecoration(
-                color: i <= current ? AppColors.primary : AppColors.border,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 class _FieldTitle extends StatelessWidget {
   const _FieldTitle(this.text);
 
@@ -1099,17 +1253,20 @@ class _FeeField extends StatelessWidget {
     required this.fieldKey,
     required this.controller,
     required this.label,
+    this.onChanged,
   });
 
   final String fieldKey;
   final TextEditingController controller;
   final String label;
+  final VoidCallback? onChanged;
 
   @override
   Widget build(BuildContext context) {
     return TextFormField(
       key: ValueKey<String>(fieldKey),
       controller: controller,
+      onChanged: onChanged == null ? null : (_) => onChanged!(),
       keyboardType: TextInputType.number,
       inputFormatters: const <TextInputFormatter>[RupiahInputFormatter()],
       style: const TextStyle(fontFeatures: AppTypography.tabular),

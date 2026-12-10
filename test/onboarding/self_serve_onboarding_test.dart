@@ -6,6 +6,7 @@ import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/main.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
 KomplekRepository _newComplex() => KomplekRepository.createNewComplex(
@@ -379,7 +380,7 @@ void main() {
   });
 
   testWidgets(
-    'pengurus membuat komplek dari HP lalu masuk ke beranda pengurus',
+    'pengurus membuat komplek 4 langkah, lalu persiapan pengurus, shift, satpam',
     (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -387,13 +388,38 @@ void main() {
       await tester.pumpWidget(JagaKomplekApp(navController: nav));
       await tester.pumpAndSettle();
 
-      final createBtn = find.byKey(
-        const ValueKey<String>('login_create_complex_btn'),
+      // Landing hanya punya masuk Google dan masuk satpam.
+      expect(
+        find.byKey(const ValueKey<String>('login_register_link')),
+        findsNothing,
       );
-      await tester.ensureVisible(createBtn);
-      await tester.tap(createBtn);
+      expect(
+        find.byKey(const ValueKey<String>('login_create_complex_btn')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('login_satpam_link')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey<String>('login_google_btn')));
+      await tester.pumpAndSettle();
+      expect(nav.currentRoute, AppRoute.startChoice);
+      await tester.tap(find.byKey(const ValueKey<String>('start_create_btn')));
       await tester.pumpAndSettle();
 
+      Future<void> next() async {
+        final btn = find.byKey(const ValueKey<String>('create_next_btn'));
+        await tester.ensureVisible(btn);
+        await tester.tap(btn);
+        await tester.pumpAndSettle();
+      }
+
+      // 1. Data komplek: tidak bisa lanjut sebelum diisi.
+      await next();
+      expect(
+        find.byKey(const ValueKey<String>('create_step_title_0')),
+        findsOneWidget,
+      );
       await tester.enterText(
         find.byKey(const ValueKey<String>('create_name_field')),
         'Perumahan Griya Asri',
@@ -403,6 +429,12 @@ void main() {
         'Ibu Ratna',
       );
       await tester.enterText(
+        find.byKey(const ValueKey<String>('create_phone_field')),
+        '081234567890',
+      );
+      await next();
+      // 2. Rumah Anda.
+      await tester.enterText(
         find.byKey(const ValueKey<String>('create_block_field')),
         'B',
       );
@@ -410,10 +442,8 @@ void main() {
         find.byKey(const ValueKey<String>('create_number_field')),
         '7',
       );
-      await tester.enterText(
-        find.byKey(const ValueKey<String>('create_phone_field')),
-        '081234567890',
-      );
+      await next();
+      // 3. Rekening.
       await tester.enterText(
         find.byKey(const ValueKey<String>('create_bank_name_field')),
         'BCA',
@@ -426,30 +456,61 @@ void main() {
         find.byKey(const ValueKey<String>('create_bank_holder_field')),
         'Ratna Dewi',
       );
+      await next();
+      // 4. Item iuran (IPL).
+      expect(
+        find.byKey(const ValueKey<String>('create_step_title_3')),
+        findsOneWidget,
+      );
+      expect(find.text('Rp200.000'), findsOneWidget);
       final submit = find.byKey(const ValueKey<String>('create_submit_btn'));
       await tester.ensureVisible(submit);
       await tester.tap(submit);
       await tester.pumpAndSettle();
 
+      // Komplek siap, lalu langkah persiapan.
       expect(
-        find.byKey(const ValueKey<String>('readiness_card')),
+        find.byKey(const ValueKey<String>('setup_ready_card')),
         findsOneWidget,
       );
-      expect(find.text('1 dari 10 wajib'), findsOneWidget);
-
-      // Langkah 3 lewat lembar HP pos & satpam. Teks minimal 14 px (P2.3)
-      // membuat kartu lebih tinggi, jadi gulir dulu sebelum mengetuk.
-      final stepSatpam = find.byKey(
-        const ValueKey<String>('readiness_open_satpamTerdaftar'),
-      );
-      await tester.ensureVisible(stepSatpam);
-      await tester.pumpAndSettle();
-      await tester.tap(stepSatpam);
-      await tester.pumpAndSettle();
+      expect(find.textContaining('Perumahan Griya Asri'), findsWidgets);
       await tester.tap(
-        find.byKey(const ValueKey<String>('post_device_switch')),
+        find.byKey(const ValueKey<String>('setup_continue_btn')),
       );
       await tester.pumpAndSettle();
+
+      // Undang minimal 1 pengurus.
+      final nextBtn = find.byKey(const ValueKey<String>('setup_next_btn'));
+      await tester.ensureVisible(nextBtn);
+      expect(tester.widget<AppPrimaryButton>(nextBtn).onPressed, isNull);
+      final createInvite = find.byKey(
+        const ValueKey<String>('invite_create_btn'),
+      );
+      await tester.ensureVisible(createInvite);
+      await tester.tap(createInvite);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('invite_code_text')),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(nextBtn);
+      await tester.tap(nextBtn);
+      await tester.pumpAndSettle();
+
+      // Jadwal shift: 2 shift, pagi 06.00 sampai 18.00.
+      await tester.tap(
+        find.byKey(const ValueKey<String>('setup_shift_count_2')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('sampai 18.00'), findsOneWidget);
+      final saveShift = find.byKey(
+        const ValueKey<String>('setup_shift_save_btn'),
+      );
+      await tester.ensureVisible(saveShift);
+      await tester.tap(saveShift);
+      await tester.pumpAndSettle();
+
+      // Satpam aktif lalu jadwal terbit.
       await tester.enterText(
         find.byKey(const ValueKey<String>('guard_quick_name_field')),
         'Slamet Riyadi',
@@ -462,17 +523,19 @@ void main() {
         find.byKey(const ValueKey<String>('guard_new_pin_text')),
         findsOneWidget,
       );
-
-      // Langkah 4: lembar undang warga menampilkan QR.
-      Navigator.of(
-        tester.element(
-          find.byKey(const ValueKey<String>('guard_new_pin_text')),
-        ),
-      ).pop();
+      final finish = find.byKey(const ValueKey<String>('setup_finish_btn'));
+      await tester.ensureVisible(finish);
+      await tester.tap(finish);
       await tester.pumpAndSettle();
-      // Satpam terdaftar (dan jadwal bergilir) ikut tercentang.
-      expect(find.text('1 dari 10 wajib'), findsNothing);
-      expect(find.textContaining('dari 10 wajib'), findsOneWidget);
+
+      expect(
+        find.byKey(const ValueKey<String>('setup_ready_card')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('readiness_card')),
+        findsOneWidget,
+      );
       final share = find.byKey(
         const ValueKey<String>('readiness_open_linkWarga'),
       );

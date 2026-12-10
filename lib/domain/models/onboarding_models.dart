@@ -167,7 +167,7 @@ enum ReadinessItem {
     ReadinessSection.satpam,
     'jadwal_shift',
     'Jadwal shift',
-    'Terbit setelah ada satpam dan titik patroli.',
+    'Atur jumlah shift dan jamnya, lalu terbitkan setelah ada satpam.',
   ),
   masukShiftPertama(
     ReadinessSection.satpam,

@@ -1336,4 +1336,7 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get rotateCodeDialogTitle => 'Ganti kode komplek?';
+
+  @override
+  String get complexSetupTitle => 'Persiapan komplek';
 }

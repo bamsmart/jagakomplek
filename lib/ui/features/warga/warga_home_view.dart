@@ -54,6 +54,19 @@ class WargaHomeView extends StatelessWidget {
               .toList()
         : const <GuestVisit>[];
 
+    final hasGuardSchedule = repository.hasGuardSchedule;
+    final guestCard = pendingGuest.isEmpty
+        ? null
+        : _GuestApprovalCard(
+            guestName: pendingGuest.first.guestName,
+            plate: pendingGuest.first.plateNormalized,
+            isAllowed: pendingGuest.first.status == GuestVisitStatus.allowed,
+            onAllow: () {
+              HapticFeedback.lightImpact();
+              repository.allowGuestVisit(pendingGuest.first.id);
+            },
+          );
+
     return WargaShell(
       nav: nav,
       body: SingleChildScrollView(
@@ -231,47 +244,44 @@ class WargaHomeView extends StatelessWidget {
                   label: AppStrings.current.quickTileCash,
                   onTap: () => nav.push(AppRoute.wargaKas),
                 ),
-                const SizedBox(width: 8),
-                _QuickTile(
-                  key: const ValueKey<String>('quick_rating'),
-                  icon: Icons.star_outline_rounded,
-                  label: AppStrings.current.quickTileRating,
-                  onTap: () => nav.push(AppRoute.wargaRating),
-                ),
+                if (hasGuardSchedule) ...<Widget>[
+                  const SizedBox(width: 8),
+                  _QuickTile(
+                    key: const ValueKey<String>('quick_rating'),
+                    icon: Icons.star_outline_rounded,
+                    label: AppStrings.current.quickTileRating,
+                    onTap: () => nav.push(AppRoute.wargaRating),
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 14),
-            _CurrentGuardCard(
-              state: guardCard,
-              onCallTap: () {
-                HapticFeedback.lightImpact();
-                final formattedPhone = AppInputValidators.formatIndonesianPhone(
-                  guardCard.phoneToCall,
-                );
-                ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Menghubungi $formattedPhone (${guardCard.phoneLabel})...',
+            // Until the committee publishes a guard schedule there is no
+            // guard on duty to show: only a waiting guest stays visible.
+            if (!hasGuardSchedule)
+              ?guestCard
+            else
+              _CurrentGuardCard(
+                state: guardCard,
+                onCallTap: () {
+                  HapticFeedback.lightImpact();
+                  final formattedPhone =
+                      AppInputValidators.formatIndonesianPhone(
+                        guardCard.phoneToCall,
+                      );
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Menghubungi $formattedPhone (${guardCard.phoneLabel})...',
+                        ),
                       ),
-                    ),
-                  );
-              },
-              onInfoTap: () => nav.push(AppRoute.wargaInfo),
-              guest: pendingGuest.isEmpty
-                  ? null
-                  : _GuestApprovalCard(
-                      guestName: pendingGuest.first.guestName,
-                      plate: pendingGuest.first.plateNormalized,
-                      isAllowed:
-                          pendingGuest.first.status == GuestVisitStatus.allowed,
-                      onAllow: () {
-                        HapticFeedback.lightImpact();
-                        repository.allowGuestVisit(pendingGuest.first.id);
-                      },
-                    ),
-            ),
+                    );
+                },
+                onInfoTap: () => nav.push(AppRoute.wargaInfo),
+                guest: guestCard,
+              ),
             if (latestAnnouncement != null) ...<Widget>[
               const SizedBox(height: 14),
               // One calm card: icon, title, status and a single meta line.

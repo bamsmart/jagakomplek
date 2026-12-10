@@ -149,6 +149,10 @@ class AppSession extends ChangeNotifier {
   /// Gabung, Daftar rumah). Consumed once, after the session is restored.
   AppRoute? postLoginIntent;
 
+  /// The person tapped "Terima undangan" on the sign-in screen, so the invite
+  /// screen skips asking again for a resident invite.
+  bool inviteAcceptedBeforeSignIn = false;
+
   AppRoute? _consumePostLoginIntent() {
     final intent = postLoginIntent;
     postLoginIntent = null;
@@ -544,8 +548,8 @@ class AppSession extends ChangeNotifier {
         final emptyRepo =
             SupabaseSnapshotHydrator.createAwaitingAuthRepository();
         // No complex yet: go where the person asked to go before signing in,
-        // or to the invite they opened, else back to the start screen where
-        // they choose "Buat komplek" or "Gabung".
+        // or to the invite they opened, else to "Baru pertama kali?" where
+        // they choose "Buat komplek baru" or "Gabung".
         final intent = _consumePostLoginIntent();
         openComplex(
           emptyRepo,
@@ -553,7 +557,7 @@ class AppSession extends ChangeNotifier {
               intent ??
               (pendingInviteCode != null
                   ? AppRoute.joinInvite
-                  : AppRoute.login),
+                  : AppRoute.startChoice),
         );
         return AppSuccess<KomplekRepository>(emptyRepo);
       }

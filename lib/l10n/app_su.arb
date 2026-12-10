@@ -402,5 +402,6 @@
   "profileWaReminderSubtitle": "Dikintun sateuacan jatuh tempo.",
   "profileCompletionTitle": "Lengkepan data diri",
   "rejectReasonLabel": "Alesan ditolak",
-  "rotateCodeDialogTitle": "Gentos kode komplek?"
+  "rotateCodeDialogTitle": "Gentos kode komplek?",
+  "complexSetupTitle": "Persiapan komplek"
 }

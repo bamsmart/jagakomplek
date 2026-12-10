@@ -74,13 +74,13 @@ void main() {
       expect(nav.hasCustomInitialRoute, isTrue);
     });
 
-    test('akun tanpa komplek kembali ke layar Masuk (pilihan Buat/Gabung), '
+    test('akun tanpa komplek masuk ke "Baru pertama kali?" (Buat/Gabung), '
         'bukan langsung ke Buat komplek', () async {
       final rpc = _FakeRpcTransport();
       final session = _sessionWithoutComplex(rpc);
       final res = await session.hydrateActiveCloudComplex();
       expect(res.isSuccess, isTrue);
-      expect(session.initialRoute, AppRoute.login);
+      expect(session.initialRoute, AppRoute.startChoice);
     });
 
     test(
@@ -93,13 +93,13 @@ void main() {
         expect(session.initialRoute, AppRoute.createComplex);
         expect(session.postLoginIntent, isNull);
 
-        // Dipakai sekali saja: pemulihan berikutnya kembali ke layar Masuk.
+        // Dipakai sekali saja: pemulihan berikutnya ke "Baru pertama kali?".
         session.openComplex(
           SupabaseSnapshotHydrator.createAwaitingAuthRepository(),
           initialRoute: AppRoute.wargaHome,
         );
         await session.hydrateActiveCloudComplex();
-        expect(session.initialRoute, AppRoute.login);
+        expect(session.initialRoute, AppRoute.startChoice);
       },
     );
 
