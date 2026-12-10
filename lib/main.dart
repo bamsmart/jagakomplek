@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/platform/system_bars.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
@@ -36,6 +37,10 @@ import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 Future<void> main() async {
+  // Links shared over WhatsApp are plain paths (`/gabung/KODE`, `/pos/KODE`).
+  // The default hash strategy only reads `#/...`, so an opened invite link
+  // would land on the home screen with its code lost.
+  usePathUrlStrategy();
   WidgetsFlutterBinding.ensureInitialized();
   // Keep decoded image cache bounded for 2–3 GB RAM Android phones.
   PaintingBinding.instance.imageCache

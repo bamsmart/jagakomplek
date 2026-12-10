@@ -5,10 +5,44 @@ import 'package:jaga_komplek/domain/models/user_role.dart';
 /// Links shared over WhatsApp during the self-serve start.
 ///
 /// One shared server serves every complex, so a link only has to carry a code:
-/// `/gabung/<kode>`. Change [webBase] to the real hosting address (Cloudflare
-/// Pages / Firebase Hosting) before release.
+/// `/gabung/<kode>`. The address is the one the PWA is actually served from:
+/// in the browser that is the page's own origin, so a link always opens the
+/// same deployment that made it; in the Android app it is the
+/// `PUBLIC_WEB_URL` build setting, else [defaultWebBase].
 abstract final class OnboardingLinks {
-  static const String webBase = 'https://jagakomplek.pages.dev';
+  /// Where the release PWA is deployed (Cloudflare Workers, deploy.yml).
+  static const String defaultWebBase =
+      'https://jaga-komplek-pwa.bamsmart-id.workers.dev';
+
+  static const String _fromBuild = String.fromEnvironment('PUBLIC_WEB_URL');
+
+  static String get webBase => resolveWebBase(
+    isWeb: kIsWeb,
+    pageOrigin: kIsWeb ? Uri.base.origin : null,
+    // Set per build with --dart-define; the analyzer only sees the empty
+    // default.
+    // ignore: avoid_redundant_argument_values
+    fromBuild: _fromBuild,
+  );
+
+  /// Picks the link address; split out so tests can cover every case.
+  @visibleForTesting
+  static String resolveWebBase({
+    required bool isWeb,
+    String? pageOrigin,
+    String fromBuild = '',
+  }) {
+    if (isWeb && pageOrigin != null && pageOrigin.startsWith('http')) {
+      return pageOrigin;
+    }
+    final configured = fromBuild.trim();
+    if (configured.startsWith('https://')) {
+      return configured.endsWith('/')
+          ? configured.substring(0, configured.length - 1)
+          : configured;
+    }
+    return defaultWebBase;
+  }
 
   static String join(String code) => '$webBase/gabung/$code';
 
