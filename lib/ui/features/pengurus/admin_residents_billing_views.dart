@@ -331,12 +331,24 @@ class _AdminHousesResidentsSectionState
                       const SizedBox(height: 4),
                       Text(
                         'WA: ${AppInputValidators.formatIndonesianPhone(reg.phone)} · ${reg.memberType.label}'
+                        ' · ${reg.houseRented ? 'Disewa' : 'Dihuni pemilik'}'
                         '${reg.isNewHouse ? ' · Rumah baru, otomatis ditambahkan saat disetujui' : ''}',
                         style: TextStyle(
                           fontSize: 14,
                           color: AppColors.textSecondary,
                         ),
                       ),
+                      if (reg.ownerConflict) ...<Widget>[
+                        const SizedBox(height: 6),
+                        Text(
+                          'Rumah ini sudah punya pemilik terdaftar. Pastikan dulu sebelum menyetujui.',
+                          key: ValueKey<String>('owner_conflict_${reg.id}'),
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.warningText,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 10),
                       if (reg.requesterUserId != null &&
                           reg.requesterUserId ==
@@ -357,11 +369,19 @@ class _AdminHousesResidentsSectionState
                               child: OutlinedButton(
                                 key: ValueKey<String>('reject_reg_${reg.id}'),
                                 style: AppButtonStyles.destructiveOutlined(),
-                                onPressed: () {
+                                onPressed: () async {
+                                  final reason = await _askRejectReason(
+                                    context,
+                                    reg.fullName,
+                                  );
+                                  if (reason == null || !context.mounted) {
+                                    return;
+                                  }
                                   final res = widget.repository
                                       .reviewResidentRegistration(
                                         requestId: reg.id,
                                         approve: false,
+                                        rejectionNote: reason,
                                       );
                                   _showMessage(
                                     context,
@@ -822,4 +842,45 @@ class _AdminDuesAndMutationsSectionState
       ],
     );
   }
+}
+
+/// Tahap 5.3: a rejection always carries a reason the resident can act on.
+Future<String?> _askRejectReason(BuildContext context, String name) {
+  final controller = TextEditingController();
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) {
+        final ok = controller.text.trim().length >= 5;
+        return AlertDialog(
+          title: Text('Tolak pendaftaran $name?'),
+          content: TextField(
+            key: const ValueKey<String>('reject_reason_field'),
+            controller: controller,
+            autofocus: true,
+            maxLines: 3,
+            maxLength: 200,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: ctx.l10n.rejectReasonLabel,
+              helperText: 'Contoh: nomor rumah salah, cek lagi.',
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              key: const ValueKey<String>('reject_reason_confirm'),
+              onPressed: ok
+                  ? () => Navigator.of(ctx).pop(controller.text.trim())
+                  : null,
+              child: const Text('Tolak'),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }

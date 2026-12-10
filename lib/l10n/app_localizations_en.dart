@@ -1311,4 +1311,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fieldLinkTitle => 'Title';
+
+  @override
+  String get fieldEmergencyContactName => 'Emergency contact name';
+
+  @override
+  String get fieldEmergencyContactPhone => 'Emergency contact number';
+
+  @override
+  String get profileWaReminderTitle => 'Dues reminders on WhatsApp';
+
+  @override
+  String get profileWaReminderSubtitle => 'Sent before the due date.';
+
+  @override
+  String get profileCompletionTitle => 'Complete your profile';
+
+  @override
+  String get rejectReasonLabel => 'Reason for rejection';
 }

@@ -701,6 +701,10 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
         repository: repository,
         nav: nav,
       ),
+      '/warga/data-diri' => ProfileCompletionView(
+        repository: repository,
+        nav: nav,
+      ),
       '/warga/sewa' => RegisterTenantView(repository: repository, nav: nav),
       '/warga/notifikasi' => NotificationSettingsView(
         repository: repository,

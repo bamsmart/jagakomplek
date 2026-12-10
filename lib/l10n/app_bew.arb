@@ -395,5 +395,11 @@
   "fieldOpeningAmount": "Saldo (Rp)",
   "hintOpeningAmount": "Contoh: 2500000",
   "openingEstimatedTitle": "Masih kira-kira",
-  "fieldLinkTitle": "Judul"
+  "fieldLinkTitle": "Judul",
+  "fieldEmergencyContactName": "Nama kontak darurat",
+  "fieldEmergencyContactPhone": "Nomer kontak darurat",
+  "profileWaReminderTitle": "Pengingat iuran lewat WhatsApp",
+  "profileWaReminderSubtitle": "Dikirim sebelon jatoh tempo.",
+  "profileCompletionTitle": "Lengkapin data diri",
+  "rejectReasonLabel": "Alesan ditolak"
 }

@@ -88,6 +88,16 @@ final class SupabaseErrorMapper {
       'Periksa lagi isiannya. Link harus diawali https:// dan judul wajib diisi.',
     ),
     ('INVALID_SETUP_ITEM', 'Item ini wajib dan tidak bisa dilewati.'),
+    // Alur warga (0021).
+    (
+      'REGISTRATION_PENDING',
+      'Pendaftaran Anda masih menunggu persetujuan pengurus.',
+    ),
+    (
+      'REJECT_REASON_REQUIRED',
+      'Tulis alasan penolakan supaya warga tahu yang harus diperbaiki.',
+    ),
+    ('INVALID_REGISTRATION', 'Periksa lagi nama, peran, dan status rumah.'),
   ];
 
   static AppException map(Object error) {
@@ -983,6 +993,101 @@ class SupabaseRpcGateway {
       throw FormatException('Format respon $fn tidak valid');
     }
     return value;
+  }
+
+  /// Tahap 5.1/5.2: registration with house status; email comes from the
+  /// Google account on the server.
+  Future<AppResult<RemoteSubmittedRegistration>> submitRegistrationV2({
+    required String joinCode,
+    required String fullName,
+    required String phone,
+    required String block,
+    required String number,
+    required String memberType,
+    required bool houseRented,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('submit_registration_v2', <String, dynamic>{
+            'p_join_code': joinCode,
+            'p_full_name': fullName,
+            'p_phone': phone,
+            'p_block': block,
+            'p_number': number,
+            'p_member_type': memberType,
+            'p_house_status': houseRented ? 'rented' : 'occupied',
+          });
+      return RemoteSubmittedRegistration.fromJson(res);
+    });
+  }
+
+  /// Tahap 5.4: "Ajukan ulang" after a rejection, in the active complex.
+  Future<AppResult<RemoteSubmittedRegistration>> resubmitRegistration({
+    required String fullName,
+    required String phone,
+    required String block,
+    required String number,
+    required String memberType,
+    required bool houseRented,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('resubmit_registration', <String, dynamic>{
+            'p_full_name': fullName,
+            'p_phone': phone,
+            'p_block': block,
+            'p_number': number,
+            'p_member_type': memberType,
+            'p_house_status': houseRented ? 'rented' : 'occupied',
+          });
+      return RemoteSubmittedRegistration.fromJson(res);
+    });
+  }
+
+  Future<AppResult<RemoteOnboardingState>> getMyOnboardingState() {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'get_my_onboarding_state',
+        const <String, dynamic>{},
+      );
+      return RemoteOnboardingState.fromJson(res);
+    });
+  }
+
+  /// Tahap 5.6: returns true when a new WhatsApp number was sent to the
+  /// committee for approval instead of being saved right away.
+  Future<AppResult<bool>> updateMyProfile({
+    String? fullName,
+    String? newPhone,
+    String? emergencyName,
+    String? emergencyPhone,
+    bool? whatsappReminder,
+    bool markComplete = true,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('update_my_profile', <String, dynamic>{
+            'p_full_name': fullName,
+            'p_new_phone': newPhone,
+            'p_emergency_name': emergencyName,
+            'p_emergency_phone': emergencyPhone,
+            'p_whatsapp_reminder': whatsappReminder,
+            'p_mark_complete': markComplete,
+          });
+      return res['phone_change_requested'] == true;
+    });
+  }
+
+  Future<AppResult<void>> reviewPhoneChange({
+    required String userId,
+    required bool approve,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('review_phone_change', <String, dynamic>{
+        'p_user_id': userId,
+        'p_approve': approve,
+      });
+    });
   }
 
   Future<AppResult<RemoteAddedGuard>> addGuardQuick({
@@ -1887,6 +1992,137 @@ class RemoteCommitteeMember {
   final List<String> roleCodes;
   final bool hasHouse;
   final bool housePending;
+}
+
+/// Result of `submit_registration_v2` / `resubmit_registration` (0021).
+@immutable
+class RemoteSubmittedRegistration {
+  const RemoteSubmittedRegistration({
+    required this.requestId,
+    this.ownerConflict = false,
+  });
+
+  factory RemoteSubmittedRegistration.fromJson(Map<String, dynamic> json) {
+    final id = json['request_id'];
+    if (id is! String || id.isEmpty) {
+      throw const FormatException('Format respon pendaftaran tidak valid');
+    }
+    return RemoteSubmittedRegistration(
+      requestId: id,
+      ownerConflict: json['owner_conflict'] == true,
+    );
+  }
+
+  final String requestId;
+
+  /// Another active owner is already on this house; the committee sees a
+  /// warning when reviewing.
+  final bool ownerConflict;
+}
+
+enum RemoteRegistrationStatus { pending, approved, rejected }
+
+/// The signed-in user's own registration, from `get_my_onboarding_state`.
+@immutable
+class RemoteMyRegistration {
+  const RemoteMyRegistration({
+    required this.requestId,
+    required this.status,
+    required this.block,
+    required this.number,
+    required this.memberType,
+    this.houseRented = false,
+    this.rejectionNote,
+    this.ownerConflict = false,
+  });
+
+  factory RemoteMyRegistration.fromJson(Map<String, dynamic> json) {
+    return RemoteMyRegistration(
+      requestId: (json['request_id'] as String?) ?? '',
+      status: switch (json['status']) {
+        'approved' => RemoteRegistrationStatus.approved,
+        'rejected' => RemoteRegistrationStatus.rejected,
+        _ => RemoteRegistrationStatus.pending,
+      },
+      block: (json['block'] as String?) ?? '',
+      number: (json['number'] as String?) ?? '',
+      memberType: (json['member_type'] as String?) ?? 'owner',
+      houseRented: json['house_status'] == 'rented',
+      rejectionNote: json['rejection_note'] as String?,
+      ownerConflict: json['owner_conflict'] == true,
+    );
+  }
+
+  final String requestId;
+  final RemoteRegistrationStatus status;
+  final String block;
+  final String number;
+  final String memberType;
+  final bool houseRented;
+  final String? rejectionNote;
+  final bool ownerConflict;
+
+  String get houseLabel => '$block-$number';
+}
+
+/// `get_my_onboarding_state()` (0021): registration status and whether the
+/// "Lengkapi data diri" page is still due.
+@immutable
+class RemoteOnboardingState {
+  const RemoteOnboardingState({
+    this.registration,
+    this.isApproved = false,
+    this.hasHouse = false,
+    this.profileCompleted = true,
+    this.missing = const <String>[],
+    this.fullName = '',
+    this.phone = '',
+    this.email,
+    this.emergencyContactName,
+    this.emergencyContactPhone,
+    this.pendingPhone,
+    this.whatsappReminderEnabled = true,
+  });
+
+  factory RemoteOnboardingState.fromJson(Map<String, dynamic> json) {
+    final reg = json['registration'];
+    final missing = json['missing'];
+    return RemoteOnboardingState(
+      registration: reg is Map
+          ? RemoteMyRegistration.fromJson(Map<String, dynamic>.from(reg))
+          : null,
+      isApproved: json['is_approved'] == true,
+      hasHouse: json['has_house'] == true,
+      profileCompleted: json['profile_completed'] != false,
+      missing: <String>[if (missing is List) ...missing.whereType<String>()],
+      fullName: (json['full_name'] as String?) ?? '',
+      phone: (json['phone'] as String?) ?? '',
+      email: json['email'] as String?,
+      emergencyContactName: json['emergency_contact_name'] as String?,
+      emergencyContactPhone: json['emergency_contact_phone'] as String?,
+      pendingPhone: json['pending_phone'] as String?,
+      whatsappReminderEnabled: json['whatsapp_reminder_enabled'] != false,
+    );
+  }
+
+  final RemoteMyRegistration? registration;
+  final bool isApproved;
+  final bool hasHouse;
+  final bool profileCompleted;
+
+  /// Required fields still empty (`full_name`, `phone`): the page cannot be
+  /// skipped while this is not empty.
+  final List<String> missing;
+  final String fullName;
+  final String phone;
+  final String? email;
+  final String? emergencyContactName;
+  final String? emergencyContactPhone;
+  final String? pendingPhone;
+  final bool whatsappReminderEnabled;
+
+  /// The "Lengkapi data diri" page shows once after approval.
+  bool get needsProfilePage => isApproved && !profileCompleted;
 }
 
 /// Result of `accept_committee_invite_v2` (0018).

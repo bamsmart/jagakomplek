@@ -395,5 +395,11 @@
   "fieldOpeningAmount": "Balance (Rp)",
   "hintOpeningAmount": "Example: 2500000",
   "openingEstimatedTitle": "Still an estimate",
-  "fieldLinkTitle": "Title"
+  "fieldLinkTitle": "Title",
+  "fieldEmergencyContactName": "Emergency contact name",
+  "fieldEmergencyContactPhone": "Emergency contact number",
+  "profileWaReminderTitle": "Dues reminders on WhatsApp",
+  "profileWaReminderSubtitle": "Sent before the due date.",
+  "profileCompletionTitle": "Complete your profile",
+  "rejectReasonLabel": "Reason for rejection"
 }

@@ -317,9 +317,18 @@ class ResidentRegistrationRequest {
     this.reviewedByName,
     this.rejectionNote,
     this.requesterUserId,
+    this.houseRented = false,
+    this.ownerConflict = false,
   });
 
   final String id;
+
+  /// "Disewa" was chosen in the form (keputusan 3); "Dihuni" otherwise.
+  final bool houseRented;
+
+  /// Another active owner is already on this house (0021): the committee
+  /// checks before approving.
+  final bool ownerConflict;
 
   /// Account that submitted the request; a committee member never reviews
   /// their own house (server rule SELF_APPROVAL, 0018).
@@ -362,6 +371,8 @@ class ResidentRegistrationRequest {
       reviewedByName: reviewedByName ?? this.reviewedByName,
       rejectionNote: rejectionNote ?? this.rejectionNote,
       requesterUserId: requesterUserId,
+      houseRented: houseRented,
+      ownerConflict: ownerConflict,
     );
   }
 }

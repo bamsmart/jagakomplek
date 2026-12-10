@@ -117,6 +117,10 @@ class AppSession extends ChangeNotifier {
   /// Resident complex code passed from `JoinWithCodeView` to `RegisterHouseView`.
   String? activeJoinCode;
 
+  /// Tahap 5.4: the rejected registration being corrected ("Ajukan ulang"),
+  /// so the house form opens prefilled and resubmits in the same complex.
+  RemoteMyRegistration? rejectedRegistration;
+
   /// Code from an opened `/pos/KODE` link (QR on the committee phone, scanned
   /// with the post phone's camera). Prefills the pairing card (Tahap 3.1).
   String? pendingPosPairCode;
@@ -453,7 +457,10 @@ class AppSession extends ChangeNotifier {
     _cachedSnapshotSavedAtUtc = cached.savedAtUtc;
     openComplex(
       hydrated,
-      initialRoute: _resolveRouteForProfile(cached.profile),
+      initialRoute: _resolveRouteForProfile(
+        cached.profile,
+        myOnboarding: cached.snapshot.myOnboarding,
+      ),
     );
     return true;
   }
@@ -604,7 +611,10 @@ class AppSession extends ChangeNotifier {
       } else {
         final targetRoute = preserveRoute
             ? _initialRoute
-            : _resolveRouteForProfile(profile);
+            : _resolveRouteForProfile(
+                profile,
+                myOnboarding: snapshot.myOnboarding,
+              );
         openComplex(hydrated, initialRoute: targetRoute);
       }
 
@@ -617,7 +627,21 @@ class AppSession extends ChangeNotifier {
     }
   }
 
-  AppRoute _resolveRouteForProfile(RemoteSessionProfile profile) {
+  AppRoute _resolveRouteForProfile(
+    RemoteSessionProfile profile, {
+    Map<String, dynamic> myOnboarding = const <String, dynamic>{},
+  }) {
+    final route = _baseRouteForProfile(profile);
+    // Tahap 5.6: "Lengkapi data diri" once after approval, before Beranda.
+    if ((route == AppRoute.wargaHome || route == AppRoute.pengurusDashboard) &&
+        myOnboarding.isNotEmpty &&
+        RemoteOnboardingState.fromJson(myOnboarding).needsProfilePage) {
+      return AppRoute.wargaDataDiri;
+    }
+    return route;
+  }
+
+  AppRoute _baseRouteForProfile(RemoteSessionProfile profile) {
     final intent = _consumePostLoginIntent();
     if (intent != null && !profile.isPosDevice) return intent;
     if (pendingInviteCode != null && pendingInviteCode!.trim().isNotEmpty) {
@@ -805,6 +829,7 @@ class AppSession extends ChangeNotifier {
     _cloudMemberships = const <RemoteComplexMembership>[];
     _activeCloudComplexId = null;
     activeJoinCode = null;
+    rejectedRegistration = null;
     _isUsingCachedOfflineSnapshot = false;
     _cachedSnapshotSavedAtUtc = null;
     if (!preserveNotices) {

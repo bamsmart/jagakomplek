@@ -1314,4 +1314,22 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String get fieldLinkTitle => 'Judul';
+
+  @override
+  String get fieldEmergencyContactName => 'Nami kontak darurat';
+
+  @override
+  String get fieldEmergencyContactPhone => 'Nomer kontak darurat';
+
+  @override
+  String get profileWaReminderTitle => 'Panginget iuran ngalangkungan WhatsApp';
+
+  @override
+  String get profileWaReminderSubtitle => 'Dikintun sateuacan jatuh tempo.';
+
+  @override
+  String get profileCompletionTitle => 'Lengkepan data diri';
+
+  @override
+  String get rejectReasonLabel => 'Alesan ditolak';
 }

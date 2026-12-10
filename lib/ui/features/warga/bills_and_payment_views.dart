@@ -684,7 +684,7 @@ class _PayDuesViewState extends State<PayDuesView> {
         .toList();
     final l10n = context.l10n;
     if (accounts.isEmpty) {
-      // New complex: transfer accounts are a "Lengkapi nanti" item.
+      // New complex without a transfer account yet (readiness card item).
       return WargaShell(
         nav: widget.nav,
         title: l10n.payDuesTitle,

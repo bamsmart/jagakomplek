@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
@@ -38,6 +41,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
   final TextEditingController _blockController = TextEditingController();
   final TextEditingController _numberController = TextEditingController();
   HouseMemberType _memberType = HouseMemberType.owner;
+  bool _houseRented = false;
   bool _prefilledFromSession = false;
   bool _submitting = false;
 
@@ -51,6 +55,18 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
       final code = session.activeJoinCode ?? widget.repository.joinCode;
       if (_joinCodeController.text.isEmpty && code.isNotEmpty) {
         _joinCodeController.text = code;
+      }
+      // Tahap 5.4: correcting a rejected registration.
+      final rejected = session.rejectedRegistration;
+      if (rejected != null) {
+        _blockController.text = rejected.block;
+        _numberController.text = rejected.number;
+        _memberType = switch (rejected.memberType) {
+          'tenant' => HouseMemberType.tenant,
+          'family' => HouseMemberType.family,
+          _ => HouseMemberType.owner,
+        };
+        _houseRented = rejected.houseRented;
       }
       final firebaseUser = session.cloudAuth?.currentFirebaseUser;
       if (firebaseUser != null) {
@@ -92,7 +108,8 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
 
     if (!widget.repository.isDemoMode && cloudAuth != null) {
       final joinCode = _joinCodeController.text.trim().toUpperCase();
-      if (joinCode.length < 4) {
+      final resubmit = session!.rejectedRegistration != null;
+      if (joinCode.length < 4 && !resubmit) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
@@ -104,15 +121,25 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
       }
       setState(() => _submitting = true);
       try {
-        final remoteRes = await cloudAuth.rpcGateway
-            .submitRegistrationByAddress(
-              joinCode: joinCode,
-              fullName: _nameController.text.trim(),
-              phone: _phoneController.text.trim(),
-              block: _blockController.text.trim(),
-              number: _numberController.text.trim(),
-              memberType: _memberTypeCode(_memberType),
-            );
+        final rpc = cloudAuth.rpcGateway;
+        final remoteRes = resubmit && joinCode.length < 4
+            ? await rpc.resubmitRegistration(
+                fullName: _nameController.text.trim(),
+                phone: _phoneController.text.trim(),
+                block: _blockController.text.trim(),
+                number: _numberController.text.trim(),
+                memberType: _memberTypeCode(_memberType),
+                houseRented: _houseRented,
+              )
+            : await rpc.submitRegistrationV2(
+                joinCode: joinCode,
+                fullName: _nameController.text.trim(),
+                phone: _phoneController.text.trim(),
+                block: _blockController.text.trim(),
+                number: _numberController.text.trim(),
+                memberType: _memberTypeCode(_memberType),
+                houseRented: _houseRented,
+              );
         if (!mounted) return;
         if (remoteRes.isFailure) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -120,11 +147,16 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
           );
           return;
         }
-        session!.activeJoinCode = joinCode;
+        if (joinCode.length >= 4) session.activeJoinCode = joinCode;
         // The server has the registration now; the saved link is done.
         session.pendingInviteCode = null;
+        session.rejectedRegistration = null;
         await session.refreshCloudMemberships();
         if (!mounted) return;
+        // Tahap 5.5: production keeps the registration on the server only;
+        // no second, local copy that would show up twice.
+        widget.nav.go(AppRoute.wargaMenunggu);
+        return;
       } finally {
         if (mounted) {
           setState(() => _submitting = false);
@@ -139,6 +171,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
       block: _blockController.text,
       number: _numberController.text,
       memberType: _memberType,
+      houseRented: _houseRented,
     );
     if (res.isFailure) {
       if (!mounted) return;
@@ -213,7 +246,12 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                           controller: _joinCodeController,
                           textCapitalization: TextCapitalization.characters,
                           inputFormatters: AppInputFormatters.shortText,
-                          validator: (v) => (v ?? '').trim().length < 4
+                          validator: (v) =>
+                              (v ?? '').trim().length < 4 &&
+                                  AppSessionScope.maybeOf(
+                                        context,
+                                      )?.rejectedRegistration ==
+                                      null
                               ? 'Kode komplek minimal 4 karakter.'
                               : null,
                           decoration: InputDecoration(
@@ -305,12 +343,47 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                                   'Ahli waris',
                               };
                               return ChoiceChip(
+                                key: ValueKey<String>('reg_member_${t.name}'),
                                 label: Text(label),
                                 selected: _memberType == t,
-                                onSelected: (_) =>
-                                    setState(() => _memberType = t),
+                                onSelected: (_) => setState(() {
+                                  _memberType = t;
+                                  if (t == HouseMemberType.tenant) {
+                                    _houseRented = true;
+                                  }
+                                }),
                               );
                             }).toList(),
+                      ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Status rumah',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: <Widget>[
+                          ChoiceChip(
+                            key: const ValueKey<String>('reg_house_occupied'),
+                            label: const Text('Dihuni pemilik'),
+                            selected: !_houseRented,
+                            onSelected: _memberType == HouseMemberType.tenant
+                                ? null
+                                : (_) => setState(() => _houseRented = false),
+                          ),
+                          ChoiceChip(
+                            key: const ValueKey<String>('reg_house_rented'),
+                            label: const Text('Disewa'),
+                            selected: _houseRented,
+                            onSelected: (_) =>
+                                setState(() => _houseRented = true),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 18),
                       Builder(
@@ -321,7 +394,11 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                                   null;
                           final codeOk =
                               !needsCode ||
-                              _joinCodeController.text.trim().length >= 4;
+                              _joinCodeController.text.trim().length >= 4 ||
+                              AppSessionScope.maybeOf(
+                                    context,
+                                  )?.rejectedRegistration !=
+                                  null;
                           final canSubmit =
                               !_submitting &&
                               codeOk &&
@@ -374,8 +451,12 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
   }
 }
 
-/// W03-Menunggu-persetujuan: Waiting state after self-registration.
-class PendingApprovalView extends StatelessWidget {
+/// W03-Menunggu-persetujuan (Tahap 5.4, K9): waiting and rejected states.
+/// In production it reads the user's own registration from the server, checks
+/// again when the app comes back to the foreground (a push about the decision
+/// brings it there) and every minute while open, and moves on by itself once
+/// the house is approved.
+class PendingApprovalView extends StatefulWidget {
   const PendingApprovalView({
     super.key,
     required this.repository,
@@ -386,21 +467,118 @@ class PendingApprovalView extends StatelessWidget {
   final AppNavigationController nav;
 
   @override
+  State<PendingApprovalView> createState() => _PendingApprovalViewState();
+}
+
+class _PendingApprovalViewState extends State<PendingApprovalView>
+    with WidgetsBindingObserver {
+  static const Duration _pollEvery = Duration(minutes: 1);
+
+  RemoteOnboardingState? _state;
+  bool _checking = false;
+  bool _movedOn = false;
+  String? _error;
+  Timer? _poll;
+
+  SupabaseRpcGateway? get _rpc => widget.repository.isDemoMode
+      ? null
+      : AppSessionScope.maybeOf(context)?.effectiveRpcGateway;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _rpc == null) return;
+      unawaited(_check());
+      _poll = Timer.periodic(_pollEvery, (_) => unawaited(_check()));
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_check());
+  }
+
+  Future<void> _check({bool manual = false}) async {
+    final rpc = _rpc;
+    if (rpc == null || _checking || _movedOn) return;
+    setState(() {
+      _checking = true;
+      if (manual) _error = null;
+    });
+    final res = await rpc.getMyOnboardingState();
+    if (!mounted) return;
+    final state = res.valueOrNull;
+    setState(() {
+      _checking = false;
+      if (state != null) _state = state;
+      if (manual && res.isFailure) _error = res.errorOrNull!.message;
+    });
+    if (state != null &&
+        (state.isApproved ||
+            state.registration?.status == RemoteRegistrationStatus.approved)) {
+      await _moveOn();
+    }
+  }
+
+  /// Approved: reload the complex; the session picks "Lengkapi data diri" or
+  /// Beranda without closing the app.
+  Future<void> _moveOn() async {
+    if (_movedOn) return;
+    _movedOn = true;
+    _poll?.cancel();
+    final session = AppSessionScope.maybeOf(context);
+    if (session == null) return;
+    final res = await session.hydrateActiveCloudComplex();
+    if (!mounted) return;
+    if (res.isFailure) {
+      setState(() {
+        _movedOn = false;
+        _error = res.errorOrNull!.message;
+      });
+    }
+  }
+
+  void _resubmit(RemoteMyRegistration rejected) {
+    final session = AppSessionScope.maybeOf(context);
+    session?.rejectedRegistration = rejected;
+    widget.nav.push(AppRoute.wargaDaftar);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final latest = repository.registrationRequests.isNotEmpty
-        ? repository.registrationRequests.first
+    final isCloud = _rpc != null;
+    final remote = _state?.registration;
+    final latest = widget.repository.registrationRequests.isNotEmpty
+        ? widget.repository.registrationRequests.first
         : null;
-    final ketua = repository.demoAccounts
+    final rejected = remote?.status == RemoteRegistrationStatus.rejected;
+    final ketua = widget.repository.demoAccounts
         .where((u) => u.committeePositions.contains(CommitteePosition.ketua))
         .firstOrNull;
+    final title = remote != null
+        ? 'Rumah ${remote.houseLabel}'
+        : latest != null
+        ? '${latest.fullName} · Rumah ${latest.houseLabel}'
+        : 'Pendaftaran rumah terkirim';
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(context.l10n.waitingApprovalTitle),
+        title: Text(
+          rejected ? 'Pendaftaran ditolak' : context.l10n.waitingApprovalTitle,
+        ),
         leading: IconButton(
           icon: const Icon(Icons.close),
-          onPressed: () => nav.go(AppRoute.login),
+          onPressed: () => widget.nav.go(AppRoute.login),
         ),
       ),
       body: MobileResponsiveFrame(
@@ -414,27 +592,89 @@ class PendingApprovalView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    StatusPill(
-                      label: context.l10n.waitingAdminApprovalBadge,
-                      tone: SemanticTone.warning,
-                      icon: Icons.hourglass_top_outlined,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      latest != null
-                          ? '${latest.fullName} · Rumah ${latest.houseLabel}'
-                          : 'Pendaftaran rumah terkirim',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Ketua atau Sekretaris akan memeriksa data Anda. Jika disetujui, semua fitur iuran dan keamanan langsung aktif.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: AppColors.textSecondary,
+                    if (rejected)
+                      const StatusPill(
+                        key: ValueKey<String>('registration_rejected_pill'),
+                        label: 'Ditolak pengurus',
+                        tone: SemanticTone.danger,
+                        icon: Icons.block_outlined,
+                      )
+                    else
+                      StatusPill(
+                        label: context.l10n.waitingAdminApprovalBadge,
+                        tone: SemanticTone.warning,
+                        icon: Icons.hourglass_top_outlined,
                       ),
-                    ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
+                    Text(title, style: Theme.of(context).textTheme.titleLarge),
+                    const SizedBox(height: 8),
+                    if (rejected) ...<Widget>[
+                      Text(
+                        'Alasan dari pengurus:',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        remote!.rejectionNote?.trim().isNotEmpty == true
+                            ? remote.rejectionNote!.trim()
+                            : '-',
+                        key: const ValueKey<String>('registration_reject_note'),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      AppPrimaryButton(
+                        key: const ValueKey<String>(
+                          'registration_resubmit_btn',
+                        ),
+                        label: 'Perbaiki dan ajukan ulang',
+                        icon: Icons.edit_outlined,
+                        onPressed: () => _resubmit(remote),
+                      ),
+                    ] else ...<Widget>[
+                      Text(
+                        'Ketua atau Sekretaris akan memeriksa data Anda. Setelah disetujui, halaman ini pindah sendiri dan tagihan bulan ini langsung muncul.',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                          height: 1.4,
+                        ),
+                      ),
+                      if (remote?.ownerConflict == true) ...<Widget>[
+                        const SizedBox(height: 10),
+                        Text(
+                          'Rumah ini sudah punya pemilik terdaftar. Pengurus akan memastikannya dulu.',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.warningText,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      if (isCloud)
+                        AppPrimaryButton(
+                          key: const ValueKey<String>('registration_check_btn'),
+                          label: _checking ? 'Memeriksa...' : 'Cek status',
+                          icon: Icons.refresh_rounded,
+                          onPressed: _checking
+                              ? null
+                              : () => unawaited(_check(manual: true)),
+                        ),
+                    ],
+                    if (_error != null) ...<Widget>[
+                      const SizedBox(height: 10),
+                      Text(
+                        _error!,
+                        style: TextStyle(color: AppColors.dangerText),
+                      ),
+                    ],
+                    const SizedBox(height: 10),
                     if (ketua != null && ketua.phone.isNotEmpty) ...<Widget>[
                       AppSecondaryButton(
                         label:
@@ -450,16 +690,290 @@ class PendingApprovalView extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                     ],
-                    AppPrimaryButton(
-                      label: context.l10n.backToLoginDemoBtn,
-                      onPressed: () => nav.go(AppRoute.login),
-                    ),
+                    if (!isCloud)
+                      AppPrimaryButton(
+                        label: context.l10n.backToLoginDemoBtn,
+                        onPressed: () => widget.nav.go(AppRoute.login),
+                      ),
                   ],
                 ),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Tahap 5.6, UC-13: "Lengkapi data diri", once after approval. Required only
+/// when a required field is still missing; everything else is optional.
+/// A new WhatsApp number goes to the committee as a request.
+class ProfileCompletionView extends StatefulWidget {
+  const ProfileCompletionView({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  @override
+  State<ProfileCompletionView> createState() => _ProfileCompletionViewState();
+}
+
+class _ProfileCompletionViewState extends State<ProfileCompletionView> {
+  final TextEditingController _name = TextEditingController();
+  final TextEditingController _phone = TextEditingController();
+  final TextEditingController _emergencyName = TextEditingController();
+  final TextEditingController _emergencyPhone = TextEditingController();
+  bool _reminder = true;
+  bool _loading = true;
+  bool _saving = false;
+  String? _error;
+  RemoteOnboardingState? _state;
+
+  SupabaseRpcGateway? get _rpc => widget.repository.isDemoMode
+      ? null
+      : AppSessionScope.maybeOf(context)?.effectiveRpcGateway;
+
+  bool get _hasMissing => _state?.missing.isNotEmpty ?? false;
+
+  @override
+  void initState() {
+    super.initState();
+    final user = widget.repository.currentUser;
+    _name.text = user.fullName;
+    _phone.text = user.phone;
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_load()));
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    _emergencyName.dispose();
+    _emergencyPhone.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final rpc = _rpc;
+    if (rpc == null) {
+      setState(() => _loading = false);
+      return;
+    }
+    final res = await rpc.getMyOnboardingState();
+    if (!mounted) return;
+    final state = res.valueOrNull;
+    setState(() {
+      _loading = false;
+      _state = state;
+      if (state != null) {
+        if (state.fullName.isNotEmpty) _name.text = state.fullName;
+        _phone.text = state.phone;
+        _emergencyName.text = state.emergencyContactName ?? '';
+        _emergencyPhone.text = state.emergencyContactPhone ?? '';
+        _reminder = state.whatsappReminderEnabled;
+      }
+    });
+  }
+
+  void _goHome() {
+    final user = widget.repository.currentUser;
+    widget.nav.go(
+      user.hasCommitteeRole && user.houseIds.isEmpty
+          ? AppRoute.pengurusDashboard
+          : AppRoute.wargaHome,
+    );
+  }
+
+  Future<void> _save({required bool skip}) async {
+    final rpc = _rpc;
+    if (rpc == null) {
+      _goHome();
+      return;
+    }
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final res = skip
+        ? await rpc.updateMyProfile()
+        : await rpc.updateMyProfile(
+            fullName: _name.text.trim(),
+            newPhone: _phone.text.trim().isEmpty
+                ? null
+                : AppInputValidators.normalizeIndonesianPhone(_phone.text),
+            emergencyName: _emergencyName.text.trim(),
+            emergencyPhone: _emergencyPhone.text.replaceAll(
+              RegExp('[^0-9+]'),
+              '',
+            ),
+            whatsappReminder: _reminder,
+          );
+    if (!mounted) return;
+    if (res.isFailure) {
+      setState(() {
+        _saving = false;
+        _error = res.errorOrNull!.message;
+      });
+      return;
+    }
+    if (res.valueOrNull == true) {
+      messenger?.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Nomor WA baru dikirim ke pengurus. Nomor lama tetap dipakai sampai disetujui.',
+          ),
+        ),
+      );
+    }
+    final session = AppSessionScope.maybeOf(context);
+    await session?.hydrateActiveCloudComplex(
+      preserveRoute: true,
+      inPlaceIfSameComplex: true,
+    );
+    if (!mounted) return;
+    setState(() => _saving = false);
+    _goHome();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final phoneLocked =
+        (_state?.phone ?? '').isNotEmpty && !_state!.missing.contains('phone');
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        title: Text(context.l10n.profileCompletionTitle),
+      ),
+      body: MobileResponsiveFrame(
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: AppSurfaceCard(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Text(
+                        _hasMissing
+                            ? 'Ada data wajib yang belum terisi. Lengkapi dulu sebelum lanjut.'
+                            : 'Rumah Anda sudah disetujui. Data di bawah ini opsional dan bisa diubah kapan saja di Profil.',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      TextField(
+                        key: const ValueKey<String>('profile_name_field'),
+                        controller: _name,
+                        textCapitalization: TextCapitalization.words,
+                        inputFormatters: AppInputFormatters.personName,
+                        decoration: InputDecoration(
+                          labelText: context.l10n.fieldFullNameKtp,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        key: const ValueKey<String>('profile_phone_field'),
+                        controller: _phone,
+                        keyboardType: TextInputType.phone,
+                        inputFormatters: AppInputFormatters.phone,
+                        decoration: InputDecoration(
+                          labelText: context.l10n.fieldActiveWhatsapp,
+                          helperText: phoneLocked
+                              ? 'Nomor baru dikirim ke pengurus untuk disetujui.'
+                              : null,
+                        ),
+                      ),
+                      if (_state?.pendingPhone != null) ...<Widget>[
+                        const SizedBox(height: 6),
+                        Text(
+                          'Menunggu persetujuan nomor ${_state!.pendingPhone}.',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.warningText,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      Text(
+                        'Kontak darurat (opsional)',
+                        style: AppTypography.title(15, weight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        key: const ValueKey<String>('profile_emergency_name'),
+                        controller: _emergencyName,
+                        textCapitalization: TextCapitalization.words,
+                        inputFormatters: AppInputFormatters.personName,
+                        decoration: InputDecoration(
+                          labelText: context.l10n.fieldEmergencyContactName,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        key: const ValueKey<String>('profile_emergency_phone'),
+                        controller: _emergencyPhone,
+                        keyboardType: TextInputType.phone,
+                        inputFormatters: AppInputFormatters.phone,
+                        decoration: InputDecoration(
+                          labelText: context.l10n.fieldEmergencyContactPhone,
+                        ),
+                      ),
+                      SwitchListTile(
+                        key: const ValueKey<String>('profile_reminder_switch'),
+                        contentPadding: EdgeInsets.zero,
+                        value: _reminder,
+                        onChanged: (v) => setState(() => _reminder = v),
+                        title: Text(context.l10n.profileWaReminderTitle),
+                        subtitle: Text(context.l10n.profileWaReminderSubtitle),
+                      ),
+                      Text(
+                        'Anggota keluarga dan kendaraan bisa ditambahkan nanti dari menu Rumah.',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      if (_error != null) ...<Widget>[
+                        const SizedBox(height: 10),
+                        Text(
+                          _error!,
+                          style: TextStyle(color: AppColors.dangerText),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      AppPrimaryButton(
+                        key: const ValueKey<String>('profile_save_btn'),
+                        label: _saving ? 'Menyimpan...' : 'Simpan dan lanjut',
+                        icon: Icons.check_rounded,
+                        onPressed: _saving
+                            ? null
+                            : () => unawaited(_save(skip: false)),
+                      ),
+                      if (!_hasMissing) ...<Widget>[
+                        const SizedBox(height: 8),
+                        TextButton(
+                          key: const ValueKey<String>('profile_skip_btn'),
+                          onPressed: _saving
+                              ? null
+                              : () => unawaited(_save(skip: true)),
+                          child: const Text('Lewati, isi nanti'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
       ),
     );
   }

@@ -61,6 +61,7 @@ class RemoteComplexSnapshot {
     this.committeeMembers = const <Map<String, dynamic>>[],
     this.invites = const <Map<String, dynamic>>[],
     this.readiness = const <String, dynamic>{},
+    this.myOnboarding = const <String, dynamic>{},
   });
 
   final String complexId;
@@ -99,6 +100,10 @@ class RemoteComplexSnapshot {
 
   /// `get_complex_readiness()` (0020); empty for non-committee users.
   final Map<String, dynamic> readiness;
+
+  /// `get_my_onboarding_state()` (0021): the signed-in user's registration
+  /// and whether "Lengkapi data diri" is still due. Empty on older servers.
+  final Map<String, dynamic> myOnboarding;
 }
 
 /// Scoped Realtime event types strictly limited to the 3 free-tier-safe tables
@@ -321,6 +326,7 @@ class SupabaseDataGateway {
         committeeMembers: results[26],
         invites: results[27],
         readiness: await _rpcMapOptional('get_complex_readiness'),
+        myOnboarding: await _rpcMapOptional('get_my_onboarding_state'),
       );
     });
   }
@@ -637,7 +643,7 @@ class SupabaseDataGateway {
       final raw = await _client.rpc<dynamic>(fn);
       if (raw is Map) return Map<String, dynamic>.from(raw);
     } catch (_) {
-      // Older server or not a committee member: no readiness card.
+      // Older server or not allowed for this user: treated as empty.
     }
     return const <String, dynamic>{};
   }

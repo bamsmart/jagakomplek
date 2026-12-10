@@ -1313,4 +1313,22 @@ class AppLocalizationsBew extends AppLocalizations {
 
   @override
   String get fieldLinkTitle => 'Judul';
+
+  @override
+  String get fieldEmergencyContactName => 'Nama kontak darurat';
+
+  @override
+  String get fieldEmergencyContactPhone => 'Nomer kontak darurat';
+
+  @override
+  String get profileWaReminderTitle => 'Pengingat iuran lewat WhatsApp';
+
+  @override
+  String get profileWaReminderSubtitle => 'Dikirim sebelon jatoh tempo.';
+
+  @override
+  String get profileCompletionTitle => 'Lengkapin data diri';
+
+  @override
+  String get rejectReasonLabel => 'Alesan ditolak';
 }

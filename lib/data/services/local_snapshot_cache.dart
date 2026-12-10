@@ -85,6 +85,7 @@ class LocalSnapshotCache {
           'committee_members': snapshot.committeeMembers,
           'invites': snapshot.invites,
           'readiness': snapshot.readiness,
+          'my_onboarding': snapshot.myOnboarding,
         },
       };
       await prefs.setString(storageKey, jsonEncode(payload));
@@ -156,6 +157,9 @@ class LocalSnapshotCache {
         invites: rows('invites'),
         readiness: snapMap['readiness'] is Map
             ? Map<String, dynamic>.from(snapMap['readiness'] as Map)
+            : const <String, dynamic>{},
+        myOnboarding: snapMap['my_onboarding'] is Map
+            ? Map<String, dynamic>.from(snapMap['my_onboarding'] as Map)
             : const <String, dynamic>{},
       );
 

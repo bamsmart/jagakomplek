@@ -1858,6 +1858,7 @@ class KomplekRepository extends ChangeNotifier {
     required String houseId,
     required HouseMemberType memberType,
     String email = '',
+    bool houseRented = false,
   }) {
     final nameError = AppInputValidators.validateFullName(fullName);
     if (nameError != null) {
@@ -1917,6 +1918,7 @@ class KomplekRepository extends ChangeNotifier {
       houseLabel: house.displayLabel,
       memberType: memberType,
       submittedAtWib: nowWib,
+      houseRented: houseRented || memberType == HouseMemberType.tenant,
     );
     _registrationRequests.insert(0, req);
     notifyListeners();
@@ -1954,6 +1956,12 @@ class KomplekRepository extends ChangeNotifier {
         'Pendaftaran ${current.fullName} sudah diproses sebelumnya.',
       );
     }
+    if (!approve && (rejectionNote ?? '').trim().length < 5) {
+      return _fail(
+        'REJECT_REASON_REQUIRED',
+        'Tulis alasan penolakan supaya warga tahu yang harus diperbaiki.',
+      );
+    }
     final prevRequests = List<ResidentRegistrationRequest>.of(
       _registrationRequests,
     );
@@ -1981,7 +1989,9 @@ class KomplekRepository extends ChangeNotifier {
         _houses[hIdx] = house.copyWith(
           residentNames: updatedNames,
           isRegisteredInApp: true,
-          status: current.memberType == HouseMemberType.tenant
+          status:
+              current.memberType == HouseMemberType.tenant ||
+                  current.houseRented
               ? HouseStatus.rented
               : house.status == HouseStatus.vacant
               ? HouseStatus.occupied

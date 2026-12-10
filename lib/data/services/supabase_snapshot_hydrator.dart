@@ -781,7 +781,11 @@ final class SupabaseSnapshotHydrator {
       requesterUserId: userId.isEmpty ? null : userId,
       fullName: ((userRow?['full_name'] as String?) ?? 'Warga Baru').trim(),
       phone: ((userRow?['phone'] as String?) ?? '').trim(),
-      email: ((userRow?['email'] as String?) ?? '').trim(),
+      email: ((row['email'] as String?) ?? (userRow?['email'] as String?) ?? '')
+          .trim(),
+      houseRented:
+          row['house_status'] == 'rented' || row['member_type'] == 'tenant',
+      ownerConflict: row['owner_conflict'] == true,
       houseId: house?.id ?? 'house_$block$number',
       houseLabel: house?.displayLabel ?? '$block-$number',
       memberType: _parseMemberType(row['member_type'] as String?),

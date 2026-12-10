@@ -1162,6 +1162,7 @@ extension KomplekOnboarding on KomplekRepository {
     required String number,
     required HouseMemberType memberType,
     String email = '',
+    bool houseRented = false,
   }) {
     final address = normalizeAddress(block, number);
     if (address == null) {
@@ -1178,6 +1179,7 @@ extension KomplekOnboarding on KomplekRepository {
         houseId: existing.id,
         memberType: memberType,
         email: email,
+        houseRented: houseRented,
       );
     }
     final nameError = AppInputValidators.validateFullName(fullName);
@@ -1225,6 +1227,7 @@ extension KomplekOnboarding on KomplekRepository {
       memberType: memberType,
       submittedAtWib: nowWib,
       isNewHouse: true,
+      houseRented: houseRented || memberType == HouseMemberType.tenant,
     );
     _registrationRequests.insert(0, req);
     _notify();

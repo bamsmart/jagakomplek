@@ -2479,6 +2479,42 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Judul'**
   String get fieldLinkTitle;
+
+  /// No description provided for @fieldEmergencyContactName.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama kontak darurat'**
+  String get fieldEmergencyContactName;
+
+  /// No description provided for @fieldEmergencyContactPhone.
+  ///
+  /// In id, this message translates to:
+  /// **'Nomor kontak darurat'**
+  String get fieldEmergencyContactPhone;
+
+  /// No description provided for @profileWaReminderTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengingat iuran lewat WhatsApp'**
+  String get profileWaReminderTitle;
+
+  /// No description provided for @profileWaReminderSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Dikirim menjelang jatuh tempo.'**
+  String get profileWaReminderSubtitle;
+
+  /// No description provided for @profileCompletionTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Lengkapi data diri'**
+  String get profileCompletionTitle;
+
+  /// No description provided for @rejectReasonLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Alasan penolakan'**
+  String get rejectReasonLabel;
 }
 
 class _AppLocalizationsDelegate

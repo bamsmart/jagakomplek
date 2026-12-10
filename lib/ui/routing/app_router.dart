@@ -20,6 +20,9 @@ class AppRoute {
   static const AppRoute wargaHome = AppRoute._('/warga');
   static const AppRoute wargaDaftar = AppRoute._('/warga/daftar');
   static const AppRoute wargaMenunggu = AppRoute._('/warga/menunggu');
+
+  /// Tahap 5.6: "Lengkapi data diri", once after approval.
+  static const AppRoute wargaDataDiri = AppRoute._('/warga/data-diri');
   static const AppRoute wargaSewa = AppRoute._('/warga/sewa');
   static const AppRoute wargaNotifikasi = AppRoute._('/warga/notifikasi');
   static const AppRoute wargaTagihan = AppRoute._('/warga/tagihan');
@@ -83,6 +86,7 @@ class AppRoute {
     wargaHome,
     wargaDaftar,
     wargaMenunggu,
+    wargaDataDiri,
     wargaSewa,
     wargaNotifikasi,
     wargaTagihan,
@@ -185,6 +189,7 @@ class AppNavigationController extends ChangeNotifier {
     if (!path.startsWith('/warga')) return false;
     return route != AppRoute.wargaDaftar &&
         route != AppRoute.wargaMenunggu &&
+        route != AppRoute.wargaDataDiri &&
         route != AppRoute.wargaDarurat;
   }
 
