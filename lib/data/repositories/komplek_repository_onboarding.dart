@@ -319,57 +319,166 @@ extension KomplekOnboarding on KomplekRepository {
   List<ComplexInvite> get activeInvites =>
       _invites.where((i) => i.isUsableAt(nowWib)).toList();
 
-  bool isOnboardingStepDone(OnboardingStep step) => switch (step) {
-    OnboardingStep.buatKomplek => true,
-    OnboardingStep.ajakPengurus => _demoAccounts.any(
-      (u) => u.id != _currentUser.id && u.hasCommitteeRole,
-    ),
-    OnboardingStep.siapkanSatpam => _guards.any((g) => g.isActive),
-    OnboardingStep.undangWarga =>
-      _registrationRequests.isNotEmpty || _houses.length > 1,
-  };
+  /// "Kesiapan komplek" (Tahap 4): the server's status when this repository
+  /// was hydrated from Supabase, otherwise computed from the data on this
+  /// phone (demo mode).
+  ComplexReadiness get readiness => _serverReadiness ?? _localReadiness();
 
-  int get onboardingDoneCount =>
-      OnboardingStep.values.where(isOnboardingStepDone).length;
-
-  bool get isOnboardingComplete =>
-      onboardingDoneCount == OnboardingStep.values.length;
-
-  List<SetupTask> get setupTasks => <SetupTask>[
-    for (final id in SetupTaskId.values)
-      SetupTask(id: id, isDone: _isSetupTaskDone(id)),
-  ];
-
-  List<SetupTask> get pendingSetupTasks =>
-      setupTasks.where((t) => !t.isDone).toList();
-
-  bool _isSetupTaskDone(SetupTaskId id) {
-    if (_dismissedSetupTasks.contains(id)) return true;
-    return switch (id) {
-      SetupTaskId.rekening => _bankAccounts.any(
-        (a) => a.isActive && !a.isCashRegister,
-      ),
-      SetupTaskId.jadwalShift => _shiftAssignments.isNotEmpty,
-      SetupTaskId.titikPatroli => _checkpoints.isNotEmpty,
-      SetupTaskId.infoKomplek => _links.isNotEmpty,
-      SetupTaskId.saldoAwal ||
-      SetupTaskId.tunggakanLama ||
-      SetupTaskId.aturanPoin ||
-      SetupTaskId.imporExcel => false,
+  ComplexReadiness _localReadiness() {
+    final realCheckpoints = _checkpoints.where(
+      (c) => !c.id.startsWith('cp_keliling_'),
+    );
+    final now = nowWib;
+    final done = <ReadinessItem>{
+      if (otherCommitteeMembers.isNotEmpty) ReadinessItem.pengurusBergabung,
+      if (_guards.any((g) => g.isActive)) ReadinessItem.satpamTerdaftar,
+      if (_isGuardPostDevice ||
+          _boundGuardId != null ||
+          _invites.any((i) => i.kind == InviteKind.satpam && i.isUsed))
+        ReadinessItem.hpSatpamAktif,
+      if (realCheckpoints.isNotEmpty) ReadinessItem.titikPatroli,
+      if (_shiftAssignments.any(
+        (a) => a.isPublished && a.guardId != null && a.endWib.isAfter(now),
+      ))
+        ReadinessItem.jadwalShift,
+      if (_attendances.isNotEmpty) ReadinessItem.masukShiftPertama,
+      if (_bankAccounts.any((a) => a.isActive && !a.isCashRegister))
+        ReadinessItem.rekening,
+      if (_openingBalanceAccountIds.isNotEmpty) ReadinessItem.saldoAwal,
+      if (_residentLinkShared || _registrationRequests.isNotEmpty)
+        ReadinessItem.linkWarga,
+      if (_registrationRequests.any(
+            (r) => r.status == RegistrationStatus.approved,
+          ) ||
+          _demoAccounts.any(
+            (u) => u.houseIds.isNotEmpty && !u.hasCommitteeRole,
+          ))
+        ReadinessItem.wargaPertama,
+      if (_links.isNotEmpty) ReadinessItem.infoKomplek,
     };
+    return ComplexReadiness(
+      done: done,
+      dismissed: Set<ReadinessItem>.of(_dismissedReadiness),
+    );
   }
 
-  /// "Sudah" / "Lewati" on a Lengkapi-nanti item.
-  void dismissSetupTask(SetupTaskId id) {
-    if (_dismissedSetupTasks.add(id)) {
+  /// Replaces the server status (after a write, without a full reload).
+  void applyServerReadiness(ComplexReadiness readiness) {
+    _serverReadiness = readiness;
+    _notify();
+  }
+
+  /// "Lewati" on an optional item. Demo mode only; production stores it with
+  /// `set_setup_item_dismissed` and reloads the status.
+  AppResult<void> dismissReadinessItemLocally(ReadinessItem item) {
+    if (!item.isOptional) {
+      return KomplekRepository._fail(
+        'INVALID_SETUP_ITEM',
+        'Item ini wajib dan tidak bisa dilewati.',
+      );
+    }
+    if (_dismissedReadiness.add(item)) {
       _appendAudit(
         module: 'setup',
-        action: 'Tandai selesai: ${id.title}',
+        action: 'Lewati: ${item.title}',
         oldValue: 'Belum',
-        newValue: 'Selesai / dilewati',
+        newValue: 'Dilewati',
       );
       _notify();
     }
+    return const AppSuccess<void>(null);
+  }
+
+  /// The resident link was shared (counts for "Link warga dibagikan").
+  void markResidentLinkSharedLocally() {
+    if (_residentLinkShared) return;
+    _residentLinkShared = true;
+    _notify();
+  }
+
+  /// Demo counterpart of `set_opening_balance`.
+  AppResult<void> setOpeningBalanceLocally({
+    required String bankAccountId,
+    required int amountIdr,
+  }) {
+    if (!_currentUser.committeePositions.any(
+      (p) => p == CommitteePosition.ketua || p == CommitteePosition.bendahara,
+    )) {
+      return KomplekRepository._fail(
+        'FORBIDDEN',
+        'Hanya ketua atau bendahara yang bisa mengisi saldo awal.',
+      );
+    }
+    if (amountIdr < 0) {
+      return KomplekRepository._fail(
+        'INVALID_AMOUNT',
+        'Isi saldo 0 atau lebih.',
+      );
+    }
+    final idx = _bankAccounts.indexWhere((a) => a.id == bankAccountId);
+    if (idx == -1) {
+      return KomplekRepository._fail('NOT_FOUND', 'Rekening tidak ditemukan.');
+    }
+    _openingBalanceAccountIds.add(bankAccountId);
+    _appendAudit(
+      module: 'finance',
+      action: 'Isi saldo awal ${_bankAccounts[idx].bankName}',
+      oldValue: '-',
+      newValue: 'Rp$amountIdr',
+    );
+    _notify();
+    return const AppSuccess<void>(null);
+  }
+
+  /// Demo counterpart of `upsert_complex_link` (info komplek). Same rules as
+  /// the server: a title, and https:// for everything except phone numbers.
+  AppResult<ComplexLink> addComplexLinkLocally({
+    required String category,
+    required String title,
+    required String targetValue,
+  }) {
+    final cleanTitle = title.trim();
+    final target = targetValue.trim();
+    const categories = <String>{
+      'cctv',
+      'whatsapp',
+      'sosmed',
+      'emergency_number',
+    };
+    if (!categories.contains(category)) {
+      return KomplekRepository._fail(
+        'INVALID_LINK',
+        'Pilih jenis info: CCTV, grup WhatsApp, sosmed, atau nomor penting.',
+      );
+    }
+    if (cleanTitle.isEmpty) {
+      return KomplekRepository._fail(
+        'INVALID_LINK',
+        'Isi judul, misalnya Grup WA Warga.',
+      );
+    }
+    if (category == 'emergency_number') {
+      if (!RegExp(r'^\+?[0-9 -]{3,20}$').hasMatch(target)) {
+        return KomplekRepository._fail(
+          'INVALID_LINK',
+          'Isi nomor telepon yang benar.',
+        );
+      }
+    } else if (!target.startsWith('https://') || target.length < 12) {
+      return KomplekRepository._fail(
+        'INVALID_LINK',
+        'Link harus diawali https://',
+      );
+    }
+    final link = ComplexLink(
+      id: 'link_${nowWib.microsecondsSinceEpoch}',
+      category: category,
+      title: cleanTitle,
+      targetValue: target,
+    );
+    _links.add(link);
+    _notify();
+    return AppSuccess<ComplexLink>(link);
   }
 
   ComplexInvite? findInvite(String codeOrLink) {

@@ -70,6 +70,24 @@ final class SupabaseErrorMapper {
     ('INVALID_SCHEDULE', 'Ada tanggal atau shift yang tidak sesuai.'),
     ('MONTH_PASSED', 'Bulan itu sudah lewat. Pilih bulan berjalan atau depan.'),
     ('EMPTY_SCHEDULE', 'Jadwal masih kosong.'),
+    // Kesiapan komplek (0020).
+    (
+      'LAST_ACCOUNT',
+      'Ini rekening aktif terakhir. Tambah rekening lain dulu sebelum menonaktifkan.',
+    ),
+    ('DUPLICATE_ACCOUNT', 'Nomor rekening ini sudah terdaftar.'),
+    (
+      'INVALID_ACCOUNT',
+      'Lengkapi nama bank, nomor rekening (angka saja), dan nama pemilik.',
+    ),
+    ('INVALID_AMOUNT', 'Isi saldo 0 atau lebih.'),
+    ('INVALID_DATE', 'Tanggal saldo tidak boleh di masa depan.'),
+    ('BALANCE_LOCKED', 'Saldo awal sudah dikunci dan tidak bisa diubah.'),
+    (
+      'INVALID_LINK',
+      'Periksa lagi isiannya. Link harus diawali https:// dan judul wajib diisi.',
+    ),
+    ('INVALID_SETUP_ITEM', 'Item ini wajib dan tidak bisa dilewati.'),
   ];
 
   static AppException map(Object error) {
@@ -847,6 +865,124 @@ class SupabaseRpcGateway {
       final saved = res['saved'];
       return saved is int ? saved : int.tryParse('$saved') ?? 0;
     });
+  }
+
+  /// Tahap 4: bank account saved on the server (new when [bankAccountId] is
+  /// null).
+  Future<AppResult<String>> upsertBankAccount({
+    String? bankAccountId,
+    required String bankName,
+    required String accountNumber,
+    required String holderName,
+    String holderRoleLabel = 'Bendahara',
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('upsert_bank_account', <String, dynamic>{
+            'p_bank_account_id': bankAccountId,
+            'p_bank_name': bankName,
+            'p_account_number': accountNumber,
+            'p_holder_name': holderName,
+            'p_holder_role_label': holderRoleLabel,
+          });
+      return _idFrom(res, 'upsert_bank_account');
+    });
+  }
+
+  Future<AppResult<void>> deactivateBankAccount(String bankAccountId) {
+    return _guard(() async {
+      await _transport.callRpc('deactivate_bank_account', <String, dynamic>{
+        'p_bank_account_id': bankAccountId,
+      });
+    });
+  }
+
+  Future<AppResult<String>> setOpeningBalance({
+    required String bankAccountId,
+    required int amountIdr,
+    DateTime? balanceDate,
+    bool isEstimated = false,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('set_opening_balance', <String, dynamic>{
+            'p_bank_account_id': bankAccountId,
+            'p_amount_idr': amountIdr,
+            'p_balance_date': balanceDate == null
+                ? null
+                : '${balanceDate.year.toString().padLeft(4, '0')}-'
+                      '${balanceDate.month.toString().padLeft(2, '0')}-'
+                      '${balanceDate.day.toString().padLeft(2, '0')}',
+            'p_is_estimated': isEstimated,
+          });
+      return _idFrom(res, 'set_opening_balance');
+    });
+  }
+
+  Future<AppResult<String>> upsertComplexLink({
+    String? linkId,
+    required String category,
+    required String title,
+    required String targetValue,
+    String? subtitle,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('upsert_complex_link', <String, dynamic>{
+            'p_link_id': linkId,
+            'p_category': category,
+            'p_title': title,
+            'p_target_value': targetValue,
+            'p_subtitle': subtitle,
+          });
+      return _idFrom(res, 'upsert_complex_link');
+    });
+  }
+
+  Future<AppResult<void>> deleteComplexLink(String linkId) {
+    return _guard(() async {
+      await _transport.callRpc('delete_complex_link', <String, dynamic>{
+        'p_link_id': linkId,
+      });
+    });
+  }
+
+  Future<AppResult<void>> setSetupItemDismissed(
+    String item, {
+    bool dismissed = true,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('set_setup_item_dismissed', <String, dynamic>{
+        'p_item': item,
+        'p_dismissed': dismissed,
+      });
+    });
+  }
+
+  Future<AppResult<void>> markResidentLinkShared() {
+    return _guard(() async {
+      await _transport.callRpc(
+        'mark_resident_link_shared',
+        const <String, dynamic>{},
+      );
+    });
+  }
+
+  Future<AppResult<Map<String, dynamic>>> getComplexReadiness() {
+    return _guard(
+      () => _transport.callRpc(
+        'get_complex_readiness',
+        const <String, dynamic>{},
+      ),
+    );
+  }
+
+  static String _idFrom(Map<String, dynamic> res, String fn) {
+    final value = res['value'] ?? res['id'];
+    if (value is! String || value.isEmpty) {
+      throw FormatException('Format respon $fn tidak valid');
+    }
+    return value;
   }
 
   Future<AppResult<RemoteAddedGuard>> addGuardQuick({

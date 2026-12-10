@@ -1300,4 +1300,19 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get waitingApprovalTitle => 'Ngenteni persetujuan';
+
+  @override
+  String get fieldOpeningAccount => 'Rekening';
+
+  @override
+  String get fieldOpeningAmount => 'Saldo (Rp)';
+
+  @override
+  String get hintOpeningAmount => 'Conto: 2500000';
+
+  @override
+  String get openingEstimatedTitle => 'Isih kira-kira';
+
+  @override
+  String get fieldLinkTitle => 'Judul';
 }

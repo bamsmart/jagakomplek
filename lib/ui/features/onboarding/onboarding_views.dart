@@ -1043,26 +1043,30 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
   }
 }
 
-/// Four dots showing where a step sits in the start-up flow.
+/// Dots showing where a step sits in the start-up flow: creating the
+/// complex, then the required groups of the readiness card.
 class _StepStrip extends StatelessWidget {
   const _StepStrip({required this.current});
 
   final int current;
+
+  static int get _total =>
+      1 +
+      ReadinessSection.values
+          .where((s) => s != ReadinessSection.opsional)
+          .length;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: <Widget>[
         StatusPill(
-          label: context.l10n.onboardingStepProgress(
-            current + 1,
-            OnboardingStep.values.length,
-          ),
+          label: context.l10n.onboardingStepProgress(current + 1, _total),
           tone: SemanticTone.neutral,
           icon: Icons.flag_outlined,
         ),
         const SizedBox(width: 10),
-        for (var i = 0; i < OnboardingStep.values.length; i++)
+        for (var i = 0; i < _total; i++)
           Expanded(
             child: Container(
               height: 4,

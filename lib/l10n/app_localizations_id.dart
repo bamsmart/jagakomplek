@@ -1299,4 +1299,19 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get waitingApprovalTitle => 'Menunggu persetujuan';
+
+  @override
+  String get fieldOpeningAccount => 'Rekening';
+
+  @override
+  String get fieldOpeningAmount => 'Saldo (Rp)';
+
+  @override
+  String get hintOpeningAmount => 'Contoh: 2500000';
+
+  @override
+  String get openingEstimatedTitle => 'Masih perkiraan';
+
+  @override
+  String get fieldLinkTitle => 'Judul';
 }

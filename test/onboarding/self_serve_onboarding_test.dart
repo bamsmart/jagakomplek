@@ -33,18 +33,16 @@ void main() {
       final months = repo.bills.map((b) => b.month).toSet();
       expect(months.contains(const BillingMonth(2027, 1)), isTrue);
       expect(months.contains(const BillingMonth(2026, 12)), isFalse);
-      expect(repo.isOnboardingStepDone(OnboardingStep.buatKomplek), isTrue);
-      expect(repo.onboardingDoneCount, 1);
-      expect(
-        repo.pendingSetupTasks.map((t) => t.id),
-        contains(SetupTaskId.rekening),
-      );
+      // Tanpa rekening di formulir, belum ada yang wajib tercentang.
+      expect(repo.readiness.isDone(ReadinessItem.rekening), isFalse);
+      expect(repo.readiness.requiredDoneCount, 0);
+      expect(repo.readiness.isDone(ReadinessItem.satpamTerdaftar), isFalse);
     });
 
     test('data contoh pilot tidak memunculkan kartu mulai pakai', () {
       final repo = KomplekRepository.createPilotDemo();
-      expect(repo.isOnboardingComplete, isTrue);
-      expect(repo.pendingSetupTasks, isEmpty);
+      expect(repo.readiness.allRequiredDone, isTrue);
+      expect(ReadinessItem.values.every(repo.readiness.isSettled), isTrue);
     });
   });
 
@@ -65,7 +63,7 @@ void main() {
       expect(repo.currentUser.committeePositions, <CommitteePosition>[
         CommitteePosition.bendahara,
       ]);
-      expect(repo.isOnboardingStepDone(OnboardingStep.ajakPengurus), isTrue);
+      expect(repo.readiness.isDone(ReadinessItem.pengurusBergabung), isTrue);
 
       final again = repo.acceptCommitteeInvite(
         code: invite.code,
@@ -132,7 +130,7 @@ void main() {
         repo.auditLogs.any((a) => a.newValue.contains(res.initialPin!)),
         isFalse,
       );
-      expect(repo.isOnboardingStepDone(OnboardingStep.siapkanSatpam), isTrue);
+      expect(repo.readiness.isDone(ReadinessItem.satpamTerdaftar), isTrue);
       expect(
         repo.addGuardQuick(fullName: 'slamet riyadi').errorOrNull!.code,
         'DUPLICATE_GUARD',
@@ -176,10 +174,7 @@ void main() {
             .valueOrNull!;
         // 15 Jan 2027 09.00: shift pagi hari ini sudah ada.
         expect(repo.checkInAssignmentFor(slamet.guard.id), isNotNull);
-        expect(
-          repo.pendingSetupTasks.map((t) => t.id),
-          isNot(contains(SetupTaskId.jadwalShift)),
-        );
+        expect(repo.readiness.isDone(ReadinessItem.jadwalShift), isTrue);
 
         final darto = repo.addGuardQuick(fullName: 'Darto Wibowo').valueOrNull!;
         final future = repo.shiftAssignments.where(
@@ -202,10 +197,7 @@ void main() {
     test('patroli jalan sebelum titik patroli disimpan', () {
       final repo = _newComplex();
       expect(repo.checkpoints.single.name, 'Keliling komplek');
-      expect(
-        repo.pendingSetupTasks.map((t) => t.id),
-        contains(SetupTaskId.titikPatroli),
-      );
+      expect(repo.readiness.isDone(ReadinessItem.titikPatroli), isFalse);
       final saved = repo.saveCheckpointHere(
         name: 'Gang Mawar',
         latitude: -6.2,
@@ -213,10 +205,7 @@ void main() {
       );
       expect(saved.isSuccess, isTrue);
       expect(repo.checkpoints.single.name, 'Gang Mawar');
-      expect(
-        repo.pendingSetupTasks.map((t) => t.id),
-        isNot(contains(SetupTaskId.titikPatroli)),
-      );
+      expect(repo.readiness.isDone(ReadinessItem.titikPatroli), isTrue);
     });
 
     test('warga biasa tidak bisa menambah satpam', () {
@@ -271,7 +260,7 @@ void main() {
         months.every((m) => m.compareTo(const BillingMonth(2027, 2)) >= 0),
         isTrue,
       );
-      expect(repo.isOnboardingStepDone(OnboardingStep.undangWarga), isTrue);
+      expect(repo.readiness.isDone(ReadinessItem.wargaPertama), isTrue);
     });
 
     test('rumah yang sudah ada dikenali walau diketik "a" dan "7"', () {
@@ -318,10 +307,7 @@ void main() {
       'B-08',
       'C-01',
     });
-    expect(
-      repo.pendingSetupTasks.map((t) => t.id),
-      isNot(contains(SetupTaskId.imporExcel)),
-    );
+    expect(repo.readiness.isSettled(ReadinessItem.imporExcel), isTrue);
   });
 
   group('Opsional: buku tamu dan rekening', () {
@@ -379,10 +365,7 @@ void main() {
         repo.bankAccounts.where((a) => !a.isCashRegister).single.id,
         acc.id,
       );
-      expect(
-        repo.pendingSetupTasks.map((t) => t.id),
-        isNot(contains(SetupTaskId.rekening)),
-      );
+      expect(repo.readiness.isDone(ReadinessItem.rekening), isTrue);
     });
   });
 
@@ -449,15 +432,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.byKey(const ValueKey<String>('admin_start_card')),
+        find.byKey(const ValueKey<String>('readiness_card')),
         findsOneWidget,
       );
-      expect(find.text('1 dari 4 selesai'), findsOneWidget);
+      expect(find.text('1 dari 10 wajib'), findsOneWidget);
 
       // Langkah 3 lewat lembar HP pos & satpam. Teks minimal 14 px (P2.3)
       // membuat kartu lebih tinggi, jadi gulir dulu sebelum mengetuk.
       final stepSatpam = find.byKey(
-        const ValueKey<String>('start_step_siapkanSatpam'),
+        const ValueKey<String>('readiness_open_satpamTerdaftar'),
       );
       await tester.ensureVisible(stepSatpam);
       await tester.pumpAndSettle();
@@ -487,9 +470,11 @@ void main() {
         ),
       ).pop();
       await tester.pumpAndSettle();
-      expect(find.text('2 dari 4 selesai'), findsOneWidget);
+      // Satpam terdaftar (dan jadwal bergilir) ikut tercentang.
+      expect(find.text('1 dari 10 wajib'), findsNothing);
+      expect(find.textContaining('dari 10 wajib'), findsOneWidget);
       final share = find.byKey(
-        const ValueKey<String>('start_step_undangWarga'),
+        const ValueKey<String>('readiness_open_linkWarga'),
       );
       await Scrollable.ensureVisible(tester.element(share), alignment: 0.5);
       await tester.pumpAndSettle();

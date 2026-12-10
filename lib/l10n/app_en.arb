@@ -390,5 +390,10 @@
   "dialogAddVehicleTitle": "Add household vehicle",
   "dialogDeleteAccountTitle": "Delete account & personal data?",
   "registerHouseTitle": "Register your house",
-  "waitingApprovalTitle": "Waiting for approval"
+  "waitingApprovalTitle": "Waiting for approval",
+  "fieldOpeningAccount": "Account",
+  "fieldOpeningAmount": "Balance (Rp)",
+  "hintOpeningAmount": "Example: 2500000",
+  "openingEstimatedTitle": "Still an estimate",
+  "fieldLinkTitle": "Title"
 }

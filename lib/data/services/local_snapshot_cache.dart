@@ -84,6 +84,7 @@ class LocalSnapshotCache {
           'audit_logs': snapshot.auditLogs,
           'committee_members': snapshot.committeeMembers,
           'invites': snapshot.invites,
+          'readiness': snapshot.readiness,
         },
       };
       await prefs.setString(storageKey, jsonEncode(payload));
@@ -153,6 +154,9 @@ class LocalSnapshotCache {
         auditLogs: rows('audit_logs'),
         committeeMembers: rows('committee_members'),
         invites: rows('invites'),
+        readiness: snapMap['readiness'] is Map
+            ? Map<String, dynamic>.from(snapMap['readiness'] as Map)
+            : const <String, dynamic>{},
       );
 
       final savedAt =

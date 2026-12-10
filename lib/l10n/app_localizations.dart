@@ -2449,6 +2449,36 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Menunggu persetujuan'**
   String get waitingApprovalTitle;
+
+  /// No description provided for @fieldOpeningAccount.
+  ///
+  /// In id, this message translates to:
+  /// **'Rekening'**
+  String get fieldOpeningAccount;
+
+  /// No description provided for @fieldOpeningAmount.
+  ///
+  /// In id, this message translates to:
+  /// **'Saldo (Rp)'**
+  String get fieldOpeningAmount;
+
+  /// No description provided for @hintOpeningAmount.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: 2500000'**
+  String get hintOpeningAmount;
+
+  /// No description provided for @openingEstimatedTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Masih perkiraan'**
+  String get openingEstimatedTitle;
+
+  /// No description provided for @fieldLinkTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Judul'**
+  String get fieldLinkTitle;
 }
 
 class _AppLocalizationsDelegate

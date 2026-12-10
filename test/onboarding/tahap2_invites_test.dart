@@ -231,7 +231,7 @@ void main() {
         ),
         clock: () => WibDateTime.wib(2026, 12, 10, 9),
       );
-      expect(repo.isOnboardingStepDone(OnboardingStep.ajakPengurus), isTrue);
+      expect(repo.readiness.isDone(ReadinessItem.pengurusBergabung), isTrue);
       expect(
         repo.filledCommitteePositions,
         containsAll(<CommitteePosition>[

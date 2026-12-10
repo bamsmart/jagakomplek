@@ -694,6 +694,9 @@ final class SupabaseSnapshotHydrator {
         ..._mapCommitteeMembers(snapshot.committeeMembers, currentUser),
       ],
       invites: _mapInvites(snapshot.invites),
+      serverReadiness: snapshot.readiness.isEmpty
+          ? null
+          : ComplexReadiness.fromJson(snapshot.readiness),
       houses: houses,
       bankAccounts: bankAccounts,
       feeComponents: feeComponents,

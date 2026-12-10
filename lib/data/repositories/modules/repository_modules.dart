@@ -19,13 +19,9 @@ abstract interface class OnboardingRepository {
   bool get isGuardPostDevice;
   String? get boundGuardId;
   List<ComplexInvite> get invites;
+  ComplexReadiness get readiness;
   List<ComplexInvite> get activeInvites;
-  List<SetupTask> get setupTasks;
-  List<SetupTask> get pendingSetupTasks;
-  bool get isOnboardingComplete;
 
-  bool isOnboardingStepDone(OnboardingStep step);
-  void dismissSetupTask(SetupTaskId id);
   ComplexInvite? findInvite(String codeOrLink);
   AppResult<ComplexInvite> createCommitteeInvite(CommitteePosition position);
   AppResult<void> revokeInvite(String code);
@@ -261,18 +257,9 @@ final class _InMemoryOnboardingRepository implements OnboardingRepository {
   @override
   List<ComplexInvite> get invites => _repo.invites;
   @override
+  ComplexReadiness get readiness => _repo.readiness;
+  @override
   List<ComplexInvite> get activeInvites => _repo.activeInvites;
-  @override
-  List<SetupTask> get setupTasks => _repo.setupTasks;
-  @override
-  List<SetupTask> get pendingSetupTasks => _repo.pendingSetupTasks;
-  @override
-  bool get isOnboardingComplete => _repo.isOnboardingComplete;
-  @override
-  bool isOnboardingStepDone(OnboardingStep step) =>
-      _repo.isOnboardingStepDone(step);
-  @override
-  void dismissSetupTask(SetupTaskId id) => _repo.dismissSetupTask(id);
   @override
   ComplexInvite? findInvite(String codeOrLink) => _repo.findInvite(codeOrLink);
   @override

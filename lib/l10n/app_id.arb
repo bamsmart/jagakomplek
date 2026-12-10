@@ -585,5 +585,10 @@
   "dialogAddVehicleTitle": "Tambah kendaraan rumah",
   "dialogDeleteAccountTitle": "Hapus akun & data pribadi?",
   "registerHouseTitle": "Daftarkan rumah Anda",
-  "waitingApprovalTitle": "Menunggu persetujuan"
+  "waitingApprovalTitle": "Menunggu persetujuan",
+  "fieldOpeningAccount": "Rekening",
+  "fieldOpeningAmount": "Saldo (Rp)",
+  "hintOpeningAmount": "Contoh: 2500000",
+  "openingEstimatedTitle": "Masih perkiraan",
+  "fieldLinkTitle": "Judul"
 }

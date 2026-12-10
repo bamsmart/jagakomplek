@@ -222,7 +222,6 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
         .toList();
 
     final repo = widget.repository;
-    final hasLaterTasks = repo.pendingSetupTasks.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -248,12 +247,8 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
           ),
           const SizedBox(height: 14),
         ],
-        if (!repo.isOnboardingComplete) ...<Widget>[
-          AdminStartCard(repository: repo),
-          const SizedBox(height: 14),
-        ],
-        if (hasLaterTasks) ...<Widget>[
-          AdminLaterTasksCard(repository: repo, nav: widget.nav),
+        if (ComplexReadinessCard.shouldShowOnHome(repo)) ...<Widget>[
+          ComplexReadinessCard(repository: repo, nav: widget.nav),
           const SizedBox(height: 18),
         ],
         AppSectionHeader(
@@ -707,8 +702,18 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
       'Keluhan & pengumuman' => AdminComplaintsAnnouncementsSection(
         repository: widget.repository,
       ),
-      'Pengurus & pengaturan' => AdminGovernanceSettingsSection(
-        repository: widget.repository,
+      'Pengurus & pengaturan' => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          if (widget.repository.currentUser.hasCommitteeRole) ...<Widget>[
+            ComplexReadinessCard(
+              repository: widget.repository,
+              nav: widget.nav,
+            ),
+            const SizedBox(height: 18),
+          ],
+          AdminGovernanceSettingsSection(repository: widget.repository),
+        ],
       ),
       'Sistem & setup' => AdminSystemAndSetupSection(
         repository: widget.repository,

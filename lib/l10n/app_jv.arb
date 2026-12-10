@@ -390,5 +390,10 @@
   "dialogAddVehicleTitle": "Tambah kendaraan omah",
   "dialogDeleteAccountTitle": "Busak akun & data pribadi?",
   "registerHouseTitle": "Dhaftarake omah Panjenengan",
-  "waitingApprovalTitle": "Ngenteni persetujuan"
+  "waitingApprovalTitle": "Ngenteni persetujuan",
+  "fieldOpeningAccount": "Rekening",
+  "fieldOpeningAmount": "Saldo (Rp)",
+  "hintOpeningAmount": "Conto: 2500000",
+  "openingEstimatedTitle": "Isih kira-kira",
+  "fieldLinkTitle": "Judul"
 }

@@ -60,6 +60,7 @@ class RemoteComplexSnapshot {
     this.auditLogs = const <Map<String, dynamic>>[],
     this.committeeMembers = const <Map<String, dynamic>>[],
     this.invites = const <Map<String, dynamic>>[],
+    this.readiness = const <String, dynamic>{},
   });
 
   final String complexId;
@@ -95,6 +96,9 @@ class RemoteComplexSnapshot {
 
   /// Rows of `list_invites` (0018); empty for non-ketua / non-koordinator.
   final List<Map<String, dynamic>> invites;
+
+  /// `get_complex_readiness()` (0020); empty for non-committee users.
+  final Map<String, dynamic> readiness;
 }
 
 /// Scoped Realtime event types strictly limited to the 3 free-tier-safe tables
@@ -316,6 +320,7 @@ class SupabaseDataGateway {
         auditLogs: results[25],
         committeeMembers: results[26],
         invites: results[27],
+        readiness: await _rpcMapOptional('get_complex_readiness'),
       );
     });
   }
@@ -625,6 +630,16 @@ class SupabaseDataGateway {
     } catch (_) {
       return const <Map<String, dynamic>>[];
     }
+  }
+
+  Future<Map<String, dynamic>> _rpcMapOptional(String fn) async {
+    try {
+      final raw = await _client.rpc<dynamic>(fn);
+      if (raw is Map) return Map<String, dynamic>.from(raw);
+    } catch (_) {
+      // Older server or not a committee member: no readiness card.
+    }
+    return const <String, dynamic>{};
   }
 
   Future<List<Map<String, dynamic>>> _selectListOptional(

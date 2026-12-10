@@ -390,5 +390,10 @@
   "dialogAddVehicleTitle": "Tambih kandaraan bumi",
   "dialogDeleteAccountTitle": "Hapus akun & data pribadi?",
   "registerHouseTitle": "Daftarkeun bumi Anjeun",
-  "waitingApprovalTitle": "Ngantosan persetujuan"
+  "waitingApprovalTitle": "Ngantosan persetujuan",
+  "fieldOpeningAccount": "Rekening",
+  "fieldOpeningAmount": "Saldo (Rp)",
+  "hintOpeningAmount": "Conto: 2500000",
+  "openingEstimatedTitle": "Masih perkiraan",
+  "fieldLinkTitle": "Judul"
 }

@@ -86,7 +86,9 @@ class KomplekRepository extends ChangeNotifier {
     String joinCode = 'MELATI',
     bool isGuardPostDevice = true,
     List<ComplexInvite> invites = const <ComplexInvite>[],
+    ComplexReadiness? serverReadiness,
   }) : _clock = clock ?? (() => WibDateTime.toWib(DateTime.now())),
+       _serverReadiness = serverReadiness,
        _config = config,
        _currentUser = currentUser,
        _demoAccounts = demoAccounts,
@@ -109,7 +111,7 @@ class KomplekRepository extends ChangeNotifier {
        _transactions = transactions,
        _complaints = complaints,
        _announcements = announcements,
-       _links = links,
+       _links = List<ComplexLink>.of(links),
        _guestVisits = guestVisits,
        _packages = packages,
        _logbookEntries = logbookEntries,
@@ -135,7 +137,7 @@ class KomplekRepository extends ChangeNotifier {
 
   /// A brand-new, empty complex created from the phone in under two minutes:
   /// only a name and the monthly dues are needed. The founder becomes Ketua.
-  /// Houses appear as residents register; everything else is "Lengkapi nanti".
+  /// Houses appear as residents register; the rest is on "Kesiapan komplek".
   factory KomplekRepository.createNewComplex({
     required String complexName,
     required String founderName,
@@ -1316,58 +1318,65 @@ class KomplekRepository extends ChangeNotifier {
     attendances.insertAll(0, novAttendances);
 
     return KomplekRepository(
-      config: config,
-      billingEngine: billingEngine,
-      scheduleEngine: scheduleEngine,
-      financeEngine: financeEngine,
-      pinAuthService: pinAuth,
-      syncQueue: syncQueue,
-      mediaOcrService: mediaOcrService,
-      locationService: locationService,
-      currentUser: users.first,
-      demoAccounts: users,
-      houses: houses,
-      bankAccounts: bankAccounts,
-      feeComponents: feeComponents,
-      bills: bills,
-      payments: payments,
-      bankMutations: bankMutations,
-      guards: guards,
-      shiftConfigs: shiftConfigs,
-      shiftAssignments: shiftAssignments,
-      attendances: attendances,
-      shiftOffers: shiftOffers,
-      checkpoints: checkpoints,
-      patrolRounds: patrolRounds,
-      extraActivities: <ExtraActivitySubmission>[
-        ExtraActivitySubmission(
-          id: 'act_seed_1',
-          guardId: 'guard_joko',
-          activityType: 'Bersihkan pos & saluran',
-          activityDateWib: WibDateTime.wib(2026, 12, 7, 10, 30),
-          pointsAwarded: 5,
-          notes: 'Bersihkan saluran air di gerbang utama',
-        ),
-      ],
-      pointLedger: pointLedger,
-      guardRatings: guardRatings,
-      transactions: transactions,
-      complaints: complaints,
-      announcements: announcements,
-      links: links,
-      guestVisits: guestVisits,
-      packages: packages,
-      logbookEntries: logbookEntries,
-      auditLogs: auditLogs,
-      registrationRequests: registrationRequests,
-      vehicles: vehicles,
-      publishedReports: publishedReports,
-      entrustedHouses: entrustedHouses,
-      feedbackItems: feedbackItems,
-      reconciliations: reconciliations,
-      clock: clock ?? (isDemoMode ? _demoClock() : null),
-      isDemoMode: isDemoMode,
-    ).._dismissedSetupTasks.addAll(SetupTaskId.values);
+        config: config,
+        billingEngine: billingEngine,
+        scheduleEngine: scheduleEngine,
+        financeEngine: financeEngine,
+        pinAuthService: pinAuth,
+        syncQueue: syncQueue,
+        mediaOcrService: mediaOcrService,
+        locationService: locationService,
+        currentUser: users.first,
+        demoAccounts: users,
+        houses: houses,
+        bankAccounts: bankAccounts,
+        feeComponents: feeComponents,
+        bills: bills,
+        payments: payments,
+        bankMutations: bankMutations,
+        guards: guards,
+        shiftConfigs: shiftConfigs,
+        shiftAssignments: shiftAssignments,
+        attendances: attendances,
+        shiftOffers: shiftOffers,
+        checkpoints: checkpoints,
+        patrolRounds: patrolRounds,
+        extraActivities: <ExtraActivitySubmission>[
+          ExtraActivitySubmission(
+            id: 'act_seed_1',
+            guardId: 'guard_joko',
+            activityType: 'Bersihkan pos & saluran',
+            activityDateWib: WibDateTime.wib(2026, 12, 7, 10, 30),
+            pointsAwarded: 5,
+            notes: 'Bersihkan saluran air di gerbang utama',
+          ),
+        ],
+        pointLedger: pointLedger,
+        guardRatings: guardRatings,
+        transactions: transactions,
+        complaints: complaints,
+        announcements: announcements,
+        links: links,
+        guestVisits: guestVisits,
+        packages: packages,
+        logbookEntries: logbookEntries,
+        auditLogs: auditLogs,
+        registrationRequests: registrationRequests,
+        vehicles: vehicles,
+        publishedReports: publishedReports,
+        entrustedHouses: entrustedHouses,
+        feedbackItems: feedbackItems,
+        reconciliations: reconciliations,
+        clock: clock ?? (isDemoMode ? _demoClock() : null),
+        isDemoMode: isDemoMode,
+      )
+      .._dismissedReadiness.addAll(
+        ReadinessItem.values.where((i) => i.isOptional),
+      )
+      .._residentLinkShared = true
+      // The pilot is a complex that already runs: its balances and residents
+      // predate the app.
+      .._openingBalanceAccountIds.addAll(bankAccounts.map((a) => a.id));
   }
 
   /// Demo clock: starts at the pilot dataset moment (7 Des 2026 15.38 WIB) and
@@ -1453,7 +1462,12 @@ class KomplekRepository extends ChangeNotifier {
   bool _isGuardPostDevice;
   final List<ComplexInvite> _invites;
   String? _boundGuardId;
-  final Set<SetupTaskId> _dismissedSetupTasks = <SetupTaskId>{};
+  final Set<ReadinessItem> _dismissedReadiness = <ReadinessItem>{};
+  bool _residentLinkShared = false;
+  final Set<String> _openingBalanceAccountIds = <String>{};
+
+  /// Status from `get_complex_readiness()` (0020); null in demo mode.
+  ComplexReadiness? _serverReadiness;
   bool _autoScheduleActive = false;
   final Set<String> _lockedRatingMonths = <String>{};
   final Set<String> _paidPayslipKeys = <String>{};
@@ -1589,6 +1603,7 @@ class KomplekRepository extends ChangeNotifier {
     _invites
       ..clear()
       ..addAll(fresh._invites);
+    _serverReadiness = fresh._serverReadiness;
     _houses
       ..clear()
       ..addAll(fresh._houses);
@@ -5134,7 +5149,7 @@ class KomplekRepository extends ChangeNotifier {
       added++;
     }
     _setupCompletedSteps = 10;
-    _dismissedSetupTasks.add(SetupTaskId.imporExcel);
+    _dismissedReadiness.add(ReadinessItem.imporExcel);
     _appendAudit(
       module: 'setup',
       action: 'Impor template Excel rumah ($validCount baris)',

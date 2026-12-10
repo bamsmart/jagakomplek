@@ -1296,4 +1296,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get waitingApprovalTitle => 'Waiting for approval';
+
+  @override
+  String get fieldOpeningAccount => 'Account';
+
+  @override
+  String get fieldOpeningAmount => 'Balance (Rp)';
+
+  @override
+  String get hintOpeningAmount => 'Example: 2500000';
+
+  @override
+  String get openingEstimatedTitle => 'Still an estimate';
+
+  @override
+  String get fieldLinkTitle => 'Title';
 }

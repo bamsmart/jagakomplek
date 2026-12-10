@@ -21,21 +21,37 @@ import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
-/// "Mulai pakai": the four steps that make a new complex usable, at the top of
-/// the committee home until all are done.
-class AdminStartCard extends StatelessWidget {
-  const AdminStartCard({super.key, required this.repository});
+/// Tahap 4: "Kesiapan komplek". One card that says what is still missing
+/// before residents, guards and the treasurer can rely on the app. Required
+/// items are ticked from real data on the server; optional items can be
+/// skipped. On the home screen it hides once every required item is done, and
+/// it always stays reachable from "Pengurus & pengaturan".
+class ComplexReadinessCard extends StatelessWidget {
+  const ComplexReadinessCard({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
 
   final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  /// Whether the home screen still needs the card.
+  static bool shouldShowOnHome(KomplekRepository repository) =>
+      repository.currentUser.hasCommitteeRole &&
+      !repository.readiness.allRequiredDone;
 
   @override
   Widget build(BuildContext context) {
-    final done = repository.onboardingDoneCount;
-    final total = OnboardingStep.values.length;
+    final readiness = repository.readiness;
+    final done = readiness.requiredDoneCount;
+    final total = readiness.requiredTotal;
+    final optional = ReadinessItem.values.where((i) => i.isOptional).toList();
+    final optionalOpen = optional.where((i) => !readiness.isSettled(i)).length;
     return AppSurfaceCard(
-      key: const ValueKey<String>('admin_start_card'),
+      key: const ValueKey<String>('readiness_card'),
       padding: const EdgeInsets.all(16),
-      borderColor: AppColors.primary,
+      borderColor: readiness.allRequiredDone ? null : AppColors.primary,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -43,7 +59,7 @@ class AdminStartCard extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  'Mulai pakai',
+                  'Kesiapan komplek',
                   style: TextStyle(
                     fontFamily: AppTypography.displayFont,
                     fontSize: 18,
@@ -52,8 +68,9 @@ class AdminStartCard extends StatelessWidget {
                 ),
               ),
               StatusPill(
-                label: '$done dari $total selesai',
-                tone: done == total
+                key: const ValueKey<String>('readiness_count'),
+                label: '$done dari $total wajib',
+                tone: readiness.allRequiredDone
                     ? SemanticTone.success
                     : SemanticTone.warning,
               ),
@@ -61,66 +78,186 @@ class AdminStartCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Semua dari HP ini. Tidak perlu Excel.',
+            readiness.allRequiredDone
+                ? 'Semua yang wajib sudah siap. Yang opsional bisa dilengkapi kapan saja.'
+                : 'Ketuk tiap baris untuk melengkapinya. Centang muncul sendiri setelah datanya tersimpan.',
             style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
-              value: done / total,
+              value: total == 0 ? 1 : done / total,
               minHeight: 6,
               backgroundColor: AppColors.border,
               color: AppColors.primary,
             ),
           ),
-          const SizedBox(height: 8),
-          for (final step in OnboardingStep.values)
-            _StepRow(
-              step: step,
-              isDone: repository.isOnboardingStepDone(step),
-              action: switch (step) {
-                OnboardingStep.buatKomplek => null,
-                OnboardingStep.ajakPengurus =>
-                  repository.currentUser.committeePositions.contains(
-                        CommitteePosition.ketua,
-                      )
-                      ? (
-                          'Kirim link',
-                          () => showInviteCommitteeSheet(context, repository),
-                        )
-                      : null,
-                OnboardingStep.siapkanSatpam =>
-                  repository.currentUser.canManageGuards
-                      ? ('Atur', () => showGuardSetupSheet(context, repository))
-                      : null,
-                OnboardingStep.undangWarga => (
-                  'Bagikan',
-                  () => showInviteResidentsSheet(context, repository),
+          for (final section in ReadinessSection.values)
+            if (section != ReadinessSection.opsional) ...<Widget>[
+              const SizedBox(height: 14),
+              Text(
+                section.title,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary,
                 ),
-              },
+              ),
+              for (final item in ReadinessItem.values.where(
+                (i) => i.section == section,
+              ))
+                _ReadinessRow(
+                  item: item,
+                  readiness: readiness,
+                  action: _actionFor(context, item),
+                ),
+            ],
+          const SizedBox(height: 8),
+          Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              key: const ValueKey<String>('readiness_optional'),
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: EdgeInsets.zero,
+              title: Text(
+                optionalOpen == 0
+                    ? 'Opsional (selesai)'
+                    : 'Opsional ($optionalOpen belum)',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              subtitle: Text(
+                'Tidak menghalangi warga dan satpam memakai aplikasi.',
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+              ),
+              children: <Widget>[
+                for (final item in optional)
+                  _ReadinessRow(
+                    item: item,
+                    readiness: readiness,
+                    action: _actionFor(context, item),
+                    onSkip:
+                        repository.currentUser.isAuditorOnly ||
+                            readiness.isSettled(item)
+                        ? null
+                        : () => unawaited(
+                            skipReadinessItem(context, repository, item),
+                          ),
+                  ),
+              ],
             ),
+          ),
         ],
       ),
     );
   }
+
+  (String, VoidCallback)? _actionFor(BuildContext context, ReadinessItem item) {
+    final user = repository.currentUser;
+    if (user.isAuditorOnly) return null;
+    final isKetua = user.committeePositions.contains(CommitteePosition.ketua);
+    final canFinance = user.committeePositions.any(
+      (p) => p == CommitteePosition.ketua || p == CommitteePosition.bendahara,
+    );
+    final done = repository.readiness.isDone(item);
+    return switch (item) {
+      ReadinessItem.pengurusBergabung =>
+        isKetua
+            ? (
+                done ? 'Lihat' : 'Kirim link',
+                () => showInviteCommitteeSheet(context, repository),
+              )
+            : null,
+      ReadinessItem.satpamTerdaftar ||
+      ReadinessItem.hpSatpamAktif ||
+      ReadinessItem.jadwalShift ||
+      ReadinessItem.masukShiftPertama =>
+        user.canManageGuards
+            ? (
+                done ? 'Lihat' : 'Atur',
+                () => showGuardSetupSheet(context, repository),
+              )
+            : null,
+      ReadinessItem.titikPatroli =>
+        user.canManageGuards
+            ? (
+                done ? 'Lihat' : 'Atur',
+                () => showCheckpointSheet(context, repository),
+              )
+            : null,
+      ReadinessItem.rekening =>
+        canFinance
+            ? (
+                done ? 'Ubah' : 'Isi',
+                () => showBankAccountSheet(context, repository),
+              )
+            : null,
+      ReadinessItem.saldoAwal =>
+        canFinance
+            ? (
+                done ? 'Ubah' : 'Isi',
+                () => showOpeningBalanceSheet(context, repository),
+              )
+            : null,
+      ReadinessItem.linkWarga => (
+        'Bagikan',
+        () => showInviteResidentsSheet(context, repository),
+      ),
+      ReadinessItem.wargaPertama => (
+        'Buka',
+        () => nav.selectAdminSection('Rumah & warga'),
+      ),
+      ReadinessItem.tunggakanLama => (
+        'Buka',
+        () => nav.selectAdminSection('Iuran & mutasi'),
+      ),
+      ReadinessItem.infoKomplek => (
+        done ? 'Tambah' : 'Isi',
+        () => showComplexInfoSheet(context, repository),
+      ),
+      ReadinessItem.aturanPoin => (
+        'Buka',
+        () => nav.selectAdminSection('Jadwal & patroli'),
+      ),
+      ReadinessItem.imporExcel => (
+        'Buka',
+        () => nav.selectAdminSection('Sistem & setup'),
+      ),
+    };
+  }
 }
 
-class _StepRow extends StatelessWidget {
-  const _StepRow({required this.step, required this.isDone, this.action});
+class _ReadinessRow extends StatelessWidget {
+  const _ReadinessRow({
+    required this.item,
+    required this.readiness,
+    this.action,
+    this.onSkip,
+  });
 
-  final OnboardingStep step;
-  final bool isDone;
+  final ReadinessItem item;
+  final ComplexReadiness readiness;
   final (String, VoidCallback)? action;
+  final VoidCallback? onSkip;
 
   @override
   Widget build(BuildContext context) {
+    final isDone = readiness.isDone(item);
+    final isSkipped = readiness.isSkipped(item);
     return Padding(
+      key: ValueKey<String>('readiness_row_${item.name}'),
       padding: const EdgeInsets.only(top: 10),
       child: Row(
         children: <Widget>[
           Icon(
-            isDone ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
+            isDone
+                ? Icons.check_circle_rounded
+                : isSkipped
+                ? Icons.remove_circle_outline_rounded
+                : Icons.radio_button_unchecked,
             size: 22,
             color: isDone ? AppColors.successText : AppColors.textMuted,
           ),
@@ -130,14 +267,14 @@ class _StepRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  step.title,
+                  item.title,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 Text(
-                  step.hint,
+                  isSkipped ? 'Dilewati. ${item.hint}' : item.hint,
                   style: TextStyle(
                     fontSize: 14,
                     color: AppColors.textSecondary,
@@ -146,9 +283,15 @@ class _StepRow extends StatelessWidget {
               ],
             ),
           ),
+          if (onSkip != null)
+            TextButton(
+              key: ValueKey<String>('readiness_skip_${item.name}'),
+              onPressed: onSkip,
+              child: const Text('Lewati'),
+            ),
           if (action != null)
             TextButton(
-              key: ValueKey<String>('start_step_${step.name}'),
+              key: ValueKey<String>('readiness_open_${item.name}'),
               onPressed: action!.$2,
               child: Text(action!.$1),
             ),
@@ -158,99 +301,76 @@ class _StepRow extends StatelessWidget {
   }
 }
 
-/// "Lengkapi nanti": optional set-up that never blocks residents or guards.
-class AdminLaterTasksCard extends StatelessWidget {
-  const AdminLaterTasksCard({
-    super.key,
-    required this.repository,
-    required this.nav,
-  });
+SupabaseRpcGateway? _cloudRpc(
+  BuildContext context,
+  KomplekRepository repository,
+) => repository.isDemoMode
+    ? null
+    : AppSessionScope.maybeOf(context)?.effectiveRpcGateway;
 
-  final KomplekRepository repository;
-  final AppNavigationController nav;
+/// Reloads the whole complex after a cloud write, so lists and the readiness
+/// card show what the server stored.
+Future<void> _reloadCloud(BuildContext context) async {
+  final session = AppSessionScope.maybeOf(context);
+  await session?.hydrateActiveCloudComplex(
+    preserveRoute: true,
+    inPlaceIfSameComplex: true,
+  );
+}
 
-  @override
-  Widget build(BuildContext context) {
-    final pending = repository.pendingSetupTasks;
-    if (pending.isEmpty) return const SizedBox.shrink();
-    final isAuditor = repository.currentUser.isAuditorOnly;
-    return AppSurfaceCard(
-      key: const ValueKey<String>('admin_later_card'),
-      padding: const EdgeInsets.fromLTRB(16, 14, 8, 6),
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          tilePadding: const EdgeInsets.only(right: 8),
-          childrenPadding: EdgeInsets.zero,
-          title: Text(
-            'Lengkapi nanti (${pending.length})',
-            style: TextStyle(
-              fontFamily: AppTypography.displayFont,
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          subtitle: Text(
-            'Opsional. Warga dan satpam sudah bisa memakai aplikasi.',
-            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-          ),
-          children: <Widget>[
-            for (final task in pending)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            task.id.title,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            task.id.hint,
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    TextButton(
-                      key: ValueKey<String>('later_open_${task.id.name}'),
-                      onPressed: () => switch (task.id) {
-                        SetupTaskId.titikPatroli => showCheckpointSheet(
-                          context,
-                          repository,
-                        ),
-                        SetupTaskId.rekening => showBankAccountSheet(
-                          context,
-                          repository,
-                        ),
-                        _ => nav.selectAdminSection(task.id.adminSection),
-                      },
-                      child: const Text('Buka'),
-                    ),
-                    if (!isAuditor)
-                      IconButton(
-                        key: ValueKey<String>('later_done_${task.id.name}'),
-                        tooltip: 'Sudah / lewati',
-                        onPressed: () => repository.dismissSetupTask(task.id),
-                        icon: const Icon(Icons.done_rounded, size: 20),
-                      ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
+/// Only the readiness status, for writes that change nothing else.
+Future<void> _refreshReadiness(
+  SupabaseRpcGateway rpc,
+  KomplekRepository repository,
+) async {
+  final res = await rpc.getComplexReadiness();
+  final json = res.valueOrNull;
+  if (json != null && json.isNotEmpty) {
+    repository.applyServerReadiness(ComplexReadiness.fromJson(json));
   }
+}
+
+void _snack(ScaffoldMessengerState? messenger, String text) {
+  messenger
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+}
+
+/// "Lewati" on an optional readiness item.
+Future<void> skipReadinessItem(
+  BuildContext context,
+  KomplekRepository repository,
+  ReadinessItem item,
+) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final rpc = _cloudRpc(context, repository);
+  if (rpc == null) {
+    final res = repository.dismissReadinessItemLocally(item);
+    if (res.isFailure) _snack(messenger, res.errorOrNull!.message);
+    return;
+  }
+  final res = await rpc.setSetupItemDismissed(item.serverKey);
+  if (res.isFailure) {
+    _snack(messenger, res.errorOrNull!.message);
+    return;
+  }
+  await _refreshReadiness(rpc, repository);
+}
+
+/// The resident link went out (share button), so "Link warga dibagikan" is
+/// ticked even before the first registration arrives.
+Future<void> markResidentLinkShared(
+  BuildContext context,
+  KomplekRepository repository,
+) async {
+  if (repository.readiness.isDone(ReadinessItem.linkWarga)) return;
+  final rpc = _cloudRpc(context, repository);
+  if (rpc == null) {
+    repository.markResidentLinkSharedLocally();
+    return;
+  }
+  final res = await rpc.markResidentLinkShared();
+  if (res.isSuccess) await _refreshReadiness(rpc, repository);
 }
 
 // -----------------------------------------------------------------------------
@@ -1070,6 +1190,12 @@ class _InviteResidentsSheet extends StatelessWidget {
       'link ini dan isi blok serta nomor rumah Anda: ${repository.joinLink} '
       '(kode: ${repository.joinCode}).';
 
+  Future<void> _shareAndMark(BuildContext context) async {
+    final mark = markResidentLinkShared(context, repository);
+    await _share(context, _message);
+    await mark;
+  }
+
   @override
   Widget build(BuildContext context) {
     final pending = repository.registrationRequests
@@ -1105,7 +1231,7 @@ class _InviteResidentsSheet extends StatelessWidget {
           key: const ValueKey<String>('residents_share_btn'),
           label: 'Bagikan ke grup WhatsApp',
           icon: Icons.send_rounded,
-          onPressed: () => unawaited(_share(context, _message)),
+          onPressed: () => unawaited(_shareAndMark(context)),
         ),
         const SizedBox(height: 10),
         Text(
@@ -1376,7 +1502,46 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
     super.dispose();
   }
 
-  void _save() {
+  bool _busy = false;
+
+  Future<void> _save() async {
+    if (_busy) return;
+    final rpc = _cloudRpc(context, widget.repository);
+    if (rpc != null) {
+      // Tahap 4: stored on the server, so every committee phone and every
+      // resident sees the same transfer target after a restart.
+      setState(() {
+        _busy = true;
+        _error = null;
+      });
+      final bank = _bank.text.trim();
+      final number = _number.text.trim();
+      final res = await rpc.upsertBankAccount(
+        bankName: bank,
+        accountNumber: number,
+        holderName: _holder.text.trim(),
+      );
+      if (!mounted) return;
+      if (res.isFailure) {
+        setState(() {
+          _busy = false;
+          _error = res.errorOrNull!.message;
+        });
+        return;
+      }
+      await _reloadCloud(context);
+      if (!mounted) return;
+      final tail = number.length > 4
+          ? number.substring(number.length - 4)
+          : number;
+      setState(() {
+        _busy = false;
+        _saved = '$bank ****$tail sudah tersimpan.';
+        _bank.clear();
+        _number.clear();
+      });
+      return;
+    }
     final res = widget.repository.addBankAccount(
       bankName: _bank.text,
       accountNumber: _number.text,
@@ -1441,9 +1606,9 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
         const SizedBox(height: 12),
         AppPrimaryButton(
           key: const ValueKey<String>('account_save_btn'),
-          label: 'Simpan rekening',
+          label: _busy ? 'Menyimpan...' : 'Simpan rekening',
           icon: Icons.account_balance_rounded,
-          onPressed: _save,
+          onPressed: _busy ? null : () => unawaited(_save()),
         ),
         if (_error != null) ...<Widget>[
           const SizedBox(height: 10),
@@ -1465,6 +1630,323 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
               ),
               title: Text('${a.bankName} ${a.accountNumberMasked}'),
               subtitle: Text('a.n. ${a.holderName}'),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Tahap 4: opening balance per account. An estimate is allowed and can be
+/// corrected until the first month is closed.
+Future<void> showOpeningBalanceSheet(
+  BuildContext context,
+  KomplekRepository repository,
+) {
+  return _showSheet(context, (_) => _OpeningBalanceSheet(repository));
+}
+
+class _OpeningBalanceSheet extends StatefulWidget {
+  const _OpeningBalanceSheet(this.repository);
+
+  final KomplekRepository repository;
+
+  @override
+  State<_OpeningBalanceSheet> createState() => _OpeningBalanceSheetState();
+}
+
+class _OpeningBalanceSheetState extends State<_OpeningBalanceSheet> {
+  final TextEditingController _amount = TextEditingController();
+  String? _accountId;
+  bool _estimated = true;
+  bool _busy = false;
+  String? _error;
+  String? _saved;
+
+  List<BankAccount> get _accounts =>
+      widget.repository.bankAccounts.where((a) => a.isActive).toList();
+
+  @override
+  void initState() {
+    super.initState();
+    final accounts = _accounts;
+    if (accounts.isNotEmpty) _accountId = accounts.first.id;
+  }
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final accountId = _accountId;
+    final amount = int.tryParse(_amount.text.replaceAll(RegExp('[^0-9]'), ''));
+    if (accountId == null) {
+      setState(() => _error = 'Tambah rekening dulu.');
+      return;
+    }
+    if (amount == null) {
+      setState(() => _error = 'Isi saldo 0 atau lebih.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+      _saved = null;
+    });
+    final rpc = _cloudRpc(context, widget.repository);
+    String? error;
+    if (rpc != null) {
+      final res = await rpc.setOpeningBalance(
+        bankAccountId: accountId,
+        amountIdr: amount,
+        isEstimated: _estimated,
+      );
+      error = res.errorOrNull?.message;
+      if (error == null && mounted) await _reloadCloud(context);
+    } else {
+      error = widget.repository
+          .setOpeningBalanceLocally(bankAccountId: accountId, amountIdr: amount)
+          .errorOrNull
+          ?.message;
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = error;
+      if (error == null) {
+        _saved = _estimated
+            ? 'Saldo awal tersimpan sebagai perkiraan. Bisa dikoreksi nanti.'
+            : 'Saldo awal tersimpan.';
+        _amount.clear();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final accounts = _accounts;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const _SheetTitle(
+          'Saldo awal kas',
+          'Isi saldo tiap rekening hari ini, supaya laporan kas bulan ini dimulai dari angka yang benar. Boleh perkiraan dulu.',
+        ),
+        if (accounts.isEmpty)
+          Text(
+            'Belum ada rekening. Isi rekening tujuan transfer dulu.',
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          )
+        else ...<Widget>[
+          DropdownButtonFormField<String>(
+            key: const ValueKey<String>('opening_account_field'),
+            initialValue: _accountId,
+            decoration: InputDecoration(
+              labelText: context.l10n.fieldOpeningAccount,
+            ),
+            items: <DropdownMenuItem<String>>[
+              for (final a in accounts)
+                DropdownMenuItem<String>(
+                  value: a.id,
+                  child: Text(
+                    a.isCashRegister
+                        ? 'Kas tunai'
+                        : '${a.bankName} ${a.accountNumberMasked}',
+                  ),
+                ),
+            ],
+            onChanged: (v) => setState(() => _accountId = v),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            key: const ValueKey<String>('opening_amount_field'),
+            controller: _amount,
+            keyboardType: TextInputType.number,
+            inputFormatters: <TextInputFormatter>[
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(13),
+            ],
+            decoration: InputDecoration(
+              labelText: context.l10n.fieldOpeningAmount,
+              hintText: context.l10n.hintOpeningAmount,
+            ),
+          ),
+          CheckboxListTile(
+            key: const ValueKey<String>('opening_estimated_toggle'),
+            contentPadding: EdgeInsets.zero,
+            value: _estimated,
+            onChanged: (v) => setState(() => _estimated = v ?? true),
+            title: Text(context.l10n.openingEstimatedTitle),
+            subtitle: const Text('Ditandai di laporan sampai dikoreksi.'),
+          ),
+          const SizedBox(height: 4),
+          AppPrimaryButton(
+            key: const ValueKey<String>('opening_save_btn'),
+            label: _busy ? 'Menyimpan...' : 'Simpan saldo awal',
+            icon: Icons.savings_rounded,
+            onPressed: _busy ? null : () => unawaited(_save()),
+          ),
+        ],
+        if (_error != null) ...<Widget>[
+          const SizedBox(height: 10),
+          Text(_error!, style: TextStyle(color: AppColors.dangerText)),
+        ],
+        if (_saved != null) ...<Widget>[
+          const SizedBox(height: 10),
+          Text(_saved!, style: TextStyle(color: AppColors.successText)),
+        ],
+      ],
+    );
+  }
+}
+
+/// Tahap 4: "Info komplek": CCTV, WhatsApp group, social media and important
+/// phone numbers shown to residents.
+Future<void> showComplexInfoSheet(
+  BuildContext context,
+  KomplekRepository repository,
+) {
+  return _showSheet(context, (_) => _ComplexInfoSheet(repository));
+}
+
+class _ComplexInfoSheet extends StatefulWidget {
+  const _ComplexInfoSheet(this.repository);
+
+  final KomplekRepository repository;
+
+  @override
+  State<_ComplexInfoSheet> createState() => _ComplexInfoSheetState();
+}
+
+class _ComplexInfoSheetState extends State<_ComplexInfoSheet> {
+  static const List<(String, String)> _categories = <(String, String)>[
+    ('whatsapp', 'Grup WhatsApp'),
+    ('cctv', 'CCTV'),
+    ('sosmed', 'Sosmed'),
+    ('emergency_number', 'Nomor penting'),
+  ];
+
+  final TextEditingController _title = TextEditingController();
+  final TextEditingController _target = TextEditingController();
+  String _category = 'whatsapp';
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _target.dispose();
+    super.dispose();
+  }
+
+  bool get _isPhone => _category == 'emergency_number';
+
+  Future<void> _save() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final rpc = _cloudRpc(context, widget.repository);
+    String? error;
+    if (rpc != null) {
+      final res = await rpc.upsertComplexLink(
+        category: _category,
+        title: _title.text.trim(),
+        targetValue: _target.text.trim(),
+      );
+      error = res.errorOrNull?.message;
+      if (error == null && mounted) await _reloadCloud(context);
+    } else {
+      error = widget.repository
+          .addComplexLinkLocally(
+            category: _category,
+            title: _title.text,
+            targetValue: _target.text,
+          )
+          .errorOrNull
+          ?.message;
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = error;
+      if (error == null) {
+        _title.clear();
+        _target.clear();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final links = widget.repository.links;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const _SheetTitle(
+          'Info komplek',
+          'Yang Anda isi di sini muncul di menu warga: link CCTV, grup WhatsApp, sosmed, dan nomor penting.',
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            for (final (value, label) in _categories)
+              ChoiceChip(
+                key: ValueKey<String>('info_category_$value'),
+                label: Text(label),
+                selected: _category == value,
+                onSelected: (_) => setState(() => _category = value),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          key: const ValueKey<String>('info_title_field'),
+          controller: _title,
+          textCapitalization: TextCapitalization.sentences,
+          inputFormatters: AppInputFormatters.shortText,
+          decoration: InputDecoration(
+            labelText: context.l10n.fieldLinkTitle,
+            hintText: _isPhone ? 'Contoh: Polsek' : 'Contoh: Grup WA Warga',
+          ),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          key: const ValueKey<String>('info_target_field'),
+          controller: _target,
+          keyboardType: _isPhone ? TextInputType.phone : TextInputType.url,
+          decoration: InputDecoration(
+            labelText: _isPhone ? 'Nomor telepon' : 'Link (https://...)',
+          ),
+        ),
+        const SizedBox(height: 12),
+        AppPrimaryButton(
+          key: const ValueKey<String>('info_save_btn'),
+          label: _busy ? 'Menyimpan...' : 'Simpan',
+          icon: Icons.add_link_rounded,
+          onPressed: _busy ? null : () => unawaited(_save()),
+        ),
+        if (_error != null) ...<Widget>[
+          const SizedBox(height: 10),
+          Text(_error!, style: TextStyle(color: AppColors.dangerText)),
+        ],
+        if (links.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 16),
+          for (final l in links)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: Icon(
+                l.category == 'emergency_number'
+                    ? Icons.call_rounded
+                    : Icons.link_rounded,
+                color: AppColors.primary,
+              ),
+              title: Text(l.title),
+              subtitle: Text(l.targetValue),
             ),
         ],
       ],

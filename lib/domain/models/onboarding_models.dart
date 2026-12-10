@@ -121,82 +121,158 @@ class GuardEnrollment {
   final ComplexInvite? invite;
 }
 
-/// The four steps that make a new complex usable.
-enum OnboardingStep {
-  buatKomplek('Komplek dibuat', 'Nama dan iuran sudah tersimpan.'),
-  ajakPengurus(
-    'Ajak pengurus',
+/// Groups of the "Kesiapan komplek" card (Tahap 4).
+enum ReadinessSection {
+  tim('Tim pengurus'),
+  satpam('Satpam'),
+  keuangan('Keuangan'),
+  warga('Warga'),
+  opsional('Opsional');
+
+  const ReadinessSection(this.title);
+
+  final String title;
+}
+
+/// One item of the "Kesiapan komplek" card. Required items are done when the
+/// data exists on the server; optional items can also be skipped ("Lewati"),
+/// and the skip is stored on the server (0020). [serverKey] is the key in
+/// `get_complex_readiness()` and in `complexes.setup_dismissed`.
+enum ReadinessItem {
+  pengurusBergabung(
+    ReadinessSection.tim,
+    'pengurus_bergabung',
+    'Pengurus lain bergabung',
     'Kirim link ke bendahara dan koordinator keamanan.',
   ),
-  siapkanSatpam(
-    'Siapkan HP pos & satpam',
-    'Jadikan HP pos, lalu tambah nama satpam.',
+  satpamTerdaftar(
+    ReadinessSection.satpam,
+    'satpam_terdaftar',
+    'Satpam terdaftar',
+    'Tambah satpam cukup dengan nama.',
   ),
-  undangWarga('Undang warga', 'Bagikan satu link ke grup WhatsApp warga.');
-
-  const OnboardingStep(this.title, this.hint);
-
-  final String title;
-  final String hint;
-}
-
-/// Optional set-up that used to block the start. Shown on the committee home
-/// as "Lengkapi nanti"; none of it stops residents or guards from using the app.
-enum SetupTaskId {
-  rekening(
-    'Rekening tujuan transfer',
-    'Cukup satu rekening. Sebelum diisi, iuran dibayar tunai.',
-    'Keuangan & laporan',
-  ),
-  jadwalShift(
-    'Jadwal shift satpam',
-    'Pakai jadwal bergilir otomatis atau atur sendiri.',
-    'Jadwal & patroli',
+  hpSatpamAktif(
+    ReadinessSection.satpam,
+    'hp_satpam_aktif',
+    'HP pos atau HP pribadi satpam aktif',
+    'Pindai QR dengan HP pos, atau satpam membuka link di HP-nya.',
   ),
   titikPatroli(
+    ReadinessSection.satpam,
+    'titik_patroli',
     'Titik patroli',
-    'Berdiri di tiap gang lalu ketuk "Simpan lokasi gang ini".',
-    'Jadwal & patroli',
+    'Berdiri di tiap gang lalu simpan lokasinya.',
+  ),
+  jadwalShift(
+    ReadinessSection.satpam,
+    'jadwal_shift',
+    'Jadwal shift',
+    'Terbit setelah ada satpam dan titik patroli.',
+  ),
+  masukShiftPertama(
+    ReadinessSection.satpam,
+    'masuk_shift_pertama',
+    'Satpam masuk shift pertama',
+    'Dari HP pos: pilih nama, PIN, lalu selfie.',
+  ),
+  rekening(
+    ReadinessSection.keuangan,
+    'rekening',
+    'Rekening tujuan transfer',
+    'Sudah diisi saat komplek dibuat. Bisa diubah atau ditambah.',
   ),
   saldoAwal(
+    ReadinessSection.keuangan,
+    'saldo_awal',
     'Saldo awal kas',
-    'Isi saldo kas saat ini. Bisa perkiraan dulu.',
-    'Keuangan & laporan',
+    'Isi saldo rekening saat ini. Boleh perkiraan dulu.',
+  ),
+  linkWarga(
+    ReadinessSection.warga,
+    'link_warga_dibagikan',
+    'Link warga dibagikan',
+    'Bagikan link atau QR ke grup WhatsApp warga.',
+  ),
+  wargaPertama(
+    ReadinessSection.warga,
+    'warga_pertama_disetujui',
+    'Warga pertama disetujui',
+    'Pendaftaran warga muncul di Perlu tindakan.',
   ),
   tunggakanLama(
+    ReadinessSection.opsional,
+    'tunggakan_lama',
     'Tunggakan lama',
     'Lewati kalau mulai dari nol.',
-    'Iuran & mutasi',
-  ),
-  aturanPoin(
-    'Aturan poin & gaji satpam',
-    'Sudah memakai nilai bawaan; ubah kalau perlu.',
-    'Jadwal & patroli',
   ),
   infoKomplek(
+    ReadinessSection.opsional,
+    'info_komplek',
     'Info komplek',
     'Link CCTV, grup WhatsApp, dan nomor penting.',
-    'Pengurus & pengaturan',
+  ),
+  aturanPoin(
+    ReadinessSection.opsional,
+    'aturan_poin',
+    'Aturan poin & gaji satpam',
+    'Sudah memakai nilai bawaan; ubah kalau perlu.',
   ),
   imporExcel(
+    ReadinessSection.opsional,
+    'impor_excel',
     'Impor data rumah dari Excel',
-    'Opsional. Rumah juga terbentuk sendiri dari warga yang mendaftar.',
-    'Sistem & setup',
+    'Rumah juga terbentuk sendiri dari warga yang mendaftar.',
   );
 
-  const SetupTaskId(this.title, this.hint, this.adminSection);
+  const ReadinessItem(this.section, this.serverKey, this.title, this.hint);
 
+  final ReadinessSection section;
+  final String serverKey;
   final String title;
   final String hint;
 
-  /// Committee dashboard section that opens the task.
-  final String adminSection;
+  bool get isOptional => section == ReadinessSection.opsional;
+
+  static List<ReadinessItem> get required =>
+      values.where((i) => !i.isOptional).toList();
+
+  static ReadinessItem? fromServerKey(String key) {
+    for (final i in values) {
+      if (i.serverKey == key) return i;
+    }
+    return null;
+  }
 }
 
+/// Status of every readiness item: from `get_complex_readiness()` in
+/// production, or computed on this phone in demo mode.
 @immutable
-class SetupTask {
-  const SetupTask({required this.id, required this.isDone});
+class ComplexReadiness {
+  const ComplexReadiness({required this.done, this.dismissed = const {}});
 
-  final SetupTaskId id;
-  final bool isDone;
+  factory ComplexReadiness.fromJson(Map<String, dynamic> json) {
+    final done = <ReadinessItem>{
+      for (final item in ReadinessItem.values)
+        if (json[item.serverKey] == true) item,
+    };
+    final rawDismissed = json['dismissed'];
+    final dismissed = <ReadinessItem>{
+      if (rawDismissed is List)
+        for (final k in rawDismissed.whereType<String>())
+          ?ReadinessItem.fromServerKey(k),
+    };
+    return ComplexReadiness(done: done, dismissed: dismissed);
+  }
+
+  final Set<ReadinessItem> done;
+  final Set<ReadinessItem> dismissed;
+
+  bool isDone(ReadinessItem item) => done.contains(item);
+  bool isSkipped(ReadinessItem item) =>
+      item.isOptional && dismissed.contains(item) && !done.contains(item);
+  bool isSettled(ReadinessItem item) => isDone(item) || isSkipped(item);
+
+  int get requiredDoneCount => ReadinessItem.required.where(isDone).length;
+  int get requiredTotal => ReadinessItem.required.length;
+  bool get allRequiredDone => requiredDoneCount == requiredTotal;
 }
