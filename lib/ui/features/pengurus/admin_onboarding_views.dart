@@ -2065,3 +2065,187 @@ class _ComplexInfoSheetState extends State<_ComplexInfoSheet> {
     );
   }
 }
+
+/// WhatsApp number changes residents asked for (0021/0024). Shown to the
+/// ketua and sekretaris on the home screen only while requests are waiting;
+/// approving switches the number, rejecting keeps the old one.
+class PhoneChangeRequestsCard extends StatefulWidget {
+  const PhoneChangeRequestsCard({super.key, required this.repository});
+
+  final KomplekRepository repository;
+
+  /// Whether the current user may review number changes at all.
+  static bool canReview(KomplekRepository repository) =>
+      repository.currentUser.committeePositions.any(
+        (p) =>
+            p == CommitteePosition.ketua || p == CommitteePosition.sekretaris,
+      );
+
+  @override
+  State<PhoneChangeRequestsCard> createState() =>
+      _PhoneChangeRequestsCardState();
+}
+
+class _PhoneChangeRequestsCardState extends State<PhoneChangeRequestsCard> {
+  List<RemotePhoneChangeRequest> _requests = const <RemotePhoneChangeRequest>[];
+  bool _loaded = false;
+  String? _busyUserId;
+  String? _error;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loaded) return;
+    _loaded = true;
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final rpc = _cloudRpc(context, widget.repository);
+    if (rpc == null) return;
+    final res = await rpc.listPhoneChangeRequests();
+    if (!mounted) return;
+    setState(() {
+      _requests = res.valueOrNull ?? _requests;
+      _error = res.errorOrNull?.message;
+    });
+  }
+
+  Future<void> _review(
+    RemotePhoneChangeRequest r, {
+    required bool approve,
+  }) async {
+    final rpc = _cloudRpc(context, widget.repository);
+    if (rpc == null || _busyUserId != null) return;
+    setState(() {
+      _busyUserId = r.userId;
+      _error = null;
+    });
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      final res = await rpc.reviewPhoneChange(
+        userId: r.userId,
+        approve: approve,
+      );
+      if (!mounted) return;
+      if (res.isFailure) {
+        setState(() => _error = res.errorOrNull!.message);
+        return;
+      }
+      unawaited(HapticFeedback.mediumImpact());
+      _snack(
+        messenger,
+        approve
+            ? 'Nomor WA ${r.fullName} diganti.'
+            : 'Permintaan ganti nomor ${r.fullName} ditolak.',
+      );
+      setState(
+        () => _requests = _requests.where((x) => x.userId != r.userId).toList(),
+      );
+      if (approve) unawaited(_reloadCloud(context));
+    } finally {
+      if (mounted) setState(() => _busyUserId = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_requests.isEmpty && _error == null) return const SizedBox.shrink();
+    final own = widget.repository.currentUser.id;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: AppSurfaceCard(
+        key: const ValueKey<String>('phone_change_card'),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              'Permintaan ganti nomor WA (${_requests.length})',
+              style: TextStyle(
+                fontFamily: AppTypography.displayFont,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Pastikan nomor baru memang milik warga itu, misalnya dengan '
+              'menelepon nomor lamanya.',
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            ),
+            for (final r in _requests)
+              Padding(
+                key: ValueKey<String>('phone_change_row_${r.userId}'),
+                padding: const EdgeInsets.only(top: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      r.houseLabel == null
+                          ? r.fullName
+                          : '${r.fullName} · Rumah ${r.houseLabel}',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      '${AppInputValidators.formatIndonesianPhone(r.currentPhone)}'
+                      ' menjadi '
+                      '${AppInputValidators.formatIndonesianPhone(r.pendingPhone)}',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    if (r.userId == own)
+                      Text(
+                        'Nomor Anda sendiri disetujui pengurus lain.',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.warningText,
+                        ),
+                      )
+                    else
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: <Widget>[
+                          TextButton(
+                            key: ValueKey<String>(
+                              'phone_change_reject_${r.userId}',
+                            ),
+                            onPressed: _busyUserId == null
+                                ? () => unawaited(_review(r, approve: false))
+                                : null,
+                            child: const Text('Tolak'),
+                          ),
+                          const SizedBox(width: 4),
+                          FilledButton(
+                            key: ValueKey<String>(
+                              'phone_change_approve_${r.userId}',
+                            ),
+                            onPressed: _busyUserId == null
+                                ? () => unawaited(_review(r, approve: true))
+                                : null,
+                            child: Text(
+                              _busyUserId == r.userId
+                                  ? 'Menyimpan...'
+                                  : 'Setujui',
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            if (_error != null) ...<Widget>[
+              const SizedBox(height: 10),
+              Text(_error!, style: TextStyle(color: AppColors.dangerText)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

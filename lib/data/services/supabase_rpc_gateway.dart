@@ -1111,6 +1111,17 @@ class SupabaseRpcGateway {
     });
   }
 
+  /// WhatsApp number changes waiting for the ketua or sekretaris (0024).
+  Future<AppResult<List<RemotePhoneChangeRequest>>> listPhoneChangeRequests() {
+    return _guard(() async {
+      final rows = await _transport.callRpcList(
+        'list_phone_change_requests',
+        const <String, dynamic>{},
+      );
+      return rows.map(RemotePhoneChangeRequest.fromJson).toList();
+    });
+  }
+
   /// Tahap 6.3 (UC-10): new resident code; the old link stops working.
   Future<AppResult<String>> rotateJoinCode() {
     return _guard(() async {
@@ -2180,4 +2191,31 @@ class RemoteAcceptedCommitteeInvite {
 
   final String complexId;
   final bool housePending;
+}
+
+/// One row of `list_phone_change_requests()` (0024).
+@immutable
+class RemotePhoneChangeRequest {
+  const RemotePhoneChangeRequest({
+    required this.userId,
+    required this.fullName,
+    required this.currentPhone,
+    required this.pendingPhone,
+    this.houseLabel,
+  });
+
+  factory RemotePhoneChangeRequest.fromJson(Map<String, dynamic> json) =>
+      RemotePhoneChangeRequest(
+        userId: '${json['user_id'] ?? ''}',
+        fullName: (json['full_name'] as String?) ?? '-',
+        houseLabel: json['house_label'] as String?,
+        currentPhone: (json['current_phone'] as String?) ?? '',
+        pendingPhone: (json['pending_phone'] as String?) ?? '',
+      );
+
+  final String userId;
+  final String fullName;
+  final String? houseLabel;
+  final String currentPhone;
+  final String pendingPhone;
 }
