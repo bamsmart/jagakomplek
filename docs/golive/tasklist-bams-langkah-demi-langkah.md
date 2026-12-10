@@ -61,7 +61,7 @@ Mulai A5 dan seterusnya, **semua login memakai akun layanan dari A1**.
   - **Project ref**: bagian `abcd1234` dari URL `https://abcd1234.supabase.co`.
   - **Project URL**: di **Project Settings → API Keys**.
   - **Publishable key** (`sb_publishable_...`): di halaman yang sama.
-  - **Secret key** (`sb_secret_...`, dulu bernama *service_role*): di halaman
+  - **Secret key** (diawali `sb_secret`, dulu bernama *service_role*): di halaman
     yang sama. **Rahasia.**
   - **Session pooler connection string**:
     1. Klik **Connect** (di atas) → bagian **Session pooler**.
