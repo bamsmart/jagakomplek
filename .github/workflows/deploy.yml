@@ -38,7 +38,7 @@ jobs:
           fi
           supabase link --project-ref "$SUPABASE_PROJECT_REF"
           supabase db push --remote
-          supabase functions deploy firebase-set-claims send-push quota-check archive-photos --project-ref "$SUPABASE_PROJECT_REF"
+          supabase functions deploy firebase-set-claims send-push quota-check archive-photos --project-ref "$SUPABASE_PROJECT_REF" --yes
 
   deploy-pwa-cloudflare:
     name: Build & Deploy Web PWA (Cloudflare Workers)
@@ -102,14 +102,13 @@ jobs:
 
       - name: Publish to Cloudflare Workers (static assets)
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          # wrangler.jsonc serves build/web as a single-page app. Staging goes
-          # to the `jaga-komplek-pwa-staging` Worker; only a manual
-          # `production` run updates the main `jaga-komplek-pwa` Worker.
-          command: deploy --name=${{ (github.event_name == 'workflow_dispatch' && inputs.environment == 'production') && 'jaga-komplek-pwa' || 'jaga-komplek-pwa-staging' }}
+        # wrangler.jsonc serves build/web as a single-page app. Staging goes
+        # to the `jaga-komplek-pwa-staging` Worker; only a manual
+        # `production` run updates the main `jaga-komplek-pwa` Worker.
+        # Wrangler 4 is called directly: wrangler-action picked an older
+        # Wrangler that does not know assets-only Workers ("Missing entry-point").
+        run: |
+          npx --yes wrangler@4 deploy --name="${{ (github.event_name == 'workflow_dispatch' && inputs.environment == 'production') && 'jaga-komplek-pwa' || 'jaga-komplek-pwa-staging' }}"
 
       - name: Cloudflare publish skipped
         if: ${{ env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == '' }}
