@@ -223,6 +223,9 @@ class House {
   bool get isMergedChild => mergedIntoHouseId != null;
 
   House copyWith({
+    String? block,
+    String? number,
+    String? gang,
     HouseStatus? status,
     VacantFeeMode? vacantFeeMode,
     String? mergedIntoHouseId,
@@ -237,9 +240,9 @@ class House {
     return House(
       id: id,
       complexId: complexId,
-      block: block,
-      number: number,
-      gang: gang,
+      block: block ?? this.block,
+      number: number ?? this.number,
+      gang: gang ?? this.gang,
       uniqueCode: uniqueCode,
       status: status ?? this.status,
       vacantFeeMode: vacantFeeMode ?? this.vacantFeeMode,

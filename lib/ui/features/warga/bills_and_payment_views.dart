@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/image_hasher.dart';
+import 'package:jaga_komplek/core/utils/indonesian_banks.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
@@ -1291,7 +1292,8 @@ class _PayDuesViewState extends State<PayDuesView> {
           accounts: accounts,
         );
         if (other != null) {
-          final name = '${other.bankName} ${other.accountNumberMasked}';
+          final name =
+              '${other.bankName} ${BankAccountNumber.display(other.accountNumberMasked)}';
           warn(
             l10n.payWarnOtherAccount(name),
             actionLabel: l10n.paySwitchAccountBtn(name),
@@ -1537,7 +1539,7 @@ class _PayDuesViewState extends State<PayDuesView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      '${acc.bankName} ${acc.accountNumberMasked}',
+                      '${acc.bankName} ${BankAccountNumber.display(acc.accountNumberMasked)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.title(15, weight: FontWeight.w700),

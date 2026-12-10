@@ -12,6 +12,7 @@ import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
+import 'package:jaga_komplek/ui/core/widgets/guard_schedule_days.dart';
 import 'package:jaga_komplek/ui/core/widgets/hold_emergency_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
@@ -282,6 +283,10 @@ class WargaHomeView extends StatelessWidget {
                 onInfoTap: () => nav.push(AppRoute.wargaInfo),
                 guest: guestCard,
               ),
+            if (hasGuardSchedule) ...<Widget>[
+              const SizedBox(height: 14),
+              _GuardScheduleTodayCard(repository: repository),
+            ],
             if (latestAnnouncement != null) ...<Widget>[
               const SizedBox(height: 14),
               // One calm card: icon, title, status and a single meta line.
@@ -890,6 +895,49 @@ class _QuickTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Who guards today and tomorrow (read only), so residents know the next
+/// guard without asking. Shown only once a schedule is published.
+class _GuardScheduleTodayCard extends StatelessWidget {
+  const _GuardScheduleTodayCard({required this.repository});
+
+  final KomplekRepository repository;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = repository.nowWib;
+    final today = DateTime.utc(now.year, now.month, now.day);
+    return AppSurfaceCard(
+      key: const ValueKey<String>('home_guard_schedule_card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(
+                Icons.calendar_month_rounded,
+                size: 20,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                'Jadwal satpam',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          GuardScheduleDays(
+            repository: repository,
+            firstDay: today,
+            dayCount: 2,
+            dayLabel: (d) => d == today ? 'Hari ini' : 'Besok',
+          ),
+        ],
       ),
     );
   }

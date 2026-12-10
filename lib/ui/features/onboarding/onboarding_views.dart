@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/idempotency_key.dart';
+import 'package:jaga_komplek/core/utils/indonesian_banks.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
@@ -15,6 +16,7 @@ import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/bank_name_field.dart';
 import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
@@ -142,8 +144,8 @@ class _CreateComplexViewState extends State<CreateComplexView> {
           houseBlock: _block.text.trim(),
           houseNumber: _number.text.trim(),
           houseRented: _houseRented,
-          bankName: _bankName.text.trim(),
-          bankAccountNumber: _bankNumber.text.trim(),
+          bankName: IndonesianBanks.canonicalName(_bankName.text),
+          bankAccountNumber: BankAccountNumber.digitsOf(_bankNumber.text),
           bankAccountHolder: _bankHolder.text.trim(),
           securityFeeIdr: security,
           cleaningFeeIdr: cleaning,
@@ -200,8 +202,8 @@ class _CreateComplexViewState extends State<CreateComplexView> {
       offlineQueueStorage: widget.repository.syncQueue.storage,
     );
     final accountRes = repo.addBankAccount(
-      bankName: _bankName.text,
-      accountNumber: _bankNumber.text,
+      bankName: IndonesianBanks.canonicalName(_bankName.text),
+      accountNumber: BankAccountNumber.digitsOf(_bankNumber.text),
       holderName: _bankHolder.text,
     );
     if (accountRes.isFailure) {
@@ -407,12 +409,9 @@ class _CreateComplexViewState extends State<CreateComplexView> {
   ];
 
   List<Widget> _bankFields(AppLocalizations l10n) => <Widget>[
-    TextFormField(
-      key: const ValueKey<String>('create_bank_name_field'),
+    BankNameField(
+      fieldKey: const ValueKey<String>('create_bank_name_field'),
       controller: _bankName,
-      textCapitalization: TextCapitalization.characters,
-      textInputAction: TextInputAction.next,
-      inputFormatters: AppInputFormatters.shortText,
       validator: (v) =>
           (v ?? '').trim().length < 2 ? 'Isi nama bank, misalnya BCA.' : null,
       decoration: InputDecoration(
@@ -426,12 +425,11 @@ class _CreateComplexViewState extends State<CreateComplexView> {
       controller: _bankNumber,
       keyboardType: TextInputType.number,
       textInputAction: TextInputAction.next,
-      inputFormatters: <TextInputFormatter>[
-        FilteringTextInputFormatter.digitsOnly,
-        LengthLimitingTextInputFormatter(20),
+      inputFormatters: const <TextInputFormatter>[
+        BankAccountNumberInputFormatter(),
       ],
       validator: (v) {
-        final n = (v ?? '').trim().length;
+        final n = BankAccountNumber.digitsOf(v ?? '').length;
         return n < 6 || n > 20 ? 'Nomor rekening 6 sampai 20 angka.' : null;
       },
       decoration: InputDecoration(labelText: l10n.fieldAccountNumber),

@@ -22,6 +22,10 @@ final class SupabaseErrorMapper {
   static const List<(String, String)> _formErrors = <(String, String)>[
     ('INVALID_PHONE', 'Isi nomor WhatsApp yang aktif.'),
     ('INVALID_ADDRESS', 'Isi blok dan nomor rumah.'),
+    (
+      'HOUSE_EXISTS',
+      'Rumah dengan blok dan nomor itu sudah ada. Gabungkan rumahnya bila memang sama.',
+    ),
     ('INVALID_HOUSE_STATUS', 'Pilih status rumah: dihuni atau disewa.'),
     (
       'INVALID_ACCOUNT',
@@ -925,6 +929,23 @@ class SupabaseRpcGateway {
           });
       return _idFrom(res, 'upsert_bank_account');
     });
+  }
+
+  /// Fixes a house's block and number, and optionally its status (0027).
+  Future<AppResult<Map<String, dynamic>>> updateHouseDetails({
+    required String houseId,
+    required String block,
+    required String number,
+    String? status,
+  }) {
+    return _guard(
+      () => _transport.callRpc('update_house_details', <String, dynamic>{
+        'p_house_id': houseId,
+        'p_block': block,
+        'p_number': number,
+        'p_status': status,
+      }),
+    );
   }
 
   Future<AppResult<void>> deactivateBankAccount(String bankAccountId) {

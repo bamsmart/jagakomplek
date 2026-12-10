@@ -12,6 +12,7 @@ import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
+import 'package:jaga_komplek/ui/core/widgets/guard_schedule_days.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
@@ -194,6 +195,74 @@ class _AdminGuardsAndPatrolSectionState
       if (g.id == guardId) return g.fullName;
     }
     return 'Satpam';
+  }
+
+  /// Weeks away from the current one in the schedule card (0 = this week).
+  int _weekOffset = 0;
+
+  Widget _weekScheduleCard(KomplekRepository repo) {
+    final now = repo.nowWib;
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final monday = today
+        .subtract(Duration(days: today.weekday - 1))
+        .add(Duration(days: 7 * _weekOffset));
+    final sunday = monday.add(const Duration(days: 6));
+    final hasAny = repo.shiftAssignments.any((a) => a.isPublished);
+    return AppSurfaceCard(
+      key: const ValueKey<String>('admin_week_schedule_card'),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const Expanded(
+                child: Text(
+                  'Jadwal satpam per minggu',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                ),
+              ),
+              IconButton(
+                key: const ValueKey<String>('schedule_prev_week_btn'),
+                tooltip: 'Minggu sebelumnya',
+                onPressed: () => setState(() => _weekOffset--),
+                icon: const Icon(Icons.chevron_left_rounded),
+              ),
+              IconButton(
+                key: const ValueKey<String>('schedule_next_week_btn'),
+                tooltip: 'Minggu berikutnya',
+                onPressed: () => setState(() => _weekOffset++),
+                icon: const Icon(Icons.chevron_right_rounded),
+              ),
+            ],
+          ),
+          Text(
+            '${GuardScheduleDays.formatDay(monday)} sampai '
+            '${GuardScheduleDays.formatDay(sunday)}'
+            '${_weekOffset == 0 ? ' (minggu ini)' : ''}',
+            key: const ValueKey<String>('schedule_week_label'),
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 12),
+          if (!hasAny)
+            Text(
+              'Jadwal belum diterbitkan. Tambah satpam lalu ketuk Generate & '
+              'terbitkan jadwal di bawah.',
+              key: const ValueKey<String>('schedule_empty_text'),
+              style: TextStyle(fontSize: 14, color: AppColors.warningText),
+            )
+          else
+            GuardScheduleDays(
+              repository: repo,
+              firstDay: monday,
+              dayCount: 7,
+              dayLabel: (d) => d == today
+                  ? 'Hari ini, ${GuardScheduleDays.formatDay(d)}'
+                  : GuardScheduleDays.formatDay(d),
+            ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -422,6 +491,8 @@ class _AdminGuardsAndPatrolSectionState
               ),
             ),
         ] else if (_subTab == 'Jadwal & Izin') ...<Widget>[
+          _weekScheduleCard(repo),
+          const SizedBox(height: 12),
           AppSurfaceCard(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -433,7 +504,7 @@ class _AdminGuardsAndPatrolSectionState
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Rotasi Pagi -> Siang -> Malam tiap pekan, slot libur otomatis diisi cadangan, validasi maks 16 jam & 8 jam istirahat.',
+                  'Rotasi ${GuardScheduleDays.shiftsInOrder(repo).map((s) => s.label).join(' -> ')} tiap pekan, slot libur otomatis diisi cadangan, validasi maks 16 jam & 8 jam istirahat.',
                   style: TextStyle(
                     fontSize: 14,
                     color: AppColors.textSecondary,

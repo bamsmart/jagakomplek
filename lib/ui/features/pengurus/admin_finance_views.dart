@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/indonesian_banks.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
@@ -752,7 +753,7 @@ class _AdminFinanceReportsSectionState
                                 ),
                               ),
                               Text(
-                                '${acc.accountNumberMasked} · a.n. ${acc.holderName}',
+                                '${BankAccountNumber.display(acc.accountNumberMasked)} · a.n. ${acc.holderName}',
                                 style: TextStyle(
                                   fontSize: 14,
                                   color: AppColors.textSecondary,

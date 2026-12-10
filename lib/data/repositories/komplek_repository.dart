@@ -2973,6 +2973,63 @@ class KomplekRepository extends ChangeNotifier {
     return AppSuccess(updated);
   }
 
+  /// Demo / offline counterpart of `update_house_details` (0027): fixes a
+  /// mistyped block or number. Bills stay with the house id.
+  AppResult<House> updateHouseAddress({
+    required String houseId,
+    required String block,
+    required String number,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    final idx = _houses.indexWhere((h) => h.id == houseId);
+    if (idx == -1) {
+      return const AppFailure(
+        AppException(code: 'NOT_FOUND', message: 'Rumah tidak ditemukan.'),
+      );
+    }
+    final b = block.trim().replaceAll(RegExp(r'\s+'), ' ').toUpperCase();
+    var n = number.replaceAll(RegExp(r'\s+'), '').toUpperCase();
+    n = n.replaceFirst(RegExp(r'^0+(?=[0-9])'), '');
+    if (b.isEmpty || n.isEmpty) {
+      return const AppFailure(
+        AppException(
+          code: 'INVALID_ADDRESS',
+          message: 'Isi blok dan nomor rumah.',
+        ),
+      );
+    }
+    if (_houses.any(
+      (h) =>
+          h.id != houseId &&
+          h.block.toUpperCase() == b &&
+          h.number.toUpperCase() == n,
+    )) {
+      return const AppFailure(
+        AppException(
+          code: 'HOUSE_EXISTS',
+          message:
+              'Rumah dengan blok dan nomor itu sudah ada. Gabungkan rumahnya bila memang sama.',
+        ),
+      );
+    }
+    final old = _houses[idx];
+    final updated = old.copyWith(
+      block: b,
+      number: n,
+      gang: old.gang == old.block ? b : null,
+    );
+    _houses[idx] = updated;
+    _appendAudit(
+      module: 'houses',
+      action: 'Ubah alamat rumah ${old.displayLabel}',
+      oldValue: old.displayLabel,
+      newValue: updated.displayLabel,
+    );
+    notifyListeners();
+    return AppSuccess(updated);
+  }
+
   AppResult<House> mergeHouses({
     required String childHouseId,
     required String targetHouseId,

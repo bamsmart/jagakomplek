@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/indonesian_banks.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
@@ -335,7 +336,7 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
               _SummaryRow(
                 icon: Icons.account_balance_outlined,
                 text:
-                    'Rekening iuran: ${bank.bankName} ${bank.accountNumberMasked}',
+                    'Rekening iuran: ${bank.bankName} ${BankAccountNumber.display(bank.accountNumberMasked)}',
               ),
             if (fees.isNotEmpty)
               _SummaryRow(

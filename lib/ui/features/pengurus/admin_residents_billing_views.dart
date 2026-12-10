@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
@@ -13,6 +15,7 @@ import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// P02-Rumah-warga + P03-Pendaftaran + P04-Detail-rumah.
 class AdminHousesResidentsSection extends StatefulWidget {
@@ -48,197 +51,317 @@ class _AdminHousesResidentsSectionState
     HouseStatus selectedStatus = house.status;
     VacantFeeMode selectedVacant = house.vacantFeeMode;
     String? mergeTargetId;
+    final blockCtrl = TextEditingController(text: house.block);
+    final numberCtrl = TextEditingController(text: house.number);
+    var saving = false;
+    String? sheetError;
 
-    showAppModalBottomSheet<void>(
-      context: context,
-      maxWidth: 560,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      'Rumah ${house.displayLabel} · ${house.gang}',
-                      style: Theme.of(ctx).textTheme.titleLarge,
+    Future<void> save(BuildContext ctx, StateSetter setModalState) async {
+      if (saving) return;
+      final block = blockCtrl.text.trim();
+      final number = numberCtrl.text.trim();
+      final addressChanged =
+          block.toUpperCase() != house.block.toUpperCase() ||
+          number.toUpperCase() != house.number.toUpperCase();
+      final session = AppSessionScope.maybeOf(context);
+      final rpc = widget.repository.isDemoMode
+          ? null
+          : session?.effectiveRpcGateway;
+      setModalState(() {
+        saving = true;
+        sheetError = null;
+      });
+      String? error;
+      String label = '$block-$number';
+      if (rpc != null) {
+        // Saved on the server so every phone sees the corrected house.
+        final res = await rpc.updateHouseDetails(
+          houseId: house.id,
+          block: block,
+          number: number,
+          status: selectedStatus.name,
+        );
+        error = res.errorOrNull?.message;
+        if (error == null) {
+          final v = res.valueOrNull!;
+          label = '${v['block'] ?? block}-${v['number'] ?? number}';
+          await session!.hydrateActiveCloudComplex(
+            preserveRoute: true,
+            inPlaceIfSameComplex: true,
+          );
+        }
+      } else {
+        if (addressChanged) {
+          final res = widget.repository.updateHouseAddress(
+            houseId: house.id,
+            block: block,
+            number: number,
+          );
+          error = res.errorOrNull?.message;
+          if (res.isSuccess) label = res.valueOrNull!.displayLabel;
+        }
+        error ??= widget.repository
+            .updateHouseStatus(
+              houseId: house.id,
+              status: selectedStatus,
+              vacantFeeMode: selectedVacant,
+            )
+            .errorOrNull
+            ?.message;
+      }
+      if (!ctx.mounted) return;
+      if (error != null) {
+        setModalState(() {
+          saving = false;
+          sheetError = error;
+        });
+        return;
+      }
+      Navigator.of(ctx).pop();
+      if (context.mounted) {
+        _showMessage(context, 'Data rumah $label tersimpan.');
+      }
+    }
+
+    unawaited(
+      showAppModalBottomSheet<void>(
+        context: context,
+        maxWidth: 560,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setModalState) => Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        'Rumah ${house.displayLabel} · ${house.gang}',
+                        style: Theme.of(ctx).textTheme.titleLarge,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    StatusPill(
+                      label: 'Kode ${house.uniqueCodeFormatted}',
+                      tone: SemanticTone.success,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Penghuni: ${house.residentNames.join(', ')}',
+                  style: const TextStyle(fontSize: 14),
+                ),
+                if (house.agreementNote != null)
+                  Text(
+                    'Catatan: ${house.agreementNote}',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  StatusPill(
-                    label: 'Kode ${house.uniqueCodeFormatted}',
-                    tone: SemanticTone.success,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Penghuni: ${house.residentNames.join(', ')}',
-                style: const TextStyle(fontSize: 14),
-              ),
-              if (house.agreementNote != null)
+                const SizedBox(height: 12),
+                const Text(
+                  'Blok dan nomor rumah',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: TextField(
+                        key: const ValueKey<String>('house_edit_block_field'),
+                        controller: blockCtrl,
+                        textCapitalization: TextCapitalization.characters,
+                        inputFormatters: AppInputFormatters.shortText,
+                        decoration: InputDecoration(
+                          labelText: ctx.l10n.fieldBlock,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        key: const ValueKey<String>('house_edit_number_field'),
+                        controller: numberCtrl,
+                        textCapitalization: TextCapitalization.characters,
+                        inputFormatters: AppInputFormatters.shortText,
+                        decoration: InputDecoration(
+                          labelText: ctx.l10n.fieldHouseNumber,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
                 Text(
-                  'Catatan: ${house.agreementNote}',
+                  'Tagihan dan riwayat bayar tetap ikut rumah ini.',
                   style: TextStyle(
                     fontSize: 14,
                     color: AppColors.textSecondary,
                   ),
                 ),
-              const SizedBox(height: 12),
-              const Text(
-                'Ubah status rumah (P04)',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                children: HouseStatus.values.map((s) {
-                  final label = switch (s) {
-                    HouseStatus.occupied => 'Dihuni',
-                    HouseStatus.rented => 'Disewa',
-                    HouseStatus.vacant => 'Kosong',
-                  };
-                  return ChoiceChip(
-                    label: Text(label),
-                    selected: selectedStatus == s,
-                    onSelected: (_) => setModalState(() => selectedStatus = s),
-                  );
-                }).toList(),
-              ),
-              if (selectedStatus == HouseStatus.vacant) ...<Widget>[
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
+                const Text(
+                  'Ubah status rumah (P04)',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
-                  children: VacantFeeMode.values.map((vm) {
-                    final label = switch (vm) {
-                      VacantFeeMode.securityOnly => 'Keamanan saja',
-                      VacantFeeMode.exempt => 'Bebas iuran',
-                      VacantFeeMode.full => 'Penuh',
+                  children: HouseStatus.values.map((s) {
+                    final label = switch (s) {
+                      HouseStatus.occupied => 'Dihuni',
+                      HouseStatus.rented => 'Disewa',
+                      HouseStatus.vacant => 'Kosong',
                     };
                     return ChoiceChip(
                       label: Text(label),
-                      selected: selectedVacant == vm,
+                      selected: selectedStatus == s,
                       onSelected: (_) =>
-                          setModalState(() => selectedVacant = vm),
+                          setModalState(() => selectedStatus = s),
                     );
                   }).toList(),
                 ),
-              ],
-              const SizedBox(height: 10),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: () {
-                        final res = widget.repository.updateHouseStatus(
-                          houseId: house.id,
-                          status: selectedStatus,
-                          vacantFeeMode: selectedVacant,
-                        );
-                        Navigator.of(ctx).pop();
-                        _showMessage(
-                          context,
-                          res.isFailure
-                              ? res.errorOrNull!.message
-                              : 'Status rumah ${house.displayLabel} diperbarui.',
-                          isError: res.isFailure,
-                        );
-                      },
-                      child: const Text('Simpan status'),
-                    ),
+                if (selectedStatus == HouseStatus.vacant) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: VacantFeeMode.values.map((vm) {
+                      final label = switch (vm) {
+                        VacantFeeMode.securityOnly => 'Keamanan saja',
+                        VacantFeeMode.exempt => 'Bebas iuran',
+                        VacantFeeMode.full => 'Penuh',
+                      };
+                      return ChoiceChip(
+                        label: Text(label),
+                        selected: selectedVacant == vm,
+                        onSelected: (_) =>
+                            setModalState(() => selectedVacant = vm),
+                      );
+                    }).toList(),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () {
-                        final res = widget.repository
-                            .recordCashPaymentByCommittee(
-                              houseId: house.id,
-                              month: currentMonth,
-                            );
-                        Navigator.of(ctx).pop();
-                        _showMessage(
-                          context,
-                          res.isFailure
-                              ? res.errorOrNull!.message
-                              : 'Bayar tunai ${house.displayLabel} dicatat.',
-                          isError: res.isFailure,
-                        );
-                      },
-                      child: const Text('Catat bayar tunai'),
+                ],
+                if (sheetError != null) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Text(
+                    sheetError!,
+                    key: const ValueKey<String>('house_edit_error_text'),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.dangerText,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: () {
-                  final msg = widget.repository.buildWhatsappBillReminderText(
-                    house,
-                    currentMonth,
-                  );
-                  Clipboard.setData(ClipboardData(text: msg));
-                  Navigator.of(ctx).pop();
-                  _showMessage(
-                    context,
-                    'Pesan pengingat tagihan WA untuk ${house.displayLabel} disalin.',
-                  );
-                },
-                icon: const Icon(Icons.copy, size: 16),
-                label: const Text('Salin pengingat tagihan WhatsApp'),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      initialValue: mergeTargetId,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: ctx.l10n.fieldMergePrimaryHouse,
+                const SizedBox(height: 10),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: FilledButton(
+                        key: const ValueKey<String>('house_edit_save_btn'),
+                        onPressed: saving
+                            ? null
+                            : () => save(ctx, setModalState),
+                        child: Text(saving ? 'Menyimpan...' : 'Simpan'),
                       ),
-                      items: widget.repository.houses
-                          .where((o) => o.id != house.id && !o.isMergedChild)
-                          .take(12)
-                          .map(
-                            (o) => DropdownMenuItem<String>(
-                              value: o.id,
-                              child: Text('Rumah ${o.displayLabel}'),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (v) => setModalState(() => mergeTargetId = v),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: mergeTargetId == null
-                        ? null
-                        : () {
-                            final res = widget.repository.mergeHouses(
-                              childHouseId: house.id,
-                              targetHouseId: mergeTargetId!,
-                            );
-                            Navigator.of(ctx).pop();
-                            _showMessage(
-                              context,
-                              res.isFailure
-                                  ? res.errorOrNull!.message
-                                  : 'Rumah digabungkan.',
-                              isError: res.isFailure,
-                            );
-                          },
-                    child: const Text('Gabungkan'),
-                  ),
-                ],
-              ),
-            ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () {
+                          final res = widget.repository
+                              .recordCashPaymentByCommittee(
+                                houseId: house.id,
+                                month: currentMonth,
+                              );
+                          Navigator.of(ctx).pop();
+                          _showMessage(
+                            context,
+                            res.isFailure
+                                ? res.errorOrNull!.message
+                                : 'Bayar tunai ${house.displayLabel} dicatat.',
+                            isError: res.isFailure,
+                          );
+                        },
+                        child: const Text('Catat bayar tunai'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    final msg = widget.repository.buildWhatsappBillReminderText(
+                      house,
+                      currentMonth,
+                    );
+                    Clipboard.setData(ClipboardData(text: msg));
+                    Navigator.of(ctx).pop();
+                    _showMessage(
+                      context,
+                      'Pesan pengingat tagihan WA untuk ${house.displayLabel} disalin.',
+                    );
+                  },
+                  icon: const Icon(Icons.copy, size: 16),
+                  label: const Text('Salin pengingat tagihan WhatsApp'),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        initialValue: mergeTargetId,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: ctx.l10n.fieldMergePrimaryHouse,
+                        ),
+                        items: widget.repository.houses
+                            .where((o) => o.id != house.id && !o.isMergedChild)
+                            .take(12)
+                            .map(
+                              (o) => DropdownMenuItem<String>(
+                                value: o.id,
+                                child: Text('Rumah ${o.displayLabel}'),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (v) =>
+                            setModalState(() => mergeTargetId = v),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    TextButton(
+                      onPressed: mergeTargetId == null
+                          ? null
+                          : () {
+                              final res = widget.repository.mergeHouses(
+                                childHouseId: house.id,
+                                targetHouseId: mergeTargetId!,
+                              );
+                              Navigator.of(ctx).pop();
+                              _showMessage(
+                                context,
+                                res.isFailure
+                                    ? res.errorOrNull!.message
+                                    : 'Rumah digabungkan.',
+                                isError: res.isFailure,
+                              );
+                            },
+                      child: const Text('Gabungkan'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
-      ),
+      ).whenComplete(() {
+        blockCtrl.dispose();
+        numberCtrl.dispose();
+      }),
     );
   }
 

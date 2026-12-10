@@ -4,16 +4,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/indonesian_banks.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/share_service.dart';
+import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/bank_name_field.dart';
 import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
@@ -336,6 +339,12 @@ SupabaseRpcGateway? _cloudRpc(
     ? null
     : AppSessionScope.maybeOf(context)?.effectiveRpcGateway;
 
+/// True when this is a real (cloud) complex but the server connection is
+/// missing. Saving on the phone alone would be lost on the next start and
+/// never reach the other phones, so the form refuses instead.
+bool _cloudWriteUnavailable(BuildContext context, KomplekRepository repo) =>
+    !repo.isDemoMode && _cloudRpc(context, repo) == null;
+
 /// Reloads the whole complex after a cloud write, so lists and the readiness
 /// card show what the server stored.
 Future<void> _reloadCloud(BuildContext context) async {
@@ -416,6 +425,18 @@ Future<void> _share(BuildContext context, String text) async {
         const SnackBar(content: Text('Disalin. Tempel di WhatsApp.')),
       );
   }
+}
+
+/// Closes the sheet or dialog after a successful save and confirms it with a
+/// snackbar on the screen underneath, so nothing stays open once the work is
+/// done. Errors keep the sheet open so the person can fix the input.
+void _closeAfterSave(BuildContext context, String message) {
+  unawaited(HapticFeedback.mediumImpact());
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  Navigator.of(context).maybePop();
+  messenger
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
 }
 
 Future<void> _showSheet(BuildContext context, WidgetBuilder builder) {
@@ -1479,6 +1500,10 @@ class _CheckpointSheetState extends State<_CheckpointSheet> {
 
   Future<void> _saveHere() async {
     if (_busy) return;
+    if (_cloudWriteUnavailable(context, widget.repository)) {
+      setState(() => _error = BackendEnvironment.serverNotReadyMessage);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -1509,7 +1534,7 @@ class _CheckpointSheetState extends State<_CheckpointSheet> {
           inPlaceIfSameComplex: true,
         );
         if (!mounted) return;
-        setState(() => _name.clear());
+        _closeAfterSave(context, 'Titik ${_name.text.trim()} tersimpan.');
         return;
       }
       final res = widget.repository.saveCheckpointHere(
@@ -1517,10 +1542,11 @@ class _CheckpointSheetState extends State<_CheckpointSheet> {
         latitude: fix.latitude,
         longitude: fix.longitude,
       );
-      setState(() {
-        _error = res.errorOrNull?.message;
-        if (res.isSuccess) _name.clear();
-      });
+      if (res.isSuccess) {
+        _closeAfterSave(context, 'Titik ${_name.text.trim()} tersimpan.');
+        return;
+      }
+      setState(() => _error = res.errorOrNull?.message);
     } on LocationException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -1626,8 +1652,8 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
         _busy = true;
         _error = null;
       });
-      final bank = _bank.text.trim();
-      final number = _number.text.trim();
+      final bank = IndonesianBanks.canonicalName(_bank.text);
+      final number = BankAccountNumber.digitsOf(_number.text);
       final res = await rpc.upsertBankAccount(
         bankName: bank,
         accountNumber: number,
@@ -1646,28 +1672,27 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
       final tail = number.length > 4
           ? number.substring(number.length - 4)
           : number;
-      setState(() {
-        _busy = false;
-        _saved = '$bank ****$tail sudah tersimpan.';
-        _bank.clear();
-        _number.clear();
-      });
+      _closeAfterSave(context, 'Rekening $bank ****$tail tersimpan.');
+      return;
+    }
+    if (_cloudWriteUnavailable(context, widget.repository)) {
+      setState(() => _error = BackendEnvironment.serverNotReadyMessage);
       return;
     }
     final res = widget.repository.addBankAccount(
-      bankName: _bank.text,
-      accountNumber: _number.text,
+      bankName: IndonesianBanks.canonicalName(_bank.text),
+      accountNumber: BankAccountNumber.digitsOf(_number.text),
       holderName: _holder.text,
     );
-    setState(() {
-      _error = res.errorOrNull?.message;
-      if (res.isSuccess) {
-        final acc = res.valueOrNull!;
-        _saved = '${acc.bankName} ${acc.accountNumberMasked} sudah tersimpan.';
-        _bank.clear();
-        _number.clear();
-      }
-    });
+    if (res.isSuccess) {
+      final acc = res.valueOrNull!;
+      _closeAfterSave(
+        context,
+        'Rekening ${acc.bankName} ${BankAccountNumber.display(acc.accountNumberMasked)} tersimpan.',
+      );
+      return;
+    }
+    setState(() => _error = res.errorOrNull?.message);
   }
 
   @override
@@ -1682,11 +1707,9 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
           'Rekening tujuan transfer',
           'Cukup satu rekening, misalnya rekening bendahara atau rekening komplek. Rekening kedua hanya perlu kalau ada dua pengurus yang memeriksa pembayaran.',
         ),
-        TextField(
-          key: const ValueKey<String>('account_bank_field'),
+        BankNameField(
+          fieldKey: const ValueKey<String>('account_bank_field'),
           controller: _bank,
-          textCapitalization: TextCapitalization.characters,
-          inputFormatters: AppInputFormatters.shortText,
           decoration: InputDecoration(
             labelText: context.l10n.fieldBankName,
             hintText: context.l10n.hintBankName,
@@ -1697,9 +1720,8 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
           key: const ValueKey<String>('account_number_field'),
           controller: _number,
           keyboardType: TextInputType.number,
-          inputFormatters: <TextInputFormatter>[
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(20),
+          inputFormatters: const <TextInputFormatter>[
+            BankAccountNumberInputFormatter(),
           ],
           decoration: InputDecoration(
             labelText: context.l10n.fieldAccountNumber,
@@ -1740,7 +1762,9 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
                 Icons.account_balance_rounded,
                 color: AppColors.primary,
               ),
-              title: Text('${a.bankName} ${a.accountNumberMasked}'),
+              title: Text(
+                '${a.bankName} ${BankAccountNumber.display(a.accountNumberMasked)}',
+              ),
               subtitle: Text('a.n. ${a.holderName}'),
             ),
         ],
@@ -1802,6 +1826,10 @@ class _OpeningBalanceSheetState extends State<_OpeningBalanceSheet> {
       setState(() => _error = 'Isi saldo 0 atau lebih.');
       return;
     }
+    if (_cloudWriteUnavailable(context, widget.repository)) {
+      setState(() => _error = BackendEnvironment.serverNotReadyMessage);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -1824,15 +1852,18 @@ class _OpeningBalanceSheetState extends State<_OpeningBalanceSheet> {
           ?.message;
     }
     if (!mounted) return;
+    if (error == null) {
+      _closeAfterSave(
+        context,
+        _estimated
+            ? 'Saldo awal tersimpan sebagai perkiraan. Bisa dikoreksi nanti.'
+            : 'Saldo awal tersimpan.',
+      );
+      return;
+    }
     setState(() {
       _busy = false;
       _error = error;
-      if (error == null) {
-        _saved = _estimated
-            ? 'Saldo awal tersimpan sebagai perkiraan. Bisa dikoreksi nanti.'
-            : 'Saldo awal tersimpan.';
-        _amount.clear();
-      }
     });
   }
 
@@ -1865,7 +1896,7 @@ class _OpeningBalanceSheetState extends State<_OpeningBalanceSheet> {
                   child: Text(
                     a.isCashRegister
                         ? 'Kas tunai'
-                        : '${a.bankName} ${a.accountNumberMasked}',
+                        : '${a.bankName} ${BankAccountNumber.display(a.accountNumberMasked)}',
                   ),
                 ),
             ],
@@ -1956,6 +1987,10 @@ class _ComplexInfoSheetState extends State<_ComplexInfoSheet> {
   bool get _isPhone => _category == 'emergency_number';
 
   Future<void> _save() async {
+    if (_cloudWriteUnavailable(context, widget.repository)) {
+      setState(() => _error = BackendEnvironment.serverNotReadyMessage);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -1981,13 +2016,13 @@ class _ComplexInfoSheetState extends State<_ComplexInfoSheet> {
           ?.message;
     }
     if (!mounted) return;
+    if (error == null) {
+      _closeAfterSave(context, '${_title.text.trim()} tersimpan.');
+      return;
+    }
     setState(() {
       _busy = false;
       _error = error;
-      if (error == null) {
-        _title.clear();
-        _target.clear();
-      }
     });
   }
 
