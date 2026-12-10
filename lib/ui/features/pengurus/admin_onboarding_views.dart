@@ -16,6 +16,7 @@ import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -698,31 +699,43 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
           return;
         }
         final added = remoteRes.valueOrNull!;
-        final localRes = widget.repository.addGuardQuick(
-          fullName: _name.text,
-          phone: _phone.text,
-          phoneMode: _mode,
+        // Reload from the server (Tahap 3.2): the guard keeps the server id,
+        // so the PIN shown here is the one the post phone checks, and a
+        // refresh never shows the same guard twice.
+        final session = AppSessionScope.maybeOf(context);
+        await session?.hydrateActiveCloudComplex(
+          preserveRoute: true,
+          inPlaceIfSameComplex: true,
         );
-        final localGuard = localRes.valueOrNull?.guard;
+        if (!mounted) return;
+        final serverGuard = widget.repository.guards
+            .where((g) => g.id == added.guardId)
+            .firstOrNull;
+        if (serverGuard == null) {
+          setState(
+            () => _error =
+                'Satpam sudah tersimpan, tetapi daftar belum termuat ulang karena sinyal. '
+                '${added.initialPin == null ? 'Link undangan: ${OnboardingLinks.join(added.inviteCode ?? '')}' : 'Catat PIN-nya: ${added.initialPin}'}',
+          );
+          return;
+        }
         setState(() {
-          if (localGuard != null) {
-            _last = GuardEnrollment(
-              guard: localGuard,
-              initialPin: added.initialPin ?? localRes.valueOrNull?.initialPin,
-              invite: added.inviteCode == null
-                  ? localRes.valueOrNull?.invite
-                  : ComplexInvite(
-                      code: added.inviteCode!,
-                      kind: InviteKind.satpam,
-                      createdAtWib: widget.repository.nowWib,
-                      expiresAtWib: widget.repository.nowWib.add(
-                        const Duration(days: 7),
-                      ),
-                      createdByName: widget.repository.currentUser.fullName,
-                      guardId: added.guardId,
+          _last = GuardEnrollment(
+            guard: serverGuard,
+            initialPin: added.initialPin,
+            invite: added.inviteCode == null
+                ? null
+                : ComplexInvite(
+                    code: added.inviteCode!,
+                    kind: InviteKind.satpam,
+                    createdAtWib: widget.repository.nowWib,
+                    expiresAtWib: widget.repository.nowWib.add(
+                      ComplexInvite.validity,
                     ),
-            );
-          }
+                    createdByName: widget.repository.currentUser.fullName,
+                    guardId: added.guardId,
+                  ),
+          );
           _name.clear();
           _phone.clear();
         });
@@ -808,41 +821,43 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
           'HP pos & satpam',
           'Satu HP di pos dipakai bergantian. Satpam memilih namanya, memasukkan PIN, lalu selfie. Satpam tidak perlu punya HP sendiri.',
         ),
-        AppSurfaceCard(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-          child: SwitchListTile(
-            key: const ValueKey<String>('post_device_switch'),
-            contentPadding: EdgeInsets.zero,
-            title: const Text(
-              'Jadikan HP ini HP pos',
-              style: TextStyle(fontWeight: FontWeight.w700),
+        // Production: a post phone is paired with the QR below (its own
+        // anonymous session); this switch only marks the local demo phone.
+        if (!isCloudMode)
+          AppSurfaceCard(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            child: SwitchListTile(
+              key: const ValueKey<String>('post_device_switch'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text(
+                'Jadikan HP ini HP pos',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(
+                repo.isGuardPostDevice
+                    ? 'Aktif. Taruh HP ini di pos satpam.'
+                    : 'Nyalakan di HP yang akan ditaruh di pos.',
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+              ),
+              value: repo.isGuardPostDevice,
+              onChanged: (v) {
+                final res = repo.setGuardPostDevice(v);
+                setState(() => _error = res.errorOrNull?.message);
+              },
             ),
-            subtitle: Text(
-              repo.isGuardPostDevice
-                  ? 'Aktif. Taruh HP ini di pos satpam.'
-                  : 'Nyalakan di HP yang akan ditaruh di pos.',
-              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-            ),
-            value: repo.isGuardPostDevice,
-            onChanged: (v) {
-              final res = repo.setGuardPostDevice(v);
-              setState(() => _error = res.errorOrNull?.message);
-            },
           ),
-        ),
         if (isCloudMode) ...<Widget>[
-          const SizedBox(height: 12),
           AppSurfaceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 const Text(
-                  'Pasangkan HP pos lain lewat QR (F3.1)',
+                  'Pasangkan HP pos lewat QR',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Buat kode sekali pakai (berlaku 10 menit) lalu masukkan atau pindai di layar Masuk Shift pada HP pos satpam.',
+                  'Buat kode sekali pakai (berlaku 10 menit). Pindai QR-nya dengan kamera HP pos, atau ketik kodenya di layar Masuk shift HP pos. HP pos tidak perlu akun Google.',
                   style: TextStyle(
                     fontSize: 14,
                     color: AppColors.textSecondary,
@@ -869,7 +884,7 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
                       ),
                       child: QrImageView(
                         key: const ValueKey<String>('pos_pairing_qr'),
-                        data: 'jagakomplek://pos/${pairing.code}',
+                        data: OnboardingLinks.posPairing(pairing.code),
                         size: 168,
                       ),
                     ),
@@ -891,6 +906,8 @@ class _GuardSetupSheetState extends State<_GuardSetupSheet> {
             ),
           ),
         ],
+        const SizedBox(height: 16),
+        _ScheduleCard(repository: repo),
         const SizedBox(height: 16),
         TextField(
           key: const ValueKey<String>('guard_quick_name_field'),
@@ -1102,6 +1119,98 @@ class _InviteResidentsSheet extends StatelessWidget {
   }
 }
 
+/// Tahap 3.4: make the rotating shift schedule once guards and patrol points
+/// exist. The button says what is missing instead of failing.
+class _ScheduleCard extends StatefulWidget {
+  const _ScheduleCard({required this.repository});
+
+  final KomplekRepository repository;
+
+  @override
+  State<_ScheduleCard> createState() => _ScheduleCardState();
+}
+
+class _ScheduleCardState extends State<_ScheduleCard> {
+  bool _busy = false;
+  String? _message;
+  bool _isError = false;
+
+  Future<void> _publish() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    final repo = widget.repository;
+    final months = scheduleMonthsFor(repo.nowWib);
+    try {
+      final res = await publishGuardSchedule(
+        repository: repo,
+        session: AppSessionScope.maybeOf(context),
+        months: months,
+      );
+      if (!mounted) return;
+      setState(() {
+        _isError = res.isFailure;
+        _message = res.isFailure
+            ? res.errorOrNull!.message
+            : 'Jadwal ${months.map((m) => m.fullName).join(' dan ')} terbit '
+                  '(${res.valueOrNull} shift). Satpam bisa masuk shift sesuai jadwal.';
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = widget.repository;
+    final blocker = repo.scheduleBlocker;
+    final months = scheduleMonthsFor(repo.nowWib);
+    final activeGuards = repo.guards.where((g) => g.isActive).length;
+    return AppSurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          const Text(
+            'Jadwal shift',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            blocker ??
+                (activeGuards == 1
+                    ? 'Baru 1 satpam: semua shift atas namanya dulu. Buat ulang jadwal setelah satpam bertambah.'
+                    : 'Bergilir untuk $activeGuards satpam, ${months.map((m) => m.fullName).join(' dan ')}. Shift yang sudah dimulai tidak diubah.'),
+            key: const ValueKey<String>('schedule_hint_text'),
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 10),
+          AppSecondaryButton(
+            key: const ValueKey<String>('schedule_publish_btn'),
+            label: _busy ? 'Menerbitkan jadwal...' : 'Buat & terbitkan jadwal',
+            icon: Icons.calendar_month_rounded,
+            onPressed: _busy || blocker != null
+                ? null
+                : () => unawaited(_publish()),
+          ),
+          if (_message != null) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(
+              _message!,
+              key: const ValueKey<String>('schedule_result_text'),
+              style: TextStyle(
+                fontSize: 14,
+                color: _isError ? AppColors.dangerText : AppColors.successText,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// "Simpan lokasi gang ini": stand at each gang and save it as a patrol point.
 Future<void> showCheckpointSheet(
   BuildContext context,
@@ -1139,6 +1248,32 @@ class _CheckpointSheetState extends State<_CheckpointSheet> {
     try {
       final fix = await widget.repository.locationService.currentFix();
       if (!mounted) return;
+      final session = AppSessionScope.maybeOf(context);
+      final rpc = widget.repository.isDemoMode
+          ? null
+          : session?.effectiveRpcGateway;
+      if (rpc != null) {
+        // Tahap 3.3: saved on the server, so the post phone and every
+        // committee phone see the same points after a restart.
+        final remote = await rpc.upsertCheckpoint(
+          name: _name.text.trim(),
+          latitude: fix.latitude,
+          longitude: fix.longitude,
+          accuracyMeters: fix.accuracyMeters,
+        );
+        if (!mounted) return;
+        if (remote.isFailure) {
+          setState(() => _error = remote.errorOrNull!.message);
+          return;
+        }
+        await session!.hydrateActiveCloudComplex(
+          preserveRoute: true,
+          inPlaceIfSameComplex: true,
+        );
+        if (!mounted) return;
+        setState(() => _name.clear());
+        return;
+      }
       final res = widget.repository.saveCheckpointHere(
         name: _name.text,
         latitude: fix.latitude,

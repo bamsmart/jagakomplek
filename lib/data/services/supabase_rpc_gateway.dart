@@ -51,6 +51,25 @@ final class SupabaseErrorMapper {
       'Akun Google ini sudah dipakai sebagai warga atau pengurus di komplek ini. Pakai akun Google lain untuk satpam.',
     ),
     ('INVALID_ROLE', 'Pilih jabatan yang diundang.'),
+    // Satpam siap bekerja (0019).
+    (
+      'GPS_INACCURATE',
+      'Sinyal GPS kurang tepat (lebih dari 50 m). Pindah ke tempat terbuka, tunggu sebentar, lalu simpan lagi.',
+    ),
+    ('INVALID_LOCATION', 'Lokasi belum terbaca. Nyalakan GPS lalu coba lagi.'),
+    ('DUPLICATE_CHECKPOINT', 'Nama titik ini sudah dipakai.'),
+    ('NO_GUARDS', 'Tambah minimal 1 satpam dulu sebelum membuat jadwal.'),
+    (
+      'NO_CHECKPOINTS',
+      'Simpan minimal 1 titik patroli dulu sebelum membuat jadwal.',
+    ),
+    (
+      'INVALID_GUARD',
+      'Ada satpam yang sudah tidak aktif di jadwal. Muat ulang lalu buat lagi.',
+    ),
+    ('INVALID_SCHEDULE', 'Ada tanggal atau shift yang tidak sesuai.'),
+    ('MONTH_PASSED', 'Bulan itu sudah lewat. Pilih bulan berjalan atau depan.'),
+    ('EMPTY_SCHEDULE', 'Jadwal masih kosong.'),
   ];
 
   static AppException map(Object error) {
@@ -772,6 +791,61 @@ class SupabaseRpcGateway {
             'p_house_status': houseRented ? 'rented' : 'occupied',
           });
       return RemoteAcceptedCommitteeInvite.fromJson(res);
+    });
+  }
+
+  /// Tahap 3.3: patrol point saved on the server; GPS worse than 50 m is
+  /// refused there.
+  Future<AppResult<String>> upsertCheckpoint({
+    String? checkpointId,
+    required String name,
+    required double latitude,
+    required double longitude,
+    required double accuracyMeters,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('upsert_checkpoint', <String, dynamic>{
+            'p_checkpoint_id': checkpointId,
+            'p_name': name,
+            'p_latitude': latitude,
+            'p_longitude': longitude,
+            'p_accuracy_meters': accuracyMeters,
+          });
+      final value = res['value'] ?? res['id'];
+      if (value is! String || value.isEmpty) {
+        throw const FormatException(
+          'Format respon upsert_checkpoint tidak valid',
+        );
+      }
+      return value;
+    });
+  }
+
+  Future<AppResult<void>> deactivateCheckpoint(String checkpointId) {
+    return _guard(() async {
+      await _transport.callRpc('deactivate_checkpoint', <String, dynamic>{
+        'p_checkpoint_id': checkpointId,
+      });
+    });
+  }
+
+  /// Tahap 3.4: publishes schedule slots for one month. A partial list (one
+  /// day) changes only those slots; started or past shifts are skipped.
+  Future<AppResult<int>> publishShiftSchedule({
+    required DateTime monthStart,
+    required List<Map<String, dynamic>> assignments,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('publish_shift_schedule', <String, dynamic>{
+            'p_month':
+                '${monthStart.year.toString().padLeft(4, '0')}-'
+                '${monthStart.month.toString().padLeft(2, '0')}-01',
+            'p_assignments': assignments,
+          });
+      final saved = res['saved'];
+      return saved is int ? saved : int.tryParse('$saved') ?? 0;
     });
   }
 

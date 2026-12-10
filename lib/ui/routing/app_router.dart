@@ -340,10 +340,13 @@ class AppNavigationController extends ChangeNotifier {
 }
 
 class AppRouteInformationParser extends RouteInformationParser<AppRoute> {
-  AppRouteInformationParser({this.onInviteCode});
+  AppRouteInformationParser({this.onInviteCode, this.onPosPairCode});
 
   /// Receives the code of an opened `/gabung/KODE` link.
   final ValueChanged<String>? onInviteCode;
+
+  /// Receives the code of an opened `/pos/KODE` link (post phone pairing QR).
+  final ValueChanged<String>? onPosPairCode;
 
   @override
   Future<AppRoute> parseRouteInformation(
@@ -355,6 +358,11 @@ class AppRouteInformationParser extends RouteInformationParser<AppRoute> {
     if (invite != null) {
       onInviteCode?.call(invite.group(1)!.toUpperCase());
       return AppRoute.joinInvite;
+    }
+    final pos = RegExp(r'^/pos/([A-Za-z0-9]{6,12})/?$').firstMatch(path);
+    if (pos != null) {
+      onPosPairCode?.call(pos.group(1)!.toUpperCase());
+      return AppRoute.satpamMasukShift;
     }
     return AppRoute.fromPath(path);
   }

@@ -117,6 +117,30 @@ class AppSession extends ChangeNotifier {
   /// Resident complex code passed from `JoinWithCodeView` to `RegisterHouseView`.
   String? activeJoinCode;
 
+  /// Code from an opened `/pos/KODE` link (QR on the committee phone, scanned
+  /// with the post phone's camera). Prefills the pairing card (Tahap 3.1).
+  String? pendingPosPairCode;
+
+  bool _posPairingInProgress = false;
+
+  /// True while the post phone signs in anonymously and pairs. The anonymous
+  /// sign-in fires an auth change; restoring then would find no complex yet
+  /// and send the phone to the login screen mid-pairing.
+  bool get isPosPairingInProgress => _posPairingInProgress;
+
+  void beginPosPairing() {
+    _posPairingInProgress = true;
+  }
+
+  /// Ends pairing. On success the complex (guards, schedule, checkpoints) is
+  /// loaded right away, so the post phone lists its guards in one go.
+  Future<void> endPosPairing({required bool paired}) async {
+    _posPairingInProgress = false;
+    if (!paired) return;
+    pendingPosPairCode = null;
+    await restoreCloudSession();
+  }
+
   /// Screen the person asked for before signing in with Google (Buat komplek,
   /// Gabung, Daftar rumah). Consumed once, after the session is restored.
   AppRoute? postLoginIntent;
@@ -326,6 +350,7 @@ class AppSession extends ChangeNotifier {
       }
       return;
     }
+    if (_posPairingInProgress) return;
     unawaited(restoreCloudSession());
   }
 
@@ -339,6 +364,13 @@ class AppSession extends ChangeNotifier {
   Future<AppResult<List<RemoteComplexMembership>>> restoreCloudSession() {
     final inFlight = _restoreInFlight;
     if (inFlight != null) return inFlight;
+    if (_posPairingInProgress) {
+      return Future<AppResult<List<RemoteComplexMembership>>>.value(
+        const AppSuccess<List<RemoteComplexMembership>>(
+          <RemoteComplexMembership>[],
+        ),
+      );
+    }
     _restoreError = null;
     _restoringCloudSession = true;
     notifyListeners();

@@ -1,0 +1,70 @@
+import 'package:jaga_komplek/core/result/app_result.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
+import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/domain/models/guard_models.dart';
+import 'package:jaga_komplek/ui/routing/app_session.dart';
+
+/// One schedule slot as `publish_shift_schedule` (0019) expects it.
+Map<String, dynamic> scheduleSlotJson(ShiftAssignment a) {
+  final d = a.shiftDateWib;
+  return <String, dynamic>{
+    'shift_date':
+        '${d.year.toString().padLeft(4, '0')}-'
+        '${d.month.toString().padLeft(2, '0')}-'
+        '${d.day.toString().padLeft(2, '0')}',
+    'shift_code': a.shiftConfig.code.name,
+    'guard_id': a.guardId,
+    'is_weekly_off_slot': a.isWeeklyOffSlot,
+  };
+}
+
+/// Months a new schedule should cover: this month, plus next month once the
+/// complex is in the last ten days (a complex made near month end would
+/// otherwise run out of schedule within days).
+List<BillingMonth> scheduleMonthsFor(DateTime nowWib) {
+  final thisMonth = BillingMonth(nowWib.year, nowWib.month);
+  final lastDay = DateTime.utc(nowWib.year, nowWib.month + 1, 0).day;
+  return <BillingMonth>[
+    thisMonth,
+    if (lastDay - nowWib.day < 10) thisMonth.addMonths(1),
+  ];
+}
+
+/// Builds the rotating schedule and saves it: on the server in production
+/// (then reloads, so every committee phone and the post phone see the same
+/// schedule), or on this phone in demo mode. Returns the number of shifts
+/// saved.
+Future<AppResult<int>> publishGuardSchedule({
+  required KomplekRepository repository,
+  required AppSession? session,
+  required List<BillingMonth> months,
+}) async {
+  final blocker = repository.scheduleBlocker;
+  if (blocker != null) {
+    return AppFailure<int>(
+      AppException(code: 'SCHEDULE_NOT_READY', message: blocker),
+    );
+  }
+  final rpc = repository.isDemoMode ? null : session?.effectiveRpcGateway;
+  if (rpc == null) {
+    return repository.publishScheduleLocally(<ShiftAssignment>[
+      for (final m in months) ...repository.draftScheduleFor(m),
+    ]);
+  }
+  var saved = 0;
+  for (final m in months) {
+    final draft = repository.draftScheduleFor(m);
+    if (draft.isEmpty) continue;
+    final res = await rpc.publishShiftSchedule(
+      monthStart: DateTime.utc(m.year, m.month),
+      assignments: draft.map(scheduleSlotJson).toList(),
+    );
+    if (res.isFailure) return AppFailure<int>(res.errorOrNull!);
+    saved += res.valueOrNull!;
+  }
+  await session!.hydrateActiveCloudComplex(
+    preserveRoute: true,
+    inPlaceIfSameComplex: true,
+  );
+  return AppSuccess<int>(saved);
+}

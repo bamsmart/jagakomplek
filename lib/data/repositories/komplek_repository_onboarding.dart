@@ -790,6 +790,119 @@ extension KomplekOnboarding on KomplekRepository {
     return added;
   }
 
+  /// Why a schedule cannot be made yet, or null when it can (Tahap 3.4).
+  /// Server rule (0019): at least one active guard and one patrol point.
+  String? get scheduleBlocker {
+    if (!_guards.any((g) => g.isActive)) {
+      return 'Tambah minimal 1 satpam dulu, lalu buat jadwal.';
+    }
+    if (!_checkpoints.any((c) => !c.id.startsWith('cp_keliling_'))) {
+      return 'Simpan minimal 1 titik patroli dulu, lalu buat jadwal.';
+    }
+    return null;
+  }
+
+  /// Rotating schedule for [month] using every active guard (one guard
+  /// covers every slot). Only shifts that have not ended yet are included;
+  /// shifts already started are left to the server, which never changes them.
+  List<ShiftAssignment> draftScheduleFor(BillingMonth month) {
+    final active = _guards.where((g) => g.isActive).toList();
+    if (active.isEmpty) return const <ShiftAssignment>[];
+    final rotation = active
+        .map(
+          (g) => g.guardType == GuardType.permanent
+              ? g
+              : GuardProfile(
+                  id: g.id,
+                  complexId: g.complexId,
+                  userId: g.userId,
+                  fullName: g.fullName,
+                  initials: g.initials,
+                  phone: g.phone,
+                  guardType: GuardType.permanent,
+                  phoneMode: g.phoneMode,
+                  baseSalaryIdr: g.baseSalaryIdr,
+                  reserveShiftRateIdr: g.reserveShiftRateIdr,
+                  joinDateWib: g.joinDateWib,
+                ),
+        )
+        .toList();
+    final now = nowWib;
+    final report = scheduleEngine.generateMonthlySchedule(
+      complexId: _config.complexId,
+      month: month,
+      permanentGuards: rotation,
+      shiftConfigs: _shiftConfigs,
+    );
+    var turn = 0;
+    final out = <ShiftAssignment>[];
+    for (final a in report.assignments) {
+      if (!a.endWib.isAfter(now)) continue;
+      out.add(
+        a.guardId == null || a.isWeeklyOffSlot
+            ? a.copyWith(
+                guardId: rotation[turn++ % rotation.length].id,
+                isWeeklyOffSlot: false,
+                isPublished: true,
+              )
+            : a.copyWith(isPublished: true),
+      );
+    }
+    return out;
+  }
+
+  /// Demo / offline counterpart of `publish_shift_schedule`: replaces the
+  /// upcoming slots of the given months with [draft].
+  AppResult<int> publishScheduleLocally(List<ShiftAssignment> draft) {
+    if (!_currentUser.canManageGuards) {
+      return KomplekRepository._fail(
+        'FORBIDDEN',
+        'Hanya ketua atau koordinator keamanan yang bisa menerbitkan jadwal.',
+      );
+    }
+    final blocker = scheduleBlocker;
+    if (blocker != null) {
+      return KomplekRepository._fail('SCHEDULE_NOT_READY', blocker);
+    }
+    if (draft.isEmpty) {
+      return KomplekRepository._fail('EMPTY_SCHEDULE', 'Jadwal masih kosong.');
+    }
+    final now = nowWib;
+    final keys = <String>{
+      for (final a in draft)
+        '${a.shiftDateWib.year}-${a.shiftDateWib.month}-${a.shiftDateWib.day}-${a.shiftConfig.code.name}',
+    };
+    _shiftAssignments.removeWhere(
+      (a) =>
+          a.startWib.isAfter(now) &&
+          keys.contains(
+            '${a.shiftDateWib.year}-${a.shiftDateWib.month}-${a.shiftDateWib.day}-${a.shiftConfig.code.name}',
+          ),
+    );
+    var added = 0;
+    for (final a in draft) {
+      if (!a.startWib.isAfter(now) &&
+          _shiftAssignments.any(
+            (x) =>
+                x.shiftDateWib == a.shiftDateWib &&
+                x.shiftConfig.code == a.shiftConfig.code,
+          )) {
+        continue;
+      }
+      _shiftAssignments.add(a);
+      added++;
+    }
+    _autoScheduleActive = false;
+    _appendAudit(
+      module: 'schedules',
+      action: 'Terbitkan jadwal shift',
+      oldValue: '-',
+      newValue: '$added shift',
+    );
+    _notify();
+    return AppSuccess(added);
+  }
+
   /// "Simpan lokasi gang ini": the coordinator stands at a spot and saves it
   /// as a patrol point.
   AppResult<Checkpoint> saveCheckpointHere({

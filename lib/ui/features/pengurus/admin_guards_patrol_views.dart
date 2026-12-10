@@ -14,6 +14,8 @@ import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
+import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// P09-Jadwal-shift + P10-Monitoring-patroli + P11-Detail-patroli + P12..P14 + P27.
 class AdminGuardsAndPatrolSection extends StatefulWidget {
@@ -446,7 +448,28 @@ class _AdminGuardsAndPatrolSectionState
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.primary,
                       ),
-                      onPressed: () {
+                      onPressed: () async {
+                        final session = AppSessionScope.maybeOf(context);
+                        if (!repo.isDemoMode &&
+                            session?.effectiveRpcGateway != null) {
+                          // Tahap 3.4: production schedules live on the server.
+                          final messenger = ScaffoldMessenger.of(context);
+                          final cloudRes = await publishGuardSchedule(
+                            repository: repo,
+                            session: session,
+                            months: <BillingMonth>[currentPeriod],
+                          );
+                          messenger.showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                cloudRes.isFailure
+                                    ? cloudRes.errorOrNull!.message
+                                    : 'Jadwal ${currentPeriod.fullName} diterbitkan (${cloudRes.valueOrNull} shift).',
+                              ),
+                            ),
+                          );
+                          return;
+                        }
                         final res = repo.generateAndPublishMonthlySchedule(
                           month: currentPeriod,
                         );

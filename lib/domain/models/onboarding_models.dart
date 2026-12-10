@@ -12,6 +12,26 @@ abstract final class OnboardingLinks {
 
   static String join(String code) => '$webBase/gabung/$code';
 
+  /// Post-phone pairing link put in the QR. Any camera app opens it, so no
+  /// in-app scanner is needed (Tahap 3.1).
+  static String posPairing(String code) => '$webBase/pos/$code';
+
+  /// Accepts a bare pairing code, `.../pos/KODE`, or `jagakomplek://pos/KODE`.
+  static String? extractPosCode(String input) {
+    final text = input.trim();
+    if (text.isEmpty) return null;
+    final fromLink = RegExp(
+      r'pos/([A-Za-z0-9]{6,12})',
+      caseSensitive: false,
+    ).firstMatch(text);
+    if (fromLink != null) return fromLink.group(1)!.toUpperCase();
+    final bare = text.replaceAll(RegExp(r'[\s-]'), '');
+    if (RegExp(r'^[A-Za-z0-9]{6,12}$').hasMatch(bare)) {
+      return bare.toUpperCase();
+    }
+    return null;
+  }
+
   /// Accepts a bare code, `.../gabung/KODE`, or text pasted from WhatsApp that
   /// contains such a link. Returns the upper-cased code, or null.
   static String? extractCode(String input) {

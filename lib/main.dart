@@ -299,6 +299,7 @@ class _ComplexAppState extends State<_ComplexApp> {
     );
     _routeInformationParser = AppRouteInformationParser(
       onInviteCode: (code) => widget.session.pendingInviteCode = code,
+      onPosPairCode: (code) => widget.session.pendingPosPairCode = code,
     );
     AppThemeController.instance.addListener(_onThemeChanged);
     AppLocaleController.instance.addListener(_onThemeChanged);

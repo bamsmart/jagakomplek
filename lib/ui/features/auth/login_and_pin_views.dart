@@ -16,6 +16,7 @@ import 'package:jaga_komplek/data/services/supabase_data_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
+import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/firebase_options.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
@@ -758,6 +759,20 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
     unawaited(_loadBiometricState());
   }
 
+  bool _prefilledPosCode = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_prefilledPosCode) return;
+    _prefilledPosCode = true;
+    // A `/pos/KODE` link opened from the committee phone's QR.
+    final pending = AppSessionScope.maybeOf(context)?.pendingPosPairCode;
+    if (pending != null && _pairCodeController.text.isEmpty) {
+      _pairCodeController.text = pending;
+    }
+  }
+
   Future<void> _loadBiometricState() async {
     final guardId = widget.repository.boundGuard?.id;
     if (!_isPersonalPhone || guardId == null) return;
@@ -823,11 +838,9 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
     if (_isPairingPos) return;
     final session = AppSessionScope.maybeOf(context);
     final cloudAuth = session?.cloudAuth;
-    if (cloudAuth == null) return;
-    final raw = _pairCodeController.text.trim();
-    final cleaned = raw.contains('/') ? raw.split('/').last : raw;
-    final code = cleaned.trim().toUpperCase();
-    if (code.length < 6) {
+    if (session == null || cloudAuth == null) return;
+    final code = OnboardingLinks.extractPosCode(_pairCodeController.text);
+    if (code == null) {
       setState(
         () =>
             _errorMessage = 'Masukkan kode pemasangan HP pos dari HP pengurus.',
@@ -839,6 +852,9 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
       _isPairingPos = true;
       _errorMessage = null;
     });
+    // Hold the session restore until the pairing is done (Tahap 3.1).
+    session.beginPosPairing();
+    var paired = false;
     try {
       final authRes = await cloudAuth.signInAsPosDevice();
       if (!mounted) return;
@@ -863,20 +879,24 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
         setState(() => _errorMessage = claimRes.errorOrNull!.message);
         return;
       }
-      final paired = pairRes.valueOrNull!;
+      paired = true;
+      final pairedInfo = pairRes.valueOrNull!;
       setState(() {
         _cloudPosPaired = true;
-        _pairedComplexName = paired.complexName;
+        _pairedComplexName = pairedInfo.complexName;
         _pairCodeController.clear();
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'HP pos aktif untuk ${paired.complexName}. Satpam bisa masuk shift dengan PIN.',
+            'HP pos aktif untuk ${pairedInfo.complexName}. Memuat daftar satpam...',
           ),
         ),
       );
     } finally {
+      // Loads the complex (guards, schedule) as the post phone; the screen is
+      // rebuilt with the real guard list.
+      await session.endPosPairing(paired: paired);
       if (mounted) {
         setState(() => _isPairingPos = false);
       }
@@ -1174,7 +1194,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                       const _FieldLabel('Pasangkan HP pos dengan kode QR'),
                       const SizedBox(height: 4),
                       Text(
-                        'Minta pengurus membuka menu Mulai pakai → HP pos & satpam → Buat kode QR HP pos, lalu ketik kodenya di sini.',
+                        'Minta pengurus membuka HP pos & satpam, lalu Buat kode QR HP pos. Pindai QR itu dengan kamera HP ini, atau ketik kodenya di sini.',
                         style: TextStyle(
                           fontSize: 14,
                           color: AppColors.textSecondary,
