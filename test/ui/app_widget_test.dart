@@ -39,11 +39,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Transfer persis nominal ini'), findsOneWidget);
 
-      final toUpload = find.byKey(const ValueKey<String>('pay_to_upload_btn'));
-      await tester.ensureVisible(toUpload);
-      await tester.tap(toUpload);
-      await tester.pumpAndSettle();
-
       final submitBtn = find.byKey(const ValueKey<String>('submit_proof_btn'));
       await tester.ensureVisible(submitBtn);
       await tester.tap(submitBtn);
@@ -487,15 +482,19 @@ void main() {
         await tester.pumpAndSettle();
 
         // Pick receipt from gallery and verify ML Kit OCR output is parsed
-        await tester.tap(
-          find.byKey(const ValueKey<String>('upload_pick_gallery_btn')),
+        final galleryBtn = find.byKey(
+          const ValueKey<String>('upload_pick_gallery_btn'),
         );
+        await tester.ensureVisible(galleryBtn);
+        await tester.tap(galleryBtn);
         await tester.pumpAndSettle();
         expect(fakeMedia.galleryCalls, 1);
         expect(find.textContaining('99887766'), findsWidgets);
 
         // Rescan OCR
-        await tester.tap(find.byKey(const ValueKey<String>('rescan_ocr_btn')));
+        final rescanBtn = find.byKey(const ValueKey<String>('rescan_ocr_btn'));
+        await tester.ensureVisible(rescanBtn);
+        await tester.tap(rescanBtn);
         await tester.pumpAndSettle();
         expect(fakeMedia.recognizeCalls, 1);
 

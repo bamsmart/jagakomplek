@@ -2157,6 +2157,11 @@ class KomplekRepository extends ChangeNotifier {
     required Uint8List? proofImageBytes,
     String? note,
     ImageSignatures? proofSignatures,
+
+    /// Dues portion of [totalTransferIdr]. Pass it when the resident may have
+    /// transferred without the house unique code; defaults to
+    /// `totalTransferIdr - uniqueCode`.
+    int? baseAmountIdr,
   }) {
     if (_houseById(house.id) == null) {
       return _fail('HOUSE_NOT_FOUND', 'Rumah tidak ditemukan.');
@@ -2216,9 +2221,11 @@ class KomplekRepository extends ChangeNotifier {
     final sha256 = proofHashes?.sha256;
     final sig = proofHashes?.perceptualSig;
 
-    final baseAmount = totalTransferIdr > house.uniqueCode
-        ? totalTransferIdr - house.uniqueCode
-        : totalTransferIdr;
+    final baseAmount =
+        baseAmountIdr ??
+        (totalTransferIdr > house.uniqueCode
+            ? totalTransferIdr - house.uniqueCode
+            : totalTransferIdr);
 
     final hasRealProof = proofImageBytes != null;
     final ocrStatusLabel = switch (parsedOcr?.status) {
