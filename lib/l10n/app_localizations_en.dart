@@ -1335,4 +1335,282 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get complexSetupTitle => 'Complex setup';
+
+  @override
+  String get payMonthsLabel => 'Choose number of months';
+
+  @override
+  String payMonthsChip(int count) {
+    return '$count mo';
+  }
+
+  @override
+  String payMonthsNotIssued(int count) {
+    return 'Only $count monthly bills have been issued; later months cannot be prepaid yet.';
+  }
+
+  @override
+  String payMonthsPending(String months) {
+    return '$months is being verified by the treasurer.';
+  }
+
+  @override
+  String get payBankLabel => 'Complex destination account';
+
+  @override
+  String get payExactNominalLabel => 'Transfer exactly this amount';
+
+  @override
+  String get payCopyBtn => 'Copy';
+
+  @override
+  String payCopied(String amount) {
+    return 'Amount $amount copied.';
+  }
+
+  @override
+  String payDestination(String bank, String holder) {
+    return 'To: $bank, $holder';
+  }
+
+  @override
+  String payUniqueCode(String code) {
+    return 'Unique code +Rp$code';
+  }
+
+  @override
+  String payCreditApplied(String amount) {
+    return 'Credit balance $amount already deducted';
+  }
+
+  @override
+  String get payProofTitle => 'Transfer proof & amount';
+
+  @override
+  String get payNeedsAction => 'Action needed';
+
+  @override
+  String get payGalleryBtn => 'Gallery';
+
+  @override
+  String get payCameraBtn => 'Camera';
+
+  @override
+  String get payManyBtn => 'Multiple';
+
+  @override
+  String payManyCount(int count) {
+    return '+ ($count/10)';
+  }
+
+  @override
+  String get payScanning => 'Scanning the transfer proof...';
+
+  @override
+  String get payNoProofYet => 'No transfer proof yet, tap Gallery/Camera';
+
+  @override
+  String get payProofAttached => 'Proof attached';
+
+  @override
+  String get payProofView => 'View';
+
+  @override
+  String get payOcrUnread => 'Amount not read automatically, enter it below';
+
+  @override
+  String payOcrDetails(String amount, String date, String ref, String status) {
+    return '$amount · $date · Ref $ref · $status';
+  }
+
+  @override
+  String get payOcrStatusSucceeded => 'Successful';
+
+  @override
+  String get payOcrStatusInProgress => 'In progress';
+
+  @override
+  String get payOcrStatusFailed => 'Failed';
+
+  @override
+  String get payOcrStatusManual => 'Needs manual check';
+
+  @override
+  String get payDateUnread => 'Date not readable';
+
+  @override
+  String get payRemoveProof => 'Remove proof';
+
+  @override
+  String get payRescanOcr => 'Scan again';
+
+  @override
+  String payProofLabel(String house) {
+    return 'Transfer proof $house';
+  }
+
+  @override
+  String payProofAmountSubtitle(String amount) {
+    return 'Amount $amount';
+  }
+
+  @override
+  String get payAmountLabel => 'Amount transferred *';
+
+  @override
+  String payMinAmount(String amount) {
+    return 'Min. $amount';
+  }
+
+  @override
+  String get payNoteHint => 'Note (optional, e.g. includes cleaning fee)';
+
+  @override
+  String get paySubmitBtn => 'Send payment proof';
+
+  @override
+  String payHintNoProofNoAmount(String amount) {
+    return 'Attach the transfer proof and enter at least $amount.';
+  }
+
+  @override
+  String get payHintNoProof =>
+      'Attach the transfer proof (Gallery or Camera) first.';
+
+  @override
+  String get payHintOcrFailed =>
+      'The receipt shows a FAILED transfer. Attach proof of a successful transfer.';
+
+  @override
+  String get payHintBatchMissing => 'Enter the amount on every receipt first.';
+
+  @override
+  String payHintBatchBelowMin(String amount) {
+    return 'All receipts must total at least $amount, the billed amount.';
+  }
+
+  @override
+  String payHintBelowMin(String amount) {
+    return 'Transfer at least $amount, the billed amount. Transferred more than once? Use \"Multiple\".';
+  }
+
+  @override
+  String get payWarnReused =>
+      'This proof photo was sent before. Make sure it is not an old receipt; the treasurer will check it.';
+
+  @override
+  String get payWarnInProgress =>
+      'The receipt says \"In progress\". Make sure the transfer succeeded before sending.';
+
+  @override
+  String payWarnOcrMismatch(String amount) {
+    return 'The receipt amount ($amount) differs from what you entered. The treasurer will match it manually.';
+  }
+
+  @override
+  String payWarnNoUniqueCode(String code) {
+    return 'Without the unique code +Rp$code, the treasurer matches the transfer manually, so verification may take longer.';
+  }
+
+  @override
+  String payWarnDateFuture(String date) {
+    return 'The receipt date ($date) is in the future. Make sure it is the right photo; the treasurer will check it.';
+  }
+
+  @override
+  String payWarnDateOld(String date, String month) {
+    return 'The receipt date ($date) is long before the $month bill. Make sure it is not an old receipt; the treasurer will check it.';
+  }
+
+  @override
+  String payWarnOtherAccount(String account) {
+    return 'The receipt seems to be for $account, not the selected account.';
+  }
+
+  @override
+  String paySwitchAccountBtn(String account) {
+    return 'Choose $account';
+  }
+
+  @override
+  String payOverpaid(String amount) {
+    return 'The extra $amount goes to the house credit balance after verification.';
+  }
+
+  @override
+  String get payOverpayTitle => 'Transfer is far above the bill';
+
+  @override
+  String payOverpayBody(String amount, String bill) {
+    return 'You entered $amount, but the bill is $bill. If correct, the extra goes to the house credit balance after the treasurer verifies it.';
+  }
+
+  @override
+  String get payOverpayFix => 'Fix amount';
+
+  @override
+  String get payOverpayConfirm => 'Yes, correct';
+
+  @override
+  String get paySubmitted => 'Proof sent! The bill is awaiting verification.';
+
+  @override
+  String get paySubmittedOffline =>
+      'Proof saved on this phone and will be sent automatically when online.';
+
+  @override
+  String get payNoAccount =>
+      'The committee has not set a transfer account yet. For now, pay dues in cash to the committee and it will be recorded in the app.';
+
+  @override
+  String get payNothingDue => 'There are no bills to pay right now.';
+
+  @override
+  String payNothingDuePending(String note) {
+    return 'There are no other bills to pay. $note';
+  }
+
+  @override
+  String payCoveredByCredit(String months, String amount) {
+    return 'The $months bill is already covered by the house credit balance ($amount). No transfer needed.';
+  }
+
+  @override
+  String payBatchTotal(int count) {
+    return 'Amount transferred ($count receipts)';
+  }
+
+  @override
+  String payBatchMinMet(String amount) {
+    return 'Min. $amount met';
+  }
+
+  @override
+  String payBatchShort(String amount) {
+    return '$amount short of the bill';
+  }
+
+  @override
+  String payBatchReceiptTitle(int index, String date, String status) {
+    return 'Receipt #$index · $date · $status';
+  }
+
+  @override
+  String get payBatchDateAuto => 'Auto date';
+
+  @override
+  String payBatchOcrAmount(String amount) {
+    return 'OCR: $amount';
+  }
+
+  @override
+  String get payBatchOcrUnread => 'Amount not read · enter manually';
+
+  @override
+  String get payBatchRemove => 'Remove receipt';
+
+  @override
+  String payDuplicatesSkipped(int count) {
+    return '$count duplicate photos skipped automatically.';
+  }
 }

@@ -1338,4 +1338,285 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String get complexSetupTitle => 'Persiapan komplek';
+
+  @override
+  String get payMonthsLabel => 'Pilih jumlah bulan';
+
+  @override
+  String payMonthsChip(int count) {
+    return '$count bln';
+  }
+
+  @override
+  String payMonthsNotIssued(int count) {
+    return 'Nembe $count bulan tagihan anu medal; bulan saterasna teu acan tiasa dibayar ti payun.';
+  }
+
+  @override
+  String payMonthsPending(String months) {
+    return '$months nuju dipariksa bendahara.';
+  }
+
+  @override
+  String get payBankLabel => 'Rekening tujuan komplek';
+
+  @override
+  String get payExactNominalLabel => 'Transfer persis nominal ieu';
+
+  @override
+  String get payCopyBtn => 'Salin';
+
+  @override
+  String payCopied(String amount) {
+    return 'Nominal $amount parantos disalin.';
+  }
+
+  @override
+  String payDestination(String bank, String holder) {
+    return 'Tujuan: $bank a.n. $holder';
+  }
+
+  @override
+  String payUniqueCode(String code) {
+    return 'Kode unik +Rp$code';
+  }
+
+  @override
+  String payCreditApplied(String amount) {
+    return 'Parantos dipotong saldo titipan $amount';
+  }
+
+  @override
+  String get payProofTitle => 'Bukti transfer & nominal';
+
+  @override
+  String get payNeedsAction => 'Peryogi tindakan anjeun';
+
+  @override
+  String get payGalleryBtn => 'Galeri';
+
+  @override
+  String get payCameraBtn => 'Kaméra';
+
+  @override
+  String get payManyBtn => 'Seueur';
+
+  @override
+  String payManyCount(int count) {
+    return '+ ($count/10)';
+  }
+
+  @override
+  String get payScanning => 'Nuju maca téks bukti transfer...';
+
+  @override
+  String get payNoProofYet => 'Teu acan aya bukti transfer, toél Galeri/Kaméra';
+
+  @override
+  String get payProofAttached => 'Bukti parantos dilampirkeun';
+
+  @override
+  String get payProofView => 'Tingali';
+
+  @override
+  String get payOcrUnread =>
+      'Nominal teu acan kabaca otomatis, eusian jumlah di handap';
+
+  @override
+  String payOcrDetails(String amount, String date, String ref, String status) {
+    return '$amount · $date · Ref $ref · $status';
+  }
+
+  @override
+  String get payOcrStatusSucceeded => 'Hasil';
+
+  @override
+  String get payOcrStatusInProgress => 'Nuju diprosés';
+
+  @override
+  String get payOcrStatusFailed => 'Gagal';
+
+  @override
+  String get payOcrStatusManual => 'Peryogi dipariksa manual';
+
+  @override
+  String get payDateUnread => 'Tanggal teu kabaca';
+
+  @override
+  String get payRemoveProof => 'Hapus bukti';
+
+  @override
+  String get payRescanOcr => 'Pindai deui';
+
+  @override
+  String payProofLabel(String house) {
+    return 'Bukti transfer $house';
+  }
+
+  @override
+  String payProofAmountSubtitle(String amount) {
+    return 'Jumlah $amount';
+  }
+
+  @override
+  String get payAmountLabel => 'Jumlah anu ditransfer *';
+
+  @override
+  String payMinAmount(String amount) {
+    return 'Min. $amount';
+  }
+
+  @override
+  String get payNoteHint =>
+      'Catetan (opsional, conto parantos kalebet kabersihan)';
+
+  @override
+  String get paySubmitBtn => 'Kintun bukti bayar';
+
+  @override
+  String payHintNoProofNoAmount(String amount) {
+    return 'Lampirkeun bukti transfer sareng eusian jumlah sahenteuna $amount.';
+  }
+
+  @override
+  String get payHintNoProof =>
+      'Lampirkeun heula bukti transfer (Galeri atanapi Kaméra).';
+
+  @override
+  String get payHintOcrFailed =>
+      'Struk nunjukkeun transfer GAGAL. Lampirkeun bukti transfer anu hasil.';
+
+  @override
+  String get payHintBatchMissing => 'Eusian heula nominal dina unggal struk.';
+
+  @override
+  String payHintBatchBelowMin(String amount) {
+    return 'Total sadaya struk sahenteuna $amount saluyu sareng total tagihan.';
+  }
+
+  @override
+  String payHintBelowMin(String amount) {
+    return 'Jumlah transfer sahenteuna $amount saluyu sareng total tagihan. Transfer langkung ti sakali? Anggo \"Seueur\".';
+  }
+
+  @override
+  String get payWarnReused =>
+      'Poto bukti ieu kantos dikintun. Pastikeun sanés struk lami; bendahara bakal mariksa.';
+
+  @override
+  String get payWarnInProgress =>
+      'Struk statusna \"Nuju diprosés\". Pastikeun transfer parantos hasil sateuacan ngintun.';
+
+  @override
+  String payWarnOcrMismatch(String amount) {
+    return 'Nominal dina struk ($amount) béda sareng anu anjeun eusian. Bendahara bakal nyocogkeun manual.';
+  }
+
+  @override
+  String payWarnNoUniqueCode(String code) {
+    return 'Tanpa kode unik +Rp$code, bendahara nyocogkeun transfer sacara manual janten verifikasi tiasa langkung lami.';
+  }
+
+  @override
+  String payWarnDateFuture(String date) {
+    return 'Tanggal struk ($date) aya di mangsa payun. Pastikeun potona leres; bendahara bakal mariksa.';
+  }
+
+  @override
+  String payWarnDateOld(String date, String month) {
+    return 'Tanggal struk ($date) tebih sateuacan tagihan $month. Pastikeun sanés struk lami; bendahara bakal mariksa.';
+  }
+
+  @override
+  String payWarnOtherAccount(String account) {
+    return 'Struk sigana ka rekening $account, sanés rekening anu dipilih.';
+  }
+
+  @override
+  String paySwitchAccountBtn(String account) {
+    return 'Pilih $account';
+  }
+
+  @override
+  String payOverpaid(String amount) {
+    return 'Kaleuwihan $amount lebet kana saldo titipan bumi saatos diverifikasi.';
+  }
+
+  @override
+  String get payOverpayTitle => 'Jumlah transfer jauh di luhur tagihan';
+
+  @override
+  String payOverpayBody(String amount, String bill) {
+    return 'Anjeun ngeusian $amount, ari tagihanna $bill. Upami leres, kaleuwihanana lebet kana saldo titipan bumi saatos diverifikasi bendahara.';
+  }
+
+  @override
+  String get payOverpayFix => 'Lereskeun jumlah';
+
+  @override
+  String get payOverpayConfirm => 'Leres';
+
+  @override
+  String get paySubmitted =>
+      'Bukti parantos dikintun! Tagihan ngantosan verifikasi.';
+
+  @override
+  String get paySubmittedOffline =>
+      'Bukti disimpen di HP sareng bakal dikintun otomatis nalika online.';
+
+  @override
+  String get payNoAccount =>
+      'Rekening tujuan transfer teu acan dieusian pangurus. Samentawis iuran dibayar tunai ka pangurus sareng dicatet dina aplikasi.';
+
+  @override
+  String get payNothingDue => 'Teu aya tagihan anu kedah dibayar ayeuna.';
+
+  @override
+  String payNothingDuePending(String note) {
+    return 'Teu aya tagihan sanés anu kedah dibayar. $note';
+  }
+
+  @override
+  String payCoveredByCredit(String months, String amount) {
+    return 'Tagihan $months parantos katutup ku saldo titipan bumi ($amount). Teu kedah transfer.';
+  }
+
+  @override
+  String payBatchTotal(int count) {
+    return 'Jumlah anu ditransfer ($count struk)';
+  }
+
+  @override
+  String payBatchMinMet(String amount) {
+    return 'Min. $amount parantos kacumponan';
+  }
+
+  @override
+  String payBatchShort(String amount) {
+    return 'Kirang $amount tina tagihan';
+  }
+
+  @override
+  String payBatchReceiptTitle(int index, String date, String status) {
+    return 'Struk #$index · $date · $status';
+  }
+
+  @override
+  String get payBatchDateAuto => 'Tanggal otomatis';
+
+  @override
+  String payBatchOcrAmount(String amount) {
+    return 'OCR: $amount';
+  }
+
+  @override
+  String get payBatchOcrUnread => 'Nominal teu kabaca · eusian manual';
+
+  @override
+  String get payBatchRemove => 'Hapus struk';
+
+  @override
+  String payDuplicatesSkipped(int count) {
+    return '$count poto duplikat dilangkungan otomatis.';
+  }
 }

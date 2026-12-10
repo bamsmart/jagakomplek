@@ -2527,6 +2527,426 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Persiapan komplek'**
   String get complexSetupTitle;
+
+  /// No description provided for @payMonthsLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih jumlah bulan'**
+  String get payMonthsLabel;
+
+  /// No description provided for @payMonthsChip.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} bln'**
+  String payMonthsChip(int count);
+
+  /// No description provided for @payMonthsNotIssued.
+  ///
+  /// In id, this message translates to:
+  /// **'Baru {count} bulan tagihan yang terbit; bulan berikutnya belum bisa dibayar di muka.'**
+  String payMonthsNotIssued(int count);
+
+  /// No description provided for @payMonthsPending.
+  ///
+  /// In id, this message translates to:
+  /// **'{months} sedang diverifikasi bendahara.'**
+  String payMonthsPending(String months);
+
+  /// No description provided for @payBankLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Rekening tujuan komplek'**
+  String get payBankLabel;
+
+  /// No description provided for @payExactNominalLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Transfer persis nominal ini'**
+  String get payExactNominalLabel;
+
+  /// No description provided for @payCopyBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Salin'**
+  String get payCopyBtn;
+
+  /// No description provided for @payCopied.
+  ///
+  /// In id, this message translates to:
+  /// **'Nominal {amount} disalin.'**
+  String payCopied(String amount);
+
+  /// No description provided for @payDestination.
+  ///
+  /// In id, this message translates to:
+  /// **'Tujuan: {bank} a.n. {holder}'**
+  String payDestination(String bank, String holder);
+
+  /// No description provided for @payUniqueCode.
+  ///
+  /// In id, this message translates to:
+  /// **'Kode unik +Rp{code}'**
+  String payUniqueCode(String code);
+
+  /// No description provided for @payCreditApplied.
+  ///
+  /// In id, this message translates to:
+  /// **'Sudah dipotong saldo titipan {amount}'**
+  String payCreditApplied(String amount);
+
+  /// No description provided for @payProofTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Bukti transfer & nominal'**
+  String get payProofTitle;
+
+  /// No description provided for @payNeedsAction.
+  ///
+  /// In id, this message translates to:
+  /// **'Perlu aksi Anda'**
+  String get payNeedsAction;
+
+  /// No description provided for @payGalleryBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Galeri'**
+  String get payGalleryBtn;
+
+  /// No description provided for @payCameraBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Kamera'**
+  String get payCameraBtn;
+
+  /// No description provided for @payManyBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Banyak'**
+  String get payManyBtn;
+
+  /// No description provided for @payManyCount.
+  ///
+  /// In id, this message translates to:
+  /// **'+ ({count}/10)'**
+  String payManyCount(int count);
+
+  /// No description provided for @payScanning.
+  ///
+  /// In id, this message translates to:
+  /// **'Memindai teks bukti transfer...'**
+  String get payScanning;
+
+  /// No description provided for @payNoProofYet.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada bukti transfer, ketuk Galeri/Kamera'**
+  String get payNoProofYet;
+
+  /// No description provided for @payProofAttached.
+  ///
+  /// In id, this message translates to:
+  /// **'Bukti terlampir'**
+  String get payProofAttached;
+
+  /// No description provided for @payProofView.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat'**
+  String get payProofView;
+
+  /// No description provided for @payOcrUnread.
+  ///
+  /// In id, this message translates to:
+  /// **'Nominal belum terbaca otomatis, isi jumlah di bawah'**
+  String get payOcrUnread;
+
+  /// No description provided for @payOcrDetails.
+  ///
+  /// In id, this message translates to:
+  /// **'{amount} · {date} · Ref {ref} · {status}'**
+  String payOcrDetails(String amount, String date, String ref, String status);
+
+  /// No description provided for @payOcrStatusSucceeded.
+  ///
+  /// In id, this message translates to:
+  /// **'Berhasil'**
+  String get payOcrStatusSucceeded;
+
+  /// No description provided for @payOcrStatusInProgress.
+  ///
+  /// In id, this message translates to:
+  /// **'Dalam proses'**
+  String get payOcrStatusInProgress;
+
+  /// No description provided for @payOcrStatusFailed.
+  ///
+  /// In id, this message translates to:
+  /// **'Gagal'**
+  String get payOcrStatusFailed;
+
+  /// No description provided for @payOcrStatusManual.
+  ///
+  /// In id, this message translates to:
+  /// **'Perlu cek manual'**
+  String get payOcrStatusManual;
+
+  /// No description provided for @payDateUnread.
+  ///
+  /// In id, this message translates to:
+  /// **'Tanggal tidak terbaca'**
+  String get payDateUnread;
+
+  /// No description provided for @payRemoveProof.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus bukti'**
+  String get payRemoveProof;
+
+  /// No description provided for @payRescanOcr.
+  ///
+  /// In id, this message translates to:
+  /// **'Pindai ulang'**
+  String get payRescanOcr;
+
+  /// No description provided for @payProofLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Bukti transfer {house}'**
+  String payProofLabel(String house);
+
+  /// No description provided for @payProofAmountSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Jumlah {amount}'**
+  String payProofAmountSubtitle(String amount);
+
+  /// No description provided for @payAmountLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Jumlah yang ditransfer *'**
+  String get payAmountLabel;
+
+  /// No description provided for @payMinAmount.
+  ///
+  /// In id, this message translates to:
+  /// **'Min. {amount}'**
+  String payMinAmount(String amount);
+
+  /// No description provided for @payNoteHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan (opsional, mis. sudah termasuk kebersihan)'**
+  String get payNoteHint;
+
+  /// No description provided for @paySubmitBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Kirim bukti bayar'**
+  String get paySubmitBtn;
+
+  /// No description provided for @payHintNoProofNoAmount.
+  ///
+  /// In id, this message translates to:
+  /// **'Lampirkan bukti transfer dan isi jumlah minimal {amount}.'**
+  String payHintNoProofNoAmount(String amount);
+
+  /// No description provided for @payHintNoProof.
+  ///
+  /// In id, this message translates to:
+  /// **'Lampirkan bukti transfer (Galeri atau Kamera) terlebih dahulu.'**
+  String get payHintNoProof;
+
+  /// No description provided for @payHintOcrFailed.
+  ///
+  /// In id, this message translates to:
+  /// **'Struk menunjukkan transfer GAGAL. Lampirkan bukti transfer yang berhasil.'**
+  String get payHintOcrFailed;
+
+  /// No description provided for @payHintBatchMissing.
+  ///
+  /// In id, this message translates to:
+  /// **'Isi nominal di setiap struk terlebih dahulu.'**
+  String get payHintBatchMissing;
+
+  /// No description provided for @payHintBatchBelowMin.
+  ///
+  /// In id, this message translates to:
+  /// **'Total semua struk minimal {amount} sesuai total tagihan.'**
+  String payHintBatchBelowMin(String amount);
+
+  /// No description provided for @payHintBelowMin.
+  ///
+  /// In id, this message translates to:
+  /// **'Jumlah transfer minimal {amount} sesuai total tagihan. Transfer lebih dari sekali? Pakai \"Banyak\".'**
+  String payHintBelowMin(String amount);
+
+  /// No description provided for @payWarnReused.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto bukti ini pernah dikirim sebelumnya. Pastikan bukan struk lama; bendahara akan memeriksanya.'**
+  String get payWarnReused;
+
+  /// No description provided for @payWarnInProgress.
+  ///
+  /// In id, this message translates to:
+  /// **'Struk berstatus \"Dalam proses\". Pastikan transfer sudah berhasil sebelum mengirim.'**
+  String get payWarnInProgress;
+
+  /// No description provided for @payWarnOcrMismatch.
+  ///
+  /// In id, this message translates to:
+  /// **'Nominal di struk ({amount}) berbeda dengan yang Anda isi. Bendahara akan mencocokkan manual.'**
+  String payWarnOcrMismatch(String amount);
+
+  /// No description provided for @payWarnNoUniqueCode.
+  ///
+  /// In id, this message translates to:
+  /// **'Tanpa kode unik +Rp{code}, bendahara mencocokkan transfer secara manual sehingga verifikasi bisa lebih lama.'**
+  String payWarnNoUniqueCode(String code);
+
+  /// No description provided for @payWarnDateFuture.
+  ///
+  /// In id, this message translates to:
+  /// **'Tanggal struk ({date}) ada di masa depan. Pastikan foto yang benar; bendahara akan memeriksanya.'**
+  String payWarnDateFuture(String date);
+
+  /// No description provided for @payWarnDateOld.
+  ///
+  /// In id, this message translates to:
+  /// **'Tanggal struk ({date}) jauh sebelum tagihan {month}. Pastikan bukan struk lama; bendahara akan memeriksanya.'**
+  String payWarnDateOld(String date, String month);
+
+  /// No description provided for @payWarnOtherAccount.
+  ///
+  /// In id, this message translates to:
+  /// **'Struk sepertinya ke rekening {account}, bukan rekening yang dipilih.'**
+  String payWarnOtherAccount(String account);
+
+  /// No description provided for @paySwitchAccountBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih {account}'**
+  String paySwitchAccountBtn(String account);
+
+  /// No description provided for @payOverpaid.
+  ///
+  /// In id, this message translates to:
+  /// **'Kelebihan {amount} masuk saldo titipan rumah setelah diverifikasi.'**
+  String payOverpaid(String amount);
+
+  /// No description provided for @payOverpayTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Jumlah transfer jauh di atas tagihan'**
+  String get payOverpayTitle;
+
+  /// No description provided for @payOverpayBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Anda mengisi {amount}, sedangkan tagihan {bill}. Kalau benar, kelebihannya masuk saldo titipan rumah setelah diverifikasi bendahara.'**
+  String payOverpayBody(String amount, String bill);
+
+  /// No description provided for @payOverpayFix.
+  ///
+  /// In id, this message translates to:
+  /// **'Perbaiki jumlah'**
+  String get payOverpayFix;
+
+  /// No description provided for @payOverpayConfirm.
+  ///
+  /// In id, this message translates to:
+  /// **'Ya, benar'**
+  String get payOverpayConfirm;
+
+  /// No description provided for @paySubmitted.
+  ///
+  /// In id, this message translates to:
+  /// **'Bukti terkirim! Status tagihan menunggu verifikasi.'**
+  String get paySubmitted;
+
+  /// No description provided for @paySubmittedOffline.
+  ///
+  /// In id, this message translates to:
+  /// **'Bukti tersimpan di HP dan akan dikirim otomatis saat online.'**
+  String get paySubmittedOffline;
+
+  /// No description provided for @payNoAccount.
+  ///
+  /// In id, this message translates to:
+  /// **'Rekening tujuan transfer belum diisi pengurus. Sementara ini iuran dibayar tunai ke pengurus dan dicatat di aplikasi.'**
+  String get payNoAccount;
+
+  /// No description provided for @payNothingDue.
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak ada tagihan yang perlu dibayar saat ini.'**
+  String get payNothingDue;
+
+  /// No description provided for @payNothingDuePending.
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak ada tagihan lain yang perlu dibayar. {note}'**
+  String payNothingDuePending(String note);
+
+  /// No description provided for @payCoveredByCredit.
+  ///
+  /// In id, this message translates to:
+  /// **'Tagihan {months} sudah tertutup saldo titipan rumah ({amount}). Tidak perlu transfer.'**
+  String payCoveredByCredit(String months, String amount);
+
+  /// No description provided for @payBatchTotal.
+  ///
+  /// In id, this message translates to:
+  /// **'Jumlah yang ditransfer ({count} struk)'**
+  String payBatchTotal(int count);
+
+  /// No description provided for @payBatchMinMet.
+  ///
+  /// In id, this message translates to:
+  /// **'Min. {amount} terpenuhi'**
+  String payBatchMinMet(String amount);
+
+  /// No description provided for @payBatchShort.
+  ///
+  /// In id, this message translates to:
+  /// **'Kurang {amount} dari tagihan'**
+  String payBatchShort(String amount);
+
+  /// No description provided for @payBatchReceiptTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Struk #{index} · {date} · {status}'**
+  String payBatchReceiptTitle(int index, String date, String status);
+
+  /// No description provided for @payBatchDateAuto.
+  ///
+  /// In id, this message translates to:
+  /// **'Tanggal otomatis'**
+  String get payBatchDateAuto;
+
+  /// No description provided for @payBatchOcrAmount.
+  ///
+  /// In id, this message translates to:
+  /// **'OCR: {amount}'**
+  String payBatchOcrAmount(String amount);
+
+  /// No description provided for @payBatchOcrUnread.
+  ///
+  /// In id, this message translates to:
+  /// **'Nominal tidak terbaca · isi manual'**
+  String get payBatchOcrUnread;
+
+  /// No description provided for @payBatchRemove.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus struk'**
+  String get payBatchRemove;
+
+  /// No description provided for @payDuplicatesSkipped.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} foto duplikat dilewati otomatis.'**
+  String payDuplicatesSkipped(int count);
 }
 
 class _AppLocalizationsDelegate
