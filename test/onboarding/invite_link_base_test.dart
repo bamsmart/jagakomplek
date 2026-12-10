@@ -2,6 +2,7 @@
 // alamat contoh jagakomplek.pages.dev.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
+import 'package:jaga_komplek/ui/routing/app_router.dart';
 
 void main() {
   group('Alamat link undangan', () {
@@ -44,6 +45,27 @@ void main() {
           'https://jagakomplek.pages.dev/gabung/JZDWQDS3',
         ),
         'JZDWQDS3',
+      );
+    });
+
+    test('kode dari alamat pembuka terbaca sebelum slide perkenalan', () {
+      expect(AppRouteInformationParser.codesFromPath('/gabung/jzdwqds3'), (
+        invite: 'JZDWQDS3',
+        pos: null,
+      ));
+      expect(AppRouteInformationParser.codesFromPath('/pos/ABCD2345/'), (
+        invite: null,
+        pos: 'ABCD2345',
+      ));
+      expect(AppRouteInformationParser.codesFromPath('/warga'), (
+        invite: null,
+        pos: null,
+      ));
+      // Link satpam HP pribadi dan HP pos memakai alamat yang sama.
+      expect(OnboardingLinks.posPairing('ABCD2345'), endsWith('/pos/ABCD2345'));
+      expect(
+        OnboardingLinks.extractPosCode(OnboardingLinks.posPairing('ABCD2345')),
+        'ABCD2345',
       );
     });
   });

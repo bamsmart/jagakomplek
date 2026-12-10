@@ -177,12 +177,33 @@ class _JagaKomplekAppState extends State<JagaKomplekApp> {
   );
   late KomplekRepository _activeRepository = widget.repository;
   late AppNavigationController _nav = widget.navController;
-  late bool _showingIntro = widget.showIntroOnFirstLaunch;
+
+  /// Codes in the address the app was opened with. Read before the intro
+  /// slides show: their plain Navigator rewrites the browser address to `/`,
+  /// so the router would never see `/gabung/KODE` of a first-time visitor,
+  /// who is exactly the person opening an invite link.
+  late final ({String? invite, String? pos}) _openedWithCodes =
+      AppRouteInformationParser.codesFromPath(
+        Uri.tryParse(
+              WidgetsBinding.instance.platformDispatcher.defaultRouteName,
+            )?.path ??
+            '',
+      );
+
+  /// Someone opening an invite or pairing link goes straight to it; the
+  /// product slides can wait for a later, plain launch.
+  late bool _showingIntro =
+      widget.showIntroOnFirstLaunch &&
+      _openedWithCodes.invite == null &&
+      _openedWithCodes.pos == null;
   bool _ownsNav = false;
 
   @override
   void initState() {
     super.initState();
+    final codes = _openedWithCodes;
+    if (codes.invite != null) _session.pendingInviteCode = codes.invite;
+    if (codes.pos != null) _session.pendingPosPairCode = codes.pos;
     widget.onActiveRepositoryChanged?.call(_activeRepository);
     _session.addListener(_onSessionChanged);
     AppLocaleController.instance.addListener(_onLocaleChanged);

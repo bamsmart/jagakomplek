@@ -369,17 +369,29 @@ class AppRouteInformationParser extends RouteInformationParser<AppRoute> {
   ) async {
     final path = routeInformation.uri.path;
     if (path.isEmpty || path == '/') return AppRoute.wargaHome;
-    final invite = RegExp(r'^/gabung/([A-Za-z0-9]{4,12})/?$').firstMatch(path);
-    if (invite != null) {
-      onInviteCode?.call(invite.group(1)!.toUpperCase());
+    final codes = codesFromPath(path);
+    if (codes.invite != null) {
+      onInviteCode?.call(codes.invite!);
       return AppRoute.joinInvite;
     }
-    final pos = RegExp(r'^/pos/([A-Za-z0-9]{6,12})/?$').firstMatch(path);
-    if (pos != null) {
-      onPosPairCode?.call(pos.group(1)!.toUpperCase());
+    if (codes.pos != null) {
+      onPosPairCode?.call(codes.pos!);
       return AppRoute.satpamMasukShift;
     }
     return AppRoute.fromPath(path);
+  }
+
+  /// The invite code of a `/gabung/KODE` path, or the pairing code of a
+  /// `/pos/KODE` path. Also read once at start-up, before the intro slides
+  /// replace the browser address with `/`.
+  static ({String? invite, String? pos}) codesFromPath(String path) {
+    final invite = RegExp(r'^/gabung/([A-Za-z0-9]{4,12})/?$').firstMatch(path);
+    if (invite != null) {
+      return (invite: invite.group(1)!.toUpperCase(), pos: null);
+    }
+    final pos = RegExp(r'^/pos/([A-Za-z0-9]{6,12})/?$').firstMatch(path);
+    if (pos != null) return (invite: null, pos: pos.group(1)!.toUpperCase());
+    return (invite: null, pos: null);
   }
 
   @override
