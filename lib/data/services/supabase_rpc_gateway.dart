@@ -211,6 +211,13 @@ final class SupabaseErrorMapper {
             'Belum waktunya masuk shift atau tidak ada jadwal aktif (paling cepat 30 menit sebelum mulai).',
       );
     }
+    if (upper.contains('ALREADY_SUBMITTED')) {
+      return const AppException(
+        code: 'ALREADY_SUBMITTED',
+        message:
+            'Bukti bayar untuk bulan ini sudah dikirim anggota rumah lain dan sedang/selesai diverifikasi.',
+      );
+    }
     if (upper.contains('ALREADY_CHECKED_IN')) {
       return const AppException(
         code: 'ALREADY_CHECKED_IN',
