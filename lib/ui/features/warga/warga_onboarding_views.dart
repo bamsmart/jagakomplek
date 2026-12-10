@@ -6,6 +6,7 @@ import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
@@ -164,6 +165,12 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
       }
     }
 
+    if (!BackendEnvironment.isDemoBuild) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(BackendEnvironment.serverNotReadyMessage)),
+      );
+      return;
+    }
     final res = widget.repository.submitResidentRegistrationByAddress(
       fullName: _nameController.text,
       phone: _phoneController.text,

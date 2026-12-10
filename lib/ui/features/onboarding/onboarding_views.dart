@@ -8,6 +8,7 @@ import 'package:jaga_komplek/core/utils/idempotency_key.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
@@ -166,6 +167,11 @@ class _CreateComplexViewState extends State<CreateComplexView> {
       }
     }
 
+    if (!BackendEnvironment.isDemoBuild) {
+      // Release build without a server: never make a local trial complex.
+      setState(() => _error = BackendEnvironment.serverNotReadyMessage);
+      return;
+    }
     final repo = KomplekRepository.createNewComplex(
       complexName: _complexName.text,
       founderName: _founderName.text,
@@ -727,6 +733,10 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       }
     }
 
+    if (!BackendEnvironment.isDemoBuild) {
+      setState(() => _error = BackendEnvironment.serverNotReadyMessage);
+      return;
+    }
     final invite = widget.repository.findInvite(_code.text);
     if (invite == null) {
       setState(

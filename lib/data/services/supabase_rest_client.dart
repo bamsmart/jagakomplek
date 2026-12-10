@@ -37,6 +37,20 @@ class BackendEnvironment {
     );
   }
 
+  /// False in release builds (`--dart-define=DEMO_MODE=false`). Pilot demo
+  /// data, demo accounts and local-only complexes are only allowed when
+  /// this is true, so nothing from the trial mode leaks into production,
+  /// even when the server settings are missing from the build.
+  static const bool isDemoBuild = bool.fromEnvironment(
+    'DEMO_MODE',
+    defaultValue: true,
+  );
+
+  /// Shown when a release build cannot reach its server.
+  static const String serverNotReadyMessage =
+      'Server belum tersambung. Aplikasi ini belum bisa dipakai; hubungi '
+      'pengelola aplikasi. Data uji coba tidak tersedia di versi rilis.';
+
   final String supabaseUrl;
   final String supabasePublishableKey;
   final String firebaseWebVapidKey;

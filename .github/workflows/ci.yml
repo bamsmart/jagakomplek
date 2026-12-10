@@ -128,6 +128,10 @@ jobs:
       - name: Run unit and widget tests
         run: flutter test --coverage
 
+      # Versi rilis (DEMO_MODE=false) tidak boleh menampilkan data uji coba.
+      - name: Release build has no trial-mode leaks
+        run: flutter test --dart-define=DEMO_MODE=false test/onboarding/release_mode_guard_test.dart
+
       - name: Build Web PWA
         run: flutter build web --release
 

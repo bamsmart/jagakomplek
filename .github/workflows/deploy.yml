@@ -58,6 +58,26 @@ jobs:
           flutter-version: '3.38.x'
           cache: true
 
+      # Build rilis tanpa pengaturan server akan jalan tanpa login dan tanpa
+      # data. Hentikan di sini supaya versi rusak tidak ter-deploy.
+      - name: Cek pengaturan server untuk PWA
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_WEB_API_KEY: ${{ secrets.FIREBASE_WEB_API_KEY }}
+          FIREBASE_WEB_APP_ID: ${{ secrets.FIREBASE_WEB_APP_ID }}
+        run: |
+          missing=""
+          for n in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY FIREBASE_PROJECT_ID FIREBASE_MESSAGING_SENDER_ID FIREBASE_WEB_API_KEY FIREBASE_WEB_APP_ID; do
+            if [ -z "${!n}" ]; then missing="$missing $n"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Secret belum diisi di environment GitHub '${{ github.event_name == 'workflow_dispatch' && inputs.environment || 'staging' }}':$missing"
+            exit 1
+          fi
+
       - name: Build PWA Release
         run: |
           flutter pub get
@@ -153,6 +173,26 @@ jobs:
         if: ${{ env.GOOGLE_SERVICES_JSON_BASE64 != '' }}
         run: |
           echo "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" | base64 --decode > android/app/google-services.json
+
+      # Build rilis tanpa pengaturan server akan jalan tanpa login dan tanpa
+      # data. Hentikan di sini supaya versi rusak tidak ter-deploy.
+      - name: Cek pengaturan server untuk AAB
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_ANDROID_API_KEY: ${{ secrets.FIREBASE_ANDROID_API_KEY }}
+          FIREBASE_ANDROID_APP_ID: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
+        run: |
+          missing=""
+          for n in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY FIREBASE_PROJECT_ID FIREBASE_MESSAGING_SENDER_ID FIREBASE_ANDROID_API_KEY FIREBASE_ANDROID_APP_ID; do
+            if [ -z "${!n}" ]; then missing="$missing $n"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Secret belum diisi di environment GitHub '${{ github.event_name == 'workflow_dispatch' && inputs.environment || 'staging' }}':$missing"
+            exit 1
+          fi
 
       - name: Build Release AAB
         run: |

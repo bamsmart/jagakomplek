@@ -48,7 +48,8 @@ class _LoginViewState extends State<LoginView> {
   Future<void> _handleGoogleSignIn() async {
     final session = AppSessionScope.maybeOf(context);
     final cloudAuth = session?.cloudAuth;
-    if (!repository.isDemoMode && cloudAuth == null) {
+    if ((!repository.isDemoMode || !BackendEnvironment.isDemoBuild) &&
+        cloudAuth == null) {
       // Production build (DEMO_MODE=false) whose Firebase/Supabase bootstrap
       // was skipped: never pretend the Google sign-in worked.
       ScaffoldMessenger.of(context).showSnackBar(
@@ -211,6 +212,25 @@ class _LoginViewState extends State<LoginView> {
               children: <Widget>[
                 _WelcomeHero(complexName: repository.config.complexName),
                 const SizedBox(height: 16),
+                if (!BackendEnvironment.isDemoBuild &&
+                    AppSessionScope.maybeOf(context)?.cloudAuth ==
+                        null) ...<Widget>[
+                  AppSurfaceCard(
+                    key: const ValueKey<String>('login_server_missing_card'),
+                    borderColor: AppColors.dangerBorder,
+                    child: Text(
+                      _cloudNotReadyMessage(
+                        AppSessionScope.maybeOf(context)?.environment,
+                      ),
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.4,
+                        color: AppColors.dangerText,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 if (_pendingInvite case final code?) ...<Widget>[
                   _PendingInviteCard(
                     code: code,
@@ -336,7 +356,9 @@ class _LoginViewState extends State<LoginView> {
                     ],
                   ),
                 ),
-                if (repository.isDemoMode) ...<Widget>[
+                // Trial roles exist only in demo builds, never in release.
+                if (repository.isDemoMode &&
+                    BackendEnvironment.isDemoBuild) ...<Widget>[
                   const SizedBox(height: 22),
                   Row(
                     children: <Widget>[
