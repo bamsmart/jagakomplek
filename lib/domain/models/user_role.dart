@@ -286,14 +286,20 @@ class BankAccount {
   final bool isCashRegister;
   final bool isActive;
 
-  BankAccount copyWith({int? balanceIdr, bool? isActive}) {
+  BankAccount copyWith({
+    int? balanceIdr,
+    bool? isActive,
+    String? bankName,
+    String? accountNumberMasked,
+    String? holderName,
+  }) {
     return BankAccount(
       id: id,
       complexId: complexId,
       holderUserId: holderUserId,
-      bankName: bankName,
-      accountNumberMasked: accountNumberMasked,
-      holderName: holderName,
+      bankName: bankName ?? this.bankName,
+      accountNumberMasked: accountNumberMasked ?? this.accountNumberMasked,
+      holderName: holderName ?? this.holderName,
       holderRoleLabel: holderRoleLabel,
       balanceIdr: balanceIdr ?? this.balanceIdr,
       isCashRegister: isCashRegister,

@@ -948,6 +948,22 @@ class SupabaseRpcGateway {
     );
   }
 
+  /// A committee member records or fixes their own house (0028). The
+  /// result is `linked`, `updated`, or `pending` (waits for approval).
+  Future<AppResult<Map<String, dynamic>>> setMyHouse({
+    required String block,
+    required String number,
+    required bool rented,
+  }) {
+    return _guard(
+      () => _transport.callRpc('set_my_house', <String, dynamic>{
+        'p_block': block,
+        'p_number': number,
+        'p_status': rented ? 'rented' : 'occupied',
+      }),
+    );
+  }
+
   Future<AppResult<void>> deactivateBankAccount(String bankAccountId) {
     return _guard(() async {
       await _transport.callRpc('deactivate_bank_account', <String, dynamic>{

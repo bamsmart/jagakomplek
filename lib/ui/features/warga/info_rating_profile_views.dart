@@ -14,6 +14,7 @@ import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
+import 'package:jaga_komplek/ui/features/warga/my_house_card.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
@@ -460,6 +461,10 @@ class HouseProfileView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            if (user.hasCommitteeRole) ...<Widget>[
+              MyHouseCard(repository: repository),
+              const SizedBox(height: 12),
+            ],
             AppSurfaceCard(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
               child: Column(

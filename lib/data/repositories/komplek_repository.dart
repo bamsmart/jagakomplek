@@ -1751,22 +1751,49 @@ class KomplekRepository extends ChangeNotifier {
   bool isPayslipPaid(String guardId, BillingMonth m) =>
       _paidPayslipKeys.contains('${guardId}_${m.isoMonth}');
 
+  /// The signed-in person's own house, if it is recorded in this complex.
+  /// A committee member whose house is still waiting for approval has none.
+  House? get ownHouse {
+    for (final id in _currentUser.houseIds) {
+      for (final h in _houses) {
+        if (h.id == id) return h;
+      }
+    }
+    return null;
+  }
+
+  /// The person's pending house request (a committee member's house waits
+  /// for another committee member, 0018/0028).
+  ResidentRegistrationRequest? get ownPendingHouseRequest {
+    for (final r in _registrationRequests) {
+      if (r.requesterUserId == _currentUser.id &&
+          r.status == RegistrationStatus.pending) {
+        return r;
+      }
+    }
+    return null;
+  }
+
   House get currentHouse {
-    if (_houses.isEmpty) {
-      return House(
-        id: 'house_unassigned',
-        complexId: _config.complexId,
-        block: '-',
-        number: '-',
-        gang: '-',
-        uniqueCode: 0,
-        status: HouseStatus.vacant,
+    final own = ownHouse;
+    if (own != null) return own;
+    // Demo data only: show a sample house. Real accounts never borrow
+    // someone else's house (that showed another house's bills as "yours").
+    if (isDemoMode && _houses.isNotEmpty) {
+      return _houses.firstWhere(
+        (h) => h.id == 'house_A12',
+        orElse: () => _houses.first,
       );
     }
-    final id = _currentUser.houseIds.isNotEmpty
-        ? _currentUser.houseIds.first
-        : 'house_A12';
-    return _houses.firstWhere((h) => h.id == id, orElse: () => _houses.first);
+    return House(
+      id: 'house_unassigned',
+      complexId: _config.complexId,
+      block: '-',
+      number: '-',
+      gang: '-',
+      uniqueCode: 0,
+      status: HouseStatus.vacant,
+    );
   }
 
   DateTime get nowWib => _clock();
@@ -3028,6 +3055,83 @@ class KomplekRepository extends ChangeNotifier {
     );
     notifyListeners();
     return AppSuccess(updated);
+  }
+
+  /// Demo / offline counterpart of `set_my_house` (0028): a committee
+  /// member records or fixes their own house from the profile page.
+  AppResult<House> setMyHouse({
+    required String block,
+    required String number,
+    required bool rented,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    final status = rented ? HouseStatus.rented : HouseStatus.occupied;
+    final own = ownHouse;
+    if (own != null) {
+      final addr = updateHouseAddress(
+        houseId: own.id,
+        block: block,
+        number: number,
+      );
+      if (addr.isFailure) return addr;
+      return updateHouseStatus(houseId: own.id, status: status);
+    }
+    final b = block.trim().replaceAll(RegExp(r'\s+'), ' ').toUpperCase();
+    var n = number.replaceAll(RegExp(r'\s+'), '').toUpperCase();
+    n = n.replaceFirst(RegExp(r'^0+(?=[0-9])'), '');
+    if (b.isEmpty || n.isEmpty) {
+      return const AppFailure(
+        AppException(
+          code: 'INVALID_ADDRESS',
+          message: 'Isi blok dan nomor rumah.',
+        ),
+      );
+    }
+    var idx = _houses.indexWhere(
+      (h) =>
+          h.block.toUpperCase() == b &&
+          h.number.replaceFirst(RegExp(r'^0+(?=[0-9])'), '').toUpperCase() == n,
+    );
+    if (idx == -1) {
+      var code = 1;
+      final used = _houses.map((h) => h.uniqueCode).toSet();
+      while (used.contains(code)) {
+        code++;
+      }
+      _houses.add(
+        House(
+          id: 'house_$b$n'.replaceAll(' ', ''),
+          complexId: _config.complexId,
+          block: b,
+          number: n,
+          gang: b,
+          uniqueCode: code,
+          status: status,
+          residentNames: <String>[_currentUser.fullName],
+        ),
+      );
+      idx = _houses.length - 1;
+    } else {
+      final h = _houses[idx];
+      _houses[idx] = h.copyWith(
+        status: status,
+        residentNames: <String>{
+          ...h.residentNames,
+          _currentUser.fullName,
+        }.toList(),
+      );
+    }
+    final house = _houses[idx];
+    _currentUser = _currentUser.copyWith(houseIds: <String>[house.id]);
+    _appendAudit(
+      module: 'houses',
+      action: 'Isi rumah sendiri ${house.displayLabel}',
+      oldValue: '-',
+      newValue: house.displayLabel,
+    );
+    notifyListeners();
+    return AppSuccess(house);
   }
 
   AppResult<House> mergeHouses({

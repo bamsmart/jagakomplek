@@ -1607,17 +1607,23 @@ class _CheckpointSheetState extends State<_CheckpointSheet> {
 
 /// Transfer account for dues. One account is enough to start; a second one is
 /// only needed when more than one committee member verifies payments.
+/// Adds a transfer account, or fixes [editAccount] when given.
 Future<void> showBankAccountSheet(
   BuildContext context,
-  KomplekRepository repository,
-) {
-  return _showSheet(context, (_) => _BankAccountSheet(repository));
+  KomplekRepository repository, {
+  BankAccount? editAccount,
+}) {
+  return _showSheet(
+    context,
+    (_) => _BankAccountSheet(repository, editAccount: editAccount),
+  );
 }
 
 class _BankAccountSheet extends StatefulWidget {
-  const _BankAccountSheet(this.repository);
+  const _BankAccountSheet(this.repository, {this.editAccount});
 
   final KomplekRepository repository;
+  final BankAccount? editAccount;
 
   @override
   State<_BankAccountSheet> createState() => _BankAccountSheetState();
@@ -1631,6 +1637,41 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
   );
   String? _error;
   String? _saved;
+
+  /// Set while a saved account is being fixed instead of a new one added.
+  String? _editingId;
+
+  @override
+  void initState() {
+    super.initState();
+    final a = widget.editAccount;
+    if (a != null) {
+      _editingId = a.id;
+      _bank.text = a.bankName;
+      _number.text = BankAccountNumber.display(a.accountNumberMasked);
+      _holder.text = a.holderName;
+    }
+  }
+
+  void _startEdit(BankAccount a) {
+    setState(() {
+      _editingId = a.id;
+      _error = null;
+      _bank.text = a.bankName;
+      _number.text = BankAccountNumber.display(a.accountNumberMasked);
+      _holder.text = a.holderName;
+    });
+  }
+
+  void _cancelEdit() {
+    setState(() {
+      _editingId = null;
+      _error = null;
+      _bank.clear();
+      _number.clear();
+      _holder.text = widget.repository.currentUser.fullName;
+    });
+  }
 
   @override
   void dispose() {
@@ -1655,6 +1696,7 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
       final bank = IndonesianBanks.canonicalName(_bank.text);
       final number = BankAccountNumber.digitsOf(_number.text);
       final res = await rpc.upsertBankAccount(
+        bankAccountId: _editingId,
         bankName: bank,
         accountNumber: number,
         holderName: _holder.text.trim(),
@@ -1672,18 +1714,31 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
       final tail = number.length > 4
           ? number.substring(number.length - 4)
           : number;
-      _closeAfterSave(context, 'Rekening $bank ****$tail tersimpan.');
+      _closeAfterSave(
+        context,
+        _editingId == null
+            ? 'Rekening $bank ****$tail tersimpan.'
+            : 'Rekening $bank ****$tail diperbarui.',
+      );
       return;
     }
     if (_cloudWriteUnavailable(context, widget.repository)) {
       setState(() => _error = BackendEnvironment.serverNotReadyMessage);
       return;
     }
-    final res = widget.repository.addBankAccount(
-      bankName: IndonesianBanks.canonicalName(_bank.text),
-      accountNumber: BankAccountNumber.digitsOf(_number.text),
-      holderName: _holder.text,
-    );
+    final editingId = _editingId;
+    final res = editingId == null
+        ? widget.repository.addBankAccount(
+            bankName: IndonesianBanks.canonicalName(_bank.text),
+            accountNumber: BankAccountNumber.digitsOf(_number.text),
+            holderName: _holder.text,
+          )
+        : widget.repository.updateBankAccount(
+            bankAccountId: editingId,
+            bankName: IndonesianBanks.canonicalName(_bank.text),
+            accountNumber: BankAccountNumber.digitsOf(_number.text),
+            holderName: _holder.text,
+          );
     if (res.isSuccess) {
       final acc = res.valueOrNull!;
       _closeAfterSave(
@@ -1740,10 +1795,18 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
         const SizedBox(height: 12),
         AppPrimaryButton(
           key: const ValueKey<String>('account_save_btn'),
-          label: _busy ? 'Menyimpan...' : 'Simpan rekening',
+          label: _busy
+              ? 'Menyimpan...'
+              : (_editingId == null ? 'Simpan rekening' : 'Simpan perubahan'),
           icon: Icons.account_balance_rounded,
           onPressed: _busy ? null : () => unawaited(_save()),
         ),
+        if (_editingId != null)
+          TextButton(
+            key: const ValueKey<String>('account_cancel_edit_btn'),
+            onPressed: _busy ? null : _cancelEdit,
+            child: const Text('Batal ubah, tambah rekening baru'),
+          ),
         if (_error != null) ...<Widget>[
           const SizedBox(height: 10),
           Text(_error!, style: TextStyle(color: AppColors.dangerText)),
@@ -1766,6 +1829,13 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
                 '${a.bankName} ${BankAccountNumber.display(a.accountNumberMasked)}',
               ),
               subtitle: Text('a.n. ${a.holderName}'),
+              selected: a.id == _editingId,
+              trailing: IconButton(
+                key: ValueKey<String>('account_edit_${a.id}'),
+                tooltip: 'Ubah rekening',
+                icon: const Icon(Icons.edit_rounded),
+                onPressed: _busy ? null : () => _startEdit(a),
+              ),
             ),
         ],
       ],

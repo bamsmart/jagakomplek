@@ -766,6 +766,19 @@ class _AdminFinanceReportsSectionState
                           RupiahFormatter.format(acc.balanceIdr),
                           style: AppTypography.amount(fontSize: 14),
                         ),
+                        if (!isAuditor && !acc.isCashRegister)
+                          IconButton(
+                            key: ValueKey<String>(
+                              'finance_account_edit_${acc.id}',
+                            ),
+                            tooltip: 'Ubah rekening',
+                            icon: const Icon(Icons.edit_rounded, size: 20),
+                            onPressed: () => showBankAccountSheet(
+                              context,
+                              repo,
+                              editAccount: acc,
+                            ),
+                          ),
                       ],
                     ),
                   ),

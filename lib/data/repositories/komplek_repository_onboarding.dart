@@ -741,6 +741,73 @@ extension KomplekOnboarding on KomplekRepository {
     return AppSuccess<BankAccount>(account);
   }
 
+  /// Fixes a saved transfer account (bank name, number, or holder). Demo /
+  /// offline counterpart of `upsert_bank_account` with an id (0020).
+  AppResult<BankAccount> updateBankAccount({
+    required String bankAccountId,
+    required String bankName,
+    required String accountNumber,
+    required String holderName,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) {
+      return AppFailure<BankAccount>(guardCheck.errorOrNull!);
+    }
+    final idx = _bankAccounts.indexWhere(
+      (a) => a.id == bankAccountId && !a.isCashRegister,
+    );
+    if (idx == -1) {
+      return KomplekRepository._fail('NOT_FOUND', 'Rekening tidak ditemukan.');
+    }
+    final bank = bankName.trim();
+    final number = accountNumber.replaceAll(RegExp(r'[^0-9]'), '');
+    final holder = holderName.trim();
+    if (bank.isEmpty || holder.isEmpty) {
+      return KomplekRepository._fail(
+        'INVALID_ACCOUNT',
+        'Isi nama bank dan nama pemilik rekening.',
+      );
+    }
+    if (number.length < 6 || number.length > 20) {
+      return KomplekRepository._fail(
+        'INVALID_ACCOUNT',
+        'Nomor rekening harus 6 sampai 20 angka.',
+      );
+    }
+    if (_bankAccounts.any(
+      (a) =>
+          a.id != bankAccountId &&
+          a.isActive &&
+          !a.isCashRegister &&
+          a.accountNumberMasked.replaceAll(RegExp(r'[^0-9]'), '') == number,
+    )) {
+      return KomplekRepository._fail(
+        'DUPLICATE_ACCOUNT',
+        'Nomor rekening ini sudah terdaftar.',
+      );
+    }
+    final old = _bankAccounts[idx];
+    final updated = old.copyWith(
+      bankName: bank,
+      accountNumberMasked: number,
+      holderName: holder,
+    );
+    _bankAccounts[idx] = updated;
+    _appendAudit(
+      module: 'finance',
+      action: 'Ubah rekening tujuan transfer',
+      oldValue: '${old.bankName} ****${_tail4(old.accountNumberMasked)}',
+      newValue: '$bank ****${_tail4(number)}',
+    );
+    _notify();
+    return AppSuccess<BankAccount>(updated);
+  }
+
+  static String _tail4(String n) {
+    final d = n.replaceAll(RegExp(r'[^0-9]'), '');
+    return d.length > 4 ? d.substring(d.length - 4) : d;
+  }
+
   AppResult<GuardEnrollment> addGuardQuick({
     required String fullName,
     String phone = '',
