@@ -41,7 +41,7 @@ jobs:
           supabase functions deploy firebase-set-claims send-push quota-check archive-photos --project-ref "$SUPABASE_PROJECT_REF"
 
   deploy-pwa-cloudflare:
-    name: Build & Deploy Web PWA (Cloudflare Pages)
+    name: Build & Deploy Web PWA (Cloudflare Workers)
     runs-on: ubuntu-latest
     # `secrets` is not allowed in step-level `if:`; expose them as env so
     # optional steps can be skipped when a secret is not configured.
@@ -100,16 +100,20 @@ jobs:
           FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
           FIREBASE_WEB_APP_ID: ${{ secrets.FIREBASE_WEB_APP_ID }}
 
-      - name: Publish to Cloudflare Pages
+      - name: Publish to Cloudflare Workers (static assets)
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          # Staging goes to the `staging` preview branch
-          # (https://staging.jaga-komplek-pwa.pages.dev); only a manual
-          # `production` run updates the main URL (jaga-komplek-pwa.pages.dev).
-          command: pages deploy build/web --project-name=jaga-komplek-pwa --branch=${{ (github.event_name == 'workflow_dispatch' && inputs.environment == 'production') && 'main' || 'staging' }}
+          # wrangler.jsonc serves build/web as a single-page app. Staging goes
+          # to the `jaga-komplek-pwa-staging` Worker; only a manual
+          # `production` run updates the main `jaga-komplek-pwa` Worker.
+          command: deploy --name=${{ (github.event_name == 'workflow_dispatch' && inputs.environment == 'production') && 'jaga-komplek-pwa' || 'jaga-komplek-pwa-staging' }}
+
+      - name: Cloudflare publish skipped
+        if: ${{ env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == '' }}
+        run: echo "CLOUDFLARE_API_TOKEN atau CLOUDFLARE_ACCOUNT_ID belum diisi di Environment ini; web tidak diunggah."
 
   build-android-aab:
     name: Build Signed Android App Bundle (AAB)
