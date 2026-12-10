@@ -1,0 +1,12 @@
+// Cloudflare Workers config for the Flutter web/PWA build (no server code).
+// GitHub Actions runs `flutter build web` first, then `wrangler deploy`.
+// Do not connect this repo to Cloudflare's own Git builds: their build image
+// has no Flutter SDK.
+{
+  "name": "jaga-komplek-pwa",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./build/web",
+    "not_found_handling": "single-page-application"
+  }
+}
