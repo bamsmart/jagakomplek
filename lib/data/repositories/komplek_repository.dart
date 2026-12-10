@@ -17,6 +17,7 @@ import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
 import 'package:jaga_komplek/data/services/pin_auth_service.dart';
 import 'package:jaga_komplek/domain/engines/billing_engine.dart';
 import 'package:jaga_komplek/domain/engines/finance_and_payroll_engine.dart';
+import 'package:jaga_komplek/domain/engines/payment_proof_checks.dart';
 import 'package:jaga_komplek/domain/engines/schedule_and_patrol_engine.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
@@ -2268,9 +2269,19 @@ class KomplekRepository extends ChangeNotifier {
       historicalSubmissions: _payments,
       bankMutations: _bankMutations,
     );
+    final receiptReasons = hasRealProof
+        ? _receiptSanityReasons(
+            ocrDateText: parsedOcr?.dateText,
+            ocrText: rawOcrText ?? '',
+            months: selectedMonths,
+            bankAccountId: bankAccountId,
+          )
+        : const <String>[];
+    final allReasons = <String>[...check.reasons, ...receiptReasons];
     submission = submission.copyWith(
-      isFlaggedSuspicious: check.isFlaggedSuspicious,
-      suspiciousReason: check.reasons.isEmpty ? null : check.reasons.join('; '),
+      isFlaggedSuspicious:
+          check.isFlaggedSuspicious || receiptReasons.isNotEmpty,
+      suspiciousReason: allReasons.isEmpty ? null : allReasons.join('; '),
       mutationMatched: check.mutationMatched,
     );
 
@@ -2335,6 +2346,51 @@ class KomplekRepository extends ChangeNotifier {
 
     notifyListeners();
     return AppSuccess(submission);
+  }
+
+  /// Treasurer flags for a receipt whose OCR date or destination account
+  /// does not fit the bills being paid (never blocks the resident).
+  List<String> _receiptSanityReasons({
+    required String? ocrDateText,
+    required String ocrText,
+    required List<BillingMonth> months,
+    required String bankAccountId,
+  }) {
+    final reasons = <String>[];
+    if (months.isNotEmpty) {
+      final oldest = (List<BillingMonth>.from(months)..sort()).first;
+      final issue = PaymentProofChecks.checkReceiptDate(
+        receiptDate: PaymentProofChecks.parseReceiptDate(ocrDateText),
+        now: nowWib,
+        oldestBilledMonth: oldest,
+      );
+      switch (issue) {
+        case ReceiptDateIssue.future:
+          reasons.add('Tanggal struk ($ocrDateText) di masa depan');
+        case ReceiptDateIssue.tooOld:
+          reasons.add(
+            'Tanggal struk ($ocrDateText) jauh sebelum tagihan ${oldest.shortLabel}',
+          );
+        case null:
+          break;
+      }
+    }
+    final selected = _bankAccounts.where((a) => a.id == bankAccountId);
+    if (ocrText.trim().isNotEmpty && selected.isNotEmpty) {
+      final other = PaymentProofChecks.otherAccountOnReceipt(
+        ocrText: ocrText,
+        selected: selected.first,
+        accounts: _bankAccounts
+            .where((a) => !a.isCashRegister && a.isActive)
+            .toList(),
+      );
+      if (other != null) {
+        reasons.add(
+          'Struk sepertinya ke rekening ${other.bankName} ${other.accountNumberMasked}, bukan ${selected.first.bankName} ${selected.first.accountNumberMasked}',
+        );
+      }
+    }
+    return reasons;
   }
 
   /// Submits multiple transfer receipt photos in a single grouped verification
@@ -2508,10 +2564,17 @@ class KomplekRepository extends ChangeNotifier {
       historicalSubmissions: _payments,
       bankMutations: _bankMutations,
     );
-    final mergedReasons = <String>[
+    final mergedReasons = <String>{
       ...reasons,
       ...check.reasons.where((r) => !reasons.contains(r)),
-    ];
+      for (final r in receipts)
+        ..._receiptSanityReasons(
+          ocrDateText: r.ocrDateText,
+          ocrText: '',
+          months: targetMonths,
+          bankAccountId: bankAccountId,
+        ),
+    }.toList();
     submission = submission.copyWith(
       isFlaggedSuspicious: mergedReasons.isNotEmpty,
       suspiciousReason: mergedReasons.isEmpty ? null : mergedReasons.join('; '),
