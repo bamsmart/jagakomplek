@@ -1,6 +1,6 @@
 # Rancangan Aplikasi Komplek Perumahan
 
-Dec 8, 2026 · @Bams
+Dec 8, 2026 · @Bams · diperbarui 10 Des 2026 sesuai kondisi aplikasi (PR 19)
 
 ## Ringkasan
 
@@ -13,7 +13,7 @@ Prinsip desain:
 - **Sulit dicurangi.** Foto langsung dari kamera, jam dari server, lokasi GPS, dan semua persetujuan tercatat siapa yang menyetujui.
 - **Semua bisa diatur.** Nominal iuran, jadwal shift, interval patroli, nilai poin, dan jabatan pengurus diatur dari web admin, bukan di kode.
 - **Ringan untuk pengurus.** Yang valid berjalan otomatis; pengurus hanya mengurus yang perlu dicek.
-- **Siap dipakai siapa saja.** Komplek mana pun bisa mulai sendiri dari HP dalam 4 langkah plus kartu Kesiapan komplek, tanpa Excel, tanpa web admin, dan tanpa bantuan developer (lihat [Mulai pakai dari HP](#mulai-pakai-dari-hp)).
+- **Siap dipakai siapa saja.** Komplek mana pun bisa mulai sendiri dari HP: wizard Buat komplek 4 langkah, lalu Persiapan komplek (undang pengurus, shift satpam, satpam aktif) dan kartu Kesiapan komplek, tanpa Excel, tanpa web admin, dan tanpa bantuan developer (lihat [Mulai pakai dari HP](#mulai-pakai-dari-hp)).
 
 Modul utama:
 
@@ -236,14 +236,26 @@ Satpam cukup menekan satu tombol **Patroli** tiap jadwal; kamera terbuka, foto d
 
 ### Shift
 
-| Shift | Default | Catatan |
-| --- | --- | --- |
-| Pagi | 06.00 – 14.00 | Jam bisa diubah pengurus |
-| Siang | 14.00 – 22.00 |  |
-| Malam | 22.00 – 06.00 |  |
+Pengurus memilih **2 atau 3 shift** per hari di langkah Persiapan komplek (dan bisa diubah lagi kapan saja dari kartu Kesiapan komplek). Yang diatur cukup **jam mulai** tiap shift; jam selesai otomatis sama dengan jam mulai shift berikutnya.
 
-- Koordinator keamanan menyusun jadwal bulanan (siapa jaga shift apa, tanggal berapa), bisa diulang pola mingguannya.
-- Warga melihat di beranda aplikasi: **satpam yang bertugas sekarang**, dengan foto, nama, dan tombol telepon.
+| Pilihan | Bawaan | Catatan |
+| --- | --- | --- |
+| 3 shift (8 jam) | Pagi 06.00–14.00, Siang 14.00–22.00, Malam 22.00–06.00 | Bawaan komplek baru |
+| 2 shift (12 jam) | Pagi 06.00–18.00, Malam 18.00–06.00 | Dua shift selalu Pagi dan Malam |
+
+Aturan yang dicek di aplikasi dan di server (`set_shift_configs`):
+
+- Semua shift harus **bersambung dan menutup 24 jam**: tiap shift mulai di jam berbeda dan selesai tepat saat shift lain mulai. Jam yang tumpang tindih atau berlubang ditolak, walaupun totalnya 24 jam.
+- Jam berupa angka bulat 0 sampai 23. Shift malam yang melewati tengah malam diperbolehkan.
+- Hanya ketua atau koordinator keamanan yang bisa mengubah shift.
+- Shift yang tidak dipakai lagi **dinonaktifkan, bukan dihapus**, supaya riwayat absensi lama tetap utuh. Jadwal ke depan untuk shift itu yang belum ada absensinya ikut dihapus.
+
+Jadwal:
+
+- Begitu ada satpam aktif, jadwal bergilir dibuat dari shift yang diatur, lalu diterbitkan dengan satu ketukan **Terbitkan jadwal & selesai**. Titik patroli tidak lagi wajib sebelum jadwal terbit; titik patroli tetap ada sebagai item di kartu Kesiapan komplek.
+- Koordinator keamanan bisa menyusun ulang jadwal bulanan (siapa jaga shift apa, tanggal berapa). Shift yang sudah lewat atau sudah ada absensinya tidak diubah.
+- Warga melihat di beranda aplikasi: **satpam yang bertugas sekarang**, dengan foto, nama, dan tombol telepon. **Selama jadwal satpam belum terbit, kartu satpam bertugas dan tombol rating satpam disembunyikan** dari beranda warga, supaya warga tidak melihat info kosong. Kartu tamu tetap tampil.
+- Satpam yang mencoba masuk shift sebelum jadwal terbit mendapat pesan "Jadwal satpam belum diterbitkan".
 
 ### Patroli
 
@@ -349,7 +361,8 @@ Prinsip: **satu sumber data**. Jadwal (siapa seharusnya jaga) dan kehadiran (sia
 | Pengganti membatalkan setelah menerima | Lebih dari 2 jam sebelum shift: slot kembali ditawarkan. Kurang dari 2 jam: tercatat sebagai batal mendadak dan koordinator diberi tahu. |
 | Tukar silang antar dua satpam | Kedua shift ditukar sekaligus dengan satu persetujuan. Kalau salah satu gagal, keduanya batal. |
 | Shift malam melewati tengah malam (22.00–06.00) | Shift milik tanggal mulainya. Jam 01.00 warga tetap melihat satpam shift malam tanggal sebelumnya. Shift malam 31 Desember dihitung untuk bulan Desember. |
-| Jam shift diubah di tengah bulan | Berlaku untuk jadwal yang diterbitkan berikutnya. Jadwal yang sudah terbit tetap memakai jam lama, kecuali koordinator membuat ulang jadwal sisa bulan itu. |
+| Jam atau jumlah shift diubah di tengah bulan | Shift yang tetap dipakai langsung memakai jam baru. Shift yang dimatikan (misalnya dari 3 menjadi 2 shift) dinonaktifkan; jadwal ke depannya yang belum ada absensinya dihapus, lalu koordinator menerbitkan ulang jadwal sisa bulan itu. Absensi yang sudah terjadi tidak berubah. |
+| Jam shift tumpang tindih atau berlubang (misalnya 06–14, 06–14, 14–22) | Ditolak di aplikasi dan di server dengan pesan "Jam shift harus bersambung". |
 | Jumlah satpam tidak cukup untuk semua shift | Pembuat jadwal menandai slot kosong dan langsung menawarkannya ke cadangan. Jadwal tidak bisa diterbitkan sebelum slot kosong diisi atau disetujui tetap kosong oleh koordinator. |
 | Jadwal hari yang sudah lewat perlu dikoreksi | Hanya koordinator keamanan, wajib dengan alasan, tercatat di riwayat. Setelah slip gaji bulan itu terbit, koreksi masuk sebagai penyesuaian di slip bulan berikutnya. |
 | Rating dan keluhan warga untuk satpam | Selalu dikaitkan ke satpam yang benar-benar jaga saat itu (dari data kehadiran), bukan ke yang dijadwalkan. |
@@ -800,9 +813,9 @@ Ukuran sukses: warga dan satpam bisa memakai fitur utama tanpa diajari, dan seti
 
 | Peran | Yang langsung terlihat | Tombol utama |
 | --- | --- | --- |
-| Warga | Status bayar bulan ini, total tunggakan, satpam yang bertugas, pengumuman terbaru | Bayar · Lapor · Info komplek |
+| Warga | Status bayar bulan ini, total tunggakan, satpam yang bertugas (disembunyikan sampai jadwal satpam terbit), pengumuman terbaru | Bayar · Lapor · Info komplek |
 | Satpam | Hitung mundur patroli berikutnya, gang yang belum difoto di ronde ini, poin bulan ini | Patroli · Lapor aktivitas · Tukar shift |
-| Pengurus | Jumlah yang perlu dicek (pembayaran, patroli ditandai, tukar shift, keluhan) | Satu daftar "Perlu tindakan" yang bisa disetujui dari situ |
+| Pengurus | Kartu Kesiapan komplek (sampai item wajib selesai), jumlah yang perlu dicek (pembayaran, pendaftaran warga, permintaan ganti nomor WA, patroli ditandai, tukar shift, keluhan) | Satu daftar "Perlu tindakan" yang bisa disetujui dari situ · Lanjutkan persiapan |
 
 ### Alur paling sering, maksimal 3 ketukan
 
@@ -835,6 +848,8 @@ Setiap alur dirancang agar pengguna hanya mengetuk tombol; sistem yang mengisi, 
 | Alur | Ketukan | Caranya |
 | --- | --- | --- |
 | Warga masuk pertama kali | 2 | Masuk dengan Google, pilih akun; setelah itu tidak perlu masuk lagi |
+| Warga gabung dari link undangan | 3 | Terima undangan → Masuk dengan Google, pilih akun → isi form rumah lalu Kirim |
+| Ketua membuat komplek | 4 layar + Buat | Isian bawaan sudah terisi; tiap layar cukup dicek lalu Lanjut |
 | Warga bayar iuran | 3 + transfer | Bayar (bulan terlama sudah terpilih) → Salin nominal dan buka aplikasi bank → transfer → kembali, "Pakai screenshot terakhir" otomatis terpasang. Upload bukti bersifat opsional: jika bendahara sudah mengupload mutasi, nominal unik dicocokkan otomatis dan rumah tercatat lunas tanpa bukti |
 | Warga lapor keluhan | 3 | Lapor → kamera langsung terbuka, foto → pilih kategori → terkirim; keterangan dan lokasi opsional atau otomatis |
 | Warga tekan darurat | 1 | Tahan tombol 2 detik; jenis kejadian ditanyakan setelah alarm terkirim, boleh dilewati |
@@ -1022,6 +1037,8 @@ Aplikasi harus terasa cepat di HP Android kelas menengah dan sinyal lemah, dan d
 ### Rilis
 
 - Uji otomatis dan build dijalankan di CI (GitHub Actions) setiap ada perubahan kode.
+- Versi rilis dibangun dengan `DEMO_MODE=false`, jadi akun contoh, tombol pilot, dan komplek uji coba lokal tidak ikut. CI menjalankan tes penjaga kebocoran mode uji coba dengan pengaturan ini.
+- Pengaturan server untuk PWA dan AAB diambil dari secret di GitHub Environment `staging`: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, FIREBASE_PROJECT_ID, FIREBASE_MESSAGING_SENDER_ID, FIREBASE_WEB_API_KEY, FIREBASE_WEB_APP_ID (Android: FIREBASE_ANDROID_API_KEY dan FIREBASE_ANDROID_APP_ID). Kalau ada yang kosong, langkah deploy gagal dan menyebut nama secret yang belum diisi, sehingga PWA yang tidak tersambung ke server tidak pernah terbit.
 - Rilis bertahap: dicoba dulu di HP pengurus dan satu satpam, baru dibagikan ke semua.
 - Aplikasi memeriksa versi terbaru dan meminta update jika ada perbaikan penting.
 
@@ -1144,8 +1161,10 @@ Peningkatan yang disarankan: pengurus pemilik rekening **mengupload file mutasi*
 | --- | --- |
 | Satu orang punya beberapa rumah | Satu akun terhubung ke beberapa rumah, tagihan tetap per rumah |
 | Warga juga pengurus | Satu akun dengan dua peran; tetap tidak bisa menyetujui urusan rumahnya sendiri |
-| Ganti nomor HP | Diubah lewat pengurus setelah verifikasi; riwayat tetap di akun yang sama |
+| Ganti nomor HP | Nomor WA pertama langsung tersimpan. Ganti nomor diajukan ke pengurus dan muncul di kartu **Permintaan ganti nomor WA** di "Perlu tindakan" milik ketua dan sekretaris, dengan tombol Setujui dan Tolak. Nomor sendiri disetujui pengurus lain; hanya bila komplek belum punya ketua atau sekretaris lain, pemohon boleh menyetujui sendiri (tercatat di riwayat). Riwayat tetap di akun yang sama |
 | HP hilang | Pengurus bisa mengeluarkan akun dari semua perangkat |
+| HP dipakai bergantian oleh dua akun | Keluar akun menghapus pilihan layar dan jawaban "Terima undangan" milik akun sebelumnya. Kode undangan yang dibuka tetap tersimpan supaya "Ganti akun" tidak menghilangkan undangan |
+| Link ke halaman tertentu dibuka sebelum login | Setelah login, halaman itu hanya dibuka bila cocok dengan akunnya: warga yang masih menunggu persetujuan tetap di layar Menunggu, warga biasa tidak dibawa ke layar pengurus atau satpam, dan akun tanpa komplek diarahkan ke "Baru pertama kali?" |
 | Pemilik rumah kosong tidak pernah mendaftar | Tagihan tetap berjalan; pembayaran dicatat pengurus |
 | Penyewa mendaftar tapi pemilik tidak aktif di aplikasi | Pengurus yang mengonfirmasi |
 | Keluhan yang sama dilaporkan beberapa warga | Pengurus menggabungkan; semua pelapor mendapat notifikasi status |
@@ -1244,19 +1263,23 @@ Keamanan formulir tamu, satu-satunya halaman publik aplikasi:
 
 | Kasus | Penanganan |
 | --- | --- |
-| Ketua tidak terbiasa dengan aplikasi | Hanya 4 langkah dengan nilai bawaan terisi; ada data contoh pilot untuk mencoba dulu |
+| Ketua tidak terbiasa dengan aplikasi | Wizard 4 langkah dengan nilai bawaan terisi, lalu Persiapan komplek yang menuntun langkah berikutnya. Data contoh pilot hanya ada di versi uji coba (demo), tidak di versi rilis |
+| Server salah menolak isian saat Buat komplek | Wizard kembali ke langkah yang isiannya perlu diperbaiki (data komplek, rumah, rekening, atau iuran), bukan hanya menampilkan pesan di langkah terakhir. Kirim ulang tidak membuat komplek dobel |
+| Salah ketik iuran (kelebihan nol) | Iuran per item dibatasi maksimal Rp10.000.000 per bulan saat membuat komplek; item yang diisi Rp0 tidak ditagih dan tidak disebut di kartu Komplek siap |
+| Versi rilis dibuka tanpa server tersambung | Tidak ada komplek uji coba lokal yang dibuat. Layar Masuk menampilkan kartu "Server belum tersambung" dan pembangunan PWA/AAB di GitHub gagal dengan nama pengaturan (secret) yang belum diisi |
 | Komplek dibuat dua kali atau oleh orang yang salah | Satu akun maksimal 3 komplek per hari; komplek kosong tanpa warga bisa dihapus pembuatnya; pengurus lain hanya masuk lewat undangan ketua |
 | Link undangan pengurus bocor ke grup | Link sekali pakai, berlaku 7 hari, dan jabatannya sudah ditentukan; ketua bisa membatalkan link yang belum dipakai |
+| Orang menerima link undangan tapi tidak mau bergabung | Layar Masuk dan layar Gabung menawarkan **Terima** atau **Tolak**. Tolak menghapus kode yang tersimpan dan kembali ke "Baru pertama kali?" |
 | Orang luar memakai link warga | Link warga hanya untuk mendaftar; semua pendaftaran menunggu **Setujui** dari pengurus sebelum melihat data komplek |
 | Warga salah ketik blok atau nomor rumah | Blok dan nomor dirapikan otomatis ("a" dan "012" menjadi A-12); pengurus melihat tanda **Rumah baru** sebelum menyetujui, jadi rumah fiktif bisa ditolak |
 | Dua warga daftar ke rumah yang sama | Keduanya masuk ke rumah yang sama setelah disetujui (misalnya suami dan istri); rumah tidak dibuat dobel |
-| Satpam belum punya jadwal di hari pertama | Jadwal bergilir dibuat otomatis begitu satpam ditambahkan, mulai dari shift yang sedang berjalan; menambah satpam berikutnya membagi ulang shift yang belum mulai |
-| Titik patroli belum disimpan | Patroli tetap jalan dengan satu titik "Keliling komplek" (GPS tetap dicatat); pencocokan per gang aktif setelah koordinator menyimpan titik |
+| Satpam belum punya jadwal di hari pertama | Di langkah Satpam aktif, pengurus menambah satpam lalu mengetuk **Terbitkan jadwal & selesai**; jadwal bergilir dibuat dari shift yang diatur, mulai dari shift yang sedang berjalan. Kalau langkah ini dilewati, info satpam di beranda warga tetap tersembunyi sampai jadwal terbit |
+| Titik patroli belum disimpan | Jadwal tetap bisa terbit. Patroli jalan dengan satu titik "Keliling komplek" (GPS tetap dicatat); pencocokan per gang aktif setelah koordinator menyimpan titik |
 | Rekening transfer belum diisi | Layar Bayar memberi tahu warga untuk bayar tunai ke pengurus dulu; pembayaran tunai dicatat pengurus |
 | Excel salah format, kolom hilang, atau nomor rumah dobel | Ditandai per baris dengan saran perbaikan; impor Excel sendiri opsional |
 | Saldo awal tidak diketahui pasti | Isi perkiraan dengan tanda "perlu dicek"; dikunci setelah dikonfirmasi pengurus kedua |
 | Ada data salah setelah dipakai | Koreksi lewat transaksi penyesuaian yang tercatat di audit log |
-| Komplek dibuat di tengah bulan | Tagihan pertama mulai bulan berikutnya (default) |
+| Komplek dibuat di tengah bulan | Tagihan pertama langsung untuk bulan berjalan (keputusan Bams, 10 Des 2026) |
 | Batas paket gratis server bersama | Satu proyek Supabase untuk semua komplek; foto dikompres dan diarsip ke Drive; admin sistem diberi peringatan di 80% batas, lalu pindah ke paket berbayar yang dibiayai langganan saat komplek bertambah |
 | Satu warga punya rumah di dua komplek | Satu akun Google bisa menjadi anggota beberapa komplek; komplek yang dibuka dipilih di profil |
 | Satpam bertugas di dua komplek | Akun satpam terpisah per komplek |
@@ -1399,20 +1422,44 @@ Tabel tambahan: **guests** dan **guest\_visits** (tamu dan kunjungan), **vehicle
 
 ## Mulai pakai dari HP
 
-Komplek mana pun bisa mulai sendiri dari HP, tanpa Excel, tanpa web admin, dan tanpa developer. Server dibuat **satu untuk semua komplek** (lihat Tech stack), jadi Bams tidak perlu membuatkan Supabase per komplek. Alur ini diperbarui 10 Des 2026 sesuai keputusan Bams: rekening diisi saat membuat komplek, tagihan langsung bulan berjalan, data wajib warga lengkap sejak daftar, setiap pengurus juga punya rumah, HP pos tanpa akun Google, dan HP pribadi satpam wajib Google.
+Komplek mana pun bisa mulai sendiri dari HP, tanpa Excel, tanpa web admin, dan tanpa developer. Server dibuat **satu untuk semua komplek** (lihat Tech stack), jadi Bams tidak perlu membuatkan Supabase per komplek. Alur ini diperbarui 10 Des 2026 sesuai keputusan Bams: rekening diisi saat membuat komplek, tagihan langsung bulan berjalan, data wajib warga lengkap sejak daftar, setiap pengurus juga punya rumah, HP pos tanpa akun Google, dan HP pribadi satpam wajib Google. Pembaruan sore 10 Des 2026: layar Masuk hanya Google atau satpam, layar "Baru pertama kali?", wizard Buat komplek 4 langkah, Persiapan komplek (pengurus, shift, satpam), dan info satpam disembunyikan sampai jadwal terbit.
 
-### Empat langkah
+### Layar pertama dan pilihan setelah masuk
 
-| Langkah | Siapa | Yang dilakukan | Waktu |
-| --- | --- | --- | --- |
-| 1. Buat komplek | Pengurus pertama (menjadi Ketua) | Pasang aplikasi, masuk dengan Google, ketuk **Buat komplek baru**. Isi nama komplek, blok dan nomor rumahnya sendiri beserta status rumah (dihuni atau disewa), **rekening tujuan transfer**, dan iuran per bulan (bawaan keamanan Rp100.000 + kebersihan Rp100.000). Tagihan pertama langsung untuk **bulan berjalan**. Kirim ulang karena sinyal putus tidak membuat komplek dobel. | 3 menit |
-| 2. Ajak pengurus | Ketua | Di kartu **Kesiapan komplek**, ketuk **Kirim link**, pilih jabatan (bendahara, koordinator keamanan, sekretaris, pemeriksa kas), lalu kirim lewat WhatsApp. Penerima membuka link, melihat nama komplek dan jabatannya dulu, masuk dengan Google, lalu mengisi nomor WA serta blok dan nomor rumahnya (wajib). Rumahnya disetujui pengurus lain, bukan dirinya sendiri. Link sekali pakai, berlaku 7 hari, dan bisa dibatalkan. | 1 menit per orang |
-| 3. Siapkan HP pos dan satpam | Ketua atau koordinator keamanan | HP pos **tanpa akun Google**: pindai QR pemasangan dengan kamera HP pos (atau ketik kodenya). Tambah satpam cukup dengan nama; PIN 6 angka dibuat otomatis. Satpam yang memakai HP sendiri membuka link undangannya dan **wajib masuk dengan Google**. Simpan titik patroli dengan berdiri di tiap gang (GPS lebih dari 50 m ditolak), lalu terbitkan jadwal shift; jadwal baru bisa dibuat setelah ada satpam dan titik patroli. | 5 menit |
-| 4. Undang warga | Pengurus mana pun | Ketuk **Bagikan**: satu link dan poster QR untuk grup WhatsApp dan papan pos. Warga mengisi nama, WA, blok, nomor, peran (pemilik, penyewa, keluarga), dan status rumah (dihuni atau disewa). Pengurus menyetujui, atau menolak dengan alasan. Rumah terbentuk otomatis dan tagihan bulan berjalan langsung terbit. | Sekali bagikan |
+1. **Layar Masuk** hanya punya dua pilihan: **Masuk dengan Google** (warga dan pengurus) atau **Masuk sebagai satpam** (HP pos atau HP pribadi satpam). Tidak ada menu lain.
+2. Kalau orang itu membuka link undangan (`/gabung/KODE`) sebelum masuk, layar Masuk menampilkan kartu undangan dengan tombol **Terima** dan **Tolak**. Terima lanjut ke Masuk dengan Google lalu ke formulir sesuai jenis undangan. Tolak menghapus kodenya.
+3. Akun Google yang **belum punya komplek** masuk ke layar **Baru pertama kali?** dengan dua pilihan: **Buat komplek baru** atau **Gabung dengan undangan**, plus tombol Keluar untuk ganti akun.
+4. Akun yang sudah punya komplek langsung ke berandanya (warga, pengurus, atau satpam). Akun yang sudah masuk melihat banner nama akunnya dan tombol **Lanjut**.
+5. Di **versi rilis** tidak ada daftar akun contoh, tombol pilot, atau komplek uji coba lokal. Semua itu hanya ada di versi uji coba (`DEMO_MODE=true`). Kalau versi rilis belum tersambung ke server, yang tampil hanya kartu "Server belum tersambung".
+
+### Buat komplek: wizard 4 langkah
+
+Pengurus pertama menjadi Ketua. Tiap langkah dicek sebelum lanjut, dan nilai bawaan sudah terisi.
+
+| Langkah | Isian | Catatan |
+| --- | --- | --- |
+| 1. Data komplek | Nama komplek, nama Anda, nomor WhatsApp aktif | Nama minimal 3 huruf |
+| 2. Rumah Anda | Blok, nomor, status (dihuni atau disewakan) | Pengurus juga warga dan ikut bayar iuran |
+| 3. Rekening untuk iuran | Nama bank, nomor rekening (6 sampai 20 angka), nama pemilik | Rekening lain bisa ditambah nanti |
+| 4. Item iuran (IPL) | Keamanan dan kebersihan, bawaan Rp100.000 + Rp100.000 | Isi 0 untuk item yang tidak dipungut; maksimal Rp10.000.000 per item; total per rumah tampil langsung |
+
+Setelah **Buat komplek**, server menyimpan komplek, rumah ketua, rekening, dan **tagihan bulan berjalan** sekaligus. Kirim ulang karena sinyal putus tidak membuat komplek dobel (kunci idempoten). Kalau server menolak salah satu isian, wizard kembali ke langkah isian itu.
+
+### Persiapan komplek
+
+Begitu komplek dibuat, muncul kartu **Komplek [nama] sudah siap** berisi ringkasan rumah, rekening, dan item iuran yang ditagih, dengan tombol **Lanjutkan** atau **Nanti saja**. Lalu tiga langkah berurutan:
+
+| Langkah | Yang dilakukan | Syarat lanjut |
+| --- | --- | --- |
+| 1. Undang pengurus | Pilih jabatan (bendahara, koordinator keamanan, sekretaris, pemeriksa kas), buat link, kirim lewat WhatsApp. Penerima membuka link, melihat nama komplek dan jabatannya, menerima atau menolak, masuk dengan Google, lalu mengisi nomor WA serta blok dan nomor rumahnya. Link sekali pakai, berlaku 7 hari, bisa dibatalkan | Minimal 1 link pengurus dibuat atau 1 pengurus sudah bergabung. Langkah ini hanya untuk ketua |
+| 2. Jadwal shift satpam | Pilih 2 atau 3 shift, lalu jam mulai tiap shift. Jam selesai mengikuti shift berikutnya | Jam harus bersambung dan menutup 24 jam |
+| 3. Satpam aktif | Tambah satpam cukup dengan nama. Pilih **HP pos bersama** (tanpa akun Google, PIN 6 angka dibuat otomatis) atau **HP pribadi** satpam (link undangan, wajib masuk dengan Google). Lalu **Terbitkan jadwal & selesai** | Minimal 1 satpam aktif untuk menerbitkan jadwal. Bisa dilewati; info satpam di beranda warga tetap tersembunyi sampai jadwal terbit |
+
+Persiapan komplek bisa dibuka lagi dari kartu Kesiapan komplek (tombol **Lanjutkan persiapan**, atau baris Jadwal shift). Saat dibuka lagi, langsung ke langkah shift bila undangan pengurus sudah beres atau yang membuka bukan ketua. Setelah itu pengurus mana pun bisa **Bagikan** link warga dan poster QR untuk grup WhatsApp dan papan pos.
 
 ### Kartu Kesiapan komplek
 
-Kartu ini ada di beranda pengurus sampai semua item wajib selesai, dan selalu bisa dibuka lagi dari **Pengurus & pengaturan**. Centang muncul sendiri dari data nyata di server, bukan dari tombol "sudah". Tiap baris langsung membuka formulirnya.
+Kartu ini ada di beranda pengurus sampai semua item wajib selesai, dan selalu bisa dibuka lagi dari **Pengurus & pengaturan**. Selama pengurus lain belum bergabung (untuk ketua) atau jadwal belum terbit (untuk ketua dan koordinator keamanan), kartu ini punya tombol **Lanjutkan persiapan** yang membuka Persiapan komplek. Centang muncul sendiri dari data nyata di server, bukan dari tombol "sudah". Tiap baris langsung membuka formulirnya.
 
 | Kelompok | Item wajib |
 | --- | --- |
@@ -1425,10 +1472,10 @@ Item opsional bisa ditandai **Lewati** (pilihannya tersimpan di server, sama di 
 
 ### Warga dari daftar sampai Beranda
 
-1. Warga membuka link komplek, masuk dengan Google, dan mengisi form daftar rumah. Email diambil dari akun Google. Satu akun hanya boleh punya satu pengajuan yang menunggu.
-2. Layar **Menunggu persetujuan** punya tombol **Cek status**, memeriksa sendiri saat aplikasi dibuka kembali, dan pindah sendiri setelah disetujui. Notifikasi dikirim saat disetujui atau ditolak.
+1. Warga membuka link komplek, menerima undangan (atau menolaknya), masuk dengan Google, dan mengisi form daftar rumah. Email diambil dari akun Google. Satu akun hanya boleh punya satu pengajuan yang menunggu.
+2. Layar **Menunggu persetujuan** punya tombol **Cek status** dan tombol tutup yang mengeluarkan akun (supaya bisa ganti akun), memeriksa sendiri saat aplikasi dibuka kembali, dan pindah sendiri setelah disetujui. Notifikasi dikirim saat disetujui atau ditolak.
 3. Kalau ditolak, layar menampilkan alasan dari pengurus dan tombol **Perbaiki dan ajukan ulang**.
-4. Setelah disetujui, halaman **Lengkapi data diri** muncul sekali: kontak darurat dan pengingat WA (opsional). Ganti nomor WA dikirim sebagai pengajuan ke pengurus. Halaman ini hanya wajib bila ada data wajib yang masih kosong.
+4. Setelah disetujui, halaman **Lengkapi data diri** muncul sekali: kontak darurat dan pengingat WA (opsional). Ganti nomor WA dikirim sebagai pengajuan ke pengurus dan muncul di kartu **Permintaan ganti nomor WA** milik ketua dan sekretaris. Halaman ini hanya wajib bila ada data wajib yang masih kosong.
 5. Warga sampai di Beranda dengan tagihan bulan berjalan.
 
 Kalau link warga tersebar ke orang yang tidak berhak, ketua bisa menekan **Ganti kode komplek** di lembar Undang warga. Link dan poster lama langsung tidak berlaku; pendaftaran yang sudah masuk tetap ada.
@@ -1444,12 +1491,12 @@ Kalau link warga tersebar ke orang yang tidak berhak, ketua bisa menekan **Ganti
 
 - Setiap langkah punya nilai bawaan yang sudah terisi; pengurus cukup mengecek dan menekan tombol.
 - Semua link bisa dibuka dengan menempelkan pesan WhatsApp utuh atau mengetik kodenya saja (tanpa huruf yang mirip seperti 0/O dan 1/I).
-- Ada data contoh pilot di layar Masuk untuk mencoba aplikasi sebelum membuat komplek sungguhan.
-- Setelah langkah 4, beranda pengurus mengingatkan langkah peluncuran: jadwalkan hari pendaftaran bersama dan tunjuk duta gang.
+- Data contoh pilot hanya ada di versi uji coba (demo) untuk mencoba aplikasi. Versi rilis tidak pernah menampilkannya; CI menjalankan tes khusus dengan `DEMO_MODE=false` untuk memastikan tidak ada kebocoran mode uji coba.
+- Setelah warga diundang, beranda pengurus mengingatkan langkah peluncuran: jadwalkan hari pendaftaran bersama dan tunjuk duta gang.
 
 ## Roadmap: dari pilot ke produk komersial
 
-Aplikasi dimulai sebagai proyek pilot di komplek sendiri, tetapi sejak awal memakai **satu server untuk semua komplek**. Komplek lain cukup memasang aplikasi dan menjalankan 4 langkah Mulai pakai; tidak ada lagi tahap database terpisah per komplek.
+Aplikasi dimulai sebagai proyek pilot di komplek sendiri, tetapi sejak awal memakai **satu server untuk semua komplek**. Komplek lain cukup memasang aplikasi dan menjalankan alur Mulai pakai (wizard Buat komplek lalu Persiapan komplek); tidak ada lagi tahap database terpisah per komplek.
 
 ### Prinsip sejak hari pertama (tanpa biaya tambahan)
 
@@ -1463,7 +1510,7 @@ Aplikasi dimulai sebagai proyek pilot di komplek sendiri, tetapi sejak awal mema
 
 | Fase | Isi | Syarat lanjut ke fase berikutnya |
 | --- | --- | --- |
-| 1. Pilot di komplek sendiri | Tahap pengerjaan 1–4 dibangun dan dipakai 40 rumah. Pengurus menjalankan 4 langkah Mulai pakai sendiri. Biaya layanan Rp0. | Target adopsi tercapai selama 3 bulan berturut-turut (90% rumah terdaftar, 80% bayar lewat aplikasi), tidak ada bug kritis yang terbuka, dan pengurus merasa terbantu. |
+| 1. Pilot di komplek sendiri | Tahap pengerjaan 1–4 dibangun dan dipakai 40 rumah. Pengurus menjalankan alur Mulai pakai sendiri. Biaya layanan Rp0. | Target adopsi tercapai selama 3 bulan berturut-turut (90% rumah terdaftar, 80% bayar lewat aplikasi), tidak ada bug kritis yang terbuka, dan pengurus merasa terbantu. |
 | 2. Dibuka untuk komplek lain | Server yang sama, tanpa setup teknis per komplek. Halaman perkenalan sederhana, panduan singkat, dan kebijakan privasi. Tetap paket gratis selama batasnya cukup. | Satu komplek lain berhasil mulai sendiri dalam satu hari hanya dengan aplikasi. |
 | 3. Layanan langganan | Langganan per rumah per bulan saat jumlah komplek membuat paket gratis tidak cukup. Dukungan pelanggan, pemantauan, dan backup terpusat. Biaya server dibebankan ke harga langganan. | — |
 
@@ -1522,7 +1569,7 @@ Tabel untuk kehadiran dan gaji: **attendance** (kehadiran per shift), **leave\_r
 
 ### Tahapan pengerjaan
 
-1. **Tahap 1 (inti):** alur Mulai pakai 4 langkah dari HP (buat komplek, undang pengurus, HP pos dan satpam, undang warga) dan kartu Kesiapan komplek, data rumah dan warga, iuran rutin, upload bukti dan verifikasi, kalender bayar, status semua rumah, web admin dasar, peran pengurus, pengingat tagihan lewat WhatsApp, riwayat aktivitas, ekspor dan pulihkan data komplek.
+1. **Tahap 1 (inti):** alur Mulai pakai dari HP (wizard Buat komplek 4 langkah, Persiapan komplek: undang pengurus, shift satpam, satpam aktif, lalu undang warga) dan kartu Kesiapan komplek, data rumah dan warga, iuran rutin, upload bukti dan verifikasi, kalender bayar, status semua rumah, web admin dasar, peran pengurus, pengingat tagihan lewat WhatsApp, riwayat aktivitas, ekspor dan pulihkan data komplek.
 2. **Tahap 2 (satpam):** shift, satpam bertugas, patroli dengan foto dan GPS, reminder, offline, tukar shift, buku tamu, data kendaraan, buku mutasi jaga, paket dan kurir.
 3. **Tahap 3 (uang dan poin):** iuran tambahan, keuangan dan laporan warga, poin, aktivitas tambahan, slip gaji.
 4. **Tahap 4 (pelengkap):** keluhan warga (termasuk anonim), pusat informasi, pengumuman dengan tanda sudah dibaca, export PDF, tombol darurat, kegiatan warga dan voting, lalu fitur kerukunan warga (lomba antar gang, titip rumah, kabar warga, sapa warga baru, papan tolong-menolong, pinjam barang, usaha warga).
