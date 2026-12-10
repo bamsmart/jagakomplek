@@ -1179,10 +1179,19 @@ Future<void> showInviteResidentsSheet(
   return _showSheet(context, (ctx) => _InviteResidentsSheet(repository));
 }
 
-class _InviteResidentsSheet extends StatelessWidget {
+class _InviteResidentsSheet extends StatefulWidget {
   const _InviteResidentsSheet(this.repository);
 
   final KomplekRepository repository;
+
+  @override
+  State<_InviteResidentsSheet> createState() => _InviteResidentsSheetState();
+}
+
+class _InviteResidentsSheetState extends State<_InviteResidentsSheet> {
+  bool _rotating = false;
+
+  KomplekRepository get repository => widget.repository;
 
   String get _message =>
       'Warga ${repository.config.complexName}, iuran, jadwal satpam, dan laporan '
@@ -1194,6 +1203,49 @@ class _InviteResidentsSheet extends StatelessWidget {
     final mark = markResidentLinkShared(context, repository);
     await _share(context, _message);
     await mark;
+  }
+
+  /// Tahap 6.3 (UC-10): when the link reached people who should not join.
+  Future<void> _rotate(BuildContext context) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ctx.l10n.rotateCodeDialogTitle),
+        content: const Text(
+          'Link dan poster QR lama langsung tidak berlaku. Pendaftaran yang sudah masuk tetap ada. Bagikan link baru ke grup WhatsApp warga.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            key: const ValueKey<String>('rotate_code_confirm'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Ganti kode'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    setState(() => _rotating = true);
+    final rpc = _cloudRpc(context, repository);
+    String? error;
+    if (rpc != null) {
+      final res = await rpc.rotateJoinCode();
+      error = res.errorOrNull?.message;
+      final code = res.valueOrNull;
+      if (code != null) repository.rotateJoinCodeLocally(newCode: code);
+    } else {
+      error = repository.rotateJoinCodeLocally().errorOrNull?.message;
+    }
+    if (!mounted) return;
+    setState(() => _rotating = false);
+    _snack(
+      messenger,
+      error ?? 'Kode baru: ${repository.joinCode}. Link lama tidak berlaku.',
+    );
   }
 
   @override
@@ -1233,6 +1285,17 @@ class _InviteResidentsSheet extends StatelessWidget {
           icon: Icons.send_rounded,
           onPressed: () => unawaited(_shareAndMark(context)),
         ),
+        if (repository.currentUser.committeePositions.contains(
+          CommitteePosition.ketua,
+        )) ...<Widget>[
+          const SizedBox(height: 4),
+          TextButton.icon(
+            key: const ValueKey<String>('rotate_code_btn'),
+            onPressed: _rotating ? null : () => unawaited(_rotate(context)),
+            icon: const Icon(Icons.autorenew_rounded),
+            label: const Text('Ganti kode komplek'),
+          ),
+        ],
         const SizedBox(height: 10),
         Text(
           pending == 0

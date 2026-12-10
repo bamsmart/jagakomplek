@@ -13,7 +13,7 @@ Prinsip desain:
 - **Sulit dicurangi.** Foto langsung dari kamera, jam dari server, lokasi GPS, dan semua persetujuan tercatat siapa yang menyetujui.
 - **Semua bisa diatur.** Nominal iuran, jadwal shift, interval patroli, nilai poin, dan jabatan pengurus diatur dari web admin, bukan di kode.
 - **Ringan untuk pengurus.** Yang valid berjalan otomatis; pengurus hanya mengurus yang perlu dicek.
-- **Siap dipakai siapa saja.** Komplek mana pun bisa mulai sendiri dari HP dalam 4 langkah, tanpa Excel, tanpa web admin, dan tanpa bantuan developer (lihat [Mulai pakai: 4 langkah dari HP](#mulai-pakai-4-langkah-dari-hp)).
+- **Siap dipakai siapa saja.** Komplek mana pun bisa mulai sendiri dari HP dalam 4 langkah plus kartu Kesiapan komplek, tanpa Excel, tanpa web admin, dan tanpa bantuan developer (lihat [Mulai pakai dari HP](#mulai-pakai-dari-hp)).
 
 Modul utama:
 
@@ -134,7 +134,7 @@ Alur pendaftaran:
 1. Pengurus membagikan **satu link undangan warga** (atau poster QR) ke grup WhatsApp. Daftar rumah tidak perlu diisi dulu.
 2. Warga pasang aplikasi, buka link, masuk dengan akun Google, mengisi nomor HP untuk kontak, **mengetik blok dan nomor rumahnya sendiri**, lalu memilih status: pemilik, penyewa, atau keluarga. Aplikasi memberi tahu kalau rumah itu sudah ada di daftar atau belum.
 3. Pengurus cukup mengetuk **Setujui** supaya orang luar tidak bisa masuk. Kalau rumahnya belum ada di daftar, rumah itu **dibuat otomatis** saat disetujui, lengkap dengan kode unik 3 digit untuk nominal transfer dan tagihan mulai bulan berjalan.
-4. Daftar rumah bisa juga diimpor dari Excel, tetapi ini opsional (ada di "Lengkapi nanti").
+4. Daftar rumah bisa juga diimpor dari Excel, tetapi ini opsional (item opsional di kartu Kesiapan komplek).
 
 Penyewa:
 
@@ -665,7 +665,7 @@ Semua link penting komplek ada di satu menu, diatur dari web admin:
 
 Ketiganya ada di menu Lainnya, bukan di beranda, supaya beranda tetap berisi urusan pribadi warga.
 
-- **Nomor darurat:** daftar nomor penting yang bisa langsung ditelepon dengan satu ketukan: 112, polisi (110), pemadam kebakaran (113), ambulans (118/119), rumah sakit dan puskesmas terdekat, kantor polisi terdekat, PLN dan PDAM, pos satpam, pengurus, dan RT/RW. Pengurus mengisi nomor lokal di Lengkapi nanti (Info komplek).
+- **Nomor darurat:** daftar nomor penting yang bisa langsung ditelepon dengan satu ketukan: 112, polisi (110), pemadam kebakaran (113), ambulans (118/119), rumah sakit dan puskesmas terdekat, kantor polisi terdekat, PLN dan PDAM, pos satpam, pengurus, dan RT/RW. Pengurus mengisi nomor lokal di kartu Kesiapan komplek (Info komplek).
 - **Jadwal ronda warga (opsional):** untuk komplek yang masih menjalankan siskamling. Pengurus membuat jadwal bergilir per rumah; warga mendapat pengingat sehari sebelumnya, bisa tukar jadwal dengan tetangga, dan menandai hadir. Modul ini mati secara default.
 - **Laporkan masalah aplikasi:** warga, satpam, dan pengurus bisa mengirim laporan bug atau masukan langsung ke developer, otomatis disertai versi aplikasi, jenis HP, dan halaman terakhir yang dibuka, plus tangkapan layar opsional. Pelapor bisa melihat status laporannya (diterima, sedang diperbaiki, selesai).
 
@@ -1397,35 +1397,41 @@ Empat fitur ini membuat aplikasi lebih dipercaya dan lebih mudah dijual ke kompl
 
 Tabel tambahan: **guests** dan **guest\_visits** (tamu dan kunjungan), **vehicles**, **guard\_logbook** (mutasi jaga, kejadian, inventaris pos), **packages**, **reminder\_logs** (pengingat WhatsApp), **announcement\_reads**, **data\_exports**.
 
-## Mulai pakai: 4 langkah dari HP
+## Mulai pakai dari HP
 
-Komplek mana pun bisa mulai sendiri dari HP, tanpa Excel, tanpa web admin, dan tanpa developer. Server dibuat **satu untuk semua komplek** (lihat Tech stack), jadi Bams tidak perlu membuatkan Supabase per komplek. Semua yang dulu harus diisi di awal (rekening, saldo awal, tunggakan lama, titik patroli, aturan poin) dipindah ke daftar **Lengkapi nanti** dan tidak pernah menghalangi warga atau satpam.
+Komplek mana pun bisa mulai sendiri dari HP, tanpa Excel, tanpa web admin, dan tanpa developer. Server dibuat **satu untuk semua komplek** (lihat Tech stack), jadi Bams tidak perlu membuatkan Supabase per komplek. Alur ini diperbarui 10 Des 2026 sesuai keputusan Bams: rekening diisi saat membuat komplek, tagihan langsung bulan berjalan, data wajib warga lengkap sejak daftar, setiap pengurus juga punya rumah, HP pos tanpa akun Google, dan HP pribadi satpam wajib Google.
 
 ### Empat langkah
 
 | Langkah | Siapa | Yang dilakukan | Waktu |
 | --- | --- | --- | --- |
-| 1. Buat komplek | Pengurus pertama (menjadi Ketua) | Pasang aplikasi, masuk dengan Google, ketuk **Buat komplek baru**. Isi nama komplek, blok dan nomor rumahnya sendiri (pengurus juga warga), dan iuran per bulan (bawaan keamanan Rp100.000 + kebersihan Rp100.000). Tagihan pertama terbit bulan depan. | 2 menit |
-| 2. Ajak pengurus | Ketua | Di kartu **Mulai pakai**, ketuk **Kirim link**, pilih jabatan (bendahara, koordinator keamanan, sekretaris, pemeriksa kas), lalu kirim lewat WhatsApp. Penerima pasang aplikasi, buka link, masuk dengan Google, dan langsung menjadi pengurus dengan jabatan itu. Link sekali pakai, berlaku 7 hari. | 1 menit per orang |
-| 3. Siapkan HP pos dan satpam | Ketua atau koordinator keamanan | Di HP yang akan ditaruh di pos, masuk sekali lalu nyalakan **Jadikan HP ini HP pos**. Tambah satpam cukup dengan **nama**; PIN 6 angka dibuat otomatis. Jadwal shift bergilir ikut dibuat otomatis, jadi satpam bisa masuk shift hari itu juga. Untuk satpam yang memakai HP sendiri, pilih **HP pribadi** dan kirim link-nya ke WhatsApp satpam. | 1 menit per satpam |
-| 4. Undang warga | Pengurus mana pun | Ketuk **Bagikan**: satu link dan poster QR untuk grup WhatsApp dan papan pos. Warga memilih blok dan nomor rumahnya sendiri, pengurus tinggal ketuk **Setujui**. Rumah terbentuk otomatis dari warga yang mendaftar. | Sekali bagikan |
+| 1. Buat komplek | Pengurus pertama (menjadi Ketua) | Pasang aplikasi, masuk dengan Google, ketuk **Buat komplek baru**. Isi nama komplek, blok dan nomor rumahnya sendiri beserta status rumah (dihuni atau disewa), **rekening tujuan transfer**, dan iuran per bulan (bawaan keamanan Rp100.000 + kebersihan Rp100.000). Tagihan pertama langsung untuk **bulan berjalan**. Kirim ulang karena sinyal putus tidak membuat komplek dobel. | 3 menit |
+| 2. Ajak pengurus | Ketua | Di kartu **Kesiapan komplek**, ketuk **Kirim link**, pilih jabatan (bendahara, koordinator keamanan, sekretaris, pemeriksa kas), lalu kirim lewat WhatsApp. Penerima membuka link, melihat nama komplek dan jabatannya dulu, masuk dengan Google, lalu mengisi nomor WA serta blok dan nomor rumahnya (wajib). Rumahnya disetujui pengurus lain, bukan dirinya sendiri. Link sekali pakai, berlaku 7 hari, dan bisa dibatalkan. | 1 menit per orang |
+| 3. Siapkan HP pos dan satpam | Ketua atau koordinator keamanan | HP pos **tanpa akun Google**: pindai QR pemasangan dengan kamera HP pos (atau ketik kodenya). Tambah satpam cukup dengan nama; PIN 6 angka dibuat otomatis. Satpam yang memakai HP sendiri membuka link undangannya dan **wajib masuk dengan Google**. Simpan titik patroli dengan berdiri di tiap gang (GPS lebih dari 50 m ditolak), lalu terbitkan jadwal shift; jadwal baru bisa dibuat setelah ada satpam dan titik patroli. | 5 menit |
+| 4. Undang warga | Pengurus mana pun | Ketuk **Bagikan**: satu link dan poster QR untuk grup WhatsApp dan papan pos. Warga mengisi nama, WA, blok, nomor, peran (pemilik, penyewa, keluarga), dan status rumah (dihuni atau disewa). Pengurus menyetujui, atau menolak dengan alasan. Rumah terbentuk otomatis dan tagihan bulan berjalan langsung terbit. | Sekali bagikan |
 
-Kartu **Mulai pakai** di beranda pengurus menunjukkan langkah yang sudah dan belum selesai, lalu hilang sendiri setelah keempatnya selesai.
+### Kartu Kesiapan komplek
 
-### Lengkapi nanti
+Kartu ini ada di beranda pengurus sampai semua item wajib selesai, dan selalu bisa dibuka lagi dari **Pengurus & pengaturan**. Centang muncul sendiri dari data nyata di server, bukan dari tombol "sudah". Tiap baris langsung membuka formulirnya.
 
-Daftar ini ada di beranda pengurus di bawah kartu Mulai pakai. Semuanya opsional, bisa diisi bertahap, dan tiap baris punya tombol **Buka** serta **Sudah/Lewati**.
+| Kelompok | Item wajib |
+| --- | --- |
+| Tim pengurus | Pengurus lain bergabung |
+| Satpam | Satpam terdaftar, HP pos atau HP pribadi satpam aktif, titik patroli, jadwal shift, satpam masuk shift pertama |
+| Keuangan | Rekening tujuan transfer, saldo awal kas (boleh perkiraan) |
+| Warga | Link warga dibagikan, warga pertama disetujui |
 
-| Item | Kenapa boleh menyusul | Selesai otomatis saat |
-| --- | --- | --- |
-| Rekening tujuan transfer | Cukup **satu rekening** (rekening bendahara atau rekening komplek), diisi lewat **Tambah rekening**: nama bank, nomor, atas nama. Sebelum diisi, layar Bayar meminta warga bayar tunai ke pengurus | Ada rekening aktif |
-| Jadwal shift satpam | Jadwal bergilir sudah dibuat otomatis; koordinator bisa menggantinya dengan jadwal sendiri | Ada jadwal |
-| Titik patroli | Satpam tetap patroli dengan titik "Keliling komplek"; koordinator berdiri di tiap gang dan ketuk **Simpan lokasi gang ini** | Ada titik tersimpan |
-| Saldo awal kas | Kas mulai dari Rp0; saldo lama bisa dicatat kapan saja | Ditandai sudah |
-| Tunggakan lama | Lewati kalau mulai dari nol | Ditandai sudah |
-| Aturan poin dan gaji satpam | Sudah memakai nilai bawaan | Ditandai sudah |
-| Info komplek | Link CCTV, grup WhatsApp, dan nomor penting | Ada link |
-| Impor data rumah dari Excel | Rumah juga terbentuk dari warga yang mendaftar | Impor berhasil |
+Item opsional bisa ditandai **Lewati** (pilihannya tersimpan di server, sama di semua HP pengurus): tunggakan lama, info komplek (link CCTV, grup WhatsApp, nomor penting), aturan poin dan gaji satpam (sudah memakai nilai bawaan), dan impor data rumah dari Excel.
+
+### Warga dari daftar sampai Beranda
+
+1. Warga membuka link komplek, masuk dengan Google, dan mengisi form daftar rumah. Email diambil dari akun Google. Satu akun hanya boleh punya satu pengajuan yang menunggu.
+2. Layar **Menunggu persetujuan** punya tombol **Cek status**, memeriksa sendiri saat aplikasi dibuka kembali, dan pindah sendiri setelah disetujui. Notifikasi dikirim saat disetujui atau ditolak.
+3. Kalau ditolak, layar menampilkan alasan dari pengurus dan tombol **Perbaiki dan ajukan ulang**.
+4. Setelah disetujui, halaman **Lengkapi data diri** muncul sekali: kontak darurat dan pengingat WA (opsional). Ganti nomor WA dikirim sebagai pengajuan ke pengurus. Halaman ini hanya wajib bila ada data wajib yang masih kosong.
+5. Warga sampai di Beranda dengan tagihan bulan berjalan.
+
+Kalau link warga tersebar ke orang yang tidak berhak, ketua bisa menekan **Ganti kode komplek** di lembar Undang warga. Link dan poster lama langsung tidak berlaku; pendaftaran yang sudah masuk tetap ada.
 
 ### Kepemilikan data dan akses developer
 
@@ -1516,7 +1522,7 @@ Tabel untuk kehadiran dan gaji: **attendance** (kehadiran per shift), **leave\_r
 
 ### Tahapan pengerjaan
 
-1. **Tahap 1 (inti):** alur Mulai pakai 4 langkah dari HP (buat komplek, undang pengurus, HP pos dan satpam, undang warga) dan daftar Lengkapi nanti, data rumah dan warga, iuran rutin, upload bukti dan verifikasi, kalender bayar, status semua rumah, web admin dasar, peran pengurus, pengingat tagihan lewat WhatsApp, riwayat aktivitas, ekspor dan pulihkan data komplek.
+1. **Tahap 1 (inti):** alur Mulai pakai 4 langkah dari HP (buat komplek, undang pengurus, HP pos dan satpam, undang warga) dan kartu Kesiapan komplek, data rumah dan warga, iuran rutin, upload bukti dan verifikasi, kalender bayar, status semua rumah, web admin dasar, peran pengurus, pengingat tagihan lewat WhatsApp, riwayat aktivitas, ekspor dan pulihkan data komplek.
 2. **Tahap 2 (satpam):** shift, satpam bertugas, patroli dengan foto dan GPS, reminder, offline, tukar shift, buku tamu, data kendaraan, buku mutasi jaga, paket dan kurir.
 3. **Tahap 3 (uang dan poin):** iuran tambahan, keuangan dan laporan warga, poin, aktivitas tambahan, slip gaji.
 4. **Tahap 4 (pelengkap):** keluhan warga (termasuk anonim), pusat informasi, pengumuman dengan tanda sudah dibaca, export PDF, tombol darurat, kegiatan warga dan voting, lalu fitur kerukunan warga (lomba antar gang, titip rumah, kabar warga, sapa warga baru, papan tolong-menolong, pinjam barang, usaha warga).

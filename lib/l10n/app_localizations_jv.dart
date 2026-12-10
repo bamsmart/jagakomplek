@@ -1333,4 +1333,7 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get rejectReasonLabel => 'Alesan ditolak';
+
+  @override
+  String get rotateCodeDialogTitle => 'Ganti kode komplek?';
 }

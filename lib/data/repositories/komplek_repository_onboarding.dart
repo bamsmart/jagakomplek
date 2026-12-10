@@ -481,6 +481,32 @@ extension KomplekOnboarding on KomplekRepository {
     return AppSuccess<ComplexLink>(link);
   }
 
+  /// Tahap 6.3: the resident code after `rotate_join_code` (production) or a
+  /// fresh one (demo). Only the ketua may rotate it.
+  AppResult<String> rotateJoinCodeLocally({String? newCode}) {
+    if (!_currentUser.committeePositions.contains(CommitteePosition.ketua)) {
+      return KomplekRepository._fail(
+        'FORBIDDEN',
+        'Hanya ketua yang bisa mengganti kode komplek.',
+      );
+    }
+    final old = _joinCode;
+    var code = newCode ?? generateCode(6);
+    while (newCode == null && code == old) {
+      code = generateCode(6);
+    }
+    _joinCode = code;
+    _residentLinkShared = false;
+    _appendAudit(
+      module: 'setup',
+      action: 'Ganti kode komplek',
+      oldValue: old,
+      newValue: code,
+    );
+    _notify();
+    return AppSuccess<String>(code);
+  }
+
   ComplexInvite? findInvite(String codeOrLink) {
     final code = OnboardingLinks.extractCode(codeOrLink);
     if (code == null) return null;

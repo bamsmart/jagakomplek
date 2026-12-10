@@ -401,5 +401,6 @@
   "profileWaReminderTitle": "Pangeling iuran liwat WhatsApp",
   "profileWaReminderSubtitle": "Dikirim sadurunge jatuh tempo.",
   "profileCompletionTitle": "Lengkapi data diri",
-  "rejectReasonLabel": "Alesan ditolak"
+  "rejectReasonLabel": "Alesan ditolak",
+  "rotateCodeDialogTitle": "Ganti kode komplek?"
 }

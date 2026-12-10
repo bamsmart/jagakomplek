@@ -1332,4 +1332,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get rejectReasonLabel => 'Alasan penolakan';
+
+  @override
+  String get rotateCodeDialogTitle => 'Ganti kode komplek?';
 }

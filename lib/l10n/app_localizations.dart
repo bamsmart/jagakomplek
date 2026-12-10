@@ -2515,6 +2515,12 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Alasan penolakan'**
   String get rejectReasonLabel;
+
+  /// No description provided for @rotateCodeDialogTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Ganti kode komplek?'**
+  String get rotateCodeDialogTitle;
 }
 
 class _AppLocalizationsDelegate

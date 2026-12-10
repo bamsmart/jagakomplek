@@ -23,3 +23,5 @@ Dokumen rencana kerja:
   (Supabase, login Firebase Auth, notifikasi FCM, foto, CI/CD, Play Store), lengkap
   dengan urutan, estimasi, tugas yang butuh Bams, dan kriteria selesai.
 - `panduan-tahap0-akun.md` : panduan menyiapkan akun server bersama.
+- `panduan-uji-hp-fisik.md` : skenario uji onboarding di HP sungguhan (buat komplek,
+  undangan, HP pos, satpam, kesiapan, warga), termasuk kasus tepi per use case.

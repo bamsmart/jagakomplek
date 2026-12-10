@@ -1329,4 +1329,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rejectReasonLabel => 'Reason for rejection';
+
+  @override
+  String get rotateCodeDialogTitle => 'Change the complex code?';
 }

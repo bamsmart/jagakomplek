@@ -1090,6 +1090,17 @@ class SupabaseRpcGateway {
     });
   }
 
+  /// Tahap 6.3 (UC-10): new resident code; the old link stops working.
+  Future<AppResult<String>> rotateJoinCode() {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'rotate_join_code',
+        const <String, dynamic>{},
+      );
+      return _idFrom(res, 'rotate_join_code');
+    });
+  }
+
   Future<AppResult<RemoteAddedGuard>> addGuardQuick({
     required String fullName,
     String phone = '',

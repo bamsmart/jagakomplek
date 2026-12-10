@@ -596,5 +596,6 @@
   "profileWaReminderTitle": "Pengingat iuran lewat WhatsApp",
   "profileWaReminderSubtitle": "Dikirim menjelang jatuh tempo.",
   "profileCompletionTitle": "Lengkapi data diri",
-  "rejectReasonLabel": "Alasan penolakan"
+  "rejectReasonLabel": "Alasan penolakan",
+  "rotateCodeDialogTitle": "Ganti kode komplek?"
 }
