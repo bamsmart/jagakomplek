@@ -18,6 +18,7 @@ import 'package:jaga_komplek/ui/core/widgets/visible_route_listenable_builder.da
 import 'package:jaga_komplek/ui/features/auth/login_and_pin_views.dart';
 import 'package:jaga_komplek/ui/features/onboarding/intro_splash_view.dart';
 import 'package:jaga_komplek/ui/features/onboarding/onboarding_views.dart';
+import 'package:jaga_komplek/ui/features/onboarding/session_loading_view.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_views.dart';
 import 'package:jaga_komplek/ui/features/satpam/satpam_secondary_views.dart';
 import 'package:jaga_komplek/ui/features/satpam/satpam_views.dart';
@@ -77,10 +78,13 @@ Future<void> main() async {
   unawaited(AppThemeController.instance.restore());
   unawaited(AppLocaleController.instance.restore());
 
-  final initialRoute =
-      isProdMode && (cloudAuth == null || cloudAuth.currentFirebaseUser == null)
+  // Production never paints a role home before the session profile is known:
+  // signed out -> Masuk; a saved session -> Memuat until restore decides.
+  final initialRoute = !isProdMode
+      ? AppRoute.wargaHome
+      : (cloudAuth == null || cloudAuth.currentFirebaseUser == null)
       ? AppRoute.login
-      : AppRoute.wargaHome;
+      : AppRoute.loading;
   final navController = AppNavigationController(initialRoute: initialRoute);
   KomplekRepository Function() activeRepoGetter = () => repository;
 
@@ -288,6 +292,7 @@ class _ComplexAppState extends State<_ComplexApp> {
     super.initState();
     _paymentDraft = PaymentDraftController.forRepository(widget.repository);
     _routerDelegate = AppRouterDelegate(
+      session: widget.session,
       repository: widget.repository,
       nav: widget.navController,
       paymentDraft: _paymentDraft,
@@ -513,6 +518,7 @@ class _CloudResilienceHost extends StatelessWidget {
 class AppRouterDelegate extends RouterDelegate<AppRoute>
     with ChangeNotifier, PopNavigatorRouterDelegateMixin<AppRoute> {
   AppRouterDelegate({
+    this.session,
     required this.repository,
     required this.nav,
     required this.paymentDraft,
@@ -523,10 +529,21 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
     nav.addListener(notifyListeners);
   }
 
+  final AppSession? session;
   final KomplekRepository repository;
   final AppNavigationController nav;
   final PaymentDraftController paymentDraft;
   final Listenable _screenListenable;
+
+  /// Production builds require a Google account for everything except the
+  /// public routes ([AppRoute.isPublicRoute]).
+  bool _needsSignIn(AppRoute route) {
+    final s = session;
+    if (s == null || repository.isDemoMode || !s.isCloudAuthAvailable) {
+      return false;
+    }
+    return !AppRoute.isPublicRoute(route) && !s.isSignedIn;
+  }
 
   @override
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -557,6 +574,16 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
       if (nav.hasCustomInitialRoute && configuration == AppRoute.wargaHome) {
         return;
       }
+      // While a saved session is restoring, the session decides the first
+      // screen (an opened /gabung link is already kept as pendingInviteCode).
+      if (nav.currentRoute == AppRoute.loading) return;
+    }
+    if (_needsSignIn(configuration)) {
+      if (configuration != AppRoute.joinInvite) {
+        session?.postLoginIntent = configuration;
+      }
+      nav.go(AppRoute.login);
+      return;
     }
     nav.go(configuration);
   }
@@ -651,6 +678,9 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
   }
 
   Widget _buildScreenForRoute(AppRoute route) {
+    if (_needsSignIn(route)) {
+      return LoginView(repository: repository, nav: nav);
+    }
     if (!AppRouteGuard.canAccess(
       route,
       user: repository.currentUser,
@@ -661,6 +691,7 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
     }
     return switch (route.path) {
       '/masuk' => LoginView(repository: repository, nav: nav),
+      '/memuat' => SessionLoadingView(nav: nav),
       '/mulai' => CreateComplexView(repository: repository, nav: nav),
       '/gabung' => JoinWithCodeView(repository: repository, nav: nav),
       '/warga' => WargaHomeView(repository: repository, nav: nav),

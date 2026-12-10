@@ -8,6 +8,10 @@ class AppRoute {
 
   static const AppRoute login = AppRoute._('/masuk');
 
+  /// Shown while a saved Google session is being restored, so no role home
+  /// screen is ever painted before the session profile decides the target.
+  static const AppRoute loading = AppRoute._('/memuat');
+
   /// Langkah 1: buat komplek baru (pengurus).
   static const AppRoute createComplex = AppRoute._('/mulai');
 
@@ -73,6 +77,7 @@ class AppRoute {
 
   static const List<AppRoute> allRoutes = <AppRoute>[
     login,
+    loading,
     createComplex,
     joinInvite,
     wargaHome,
@@ -117,6 +122,15 @@ class AppRoute {
     pengurusDashboard,
     pengurusAudit,
   ];
+
+  /// Routes reachable without a signed-in Google account in production:
+  /// the sign-in screen, the session loader, the install guide, and the guard
+  /// post phone (paired with a code, no Google account).
+  static bool isPublicRoute(AppRoute route) =>
+      route == login ||
+      route == loading ||
+      route == wargaPasang ||
+      route == satpamMasukShift;
 
   @override
   bool operator ==(Object other) =>
@@ -180,7 +194,8 @@ class AppNavigationController extends ChangeNotifier {
     return currentRoute == AppRoute.wargaHome ||
         currentRoute == AppRoute.satpamHome ||
         currentRoute == AppRoute.pengurusDashboard ||
-        currentRoute == AppRoute.login;
+        currentRoute == AppRoute.login ||
+        currentRoute == AppRoute.loading;
   }
 
   /// Fallback Home route when the stack has only 1 entry and it is NOT a home
@@ -188,6 +203,7 @@ class AppNavigationController extends ChangeNotifier {
   AppRoute get fallbackHomeRoute {
     final path = currentRoute.path;
     if (path == '/satpam/masuk-shift' ||
+        path == '/memuat' ||
         path == '/mulai' ||
         path == '/gabung' ||
         path == '/warga/daftar' ||

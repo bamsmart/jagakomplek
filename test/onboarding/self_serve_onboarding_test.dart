@@ -28,10 +28,11 @@ void main() {
       expect(repo.currentUser.houseIds, <String>[repo.houses.single.id]);
       expect(repo.guards, isEmpty);
       expect(repo.joinCode, hasLength(6));
-      // Tagihan pertama bulan depan, tidak mundur ke bulan berjalan.
+      // Keputusan Bams 10 Des 2026: iuran mulai bulan berjalan, warga
+      // langsung membayar bulan ini.
       final months = repo.bills.map((b) => b.month).toSet();
-      expect(months.contains(const BillingMonth(2027, 1)), isFalse);
-      expect(months.contains(const BillingMonth(2027, 2)), isTrue);
+      expect(months.contains(const BillingMonth(2027, 1)), isTrue);
+      expect(months.contains(const BillingMonth(2026, 12)), isFalse);
       expect(repo.isOnboardingStepDone(OnboardingStep.buatKomplek), isTrue);
       expect(repo.onboardingDoneCount, 1);
       expect(
@@ -425,6 +426,22 @@ void main() {
       await tester.enterText(
         find.byKey(const ValueKey<String>('create_number_field')),
         '7',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('create_phone_field')),
+        '081234567890',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('create_bank_name_field')),
+        'BCA',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('create_bank_number_field')),
+        '1234567890',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('create_bank_holder_field')),
+        'Ratna Dewi',
       );
       final submit = find.byKey(const ValueKey<String>('create_submit_btn'));
       await tester.ensureVisible(submit);

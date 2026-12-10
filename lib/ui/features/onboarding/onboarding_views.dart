@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/idempotency_key.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
@@ -16,8 +17,9 @@ import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
-/// Langkah 1 dari 4: pengurus creates a complex with a name and the monthly
-/// dues. Everything else moves to "Lengkapi nanti" on the committee home.
+/// Langkah 1: the ketua creates the complex with its name, their own house
+/// (wajib: blok, nomor, dihuni atau disewa), their WhatsApp, the destination
+/// bank account (wajib), and the monthly dues, which start this month.
 class CreateComplexView extends StatefulWidget {
   const CreateComplexView({
     super.key,
@@ -38,6 +40,15 @@ class _CreateComplexViewState extends State<CreateComplexView> {
   final TextEditingController _founderName = TextEditingController();
   final TextEditingController _block = TextEditingController();
   final TextEditingController _number = TextEditingController();
+  final TextEditingController _phone = TextEditingController();
+  final TextEditingController _bankName = TextEditingController();
+  final TextEditingController _bankNumber = TextEditingController();
+  final TextEditingController _bankHolder = TextEditingController();
+  bool _houseRented = false;
+
+  /// One key per form: a resend after a lost response returns the same
+  /// complex instead of creating a second one.
+  final String _clientOperationId = IdempotencyKeyGenerator.next('cx');
   final TextEditingController _securityFee = TextEditingController(
     text: RupiahFormatter.formatDigits(100000),
   );
@@ -53,6 +64,10 @@ class _CreateComplexViewState extends State<CreateComplexView> {
     _founderName.dispose();
     _block.dispose();
     _number.dispose();
+    _phone.dispose();
+    _bankName.dispose();
+    _bankNumber.dispose();
+    _bankHolder.dispose();
     _securityFee.dispose();
     _cleaningFee.dispose();
     super.dispose();
@@ -81,36 +96,38 @@ class _CreateComplexViewState extends State<CreateComplexView> {
         _error = null;
       });
       try {
-        final createdRes = await cloudAuth.rpcGateway.createComplex(
+        final createdRes = await cloudAuth.rpcGateway.createComplexWithHouse(
           complexName: _complexName.text.trim(),
           founderName: _founderName.text.trim(),
+          founderPhone: _phone.text.trim(),
+          houseBlock: _block.text.trim(),
+          houseNumber: _number.text.trim(),
+          houseRented: _houseRented,
+          bankName: _bankName.text.trim(),
+          bankAccountNumber: _bankNumber.text.trim(),
+          bankAccountHolder: _bankHolder.text.trim(),
           securityFeeIdr: security,
           cleaningFeeIdr: cleaning,
+          clientOperationId: _clientOperationId,
         );
         if (!mounted) return;
         if (createdRes.isFailure) {
           setState(() => _error = createdRes.errorOrNull!.message);
           return;
         }
-        final created = createdRes.valueOrNull!;
-        unawaited(session.refreshCloudMemberships());
-        final repo = KomplekRepository.createNewComplex(
-          complexName: _complexName.text,
-          founderName: _founderName.text,
-          founderEmail: cloudAuth.currentFirebaseUser?.email ?? '',
-          founderBlock: _block.text,
-          founderNumber: _number.text,
-          securityFeeIdr: security,
-          cleaningFeeIdr: cleaning,
-          mediaOcrService: widget.repository.mediaOcrService,
-          locationService: widget.repository.locationService,
-          offlineQueueStorage: widget.repository.syncQueue.storage,
-          isDemoMode: false,
-          complexId: created.complexId,
-          joinCode: created.joinCode,
-          founderUserId: created.founderUserId,
-        );
-        session.openComplex(repo);
+        // The server is the source of truth: load what it saved (house,
+        // account, this month's bill) instead of building data on the phone.
+        await session.refreshCloudMemberships();
+        final hydrated = await session.hydrateActiveCloudComplex();
+        if (!mounted) return;
+        if (hydrated.isFailure) {
+          setState(
+            () => _error =
+                'Komplek sudah dibuat, tetapi datanya belum termuat '
+                '(${hydrated.errorOrNull!.message}). Ketuk tombol sekali lagi '
+                'untuk memuat ulang; komplek tidak akan dibuat dua kali.',
+          );
+        }
         return;
       } finally {
         if (mounted) {
@@ -122,14 +139,25 @@ class _CreateComplexViewState extends State<CreateComplexView> {
     final repo = KomplekRepository.createNewComplex(
       complexName: _complexName.text,
       founderName: _founderName.text,
+      founderPhone: _phone.text,
       founderBlock: _block.text,
       founderNumber: _number.text,
+      founderHouseRented: _houseRented,
       securityFeeIdr: security,
       cleaningFeeIdr: cleaning,
       mediaOcrService: widget.repository.mediaOcrService,
       locationService: widget.repository.locationService,
       offlineQueueStorage: widget.repository.syncQueue.storage,
     );
+    final accountRes = repo.addBankAccount(
+      bankName: _bankName.text,
+      accountNumber: _bankNumber.text,
+      holderName: _bankHolder.text,
+    );
+    if (accountRes.isFailure) {
+      setState(() => _error = accountRes.errorOrNull!.message);
+      return;
+    }
     session.openComplex(repo);
   }
 
@@ -210,11 +238,107 @@ class _CreateComplexViewState extends State<CreateComplexView> {
                         ),
                       ),
                       const SizedBox(height: 12),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        key: const ValueKey<String>('create_phone_field'),
+                        controller: _phone,
+                        keyboardType: TextInputType.phone,
+                        inputFormatters: AppInputFormatters.phone,
+                        validator: (v) =>
+                            AppInputValidators.validateIndonesianPhone(
+                              v,
+                              fieldName: 'Nomor WhatsApp',
+                            ),
+                        decoration: InputDecoration(
+                          labelText: l10n.fieldActiveWhatsapp,
+                          hintText: l10n.hintPhoneExample,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
                       AddressFields(
                         block: _block,
                         number: _number,
                         keyPrefix: 'create',
                         helper: l10n.helperFounderHouse,
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        children: <Widget>[
+                          ChoiceChip(
+                            key: const ValueKey<String>(
+                              'create_house_occupied',
+                            ),
+                            label: const Text('Dihuni'),
+                            selected: !_houseRented,
+                            onSelected: (_) =>
+                                setState(() => _houseRented = false),
+                          ),
+                          ChoiceChip(
+                            key: const ValueKey<String>('create_house_rented'),
+                            label: const Text('Disewakan'),
+                            selected: _houseRented,
+                            onSelected: (_) =>
+                                setState(() => _houseRented = true),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      const _FieldTitle('Rekening tujuan transfer iuran'),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        key: const ValueKey<String>('create_bank_name_field'),
+                        controller: _bankName,
+                        textCapitalization: TextCapitalization.characters,
+                        inputFormatters: AppInputFormatters.shortText,
+                        validator: (v) => (v ?? '').trim().length < 2
+                            ? 'Isi nama bank, misalnya BCA.'
+                            : null,
+                        decoration: InputDecoration(
+                          labelText: l10n.fieldBankName,
+                          hintText: l10n.hintBankName,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        key: const ValueKey<String>('create_bank_number_field'),
+                        controller: _bankNumber,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: <TextInputFormatter>[
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(20),
+                        ],
+                        validator: (v) {
+                          final n = (v ?? '').trim().length;
+                          return n < 6 || n > 20
+                              ? 'Nomor rekening 6 sampai 20 angka.'
+                              : null;
+                        },
+                        decoration: InputDecoration(
+                          labelText: l10n.fieldAccountNumber,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        key: const ValueKey<String>('create_bank_holder_field'),
+                        controller: _bankHolder,
+                        textCapitalization: TextCapitalization.words,
+                        inputFormatters: AppInputFormatters.personName,
+                        validator: (v) => (v ?? '').trim().length < 2
+                            ? 'Isi nama pemilik rekening.'
+                            : null,
+                        decoration: InputDecoration(
+                          labelText: l10n.fieldAccountHolder,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Warga mentransfer iuran ke rekening ini. Rekening lain '
+                        'bisa ditambah nanti.',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                       const SizedBox(height: 16),
                       _FieldTitle(l10n.sectionMonthlyDuesPerHouse),

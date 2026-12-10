@@ -15,6 +15,18 @@ final class SupabaseErrorMapper {
     caseSensitive: false,
   );
 
+  static const List<(String, String)> _formErrors = <(String, String)>[
+    ('INVALID_PHONE', 'Isi nomor WhatsApp yang aktif.'),
+    ('INVALID_ADDRESS', 'Isi blok dan nomor rumah.'),
+    ('INVALID_HOUSE_STATUS', 'Pilih status rumah: dihuni atau disewa.'),
+    (
+      'INVALID_ACCOUNT',
+      'Periksa rekening: nama bank, nama pemilik, dan nomor 6 sampai 20 angka.',
+    ),
+    ('INVALID_FEE', 'Iuran bulanan harus lebih dari Rp0.'),
+    ('INVALID_NAME', 'Periksa nama: minimal 3 huruf.'),
+  ];
+
   static AppException map(Object error) {
     if (error is AppException) return error;
     final raw = error.toString();
@@ -179,6 +191,12 @@ final class SupabaseErrorMapper {
         message: 'Link undangan tidak ditemukan atau sudah dibatalkan.',
       );
     }
+    // Form validation raised by onboarding RPCs (create_complex_v2, 0017).
+    for (final (code, message) in _formErrors) {
+      if (upper.contains(code)) {
+        return AppException(code: code, message: message);
+      }
+    }
     if (upper.contains('COMPLEX_NOT_FOUND')) {
       return const AppException(
         code: 'COMPLEX_NOT_FOUND',
@@ -306,6 +324,7 @@ class RemoteCreatedComplex {
     required this.complexId,
     required this.joinCode,
     required this.founderUserId,
+    this.founderHouseId,
   });
 
   factory RemoteCreatedComplex.fromJson(Map<String, dynamic> json) {
@@ -319,6 +338,7 @@ class RemoteCreatedComplex {
           complexId: complexId,
           joinCode: joinCode,
           founderUserId: founderUserId,
+          founderHouseId: json['house_id'] as String?,
         ),
       _ => throw const FormatException(
         'Format respon create_complex tidak valid',
@@ -329,6 +349,9 @@ class RemoteCreatedComplex {
   final String complexId;
   final String joinCode;
   final String founderUserId;
+
+  /// The ketua's own house (`create_complex_v2`, migration 0017).
+  final String? founderHouseId;
 }
 
 @immutable
@@ -484,6 +507,43 @@ class SupabaseRpcGateway {
         'p_security_fee_idr': securityFeeIdr,
         'p_cleaning_fee_idr': cleaningFeeIdr,
       });
+      return RemoteCreatedComplex.fromJson(res);
+    });
+  }
+
+  /// Langkah 1 (migration 0017): complex + the ketua's own house + the
+  /// destination bank account + this month's bill, in one transaction.
+  /// [clientOperationId] makes a resend return the same complex.
+  Future<AppResult<RemoteCreatedComplex>> createComplexWithHouse({
+    required String complexName,
+    required String founderName,
+    required String founderPhone,
+    required String houseBlock,
+    required String houseNumber,
+    required bool houseRented,
+    required String bankName,
+    required String bankAccountNumber,
+    required String bankAccountHolder,
+    required int securityFeeIdr,
+    required int cleaningFeeIdr,
+    required String clientOperationId,
+  }) async {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('create_complex_v2', <String, dynamic>{
+            'p_complex_name': complexName,
+            'p_founder_name': founderName,
+            'p_founder_phone': founderPhone,
+            'p_house_block': houseBlock,
+            'p_house_number': houseNumber,
+            'p_house_status': houseRented ? 'rented' : 'occupied',
+            'p_bank_name': bankName,
+            'p_bank_account_number': bankAccountNumber,
+            'p_bank_account_holder': bankAccountHolder,
+            'p_security_fee_idr': securityFeeIdr,
+            'p_cleaning_fee_idr': cleaningFeeIdr,
+            'p_client_op_id': clientOperationId,
+          });
       return RemoteCreatedComplex.fromJson(res);
     });
   }

@@ -11,6 +11,7 @@ KomplekRepository _buildNewComplex({
   required int cleaningFeeIdr,
   required String? founderBlock,
   required String? founderNumber,
+  bool founderHouseRented = false,
   required DeviceMediaOcrService mediaOcrService,
   required DeviceLocationService locationService,
   required DateTime Function()? clock,
@@ -48,7 +49,7 @@ KomplekRepository _buildNewComplex({
       number: address.number,
       gang: 'Blok ${address.block}',
       uniqueCode: 1,
-      status: HouseStatus.occupied,
+      status: founderHouseRented ? HouseStatus.rented : HouseStatus.occupied,
       residentNames: <String>[cleanFounder],
     );
     houses.add(house);
@@ -68,8 +69,9 @@ KomplekRepository _buildNewComplex({
     committeePositions: const <CommitteePosition>[CommitteePosition.ketua],
   );
 
-  // Dues start next month, as decided for a mid-month start.
-  final firstMonth = BillingMonth(now.year, now.month).addMonths(1);
+  // Dues start in the current month: residents pay now for the running month
+  // (keputusan Bams, 10 Des 2026; server side: create_complex_v2, 0017).
+  final firstMonth = BillingMonth(now.year, now.month);
   final feeComponents = <FeeComponent>[
     if (securityFeeIdr > 0)
       FeeComponent(

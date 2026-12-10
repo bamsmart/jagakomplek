@@ -858,7 +858,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createComplexSubtitle =>
-      'You become the Chairperson. Bank account, opening balance, patrol checkpoints, and other rules can be added anytime.';
+      'You become the Chairperson. Fill in your house and the bank account for transfers. Patrol checkpoints, guard schedule, and other rules can be added later.';
 
   @override
   String get fieldComplexName => 'Complex name';
@@ -881,7 +881,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helperFirstBillNextMonth =>
-      'First bill is issued next month. Enter 0 if none.';
+      'First bill is issued for the current month. Enter 0 if none.';
 
   @override
   String get btnCreatingComplex => 'Creating complex...';

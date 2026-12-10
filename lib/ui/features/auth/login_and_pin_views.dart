@@ -80,37 +80,44 @@ class _LoginViewState extends State<LoginView> {
         return;
       }
 
-      final firebaseUser = signInRes.valueOrNull!;
-      final complexesRes = await session!.refreshCloudMemberships();
-      if (!mounted) return;
-      if (complexesRes.isFailure) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(complexesRes.errorOrNull!.message)),
-        );
-        return;
-      }
-
-      final memberships = complexesRes.valueOrNull!;
-      if (memberships.isEmpty) {
-        final label =
-            firebaseUser.displayName ?? firebaseUser.email ?? 'Akun Google';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Selamat datang, $label! Gabung lewat kode komplek atau buat komplek baru.',
-            ),
-          ),
-        );
-        nav.push(AppRoute.joinInvite);
-        return;
-      }
-
-      nav.go(AppRoute.wargaHome);
+      // The auth listener restores the session and opens the right screen
+      // (komplek, undangan, persetujuan, or the start choice) exactly once.
+      // Navigating here as well made Beranda flash before the real target.
+      nav.go(AppRoute.loading);
+      unawaited(session?.restoreCloudSession());
     } finally {
       if (mounted) {
         setState(() => _signingIn = false);
       }
     }
+  }
+
+  /// Email of the signed-in Google account when it has no complex yet (this
+  /// screen then works as the start choice), else null.
+  String? get _signedInEmail {
+    final session = AppSessionScope.maybeOf(context);
+    if (!_isCloudLogin || session == null || !session.isSignedIn) return null;
+    final user = session.cloudAuth?.currentFirebaseUser;
+    return user?.email ?? user?.displayName ?? 'akun Google';
+  }
+
+  bool get _isCloudLogin {
+    final session = AppSessionScope.maybeOf(context);
+    return !repository.isDemoMode && session?.cloudAuth != null;
+  }
+
+  /// Buat komplek, Gabung, and Daftar rumah need a Google account first in
+  /// production: remember the choice, sign in, and continue there.
+  Future<void> _openAfterSignIn(AppRoute route) async {
+    final session = AppSessionScope.maybeOf(context);
+    if (!_isCloudLogin || session == null || session.isSignedIn) {
+      nav.push(route);
+      return;
+    }
+    session.postLoginIntent = route;
+    await _handleGoogleSignIn();
+    if (!mounted) return;
+    if (!session.isSignedIn) session.postLoginIntent = null;
   }
 
   /// Explains which build-time setting is missing so a test build on a
@@ -204,12 +211,22 @@ class _LoginViewState extends State<LoginView> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      AppPrimaryButton(
-                        key: const ValueKey<String>('login_google_btn'),
-                        label: _signingIn ? s.signingInGoogle : s.signInGoogle,
-                        leading: const _GoogleMark(),
-                        onPressed: _signingIn ? null : _handleGoogleSignIn,
-                      ),
+                      if (_signedInEmail case final email?)
+                        _SignedInBanner(
+                          email: email,
+                          onSignOut: () => unawaited(
+                            AppSessionScope.maybeOf(context)?.signOutCloud(),
+                          ),
+                        )
+                      else
+                        AppPrimaryButton(
+                          key: const ValueKey<String>('login_google_btn'),
+                          label: _signingIn
+                              ? s.signingInGoogle
+                              : s.signInGoogle,
+                          leading: const _GoogleMark(),
+                          onPressed: _signingIn ? null : _handleGoogleSignIn,
+                        ),
                       const SizedBox(height: 14),
                       Row(
                         children: <Widget>[
@@ -276,7 +293,8 @@ class _LoginViewState extends State<LoginView> {
                               ),
                               icon: Icons.home_work_outlined,
                               label: s.registerHousePill,
-                              onPressed: () => nav.push(AppRoute.wargaDaftar),
+                              onPressed: () =>
+                                  _openAfterSignIn(AppRoute.wargaDaftar),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -293,7 +311,7 @@ class _LoginViewState extends State<LoginView> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                _StartCard(nav: nav),
+                _StartCard(onOpen: _openAfterSignIn),
                 if (repository.isDemoMode) ...<Widget>[
                   const SizedBox(height: 22),
                   Row(
@@ -396,11 +414,46 @@ class _LoginViewState extends State<LoginView> {
   }
 }
 
+/// Signed in with Google but not yet in any complex: say who is signed in and
+/// let them choose "Buat komplek" or "Gabung" below, or switch account.
+class _SignedInBanner extends StatelessWidget {
+  const _SignedInBanner({required this.email, required this.onSignOut});
+
+  final String email;
+  final VoidCallback onSignOut;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey<String>('login_signed_in_banner'),
+      padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceSubtle,
+        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(Icons.verified_user_outlined, color: AppColors.successText),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Masuk sebagai $email. Pilih Buat komplek atau Gabung di bawah.',
+              style: const TextStyle(fontSize: 14, height: 1.35),
+            ),
+          ),
+          TextButton(onPressed: onSignOut, child: const Text('Ganti akun')),
+        ],
+      ),
+    );
+  }
+}
+
 /// First-time entry: create a complex (pengurus) or open an invite link.
 class _StartCard extends StatelessWidget {
-  const _StartCard({required this.nav});
+  const _StartCard({required this.onOpen});
 
-  final AppNavigationController nav;
+  final Future<void> Function(AppRoute route) onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -433,14 +486,14 @@ class _StartCard extends StatelessWidget {
             key: const ValueKey<String>('login_create_complex_btn'),
             label: s.createComplex,
             icon: Icons.add_home_work_outlined,
-            onPressed: () => nav.push(AppRoute.createComplex),
+            onPressed: () => onOpen(AppRoute.createComplex),
           ),
           const SizedBox(height: 10),
           AppSecondaryButton(
             key: const ValueKey<String>('login_join_btn'),
             label: s.joinComplex,
             icon: Icons.link_rounded,
-            onPressed: () => nav.push(AppRoute.joinInvite),
+            onPressed: () => onOpen(AppRoute.joinInvite),
           ),
         ],
       ),

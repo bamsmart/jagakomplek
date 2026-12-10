@@ -1613,7 +1613,7 @@ abstract class AppLocalizations {
   /// No description provided for @createComplexSubtitle.
   ///
   /// In id, this message translates to:
-  /// **'Anda menjadi Ketua. Rekening, saldo awal, titik patroli, dan aturan lain bisa dilengkapi kapan saja.'**
+  /// **'Anda menjadi Ketua. Isi rumah Anda dan rekening tujuan transfer. Titik patroli, jadwal satpam, dan aturan lain bisa dilengkapi nanti.'**
   String get createComplexSubtitle;
 
   /// No description provided for @fieldComplexName.
@@ -1655,7 +1655,7 @@ abstract class AppLocalizations {
   /// No description provided for @helperFirstBillNextMonth.
   ///
   /// In id, this message translates to:
-  /// **'Tagihan pertama terbit bulan depan. Isi 0 kalau tidak ada.'**
+  /// **'Tagihan pertama terbit bulan ini (bulan berjalan). Isi 0 kalau tidak ada.'**
   String get helperFirstBillNextMonth;
 
   /// No description provided for @btnCreatingComplex.

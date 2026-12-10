@@ -859,7 +859,7 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get createComplexSubtitle =>
-      'Panjenengan dadi Ketua. Rekening, saldo awal, titik patroli, lan aturan liyane bisa dilengkapi kapan wae.';
+      'Panjenengan dadi Ketua. Isi omah panjenengan lan rekening tujuan transfer. Titik patroli, jadwal satpam, lan aturan liyane bisa dilengkapi mengko.';
 
   @override
   String get fieldComplexName => 'Jeneng komplek';
@@ -882,7 +882,7 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get helperFirstBillNextMonth =>
-      'Tagihan pisanan metu wulan ngarep. Isi 0 yen ora ana.';
+      'Tagihan pisanan metu kanggo wulan iki. Isi 0 yen ora ana.';
 
   @override
   String get btnCreatingComplex => 'Lagi gawe komplek...';

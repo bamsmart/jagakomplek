@@ -117,6 +117,32 @@ class AppSession extends ChangeNotifier {
   /// Resident complex code passed from `JoinWithCodeView` to `RegisterHouseView`.
   String? activeJoinCode;
 
+  /// Screen the person asked for before signing in with Google (Buat komplek,
+  /// Gabung, Daftar rumah). Consumed once, after the session is restored.
+  AppRoute? postLoginIntent;
+
+  AppRoute? _consumePostLoginIntent() {
+    final intent = postLoginIntent;
+    postLoginIntent = null;
+    return intent;
+  }
+
+  /// True when a real Google account (not the anonymous post-phone identity)
+  /// is signed in. Demo builds without cloud auth count as signed in.
+  bool get isSignedIn {
+    final auth = cloudAuth;
+    if (auth == null) return true;
+    final user = auth.currentFirebaseUser;
+    return user != null && !user.isAnonymous;
+  }
+
+  Future<AppResult<List<RemoteComplexMembership>>>? _restoreInFlight;
+  AppException? _restoreError;
+
+  /// Last failure of [restoreCloudSession], shown with a retry on the loading
+  /// screen. Cleared when a new restore starts.
+  AppException? get restoreError => _restoreError;
+
   KomplekRepository get repository => _repository;
   AppRoute get initialRoute => _initialRoute;
   bool get isCloudAuthAvailable => cloudAuth != null;
@@ -307,7 +333,31 @@ class AppSession extends ChangeNotifier {
   /// hydrates real Supabase data into [repository] (or falls back to the last
   /// local cached snapshot when cold-starting without internet — `F2.4`,
   /// `F4.3`–`F4.9`, `P0.10`).
-  Future<AppResult<List<RemoteComplexMembership>>> restoreCloudSession() async {
+  ///
+  /// Single-flight: the Firebase auth listener and app start-up both ask for a
+  /// restore; concurrent callers share one run so routes are decided once.
+  Future<AppResult<List<RemoteComplexMembership>>> restoreCloudSession() {
+    final inFlight = _restoreInFlight;
+    if (inFlight != null) return inFlight;
+    _restoreError = null;
+    _restoringCloudSession = true;
+    notifyListeners();
+    final run = _restoreCloudSessionOnce()
+        .then((res) {
+          _restoreError = res.errorOrNull;
+          return res;
+        })
+        .whenComplete(() {
+          _restoreInFlight = null;
+          _restoringCloudSession = false;
+          notifyListeners();
+        });
+    _restoreInFlight = run;
+    return run;
+  }
+
+  Future<AppResult<List<RemoteComplexMembership>>>
+  _restoreCloudSessionOnce() async {
     await restorePersistedInviteCode();
     final auth = cloudAuth;
     if (auth == null && _rpcGatewayOverride == null) {
@@ -323,8 +373,7 @@ class AppSession extends ChangeNotifier {
         );
       }
     }
-    _restoringCloudSession = true;
-    try {
+    {
       if (auth != null) {
         final claimRes = await auth.ensureSupabaseClaims();
         if (claimRes.isFailure) {
@@ -346,11 +395,14 @@ class AppSession extends ChangeNotifier {
         return membershipsRes;
       }
       if (!_repository.isDemoMode) {
-        await hydrateActiveCloudComplex();
+        final hydrateRes = await hydrateActiveCloudComplex();
+        if (hydrateRes.isFailure) {
+          return AppFailure<List<RemoteComplexMembership>>(
+            hydrateRes.errorOrNull!,
+          );
+        }
       }
       return membershipsRes;
-    } finally {
-      _restoringCloudSession = false;
     }
   }
 
@@ -452,11 +504,17 @@ class AppSession extends ChangeNotifier {
         _isUsingCachedOfflineSnapshot = false;
         final emptyRepo =
             SupabaseSnapshotHydrator.createAwaitingAuthRepository();
+        // No complex yet: go where the person asked to go before signing in,
+        // or to the invite they opened, else back to the start screen where
+        // they choose "Buat komplek" or "Gabung".
+        final intent = _consumePostLoginIntent();
         openComplex(
           emptyRepo,
-          initialRoute: pendingInviteCode != null
-              ? AppRoute.joinInvite
-              : AppRoute.createComplex,
+          initialRoute:
+              intent ??
+              (pendingInviteCode != null
+                  ? AppRoute.joinInvite
+                  : AppRoute.login),
         );
         return AppSuccess<KomplekRepository>(emptyRepo);
       }
@@ -528,6 +586,8 @@ class AppSession extends ChangeNotifier {
   }
 
   AppRoute _resolveRouteForProfile(RemoteSessionProfile profile) {
+    final intent = _consumePostLoginIntent();
+    if (intent != null && !profile.isPosDevice) return intent;
     if (pendingInviteCode != null && pendingInviteCode!.trim().isNotEmpty) {
       return AppRoute.joinInvite;
     }

@@ -859,7 +859,7 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String get createComplexSubtitle =>
-      'Anjeun janten Ketua. Rekening, saldo awal, titik patroli, sareng aturan sanesna tiasa dilengkepan iraha wae.';
+      'Anjeun janten Ketua. Eusian bumi anjeun sareng rekening tujuan transfer. Titik patroli, jadwal satpam, sareng aturan sanésna tiasa dilengkepan engké.';
 
   @override
   String get fieldComplexName => 'Nami komplek';
@@ -882,7 +882,7 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String get helperFirstBillNextMonth =>
-      'Tagihan kahiji medal sasih payun. Eusian 0 upami teu aya.';
+      'Tagihan kahiji medal kanggo sasih ieu. Eusian 0 upami teu aya.';
 
   @override
   String get btnCreatingComplex => 'Nuju ngadamel komplek...';

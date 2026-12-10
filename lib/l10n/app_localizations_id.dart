@@ -860,7 +860,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get createComplexSubtitle =>
-      'Anda menjadi Ketua. Rekening, saldo awal, titik patroli, dan aturan lain bisa dilengkapi kapan saja.';
+      'Anda menjadi Ketua. Isi rumah Anda dan rekening tujuan transfer. Titik patroli, jadwal satpam, dan aturan lain bisa dilengkapi nanti.';
 
   @override
   String get fieldComplexName => 'Nama komplek';
@@ -883,7 +883,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get helperFirstBillNextMonth =>
-      'Tagihan pertama terbit bulan depan. Isi 0 kalau tidak ada.';
+      'Tagihan pertama terbit bulan ini (bulan berjalan). Isi 0 kalau tidak ada.';
 
   @override
   String get btnCreatingComplex => 'Membuat komplek...';
