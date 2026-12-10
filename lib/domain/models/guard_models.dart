@@ -155,7 +155,8 @@ class ShiftConfig {
   }
 
   /// Why [plan] cannot be saved, or null. Same rules as `set_shift_configs`
-  /// (0023): 2 or 3 shifts, start differs from end, 24 hours in total.
+  /// (0023, 0025): 2 or 3 shifts, start differs from end, every shift starts
+  /// at a different hour and ends when another starts, 24 hours in total.
   static String? validatePlan(List<ShiftConfig> plan) {
     if (plan.length != 2 && plan.length != 3) return 'Pilih 2 atau 3 shift.';
     if (plan.map((s) => s.code).toSet().length != plan.length) {
@@ -169,6 +170,14 @@ class ShiftConfig {
           s.startHour == s.endHour) {
         return 'Jam mulai dan selesai shift ${s.label} tidak boleh sama.';
       }
+    }
+    final starts = plan.map((s) => s.startHour).toSet();
+    final ends = plan.map((s) => s.endHour).toSet();
+    if (starts.length != plan.length ||
+        ends.length != plan.length ||
+        !starts.containsAll(ends)) {
+      return 'Jam shift harus bersambung: tiap shift selesai saat shift '
+          'berikutnya mulai.';
     }
     final total = plan.fold<int>(0, (sum, s) => sum + s.durationHours);
     if (total != 24) {

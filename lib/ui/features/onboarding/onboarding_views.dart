@@ -102,6 +102,16 @@ class _CreateComplexViewState extends State<CreateComplexView> {
     super.dispose();
   }
 
+  /// The wizard step holding the field a server error is about, so the
+  /// person lands on the field to fix instead of reading it on the last step.
+  static int? _stepForError(String code) => switch (code) {
+    'INVALID_NAME' || 'INVALID_PHONE' => 0,
+    'INVALID_ADDRESS' || 'INVALID_HOUSE_STATUS' => 1,
+    'INVALID_ACCOUNT' => 2,
+    'INVALID_FEE' => 3,
+    _ => null,
+  };
+
   Future<void> _submit() async {
     if (_submitting) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
@@ -141,7 +151,11 @@ class _CreateComplexViewState extends State<CreateComplexView> {
         );
         if (!mounted) return;
         if (createdRes.isFailure) {
-          setState(() => _error = createdRes.errorOrNull!.message);
+          final err = createdRes.errorOrNull!;
+          setState(() {
+            _error = err.message;
+            _step = _stepForError(err.code) ?? _step;
+          });
           return;
         }
         // The server is the source of truth: load what it saved (house,
@@ -191,7 +205,10 @@ class _CreateComplexViewState extends State<CreateComplexView> {
       holderName: _bankHolder.text,
     );
     if (accountRes.isFailure) {
-      setState(() => _error = accountRes.errorOrNull!.message);
+      setState(() {
+        _error = accountRes.errorOrNull!.message;
+        _step = 2;
+      });
       return;
     }
     session.openComplex(repo, initialRoute: AppRoute.pengurusPersiapan);
@@ -1266,6 +1283,9 @@ class _FeeField extends StatelessWidget {
     this.onChanged,
   });
 
+  /// Highest monthly amount per fee item accepted at setup.
+  static const int maxMonthlyFeeIdr = 10000000;
+
   final String fieldKey;
   final TextEditingController controller;
   final String label;
@@ -1280,9 +1300,17 @@ class _FeeField extends StatelessWidget {
       keyboardType: TextInputType.number,
       inputFormatters: const <TextInputFormatter>[RupiahInputFormatter()],
       style: const TextStyle(fontFeatures: AppTypography.tabular),
-      validator: (v) => RupiahFormatter.tryParseDigits(v ?? '') == null
-          ? context.l10n.valEnterDigits
-          : null,
+      validator: (v) {
+        final amount = RupiahFormatter.tryParseDigits(v ?? '');
+        if (amount == null) return context.l10n.valEnterDigits;
+        // Guards a slip of the thumb (one zero too many) on the first bill
+        // every house receives.
+        if (amount > maxMonthlyFeeIdr) {
+          return 'Maksimal ${RupiahFormatter.format(maxMonthlyFeeIdr)} per '
+              'item. Periksa jumlah nolnya.';
+        }
+        return null;
+      },
       decoration: InputDecoration(labelText: label, prefixText: 'Rp '),
     );
   }

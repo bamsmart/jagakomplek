@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
@@ -300,7 +301,12 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
     final bank = _repo.bankAccounts
         .where((a) => a.isActive && !a.isCashRegister)
         .firstOrNull;
-    final fees = _repo.feeComponents.map((f) => f.name).join(' dan ');
+    // Only items actually billed this month (an item set to Rp0 is skipped).
+    final month = BillingMonth.fromWib(_repo.nowWib);
+    final fees = _repo.feeComponents
+        .where((f) => (f.rateForMonth(month) ?? 0) > 0)
+        .map((f) => f.name)
+        .join(' dan ');
     return <Widget>[
       AppSurfaceCard(
         key: const ValueKey<String>('setup_ready_card'),

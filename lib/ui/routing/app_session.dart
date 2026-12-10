@@ -550,7 +550,12 @@ class AppSession extends ChangeNotifier {
         // No complex yet: go where the person asked to go before signing in,
         // or to the invite they opened, else to "Baru pertama kali?" where
         // they choose "Buat komplek baru" or "Gabung".
-        final intent = _consumePostLoginIntent();
+        // A deep link into a complex screen means nothing without a complex.
+        final asked = _consumePostLoginIntent();
+        final intent =
+            asked == AppRoute.createComplex || asked == AppRoute.joinInvite
+            ? asked
+            : null;
         openComplex(
           emptyRepo,
           initialRoute:
@@ -647,13 +652,18 @@ class AppSession extends ChangeNotifier {
 
   AppRoute _baseRouteForProfile(RemoteSessionProfile profile) {
     final intent = _consumePostLoginIntent();
-    if (intent != null && !profile.isPosDevice) return intent;
-    if (pendingInviteCode != null && pendingInviteCode!.trim().isNotEmpty) {
-      return AppRoute.joinInvite;
-    }
     if (profile.isPosDevice) {
       return AppRoute.satpamMasukShift;
     }
+    if (pendingInviteCode != null && pendingInviteCode!.trim().isNotEmpty) {
+      return AppRoute.joinInvite;
+    }
+    final home = _homeRouteForProfile(profile);
+    if (intent != null && _intentAllowed(intent, profile, home)) return intent;
+    return home;
+  }
+
+  AppRoute _homeRouteForProfile(RemoteSessionProfile profile) {
     if (profile.primaryRole == 'satpam') {
       return AppRoute.satpamHome;
     }
@@ -664,6 +674,32 @@ class AppSession extends ChangeNotifier {
       return AppRoute.pengurusDashboard;
     }
     return AppRoute.wargaHome;
+  }
+
+  /// A screen asked for before signing in (an opened link) is only honoured
+  /// when it fits the account that signed in: a resident still waiting for
+  /// approval stays on the waiting screen, a member of a complex is not sent
+  /// back to "Baru pertama kali?", and committee or guard screens need that
+  /// role. Anything else falls back to the account's own home.
+  static bool _intentAllowed(
+    AppRoute intent,
+    RemoteSessionProfile profile,
+    AppRoute home,
+  ) {
+    if (intent == AppRoute.login ||
+        intent == AppRoute.loading ||
+        intent == AppRoute.startChoice) {
+      return false;
+    }
+    if (intent == AppRoute.createComplex || intent == AppRoute.joinInvite) {
+      return true;
+    }
+    if (home == AppRoute.wargaMenunggu) return false;
+    final path = intent.path;
+    if (path.startsWith('/pengurus')) return profile.committeeRoles.isNotEmpty;
+    if (path.startsWith('/satpam')) return profile.primaryRole == 'satpam';
+    if (home == AppRoute.satpamHome) return false;
+    return true;
   }
 
   void _scheduleRealtimeRefresh() {
@@ -834,6 +870,11 @@ class AppSession extends ChangeNotifier {
     _activeCloudComplexId = null;
     activeJoinCode = null;
     rejectedRegistration = null;
+    // The next person on this phone must not inherit a screen or an invite
+    // answer that belonged to the account that just signed out. An opened
+    // invite code itself stays, so "Ganti akun" keeps the invite.
+    postLoginIntent = null;
+    inviteAcceptedBeforeSignIn = false;
     _isUsingCachedOfflineSnapshot = false;
     _cachedSnapshotSavedAtUtc = null;
     if (!preserveNotices) {
