@@ -5523,6 +5523,16 @@ class KomplekRepository extends ChangeNotifier {
     }
 
     final assignment = checkInAssignmentFor(guardId);
+    if (assignment == null && !hasGuardSchedule) {
+      return const AppFailure(
+        AppException(
+          code: 'NO_SCHEDULE',
+          message:
+              'Jadwal satpam belum diterbitkan. Minta ketua atau koordinator '
+              'keamanan menerbitkan jadwal di Persiapan komplek.',
+        ),
+      );
+    }
     if (assignment == null) {
       return AppFailure(
         AppException(

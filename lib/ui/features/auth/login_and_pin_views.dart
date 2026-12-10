@@ -256,7 +256,17 @@ class _LoginViewState extends State<LoginView> {
                           key: const ValueKey<String>('login_continue_btn'),
                           label: context.l10n.next,
                           icon: Icons.arrow_forward_rounded,
-                          onPressed: () => nav.go(AppRoute.startChoice),
+                          // The session decides: own complex, invite,
+                          // waiting approval, or "Baru pertama kali?".
+                          onPressed: () {
+                            final session = AppSessionScope.maybeOf(context);
+                            if (session == null) {
+                              nav.go(AppRoute.startChoice);
+                              return;
+                            }
+                            nav.go(AppRoute.loading);
+                            unawaited(session.restoreCloudSession());
+                          },
                         ),
                       ] else
                         AppPrimaryButton(
@@ -505,9 +515,9 @@ class _PendingInviteCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Kode $code. Terima undangan ini untuk lanjut masuk dengan Google, '
-            'lalu daftarkan data rumah Anda. Detail komplek dan jabatan tampil '
-            'setelah masuk.',
+            'Kode $code. Terima undangan ini untuk lanjut masuk dengan Google. '
+            'Setelah masuk, nama komplek dan peran Anda tampil, lalu warga dan '
+            'pengurus mendaftarkan data rumah, satpam membuat PIN.',
             style: TextStyle(
               fontSize: 14,
               color: AppColors.textSecondary,

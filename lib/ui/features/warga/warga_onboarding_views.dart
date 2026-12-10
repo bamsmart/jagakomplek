@@ -576,9 +576,20 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
         title: Text(
           rejected ? 'Pendaftaran ditolak' : context.l10n.waitingApprovalTitle,
         ),
+        // Production: closing means signing out, so a waiting resident never
+        // lands on "Baru pertama kali?" and makes a second complex by mistake.
+        // Signing in again brings them straight back here.
         leading: IconButton(
-          icon: const Icon(Icons.close),
-          onPressed: () => widget.nav.go(AppRoute.login),
+          key: const ValueKey<String>('registration_close_btn'),
+          tooltip: isCloud ? 'Keluar' : null,
+          icon: Icon(isCloud ? Icons.logout_rounded : Icons.close),
+          onPressed: () async {
+            final session = AppSessionScope.maybeOf(context);
+            if (isCloud && session != null) {
+              await session.signOutCloud();
+            }
+            widget.nav.go(AppRoute.login);
+          },
         ),
       ),
       body: MobileResponsiveFrame(

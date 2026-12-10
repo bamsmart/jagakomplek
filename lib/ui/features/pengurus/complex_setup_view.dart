@@ -48,6 +48,15 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
   @override
   void initState() {
     super.initState();
+    // Reopened after the first run (schedule exists, or the ketua's invite
+    // step is behind them): go straight to the first step still useful.
+    final r = _repo.readiness;
+    if (_repo.hasGuardSchedule ||
+        r.isDone(ReadinessItem.jadwalShift) ||
+        !_isKetua ||
+        r.isDone(ReadinessItem.pengurusBergabung)) {
+      _stage = _SetupStage.shift;
+    }
     final current = List<ShiftConfig>.of(_repo.shiftConfigs)
       ..sort((a, b) => a.code.index.compareTo(b.code.index));
     _starts =

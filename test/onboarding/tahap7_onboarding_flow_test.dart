@@ -7,6 +7,7 @@ import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/main.dart';
 import 'package:jaga_komplek/ui/features/auth/login_and_pin_views.dart';
 import 'package:jaga_komplek/ui/features/onboarding/onboarding_views.dart';
+import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -88,6 +89,13 @@ void main() {
       expect(repo.scheduleBlocker, isNull);
       expect(repo.hasGuardSchedule, isTrue);
     });
+  });
+
+  test('tombol Lanjutkan persiapan tampil selama langkahnya belum selesai', () {
+    final repo = _newComplex();
+    expect(ComplexReadinessCard.showSetupButton(repo), isTrue);
+    final pilot = KomplekRepository.createPilotDemo();
+    expect(ComplexReadinessCard.showSetupButton(pilot), isFalse);
   });
 
   testWidgets('beranda warga menyembunyikan info satpam sebelum ada jadwal', (

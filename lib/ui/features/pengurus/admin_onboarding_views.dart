@@ -41,16 +41,16 @@ class ComplexReadinessCard extends StatelessWidget {
       repository.currentUser.hasCommitteeRole &&
       !repository.readiness.allRequiredDone;
 
-  /// The ketua still has the guided steps after "Komplek siap" open: no
-  /// other pengurus yet, or no guard schedule yet.
+  /// The guided steps after "Komplek siap" are still open: the ketua has no
+  /// other pengurus yet, or the ketua or koordinator keamanan has no guard
+  /// schedule yet.
   static bool showSetupButton(KomplekRepository repository) {
     final user = repository.currentUser;
-    if (!user.committeePositions.contains(CommitteePosition.ketua)) {
-      return false;
-    }
+    if (user.isAuditorOnly) return false;
     final r = repository.readiness;
-    return !r.isDone(ReadinessItem.pengurusBergabung) ||
-        !r.isDone(ReadinessItem.jadwalShift);
+    final isKetua = user.committeePositions.contains(CommitteePosition.ketua);
+    return (isKetua && !r.isDone(ReadinessItem.pengurusBergabung)) ||
+        (user.canManageGuards && !r.isDone(ReadinessItem.jadwalShift));
   }
 
   @override
@@ -192,9 +192,16 @@ class ComplexReadinessCard extends StatelessWidget {
                 () => showInviteCommitteeSheet(context, repository),
               )
             : null,
+      // Shift count and hours live in the Persiapan komplek page.
+      ReadinessItem.jadwalShift =>
+        user.canManageGuards
+            ? (
+                done ? 'Ubah' : 'Atur',
+                () => nav.push(AppRoute.pengurusPersiapan),
+              )
+            : null,
       ReadinessItem.satpamTerdaftar ||
       ReadinessItem.hpSatpamAktif ||
-      ReadinessItem.jadwalShift ||
       ReadinessItem.masukShiftPertama =>
         user.canManageGuards
             ? (
