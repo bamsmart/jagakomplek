@@ -622,11 +622,20 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
   final Listenable _screenListenable;
 
   /// Production builds require a Google account for everything except the
-  /// public routes ([AppRoute.isPublicRoute]).
+  /// public routes ([AppRoute.isPublicRoute]). Guard routes (`/satpam*`)
+  /// also do not require a Google sign-in when an active shift is checked in
+  /// or when operating on a guard post device / bound guard phone.
   bool _needsSignIn(AppRoute route) {
     final s = session;
     if (s == null || repository.isDemoMode || !s.isCloudAuthAvailable) {
       return false;
+    }
+    if (route.path.startsWith('/satpam')) {
+      if (repository.currentGuard != null ||
+          repository.isGuardPostDevice ||
+          repository.boundGuard != null) {
+        return false;
+      }
     }
     return !AppRoute.isPublicRoute(route) && !s.isSignedIn;
   }

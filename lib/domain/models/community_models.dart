@@ -79,6 +79,8 @@ class Complaint {
     this.hasAfterPhoto = false,
     this.beforePhotoBytes,
     this.afterPhotoBytes,
+    this.beforePhotoPath,
+    this.afterPhotoPath,
     this.assignedGuardId,
     this.assignedGuardName,
     this.mergedIntoComplaintId,
@@ -100,6 +102,8 @@ class Complaint {
   final bool hasAfterPhoto;
   final Uint8List? beforePhotoBytes;
   final Uint8List? afterPhotoBytes;
+  final String? beforePhotoPath;
+  final String? afterPhotoPath;
   final String? assignedGuardId;
   final String? assignedGuardName;
   final String? mergedIntoComplaintId;
@@ -113,6 +117,8 @@ class Complaint {
     bool? hasAfterPhoto,
     Uint8List? beforePhotoBytes,
     Uint8List? afterPhotoBytes,
+    String? beforePhotoPath,
+    String? afterPhotoPath,
     String? assignedGuardId,
     String? assignedGuardName,
     String? mergedIntoComplaintId,
@@ -134,6 +140,8 @@ class Complaint {
       hasAfterPhoto: hasAfterPhoto ?? this.hasAfterPhoto,
       beforePhotoBytes: beforePhotoBytes ?? this.beforePhotoBytes,
       afterPhotoBytes: afterPhotoBytes ?? this.afterPhotoBytes,
+      beforePhotoPath: beforePhotoPath ?? this.beforePhotoPath,
+      afterPhotoPath: afterPhotoPath ?? this.afterPhotoPath,
       assignedGuardId: assignedGuardId ?? this.assignedGuardId,
       assignedGuardName: assignedGuardName ?? this.assignedGuardName,
       mergedIntoComplaintId:

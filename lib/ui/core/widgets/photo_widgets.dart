@@ -8,8 +8,10 @@ import 'package:jaga_komplek/core/platform/system_bars.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
+import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// Returns `true` when [bytes] starts with a standard decodable raster image
 /// magic header (JPEG, PNG, GIF, or WebP).
@@ -77,6 +79,8 @@ class AppPhotoThumbnail extends StatelessWidget {
     super.key,
     required this.imageBytes,
     required this.label,
+    this.storageBucket,
+    this.storagePath,
     this.subtitle,
     this.width,
     this.height = 140,
@@ -88,6 +92,8 @@ class AppPhotoThumbnail extends StatelessWidget {
   });
 
   final Uint8List? imageBytes;
+  final String? storageBucket;
+  final String? storagePath;
   final String label;
   final String? subtitle;
   final double? width;
@@ -101,6 +107,7 @@ class AppPhotoThumbnail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final decodable = isDecodableImageBytes(imageBytes);
+    final hasPath = storagePath != null && storagePath!.trim().isNotEmpty;
     final radius = BorderRadius.circular(borderRadius);
 
     final content = ClipRRect(
@@ -123,6 +130,18 @@ class AppPhotoThumbnail extends StatelessWidget {
                 cacheWidth: 640,
                 gaplessPlayback: true,
                 errorBuilder: (_, _, _) => _DemoPhotoPlaceholder(
+                  label: label,
+                  subtitle: subtitle,
+                  compact: height < 100,
+                ),
+              )
+            else if (hasPath)
+              StorageImage(
+                bucket: storageBucket ?? StorageBuckets.complaints,
+                path: storagePath,
+                width: width,
+                height: height,
+                errorWidget: _DemoPhotoPlaceholder(
                   label: label,
                   subtitle: subtitle,
                   compact: height < 100,
@@ -899,6 +918,129 @@ abstract final class BuilderPhotoItem {
       badgeLabel: badge,
       badgeTone: tone,
       accentIcon: Icons.shield_outlined,
+    );
+  }
+}
+
+/// Displays an image either from direct [bytes] or by downloading from private
+/// Supabase Storage using [bucket] and [path].
+class StorageImage extends StatefulWidget {
+  const StorageImage({
+    super.key,
+    required this.bucket,
+    this.path,
+    this.bytes,
+    this.width,
+    this.height,
+    this.fit = BoxFit.cover,
+    this.placeholder,
+    this.errorWidget,
+  });
+
+  final String bucket;
+  final String? path;
+  final Uint8List? bytes;
+  final double? width;
+  final double? height;
+  final BoxFit fit;
+  final Widget? placeholder;
+  final Widget? errorWidget;
+
+  @override
+  State<StorageImage> createState() => _StorageImageState();
+}
+
+class _StorageImageState extends State<StorageImage> {
+  static final Map<String, Uint8List> _storageCache = <String, Uint8List>{};
+  Uint8List? _fetchedBytes;
+  bool _isLoading = false;
+  String? _lastPath;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _loadStorage();
+  }
+
+  @override
+  void didUpdateWidget(StorageImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.path != widget.path || oldWidget.bytes != widget.bytes) {
+      _loadStorage();
+    }
+  }
+
+  void _loadStorage() {
+    if (isDecodableImageBytes(widget.bytes)) return;
+    final path = widget.path?.trim();
+    if (path == null || path.isEmpty || path == _lastPath) return;
+
+    _lastPath = path;
+    final cacheKey = '${widget.bucket}::$path';
+    if (_storageCache.containsKey(cacheKey)) {
+      setState(() {
+        _fetchedBytes = _storageCache[cacheKey];
+        _isLoading = false;
+      });
+      return;
+    }
+
+    final storage = AppSessionScope.maybeOf(context)?.cloudAuth?.storageService;
+    if (storage == null) return;
+
+    setState(() => _isLoading = true);
+    unawaited(() async {
+      final res = await storage.downloadBytes(bucket: widget.bucket, path: path);
+      if (!mounted) return;
+      if (res.isSuccess) {
+        final b = res.valueOrNull!;
+        _storageCache[cacheKey] = b;
+        setState(() {
+          _fetchedBytes = b;
+          _isLoading = false;
+        });
+      } else {
+        setState(() => _isLoading = false);
+      }
+    }());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final effective = isDecodableImageBytes(widget.bytes)
+        ? widget.bytes
+        : _fetchedBytes;
+
+    if (isDecodableImageBytes(effective)) {
+      return Image.memory(
+        effective!,
+        width: widget.width,
+        height: widget.height,
+        fit: widget.fit,
+        errorBuilder: (_, _, _) => widget.errorWidget ?? _defaultError(),
+      );
+    }
+
+    if (_isLoading) {
+      return widget.placeholder ??
+          SizedBox(
+            width: widget.width,
+            height: widget.height,
+            child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+          );
+    }
+
+    return widget.errorWidget ?? _defaultError();
+  }
+
+  Widget _defaultError() {
+    return Container(
+      width: widget.width,
+      height: widget.height,
+      color: AppColors.surfaceSubtle,
+      child: Center(
+        child: Icon(Icons.broken_image_outlined, color: AppColors.textSecondary),
+      ),
     );
   }
 }

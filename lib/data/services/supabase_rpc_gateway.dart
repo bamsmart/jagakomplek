@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
+import 'package:jaga_komplek/domain/models/guard_analytics_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
@@ -1546,6 +1547,9 @@ class SupabaseRpcGateway {
     String? ocrDateIso,
     String? ocrStatusKeyword,
     DateTime? clientRecordedAtUtc,
+    int? proofCheckScore,
+    String? proofCheckVerdict,
+    List<String>? proofCheckReasons,
   }) {
     return _guard(() async {
       final res = await _transport.callRpc(
@@ -1572,6 +1576,11 @@ class SupabaseRpcGateway {
             'p_ocr_status_keyword': ocrStatusKeyword,
           if (clientRecordedAtUtc != null)
             'p_client_recorded_at': clientRecordedAtUtc.toIso8601String(),
+          'p_proof_check_score': ?proofCheckScore,
+          if (proofCheckVerdict != null && proofCheckVerdict.isNotEmpty)
+            'p_proof_check_verdict': proofCheckVerdict,
+          if (proofCheckReasons != null && proofCheckReasons.isNotEmpty)
+            'p_proof_check_reasons': proofCheckReasons,
         },
       );
       return RemoteSubmittedPayment.fromJson(res);
@@ -1729,6 +1738,133 @@ class SupabaseRpcGateway {
         );
       }
       return id;
+    });
+  }
+
+  /// Sets or clears a guard's face photo URL.
+  Future<AppResult<void>> setGuardPhoto({
+    required String guardId,
+    String? photoUrl,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('set_guard_photo', <String, dynamic>{
+        'p_guard_id': guardId,
+        'p_photo_url': photoUrl,
+      });
+    });
+  }
+
+  /// Assigns a resident complaint to a guard.
+  Future<AppResult<void>> assignComplaint({
+    required String complaintId,
+    required String guardId,
+    String? note,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('assign_complaint', <String, dynamic>{
+        'p_complaint_id': complaintId,
+        'p_guard_id': guardId,
+        'p_note': note,
+      });
+    });
+  }
+
+  /// Resolves a complaint by guard with required after photo URL.
+  Future<AppResult<void>> resolveComplaint({
+    required String complaintId,
+    required String afterPhotoUrl,
+    String? note,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('resolve_complaint', <String, dynamic>{
+        'p_complaint_id': complaintId,
+        'p_after_photo_url': afterPhotoUrl,
+        'p_note': note,
+      });
+    });
+  }
+
+  /// Reopens a complaint.
+  Future<AppResult<void>> reopenComplaint({
+    required String complaintId,
+    String? reason,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('reopen_complaint', <String, dynamic>{
+        'p_complaint_id': complaintId,
+        'p_reason': reason,
+      });
+    });
+  }
+
+  /// Submits an extra activity performed by guard with evidence photos.
+  Future<AppResult<String>> submitExtraActivityIdempotent({
+    required String clientOperationId,
+    required String guardId,
+    required String activityType,
+    required String notes,
+    required String beforePhotoUrl,
+    required String afterPhotoUrl,
+    DateTime? clientCapturedAt,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'submit_extra_activity_idempotent',
+        <String, dynamic>{
+          'p_client_operation_id': clientOperationId,
+          'p_guard_id': guardId,
+          'p_activity_type': activityType,
+          'p_notes': notes,
+          'p_before_photo_url': beforePhotoUrl,
+          'p_after_photo_url': afterPhotoUrl,
+          if (clientCapturedAt != null)
+            'p_client_captured_at': clientCapturedAt.toIso8601String(),
+        },
+      );
+      final id = res['activity_id'] ?? res['value'];
+      if (id is! String || id.isEmpty) {
+        throw const FormatException(
+          'Format respon submit_extra_activity_idempotent tidak valid',
+        );
+      }
+      return id;
+    });
+  }
+
+  /// Decides an extra activity (approve/reject).
+  Future<AppResult<void>> decideExtraActivity({
+    required String activityId,
+    required bool approve,
+    String? note,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('decide_extra_activity', <String, dynamic>{
+        'p_id': activityId,
+        'p_approve': approve,
+        'p_note': note,
+      });
+    });
+  }
+
+  /// Fetches guard schedule analytics rows for a given month.
+  Future<AppResult<List<GuardShiftAnalyticsRow>>> guardScheduleAnalytics(
+    DateTime month,
+  ) {
+    return _guard(() async {
+      final monthIso =
+          '${month.year.toString().padLeft(4, '0')}-'
+          '${month.month.toString().padLeft(2, '0')}-01';
+      final res = await _transport.callRpc(
+        'guard_schedule_analytics',
+        <String, dynamic>{'p_month': monthIso},
+      );
+      if (res is List) {
+        return (res as List)
+            .cast<Map<String, dynamic>>()
+            .map((json) => GuardShiftAnalyticsRow.fromJson(json))
+            .toList();
+      }
+      return const <GuardShiftAnalyticsRow>[];
     });
   }
 

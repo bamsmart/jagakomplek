@@ -393,6 +393,7 @@ final class SupabaseSnapshotHydrator {
           joinDateWib: _parseDateOnlyWib(row['join_date']) ?? nowWib,
           endDateWib: _parseDateOnlyWib(row['end_date']),
           isActive: row['is_active'] != false,
+          photoUrl: (row['photo_url'] as String?)?.trim(),
         ),
       );
     }
@@ -563,6 +564,7 @@ final class SupabaseSnapshotHydrator {
           selfieCaptured: ((row['selfie_url'] as String?) ?? '')
               .trim()
               .isNotEmpty,
+          selfieUrl: (row['selfie_url'] as String?)?.trim(),
           isSubstitute: row['is_substitute'] == true,
           isEmergencyWeb: row['is_emergency_web'] == true,
           shiftFraction: hijackedAt != null
@@ -596,6 +598,17 @@ final class SupabaseSnapshotHydrator {
           () {
             final houseId = (row['house_id'] as String?) ?? '';
             final house = houseById[houseId];
+            final beforeUrl = (row['before_photo_url'] as String?)?.trim();
+            final afterUrl = (row['after_photo_url'] as String?)?.trim();
+            final assignedTo = (row['assigned_to'] as String?)?.trim();
+            String? assignedName;
+            if (assignedTo != null && assignedTo.isNotEmpty) {
+              final userRow = userById[assignedTo];
+              if (userRow != null) {
+                assignedName = (userRow['full_name'] as String?)?.trim();
+              }
+            }
+
             return Complaint(
               id: row['id'] as String,
               complexId: complexId,
@@ -608,10 +621,12 @@ final class SupabaseSnapshotHydrator {
               status: _parseComplaintStatus(row['status'] as String?),
               createdAtWib: _parseTimestampWib(row['created_at']) ?? nowWib,
               locationLabel: row['location_label'] as String?,
-              hasBeforePhoto:
-                  ((row['before_photo_url'] as String?) ?? '').isNotEmpty,
-              hasAfterPhoto:
-                  ((row['after_photo_url'] as String?) ?? '').isNotEmpty,
+              hasBeforePhoto: (beforeUrl ?? '').isNotEmpty,
+              hasAfterPhoto: (afterUrl ?? '').isNotEmpty,
+              beforePhotoPath: beforeUrl,
+              afterPhotoPath: afterUrl,
+              assignedGuardId: assignedTo,
+              assignedGuardName: assignedName,
             );
           }(),
     ];
@@ -841,6 +856,11 @@ final class SupabaseSnapshotHydrator {
       proofSha256: row['proof_sha256'] as String?,
       proofPerceptualSig: row['proof_dhash'] as String?,
       proofStoragePath: _nonEmpty(row['proof_url']),
+      proofCheckScore: (row['proof_check_score'] as num?)?.toInt(),
+      proofCheckVerdict: row['proof_check_verdict'] as String?,
+      proofCheckReasons: (row['proof_check_reasons'] as List?)
+          ?.map((e) => e.toString())
+          .toList(),
       bankReference: row['bank_reference'] as String?,
       ocrAmountIdr: (row['ocr_amount_idr'] as num?)?.toInt(),
       ocrDateText: row['ocr_date']?.toString(),

@@ -1304,6 +1304,44 @@ class GuardPointsAndRatingView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
+              Builder(
+                builder: (ctx) {
+                  final recap = repository.attendanceRecapFor(
+                    guardId ?? '',
+                    BillingMonth.fromWib(repository.nowWib),
+                  );
+                  return AppSurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        const Text(
+                          'Rekap Kehadiran & Patroli Bulan Ini',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Shift Terjadwal: ${recap.scheduledShifts.toStringAsFixed(0)} · Shift Masuk: ${recap.attendedShifts.toStringAsFixed(1)} · Ekstra: ${recap.extraShifts.toStringAsFixed(0)}',
+                          style: const TextStyle(fontSize: 14, height: 1.35),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Ronde Valid: ${recap.validPatrolRounds} · Ronde Terlewat: ${recap.missedPatrolRounds}',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: recap.missedPatrolRounds > 0
+                                ? AppColors.dangerText
+                                : AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 14),
               const Text(
                 'Catatan perolehan poin',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),

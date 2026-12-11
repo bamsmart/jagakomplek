@@ -6,6 +6,7 @@ import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/share_service.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
@@ -15,6 +16,7 @@ import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
+import 'package:jaga_komplek/ui/features/pengurus/excel_house_importer.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// P19-Kelola-keluhan + P21-Kirim-pengumuman.
@@ -1229,6 +1231,23 @@ class _AdminSystemAndSetupSectionState
                 runSpacing: 8,
                 children: <Widget>[
                   OutlinedButton.icon(
+                    onPressed: () {
+                      final template =
+                          ExcelHouseImporter.createTemplateExcel();
+                      unawaited(
+                        ShareService.shareBytes(
+                          bytes: template,
+                          fileName: 'template-rumah-komplek.xlsx',
+                          mimeType:
+                              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                          subject: 'Template Import Rumah Excel',
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.download_outlined, size: 18),
+                    label: const Text('Unduh template Excel'),
+                  ),
+                  OutlinedButton.icon(
                     onPressed: isAuditor
                         ? null
                         : () {
@@ -1323,10 +1342,7 @@ class _AdminSystemAndSetupSectionState
                   ),
                   child: Text(
                     _exportedPreview!,
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 14,
-                    ),
+                    style: AppTypography.mono(),
                   ),
                 ),
               ],

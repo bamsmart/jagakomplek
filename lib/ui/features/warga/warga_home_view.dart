@@ -653,6 +653,7 @@ class _CurrentGuardCard extends StatelessWidget {
                 key: const Key('current_guard_portrait'),
                 initials: state.guardInitials ?? 'POS',
                 photoBytes: state.guardPhotoBytes,
+                photoUrl: state.guardPhotoUrl,
                 size: 60,
                 viewerTitle: state.guardName ?? 'Satpam bertugas',
                 viewerSubtitle: state.guardPhotoCaption,
