@@ -116,6 +116,19 @@ final class SupabaseErrorMapper {
     final upper = raw.toUpperCase();
     final httpStatus = _httpStatus.firstMatch(raw)?.group(3);
 
+    // The app is newer than the database: a migration was not applied yet.
+    if (upper.contains('PGRST202') ||
+        upper.contains('COULD NOT FIND THE FUNCTION')) {
+      return AppException(
+        code: 'SERVER_NOT_UPDATED',
+        message: _withDebugDetail(
+          'Fitur ini belum aktif di server. Server sedang diperbarui, '
+          'coba lagi nanti atau hubungi admin aplikasi.',
+          raw,
+        ),
+      );
+    }
+
     // HTTP status codes are matched as whole numbers only: a bare
     // `contains('401')` also matched UUIDs, amounts and hints in the message
     // and turned real server errors into "session expired".

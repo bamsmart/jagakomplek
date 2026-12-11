@@ -1,9 +1,12 @@
 // Rumah pengurus tercatat dan bisa diubah dari profil, rekening bisa diedit.
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jaga_komplek/core/l10n/regional_localizations_delegates.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/main.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
@@ -158,5 +161,43 @@ void main() {
     );
     expect(repo.ownHouse?.displayLabel, 'A-12');
     expect(find.text('Rumah saya: A-12'), findsOneWidget);
+  });
+
+  test('fungsi server yang belum terpasang memberi pesan jelas', () {
+    final e = SupabaseErrorMapper.map(
+      Exception(
+        'PostgrestException(message: Could not find the function '
+        'public.set_my_house(p_block, p_number, p_status) in the schema '
+        'cache, code: PGRST202)',
+      ),
+    );
+    expect(e.code, 'SERVER_NOT_UPDATED');
+    expect(e.message, startsWith('Fitur ini belum aktif di server.'));
+  });
+
+  test('setiap RPC yang dipanggil aplikasi ada di migrasi', () {
+    final migrations = Directory('supabase/migrations')
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.sql'))
+        .map((f) => f.readAsStringSync().toLowerCase())
+        .join('\n');
+    final called = <String>{};
+    final rpc = RegExp(r"""callRpc\(\s*'([a-z0-9_]+)'""");
+    for (final f in Directory('lib').listSync(recursive: true)) {
+      if (f is! File || !f.path.endsWith('.dart')) continue;
+      for (final m in rpc.allMatches(f.readAsStringSync())) {
+        called.add(m.group(1)!);
+      }
+    }
+    expect(called, isNotEmpty);
+    final missing = called
+        .where(
+          (name) => !RegExp(
+            'function\\s+(public\\.)?$name\\s*\\(',
+          ).hasMatch(migrations),
+        )
+        .toList();
+    expect(missing, isEmpty, reason: 'RPC tanpa migrasi: $missing');
   });
 }
