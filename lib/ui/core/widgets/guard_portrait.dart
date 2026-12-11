@@ -1,21 +1,25 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
+import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
+import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// Face of a guard, framed in the language of the active theme:
 /// a round portrait (Kawung), a pasfoto with paper margin (Buku Kas) or a
 /// hard-edged ID plate (Papan Pos). Falls back to initials when there is no
 /// decodable photo. Tapping a real photo opens it full screen.
-class GuardPortrait extends StatelessWidget {
+class GuardPortrait extends StatefulWidget {
   const GuardPortrait({
     super.key,
     required this.initials,
     this.photoBytes,
+    this.photoUrl,
+    this.bucketName,
     this.size = 64,
     this.viewerTitle,
     this.viewerSubtitle,
@@ -23,6 +27,8 @@ class GuardPortrait extends StatelessWidget {
 
   final String initials;
   final Uint8List? photoBytes;
+  final String? photoUrl;
+  final String? bucketName;
 
   /// Width of the frame. Buku Kas uses a 3:4 pasfoto, so it is taller.
   final double size;
@@ -32,16 +38,83 @@ class GuardPortrait extends StatelessWidget {
   bool get hasPhoto => isDecodableImageBytes(photoBytes);
 
   @override
+  State<GuardPortrait> createState() => _GuardPortraitState();
+}
+
+class _GuardPortraitState extends State<GuardPortrait> {
+  static final Map<String, Uint8List> _urlCache = <String, Uint8List>{};
+  Uint8List? _downloadedBytes;
+  String? _lastFetchedUrl;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _resolveUrl();
+  }
+
+  @override
+  void didUpdateWidget(GuardPortrait oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.photoUrl != widget.photoUrl ||
+        oldWidget.photoBytes != widget.photoBytes) {
+      _resolveUrl();
+    }
+  }
+
+  void _resolveUrl() {
+    final directBytes = widget.photoBytes;
+    if (isDecodableImageBytes(directBytes)) return;
+
+    final url = widget.photoUrl?.trim();
+    if (url == null || url.isEmpty || url == _lastFetchedUrl) return;
+
+    _lastFetchedUrl = url;
+    if (_urlCache.containsKey(url)) {
+      setState(() {
+        _downloadedBytes = _urlCache[url];
+      });
+      return;
+    }
+
+    final session = AppSessionScope.maybeOf(context);
+    final storage = session?.cloudAuth?.storageService;
+    if (storage == null) return;
+
+    final bucket = widget.bucketName ??
+        (url.contains('selfie') || url.contains('/selfies/')
+            ? StorageBuckets.selfies
+            : StorageBuckets.avatars);
+
+    unawaited(() async {
+      final res = await storage.downloadBytes(bucket: bucket, path: url);
+      if (!mounted) return;
+      if (res.isSuccess) {
+        final bytes = res.valueOrNull!;
+        _urlCache[url] = bytes;
+        setState(() {
+          _downloadedBytes = bytes;
+        });
+      }
+    }());
+  }
+
+  Uint8List? get _effectiveBytes =>
+      isDecodableImageBytes(widget.photoBytes)
+          ? widget.photoBytes
+          : _downloadedBytes;
+
+  bool get hasPhoto => isDecodableImageBytes(_effectiveBytes);
+
+  @override
   Widget build(BuildContext context) {
+    final photoBytes = _effectiveBytes;
     final variant = AppThemeController.instance.variant;
-    final height = variant == AppThemeVariant.bukuKas ? size * 4 / 3 : size;
+    final height =
+        variant == AppThemeVariant.bukuKas ? widget.size * 4 / 3 : widget.size;
     final face = hasPhoto
         ? Image.memory(
             photoBytes!,
             fit: BoxFit.cover,
-            // Decode the selfie near the size it is shown, not at full camera
-            // resolution (a 56pt avatar needs a few hundred px, not 3000).
-            // Twice the box keeps landscape shots sharp under BoxFit.cover.
             cacheWidth: (2 * height * MediaQuery.devicePixelRatioOf(context))
                 .ceil(),
             gaplessPlayback: true,
@@ -51,10 +124,10 @@ class GuardPortrait extends StatelessWidget {
 
     final Widget framed = switch (variant) {
       AppThemeVariant.kawung => ClipOval(
-        child: SizedBox(width: size, height: height, child: face),
+        child: SizedBox(width: widget.size, height: height, child: face),
       ),
       AppThemeVariant.bukuKas => Container(
-        width: size,
+        width: widget.size,
         height: height,
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
@@ -64,7 +137,7 @@ class GuardPortrait extends StatelessWidget {
         child: face,
       ),
       AppThemeVariant.papanPos => Container(
-        width: size,
+        width: widget.size,
         height: height,
         decoration: BoxDecoration(
           color: AppColors.darkInk,
@@ -78,7 +151,7 @@ class GuardPortrait extends StatelessWidget {
     if (!hasPhoto) return framed;
     return Semantics(
       button: true,
-      label: 'Lihat foto ${viewerTitle ?? 'satpam'}',
+      label: 'Lihat foto ${widget.viewerTitle ?? 'satpam'}',
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         child: GestureDetector(
@@ -87,8 +160,8 @@ class GuardPortrait extends StatelessWidget {
               context,
               items: <PhotoGalleryItem>[
                 PhotoGalleryItem(
-                  title: viewerTitle ?? 'Satpam',
-                  subtitle: viewerSubtitle,
+                  title: widget.viewerTitle ?? 'Satpam',
+                  subtitle: widget.viewerSubtitle,
                   imageBytes: photoBytes,
                   accentIcon: Icons.badge_outlined,
                 ),
@@ -112,11 +185,11 @@ class GuardPortrait extends StatelessWidget {
       color: bg,
       child: Center(
         child: Text(
-          initials,
+          widget.initials,
           style: TextStyle(
             fontFamily: AppTypography.labelFont,
             fontWeight: FontWeight.w800,
-            fontSize: size * 0.3,
+            fontSize: widget.size * 0.3,
             color: fg,
             height: 1,
           ),

@@ -386,11 +386,11 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                         ],
                       ),
                     ],
-                    if (p.suspiciousReason != null)
+                    if (p.suspiciousReason != null || (p.proofCheckReasons != null && p.proofCheckReasons!.isNotEmpty))
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
-                          p.suspiciousReason!,
+                          p.suspiciousReason ?? p.proofCheckReasons!.join('; '),
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,

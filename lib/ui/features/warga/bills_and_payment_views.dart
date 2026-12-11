@@ -11,6 +11,7 @@ import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/engines/payment_proof_checks.dart';
+import 'package:jaga_komplek/domain/engines/receipt_likeness_checker.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
@@ -1081,6 +1082,9 @@ class _PayDuesViewState extends State<PayDuesView> {
     required String bankAccountId,
     required int transferredIdr,
     required String ocrText,
+    int? proofCheckScore,
+    String? proofCheckVerdict,
+    List<String>? proofCheckReasons,
   }) async {
     if (_isSubmitting) return;
     final l10n = context.l10n;
@@ -1150,6 +1154,9 @@ class _PayDuesViewState extends State<PayDuesView> {
                 ? transferredIdr - house.uniqueCode
                 : transferredIdr,
             note: note,
+            proofCheckScore: proofCheckScore,
+            proofCheckVerdict: proofCheckVerdict,
+            proofCheckReasons: proofCheckReasons,
           );
     if (!mounted) return;
     if (res.isSuccess) {
@@ -1251,7 +1258,20 @@ class _PayDuesViewState extends State<PayDuesView> {
             : parsed.status == OcrTransferStatus.inProgress);
     final batchMissingAmount =
         _isBatch && batch.any((r) => r.userAmountIdr <= 0);
-    final valid = hasProof && amountOk && !ocrFailed && !batchMissingAmount;
+    ReceiptLikenessResult? likeness;
+    if (hasProof && _hasRealPhoto) {
+      likeness = ReceiptLikenessChecker.check(
+        ocrText: ocrText,
+        expectedAmountIdr: quote.exactTransferIdr,
+        complexAccounts: accounts,
+        selectedAccount: selectedAcc,
+      );
+    }
+
+    var valid = hasProof && amountOk && !ocrFailed && !batchMissingAmount;
+    if (likeness != null && likeness.isRejected) {
+      valid = false;
+    }
     final canSubmit = valid && !_isScanning && !_isSubmitting;
 
     final minLabel = RupiahFormatter.format(quote.minTransferIdr);
@@ -1260,6 +1280,9 @@ class _PayDuesViewState extends State<PayDuesView> {
       blockingHint = l10n.payHintNoProofNoAmount(minLabel);
     } else if (!hasProof) {
       blockingHint = l10n.payHintNoProof;
+    } else if (likeness != null && likeness.isRejected) {
+      blockingHint =
+          'Foto ini sepertinya bukan bukti transfer. Unggah tangkapan layar/struk dari m-banking atau ATM.';
     } else if (ocrFailed) {
       blockingHint = l10n.payHintOcrFailed;
     } else if (batchMissingAmount) {
@@ -1296,6 +1319,9 @@ class _PayDuesViewState extends State<PayDuesView> {
       }
       if (transferred < quote.exactTransferIdr) {
         warn(l10n.payWarnNoUniqueCode('${house.uniqueCode}'));
+      }
+      if (hasProof && _hasRealPhoto && likeness != null && likeness.needsConfirmation) {
+        warn('Foto bukti perlu konfirmasi: ${likeness.reasons.join("; ")}.');
       }
     }
     if (hasProof && (_hasRealPhoto || _isBatch)) {
@@ -1381,6 +1407,9 @@ class _PayDuesViewState extends State<PayDuesView> {
                     bankAccountId: selectedAcc.id,
                     transferredIdr: transferred,
                     ocrText: ocrText,
+                    proofCheckScore: likeness?.score,
+                    proofCheckVerdict: likeness?.verdict.name,
+                    proofCheckReasons: likeness?.reasons,
                   )
                 : null,
           ),

@@ -1512,6 +1512,29 @@ class KomplekRepository extends ChangeNotifier {
     TransactionEntry expense,
   )?
   _onCloudRecordExpense;
+  Future<AppResult<void>> Function(String guardId, Uint8List? photoBytes)?
+  _onCloudSetGuardPhoto;
+  Future<AppResult<void>> Function(
+    String complaintId,
+    String guardId,
+    String? note,
+  )?
+  _onCloudAssignComplaint;
+  Future<AppResult<void>> Function(
+    String complaintId,
+    Uint8List? afterPhotoBytes,
+    String? note,
+  )?
+  _onCloudResolveComplaint;
+  Future<AppResult<String>> Function(
+    String clientOperationId,
+    String guardId,
+    String activityType,
+    String notes,
+    Uint8List? beforePhotoBytes,
+    Uint8List? afterPhotoBytes,
+  )?
+  _onCloudSubmitExtraActivity;
   void Function(AppException error)? _onCloudWriteFailure;
   int _remoteHydrationEpoch = 0;
   final Map<String, Future<String>> _pendingBlobWrites =
@@ -1568,6 +1591,29 @@ class KomplekRepository extends ChangeNotifier {
       TransactionEntry expense,
     )?
     onCloudRecordExpense,
+    Future<AppResult<void>> Function(String guardId, Uint8List? photoBytes)?
+    onCloudSetGuardPhoto,
+    Future<AppResult<void>> Function(
+      String complaintId,
+      String guardId,
+      String? note,
+    )?
+    onCloudAssignComplaint,
+    Future<AppResult<void>> Function(
+      String complaintId,
+      Uint8List? afterPhotoBytes,
+      String? note,
+    )?
+    onCloudResolveComplaint,
+    Future<AppResult<String>> Function(
+      String clientOperationId,
+      String guardId,
+      String activityType,
+      String notes,
+      Uint8List? beforePhotoBytes,
+      Uint8List? afterPhotoBytes,
+    )?
+    onCloudSubmitExtraActivity,
     void Function(AppException error)? onCloudWriteFailure,
     String? boundGuardId,
     String? activeGuardId,
@@ -1582,6 +1628,10 @@ class KomplekRepository extends ChangeNotifier {
     _onCloudPublishAnnouncement = onCloudPublishAnnouncement;
     _onCloudSubmitComplaint = onCloudSubmitComplaint;
     _onCloudRecordExpense = onCloudRecordExpense;
+    _onCloudSetGuardPhoto = onCloudSetGuardPhoto;
+    _onCloudAssignComplaint = onCloudAssignComplaint;
+    _onCloudResolveComplaint = onCloudResolveComplaint;
+    _onCloudSubmitExtraActivity = onCloudSubmitExtraActivity;
     _onCloudWriteFailure = onCloudWriteFailure;
     if (boundGuardId != null) _boundGuardId = boundGuardId;
     if (activeGuardId != null) _activeGuardId = activeGuardId;
@@ -2190,9 +2240,18 @@ class KomplekRepository extends ChangeNotifier {
     /// transferred without the house unique code; defaults to
     /// `totalTransferIdr - uniqueCode`.
     int? baseAmountIdr,
+    int? proofCheckScore,
+    String? proofCheckVerdict,
+    List<String>? proofCheckReasons,
   }) {
     if (_houseById(house.id) == null) {
       return _fail('HOUSE_NOT_FOUND', 'Rumah tidak ditemukan.');
+    }
+    if (proofCheckVerdict == 'not_receipt') {
+      return _fail(
+        'PROOF_NOT_RECEIPT',
+        'Foto yang diunggah sepertinya bukan bukti transfer. Mohon unggah tangkapan layar/struk dari m-banking atau ATM.',
+      );
     }
     if (selectedMonths.isEmpty) {
       return _fail(
@@ -2280,6 +2339,9 @@ class KomplekRepository extends ChangeNotifier {
       proofSha256: sha256,
       proofPerceptualSig: sig,
       proofImageBytes: proofImageBytes,
+      proofCheckScore: proofCheckScore,
+      proofCheckVerdict: proofCheckVerdict,
+      proofCheckReasons: proofCheckReasons,
       bankReference:
           parsedOcr?.referenceNumber ?? (hasRealProof ? null : '4482910'),
       ocrAmountIdr:
@@ -4710,6 +4772,18 @@ class KomplekRepository extends ChangeNotifier {
       actorOverride: isSelf ? old.fullName : null,
     );
     notifyListeners();
+
+    final cloudFn = _onCloudSetGuardPhoto;
+    if (cloudFn != null && !isDemoMode) {
+      unawaited(() async {
+        final res = await cloudFn(guardId, photoBytes);
+        if (res.isFailure) {
+          _guards[index] = old;
+          _reportCloudWriteFailure(res.errorOrNull!);
+          notifyListeners();
+        }
+      }());
+    }
     return AppSuccess(updated);
   }
 
@@ -4964,6 +5038,22 @@ class KomplekRepository extends ChangeNotifier {
       newValue: 'Diproses (${guard.fullName})',
     );
     notifyListeners();
+
+    final cloudFn = _onCloudAssignComplaint;
+    if (cloudFn != null && !isDemoMode) {
+      final epoch = _remoteHydrationEpoch;
+      unawaited(
+        cloudFn(complaintId, guardId, cleanNote).then((res) {
+          if (res.isFailure) {
+            if (_remoteHydrationEpoch == epoch) {
+              _complaints[idx] = current;
+              notifyListeners();
+            }
+            _reportCloudWriteFailure(res.errorOrNull!);
+          }
+        }),
+      );
+    }
     return AppSuccess(updated);
   }
 
@@ -5021,6 +5111,22 @@ class KomplekRepository extends ChangeNotifier {
       actorOverride: actorName,
     );
     notifyListeners();
+
+    final cloudFn = _onCloudResolveComplaint;
+    if (cloudFn != null && !isDemoMode) {
+      final epoch = _remoteHydrationEpoch;
+      unawaited(
+        cloudFn(complaintId, afterPhotoBytes, cleanResolution).then((res) {
+          if (res.isFailure) {
+            if (_remoteHydrationEpoch == epoch) {
+              _complaints[idx] = current;
+              notifyListeners();
+            }
+            _reportCloudWriteFailure(res.errorOrNull!);
+          }
+        }),
+      );
+    }
     return AppSuccess(updated);
   }
 
@@ -6413,6 +6519,31 @@ class KomplekRepository extends ChangeNotifier {
       ),
     );
     notifyListeners();
+
+    final cloudFn = _onCloudSubmitExtraActivity;
+    if (cloudFn != null && !isDemoMode) {
+      final clientOpId = _generateOperationUuid();
+      final epoch = _remoteHydrationEpoch;
+      unawaited(
+        cloudFn(
+          clientOpId,
+          guardId,
+          submission.activityType,
+          cleanNotes,
+          beforePhotoBytes,
+          afterPhotoBytes,
+        ).then((res) {
+          if (res.isFailure) {
+            if (_remoteHydrationEpoch == epoch) {
+              _extraActivities.removeWhere((e) => e.id == submission.id);
+              _pointLedger.removeWhere((p) => p.description.contains(submission.activityType));
+              notifyListeners();
+            }
+            _reportCloudWriteFailure(res.errorOrNull!);
+          }
+        }),
+      );
+    }
     return AppSuccess(submission);
   }
 

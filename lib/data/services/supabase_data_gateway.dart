@@ -203,7 +203,7 @@ class SupabaseDataGateway {
           complexId: complexId,
           orderBy: 'created_at',
           ascending: false,
-          limit: 30,
+          limit: 200,
         ),
         _selectListOptional('configurations', complexId: complexId),
         _selectListOptional('users', complexId: complexId),
@@ -217,7 +217,7 @@ class SupabaseDataGateway {
           complexId: complexId,
           orderBy: 'created_at',
           ascending: false,
-          limit: 100,
+          limit: 500,
         ),
         _selectListOptional(
           'guard_rates',
@@ -231,42 +231,42 @@ class SupabaseDataGateway {
           complexId: complexId,
           orderBy: 'shift_date',
           ascending: false,
-          limit: 240,
+          limit: 1000,
         ),
         _selectListOptional(
           'shift_offers',
           complexId: complexId,
           orderBy: 'created_at',
           ascending: false,
-          limit: 40,
+          limit: 100,
         ),
         _selectListOptional(
           'attendance',
           complexId: complexId,
           orderBy: 'login_at',
           ascending: false,
-          limit: 120,
+          limit: 1000,
         ),
         _selectListOptional(
           'patrol_rounds',
           complexId: complexId,
           orderBy: 'window_start',
           ascending: false,
-          limit: 120,
+          limit: 1000,
         ),
         _selectListOptional(
           'patrol_photos',
           complexId: complexId,
           orderBy: 'client_captured_at',
           ascending: false,
-          limit: 360,
+          limit: 1000,
         ),
         _selectListOptional(
           'transactions',
           complexId: complexId,
           orderBy: 'tx_date',
           ascending: false,
-          limit: 100,
+          limit: 500,
         ),
         _selectListOptional('opening_balances', complexId: complexId),
         _selectListOptional(
@@ -279,14 +279,14 @@ class SupabaseDataGateway {
           complexId: complexId,
           orderBy: 'created_at',
           ascending: false,
-          limit: 10,
+          limit: 50,
         ),
         _selectListOptional(
           'audit_logs',
           complexId: complexId,
           orderBy: 'created_at',
           ascending: false,
-          limit: 60,
+          limit: 300,
         ),
         _rpcListOptional('list_committee_members'),
         _rpcListOptional('list_invites'),
@@ -656,11 +656,65 @@ class SupabaseDataGateway {
       return const AppSuccess<void>(null);
     }
 
-    if (item.type == SyncOperationType.extraActivity ||
-        item.type == SyncOperationType.guestVisit ||
+    if (item.type == SyncOperationType.extraActivity) {
+      final p = item.payload;
+      var beforeUrl = (p['beforePhotoUrl'] as String?) ?? '';
+      var afterUrl = (p['afterPhotoUrl'] as String?) ?? '';
+
+      final beforeRef = p['beforePhotoBlobRef'] as String?;
+      if (beforeRef != null && beforeRef.isNotEmpty) {
+        final bytes = await photoBlobStore.readBytes(beforeRef);
+        if (bytes != null && bytes.isNotEmpty) {
+          final up = await storageService.uploadJpeg(
+            bucket: StorageBuckets.patrolPhotos,
+            complexId: complexId,
+            objectName: 'activity/${normalizedOpId}_before.jpg',
+            bytes: bytes,
+            timestampUtc: item.clientCapturedAtWib.toUtc(),
+          );
+          if (up.isSuccess) beforeUrl = up.valueOrNull!;
+        }
+      }
+
+      final afterRef = p['afterPhotoBlobRef'] as String?;
+      if (afterRef != null && afterRef.isNotEmpty) {
+        final bytes = await photoBlobStore.readBytes(afterRef);
+        if (bytes != null && bytes.isNotEmpty) {
+          final up = await storageService.uploadJpeg(
+            bucket: StorageBuckets.patrolPhotos,
+            complexId: complexId,
+            objectName: 'activity/${normalizedOpId}_after.jpg',
+            bytes: bytes,
+            timestampUtc: item.clientCapturedAtWib.toUtc(),
+          );
+          if (up.isSuccess) afterUrl = up.valueOrNull!;
+        }
+      }
+
+      final rpcRes = await rpcGateway.submitExtraActivityIdempotent(
+        clientOperationId: normalizedOpId,
+        guardId: (p['guardId'] as String?) ?? '',
+        activityType: (p['activityType'] as String?) ?? 'lainnya',
+        notes: (p['notes'] as String?) ?? '',
+        beforePhotoUrl: beforeUrl,
+        afterPhotoUrl: afterUrl,
+        clientCapturedAt: item.clientCapturedAtWib.toUtc(),
+      );
+      if (rpcRes.isFailure) {
+        return AppFailure<void>(rpcRes.errorOrNull!);
+      }
+      if (beforeRef != null && beforeRef.isNotEmpty) {
+        await photoBlobStore.delete(beforeRef);
+      }
+      if (afterRef != null && afterRef.isNotEmpty) {
+        await photoBlobStore.delete(afterRef);
+      }
+      return const AppSuccess<void>(null);
+    }
+
+    if (item.type == SyncOperationType.guestVisit ||
         item.type == SyncOperationType.logbook) {
       final eventType = switch (item.type) {
-        SyncOperationType.extraActivity => 'extra_activity',
         SyncOperationType.guestVisit => 'guest_visit',
         SyncOperationType.logbook => 'logbook',
         _ => 'event',

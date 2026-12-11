@@ -111,6 +111,9 @@ abstract interface class IuranRepository {
     required Uint8List? proofImageBytes,
     String? note,
     ImageSignatures? proofSignatures,
+    int? proofCheckScore,
+    String? proofCheckVerdict,
+    List<String>? proofCheckReasons,
   });
   AppResult<PaymentSubmission> verifyPayment({
     required String paymentId,
@@ -425,6 +428,9 @@ final class _InMemoryIuranRepository implements IuranRepository {
     required Uint8List? proofImageBytes,
     String? note,
     ImageSignatures? proofSignatures,
+    int? proofCheckScore,
+    String? proofCheckVerdict,
+    List<String>? proofCheckReasons,
   }) => _repo.submitPayment(
     house: house,
     selectedMonths: selectedMonths,
@@ -434,6 +440,9 @@ final class _InMemoryIuranRepository implements IuranRepository {
     proofImageBytes: proofImageBytes,
     note: note,
     proofSignatures: proofSignatures,
+    proofCheckScore: proofCheckScore,
+    proofCheckVerdict: proofCheckVerdict,
+    proofCheckReasons: proofCheckReasons,
   );
   @override
   AppResult<PaymentSubmission> verifyPayment({

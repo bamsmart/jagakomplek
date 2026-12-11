@@ -536,10 +536,17 @@ final class ScheduleAndPatrolEngine {
           ? 'Shift ${currentAssignment.shiftConfig.label.toLowerCase()} · ${currentAssignment.shiftConfig.timeRangeLabel}'
           : 'Sedang bertugas';
       final selfie = activeAttendance.selfieBytes;
+      final selfieUrl = activeAttendance.selfieUrl;
+      final profilePhotoUrl = activeGuard.photoUrl;
       final activePhoto = selfie ?? activeGuard.photoBytes;
-      final activePhotoCaption = selfie != null
+      final activePhotoUrl = selfie != null
+          ? selfieUrl
+          : (activeGuard.photoBytes != null ? null : (selfieUrl ?? profilePhotoUrl));
+      final activePhotoCaption = (selfie != null || (selfieUrl != null && selfieUrl.isNotEmpty))
           ? 'Foto masuk shift ${WibDateTime.formatClock(activeAttendance.loginAtWib)}'
-          : (activeGuard.photoBytes != null ? 'Foto profil' : null);
+          : ((activeGuard.photoBytes != null || (profilePhotoUrl != null && profilePhotoUrl.isNotEmpty))
+              ? 'Foto profil'
+              : null);
 
       if (activeAttendance.isEmergencyWeb) {
         return GuardCurrentDisplayState(
@@ -549,6 +556,7 @@ final class ScheduleAndPatrolEngine {
           guardName: activeGuard.fullName,
           guardInitials: activeGuard.initials,
           guardPhotoBytes: activePhoto,
+          guardPhotoUrl: activePhotoUrl,
           guardPhotoCaption: activePhotoCaption,
           badgeText: 'Mode darurat',
           phoneToCall: activePhone,
@@ -565,6 +573,7 @@ final class ScheduleAndPatrolEngine {
           guardName: activeGuard.fullName,
           guardInitials: activeGuard.initials,
           guardPhotoBytes: activePhoto,
+          guardPhotoUrl: activePhotoUrl,
           guardPhotoCaption: activePhotoCaption,
           badgeText: 'Pengganti',
           phoneToCall: activePhone,
@@ -580,6 +589,7 @@ final class ScheduleAndPatrolEngine {
         guardName: activeGuard.fullName,
         guardInitials: activeGuard.initials,
         guardPhotoBytes: activePhoto,
+        guardPhotoUrl: activePhotoUrl,
         guardPhotoCaption: activePhotoCaption,
         phoneToCall: activePhone,
         phoneLabel: 'Telepon ${activeGuard.fullName}',
@@ -595,7 +605,10 @@ final class ScheduleAndPatrolEngine {
         guardName: holdingPreviousGuard.fullName,
         guardInitials: holdingPreviousGuard.initials,
         guardPhotoBytes: holdingPreviousGuard.photoBytes,
-        guardPhotoCaption: holdingPreviousGuard.photoBytes != null
+        guardPhotoUrl: holdingPreviousGuard.photoUrl,
+        guardPhotoCaption: holdingPreviousGuard.photoBytes != null ||
+                (holdingPreviousGuard.photoUrl != null &&
+                    holdingPreviousGuard.photoUrl!.isNotEmpty)
             ? 'Foto profil'
             : null,
         phoneToCall: holdingPreviousGuard.phoneMode == GuardPhoneMode.postShared

@@ -13,6 +13,7 @@ import 'package:jaga_komplek/data/services/supabase_data_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_snapshot_hydrator.dart';
+import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -749,6 +750,9 @@ class AppSession extends ChangeNotifier {
   AppRoute _baseRouteForProfile(RemoteSessionProfile profile) {
     final intent = _consumePostLoginIntent();
     if (profile.isPosDevice) {
+      if (_repository.currentGuard != null) {
+        return AppRoute.satpamHome;
+      }
       return AppRoute.satpamMasukShift;
     }
     if (pendingInviteCode != null && pendingInviteCode!.trim().isNotEmpty) {
@@ -930,13 +934,28 @@ class AppSession extends ChangeNotifier {
         body: announcement.body,
         isImportant: announcement.isImportant,
       ),
-      onCloudSubmitComplaint: (complaint) => rpc.submitComplaint(
-        houseId: complaint.houseId,
-        category: complaint.category.label,
-        description: complaint.description,
-        isAnonymous: complaint.isAnonymous,
-        locationLabel: complaint.locationLabel,
-      ),
+      onCloudSubmitComplaint: (complaint) async {
+        String? beforeUrl;
+        if (complaint.beforePhotoBytes != null &&
+            complaint.beforePhotoBytes!.isNotEmpty &&
+            cloudAuth?.storageService != null) {
+          final up = await cloudAuth!.storageService.uploadJpeg(
+            bucket: StorageBuckets.complaints,
+            complexId: complexId,
+            objectName: '${cloudAuth?.currentFirebaseUser?.uid ?? "anon"}/before_${DateTime.now().millisecondsSinceEpoch}.jpg',
+            bytes: complaint.beforePhotoBytes!,
+          );
+          if (up.isSuccess) beforeUrl = up.valueOrNull;
+        }
+        return rpc.submitComplaint(
+          houseId: complaint.houseId,
+          category: complaint.category.label,
+          description: complaint.description,
+          isAnonymous: complaint.isAnonymous,
+          locationLabel: complaint.locationLabel,
+          beforePhotoUrl: beforeUrl,
+        );
+      },
       onCloudRecordExpense: (clientOpId, expense) {
         final d = expense.txDateWib;
         final txDateIso =
@@ -951,6 +970,122 @@ class AppSession extends ChangeNotifier {
           description: expense.description,
           txDateIso: txDateIso,
           linkedComponentId: expense.linkedFeeComponentId,
+        );
+      },
+      onCloudSetGuardPhoto: (guardId, photoBytes) async {
+        String? photoUrl;
+        if (photoBytes != null &&
+            photoBytes.isNotEmpty &&
+            cloudAuth?.storageService != null) {
+          final up = await cloudAuth!.storageService.uploadJpeg(
+            bucket: StorageBuckets.avatars,
+            complexId: complexId,
+            objectName: 'guard_${guardId}_${DateTime.now().millisecondsSinceEpoch}.jpg',
+            bytes: photoBytes,
+          );
+          if (up.isFailure) return AppFailure<void>(up.errorOrNull!);
+          photoUrl = up.valueOrNull;
+        }
+        return rpc.setGuardPhoto(guardId: guardId, photoUrl: photoUrl);
+      },
+      onCloudAssignComplaint: (complaintId, guardId, note) =>
+          rpc.assignComplaint(
+            complaintId: complaintId,
+            guardId: guardId,
+            note: note,
+          ),
+      onCloudResolveComplaint: (complaintId, afterPhotoBytes, note) async {
+        String? afterUrl;
+        if (afterPhotoBytes != null &&
+            afterPhotoBytes.isNotEmpty &&
+            cloudAuth?.storageService != null) {
+          final up = await cloudAuth!.storageService.uploadJpeg(
+            bucket: StorageBuckets.complaints,
+            complexId: complexId,
+            objectName: '${cloudAuth?.currentFirebaseUser?.uid ?? "anon"}/after_${DateTime.now().millisecondsSinceEpoch}.jpg',
+            bytes: afterPhotoBytes,
+          );
+          if (up.isFailure) return AppFailure<void>(up.errorOrNull!);
+          afterUrl = up.valueOrNull;
+        }
+        if (afterUrl == null || afterUrl.isEmpty) {
+          return const AppFailure<void>(
+            AppException(
+              code: 'PHOTO_REQUIRED',
+              message: 'Foto after wajib diunggah.',
+            ),
+          );
+        }
+        return rpc.resolveComplaint(
+          complaintId: complaintId,
+          afterPhotoUrl: afterUrl,
+          note: note,
+        );
+      },
+      onCloudSubmitExtraActivity: (
+        clientOpId,
+        guardId,
+        activityType,
+        notes,
+        beforeBytes,
+        afterBytes,
+      ) async {
+        String beforeUrl = '';
+        String afterUrl = '';
+        final storage = cloudAuth?.storageService;
+        if (beforeBytes == null || beforeBytes.isEmpty ||
+            afterBytes == null || afterBytes.isEmpty || storage == null) {
+          return const AppFailure<String>(
+            AppException(
+              code: 'PHOTO_REQUIRED',
+              message: 'Foto before dan after wajib diunggah.',
+            ),
+          );
+        }
+        final beforeUpload = await storage.uploadJpeg(
+          bucket: StorageBuckets.patrolPhotos,
+          complexId: complexId,
+          objectName: 'activity/before_${DateTime.now().millisecondsSinceEpoch}.jpg',
+          bytes: beforeBytes,
+        );
+        if (beforeUpload.isFailure) {
+          return AppFailure<String>(beforeUpload.errorOrNull!);
+        }
+        beforeUrl = beforeUpload.valueOrNull ?? '';
+        if (beforeUrl.isEmpty) {
+          return const AppFailure<String>(
+            AppException(
+              code: 'PHOTO_UPLOAD_FAILED',
+              message: 'Foto before gagal diunggah.',
+            ),
+          );
+        }
+
+        final afterUpload = await storage.uploadJpeg(
+          bucket: StorageBuckets.patrolPhotos,
+          complexId: complexId,
+          objectName: 'activity/after_${DateTime.now().millisecondsSinceEpoch}.jpg',
+          bytes: afterBytes,
+        );
+        if (afterUpload.isFailure) {
+          return AppFailure<String>(afterUpload.errorOrNull!);
+        }
+        afterUrl = afterUpload.valueOrNull ?? '';
+        if (afterUrl.isEmpty) {
+          return const AppFailure<String>(
+            AppException(
+              code: 'PHOTO_UPLOAD_FAILED',
+              message: 'Foto after gagal diunggah.',
+            ),
+          );
+        }
+        return rpc.submitExtraActivityIdempotent(
+          clientOperationId: clientOpId,
+          guardId: guardId,
+          activityType: activityType,
+          notes: notes,
+          beforePhotoUrl: beforeUrl,
+          afterPhotoUrl: afterUrl,
         );
       },
       onCloudWriteFailure: _handleCloudWriteFailure,

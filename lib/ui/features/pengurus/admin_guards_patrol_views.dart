@@ -14,6 +14,7 @@ import 'package:jaga_komplek/ui/core/widgets/guard_schedule_days.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
+import 'package:jaga_komplek/ui/features/pengurus/guard_analytics_view.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
@@ -38,7 +39,7 @@ class _AdminGuardsAndPatrolSectionState
       final bytes = await pickGuardFacePhoto(
         context,
         mediaOcrService: widget.repository.mediaOcrService,
-        hasPhoto: g.photoBytes != null,
+        hasPhoto: g.photoBytes != null || (g.photoUrl != null && g.photoUrl!.isNotEmpty),
       );
       if (bytes == null) return;
       final res = widget.repository.setGuardPhoto(
@@ -153,6 +154,7 @@ class _AdminGuardsAndPatrolSectionState
                 leading: GuardPortrait(
                   initials: g.initials,
                   photoBytes: g.photoBytes,
+                  photoUrl: g.photoUrl,
                   size: 40,
                   viewerTitle: g.fullName,
                 ),
@@ -284,6 +286,7 @@ class _AdminGuardsAndPatrolSectionState
                 'Patroli',
                 'Jadwal',
                 'Satpam & Slip gaji',
+                'Analitik',
                 if (_showLocalOnlyTools) 'Penilaian',
               ].map((t) {
                 return ChoiceChip(
@@ -619,6 +622,7 @@ class _AdminGuardsAndPatrolSectionState
                             GuardPortrait(
                               initials: g.initials,
                               photoBytes: g.photoBytes,
+                              photoUrl: g.photoUrl,
                               size: 48,
                               viewerTitle: g.fullName,
                             ),
@@ -741,7 +745,7 @@ class _AdminGuardsAndPatrolSectionState
                 },
               ),
             ),
-        ] else ...<Widget>[
+        ] else if (_subTab == 'Penilaian') ...<Widget>[
           Row(
             children: <Widget>[
               const Expanded(
@@ -885,6 +889,8 @@ class _AdminGuardsAndPatrolSectionState
                 ),
               ),
             ),
+        ] else if (_subTab == 'Analitik') ...<Widget>[
+          GuardAnalyticsView(repository: repo),
         ],
       ],
     );

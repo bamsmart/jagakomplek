@@ -115,7 +115,7 @@ class _LanguageOptionTile extends StatelessWidget {
                     language.shortBadge,
                     style: TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w800,
                       letterSpacing: 0.6,
                       color: selected ? Colors.white : AppColors.textPrimary,
                     ),

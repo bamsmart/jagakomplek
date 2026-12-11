@@ -5,6 +5,7 @@ import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/finance_models.dart';
@@ -543,12 +544,16 @@ class ComplaintDetailView extends StatelessWidget {
                   if (c.hasBeforePhoto ||
                       c.hasAfterPhoto ||
                       c.beforePhotoBytes != null ||
-                      c.afterPhotoBytes != null) ...<Widget>[
+                      c.afterPhotoBytes != null ||
+                      c.beforePhotoPath != null ||
+                      c.afterPhotoPath != null) ...<Widget>[
                     const SizedBox(height: 12),
                     Builder(
                       builder: (context) {
+                        final hasBefore = c.hasBeforePhoto || c.beforePhotoBytes != null || (c.beforePhotoPath != null && c.beforePhotoPath!.isNotEmpty);
+                        final hasAfter = c.hasAfterPhoto || c.afterPhotoBytes != null || (c.afterPhotoPath != null && c.afterPhotoPath!.isNotEmpty);
                         final galleryItems = <PhotoGalleryItem>[
-                          if (c.hasBeforePhoto || c.beforePhotoBytes != null)
+                          if (hasBefore)
                             PhotoGalleryItem(
                               title: 'Foto sebelum · ${c.category.label}',
                               subtitle: c.description,
@@ -556,7 +561,7 @@ class ComplaintDetailView extends StatelessWidget {
                               badgeLabel: 'Sebelum',
                               badgeTone: SemanticTone.neutral,
                             ),
-                          if (c.hasAfterPhoto || c.afterPhotoBytes != null)
+                          if (hasAfter)
                             PhotoGalleryItem(
                               title: 'Foto sesudah · ${c.category.label}',
                               subtitle: c.description,
@@ -566,27 +571,40 @@ class ComplaintDetailView extends StatelessWidget {
                         ];
                         return Row(
                           children: <Widget>[
-                            for (
-                              var i = 0;
-                              i < galleryItems.length;
-                              i++
-                            ) ...<Widget>[
-                              if (i > 0) const SizedBox(width: 8),
+                            if (hasBefore)
                               Expanded(
                                 child: AppPhotoThumbnail(
                                   height: 112,
-                                  imageBytes: galleryItems[i].imageBytes,
-                                  label: galleryItems[i].badgeLabel ?? 'Foto',
-                                  badgeLabel: galleryItems[i].badgeLabel,
-                                  badgeTone: galleryItems[i].badgeTone,
+                                  imageBytes: c.beforePhotoBytes,
+                                  storageBucket: StorageBuckets.complaints,
+                                  storagePath: c.beforePhotoPath,
+                                  label: 'Sebelum',
+                                  badgeLabel: 'Sebelum',
+                                  badgeTone: SemanticTone.neutral,
                                   onTap: () => AppPhotoViewerDialog.show(
                                     context,
                                     items: galleryItems,
-                                    initialIndex: i,
                                   ),
                                 ),
                               ),
-                            ],
+                            if (hasBefore && hasAfter)
+                              const SizedBox(width: 8),
+                            if (hasAfter)
+                              Expanded(
+                                child: AppPhotoThumbnail(
+                                  height: 112,
+                                  imageBytes: c.afterPhotoBytes,
+                                  storageBucket: StorageBuckets.complaints,
+                                  storagePath: c.afterPhotoPath,
+                                  label: 'Sesudah',
+                                  badgeLabel: 'Sesudah',
+                                  onTap: () => AppPhotoViewerDialog.show(
+                                    context,
+                                    items: galleryItems,
+                                    initialIndex: hasBefore ? 1 : 0,
+                                  ),
+                                ),
+                              ),
                           ],
                         );
                       },

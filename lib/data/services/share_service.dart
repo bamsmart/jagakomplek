@@ -24,4 +24,27 @@ abstract final class ShareService {
     await Clipboard.setData(ClipboardData(text: text));
     return false;
   }
+
+  static Future<bool> shareBytes({
+    required Uint8List bytes,
+    required String fileName,
+    required String mimeType,
+    required String subject,
+  }) async {
+    try {
+      final opened = await _channel.invokeMethod<bool>(
+        'shareBytes',
+        <String, Object?>{
+          'bytes': bytes,
+          'fileName': fileName,
+          'mimeType': mimeType,
+          'subject': subject,
+        },
+      );
+      if (opened ?? false) return true;
+    } on Exception {
+      // Fallback
+    }
+    return false;
+  }
 }
