@@ -7,6 +7,9 @@
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#021141">
+  <!-- Samsung Internet / Chrome "force dark" would otherwise invert the
+       canvas and make the app look glitched. -->
+  <meta name="color-scheme" content="light only">
   <meta name="description" content="Patroli satpam terpantau, iuran tercatat, warga tenang">
 
   <!-- iOS PWA meta tags & icons -->
@@ -21,8 +24,51 @@
 
   <title>Jaga Komplek</title>
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body { margin: 0; height: 100%; background: #FCF9F2; color-scheme: light only; }
+    #jk-splash {
+      position: fixed; inset: 0; z-index: 9999;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 16px; background: #FCF9F2; color: #021141;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      text-align: center; padding: 24px; box-sizing: border-box;
+      transition: opacity .25s ease;
+    }
+    #jk-splash.jk-hide { opacity: 0; pointer-events: none; }
+    #jk-splash img { width: 88px; height: 88px; border-radius: 22px; }
+    #jk-splash .jk-title { font-size: 20px; font-weight: 800; }
+    #jk-splash .jk-msg { font-size: 15px; color: #4A5470; max-width: 320px; line-height: 1.45; }
+    #jk-splash .jk-bar { width: 160px; height: 4px; border-radius: 2px; background: #E4E0D4; overflow: hidden; }
+    #jk-splash .jk-bar::after {
+      content: ""; display: block; width: 40%; height: 100%; background: #021141;
+      animation: jk-slide 1.1s ease-in-out infinite;
+    }
+    @keyframes jk-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+    #jk-splash .jk-actions { display: none; flex-direction: column; gap: 10px; }
+    #jk-splash.jk-stuck .jk-actions { display: flex; }
+    #jk-splash.jk-stuck .jk-bar { display: none; }
+    #jk-splash button {
+      font: inherit; font-size: 15px; font-weight: 700; min-height: 44px; padding: 0 20px;
+      border-radius: 12px; border: 1px solid #021141; background: #021141; color: #fff;
+    }
+    #jk-splash button.jk-secondary { background: transparent; color: #021141; }
+    @media (prefers-reduced-motion: reduce) { #jk-splash .jk-bar::after { animation: none; width: 100%; } }
+  </style>
 </head>
 <body>
+  <!-- Shown until Flutter paints its first frame, so a slow phone sees
+       progress instead of a white page, and a stuck load can be recovered. -->
+  <div id="jk-splash" role="status" aria-live="polite">
+    <img src="icons/Icon-192.png" alt="">
+    <div class="jk-title">Jaga Komplek</div>
+    <div class="jk-msg" id="jk-msg">Memuat aplikasi&hellip;</div>
+    <div class="jk-bar"></div>
+    <div class="jk-actions">
+      <button type="button" id="jk-reload">Muat ulang</button>
+      <button type="button" class="jk-secondary" id="jk-reset">Bersihkan data sementara &amp; muat ulang</button>
+    </div>
+  </div>
   <script src="media_capture.js" defer></script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

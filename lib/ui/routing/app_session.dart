@@ -738,9 +738,38 @@ class AppSession extends ChangeNotifier {
     return true;
   }
 
-  void _scheduleRealtimeRefresh() {
+  /// Whether the app is visible. While hidden (screen off, other app on top)
+  /// Realtime events only mark the data stale; the refresh runs once on
+  /// resume instead of downloading every table in the background, which
+  /// drained battery and memory on low-spec phones.
+  bool _appInForeground = true;
+  bool _staleWhileHidden = false;
+
+  /// Shortest gap between two full snapshot downloads triggered by Realtime.
+  /// A busy complex fires many row events in a burst; without this gap each
+  /// one refetched every table and rebuilt the visible screen.
+  static const Duration realtimeMinRefreshGap = Duration(seconds: 3);
+
+  void setAppInForeground(bool inForeground) {
+    if (_appInForeground == inForeground) return;
+    _appInForeground = inForeground;
+    if (!inForeground) {
+      _realtimeDebounceTimer?.cancel();
+      return;
+    }
+    if (_staleWhileHidden) {
+      _staleWhileHidden = false;
+      _scheduleRealtimeRefresh();
+    }
+  }
+
+  void _scheduleRealtimeRefresh({bool urgent = false}) {
     if (_disposed) return;
     _realtimeDebounceTimer?.cancel();
+    if (!_appInForeground) {
+      _staleWhileHidden = true;
+      return;
+    }
     if (realtimeDebounceDuration == Duration.zero) {
       unawaited(
         hydrateActiveCloudComplex(
@@ -750,7 +779,14 @@ class AppSession extends ChangeNotifier {
       );
       return;
     }
-    _realtimeDebounceTimer = Timer(realtimeDebounceDuration, () {
+    var delay = realtimeDebounceDuration;
+    final last = _lastHydratedAtUtc;
+    if (last != null && !urgent) {
+      final sinceLast = DateTime.now().toUtc().difference(last);
+      final untilGap = realtimeMinRefreshGap - sinceLast;
+      if (untilGap > delay) delay = untilGap;
+    }
+    _realtimeDebounceTimer = Timer(delay, () {
       if (_disposed) return;
       unawaited(
         hydrateActiveCloudComplex(
@@ -866,8 +902,14 @@ class AppSession extends ChangeNotifier {
     unawaited(_liveEventsSubscription?.cancel());
     _liveEventsSubscription = null;
     if (subFn != null) {
-      _liveEventsSubscription = subFn(complexId).listen((_) {
-        _scheduleRealtimeRefresh();
+      _liveEventsSubscription = subFn(complexId).listen((event) {
+        // Emergencies and guard changes must reach every phone at once;
+        // routine data changes are batched (see realtimeMinRefreshGap).
+        _scheduleRealtimeRefresh(
+          urgent:
+              event.kind == ComplexLiveEventKind.emergencyChanged ||
+              event.kind == ComplexLiveEventKind.activeGuardChanged,
+        );
       });
     }
   }

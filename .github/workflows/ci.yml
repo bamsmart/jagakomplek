@@ -133,7 +133,7 @@ jobs:
         run: flutter test --dart-define=DEMO_MODE=false test/onboarding/release_mode_guard_test.dart
 
       - name: Build Web PWA
-        run: flutter build web --release
+        run: flutter build web --release --no-web-resources-cdn
 
       - name: Build Android APK (Prod)
         run: flutter build apk --release --flavor prod

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
@@ -43,9 +44,11 @@ Future<void> main() async {
   usePathUrlStrategy();
   WidgetsFlutterBinding.ensureInitialized();
   // Keep decoded image cache bounded for 2–3 GB RAM Android phones.
+  // The web build shares one browser tab's memory with CanvasKit, so it gets
+  // a tighter cap than the Android app.
   PaintingBinding.instance.imageCache
-    ..maximumSize = 80
-    ..maximumSizeBytes = 32 << 20;
+    ..maximumSize = kIsWeb ? 50 : 80
+    ..maximumSizeBytes = (kIsWeb ? 20 : 32) << 20;
   // Edge-to-edge on every Android version (enforced from Android 15).
   await AppSystemBars.init();
 
@@ -241,8 +244,16 @@ class _JagaKomplekAppState extends State<JagaKomplekApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      _session.refreshOnScreenOpen(minInterval: Duration.zero);
+    switch (state) {
+      case AppLifecycleState.resumed:
+        _session.setAppInForeground(true);
+        _session.refreshOnScreenOpen(minInterval: Duration.zero);
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+        _session.setAppInForeground(false);
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.detached:
+        break;
     }
   }
 
@@ -353,6 +364,11 @@ class _ComplexAppState extends State<_ComplexApp> {
   late final AppRouterDelegate _routerDelegate;
   late final AppRouteInformationParser _routeInformationParser;
 
+  /// Built once and only rebuilt when the household switches theme, so a
+  /// data refresh never hands MaterialApp a fresh ThemeData (deep compare and
+  /// theme-wide rebuild on every Realtime update).
+  ThemeData _theme = AppTheme.buildTheme();
+
   @override
   void initState() {
     super.initState();
@@ -405,7 +421,7 @@ class _ComplexAppState extends State<_ComplexApp> {
   /// form state are preserved.
   void _onThemeChanged() {
     if (!mounted) return;
-    setState(() {});
+    setState(() => _theme = AppTheme.buildTheme());
     void rebuild(Element element) {
       element.markNeedsBuild();
       element.visitChildren(rebuild);
@@ -434,7 +450,7 @@ class _ComplexAppState extends State<_ComplexApp> {
       localeResolutionCallback: appLocaleResolutionCallback,
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: _scaffoldMessengerKey,
-      theme: AppTheme.buildTheme(),
+      theme: _theme,
       // Default system bar style + tap-outside keyboard dismiss + bounded text
       // scaling so lansia large-font settings stay legible without clipping.
       builder: (context, child) => MediaQuery.withClampedTextScaling(

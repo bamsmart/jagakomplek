@@ -87,7 +87,9 @@ jobs:
       - name: Build PWA Release
         run: |
           flutter pub get
-          flutter build web --release \
+          # Self-hosted CanvasKit (no gstatic CDN): one origin, cached by
+          # Cloudflare, so a slow or filtered CDN never leaves a white page.
+          flutter build web --release --no-web-resources-cdn \
             --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="${{ secrets.SUPABASE_PUBLISHABLE_KEY }}" \
             --dart-define=FIREBASE_PROJECT_ID="${{ secrets.FIREBASE_PROJECT_ID }}" \
@@ -100,6 +102,9 @@ jobs:
             --dart-define=FIREBASE_WEB_VAPID_KEY="${{ secrets.FIREBASE_WEB_VAPID_KEY }}" \
             --dart-define=PUBLIC_WEB_URL="${{ vars.PUBLIC_WEB_URL }}" \
             --dart-define=DEMO_MODE=false
+          # Debug symbol files are never fetched by browsers; keep the upload
+          # small.
+          find build/web -name '*.symbols' -delete
           if [ -n "${{ secrets.FIREBASE_WEB_API_KEY }}" ]; then
             python3 - <<'PY'
           import os
