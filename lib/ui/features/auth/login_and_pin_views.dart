@@ -1263,7 +1263,9 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                     const SizedBox(height: 10),
                     if (guards.isEmpty)
                       Text(
-                        'Belum ada satpam terdaftar. Pengurus cukup menambah nama satpam di menu Mulai pakai, lalu PIN dibuat otomatis.',
+                        showCloudPosPairingCard
+                            ? 'Nama satpam muncul setelah HP ini dipasangkan sebagai HP pos dengan kode QR di atas.'
+                            : 'Belum ada satpam terdaftar. Pengurus cukup menambah nama satpam di menu Satpam, lalu PIN dibuat otomatis.',
                         key: const ValueKey<String>('checkin_no_guards'),
                         style: TextStyle(
                           fontSize: 14,
