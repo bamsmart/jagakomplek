@@ -386,8 +386,10 @@ final class SupabaseSnapshotHydrator {
           phoneMode: (row['phone_mode'] as String?) == 'personal'
               ? GuardPhoneMode.personal
               : GuardPhoneMode.postShared,
-          baseSalaryIdr: salary?.base ?? 2400000,
-          reserveShiftRateIdr: salary?.reserve ?? 100000,
+          // No rate yet: 0, so the committee sees "Gaji belum diatur"
+          // instead of a made-up salary on the payslip.
+          baseSalaryIdr: salary?.base ?? 0,
+          reserveShiftRateIdr: salary?.reserve ?? 0,
           joinDateWib: _parseDateOnlyWib(row['join_date']) ?? nowWib,
           endDateWib: _parseDateOnlyWib(row['end_date']),
           isActive: row['is_active'] != false,

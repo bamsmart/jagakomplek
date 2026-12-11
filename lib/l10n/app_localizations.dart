@@ -1244,6 +1244,18 @@ abstract class AppLocalizations {
   /// **'Ganti akun / keluar pos'**
   String get guardSwitchAccountBtn;
 
+  /// No description provided for @guardEndShiftConfirmTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Akhiri shift?'**
+  String get guardEndShiftConfirmTitle;
+
+  /// No description provided for @fieldGuardMonthlySalary.
+  ///
+  /// In id, this message translates to:
+  /// **'Gaji pokok per bulan'**
+  String get fieldGuardMonthlySalary;
+
   /// No description provided for @patrolCameraTitle.
   ///
   /// In id, this message translates to:

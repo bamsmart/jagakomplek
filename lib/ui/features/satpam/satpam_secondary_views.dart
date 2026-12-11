@@ -273,8 +273,11 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                             },
                           ),
                         ],
-                        if (r.status == PatrolRoundStatus.missed ||
-                            r.status == PatrolRoundStatus.flagged) ...<Widget>[
+                        // Sanggahan belum tersimpan di server: demo saja.
+                        if (repository.isDemoMode &&
+                            (r.status == PatrolRoundStatus.missed ||
+                                r.status ==
+                                    PatrolRoundStatus.flagged)) ...<Widget>[
                           const SizedBox(height: 8),
                           OutlinedButton.icon(
                             onPressed: () => _openDisputeDialog(context, r),

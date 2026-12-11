@@ -14,6 +14,7 @@ class GuardScheduleDays extends StatelessWidget {
     required this.firstDay,
     required this.dayCount,
     this.dayLabel,
+    this.onSlotTap,
   });
 
   final KomplekRepository repository;
@@ -24,6 +25,9 @@ class GuardScheduleDays extends StatelessWidget {
 
   /// Optional custom label per day (for example "Hari ini").
   final String Function(DateTime day)? dayLabel;
+
+  /// Committee only: tap a published slot to put another guard on it.
+  final void Function(ShiftAssignment slot)? onSlotTap;
 
   static const List<String> _weekdays = <String>[
     'Senin',
@@ -138,7 +142,12 @@ class GuardScheduleDays extends StatelessWidget {
                                 final slot = slotFor(repository, day, s.code);
                                 final missing =
                                     slot == null || slot.guardId == null;
-                                return Text(
+                                final tap = onSlotTap;
+                                final editable =
+                                    tap != null &&
+                                    slot != null &&
+                                    repository.nowWib.isBefore(slot.endWib);
+                                final label = Text(
                                   _guardName(slot),
                                   key: ValueKey<String>(
                                     'schedule_slot_${key}_${s.code.name}',
@@ -151,6 +160,25 @@ class GuardScheduleDays extends StatelessWidget {
                                     color: missing
                                         ? AppColors.warningText
                                         : AppColors.textPrimary,
+                                  ),
+                                );
+                                if (!editable) return label;
+                                return InkWell(
+                                  key: ValueKey<String>(
+                                    'schedule_slot_tap_${key}_${s.code.name}',
+                                  ),
+                                  borderRadius: BorderRadius.circular(6),
+                                  onTap: () => tap(slot),
+                                  child: Row(
+                                    children: <Widget>[
+                                      Flexible(child: label),
+                                      const SizedBox(width: 4),
+                                      Icon(
+                                        Icons.edit_outlined,
+                                        size: 14,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ],
                                   ),
                                 );
                               },

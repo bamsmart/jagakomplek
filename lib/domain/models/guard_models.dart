@@ -81,6 +81,27 @@ class GuardProfile {
   /// Official face photo shown to residents (set by pengurus or the guard).
   final Uint8List? photoBytes;
 
+  /// Same guard with a new monthly salary and reserve per-shift rate.
+  GuardProfile withRates({
+    required int baseSalaryIdr,
+    required int reserveShiftRateIdr,
+  }) => GuardProfile(
+    id: id,
+    complexId: complexId,
+    userId: userId,
+    fullName: fullName,
+    initials: initials,
+    phone: phone,
+    guardType: guardType,
+    phoneMode: phoneMode,
+    baseSalaryIdr: baseSalaryIdr,
+    reserveShiftRateIdr: reserveShiftRateIdr,
+    joinDateWib: joinDateWib,
+    endDateWib: endDateWib,
+    isActive: isActive,
+    photoBytes: photoBytes,
+  );
+
   GuardProfile withPhoto(Uint8List? bytes) => GuardProfile(
     id: id,
     complexId: complexId,

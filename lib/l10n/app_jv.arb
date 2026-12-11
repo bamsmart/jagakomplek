@@ -190,6 +190,8 @@
   "guardMenuEmergency": "Penanganan darurat pos",
   "guardMenuRules": "Aturan tugas & poin satpam",
   "guardSwitchAccountBtn": "Ganti akun / metu pos",
+  "guardEndShiftConfirmTitle": "Mungkasi shift?",
+  "fieldGuardMonthlySalary": "Bayaran pokok saben sasi",
   "patrolCameraTitle": "Kamera Patroli · {checkpointName}",
   "extraActivityTitle": "Lapor aktivitas tambahan",
   "shiftSwapTitle": "Tukar shift / Nyuwun izin",

@@ -1,6 +1,7 @@
 import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
@@ -67,4 +68,99 @@ Future<AppResult<int>> publishGuardSchedule({
     inPlaceIfSameComplex: true,
   );
   return AppSuccess<int>(saved);
+}
+
+/// The server gateway in production, or null in demo mode (then only this
+/// phone's repository changes).
+SupabaseRpcGateway? _rpcFor(
+  KomplekRepository repository,
+  AppSession? session,
+) => repository.isDemoMode ? null : session?.effectiveRpcGateway;
+
+/// Saves a guard's salary (permanent) and per-shift rate (reserve or extra
+/// shifts): on the server first in production, then on this phone.
+Future<AppResult<void>> saveGuardRates({
+  required KomplekRepository repository,
+  required AppSession? session,
+  required String guardId,
+  required int baseSalaryIdr,
+  required int reserveShiftRateIdr,
+}) async {
+  final rpc = _rpcFor(repository, session);
+  if (rpc != null) {
+    final res = await rpc.setGuardRate(
+      guardId: guardId,
+      baseSalaryIdr: baseSalaryIdr,
+      reserveShiftRateIdr: reserveShiftRateIdr,
+    );
+    if (res.isFailure) return AppFailure<void>(res.errorOrNull!);
+  }
+  final local = repository.setGuardRates(
+    guardId: guardId,
+    baseSalaryIdr: baseSalaryIdr,
+    reserveShiftRateIdr: reserveShiftRateIdr,
+  );
+  // The server already saved it; a local refusal (for example a demo-only
+  // role check) must not hide that.
+  if (local.isFailure && rpc == null) {
+    return AppFailure<void>(local.errorOrNull!);
+  }
+  return const AppSuccess<void>(null);
+}
+
+/// Puts [guardId] on one published shift (a stand-in), on the server first
+/// in production so that guard can check in for it.
+Future<AppResult<void>> assignShiftStandIn({
+  required KomplekRepository repository,
+  required AppSession? session,
+  required ShiftAssignment slot,
+  required String guardId,
+}) async {
+  final rpc = _rpcFor(repository, session);
+  if (rpc != null) {
+    final res = await rpc.assignShiftGuard(
+      assignmentId: slot.id,
+      guardId: guardId,
+    );
+    if (res.isFailure) return AppFailure<void>(res.errorOrNull!);
+  }
+  final local = repository.assignShiftGuard(
+    assignmentId: slot.id,
+    guardId: guardId,
+  );
+  if (local.isFailure && rpc == null) {
+    return AppFailure<void>(local.errorOrNull!);
+  }
+  return const AppSuccess<void>(null);
+}
+
+/// Ends the guard's shift: on the server first in production, then on this
+/// phone (the post phone goes back to the check-in screen).
+Future<AppResult<void>> endGuardShiftEverywhere({
+  required KomplekRepository repository,
+  required AppSession? session,
+  required String guardId,
+}) async {
+  final rpc = _rpcFor(repository, session);
+  if (rpc != null) {
+    final res = await rpc.guardEndShift(guardId);
+    if (res.isFailure) return AppFailure<void>(res.errorOrNull!);
+  }
+  final local = repository.endGuardShift(guardId);
+  if (local.isFailure && rpc == null) {
+    return AppFailure<void>(local.errorOrNull!);
+  }
+  return const AppSuccess<void>(null);
+}
+
+/// Makes a new 6-digit PIN for a post-phone guard (on the server in
+/// production). Returns the PIN to hand over in person.
+Future<AppResult<String>> resetGuardPinEverywhere({
+  required KomplekRepository repository,
+  required AppSession? session,
+  required String guardId,
+}) async {
+  final rpc = _rpcFor(repository, session);
+  if (rpc != null) return rpc.resetGuardPin(guardId);
+  return repository.regenerateGuardPin(guardId);
 }

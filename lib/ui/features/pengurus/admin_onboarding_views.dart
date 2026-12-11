@@ -6,6 +6,7 @@ import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/indonesian_banks.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
+import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/share_service.dart';
@@ -15,9 +16,11 @@ import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
+import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/bank_name_field.dart';
 import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
+import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
@@ -801,9 +804,180 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
 /// Langkah 3: make this phone the post phone, then add guards by name.
 Future<void> showGuardSetupSheet(
   BuildContext context,
+  KomplekRepository repository, {
+  bool addGuardOnly = false,
+}) {
+  return _showSheet(
+    context,
+    (_) => addGuardOnly
+        ? GuardSetupPanel(
+            repository,
+            title: 'Tambah satpam',
+            showSchedule: false,
+            showPosPairing: false,
+          )
+        : GuardSetupPanel(repository),
+  );
+}
+
+/// Default pay for an extra shift of a permanent guard (stand-in duty).
+const int defaultExtraShiftRateIdr = 100000;
+
+/// "Tetap · Rp2.600.000/bulan", "Cadangan · Rp100.000/shift", or a reminder
+/// when the pay is not set yet.
+String guardTypeAndPayLabel(GuardProfile g) {
+  if (g.guardType == GuardType.permanent) {
+    return g.baseSalaryIdr > 0
+        ? 'Tetap · ${RupiahFormatter.format(g.baseSalaryIdr)}/bulan'
+        : 'Tetap · gaji belum diatur';
+  }
+  return g.reserveShiftRateIdr > 0
+      ? 'Cadangan · ${RupiahFormatter.format(g.reserveShiftRateIdr)}/shift'
+      : 'Cadangan · upah belum diatur';
+}
+
+/// Salary of one guard: monthly pay and pay per extra (stand-in) shift.
+/// Saved on the server in production.
+Future<void> showGuardRateDialog(
+  BuildContext context,
   KomplekRepository repository,
+  GuardProfile guard,
 ) {
-  return _showSheet(context, (_) => GuardSetupPanel(repository));
+  final base = TextEditingController(
+    text: guard.baseSalaryIdr > 0
+        ? RupiahFormatter.formatDigits(guard.baseSalaryIdr)
+        : '',
+  );
+  final perShift = TextEditingController(
+    text: guard.reserveShiftRateIdr > 0
+        ? RupiahFormatter.formatDigits(guard.reserveShiftRateIdr)
+        : '',
+  );
+  final session = AppSessionScope.maybeOf(context);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  var saving = false;
+  String? error;
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => DisposeOnUnmount(
+      notifiers: <ChangeNotifier>[base, perShift],
+      child: StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final isPermanent = guard.guardType == GuardType.permanent;
+          return AlertDialog(
+            title: Text('Gaji ${guard.fullName}'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (isPermanent) ...<Widget>[
+                  TextField(
+                    key: const ValueKey<String>('guard_rate_base_field'),
+                    controller: base,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: const <TextInputFormatter>[
+                      RupiahInputFormatter(),
+                    ],
+                    decoration: InputDecoration(
+                      labelText: ctx.l10n.fieldGuardMonthlySalary,
+                      prefixText: 'Rp ',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                TextField(
+                  key: const ValueKey<String>('guard_rate_shift_field'),
+                  controller: perShift,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: const <TextInputFormatter>[
+                    RupiahInputFormatter(),
+                  ],
+                  decoration: InputDecoration(
+                    labelText: isPermanent
+                        ? 'Upah per shift tambahan (menggantikan)'
+                        : 'Upah per shift',
+                    prefixText: 'Rp ',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Berlaku mulai bulan ini. Slip bulan lalu tidak berubah.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                if (error != null) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Text(
+                    error!,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.dangerText,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                key: const ValueKey<String>('guard_rate_save_btn'),
+                onPressed: saving
+                    ? null
+                    : () async {
+                        final baseIdr = isPermanent
+                            ? RupiahFormatter.tryParseDigits(base.text) ?? 0
+                            : 0;
+                        final shiftIdr =
+                            RupiahFormatter.tryParseDigits(perShift.text) ?? 0;
+                        if ((isPermanent && baseIdr <= 0) ||
+                            (!isPermanent && shiftIdr <= 0)) {
+                          setDialogState(
+                            () => error = isPermanent
+                                ? 'Isi gaji pokok per bulan.'
+                                : 'Isi upah per shift.',
+                          );
+                          return;
+                        }
+                        setDialogState(() {
+                          saving = true;
+                          error = null;
+                        });
+                        final res = await saveGuardRates(
+                          repository: repository,
+                          session: session,
+                          guardId: guard.id,
+                          baseSalaryIdr: baseIdr,
+                          reserveShiftRateIdr: shiftIdr,
+                        );
+                        if (!ctx.mounted) return;
+                        if (res.isFailure) {
+                          setDialogState(() {
+                            saving = false;
+                            error = res.errorOrNull!.message;
+                          });
+                          return;
+                        }
+                        Navigator.of(ctx).pop();
+                        messenger?.showSnackBar(
+                          SnackBar(
+                            content: Text('Gaji ${guard.fullName} tersimpan.'),
+                          ),
+                        );
+                      },
+                child: Text(saving ? 'Menyimpan...' : 'Simpan'),
+              ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
 }
 
 /// Post phone pairing, the shift schedule, and adding guards by name. Used in
@@ -815,11 +989,19 @@ class GuardSetupPanel extends StatefulWidget {
     super.key,
     this.showTitle = true,
     this.showSchedule = true,
+    this.showPosPairing = true,
+    this.title,
   });
 
   final KomplekRepository repository;
   final bool showTitle;
   final bool showSchedule;
+
+  /// The post phone switch / QR pairing card.
+  final bool showPosPairing;
+
+  /// Replaces the default "HP pos & satpam" title.
+  final String? title;
 
   @override
   State<GuardSetupPanel> createState() => _GuardSetupPanelState();
@@ -828,7 +1010,11 @@ class GuardSetupPanel extends StatefulWidget {
 class _GuardSetupPanelState extends State<GuardSetupPanel> {
   final TextEditingController _name = TextEditingController();
   final TextEditingController _phone = TextEditingController();
+  final TextEditingController _pay = TextEditingController();
   GuardPhoneMode _mode = GuardPhoneMode.postShared;
+  GuardType _type = GuardType.permanent;
+  bool _scheduleStale = false;
+  String? _scheduleMessage;
   GuardEnrollment? _last;
   RemotePosPairingCode? _posPairingCode;
   bool _busy = false;
@@ -838,6 +1024,7 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _pay.dispose();
     super.dispose();
   }
 
@@ -894,6 +1081,7 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
           phoneMode: _mode == GuardPhoneMode.personal
               ? 'personal'
               : 'post_shared',
+          guardType: _type.name,
         );
         if (!mounted) return;
         if (remoteRes.isFailure) {
@@ -901,9 +1089,23 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
           return;
         }
         final added = remoteRes.valueOrNull!;
+        final rates = _ratesFromForm();
+        String? rateError;
+        if (rates != null) {
+          final rateRes = await cloudAuth.rpcGateway.setGuardRate(
+            guardId: added.guardId,
+            baseSalaryIdr: rates.base,
+            reserveShiftRateIdr: rates.reserve,
+          );
+          rateError = rateRes.isFailure
+              ? 'Satpam tersimpan, tetapi gajinya belum: '
+                    '${rateRes.errorOrNull!.message} Atur lagi lewat tombol Gaji.'
+              : null;
+        }
         // Reload from the server (Tahap 3.2): the guard keeps the server id,
         // so the PIN shown here is the one the post phone checks, and a
         // refresh never shows the same guard twice.
+        if (!mounted) return;
         final session = AppSessionScope.maybeOf(context);
         await session?.hydrateActiveCloudComplex(
           preserveRoute: true,
@@ -922,6 +1124,9 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
           return;
         }
         setState(() {
+          _error = rateError;
+          _scheduleStale = _needsSchedule(added.guardId);
+          _scheduleMessage = null;
           _last = GuardEnrollment(
             guard: serverGuard,
             initialPin: added.initialPin,
@@ -940,6 +1145,7 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
           );
           _name.clear();
           _phone.clear();
+          _pay.clear();
         });
         return;
       } finally {
@@ -953,15 +1159,77 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
       fullName: _name.text,
       phone: _phone.text,
       phoneMode: _mode,
+      guardType: _type,
     );
+    final rates = _ratesFromForm();
+    if (res.isSuccess && rates != null) {
+      widget.repository.setGuardRates(
+        guardId: res.valueOrNull!.guard.id,
+        baseSalaryIdr: rates.base,
+        reserveShiftRateIdr: rates.reserve,
+      );
+    }
     setState(() {
       _error = res.errorOrNull?.message;
       _last = res.valueOrNull ?? _last;
       if (res.isSuccess) {
+        _scheduleStale = _needsSchedule(res.valueOrNull!.guard.id);
+        _scheduleMessage = null;
         _name.clear();
         _phone.clear();
+        _pay.clear();
       }
     });
+  }
+
+  /// Salary from the form: monthly for Tetap, per shift for Cadangan. Null
+  /// when left empty (it can be set later with the Gaji button).
+  ({int base, int reserve})? _ratesFromForm() {
+    final pay = RupiahFormatter.tryParseDigits(_pay.text);
+    if (pay == null || pay <= 0) return null;
+    return _type == GuardType.permanent
+        ? (base: pay, reserve: defaultExtraShiftRateIdr)
+        : (base: 0, reserve: pay);
+  }
+
+  /// A schedule exists, but the guard has no shift in it yet.
+  bool _needsSchedule(String guardId) {
+    final repo = widget.repository;
+    if (!repo.hasGuardSchedule) return false;
+    final now = repo.nowWib;
+    return !repo.shiftAssignments.any(
+      (a) => a.isPublished && a.guardId == guardId && a.endWib.isAfter(now),
+    );
+  }
+
+  /// Rebuilds the schedule so the guard just added gets shifts.
+  Future<void> _addToSchedule() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _scheduleMessage = null;
+    });
+    final months = scheduleMonthsFor(widget.repository.nowWib);
+    try {
+      final res = await publishGuardSchedule(
+        repository: widget.repository,
+        session: AppSessionScope.maybeOf(context),
+        months: months,
+      );
+      if (!mounted) return;
+      setState(() {
+        if (res.isFailure) {
+          _scheduleMessage = res.errorOrNull!.message;
+        } else {
+          _scheduleStale = false;
+          _scheduleMessage =
+              'Jadwal ${months.map((m) => m.fullName).join(' dan ')} dibuat '
+              'ulang (${res.valueOrNull} shift).';
+        }
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _newPin(GuardProfile g) async {
@@ -1020,13 +1288,13 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         if (widget.showTitle)
-          const _SheetTitle(
-            'HP pos & satpam',
+          _SheetTitle(
+            widget.title ?? 'HP pos & satpam',
             'Satu HP di pos dipakai bergantian. Satpam memilih namanya, memasukkan PIN, lalu selfie. Satpam tidak perlu punya HP sendiri.',
           ),
         // Production: a post phone is paired with the QR below (its own
         // anonymous session); this switch only marks the local demo phone.
-        if (!isCloudMode)
+        if (!isCloudMode && widget.showPosPairing)
           AppSurfaceCard(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             child: SwitchListTile(
@@ -1049,7 +1317,7 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
               },
             ),
           ),
-        if (isCloudMode) ...<Widget>[
+        if (isCloudMode && widget.showPosPairing) ...<Widget>[
           AppSurfaceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1111,7 +1379,7 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
         ],
         if (widget.showSchedule) ...<Widget>[
           const SizedBox(height: 16),
-          _ScheduleCard(repository: repo),
+          GuardScheduleCard(repository: repo),
         ],
         const SizedBox(height: 16),
         TextField(
@@ -1122,6 +1390,42 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
           decoration: InputDecoration(labelText: context.l10n.fieldGuardName),
         ),
         const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          children: <Widget>[
+            ChoiceChip(
+              key: const ValueKey<String>('guard_type_permanent'),
+              label: const Text('Tetap'),
+              selected: _type == GuardType.permanent,
+              onSelected: (_) => setState(() => _type = GuardType.permanent),
+            ),
+            ChoiceChip(
+              key: const ValueKey<String>('guard_type_reserve'),
+              label: const Text('Cadangan'),
+              selected: _type == GuardType.reserve,
+              onSelected: (_) => setState(() => _type = GuardType.reserve),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          key: const ValueKey<String>('guard_quick_pay_field'),
+          controller: _pay,
+          keyboardType: TextInputType.number,
+          inputFormatters: const <TextInputFormatter>[RupiahInputFormatter()],
+          decoration: InputDecoration(
+            labelText: _type == GuardType.permanent
+                ? 'Gaji pokok per bulan (boleh diisi nanti)'
+                : 'Upah per shift (boleh diisi nanti)',
+            prefixText: 'Rp ',
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Satpam masuk shift lewat',
+          style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 4),
         Wrap(
           spacing: 8,
           children: <Widget>[
@@ -1222,6 +1526,50 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
             ),
           ],
         ],
+        if (_scheduleStale || _scheduleMessage != null) ...<Widget>[
+          const SizedBox(height: 14),
+          AppSurfaceCard(
+            key: const ValueKey<String>('guard_schedule_stale_card'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (_scheduleStale) ...<Widget>[
+                  const Text(
+                    'Satpam baru belum punya jadwal',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Tanpa jadwal dia belum bisa masuk shift. Buat ulang jadwal '
+                    'supaya dia ikut bergilir. Shift yang sudah dimulai tidak '
+                    'diubah, tetapi pengganti yang pernah ditunjuk ikut diatur ulang.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  AppSecondaryButton(
+                    key: const ValueKey<String>('guard_add_to_schedule_btn'),
+                    label: _busy ? 'Membuat jadwal...' : 'Masukkan ke jadwal',
+                    icon: Icons.calendar_month_rounded,
+                    onPressed: _busy ? null : () => unawaited(_addToSchedule()),
+                  ),
+                ],
+                if (_scheduleMessage != null) ...<Widget>[
+                  const SizedBox(height: 6),
+                  Text(
+                    _scheduleMessage!,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
         if (guards.isNotEmpty) ...<Widget>[
           const SizedBox(height: 16),
           Text(
@@ -1239,16 +1587,27 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
               ),
               title: Text(g.fullName),
               subtitle: Text(
-                g.phoneMode == GuardPhoneMode.personal
-                    ? 'HP pribadi${g.phone.isEmpty ? '' : ' · ${AppInputValidators.formatIndonesianPhone(g.phone)}'}'
-                    : 'HP pos',
+                '${guardTypeAndPayLabel(g)} · '
+                '${g.phoneMode == GuardPhoneMode.personal ? 'HP pribadi${g.phone.isEmpty ? '' : ' ${AppInputValidators.formatIndonesianPhone(g.phone)}'}' : 'HP pos'}',
               ),
-              trailing: g.phoneMode == GuardPhoneMode.postShared
-                  ? TextButton(
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  TextButton(
+                    key: ValueKey<String>('guard_rate_btn_${g.id}'),
+                    onPressed: () => unawaited(
+                      showGuardRateDialog(context, widget.repository, g),
+                    ),
+                    child: const Text('Gaji'),
+                  ),
+                  if (g.phoneMode == GuardPhoneMode.postShared)
+                    TextButton(
+                      key: ValueKey<String>('guard_new_pin_btn_${g.id}'),
                       onPressed: () => _newPin(g),
                       child: const Text('PIN baru'),
-                    )
-                  : null,
+                    ),
+                ],
+              ),
             ),
         ],
       ],
@@ -1395,16 +1754,16 @@ class _InviteResidentsSheetState extends State<_InviteResidentsSheet> {
 
 /// Tahap 3.4: make the rotating shift schedule once guards and patrol points
 /// exist. The button says what is missing instead of failing.
-class _ScheduleCard extends StatefulWidget {
-  const _ScheduleCard({required this.repository});
+class GuardScheduleCard extends StatefulWidget {
+  const GuardScheduleCard({super.key, required this.repository});
 
   final KomplekRepository repository;
 
   @override
-  State<_ScheduleCard> createState() => _ScheduleCardState();
+  State<GuardScheduleCard> createState() => _GuardScheduleCardState();
 }
 
-class _ScheduleCardState extends State<_ScheduleCard> {
+class _GuardScheduleCardState extends State<GuardScheduleCard> {
   bool _busy = false;
   String? _message;
   bool _isError = false;

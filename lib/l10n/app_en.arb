@@ -190,6 +190,8 @@
   "guardMenuEmergency": "Post emergency response",
   "guardMenuRules": "Guard duty & points rules",
   "guardSwitchAccountBtn": "Switch account / leave post",
+  "guardEndShiftConfirmTitle": "End shift?",
+  "fieldGuardMonthlySalary": "Monthly base salary",
   "patrolCameraTitle": "Patrol Camera · {checkpointName}",
   "extraActivityTitle": "Report extra activity",
   "shiftSwapTitle": "Swap shift / Request leave",

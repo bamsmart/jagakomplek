@@ -1,21 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
-import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
-import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
-import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
-import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_schedule_days.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
@@ -63,192 +61,131 @@ class _AdminGuardsAndPatrolSectionState
     }
   }
 
-  void _showAddGuardDialog(BuildContext context) {
-    final formKey = GlobalKey<FormState>();
-    final nameCtrl = TextEditingController();
-    final phoneCtrl = TextEditingController();
-    GuardType type = GuardType.reserve;
-    var saving = false;
-    String? dialogError;
+  /// Local-only features (izin/tukar, kasbon, sanggahan, penilaian, catat
+  /// bayar) are not saved on the server yet, so production hides them for
+  /// now instead of showing buttons whose result disappears on reload.
+  bool get _showLocalOnlyTools => widget.repository.isDemoMode;
 
-    showDialog<void>(
+  Future<void> _newPin(BuildContext context, GuardProfile g) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final res = await resetGuardPinEverywhere(
+      repository: widget.repository,
+      session: AppSessionScope.maybeOf(context),
+      guardId: g.id,
+    );
+    if (!context.mounted) return;
+    if (res.isFailure) {
+      messenger.showSnackBar(SnackBar(content: Text(res.errorOrNull!.message)));
+      return;
+    }
+    await showDialog<void>(
       context: context,
-      builder: (ctx) => DisposeOnUnmount(
-        notifiers: <ChangeNotifier>[nameCtrl, phoneCtrl],
-        child: StatefulBuilder(
-          builder: (ctx, setModalState) {
-            final canSave =
-                AppInputValidators.validateFullName(
-                      nameCtrl.text,
-                      fieldName: 'Nama satpam',
-                    ) ==
-                    null &&
-                AppInputValidators.validateIndonesianPhone(
-                      phoneCtrl.text,
-                      fieldName: 'Nomor HP',
-                    ) ==
-                    null;
-            return AlertDialog(
-              title: Text(ctx.l10n.dialogAddGuardTitle),
-              content: Form(
-                key: formKey,
-                autovalidateMode: AutovalidateMode.onUserInteraction,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    TextFormField(
-                      controller: nameCtrl,
-                      inputFormatters: AppInputFormatters.personName,
-                      textCapitalization: TextCapitalization.words,
-                      onChanged: (_) => setModalState(() {}),
-                      validator: (v) => AppInputValidators.validateFullName(
-                        v,
-                        fieldName: 'Nama satpam',
-                      ),
-                      decoration: InputDecoration(
-                        labelText: ctx.l10n.fieldFullName,
-                        hintText: ctx.l10n.hintGuardName,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextFormField(
-                      controller: phoneCtrl,
-                      inputFormatters: AppInputFormatters.phone,
-                      keyboardType: TextInputType.phone,
-                      onChanged: (_) => setModalState(() {}),
-                      validator: (v) =>
-                          AppInputValidators.validateIndonesianPhone(
-                            v,
-                            fieldName: ctx.l10n.fieldPhoneNumber,
-                          ),
-                      decoration: InputDecoration(
-                        labelText: ctx.l10n.fieldPhoneNumber,
-                        hintText: ctx.l10n.hintPhoneExample,
-                        suffixIcon: ContactPickerIconButton(
-                          mediaService: widget.repository.mediaOcrService,
-                          phoneController: phoneCtrl,
-                          nameController: nameCtrl,
-                          onPicked: (_) => setModalState(() {}),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      children: <Widget>[
-                        ChoiceChip(
-                          label: const Text('Tetap'),
-                          selected: type == GuardType.permanent,
-                          onSelected: (_) =>
-                              setModalState(() => type = GuardType.permanent),
-                        ),
-                        ChoiceChip(
-                          label: const Text('Cadangan'),
-                          selected: type == GuardType.reserve,
-                          onSelected: (_) =>
-                              setModalState(() => type = GuardType.reserve),
-                        ),
-                      ],
-                    ),
-                    if (dialogError != null) ...<Widget>[
-                      const SizedBox(height: 8),
-                      Text(
-                        dialogError!,
-                        key: const ValueKey<String>('add_guard_error_text'),
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: AppColors.dangerText,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+      builder: (ctx) => AlertDialog(
+        title: Text('PIN baru ${g.fullName}'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            SelectableText(
+              res.valueOrNull!,
+              key: const ValueKey<String>('admin_new_pin_text'),
+              style: AppTypography.mono(
+                fontSize: 28,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
               ),
-              actions: <Widget>[
-                TextButton(
-                  onPressed: () => Navigator.of(ctx).pop(),
-                  child: const Text('Batal'),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Berikan langsung ke satpam. PIN ini hanya tampil sekali; PIN lama tidak berlaku lagi.',
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            ),
+          ],
+        ),
+        actions: <Widget>[
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Sudah dicatat'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Tap on a schedule slot: pick who guards that shift (a stand-in).
+  Future<void> _pickStandIn(BuildContext context, ShiftAssignment slot) async {
+    final repo = widget.repository;
+    final messenger = ScaffoldMessenger.of(context);
+    final session = AppSessionScope.maybeOf(context);
+    final blocker = repo.shiftReassignBlocker(slot);
+    if (blocker != null) {
+      messenger.showSnackBar(SnackBar(content: Text(blocker)));
+      return;
+    }
+    final guards = repo.guards.where((g) => g.isActive).toList()
+      ..sort((a, b) {
+        // Cadangan first: they are the usual stand-ins.
+        final t = b.guardType.index.compareTo(a.guardType.index);
+        return t != 0 ? t : a.fullName.compareTo(b.fullName);
+      });
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          children: <Widget>[
+            Text(
+              'Siapa yang jaga ${slot.shiftConfig.label}, '
+              '${GuardScheduleDays.formatDay(slot.shiftDateWib)}?',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Satpam yang dipilih bisa langsung masuk shift ini di HP pos.',
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 8),
+            for (final g in guards)
+              ListTile(
+                key: ValueKey<String>('stand_in_option_${g.id}'),
+                contentPadding: EdgeInsets.zero,
+                leading: GuardPortrait(
+                  initials: g.initials,
+                  photoBytes: g.photoBytes,
+                  size: 40,
+                  viewerTitle: g.fullName,
                 ),
-                FilledButton(
-                  key: const ValueKey<String>('add_guard_save_btn'),
-                  onPressed: canSave && !saving
-                      ? () async {
-                          if (!(formKey.currentState?.validate() ?? false)) {
-                            return;
-                          }
-                          final messenger = ScaffoldMessenger.maybeOf(context);
-                          final fullName = nameCtrl.text.trim();
-                          final phone = phoneCtrl.text.trim();
-                          final session = AppSessionScope.maybeOf(context);
-                          final rpc = widget.repository.isDemoMode
-                              ? null
-                              : session?.effectiveRpcGateway;
-                          String message;
-                          if (rpc != null) {
-                            // Saved on the server so the post phone and
-                            // other pengurus see the same guard and PIN.
-                            setModalState(() {
-                              saving = true;
-                              dialogError = null;
-                            });
-                            final res = await rpc.addGuardQuick(
-                              fullName: fullName,
-                              phone: phone,
-                              guardType: type.name,
-                            );
-                            if (res.isFailure) {
-                              if (ctx.mounted) {
-                                setModalState(() {
-                                  saving = false;
-                                  dialogError = res.errorOrNull!.message;
-                                });
-                              }
-                              return;
-                            }
-                            final added = res.valueOrNull!;
-                            await session?.hydrateActiveCloudComplex(
-                              preserveRoute: true,
-                              inPlaceIfSameComplex: true,
-                            );
-                            message = added.initialPin == null
-                                ? 'Satpam $fullName ditambahkan.'
-                                : 'Satpam $fullName ditambahkan. PIN awal: '
-                                      '${added.initialPin}. Catat dan berikan '
-                                      'langsung ke satpam.';
-                          } else {
-                            final res = widget.repository.addGuardProfile(
-                              fullName: fullName,
-                              phone: phone,
-                              guardType: type,
-                              baseSalaryIdr: type == GuardType.permanent
-                                  ? 2600000
-                                  : 0,
-                              reserveShiftRateIdr: 100000,
-                            );
-                            if (res.isFailure) {
-                              setModalState(
-                                () => dialogError = res.errorOrNull!.message,
-                              );
-                              return;
-                            }
-                            message =
-                                'Satpam ditambahkan dengan PIN awal 123456.';
-                          }
-                          if (ctx.mounted) Navigator.of(ctx).pop();
-                          messenger?.showSnackBar(
-                            SnackBar(
-                              duration: const Duration(seconds: 8),
-                              content: Text(message),
-                            ),
-                          );
-                        }
-                      : null,
-                  child: Text(saving ? 'Menyimpan...' : 'Simpan'),
+                title: Text(g.fullName),
+                subtitle: Text(
+                  g.guardType == GuardType.permanent ? 'Tetap' : 'Cadangan',
                 ),
-              ],
-            );
-          },
+                trailing: g.id == slot.guardId
+                    ? const StatusPill(
+                        label: 'Terjadwal',
+                        tone: SemanticTone.success,
+                      )
+                    : null,
+                onTap: () => Navigator.of(ctx).pop(g.id),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || picked == slot.guardId || !context.mounted) return;
+    final res = await assignShiftStandIn(
+      repository: repo,
+      session: session,
+      slot: slot,
+      guardId: picked,
+    );
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          res.isFailure
+              ? res.errorOrNull!.message
+              : '${_guardName(repo, picked)} jaga ${slot.shiftConfig.label}, '
+                    '${GuardScheduleDays.formatDay(slot.shiftDateWib)}.',
         ),
       ),
     );
@@ -303,14 +240,15 @@ class _AdminGuardsAndPatrolSectionState
           Text(
             '${GuardScheduleDays.formatDay(monday)} sampai '
             '${GuardScheduleDays.formatDay(sunday)}'
-            '${_weekOffset == 0 ? ' (minggu ini)' : ''}',
+            '${_weekOffset == 0 ? ' (minggu ini)' : ''}. '
+            'Ketuk nama untuk menunjuk pengganti.',
             key: const ValueKey<String>('schedule_week_label'),
             style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 12),
           if (!hasAny)
             Text(
-              'Jadwal belum diterbitkan. Tambah satpam lalu ketuk Generate & '
+              'Jadwal belum diterbitkan. Tambah satpam lalu ketuk Buat & '
               'terbitkan jadwal di bawah.',
               key: const ValueKey<String>('schedule_empty_text'),
               style: TextStyle(fontSize: 14, color: AppColors.warningText),
@@ -320,6 +258,7 @@ class _AdminGuardsAndPatrolSectionState
               repository: repo,
               firstDay: monday,
               dayCount: 7,
+              onSlotTap: (slot) => unawaited(_pickStandIn(context, slot)),
               dayLabel: (d) => d == today
                   ? 'Hari ini, ${GuardScheduleDays.formatDay(d)}'
                   : GuardScheduleDays.formatDay(d),
@@ -343,9 +282,9 @@ class _AdminGuardsAndPatrolSectionState
           children:
               <String>[
                 'Patroli',
-                'Jadwal & Izin',
+                'Jadwal',
                 'Satpam & Slip gaji',
-                'Penilaian',
+                if (_showLocalOnlyTools) 'Penilaian',
               ].map((t) {
                 return ChoiceChip(
                   label: Text(t),
@@ -476,8 +415,9 @@ class _AdminGuardsAndPatrolSectionState
                         },
                       ),
                     ],
-                    if (r.status == PatrolRoundStatus.missed ||
-                        r.status == PatrolRoundStatus.flagged) ...<Widget>[
+                    if (_showLocalOnlyTools &&
+                        (r.status == PatrolRoundStatus.missed ||
+                            r.status == PatrolRoundStatus.flagged)) ...<Widget>[
                       const SizedBox(height: 8),
                       OutlinedButton.icon(
                         onPressed: () {
@@ -554,148 +494,82 @@ class _AdminGuardsAndPatrolSectionState
                 ),
               ),
             ),
-        ] else if (_subTab == 'Jadwal & Izin') ...<Widget>[
+        ] else if (_subTab == 'Jadwal') ...<Widget>[
           _weekScheduleCard(repo),
           const SizedBox(height: 12),
-          AppSurfaceCard(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                const Text(
-                  'Generate jadwal bulanan otomatis (P09)',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Rotasi ${GuardScheduleDays.shiftsInOrder(repo).map((s) => s.label).join(' -> ')} tiap pekan, slot libur otomatis diisi cadangan, validasi maks 16 jam & 8 jam istirahat.',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Builder(
-                  builder: (context) {
-                    final currentPeriod = BillingMonth.fromWib(repo.nowWib);
-                    return FilledButton.icon(
-                      key: const ValueKey<String>('generate_schedule_btn'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                      ),
-                      onPressed: () async {
-                        final session = AppSessionScope.maybeOf(context);
-                        if (!repo.isDemoMode &&
-                            session?.effectiveRpcGateway != null) {
-                          // Tahap 3.4: production schedules live on the server.
-                          final messenger = ScaffoldMessenger.of(context);
-                          final cloudRes = await publishGuardSchedule(
-                            repository: repo,
-                            session: session,
-                            months: <BillingMonth>[currentPeriod],
-                          );
-                          messenger.showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                cloudRes.isFailure
-                                    ? cloudRes.errorOrNull!.message
-                                    : 'Jadwal ${currentPeriod.fullName} diterbitkan (${cloudRes.valueOrNull} shift).',
+          GuardScheduleCard(repository: repo),
+          const SizedBox(height: 12),
+          if (_showLocalOnlyTools) ...<Widget>[
+            const Text(
+              'Izin, tukar shift & pengajuan kasbon (P14)',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            for (final o in repo.shiftOffers)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: AppSurfaceCard(
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              '${o.shiftConfig.label} · ${WibDateTime.formatDayMonthYear(o.shiftDateWib)}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
-                          );
-                          return;
-                        }
-                        final res = repo.generateAndPublishMonthlySchedule(
-                          month: currentPeriod,
-                        );
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              res.isFailure
-                                  ? res.errorOrNull!.message
-                                  : 'Jadwal ${currentPeriod.fullName} diterbitkan (${res.valueOrNull!.assignments.length} shift, selisih malam ${res.valueOrNull!.nightShiftDiff}).',
+                            Text(
+                              o.reason,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: AppColors.textSecondary,
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.auto_fix_high, size: 18),
-                      label: Text(
-                        'Generate & terbitkan jadwal ${currentPeriod.fullName}',
+                          ],
+                        ),
                       ),
-                    );
-                  },
+                      if (o.status == ShiftOfferStatus.claimed)
+                        FilledButton(
+                          onPressed: () => repo.approveShiftOffer(o.id),
+                          child: const Text('Setujui'),
+                        )
+                      else
+                        StatusPill(
+                          label: o.status == ShiftOfferStatus.approved
+                              ? 'Disetujui'
+                              : 'Terbuka',
+                          tone: o.status == ShiftOfferStatus.approved
+                              ? SemanticTone.success
+                              : SemanticTone.warning,
+                        ),
+                    ],
+                  ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Izin, tukar shift & pengajuan kasbon (P14)',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          for (final o in repo.shiftOffers)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: AppSurfaceCard(
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            '${o.shiftConfig.label} · ${WibDateTime.formatDayMonthYear(o.shiftDateWib)}',
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                          Text(
-                            o.reason,
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
+              ),
+            for (final adv in repo.cashAdvances.where((a) => !a.isActive))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: AppSurfaceCard(
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          'Kasbon ${_guardName(repo, adv.guardId)}: ${RupiahFormatter.format(adv.amountIdr)} (${adv.reason})',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
                       ),
-                    ),
-                    if (o.status == ShiftOfferStatus.claimed)
                       FilledButton(
-                        onPressed: () => repo.approveShiftOffer(o.id),
-                        child: const Text('Setujui'),
-                      )
-                    else
-                      StatusPill(
-                        label: o.status == ShiftOfferStatus.approved
-                            ? 'Disetujui'
-                            : 'Terbuka',
-                        tone: o.status == ShiftOfferStatus.approved
-                            ? SemanticTone.success
-                            : SemanticTone.warning,
+                        onPressed: () => repo.approveCashAdvance(adv.id),
+                        child: const Text('Setujui kasbon'),
                       ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-          for (final adv in repo.cashAdvances.where((a) => !a.isActive))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: AppSurfaceCard(
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        'Kasbon ${_guardName(repo, adv.guardId)}: ${RupiahFormatter.format(adv.amountIdr)} (${adv.reason})',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    FilledButton(
-                      onPressed: () => repo.approveCashAdvance(adv.id),
-                      child: const Text('Setujui kasbon'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          ],
         ] else if (_subTab == 'Satpam & Slip gaji') ...<Widget>[
           Row(
             children: <Widget>[
@@ -708,11 +582,15 @@ class _AdminGuardsAndPatrolSectionState
                   ),
                 ),
               ),
-              OutlinedButton.icon(
-                onPressed: () => _showAddGuardDialog(context),
-                icon: const Icon(Icons.person_add_outlined, size: 16),
-                label: const Text('Tambah'),
-              ),
+              if (repo.currentUser.canManageGuards)
+                OutlinedButton.icon(
+                  key: const ValueKey<String>('admin_add_guard_btn'),
+                  onPressed: () => unawaited(
+                    showGuardSetupSheet(context, repo, addGuardOnly: true),
+                  ),
+                  icon: const Icon(Icons.person_add_outlined, size: 16),
+                  label: const Text('Tambah satpam'),
+                ),
             ],
           ),
           const SizedBox(height: 6),
@@ -766,9 +644,20 @@ class _AdminGuardsAndPatrolSectionState
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
                               Text(
-                                '${g.fullName} (${g.guardType == GuardType.permanent ? 'Tetap' : 'Cadangan'}) · ${AppInputValidators.formatIndonesianPhone(g.phone)}',
+                                g.fullName,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                '${guardTypeAndPayLabel(g)} · '
+                                '${g.phoneMode == GuardPhoneMode.personal ? 'HP pribadi' : 'HP pos'}',
+                                key: ValueKey<String>(
+                                  'guard_pay_label_${g.id}',
+                                ),
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: AppColors.textSecondary,
                                 ),
                               ),
                               Text(
@@ -789,7 +678,37 @@ class _AdminGuardsAndPatrolSectionState
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              if (paid)
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                children: <Widget>[
+                                  if (repo.currentUser.canManageGuards ||
+                                      repo.currentUser.canVerifyPayments)
+                                    OutlinedButton(
+                                      key: ValueKey<String>(
+                                        'admin_guard_rate_btn_${g.id}',
+                                      ),
+                                      onPressed: () => unawaited(
+                                        showGuardRateDialog(context, repo, g),
+                                      ),
+                                      child: const Text('Gaji'),
+                                    ),
+                                  if (repo.currentUser.canManageGuards &&
+                                      g.phoneMode == GuardPhoneMode.postShared)
+                                    OutlinedButton(
+                                      key: ValueKey<String>(
+                                        'admin_guard_pin_btn_${g.id}',
+                                      ),
+                                      onPressed: () =>
+                                          unawaited(_newPin(context, g)),
+                                      child: const Text('PIN baru'),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              if (!_showLocalOnlyTools)
+                                const SizedBox.shrink()
+                              else if (paid)
                                 const StatusPill(
                                   label: 'Sudah dibayar',
                                   tone: SemanticTone.success,

@@ -20,6 +20,13 @@ final class SupabaseErrorMapper {
   );
 
   static const List<(String, String)> _formErrors = <(String, String)>[
+    // Alur satpam inti (0032).
+    ('INVALID_RATE', 'Isi gaji dan tarif per shift dengan angka yang wajar.'),
+    ('SHIFT_PASSED', 'Shift ini sudah selesai, tidak bisa diganti.'),
+    (
+      'SHIFT_STARTED',
+      'Satpam sudah masuk di shift ini. Minta dia mengakhiri shift dulu.',
+    ),
     // IPL dan tarif (0031).
     (
       'RATE_BACKDATE',
@@ -925,6 +932,45 @@ class SupabaseRpcGateway {
     });
   }
 
+  /// 0032: monthly salary (permanent) and per-shift rate (reserve) of one
+  /// guard, effective from this month.
+  Future<AppResult<void>> setGuardRate({
+    required String guardId,
+    required int baseSalaryIdr,
+    required int reserveShiftRateIdr,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('set_guard_rate', <String, dynamic>{
+        'p_guard_id': guardId,
+        'p_base_salary_idr': baseSalaryIdr,
+        'p_reserve_shift_rate_idr': reserveShiftRateIdr,
+      });
+    });
+  }
+
+  /// 0032: puts another guard on one published shift (a stand-in), so that
+  /// guard can check in for it.
+  Future<AppResult<void>> assignShiftGuard({
+    required String assignmentId,
+    required String guardId,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('assign_shift_guard', <String, dynamic>{
+        'p_assignment_id': assignmentId,
+        'p_guard_id': guardId,
+      });
+    });
+  }
+
+  /// 0032: ends the guard's open shift (fills `logout_at`).
+  Future<AppResult<void>> guardEndShift(String guardId) {
+    return _guard(() async {
+      await _transport.callRpc('guard_end_shift', <String, dynamic>{
+        'p_guard_id': guardId,
+      });
+    });
+  }
+
   /// Number of guard shifts and their hours (0023). Returns the number of
   /// active shifts.
   Future<AppResult<int>> setShiftConfigs(List<ShiftConfig> plan) {
@@ -1261,14 +1307,12 @@ class SupabaseRpcGateway {
     required String deviceFingerprint,
   }) {
     return _guard(() async {
-      final res = await _transport.callRpc(
-        'accept_guard_invite',
-        <String, dynamic>{
-          'p_code': code,
-          'p_new_pin': newPin,
-          'p_device_fingerprint': deviceFingerprint,
-        },
-      );
+      final res = await _transport
+          .callRpc('accept_guard_invite', <String, dynamic>{
+            'p_code': code,
+            'p_new_pin': newPin,
+            'p_device_fingerprint': deviceFingerprint,
+          });
       final value = res['value'] ?? res['guard_id'];
       if (value is! String || value.isEmpty) {
         throw const FormatException(

@@ -190,6 +190,8 @@
   "guardMenuEmergency": "Penanganan darurat pos",
   "guardMenuRules": "Aturan tugas & poin satpam",
   "guardSwitchAccountBtn": "Gentos akun / kaluar pos",
+  "guardEndShiftConfirmTitle": "Tungtungan shift?",
+  "fieldGuardMonthlySalary": "Gajih pokok per bulan",
   "patrolCameraTitle": "Kamera Patroli · {checkpointName}",
   "extraActivityTitle": "Lapor kagiatan tambahan",
   "shiftSwapTitle": "Gentos shift / Nyuhunkeun izin",

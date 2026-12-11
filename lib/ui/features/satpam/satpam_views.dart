@@ -24,7 +24,9 @@ import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
+import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
+import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// Satpam.dc.html: Dark shift header with live window countdown, online/offline
 /// sync status pill, gang patrol progress (2/3), large 76px green primary CTA
@@ -586,6 +588,13 @@ class SatpamHomeView extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 14),
+              _ShiftEndCard(
+                repository: repository,
+                nav: nav,
+                guard: guard,
+                assignment: attendance == null ? null : assignment,
+              ),
+              const SizedBox(height: 14),
               AppSurfaceCard(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
@@ -623,13 +632,18 @@ class SatpamHomeView extends StatelessWidget {
                       title: l10n.guardMenuExtraActivity,
                       onTap: () => nav.push(AppRoute.satpamAktivitas),
                     ),
-                    const Divider(),
-                    _SatpamMenuRow(
-                      key: const ValueKey<String>('satpam_menu_izin'),
-                      icon: Icons.swap_horiz_rounded,
-                      title: l10n.guardMenuShiftSwap,
-                      onTap: () => nav.push(AppRoute.satpamIzin),
-                    ),
+                    // Izin/tukar dan kasbon belum tersimpan di server, jadi
+                    // sementara hanya di demo. Di produksi izin lewat
+                    // koordinator, yang menunjuk pengganti di jadwal.
+                    if (repository.isDemoMode) ...<Widget>[
+                      const Divider(),
+                      _SatpamMenuRow(
+                        key: const ValueKey<String>('satpam_menu_izin'),
+                        icon: Icons.swap_horiz_rounded,
+                        title: l10n.guardMenuShiftSwap,
+                        onTap: () => nav.push(AppRoute.satpamIzin),
+                      ),
+                    ],
                     const Divider(),
                     _SatpamMenuRow(
                       key: const ValueKey<String>('satpam_menu_slip'),
@@ -637,12 +651,14 @@ class SatpamHomeView extends StatelessWidget {
                       title: l10n.guardMenuPayslip,
                       onTap: () => nav.push(AppRoute.satpamSlip),
                     ),
-                    const Divider(),
-                    _SatpamMenuRow(
-                      icon: Icons.request_quote_outlined,
-                      title: l10n.guardMenuCashAdvance,
-                      onTap: () => nav.push(AppRoute.satpamKasbon),
-                    ),
+                    if (repository.isDemoMode) ...<Widget>[
+                      const Divider(),
+                      _SatpamMenuRow(
+                        icon: Icons.request_quote_outlined,
+                        title: l10n.guardMenuCashAdvance,
+                        onTap: () => nav.push(AppRoute.satpamKasbon),
+                      ),
+                    ],
                     const Divider(),
                     _SatpamMenuRow(
                       key: const ValueKey<String>('satpam_menu_pos'),
@@ -684,6 +700,124 @@ class SatpamHomeView extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Akhiri shift (S01: keluar otomatis 30 menit setelah shift berakhir).
+/// On duty: a button to end the shift. Off duty: a way back to check-in.
+class _ShiftEndCard extends StatefulWidget {
+  const _ShiftEndCard({
+    required this.repository,
+    required this.nav,
+    required this.guard,
+    required this.assignment,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+  final GuardProfile guard;
+
+  /// The shift the guard is on now, or null when not on duty.
+  final ShiftAssignment? assignment;
+
+  @override
+  State<_ShiftEndCard> createState() => _ShiftEndCardState();
+}
+
+class _ShiftEndCardState extends State<_ShiftEndCard> {
+  bool _busy = false;
+
+  Future<void> _endShift() async {
+    if (_busy) return;
+    final repo = widget.repository;
+    final round = repo.latestRoundFor(widget.guard.id);
+    final earlyBy = widget.assignment?.endWib.difference(repo.nowWib);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ctx.l10n.guardEndShiftConfirmTitle),
+        content: Text(
+          earlyBy != null && earlyBy.inMinutes > 15
+              ? 'Shift masih ${earlyBy.inHours} jam ${earlyBy.inMinutes % 60} '
+                    'menit lagi. Akhiri hanya saat serah terima dengan satpam '
+                    'berikutnya atau atas izin koordinator.'
+              : 'Satpam berikutnya bisa masuk shift di HP ini setelahnya.'
+                    '${round == null ? '' : ' Foto patroli yang sudah diambil tetap tersimpan.'}',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            key: const ValueKey<String>('end_shift_confirm_btn'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Akhiri shift'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final res = await endGuardShiftEverywhere(
+      repository: repo,
+      session: AppSessionScope.maybeOf(context),
+      guardId: widget.guard.id,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          res.isFailure
+              ? res.errorOrNull!.message
+              : 'Shift ${widget.guard.fullName} selesai. Terima kasih.',
+        ),
+      ),
+    );
+    if (res.isSuccess && repo.currentGuard == null) {
+      widget.nav.go(AppRoute.satpamMasukShift);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final assignment = widget.assignment;
+    if (assignment == null) {
+      return AppSecondaryButton(
+        key: const ValueKey<String>('satpam_start_shift_btn'),
+        label: 'Masuk shift',
+        icon: Icons.badge_outlined,
+        onPressed: () => widget.nav.push(AppRoute.satpamMasukShift),
+      );
+    }
+    return AppSurfaceCard(
+      key: const ValueKey<String>('satpam_end_shift_card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            'Selesai jaga pukul ${WibDateTime.formatClock(assignment.endWib)} WIB',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Ketuk Akhiri shift saat serah terima. Kalau lupa, HP keluar '
+            'sendiri ${KomplekRepository.guardAutoEndGrace.inMinutes} menit '
+            'setelah shift berakhir.',
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 10),
+          AppSecondaryButton(
+            key: const ValueKey<String>('satpam_end_shift_btn'),
+            label: _busy ? 'Mengakhiri shift...' : 'Akhiri shift',
+            icon: Icons.logout_rounded,
+            onPressed: _busy ? null : () => unawaited(_endShift()),
+          ),
+        ],
       ),
     );
   }

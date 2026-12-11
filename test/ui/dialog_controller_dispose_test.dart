@@ -62,25 +62,67 @@ void main() {
     expect(find.byKey(const ValueKey('house_edit_save_btn')), findsOneWidget);
   });
 
-  testWidgets('add guard dialog saves without crash', (tester) async {
+  testWidgets('add guard sheet saves without crash', (tester) async {
     final (repo, _) = await openAdmin(tester, 'Jadwal & patroli');
+    // Only ketua / koordinator keamanan may add guards.
+    repo.switchDemoAccount(
+      repo.demoAccounts.firstWhere((u) => u.canManageGuards),
+      mode: AppMode.pengurus,
+    );
+    await tester.pumpAndSettle();
     final guardsBefore = repo.guards.length;
     await tester.tap(find.text('Satpam & Slip gaji'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tambah'));
+    await tester.tap(find.byKey(const ValueKey('admin_add_guard_btn')));
     await tester.pumpAndSettle();
 
-    final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), 'Joko Santoso');
-    await tester.enterText(fields.at(1), '081234567890');
+    await tester.enterText(
+      find.byKey(const ValueKey('guard_quick_name_field')),
+      'Joko Santoso',
+    );
+    await tester.tap(find.byKey(const ValueKey('guard_type_reserve')));
+    await tester.enterText(
+      find.byKey(const ValueKey('guard_quick_pay_field')),
+      '120000',
+    );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('add_guard_save_btn')));
+    final add = find.byKey(const ValueKey('guard_quick_add_btn'));
+    await tester.ensureVisible(add);
+    await tester.tap(add);
     await tester.pump(const Duration(milliseconds: 50));
     repo.notifyListeners();
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
     expect(repo.guards.length, guardsBefore + 1);
-    expect(find.byKey(const ValueKey('add_guard_save_btn')), findsNothing);
+    final added = repo.guards.last;
+    expect(added.fullName, 'Joko Santoso');
+    expect(added.guardType.name, 'reserve');
+    expect(added.reserveShiftRateIdr, 120000);
+    expect(find.byKey(const ValueKey('guard_new_pin_text')), findsOneWidget);
+  });
+
+  testWidgets('salary dialog saves without crash', (tester) async {
+    final (repo, _) = await openAdmin(tester, 'Jadwal & patroli');
+    await tester.tap(find.text('Satpam & Slip gaji'));
+    await tester.pumpAndSettle();
+    final btn = find.byKey(const ValueKey('admin_guard_rate_btn_guard_joko'));
+    await tester.ensureVisible(btn);
+    await tester.tap(btn);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('guard_rate_base_field')),
+      '3000000',
+    );
+    await tester.tap(find.byKey(const ValueKey('guard_rate_save_btn')));
+    await tester.pump(const Duration(milliseconds: 50));
+    repo.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      repo.guards.firstWhere((g) => g.id == 'guard_joko').baseSalaryIdr,
+      3000000,
+    );
+    expect(find.byKey(const ValueKey('guard_rate_save_btn')), findsNothing);
   });
 }

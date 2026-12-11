@@ -279,6 +279,8 @@
   "guardMenuEmergency": "Penanganan darurat pos",
   "guardMenuRules": "Aturan tugas & poin satpam",
   "guardSwitchAccountBtn": "Ganti akun / keluar pos",
+  "guardEndShiftConfirmTitle": "Akhiri shift?",
+  "fieldGuardMonthlySalary": "Gaji pokok per bulan",
   "patrolCameraTitle": "Kamera Patroli · {checkpointName}",
   "@patrolCameraTitle": {
     "placeholders": {

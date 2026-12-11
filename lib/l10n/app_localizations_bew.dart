@@ -639,6 +639,12 @@ class AppLocalizationsBew extends AppLocalizations {
   String get guardSwitchAccountBtn => 'Ganti akun / keluar pos';
 
   @override
+  String get guardEndShiftConfirmTitle => 'Udahan shift?';
+
+  @override
+  String get fieldGuardMonthlySalary => 'Gaji pokok sebulan';
+
+  @override
   String patrolCameraTitle(String checkpointName) {
     return 'Kamera Patroli · $checkpointName';
   }

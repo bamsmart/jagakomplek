@@ -5715,7 +5715,7 @@ class KomplekRepository extends ChangeNotifier {
   /// otherwise the guard profile linked to the logged-in account.
   GuardProfile? get currentGuard {
     final id = _activeGuardId;
-    if (id != null) {
+    if (id != null && !_guardSessionExpired(id)) {
       for (final g in _guards) {
         if (g.id == id) return g;
       }
@@ -5724,6 +5724,17 @@ class KomplekRepository extends ChangeNotifier {
       if (g.userId == _currentUser.id) return g;
     }
     return null;
+  }
+
+  /// The guard's latest attendance belongs to a shift that ended more than
+  /// [guardAutoEndGrace] ago, so the post phone no longer shows them on duty.
+  bool _guardSessionExpired(String guardId) {
+    ShiftAttendance? latest;
+    for (final a in _attendances) {
+      if (a.guardId == guardId) latest = a;
+    }
+    if (latest == null) return false;
+    return latest.logoutAtWib != null || _attendanceExpired(latest);
   }
 
   ShiftAssignment? _assignmentById(String id) {
@@ -5923,6 +5934,151 @@ class KomplekRepository extends ChangeNotifier {
     );
     notifyListeners();
     return AppSuccess(attendance);
+  }
+
+  /// How long after a shift ends the post phone still shows that guard as
+  /// on duty. After this the guard is signed out automatically (S01).
+  static const Duration guardAutoEndGrace = Duration(minutes: 30);
+
+  /// True when [att] belongs to a shift that ended more than
+  /// [guardAutoEndGrace] ago.
+  bool _attendanceExpired(ShiftAttendance att) {
+    final assign = _assignmentById(att.assignmentId);
+    if (assign == null) return false;
+    return !nowWib.isBefore(assign.endWib.add(guardAutoEndGrace));
+  }
+
+  /// Ends the guard's open shift on this phone (the server call, when there
+  /// is one, is made by the screen first).
+  AppResult<int> endGuardShift(String guardId) {
+    final guard = _guardById(guardId);
+    if (guard == null) {
+      return _fail('GUARD_NOT_FOUND', 'Data satpam tidak ditemukan.');
+    }
+    var closed = 0;
+    for (var i = 0; i < _attendances.length; i++) {
+      final att = _attendances[i];
+      if (att.guardId == guardId && att.logoutAtWib == null) {
+        _attendances[i] = att.copyWith(logoutAtWib: nowWib);
+        closed++;
+      }
+    }
+    if (_activeGuardId == guardId) _activeGuardId = null;
+    _appendAudit(
+      module: 'attendance',
+      action: 'Akhiri shift',
+      oldValue: 'Aktif di pos',
+      newValue: 'Selesai',
+      actorOverride: guard.fullName,
+    );
+    notifyListeners();
+    return AppSuccess(closed);
+  }
+
+  /// Sets a guard's monthly salary (permanent) and per-shift rate (reserve).
+  AppResult<GuardProfile> setGuardRates({
+    required String guardId,
+    required int baseSalaryIdr,
+    required int reserveShiftRateIdr,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    if (!_currentUser.canManageGuards && !_currentUser.canVerifyPayments) {
+      return _fail(
+        'FORBIDDEN',
+        'Hanya ketua, koordinator keamanan, atau bendahara yang bisa mengatur gaji satpam.',
+      );
+    }
+    if (baseSalaryIdr < 0 ||
+        baseSalaryIdr > 50000000 ||
+        reserveShiftRateIdr < 0 ||
+        reserveShiftRateIdr > 5000000) {
+      return _fail(
+        'INVALID_AMOUNT',
+        'Isi gaji dan tarif per shift dengan angka yang wajar.',
+      );
+    }
+    final index = _guards.indexWhere((g) => g.id == guardId);
+    if (index < 0) {
+      return _fail('GUARD_NOT_FOUND', 'Data satpam tidak ditemukan.');
+    }
+    final old = _guards[index];
+    final updated = old.withRates(
+      baseSalaryIdr: baseSalaryIdr,
+      reserveShiftRateIdr: reserveShiftRateIdr,
+    );
+    _guards[index] = updated;
+    _appendAudit(
+      module: 'payroll',
+      action: 'Atur gaji ${old.fullName}',
+      oldValue: old.guardType == GuardType.permanent
+          ? RupiahFormatter.format(old.baseSalaryIdr)
+          : '${RupiahFormatter.format(old.reserveShiftRateIdr)}/shift',
+      newValue: old.guardType == GuardType.permanent
+          ? RupiahFormatter.format(baseSalaryIdr)
+          : '${RupiahFormatter.format(reserveShiftRateIdr)}/shift',
+    );
+    notifyListeners();
+    return AppSuccess(updated);
+  }
+
+  /// Why [slot] cannot be given to another guard now, or null when it can.
+  String? shiftReassignBlocker(ShiftAssignment slot) {
+    if (!nowWib.isBefore(slot.endWib)) {
+      return 'Shift ini sudah selesai.';
+    }
+    if (_attendances.any((a) => a.assignmentId == slot.id)) {
+      return 'Satpam sudah masuk di shift ini.';
+    }
+    return null;
+  }
+
+  /// Puts [guardId] on one shift (a stand-in). Saved on the server first by
+  /// the screen when there is one.
+  AppResult<ShiftAssignment> assignShiftGuard({
+    required String assignmentId,
+    required String guardId,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    if (!_currentUser.canManageGuards) {
+      return _fail(
+        'FORBIDDEN',
+        'Hanya ketua atau koordinator keamanan yang bisa mengubah jadwal.',
+      );
+    }
+    final idx = _shiftAssignments.indexWhere((a) => a.id == assignmentId);
+    if (idx < 0) {
+      return _fail('NOT_FOUND', 'Shift ini tidak ada di jadwal.');
+    }
+    final guard = _guardById(guardId);
+    if (guard == null || !guard.isActive) {
+      return _fail('INVALID_GUARD', 'Satpam ini sudah tidak aktif.');
+    }
+    final slot = _shiftAssignments[idx];
+    final blocker = shiftReassignBlocker(slot);
+    if (blocker != null) return _fail('SHIFT_LOCKED', blocker);
+    if (slot.guardId == guardId) return AppSuccess(slot);
+    final oldName = slot.guardId == null
+        ? 'kosong'
+        : (_guardById(slot.guardId!)?.fullName ?? 'Satpam');
+    final updated = slot.copyWith(
+      guardId: guardId,
+      isWeeklyOffSlot: false,
+      isPublished: true,
+      acknowledged: false,
+    );
+    _shiftAssignments[idx] = updated;
+    _appendAudit(
+      module: 'schedules',
+      action:
+          'Tunjuk ${guard.fullName} untuk shift ${slot.shiftConfig.label} '
+          '${WibDateTime.formatDayMonthYear(slot.shiftDateWib)}',
+      oldValue: oldName,
+      newValue: guard.fullName,
+    );
+    notifyListeners();
+    return AppSuccess(updated);
   }
 
   /// "Bukan saya" shift hijack protection (`F3.7` / `1.8`): immediately ends
@@ -6457,7 +6613,7 @@ class KomplekRepository extends ChangeNotifier {
   /// Resolves the live `"Satpam bertugas sekarang"` state strictly from attendance.
   GuardCurrentDisplayState currentGuardDisplayState() {
     final activeAtt = _attendances.reversed
-        .where((att) => att.logoutAtWib == null)
+        .where((att) => att.logoutAtWib == null && !_attendanceExpired(att))
         .firstOrNull;
     final assign = activeAtt != null
         ? _assignmentById(activeAtt.assignmentId) ??

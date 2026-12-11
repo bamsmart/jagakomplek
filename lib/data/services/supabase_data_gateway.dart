@@ -219,7 +219,12 @@ class SupabaseDataGateway {
           ascending: false,
           limit: 100,
         ),
-        _selectListOptional('guard_rates', complexId: complexId),
+        _selectListOptional(
+          'guard_rates',
+          complexId: complexId,
+          // Oldest first, so the newest rate wins in the hydrator.
+          orderBy: 'effective_month',
+        ),
         _selectListOptional('shifts', complexId: complexId),
         _selectListOptional(
           'shift_assignments',

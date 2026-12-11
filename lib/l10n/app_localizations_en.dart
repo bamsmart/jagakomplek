@@ -637,6 +637,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guardSwitchAccountBtn => 'Switch account / leave post';
 
   @override
+  String get guardEndShiftConfirmTitle => 'End shift?';
+
+  @override
+  String get fieldGuardMonthlySalary => 'Monthly base salary';
+
+  @override
   String patrolCameraTitle(String checkpointName) {
     return 'Patrol Camera · $checkpointName';
   }

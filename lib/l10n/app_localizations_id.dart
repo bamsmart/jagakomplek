@@ -638,6 +638,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get guardSwitchAccountBtn => 'Ganti akun / keluar pos';
 
   @override
+  String get guardEndShiftConfirmTitle => 'Akhiri shift?';
+
+  @override
+  String get fieldGuardMonthlySalary => 'Gaji pokok per bulan';
+
+  @override
   String patrolCameraTitle(String checkpointName) {
     return 'Kamera Patroli · $checkpointName';
   }
