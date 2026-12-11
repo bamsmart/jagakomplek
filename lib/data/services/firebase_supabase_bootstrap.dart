@@ -283,9 +283,36 @@ class FirebaseSupabaseSessionService {
       );
       return account.authentication.idToken;
     } on GoogleSignInException catch (err) {
-      if (err.code == GoogleSignInExceptionCode.canceled) return null;
-      rethrow;
+      // Android's Credential Manager reports several setup problems as
+      // "canceled" too. Keep the real reason so it is visible in logcat and
+      // can be told apart from the person closing the picker.
+      final detail = err.description ?? '';
+      debugPrint('GoogleSignIn ${err.code.name}: $detail');
+      if (err.code == GoogleSignInExceptionCode.canceled &&
+          !_looksLikeSetupProblem(detail)) {
+        return null;
+      }
+      throw AppException(
+        code: 'GOOGLE_SIGN_IN_SETUP',
+        message:
+            'Login Google ditolak oleh HP ini${detail.isEmpty ? '' : ' ($detail)'}. '
+            'Biasanya sidik jari SHA-1 aplikasi ini belum terdaftar di '
+            'Firebase, atau Google Play Services perlu diperbarui.',
+      );
     }
+  }
+
+  /// "Account reauth failed" ([16]) and developer-console errors ([10],
+  /// [28444]) come back as cancellations but mean the app's SHA-1 or OAuth
+  /// client is not set up for this build.
+  static bool _looksLikeSetupProblem(String detail) {
+    final d = detail.toLowerCase();
+    return d.contains('reauth') ||
+        d.contains('[16]') ||
+        d.contains('[10]') ||
+        d.contains('28444') ||
+        d.contains('developer console') ||
+        d.contains('developer_error');
   }
 
   /// Signs in a shared guard post phone anonymously before pairing via QR (F3.1).

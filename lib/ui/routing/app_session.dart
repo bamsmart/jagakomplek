@@ -657,6 +657,8 @@ class AppSession extends ChangeNotifier {
     Duration minInterval = const Duration(seconds: 10),
   }) {
     if (_disposed || _repository.isDemoMode) return;
+    // Never during sign-in: the Google picker pauses and resumes the app.
+    if (!isSignedIn || _restoringCloudSession) return;
     if (effectiveRpcGateway == null) return;
     final complexId = _repository.config.complexId;
     if (complexId.isEmpty ||
