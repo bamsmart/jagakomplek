@@ -3392,6 +3392,60 @@ class KomplekRepository extends ChangeNotifier {
     return AppSuccess((importedCount: imported, matchedCount: matched));
   }
 
+  /// Bulan terakhir yang tagihan IPL rutinnya sudah terbit (0031), atau null
+  /// bila belum ada tagihan sama sekali.
+  BillingMonth? get duesIssuedUntil {
+    final routine = <String>{
+      for (final c in _feeComponents)
+        if (c.isRoutine) c.id,
+    };
+    BillingMonth? last;
+    for (final b in _billStore) {
+      if (b.isRateHikeDiff || !routine.contains(b.componentId)) continue;
+      if (last == null || b.month.isAfter(last)) last = b.month;
+    }
+    return last;
+  }
+
+  /// Demo / offline counterpart of `set_dues_period` (0031): issues routine
+  /// bills for every billable house up to [untilMonth]. Extend only.
+  AppResult<BillingMonth> extendDuesPeriod(BillingMonth untilMonth) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    final thisMonth = BillingMonth.fromWib(nowWib);
+    final current = duesIssuedUntil;
+    if (current != null && untilMonth.isBefore(current)) {
+      return _fail(
+        'DUES_PERIOD_SHORTER',
+        'Tagihan sampai bulan itu sudah terbit. Masa berlaku hanya bisa diperpanjang.',
+      );
+    }
+    if (untilMonth.isAfter(thisMonth.addMonths(23))) {
+      return _fail(
+        'DUES_PERIOD_TOO_LONG',
+        'Masa berlaku iuran paling lama 24 bulan.',
+      );
+    }
+    var bills = _bills;
+    for (var m = thisMonth; !m.isAfter(untilMonth); m = m.addMonths(1)) {
+      bills = billingEngine.generateBillsForMonth(
+        houses: _houses,
+        components: _feeComponents,
+        month: m,
+        existingBills: bills,
+      );
+    }
+    _bills = bills;
+    _appendAudit(
+      module: 'tariffs',
+      action: 'Perpanjang masa berlaku iuran',
+      oldValue: current?.label ?? '-',
+      newValue: untilMonth.label,
+    );
+    notifyListeners();
+    return AppSuccess(untilMonth);
+  }
+
   AppResult<FeeComponent> applyRateChangeProposal({
     required String componentId,
     required int newAmountIdr,
@@ -3411,6 +3465,17 @@ class KomplekRepository extends ChangeNotifier {
         ),
       );
     }
+    // Kenaikan iuran tidak boleh mundur (0031 set_fee_rate): paling cepat
+    // berlaku bulan depan.
+    if (!effectiveMonth.isAfter(BillingMonth.fromWib(nowWib))) {
+      return const AppFailure(
+        AppException(
+          code: 'RATE_BACKDATE',
+          message:
+              'Tarif baru hanya bisa berlaku mulai bulan depan, tidak bisa untuk bulan ini atau bulan lalu.',
+        ),
+      );
+    }
     final current = _feeComponents[idx];
     final newRate = FeeRate(
       id: 'rate_${DateTime.now().microsecondsSinceEpoch}',
@@ -3423,14 +3488,28 @@ class KomplekRepository extends ChangeNotifier {
     );
     _feeComponents[idx] = updated;
 
-    // Generate selisih tags for already-paid months in current year if applicable
+    // Tagihan belum dibayar mulai bulan itu ikut tarif baru.
+    _bills = <BillItem>[
+      for (final b in _bills)
+        if (b.componentId == current.id &&
+            !b.isRateHikeDiff &&
+            b.status == BillStatus.unpaid &&
+            b.paidAmountIdr == 0 &&
+            !b.month.isBefore(effectiveMonth))
+          b.copyWith(amountIdr: updated.rateForMonth(b.month) ?? b.amountIdr)
+        else
+          b,
+    ];
+
+    // Bulan yang sudah dibayar di muka: selisihnya ditagih terpisah.
     for (final h in _houses) {
       _bills = billingEngine.generateRateHikeDiffBills(
         house: h,
         component: updated,
         effectiveMonth: effectiveMonth,
         newRateIdr: newAmountIdr,
-        currentYear: nowWib.year,
+        // Tagihan terbit sampai 24 bulan ke depan, jadi selisih ikut ditagih.
+        currentYear: nowWib.year + 2,
         existingBills: _bills,
       );
     }

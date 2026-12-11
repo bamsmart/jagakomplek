@@ -584,6 +584,18 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
   bool _consumedPending = false;
   bool _submitting = false;
 
+  /// Set when the opened invite is expired, used, revoked or unknown: the
+  /// page shows a clear card and asks for a new code instead of a red line.
+  String? _deadInviteMessage;
+  final FocusNode _codeFocus = FocusNode();
+
+  static const Set<String> deadInviteErrorCodes = <String>{
+    'INVITE_EXPIRED',
+    'INVITE_USED',
+    'INVITE_REVOKED',
+    'INVITE_NOT_FOUND',
+  };
+
   bool get _isCloud =>
       !widget.repository.isDemoMode &&
       AppSessionScope.maybeOf(context)?.effectiveRpcGateway != null;
@@ -609,6 +621,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
 
   @override
   void dispose() {
+    _codeFocus.dispose();
     _code.dispose();
     _name.dispose();
     _phone.dispose();
@@ -621,6 +634,32 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
 
   void _clearPendingCode() {
     AppSessionScope.maybeOf(context)?.pendingInviteCode = null;
+  }
+
+  /// The invite no longer works: tell the person plainly, empty the code box,
+  /// go back to it, and ask for a new code.
+  void _showDeadInvite(String message) {
+    _clearPendingCode();
+    _code.clear();
+    setState(() {
+      _stage = _JoinStage.enterCode;
+      _preview = null;
+      _invite = null;
+      _error = null;
+      _deadInviteMessage = message;
+    });
+    unawaited(HapticFeedback.heavyImpact());
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Undangan tidak berlaku. $message'),
+          duration: const Duration(seconds: 6),
+        ),
+      );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _codeFocus.requestFocus();
+    });
   }
 
   /// True once when the person already tapped "Terima undangan" on the
@@ -682,12 +721,10 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
         }
         final preview = previewRes.valueOrNull!;
         if (!preview.isActive) {
-          _clearPendingCode();
-          setState(
-            () => _error = inviteStatusMessage(preview.status, preview.kind),
-          );
+          _showDeadInvite(inviteStatusMessage(preview.status, preview.kind));
           return;
         }
+        setState(() => _deadInviteMessage = null);
         switch (preview.kind) {
           case InviteKind.warga:
             final dirRes = await rpc.lookupComplexServer(cleanCode);
@@ -762,8 +799,8 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     }
     if (invite.kind != InviteKind.warga &&
         !invite.isUsableAt(widget.repository.nowWib)) {
-      setState(
-        () => _error = invite.isUsed
+      _showDeadInvite(
+        invite.isUsed
             ? 'Link ini sudah dipakai. Minta link baru ke pengurus.'
             : 'Link sudah tidak berlaku. Minta link baru ke pengurus.',
       );
@@ -824,7 +861,12 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
         );
         if (!mounted) return;
         if (res.isFailure) {
-          setState(() => _error = res.errorOrNull!.message);
+          final err = res.errorOrNull!;
+          if (deadInviteErrorCodes.contains(err.code)) {
+            _showDeadInvite(err.message);
+          } else {
+            setState(() => _error = err.message);
+          }
           return;
         }
         _clearPendingCode();
@@ -890,7 +932,12 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
         );
         if (!mounted) return;
         if (res.isFailure) {
-          setState(() => _error = res.errorOrNull!.message);
+          final err = res.errorOrNull!;
+          if (deadInviteErrorCodes.contains(err.code)) {
+            _showDeadInvite(err.message);
+          } else {
+            setState(() => _error = err.message);
+          }
           return;
         }
         _clearPendingCode();
@@ -1000,10 +1047,53 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
         height: 1.4,
       ),
     ),
+    if (_deadInviteMessage != null) ...<Widget>[
+      const SizedBox(height: 14),
+      Container(
+        key: const ValueKey<String>('invite_inactive_card'),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.dangerBg,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Icon(Icons.link_off_rounded, color: AppColors.dangerText),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Undangan tidak berlaku',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.dangerText,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '$_deadInviteMessage Masukkan kode atau link baru di bawah ini.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.dangerText,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
     const SizedBox(height: 14),
     TextField(
       key: const ValueKey<String>('join_code_field'),
       controller: _code,
+      focusNode: _codeFocus,
       inputFormatters: AppInputFormatters.note,
       textCapitalization: TextCapitalization.characters,
       textInputAction: TextInputAction.done,

@@ -116,7 +116,8 @@ KomplekRepository _buildNewComplex({
 
   const billingEngine = BillingEngine();
   var bills = <BillItem>[];
-  for (var i = 0; i < 3; i++) {
+  // IPL berlaku 12 bulan sejak bulan pertama (sama dengan server, 0031).
+  for (var i = 0; i < 12; i++) {
     bills = billingEngine.generateBillsForMonth(
       houses: houses,
       components: feeComponents,

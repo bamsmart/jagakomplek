@@ -132,6 +132,57 @@ jobs:
           FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
           FIREBASE_WEB_APP_ID: ${{ secrets.FIREBASE_WEB_APP_ID }}
 
+      # Link undangan membuka aplikasi Android langsung (App Links). Android
+      # memeriksa /.well-known/assetlinks.json berisi sidik jari SHA-256
+      # kunci penanda tangan aplikasi. Sidik jari kunci upload dibaca dari
+      # keystore; sidik jari Play App Signing (bila aplikasi dari Play Store)
+      # diisi di variabel ANDROID_APP_SIGNING_SHA256 (boleh beberapa, pisah koma).
+      - name: Tulis assetlinks.json dan link pasang aplikasi Android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          EXTRA_SHA256: ${{ vars.ANDROID_APP_SIGNING_SHA256 }}
+          INSTALL_URL: ${{ vars.ANDROID_INSTALL_URL }}
+        run: |
+          fingerprints=""
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+            fp=$(keytool -list -v -keystore "$RUNNER_TEMP/upload.jks" \
+              -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>/dev/null \
+              | awk '/SHA256:/ {print $2; exit}')
+            rm -f "$RUNNER_TEMP/upload.jks"
+            fingerprints="$fp"
+          fi
+          if [ -n "$EXTRA_SHA256" ]; then
+            fingerprints="$fingerprints,$EXTRA_SHA256"
+          fi
+          FINGERPRINTS="$fingerprints" python3 - <<'PY'
+          import json, os
+          fps = [f.strip().upper() for f in os.environ.get("FINGERPRINTS", "").split(",") if f.strip()]
+          if not fps:
+              print("::notice::Belum ada sidik jari kunci Android; assetlinks.json tidak ditulis.")
+          else:
+              os.makedirs("build/web/.well-known", exist_ok=True)
+              with open("build/web/.well-known/assetlinks.json", "w") as f:
+                  json.dump([{
+                      "relation": ["delegate_permission/common.handle_all_urls"],
+                      "target": {
+                          "namespace": "android_app",
+                          "package_name": "com.yubana.jagakomplek",
+                          "sha256_cert_fingerprints": fps,
+                      },
+                  }], f, indent=2)
+              print(f"assetlinks.json: {len(fps)} sidik jari")
+          url = os.environ.get("INSTALL_URL", "").strip()
+          if url.startswith("https://"):
+              p = "build/web/index.html"
+              s = open(p, encoding="utf-8").read()
+              s = s.replace('name="jk-android-install-url" content=""',
+                            'name="jk-android-install-url" content="%s"' % url.replace('"', ''))
+              open(p, "w", encoding="utf-8").write(s)
+          PY
+
       - name: Publish to Cloudflare Workers (static assets)
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
         # wrangler.jsonc serves build/web as a single-page app. There is one

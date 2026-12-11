@@ -2408,6 +2408,18 @@ abstract class AppLocalizations {
   /// **'Buat iuran tambahan (P08)'**
   String get dialogCreateSpecialDuesTitle;
 
+  /// No description provided for @dialogDuesPeriodTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Perpanjang masa berlaku iuran'**
+  String get dialogDuesPeriodTitle;
+
+  /// No description provided for @dialogRegistrationRejectedTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pendaftaran ditolak'**
+  String get dialogRegistrationRejectedTitle;
+
   /// No description provided for @adminAuditLogTitle.
   ///
   /// In id, this message translates to:

@@ -306,7 +306,18 @@ void main() {
       await _pumpJoin(tester, rpc, pendingCode: 'OLDC2345');
       // The saved link is checked on open (Tahap 2.7).
       expect(rpc.lastParams['preview_invite']?['p_code'], 'OLDC2345');
-      expect(find.textContaining('lewat 7 hari'), findsOneWidget);
+      // Kartu jelas di halaman plus notifikasi, dan kotak kode dikosongkan
+      // untuk kode baru.
+      expect(find.textContaining('lewat 7 hari'), findsWidgets);
+      expect(
+        find.byKey(const ValueKey<String>('invite_inactive_card')),
+        findsOneWidget,
+      );
+      expect(find.byType(SnackBar), findsOneWidget);
+      final field = tester.widget<TextField>(
+        find.byKey(const ValueKey<String>('join_code_field')),
+      );
+      expect(field.controller!.text, isEmpty);
       final session = AppSessionScope.maybeOf(
         tester.element(find.byType(JoinWithCodeView)),
       )!;
@@ -324,13 +335,13 @@ void main() {
         };
       await _pumpJoin(tester, rpc);
       await _enterCode(tester, 'USED2345');
-      expect(find.textContaining('sudah dipakai'), findsOneWidget);
+      expect(find.textContaining('sudah dipakai'), findsWidgets);
       rpc.responses['preview_invite'] = <String, dynamic>{
         'status': 'not_found',
         'code': 'NOPE2345',
       };
       await _enterCode(tester, 'NOPE2345');
-      expect(find.textContaining('tidak ditemukan'), findsOneWidget);
+      expect(find.textContaining('tidak ditemukan'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
   });

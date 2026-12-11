@@ -48,6 +48,9 @@ class AppSession extends ChangeNotifier {
       _authSubscription = cloudAuth!.authStateChanges.listen(
         _onFirebaseAuthChanged,
       );
+      if (cloudAuth!.currentFirebaseUser == null) {
+        unawaited(_noticeIfSessionEndedWhileAway());
+      }
     }
     if (!_repository.isDemoMode && isCloudBackendWired) {
       _wireCloudHooksForRepository(_repository);
@@ -58,6 +61,50 @@ class AppSession extends ChangeNotifier {
   }
 
   static const String _pendingInvitePrefKey = 'jk_pending_invite_code_v1';
+
+  /// Set while someone is signed in on this phone and removed only when they
+  /// press "Keluar". Finding it with no signed-in user means the session ended
+  /// by itself (expired or revoked), which the person should be told about.
+  static const String _signedInPrefKey = 'jk_signed_in_v1';
+
+  static const String sessionExpiredMessage =
+      'Sesi masuk Anda sudah berakhir. Silakan masuk lagi dengan akun yang sama.';
+
+  bool _hadFirebaseUser = false;
+  bool _signingOutOnPurpose = false;
+
+  Future<void> _rememberSignedIn(bool signedIn) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (signedIn) {
+        await prefs.setBool(_signedInPrefKey, true);
+      } else {
+        await prefs.remove(_signedInPrefKey);
+      }
+    } catch (_) {
+      // Ignore storage failures: the notice is a courtesy.
+    }
+  }
+
+  Future<void> _noticeIfSessionEndedWhileAway() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_signedInPrefKey) != true) return;
+      await prefs.remove(_signedInPrefKey);
+    } catch (_) {
+      return;
+    }
+    if (_disposed || cloudAuth?.currentFirebaseUser != null) return;
+    _showSessionExpired();
+  }
+
+  void _showSessionExpired() {
+    _pendingCloudError = const AppException(
+      code: 'SESSION_EXPIRED',
+      message: sessionExpiredMessage,
+    );
+    notifyListeners();
+  }
 
   KomplekRepository _repository;
   AppRoute _initialRoute = AppRoute.wargaHome;
@@ -343,7 +390,20 @@ class AppSession extends ChangeNotifier {
   }
 
   void _onFirebaseAuthChanged(fb_auth.User? user) {
+    if (user != null) {
+      _hadFirebaseUser = true;
+      unawaited(_rememberSignedIn(true));
+    }
     if (user == null) {
+      final endedByItself = _hadFirebaseUser && !_signingOutOnPurpose;
+      _hadFirebaseUser = false;
+      if (endedByItself) {
+        unawaited(_rememberSignedIn(false));
+        _pendingCloudError = const AppException(
+          code: 'SESSION_EXPIRED',
+          message: sessionExpiredMessage,
+        );
+      }
       unawaited(_liveEventsSubscription?.cancel());
       _liveEventsSubscription = null;
       _realtimeDebounceTimer?.cancel();
@@ -961,8 +1021,15 @@ class AppSession extends ChangeNotifier {
     }
     await _snapshotCache.clear();
     if (auth != null) {
-      await auth.dataGateway.unsubscribeLiveEvents();
-      await auth.signOut(fcmToken: fcmToken);
+      _signingOutOnPurpose = true;
+      try {
+        await _rememberSignedIn(false);
+        await auth.dataGateway.unsubscribeLiveEvents();
+        await auth.signOut(fcmToken: fcmToken);
+      } finally {
+        _signingOutOnPurpose = false;
+        _hadFirebaseUser = false;
+      }
     }
     if (!_repository.isDemoMode) {
       _repository = SupabaseSnapshotHydrator.createAwaitingAuthRepository();

@@ -20,6 +20,17 @@ final class SupabaseErrorMapper {
   );
 
   static const List<(String, String)> _formErrors = <(String, String)>[
+    // IPL dan tarif (0031).
+    (
+      'RATE_BACKDATE',
+      'Tarif baru hanya bisa berlaku mulai bulan depan, tidak bisa untuk bulan ini atau bulan lalu.',
+    ),
+    (
+      'DUES_PERIOD_SHORTER',
+      'Tagihan sampai bulan itu sudah terbit. Masa berlaku hanya bisa diperpanjang.',
+    ),
+    ('DUES_PERIOD_TOO_LONG', 'Masa berlaku iuran paling lama 24 bulan.'),
+    ('DUES_PERIOD_INVALID', 'Pilih bulan terakhir mulai bulan ini.'),
     ('INVALID_PHONE', 'Isi nomor WhatsApp yang aktif.'),
     ('INVALID_ADDRESS', 'Isi blok dan nomor rumah.'),
     (
@@ -291,6 +302,13 @@ final class SupabaseErrorMapper {
         code: 'INVITE_USED',
         message:
             'Link undangan ini sudah dipakai. Minta link baru ke pengurus.',
+      );
+    }
+    if (upper.contains('INVITE_REVOKED')) {
+      return const AppException(
+        code: 'INVITE_REVOKED',
+        message:
+            'Link undangan ini sudah dibatalkan. Minta link baru ke pengurus.',
       );
     }
     if (upper.contains('INVITE_NOT_FOUND') ||
@@ -973,6 +991,36 @@ class SupabaseRpcGateway {
         'p_block': block,
         'p_number': number,
         'p_status': rented ? 'rented' : 'occupied',
+      }),
+    );
+  }
+
+  /// `set_fee_rate` (0031): new rate from [effectiveMonth] (next month or
+  /// later). Unpaid bills from that month follow it; prepaid months get a
+  /// separate difference bill.
+  Future<AppResult<Map<String, dynamic>>> setFeeRate({
+    required String componentId,
+    required int amountIdr,
+    required BillingMonth effectiveMonth,
+  }) {
+    return _guard(
+      () => _transport.callRpc('set_fee_rate', <String, dynamic>{
+        'p_component_id': componentId,
+        'p_amount_idr': amountIdr,
+        'p_effective_month': '${effectiveMonth.isoMonth}-01',
+      }),
+    );
+  }
+
+  /// `set_dues_period` (0031): extends how far ahead IPL bills are issued.
+  Future<AppResult<Map<String, dynamic>>> setDuesPeriod({
+    required String complexId,
+    required BillingMonth untilMonth,
+  }) {
+    return _guard(
+      () => _transport.callRpc('set_dues_period', <String, dynamic>{
+        'p_complex_id': complexId,
+        'p_until_month': '${untilMonth.isoMonth}-01',
       }),
     );
   }

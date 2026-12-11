@@ -384,6 +384,8 @@
   "flagCommitteeAppreciation": "Apresiasi Pengurus (Warga menyang Pengurus)",
   "dialogAddGuardTitle": "Tambah satpam (P12)",
   "dialogCreateSpecialDuesTitle": "Gawe iuran tambahan (P08)",
+  "dialogDuesPeriodTitle": "Dawakke masa laku iuran",
+  "dialogRegistrationRejectedTitle": "Pendaftaran ditolak",
   "adminAuditLogTitle": "Log Audit Pengurus",
   "dialogNotYouCheckInTitle": "Dudu Panjenengan sing mlebu shift?",
   "cashAdvanceShortTitle": "Kasbon",

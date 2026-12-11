@@ -11,7 +11,7 @@ DECLARE
   v_month DATE := date_trunc('month', NOW() AT TIME ZONE 'Asia/Jakarta')::date;
   n INTEGER;
 BEGIN
-  ASSERT (SELECT count(*) FROM bills WHERE house_id = v_house) = 0, 'sebelum perbaikan belum ada tagihan';
+  ASSERT (SELECT count(*) FROM bills WHERE house_id = v_house AND billing_month = v_month) = 0, 'sebelum perbaikan belum ada tagihan bulan ini';
   n := fix_future_first_fee_rates();
   ASSERT n >= 2, 'tagihan keamanan dan kebersihan terbit: ' || n;
   ASSERT (SELECT count(*) FROM bills WHERE house_id = v_house AND billing_month = v_month) = 2;

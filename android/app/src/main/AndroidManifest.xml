@@ -37,6 +37,26 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Link undangan (/gabung/KODE) dan pasang HP pos (/pos/KODE) dari
+                 WhatsApp langsung membuka aplikasi bila sudah terpasang.
+                 autoVerify memakai /.well-known/assetlinks.json di situs PWA,
+                 yang ditulis oleh job deploy PWA. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="https"
+                    android:host="jaga-komplek-pwa.bamsmart-id.workers.dev"
+                    android:pathPrefix="/gabung/"/>
+                <data
+                    android:scheme="https"
+                    android:host="jaga-komplek-pwa.bamsmart-id.workers.dev"
+                    android:pathPrefix="/pos/"/>
+            </intent-filter>
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="true" />
         </activity>
 
         <provider

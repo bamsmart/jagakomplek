@@ -203,14 +203,30 @@ void main() {
         expect(importRes.valueOrNull!.importedCount, 1);
         expect(importRes.valueOrNull!.matchedCount, 1);
 
-        // Tariff increase in same year generates diff bills for already-paid houses
+        // Kenaikan iuran tidak bisa mundur: bulan ini ditolak.
+        final thisMonth = BillingMonth.fromWib(repo.nowWib);
+        final backdated = repo.applyRateChangeProposal(
+          componentId: 'comp_keamanan',
+          newAmountIdr: 120000,
+          effectiveMonth: thisMonth,
+        );
+        expect(backdated.errorOrNull?.code, 'RATE_BACKDATE');
+
+        // Bulan depan diterima; tarif bulan ini tetap.
+        final before = repo.feeComponents
+            .firstWhere((c) => c.id == 'comp_keamanan')
+            .rateForMonth(thisMonth);
         final rateRes = repo.applyRateChangeProposal(
           componentId: 'comp_keamanan',
           newAmountIdr: 120000,
-          effectiveMonth: const BillingMonth(2026, 11),
+          effectiveMonth: thisMonth.addMonths(1),
         );
         expect(rateRes.isSuccess, isTrue);
-        expect(repo.bills.any((b) => b.isRateHikeDiff), isTrue);
+        expect(rateRes.valueOrNull!.rateForMonth(thisMonth), before);
+        expect(
+          rateRes.valueOrNull!.rateForMonth(thisMonth.addMonths(1)),
+          120000,
+        );
 
         // Ad-hoc fee creates installment bills
         final adHocRes = repo.createAdHocFee(

@@ -24,6 +24,8 @@
 
   <title>Jaga Komplek</title>
   <link rel="manifest" href="manifest.json">
+  <!-- Diisi saat deploy (vars.ANDROID_INSTALL_URL). Kosong: Play Store. -->
+  <meta name="jk-android-install-url" content="">
 
   <style>
     html, body { margin: 0; height: 100%; background: #FCF9F2; color-scheme: light only; }
@@ -54,6 +56,25 @@
     }
     #jk-splash button.jk-secondary { background: transparent; color: #021141; }
     @media (prefers-reduced-motion: reduce) { #jk-splash .jk-bar::after { animation: none; width: 100%; } }
+    /* Pilihan buka di aplikasi Android untuk link undangan. */
+    #jk-native {
+      position: fixed; inset: 0; z-index: 10000; display: none;
+      align-items: center; justify-content: center; background: #FCF9F2;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #021141; padding: 24px; box-sizing: border-box; text-align: center;
+    }
+    #jk-native.jk-show { display: flex; }
+    #jk-native .jk-card { max-width: 360px; width: 100%; display: flex; flex-direction: column; gap: 12px; }
+    #jk-native img { width: 72px; height: 72px; border-radius: 18px; align-self: center; }
+    #jk-native h1 { font-size: 20px; margin: 4px 0 0; }
+    #jk-native p { font-size: 15px; color: #4A5470; line-height: 1.45; margin: 0 0 8px; }
+    #jk-native a, #jk-native button {
+      font: inherit; font-size: 16px; font-weight: 700; min-height: 48px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; text-decoration: none;
+      border: 1px solid #021141; background: #021141; color: #fff; padding: 0 16px; box-sizing: border-box;
+    }
+    #jk-native .jk-secondary { background: transparent; color: #021141; }
+    #jk-native .jk-link { border: none; background: transparent; color: #4A5470; font-weight: 600; text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -69,7 +90,59 @@
       <button type="button" class="jk-secondary" id="jk-reset">Bersihkan data sementara &amp; muat ulang</button>
     </div>
   </div>
+  <!-- Link undangan dibuka di browser HP Android: arahkan ke aplikasi
+       Android (buka bila sudah terpasang, atau pasang), atau lanjut di
+       browser. Aplikasi web baru dimuat setelah memilih lanjut di browser,
+       supaya HP tidak memuat dua kali. -->
+  <div id="jk-native" role="dialog" aria-modal="true" aria-labelledby="jk-native-title">
+    <div class="jk-card">
+      <img src="icons/Icon-192.png" alt="">
+      <h1 id="jk-native-title">Buka undangan di aplikasi</h1>
+      <p>Aplikasi Android Jaga Komplek lebih ringan dan bisa memberi notifikasi tagihan dan persetujuan.</p>
+      <a id="jk-native-open" href="#">Buka di aplikasi</a>
+      <a id="jk-native-install" class="jk-secondary" href="#" rel="noopener">Pasang aplikasi Android</a>
+      <button type="button" id="jk-native-web" class="jk-link">Lanjut di browser</button>
+    </div>
+  </div>
   <script src="media_capture.js" defer></script>
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    (function () {
+      var PKG = 'com.yubana.jagakomplek';
+      function loadFlutter() {
+        var s = document.createElement('script');
+        s.src = 'flutter_bootstrap.js';
+        s.async = true;
+        document.body.appendChild(s);
+      }
+      try {
+        var path = location.pathname;
+        var isInvite = /^\/(gabung|pos)\/[A-Za-z0-9]{4,12}\/?$/.test(path);
+        var isAndroid = /Android/i.test(navigator.userAgent);
+        var standalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+        var params = new URLSearchParams(location.search);
+        var skip = params.get('web') === '1' || sessionStorage.getItem('jk_native_skip') === '1';
+        if (!(isInvite && isAndroid && !standalone && !skip)) { loadFlutter(); return; }
+
+        var meta = document.querySelector('meta[name="jk-android-install-url"]');
+        var install = (meta && meta.content) ||
+          ('https://play.google.com/store/apps/details?id=' + PKG);
+        var intent = 'intent://' + location.host + path +
+          '#Intent;scheme=https;package=' + PKG +
+          ';S.browser_fallback_url=' + encodeURIComponent(install) + ';end';
+
+        document.getElementById('jk-native-open').href = intent;
+        document.getElementById('jk-native-install').href = install;
+        document.getElementById('jk-native-web').addEventListener('click', function () {
+          try { sessionStorage.setItem('jk_native_skip', '1'); } catch (e) {}
+          document.getElementById('jk-native').classList.remove('jk-show');
+          if (history.replaceState) history.replaceState(null, '', path);
+          loadFlutter();
+        });
+        document.getElementById('jk-native').classList.add('jk-show');
+      } catch (e) {
+        loadFlutter();
+      }
+    })();
+  </script>
 </body>
 </html>

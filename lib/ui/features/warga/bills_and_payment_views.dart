@@ -166,12 +166,23 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
     final paidCount = yearStatuses.values
         .where((s) => s == BillStatus.paid)
         .length;
+    // Tagihan IPL terbit 12 bulan sekaligus (0031). Bulan yang belum tiba
+    // bukan tunggakan: hanya bulan ini dan sebelumnya yang dihitung "belum",
+    // bulan sesudahnya bisa dibayar di muka.
+    final nowMonth = BillingMonth.fromWib(widget.repository.nowWib);
     final openMonths =
         yearStatuses.entries
-            .where((e) => e.value == BillStatus.unpaid)
+            .where(
+              (e) => e.value == BillStatus.unpaid && !e.key.isAfter(nowMonth),
+            )
             .map((e) => e.key)
             .toList()
           ..sort();
+    final advanceMonths = yearStatuses.entries
+        .where((e) => e.value == BillStatus.unpaid && e.key.isAfter(nowMonth))
+        .length;
+    final selectedIsAdvance =
+        monthStatus == BillStatus.unpaid && _selectedMonth.isAfter(nowMonth);
     final openTotal = widget.repository.bills
         .where((b) => b.houseId == house.id && openMonths.contains(b.month))
         .fold<int>(0, (s, b) => s + b.remainingIdr);
@@ -257,7 +268,9 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                       children: openMonths.isEmpty
                           ? <InlineSpan>[
                               TextSpan(
-                                text: paidCount == 0
+                                text: advanceMonths > 0
+                                    ? 'Tidak ada tunggakan. $advanceMonths bulan ke depan bisa dibayar di muka.'
+                                    : paidCount == 0
                                     ? 'Belum ada tagihan terbit tahun ini.'
                                     : 'Semua tagihan yang terbit sudah lunas.',
                               ),
@@ -371,6 +384,12 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                           Icons.schedule,
                           'Tunggu',
                         ),
+                        BillStatus.unpaid when m.isAfter(nowMonth) => (
+                          AppColors.surfaceSubtle,
+                          AppColors.textSecondary,
+                          Icons.event_available,
+                          'Muka',
+                        ),
                         BillStatus.unpaid => (
                           AppColors.dangerBg,
                           AppColors.dangerText,
@@ -458,6 +477,8 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                         label: switch (monthStatus) {
                           BillStatus.paid => 'Lunas',
                           BillStatus.pendingVerification => 'Menunggu',
+                          BillStatus.unpaid when selectedIsAdvance =>
+                            'Bisa bayar di muka',
                           BillStatus.unpaid => 'Belum bayar',
                           BillStatus.exempt => 'Belum terbit',
                         },
@@ -465,6 +486,8 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                           BillStatus.paid => SemanticTone.success,
                           BillStatus.pendingVerification =>
                             SemanticTone.warning,
+                          BillStatus.unpaid when selectedIsAdvance =>
+                            SemanticTone.neutral,
                           BillStatus.unpaid => SemanticTone.danger,
                           BillStatus.exempt => SemanticTone.neutral,
                         },

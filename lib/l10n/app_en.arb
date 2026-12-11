@@ -384,6 +384,8 @@
   "flagCommitteeAppreciation": "Committee appreciation (Residents to Admins)",
   "dialogAddGuardTitle": "Add guard (P12)",
   "dialogCreateSpecialDuesTitle": "Create special dues (P08)",
+  "dialogDuesPeriodTitle": "Extend dues period",
+  "dialogRegistrationRejectedTitle": "Registration rejected",
   "adminAuditLogTitle": "Committee Audit Log",
   "dialogNotYouCheckInTitle": "Wasn't you who checked in?",
   "cashAdvanceShortTitle": "Cash advance",

@@ -1281,6 +1281,12 @@ class AppLocalizationsJv extends AppLocalizations {
   String get dialogCreateSpecialDuesTitle => 'Gawe iuran tambahan (P08)';
 
   @override
+  String get dialogDuesPeriodTitle => 'Dawakke masa laku iuran';
+
+  @override
+  String get dialogRegistrationRejectedTitle => 'Pendaftaran ditolak';
+
+  @override
   String get adminAuditLogTitle => 'Log Audit Pengurus';
 
   @override

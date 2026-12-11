@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
@@ -479,13 +480,19 @@ class PendingApprovalView extends StatefulWidget {
 
 class _PendingApprovalViewState extends State<PendingApprovalView>
     with WidgetsBindingObserver {
-  static const Duration _pollEvery = Duration(minutes: 1);
+  /// Short enough that an approval or rejection shows up while the person
+  /// is still looking at the page, light enough for a free-tier server.
+  static const Duration _pollEvery = Duration(seconds: 15);
 
   RemoteOnboardingState? _state;
   bool _checking = false;
   bool _movedOn = false;
   String? _error;
   Timer? _poll;
+
+  /// The rejected request already announced in a dialog, so a poll does not
+  /// open the same dialog again.
+  String? _rejectionShownFor;
 
   SupabaseRpcGateway? get _rpc => widget.repository.isDemoMode
       ? null
@@ -532,7 +539,65 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
     if (state != null &&
         (state.isApproved ||
             state.registration?.status == RemoteRegistrationStatus.approved)) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(
+          key: ValueKey<String>('registration_approved_snackbar'),
+          content: Text(
+            'Pendaftaran rumah Anda disetujui pengurus. Selamat datang!',
+          ),
+          duration: Duration(seconds: 5),
+        ),
+      );
+      unawaited(HapticFeedback.mediumImpact());
       await _moveOn();
+      return;
+    }
+    final reg = state?.registration;
+    if (reg != null &&
+        reg.status == RemoteRegistrationStatus.rejected &&
+        _rejectionShownFor != reg.requestId) {
+      _rejectionShownFor = reg.requestId;
+      _poll?.cancel();
+      unawaited(HapticFeedback.heavyImpact());
+      await _announceRejection(reg);
+    }
+  }
+
+  /// Rejected: say so right away with the reason, then go to the start page
+  /// (create or join a complex), or fix the data and submit again.
+  Future<void> _announceRejection(RemoteMyRegistration reg) async {
+    final note = reg.rejectionNote?.trim();
+    final fix = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        key: const ValueKey<String>('registration_rejected_dialog'),
+        icon: Icon(Icons.block_outlined, color: AppColors.dangerText),
+        title: Text(ctx.l10n.dialogRegistrationRejectedTitle),
+        content: Text(
+          'Pengurus menolak pendaftaran rumah ${reg.houseLabel}.\n\n'
+          'Alasan: ${note == null || note.isEmpty ? '-' : note}',
+          style: const TextStyle(fontSize: 15, height: 1.4),
+        ),
+        actions: <Widget>[
+          TextButton(
+            key: const ValueKey<String>('registration_rejected_fix_btn'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Perbaiki data'),
+          ),
+          FilledButton(
+            key: const ValueKey<String>('registration_rejected_home_btn'),
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Ke halaman awal'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (fix == true) {
+      _resubmit(reg);
+    } else {
+      widget.nav.go(AppRoute.startChoice);
     }
   }
 
@@ -654,6 +719,15 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
                         label: 'Perbaiki dan ajukan ulang',
                         icon: Icons.edit_outlined,
                         onPressed: () => _resubmit(remote),
+                      ),
+                      const SizedBox(height: 8),
+                      AppSecondaryButton(
+                        key: const ValueKey<String>(
+                          'registration_start_over_btn',
+                        ),
+                        label: 'Ke halaman awal (buat atau gabung komplek)',
+                        icon: Icons.home_outlined,
+                        onPressed: () => widget.nav.go(AppRoute.startChoice),
                       ),
                     ] else ...<Widget>[
                       Text(

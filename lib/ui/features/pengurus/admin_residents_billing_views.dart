@@ -16,6 +16,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/features/pengurus/dues_rate_dialogs.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// P02-Rumah-warga + P03-Pendaftaran + P04-Detail-rumah.
@@ -685,75 +686,6 @@ class _AdminDuesAndMutationsSectionState
     super.dispose();
   }
 
-  void _openRateChangeDialog(BuildContext context, FeeComponent comp) {
-    final formKey = GlobalKey<FormState>();
-    final rateCtrl = TextEditingController(
-      text: RupiahFormatter.formatDigits(comp.rates.last.amountIdr + 20000),
-    );
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => DisposeOnUnmount(
-        notifiers: <ChangeNotifier>[rateCtrl],
-        child: AlertDialog(
-          title: Text('Ubah tarif ${comp.name} (P07)'),
-          content: Form(
-            key: formKey,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            child: TextFormField(
-              controller: rateCtrl,
-              keyboardType: TextInputType.number,
-              inputFormatters: const <TextInputFormatter>[
-                RupiahInputFormatter(),
-              ],
-              validator: (v) => AppInputValidators.validateRupiahAmount(
-                v,
-                fieldName: 'Tarif baru',
-                minIdr: 1000,
-              ),
-              decoration: InputDecoration(
-                labelText: ctx.l10n.fieldNewMonthlyRate,
-                prefixText: 'Rp ',
-                hintText: ctx.l10n.hintNewMonthlyRate,
-                helperText:
-                    'Otomatis membuat selisih kenaikan untuk tahun berjalan',
-              ),
-            ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (!formKey.currentState!.validate()) return;
-                final amt = RupiahFormatter.parseDigits(rateCtrl.text);
-                final res = widget.repository.applyRateChangeProposal(
-                  componentId: comp.id,
-                  newAmountIdr: amt,
-                  effectiveMonth: BillingMonth.fromWib(
-                    widget.repository.nowWib,
-                  ),
-                );
-                Navigator.of(ctx).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      res.isFailure
-                          ? res.errorOrNull!.message
-                          : 'Tarif ${comp.name} diperbarui ke ${RupiahFormatter.format(amt)}.',
-                    ),
-                  ),
-                );
-              },
-              child: const Text('Terapkan tarif'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   void _openAdHocDialog(BuildContext context) {
     final formKey = GlobalKey<FormState>();
     final nameCtrl = TextEditingController(text: 'Perbaikan Jalan Gang');
@@ -943,6 +875,8 @@ class _AdminDuesAndMutationsSectionState
           ],
         ),
         const SizedBox(height: 10),
+        DuesPeriodCard(repository: widget.repository),
+        const SizedBox(height: 8),
         for (final c in components)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -958,7 +892,10 @@ class _AdminDuesAndMutationsSectionState
                           style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
                         Text(
-                          'Tarif aktif: ${RupiahFormatter.format(c.rates.last.amountIdr)} · Berlaku ${c.rates.last.effectiveMonth.shortLabel}',
+                          _rateSummary(
+                            c,
+                            BillingMonth.fromWib(widget.repository.nowWib),
+                          ),
                           style: TextStyle(
                             fontSize: 14,
                             color: AppColors.textSecondary,
@@ -969,7 +906,8 @@ class _AdminDuesAndMutationsSectionState
                   ),
                   if (c.isRoutine)
                     OutlinedButton(
-                      onPressed: () => _openRateChangeDialog(context, c),
+                      onPressed: () =>
+                          showRateChangeDialog(context, widget.repository, c),
                       child: const Text('Ubah tarif'),
                     ),
                 ],
@@ -1023,4 +961,17 @@ Future<String?> _askRejectReason(BuildContext context, String name) {
       ),
     ),
   );
+}
+
+/// "Tarif aktif Rp X" plus the next scheduled change, if any.
+String _rateSummary(FeeComponent c, BillingMonth thisMonth) {
+  final active = c.rateForMonth(thisMonth) ?? c.rates.last.amountIdr;
+  final upcoming =
+      c.rates.where((r) => r.effectiveMonth.isAfter(thisMonth)).toList()
+        ..sort((a, b) => a.effectiveMonth.compareTo(b.effectiveMonth));
+  final next = upcoming.isEmpty
+      ? ''
+      : ' · Mulai ${upcoming.first.effectiveMonth.shortLabel}: '
+            '${RupiahFormatter.format(upcoming.first.amountIdr)}';
+  return 'Tarif aktif: ${RupiahFormatter.format(active)}$next';
 }

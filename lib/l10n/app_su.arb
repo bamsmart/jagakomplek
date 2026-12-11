@@ -384,6 +384,8 @@
   "flagCommitteeAppreciation": "Apresiasi Pangurus (Wargi ka Pangurus)",
   "dialogAddGuardTitle": "Tambih satpam (P12)",
   "dialogCreateSpecialDuesTitle": "Damel iuran tambahan (P08)",
+  "dialogDuesPeriodTitle": "Panjangkeun masa laku iuran",
+  "dialogRegistrationRejectedTitle": "Pendaftaran ditolak",
   "adminAuditLogTitle": "Log Audit Pangurus",
   "dialogNotYouCheckInTitle": "Sanes Anjeun anu lebet shift?",
   "cashAdvanceShortTitle": "Kasbon",

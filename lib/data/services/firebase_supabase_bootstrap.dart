@@ -110,6 +110,24 @@ class FirebaseSupabaseSessionService {
 
   Stream<fb_auth.User?> get authStateChanges => _auth.authStateChanges();
 
+  /// The signed-in user once Firebase has restored its saved session.
+  ///
+  /// On web (and sometimes Android) `currentUser` is still null for a moment
+  /// at start-up while the saved session is read from storage. Deciding the
+  /// first screen in that moment showed "Masuk" to someone who was already
+  /// signed in, so wait for the first auth event (bounded by [timeout]).
+  Future<fb_auth.User?> waitForRestoredUser({
+    Duration timeout = const Duration(seconds: 4),
+  }) async {
+    final now = _auth.currentUser;
+    if (now != null) return now;
+    try {
+      return await _auth.authStateChanges().first.timeout(timeout);
+    } catch (_) {
+      return _auth.currentUser;
+    }
+  }
+
   SupabaseRpcGateway get rpcGateway =>
       SupabaseRpcGateway(SupabaseFlutterRpcTransport(_supabase));
 

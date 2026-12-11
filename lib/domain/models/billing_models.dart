@@ -132,7 +132,7 @@ class BillItem {
       ? 0
       : (amountIdr - paidAmountIdr).clamp(0, amountIdr);
 
-  BillItem copyWith({int? paidAmountIdr, BillStatus? status}) {
+  BillItem copyWith({int? paidAmountIdr, BillStatus? status, int? amountIdr}) {
     return BillItem(
       id: id,
       complexId: complexId,
@@ -140,7 +140,7 @@ class BillItem {
       month: month,
       componentId: componentId,
       label: label,
-      amountIdr: amountIdr,
+      amountIdr: amountIdr ?? this.amountIdr,
       paidAmountIdr: paidAmountIdr ?? this.paidAmountIdr,
       status: status ?? this.status,
       isRateHikeDiff: isRateHikeDiff,

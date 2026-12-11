@@ -90,9 +90,12 @@ Future<void> main() async {
 
   // Production never paints a role home before the session profile is known:
   // signed out -> Masuk; a saved session -> Memuat until restore decides.
+  final restoredUser = cloudAuth == null
+      ? null
+      : await cloudAuth.waitForRestoredUser();
   final initialRoute = !isProdMode
       ? AppRoute.wargaHome
-      : (cloudAuth == null || cloudAuth.currentFirebaseUser == null)
+      : restoredUser == null
       ? AppRoute.login
       : AppRoute.loading;
   final navController = AppNavigationController(initialRoute: initialRoute);

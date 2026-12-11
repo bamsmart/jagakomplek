@@ -1277,6 +1277,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dialogCreateSpecialDuesTitle => 'Create special dues (P08)';
 
   @override
+  String get dialogDuesPeriodTitle => 'Extend dues period';
+
+  @override
+  String get dialogRegistrationRejectedTitle => 'Registration rejected';
+
+  @override
   String get adminAuditLogTitle => 'Committee Audit Log';
 
   @override

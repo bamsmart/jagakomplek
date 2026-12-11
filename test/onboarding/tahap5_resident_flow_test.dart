@@ -215,14 +215,48 @@ void main() {
         (repo, nav) => PendingApprovalView(repository: repo, nav: nav),
       );
       expect(find.text('Nomor rumah salah, cek lagi.'), findsOneWidget);
-      await tester.tap(
-        find.byKey(const ValueKey<String>('registration_resubmit_btn')),
+      // Notifikasi langsung muncul dengan alasannya.
+      expect(
+        find.byKey(const ValueKey<String>('registration_rejected_dialog')),
+        findsOneWidget,
       );
-      await tester.pump();
+      expect(find.textContaining('Alasan: Nomor rumah salah'), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('registration_rejected_fix_btn')),
+      );
+      await tester.pumpAndSettle();
       expect(session.rejectedRegistration?.houseLabel, 'B-2');
       expect(nav.currentRoute, AppRoute.wargaDaftar);
       await tester.pumpWidget(const SizedBox());
     });
+
+    testWidgets(
+      'ditolak: pilih ke halaman awal untuk buat atau gabung komplek',
+      (WidgetTester tester) async {
+        final rpc = _FakeRpcTransport()
+          ..responses['get_my_onboarding_state'] = <String, dynamic>{
+            'registration': <String, dynamic>{
+              'request_id': 'r2',
+              'status': 'rejected',
+              'block': 'C',
+              'number': '3',
+              'rejection_note': 'Bukan warga komplek ini.',
+            },
+            'is_approved': false,
+          };
+        final (_, nav) = await _pump(
+          tester,
+          rpc,
+          (repo, nav) => PendingApprovalView(repository: repo, nav: nav),
+        );
+        await tester.tap(
+          find.byKey(const ValueKey<String>('registration_rejected_home_btn')),
+        );
+        await tester.pumpAndSettle();
+        expect(nav.currentRoute, AppRoute.startChoice);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
 
     testWidgets('menunggu: tombol Cek status bertanya ke server', (
       WidgetTester tester,

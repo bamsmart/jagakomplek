@@ -1279,6 +1279,12 @@ class AppLocalizationsBew extends AppLocalizations {
   String get dialogCreateSpecialDuesTitle => 'Bikin iuran tambahan (P08)';
 
   @override
+  String get dialogDuesPeriodTitle => 'Perpanjang masa berlaku iuran';
+
+  @override
+  String get dialogRegistrationRejectedTitle => 'Pendaftaran ditolak';
+
+  @override
   String get adminAuditLogTitle => 'Log Audit Pengurus';
 
   @override

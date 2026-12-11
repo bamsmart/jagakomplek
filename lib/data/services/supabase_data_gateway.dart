@@ -209,13 +209,9 @@ class SupabaseDataGateway {
         _selectListOptional('users', complexId: complexId),
         _selectListOptional('house_members', complexId: complexId),
         _selectListOptional('fee_rates', complexId: complexId),
-        _selectListOptional(
-          'bills',
-          complexId: complexId,
-          orderBy: 'billing_month',
-          ascending: false,
-          limit: 500,
-        ),
+        // IPL terbit 12 bulan sekaligus (0031): ambil semua tagihan per
+        // halaman, karena server membatasi 1000 baris per permintaan.
+        _selectAllBillsOptional(complexId: complexId),
         _selectListOptional(
           'payments',
           complexId: complexId,
@@ -719,6 +715,40 @@ class SupabaseDataGateway {
         ascending: ascending,
         limit: limit,
       );
+    } catch (_) {
+      return const <Map<String, dynamic>>[];
+    }
+  }
+
+  /// Rows per request when paging a whole table; matches Supabase's default
+  /// `max_rows` so every page is full until the last one.
+  @visibleForTesting
+  static const int fullTablePageSize = 1000;
+
+  /// Upper bound for a paged table read, so a huge complex cannot stall the
+  /// app (about 100 houses x 2 komponen x 24 bulan fits).
+  @visibleForTesting
+  static const int fullTableMaxRows = 8000;
+
+  Future<List<Map<String, dynamic>>> _selectAllBillsOptional({
+    required String complexId,
+  }) async {
+    try {
+      final all = <Map<String, dynamic>>[];
+      var from = 0;
+      while (all.length < fullTableMaxRows) {
+        final rows = await _client
+            .from('bills')
+            .select()
+            .eq('complex_id', complexId)
+            .order('billing_month', ascending: false)
+            .order('id')
+            .range(from, from + fullTablePageSize - 1);
+        all.addAll(rows.map((e) => Map<String, dynamic>.from(e)));
+        if (rows.length < fullTablePageSize) break;
+        from += fullTablePageSize;
+      }
+      return all;
     } catch (_) {
       return const <Map<String, dynamic>>[];
     }
