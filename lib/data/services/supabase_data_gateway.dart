@@ -112,6 +112,10 @@ enum ComplexLiveEventKind {
   activeGuardChanged,
   emergencyChanged,
   paymentChanged,
+
+  /// Any other complex table changed (bills, houses, accounts, ...): the
+  /// app reloads so every screen shows what the server holds.
+  dataChanged,
 }
 
 @immutable
@@ -370,9 +374,38 @@ class SupabaseDataGateway {
     pageSize: pageSize,
   );
 
-  /// Subscribes one multiplexed Realtime channel scoped to `complex_id` for
-  /// ONLY the 3 time-critical surfaces: active guard, emergency alerts, and
-  /// payment verification status (`F4.8`).
+  /// Tables (besides attendance, emergency alerts and payments) whose
+  /// changes reload the app. Must match the `supabase_realtime` publication
+  /// in migration 0030.
+  static const List<String> liveDataTables = <String>[
+    'houses',
+    'house_members',
+    'users',
+    'registration_requests',
+    'bank_accounts',
+    'opening_balances',
+    'fee_components',
+    'fee_rates',
+    'bills',
+    'transactions',
+    'announcements',
+    'complaints',
+    'guards',
+    'shifts',
+    'shift_assignments',
+    'shift_offers',
+    'patrol_rounds',
+    'checkpoints',
+    'links',
+    'configurations',
+    'committee_terms',
+    'complex_invites',
+  ];
+
+  /// Subscribes one multiplexed Realtime channel scoped to `complex_id`:
+  /// active guard, emergency alerts, payments, and every other complex table
+  /// in [liveDataTables], so a change on another phone shows here at once
+  /// (`F4.8`).
   Stream<ComplexLiveEvent> subscribeComplexLiveEvents(String complexId) {
     final controller = StreamController<ComplexLiveEvent>.broadcast();
     unawaited(unsubscribeLiveEvents());
@@ -421,7 +454,7 @@ class SupabaseDataGateway {
         },
       )
       ..onPostgresChanges(
-        event: PostgresChangeEvent.update,
+        event: PostgresChangeEvent.all,
         schema: 'public',
         table: 'payments',
         filter: PostgresChangeFilter(
@@ -440,8 +473,31 @@ class SupabaseDataGateway {
             );
           }
         },
-      )
-      ..subscribe();
+      );
+    for (final table in liveDataTables) {
+      channel.onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: table,
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'complex_id',
+          value: complexId,
+        ),
+        callback: (payload) {
+          if (!controller.isClosed) {
+            controller.add(
+              ComplexLiveEvent(
+                kind: ComplexLiveEventKind.dataChanged,
+                complexId: complexId,
+                record: payload.newRecord,
+              ),
+            );
+          }
+        },
+      );
+    }
+    channel.subscribe();
 
     _activeChannel = channel;
     controller.onCancel = () {

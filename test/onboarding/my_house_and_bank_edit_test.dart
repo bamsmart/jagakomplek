@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jaga_komplek/core/l10n/regional_localizations_delegates.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/supabase_data_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/main.dart';
@@ -199,5 +200,19 @@ void main() {
         )
         .toList();
     expect(missing, isEmpty, reason: 'RPC tanpa migrasi: $missing');
+  });
+
+  test('tabel yang didengar aplikasi terdaftar di Realtime (0030)', () {
+    final sql = File(
+      'supabase/migrations/0030_realtime_complex_tables.sql',
+    ).readAsStringSync();
+    for (final t in <String>[
+      ...SupabaseDataGateway.liveDataTables,
+      'attendance',
+      'emergency_alerts',
+      'payments',
+    ]) {
+      expect(sql, contains("'$t'"), reason: '$t belum didaftarkan');
+    }
   });
 }

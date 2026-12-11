@@ -169,7 +169,8 @@ class JagaKomplekApp extends StatefulWidget {
   State<JagaKomplekApp> createState() => _JagaKomplekAppState();
 }
 
-class _JagaKomplekAppState extends State<JagaKomplekApp> {
+class _JagaKomplekAppState extends State<JagaKomplekApp>
+    with WidgetsBindingObserver {
   late final AppSession _session = AppSession(
     widget.repository,
     environment: widget.environment,
@@ -207,8 +208,41 @@ class _JagaKomplekAppState extends State<JagaKomplekApp> {
     widget.onActiveRepositoryChanged?.call(_activeRepository);
     _session.addListener(_onSessionChanged);
     AppLocaleController.instance.addListener(_onLocaleChanged);
+    WidgetsBinding.instance.addObserver(this);
+    _watchNav(_nav);
     if (!widget.repository.isDemoMode && widget.cloudAuth != null) {
       unawaited(_session.restoreCloudSession());
+    }
+  }
+
+  // Fresh data on every page: opening a screen (or bringing the app back to
+  // the front) loads the newest server data; Realtime fills the gaps.
+  AppNavigationController? _watchedNav;
+  String? _lastScreenKey;
+
+  void _watchNav(AppNavigationController nav) {
+    _watchedNav?.removeListener(_onNavChanged);
+    _watchedNav = nav;
+    _lastScreenKey = _screenKey(nav);
+    nav.addListener(_onNavChanged);
+  }
+
+  static String _screenKey(AppNavigationController nav) =>
+      '${nav.currentRoute.path}#${nav.currentAdminSection}';
+
+  void _onNavChanged() {
+    final nav = _watchedNav;
+    if (nav == null) return;
+    final key = _screenKey(nav);
+    if (key == _lastScreenKey) return;
+    _lastScreenKey = key;
+    _session.refreshOnScreenOpen();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _session.refreshOnScreenOpen(minInterval: Duration.zero);
     }
   }
 
@@ -230,6 +264,7 @@ class _JagaKomplekAppState extends State<JagaKomplekApp> {
       _nav = AppNavigationController(initialRoute: _session.initialRoute);
       _ownsNav = true;
     });
+    _watchNav(_nav);
     // Dispose the previous internally-owned controller after the frame so
     // the old _ComplexApp has unsubscribed cleanly.
     if (previousOwnedNav != null) {
@@ -241,6 +276,9 @@ class _JagaKomplekAppState extends State<JagaKomplekApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _watchedNav?.removeListener(_onNavChanged);
+    _watchedNav = null;
     AppLocaleController.instance.removeListener(_onLocaleChanged);
     _session.removeListener(_onSessionChanged);
     _session.dispose();

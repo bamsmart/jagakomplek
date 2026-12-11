@@ -107,9 +107,11 @@ void main() {
             };
 
         var emergencyRows = <Map<String, dynamic>>[];
+        var fetchCount = 0;
         Future<AppResult<RemoteComplexSnapshot>> fetchSnapshot(
           String id,
         ) async {
+          fetchCount++;
           return AppSuccess<RemoteComplexSnapshot>(
             RemoteComplexSnapshot(
               complexId: id,
@@ -265,6 +267,27 @@ void main() {
           session.repository.activeEmergencyAlert!.incidentType,
           EmergencyType.medis,
         );
+
+        // Any other table change (bills, houses, ...) also reloads.
+        final afterEmergency = fetchCount;
+        liveCtrl.add(
+          const ComplexLiveEvent(
+            kind: ComplexLiveEventKind.dataChanged,
+            complexId: complexId,
+            record: <String, dynamic>{'id': 'bill_1'},
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        expect(fetchCount, afterEmergency + 1);
+
+        // Opening a screen right after a load does not load again ...
+        session.refreshOnScreenOpen();
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        expect(fetchCount, afterEmergency + 1);
+        // ... but coming back to the app always does.
+        session.refreshOnScreenOpen(minInterval: Duration.zero);
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        expect(fetchCount, afterEmergency + 2);
 
         await liveCtrl.close();
         session.dispose();

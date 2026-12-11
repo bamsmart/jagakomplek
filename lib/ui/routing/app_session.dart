@@ -97,6 +97,13 @@ class AppSession extends ChangeNotifier {
   String? _activeCloudComplexId;
   bool _restoringCloudSession = false;
   bool _hydratingSnapshot = false;
+
+  /// A change arrived (or a screen was opened) while a load was running:
+  /// load once more when it finishes, so the newest data is never skipped.
+  bool _refreshQueued = false;
+
+  /// When the last full load from the server finished.
+  DateTime? _lastHydratedAtUtc;
   bool _isUsingCachedOfflineSnapshot = false;
   DateTime? _cachedSnapshotSavedAtUtc;
   String? _posRevokedReason;
@@ -517,6 +524,7 @@ class AppSession extends ChangeNotifier {
       );
     }
     if (_hydratingSnapshot) {
+      if (inPlaceIfSameComplex) _refreshQueued = true;
       return AppSuccess<KomplekRepository>(_repository);
     }
     _hydratingSnapshot = true;
@@ -630,10 +638,36 @@ class AppSession extends ChangeNotifier {
       if (_repository.syncQueue.pendingCount > 0) {
         unawaited(flushOfflineQueueWithBackoff());
       }
+      _lastHydratedAtUtc = DateTime.now().toUtc();
       return AppSuccess<KomplekRepository>(_repository);
     } finally {
       _hydratingSnapshot = false;
+      if (_refreshQueued && !_disposed) {
+        _refreshQueued = false;
+        _scheduleRealtimeRefresh();
+      }
     }
+  }
+
+  /// Loads the newest data from the server when a screen is opened or the
+  /// app comes back to the front, so pages never show stale data. Skipped
+  /// when the last load is younger than [minInterval] (Realtime keeps the
+  /// data current in between), in demo mode, and without a cloud complex.
+  void refreshOnScreenOpen({
+    Duration minInterval = const Duration(seconds: 10),
+  }) {
+    if (_disposed || _repository.isDemoMode) return;
+    if (effectiveRpcGateway == null) return;
+    final complexId = _repository.config.complexId;
+    if (complexId.isEmpty ||
+        complexId == '00000000-0000-0000-0000-000000000000') {
+      return;
+    }
+    final last = _lastHydratedAtUtc;
+    if (last != null && DateTime.now().toUtc().difference(last) < minInterval) {
+      return;
+    }
+    _scheduleRealtimeRefresh();
   }
 
   AppRoute _resolveRouteForProfile(
