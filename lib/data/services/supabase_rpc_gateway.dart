@@ -27,7 +27,7 @@ final class SupabaseErrorMapper {
     ),
     (
       'DUES_PERIOD_SHORTER',
-      'Tagihan sampai bulan itu sudah terbit. Masa berlaku hanya bisa diperpanjang.',
+      'Sudah ada warga yang membayar bulan sesudahnya. Masa berlaku tidak bisa dipendekkan.',
     ),
     ('DUES_PERIOD_TOO_LONG', 'Masa berlaku iuran paling lama 24 bulan.'),
     ('DUES_PERIOD_INVALID', 'Pilih bulan terakhir mulai bulan ini.'),

@@ -13,11 +13,25 @@ import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
-/// Months a new rate may start in: next month up to a year ahead. This month
-/// and earlier are never offered, so a rate change can never be backdated.
+/// The dues period choices: 3, 6 or 12 months, counted from this month.
+const List<int> duesPeriodChoices = <int>[3, 6, 12];
+
+/// Last billed month of a period of [months] starting this month.
+BillingMonth duesPeriodEnd(BillingMonth thisMonth, int months) =>
+    thisMonth.addMonths(months - 1);
+
+/// Years a new rate may start in: this year and next year.
 @visibleForTesting
-List<BillingMonth> rateEffectiveMonthChoices(BillingMonth thisMonth) =>
-    <BillingMonth>[for (var i = 1; i <= 12; i++) thisMonth.addMonths(i)];
+List<int> rateEffectiveYears(BillingMonth thisMonth) => <int>[
+  thisMonth.year,
+  thisMonth.year + 1,
+];
+
+/// True when a new rate may start in [month]: next month or later, never
+/// this month or earlier.
+@visibleForTesting
+bool isValidRateStart(BillingMonth thisMonth, BillingMonth month) =>
+    month.isAfter(thisMonth);
 
 /// Shows how far ahead IPL bills are issued, with a button to extend it.
 class DuesPeriodCard extends StatelessWidget {
@@ -72,7 +86,7 @@ class DuesPeriodCard extends StatelessWidget {
           OutlinedButton(
             key: const ValueKey<String>('dues_period_extend_btn'),
             onPressed: () => showDuesPeriodDialog(context, repository),
-            child: const Text('Perpanjang'),
+            child: const Text('Ubah'),
           ),
         ],
       ),
@@ -80,32 +94,20 @@ class DuesPeriodCard extends StatelessWidget {
   }
 }
 
-/// Extends the dues period by 3, 6 or 12 months (`set_dues_period`, 0031).
+/// Picks the dues period: 3, 6 or 12 months from this month
+/// (`set_dues_period`, 0031).
 Future<void> showDuesPeriodDialog(
   BuildContext context,
   KomplekRepository repository,
 ) async {
   final thisMonth = BillingMonth.fromWib(repository.nowWib);
-  final from = repository.duesIssuedUntil ?? thisMonth.addMonths(-1);
-  final limit = thisMonth.addMonths(23);
-  final options = <BillingMonth>[
-    for (final add in const <int>[3, 6, 12])
-      if (!from.addMonths(add).isAfter(limit)) from.addMonths(add),
-  ];
+  final current = repository.duesIssuedUntil;
   final messenger = ScaffoldMessenger.maybeOf(context);
-  if (options.isEmpty) {
-    messenger?.showSnackBar(
-      const SnackBar(
-        content: Text('Masa berlaku iuran sudah maksimal 24 bulan ke depan.'),
-      ),
-    );
-    return;
-  }
   final session = AppSessionScope.maybeOf(context);
-  final picked = await showDialog<BillingMonth>(
+  final months = await showDialog<int>(
     context: context,
     builder: (ctx) {
-      var choice = options.last;
+      var choice = 12;
       return StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
           title: Text(ctx.l10n.dialogDuesPeriodTitle),
@@ -113,27 +115,31 @@ Future<void> showDuesPeriodDialog(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Text(
-                'Tagihan iuran untuk semua rumah dihuni atau disewa langsung '
-                'terbit sampai bulan yang dipilih.',
-                style: TextStyle(fontSize: 14),
+              Text(
+                current == null
+                    ? 'Tagihan langsung terbit mulai ${thisMonth.label}.'
+                    : 'Sekarang sampai ${current.label}. Tagihan dihitung mulai ${thisMonth.label}.',
+                style: const TextStyle(fontSize: 14),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                children: <Widget>[
+                  for (final n in duesPeriodChoices)
+                    ChoiceChip(
+                      key: ValueKey<String>('dues_period_$n'),
+                      label: Text('$n bulan'),
+                      selected: choice == n,
+                      onSelected: (_) => setState(() => choice = n),
+                    ),
+                ],
               ),
               const SizedBox(height: 8),
-              RadioGroup<BillingMonth>(
-                groupValue: choice,
-                onChanged: (v) {
-                  if (v != null) setState(() => choice = v);
-                },
-                child: Column(
-                  children: <Widget>[
-                    for (final m in options)
-                      RadioListTile<BillingMonth>(
-                        key: ValueKey<String>('dues_until_${m.isoMonth}'),
-                        value: m,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text('Sampai ${m.label}'),
-                      ),
-                  ],
+              Text(
+                'Sampai ${duesPeriodEnd(thisMonth, choice).label}',
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],
@@ -146,21 +152,22 @@ Future<void> showDuesPeriodDialog(
             FilledButton(
               key: const ValueKey<String>('dues_period_save_btn'),
               onPressed: () => Navigator.of(ctx).pop(choice),
-              child: const Text('Terbitkan'),
+              child: const Text('Simpan'),
             ),
           ],
         ),
       );
     },
   );
-  if (picked == null) return;
+  if (months == null) return;
+  final until = duesPeriodEnd(thisMonth, months);
 
   final rpc = repository.isDemoMode ? null : session?.effectiveRpcGateway;
   String? error;
   if (rpc != null) {
     final res = await rpc.setDuesPeriod(
       complexId: repository.config.complexId,
-      untilMonth: picked,
+      untilMonth: until,
     );
     error = res.errorOrNull?.message;
     if (error == null) {
@@ -172,11 +179,13 @@ Future<void> showDuesPeriodDialog(
   } else if (!repository.isDemoMode) {
     error = BackendEnvironment.serverNotReadyMessage;
   } else {
-    error = repository.extendDuesPeriod(picked).errorOrNull?.message;
+    error = repository.setDuesPeriod(until).errorOrNull?.message;
   }
   messenger?.showSnackBar(
     SnackBar(
-      content: Text(error ?? 'Tagihan iuran terbit sampai ${picked.label}.'),
+      content: Text(
+        error ?? 'Masa berlaku iuran $months bulan, sampai ${until.label}.',
+      ),
     ),
   );
 }
@@ -189,7 +198,7 @@ Future<void> showRateChangeDialog(
   FeeComponent comp,
 ) async {
   final thisMonth = BillingMonth.fromWib(repository.nowWib);
-  final months = rateEffectiveMonthChoices(thisMonth);
+  final years = rateEffectiveYears(thisMonth);
   final current = comp.rateForMonth(thisMonth) ?? comp.rates.last.amountIdr;
   final formKey = GlobalKey<FormState>();
   final rateCtrl = TextEditingController(
@@ -200,7 +209,9 @@ Future<void> showRateChangeDialog(
   final result = await showDialog<(int, BillingMonth)>(
     context: context,
     builder: (ctx) {
-      var month = months.first;
+      // Default: bulan depan (tahun ikut bulan depan, jadi Desember ke
+      // Januari tahun depan).
+      var month = thisMonth.addMonths(1);
       return DisposeOnUnmount(
         notifiers: <ChangeNotifier>[rateCtrl],
         child: StatefulBuilder(
@@ -242,21 +253,56 @@ Future<void> showRateChangeDialog(
                     'Berlaku mulai',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                   ),
-                  DropdownButton<BillingMonth>(
-                    key: const ValueKey<String>('rate_change_month_dropdown'),
-                    value: month,
-                    isExpanded: true,
-                    items: <DropdownMenuItem<BillingMonth>>[
-                      for (final m in months)
-                        DropdownMenuItem<BillingMonth>(
-                          value: m,
-                          child: Text(m.label),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: DropdownButton<int>(
+                          key: const ValueKey<String>(
+                            'rate_change_month_dropdown',
+                          ),
+                          value: month.month,
+                          isExpanded: true,
+                          items: <DropdownMenuItem<int>>[
+                            for (var m = 1; m <= 12; m++)
+                              DropdownMenuItem<int>(
+                                value: m,
+                                child: Text(BillingMonth(2000, m).fullName),
+                              ),
+                          ],
+                          onChanged: (v) {
+                            if (v != null) {
+                              setState(
+                                () => month = BillingMonth(month.year, v),
+                              );
+                            }
+                          },
                         ),
+                      ),
+                      const SizedBox(width: 12),
+                      for (final y in years) ...<Widget>[
+                        ChoiceChip(
+                          key: ValueKey<String>('rate_change_year_$y'),
+                          label: Text('$y'),
+                          selected: month.year == y,
+                          onSelected: (_) => setState(
+                            () => month = BillingMonth(y, month.month),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
                     ],
-                    onChanged: (v) {
-                      if (v != null) setState(() => month = v);
-                    },
                   ),
+                  if (!isValidRateStart(thisMonth, month)) ...<Widget>[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Tidak bisa mundur. Pilih mulai ${thisMonth.addMonths(1).label} atau sesudahnya.',
+                      key: const ValueKey<String>('rate_change_backdate_text'),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppColors.dangerText,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 4),
                   Text(
                     'Tagihan yang belum dibayar mulai ${month.label} ikut '
@@ -279,6 +325,7 @@ Future<void> showRateChangeDialog(
                 key: const ValueKey<String>('rate_change_save_btn'),
                 onPressed: () {
                   if (!formKey.currentState!.validate()) return;
+                  if (!isValidRateStart(thisMonth, month)) return;
                   Navigator.of(
                     ctx,
                   ).pop((RupiahFormatter.parseDigits(rateCtrl.text), month));

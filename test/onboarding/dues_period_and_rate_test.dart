@@ -31,19 +31,23 @@ void main() {
     expect(repo.duesIssuedUntil, const BillingMonth(2027, 11));
   });
 
-  test('masa berlaku bisa diperpanjang, tidak bisa dipendekkan', () {
+  test('masa berlaku 3, 6, atau 12 bulan; dipendekkan bila belum dibayar', () {
     final repo = _complex();
+    const thisMonth = BillingMonth(2026, 12);
+    final res3 = repo.setDuesPeriod(duesPeriodEnd(thisMonth, 3));
+    expect(res3.isSuccess, isTrue, reason: res3.errorOrNull?.message);
+    expect(repo.duesIssuedUntil, const BillingMonth(2027, 2));
+    final res6 = repo.setDuesPeriod(duesPeriodEnd(thisMonth, 6));
+    expect(res6.isSuccess, isTrue);
+    expect(repo.duesIssuedUntil, const BillingMonth(2027, 5));
     expect(
-      repo.extendDuesPeriod(const BillingMonth(2027, 6)).errorOrNull?.code,
-      'DUES_PERIOD_SHORTER',
-    );
-    expect(
-      repo.extendDuesPeriod(const BillingMonth(2029, 1)).errorOrNull?.code,
+      repo.setDuesPeriod(const BillingMonth(2029, 1)).errorOrNull?.code,
       'DUES_PERIOD_TOO_LONG',
     );
-    final res = repo.extendDuesPeriod(const BillingMonth(2028, 2));
-    expect(res.isSuccess, isTrue, reason: res.errorOrNull?.message);
-    expect(repo.duesIssuedUntil, const BillingMonth(2028, 2));
+    expect(
+      repo.setDuesPeriod(const BillingMonth(2026, 11)).errorOrNull?.code,
+      'DUES_PERIOD_INVALID',
+    );
   });
 
   test('tarif baru tidak bisa mundur, tagihan belum dibayar ikut berubah', () {
@@ -78,11 +82,19 @@ void main() {
     expect(amountOf(const BillingMonth(2027, 11)), old + 25000);
   });
 
-  test('pilihan bulan berlaku tarif dimulai bulan depan', () {
-    final choices = rateEffectiveMonthChoices(const BillingMonth(2026, 12));
-    expect(choices.first, const BillingMonth(2027, 1));
-    expect(choices.length, 12);
-  });
+  test(
+    'bulan berlaku tarif: tahun berjalan atau tahun depan, tidak mundur',
+    () {
+      const thisMonth = BillingMonth(2026, 12);
+      expect(rateEffectiveYears(thisMonth), <int>[2026, 2027]);
+      expect(
+        isValidRateStart(thisMonth, const BillingMonth(2026, 12)),
+        isFalse,
+      );
+      expect(isValidRateStart(thisMonth, const BillingMonth(2026, 6)), isFalse);
+      expect(isValidRateStart(thisMonth, const BillingMonth(2027, 1)), isTrue);
+    },
+  );
 
   test('RPC set_fee_rate dan set_dues_period ada di migrasi 0031', () {
     final sql = File(

@@ -3407,17 +3407,18 @@ class KomplekRepository extends ChangeNotifier {
     return last;
   }
 
-  /// Demo / offline counterpart of `set_dues_period` (0031): issues routine
-  /// bills for every billable house up to [untilMonth]. Extend only.
-  AppResult<BillingMonth> extendDuesPeriod(BillingMonth untilMonth) {
+  /// Demo / offline counterpart of `set_dues_period` (0031): bills every
+  /// billable house from this month up to [untilMonth]. A shorter period
+  /// drops the later unpaid bills, unless a later month is already paid.
+  AppResult<BillingMonth> setDuesPeriod(BillingMonth untilMonth) {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
     final thisMonth = BillingMonth.fromWib(nowWib);
     final current = duesIssuedUntil;
-    if (current != null && untilMonth.isBefore(current)) {
+    if (untilMonth.isBefore(thisMonth)) {
       return _fail(
-        'DUES_PERIOD_SHORTER',
-        'Tagihan sampai bulan itu sudah terbit. Masa berlaku hanya bisa diperpanjang.',
+        'DUES_PERIOD_INVALID',
+        'Pilih bulan terakhir mulai bulan ini.',
       );
     }
     if (untilMonth.isAfter(thisMonth.addMonths(23))) {
@@ -3427,6 +3428,23 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
     var bills = _bills;
+    if (current != null && untilMonth.isBefore(current)) {
+      final touched = bills.any(
+        (b) =>
+            b.month.isAfter(untilMonth) &&
+            (b.status != BillStatus.unpaid || b.paidAmountIdr > 0),
+      );
+      if (touched) {
+        return _fail(
+          'DUES_PERIOD_SHORTER',
+          'Sudah ada warga yang membayar bulan sesudahnya. Masa berlaku tidak bisa dipendekkan.',
+        );
+      }
+      bills = <BillItem>[
+        for (final b in bills)
+          if (!b.month.isAfter(untilMonth)) b,
+      ];
+    }
     for (var m = thisMonth; !m.isAfter(untilMonth); m = m.addMonths(1)) {
       bills = billingEngine.generateBillsForMonth(
         houses: _houses,
@@ -3438,7 +3456,7 @@ class KomplekRepository extends ChangeNotifier {
     _bills = bills;
     _appendAudit(
       module: 'tariffs',
-      action: 'Perpanjang masa berlaku iuran',
+      action: 'Ubah masa berlaku iuran',
       oldValue: current?.label ?? '-',
       newValue: untilMonth.label,
     );

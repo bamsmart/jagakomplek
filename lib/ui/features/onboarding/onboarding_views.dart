@@ -8,6 +8,7 @@ import 'package:jaga_komplek/core/utils/idempotency_key.dart';
 import 'package:jaga_komplek/core/utils/indonesian_banks.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
@@ -19,6 +20,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/bank_name_field.dart';
 import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/features/pengurus/dues_rate_dialogs.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
@@ -64,6 +66,9 @@ class _CreateComplexViewState extends State<CreateComplexView> {
   );
   String? _error;
   bool _submitting = false;
+
+  /// Masa berlaku iuran: 3, 6, atau 12 bulan mulai bulan ini (0031).
+  int _duesMonths = 12;
 
   /// 0 komplek, 1 rumah, 2 rekening, 3 item iuran.
   int _step = 0;
@@ -160,6 +165,19 @@ class _CreateComplexViewState extends State<CreateComplexView> {
           });
           return;
         }
+        // The server issues 12 months by default; a shorter period chosen
+        // here is applied right after (bills of later months are removed).
+        if (_duesMonths != 12) {
+          final created = createdRes.valueOrNull!;
+          await cloudAuth.rpcGateway.setDuesPeriod(
+            complexId: created.complexId,
+            untilMonth: duesPeriodEnd(
+              BillingMonth.fromWib(widget.repository.nowWib),
+              _duesMonths,
+            ),
+          );
+          if (!mounted) return;
+        }
         // The server is the source of truth: load what it saved (house,
         // account, this month's bill) instead of building data on the phone,
         // then continue with "Komplek siap" and the guided next steps.
@@ -201,6 +219,11 @@ class _CreateComplexViewState extends State<CreateComplexView> {
       locationService: widget.repository.locationService,
       offlineQueueStorage: widget.repository.syncQueue.storage,
     );
+    if (_duesMonths != 12) {
+      repo.setDuesPeriod(
+        duesPeriodEnd(BillingMonth.fromWib(repo.nowWib), _duesMonths),
+      );
+    }
     final accountRes = repo.addBankAccount(
       bankName: IndonesianBanks.canonicalName(_bankName.text),
       accountNumber: BankAccountNumber.digitsOf(_bankNumber.text),
@@ -477,9 +500,27 @@ class _CreateComplexViewState extends State<CreateComplexView> {
           ),
         ],
       ),
+      const SizedBox(height: 16),
+      const _FieldTitle('Masa berlaku iuran'),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        children: <Widget>[
+          for (final n in duesPeriodChoices)
+            ChoiceChip(
+              key: ValueKey<String>('create_dues_period_$n'),
+              label: Text('$n bulan'),
+              selected: _duesMonths == n,
+              onSelected: (_) => setState(() => _duesMonths = n),
+            ),
+        ],
+      ),
       const SizedBox(height: 6),
       Text(
-        l10n.helperFirstBillNextMonth,
+        'Tagihan langsung terbit mulai bulan ini sampai '
+        '${duesPeriodEnd(BillingMonth.fromWib(widget.repository.nowWib), _duesMonths).label}. '
+        'Warga bisa bayar di muka. Isi 0 untuk item yang tidak dipungut.',
+        key: const ValueKey<String>('create_dues_period_text'),
         style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
       ),
     ];

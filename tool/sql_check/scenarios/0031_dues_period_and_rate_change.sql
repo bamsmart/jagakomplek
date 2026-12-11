@@ -30,10 +30,21 @@ BEGIN
   res := set_dues_period(v_complex, (v_this + INTERVAL '14 months')::date);
   ASSERT (res ->> 'bills_created')::int = 6, res::text;
   ASSERT (SELECT count(DISTINCT billing_month) FROM bills WHERE house_id = v_house) = 15;
+  -- dipendekkan ke 6 bulan: tagihan bulan sesudahnya yang belum dibayar dihapus
+  res := set_dues_period(v_complex, (v_this + INTERVAL '5 months')::date);
+  ASSERT (SELECT count(DISTINCT billing_month) FROM bills WHERE house_id = v_house) = 6;
+  -- kembali ke 15 bulan
+  res := set_dues_period(v_complex, (v_this + INTERVAL '14 months')::date);
+  ASSERT (SELECT count(DISTINCT billing_month) FROM bills WHERE house_id = v_house) = 15;
+  -- bulan ke-10 sudah dibayar: tidak bisa dipendekkan ke 6 bulan
+  UPDATE bills SET status = 'paid', paid_amount_idr = amount_idr
+  WHERE house_id = v_house AND billing_month = (v_this + INTERVAL '9 months')::date;
   BEGIN
     PERFORM set_dues_period(v_complex, (v_this + INTERVAL '5 months')::date);
     RAISE EXCEPTION 'harusnya ditolak';
   EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM = 'DUES_PERIOD_SHORTER', SQLERRM; END;
+  UPDATE bills SET status = 'unpaid', paid_amount_idr = 0
+  WHERE house_id = v_house AND billing_month = (v_this + INTERVAL '9 months')::date;
   BEGIN
     PERFORM set_dues_period(v_complex, (v_this + INTERVAL '30 months')::date);
     RAISE EXCEPTION 'harusnya ditolak';

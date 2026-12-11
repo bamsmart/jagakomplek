@@ -6,7 +6,9 @@
 -- 2. issue_house_bills_for_month(rumah, bulan) sekarang menerbitkan tagihan dari
 --    bulan itu sampai akhir masa berlaku. Semua pemanggil lama (buat komplek,
 --    setujui pendaftaran, isi rumah ketua) ikut mendapat 12 bulan tanpa diubah.
--- 3. set_dues_period: pengurus memperpanjang masa berlaku (maksimal 24 bulan ke depan).
+-- 3. set_dues_period: pengurus memilih masa berlaku 3, 6, atau 12 bulan, atau
+--    memperpanjangnya (maksimal 24 bulan ke depan). Dipendekkan hanya bila
+--    bulan yang dibuang belum ada pembayaran; tagihannya dihapus.
 -- 4. set_fee_rate: tarif baru hanya untuk bulan depan atau sesudahnya. Tagihan yang
 --    belum dibayar mulai bulan itu ikut berubah. Tagihan yang sudah dibayar atau
 --    sedang diperiksa tidak diubah; selisihnya terbit sebagai tagihan tambahan.
@@ -143,8 +145,20 @@ BEGIN
     RAISE EXCEPTION 'DUES_PERIOD_TOO_LONG' USING HINT = 'Masa berlaku iuran paling lama 24 bulan.';
   END IF;
   IF v_old IS NOT NULL AND v_until < v_old THEN
-    RAISE EXCEPTION 'DUES_PERIOD_SHORTER'
-      USING HINT = 'Tagihan sampai bulan itu sudah terbit. Masa berlaku hanya bisa diperpanjang.';
+    IF EXISTS (
+      SELECT 1 FROM bills b
+      WHERE b.complex_id = p_complex_id
+        AND b.billing_month > v_until
+        AND (b.status <> 'unpaid' OR b.paid_amount_idr > 0)
+    ) THEN
+      RAISE EXCEPTION 'DUES_PERIOD_SHORTER'
+        USING HINT = 'Sudah ada warga yang membayar bulan sesudahnya. Masa berlaku tidak bisa dipendekkan.';
+    END IF;
+    DELETE FROM bills b
+    WHERE b.complex_id = p_complex_id
+      AND b.billing_month > v_until
+      AND b.status = 'unpaid'
+      AND b.paid_amount_idr = 0;
   END IF;
 
   UPDATE complexes SET dues_issued_until = v_until WHERE id = p_complex_id;
