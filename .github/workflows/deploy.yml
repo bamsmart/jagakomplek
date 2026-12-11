@@ -37,12 +37,18 @@ jobs:
             exit 0
           fi
           supabase link --project-ref "$SUPABASE_PROJECT_REF"
-          supabase db push --remote
+          # CLI baru meminta konfirmasi; tanpa --yes migrasi tidak pernah
+          # terpasang (0027 gagal 10 Des 2026) dan aplikasi memanggil RPC
+          # yang belum ada di server. Disetujui Bams, 11 Des 2026.
+          supabase db push --remote --yes
           supabase functions deploy firebase-set-claims send-push quota-check archive-photos --project-ref "$SUPABASE_PROJECT_REF" --yes
 
   deploy-pwa-cloudflare:
     name: Build & Deploy Web PWA (Cloudflare Workers)
     runs-on: ubuntu-latest
+    # Aplikasi baru hanya terbit setelah database siap, supaya tidak ada
+    # tombol yang memanggil fungsi server yang belum terpasang.
+    needs: deploy-supabase
     # `secrets` is not allowed in step-level `if:`; expose them as env so
     # optional steps can be skipped when a secret is not configured.
     env:
@@ -138,6 +144,7 @@ jobs:
   build-android-aab:
     name: Build Signed Android App Bundle (AAB)
     runs-on: ubuntu-latest
+    needs: deploy-supabase
     # `secrets` is not allowed in step-level `if:`; expose them as env so
     # optional steps can be skipped when a secret is not configured.
     env:
