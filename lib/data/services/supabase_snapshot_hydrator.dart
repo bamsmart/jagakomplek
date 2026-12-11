@@ -838,6 +838,7 @@ final class SupabaseSnapshotHydrator {
       submittedAtWib: _parseTimestampWib(row['created_at']) ?? nowWib,
       proofSha256: row['proof_sha256'] as String?,
       proofPerceptualSig: row['proof_dhash'] as String?,
+      proofStoragePath: _nonEmpty(row['proof_url']),
       bankReference: row['bank_reference'] as String?,
       ocrAmountIdr: (row['ocr_amount_idr'] as num?)?.toInt(),
       ocrDateText: row['ocr_date']?.toString(),
@@ -853,6 +854,12 @@ final class SupabaseSnapshotHydrator {
       verifiedAtWib: _parseTimestampWib(row['verified_at']),
       receiptNumber: row['receipt_number'] as String?,
     );
+  }
+
+  static String? _nonEmpty(Object? raw) {
+    if (raw is! String) return null;
+    final v = raw.trim();
+    return v.isEmpty ? null : v;
   }
 
   static AppRole _parseAppRole(String? raw) => switch (raw) {

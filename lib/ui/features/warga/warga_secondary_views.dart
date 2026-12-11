@@ -11,7 +11,9 @@ import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
+import 'package:jaga_komplek/ui/core/widgets/payment_proof_viewer.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
@@ -32,44 +34,47 @@ class PaymentHistoryView extends StatelessWidget {
     final controller = TextEditingController();
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Sanggah penolakan (${payment.houseLabel})'),
-        content: TextField(
-          controller: controller,
-          inputFormatters: AppInputFormatters.note,
-          maxLines: 3,
-          decoration: InputDecoration(
-            labelText: ctx.l10n.fieldExplainProof,
-            hintText: ctx.l10n.hintExplainProof,
+      builder: (ctx) => DisposeOnUnmount(
+        notifiers: <ChangeNotifier>[controller],
+        child: AlertDialog(
+          title: Text('Sanggah penolakan (${payment.houseLabel})'),
+          content: TextField(
+            controller: controller,
+            inputFormatters: AppInputFormatters.note,
+            maxLines: 3,
+            decoration: InputDecoration(
+              labelText: ctx.l10n.fieldExplainProof,
+              hintText: ctx.l10n.hintExplainProof,
+            ),
           ),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final res = repository.submitPaymentDispute(
-                paymentId: payment.id,
-                reason: controller.text,
-              );
-              Navigator.of(ctx).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    res.isFailure
-                        ? res.errorOrNull!.message
-                        : 'Sanggahan dikirim ke Bendahara & Ketua.',
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final res = repository.submitPaymentDispute(
+                  paymentId: payment.id,
+                  reason: controller.text,
+                );
+                Navigator.of(ctx).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      res.isFailure
+                          ? res.errorOrNull!.message
+                          : 'Sanggahan dikirim ke Bendahara & Ketua.',
+                    ),
                   ),
-                ),
-              );
-            },
-            child: const Text('Kirim sanggahan'),
-          ),
-        ],
+                );
+              },
+              child: const Text('Kirim sanggahan'),
+            ),
+          ],
+        ),
       ),
-    ).whenComplete(controller.dispose);
+    );
   }
 
   @override
@@ -172,21 +177,23 @@ class PaymentHistoryView extends StatelessWidget {
                           ),
                         ),
                       if (p.proofImageBytes != null ||
+                          p.proofStoragePath != null ||
                           p.proofSha256 != null) ...<Widget>[
                         const SizedBox(height: 8),
                         Align(
                           alignment: Alignment.centerLeft,
                           child: OutlinedButton.icon(
-                            onPressed: () => AppPhotoViewerDialog.show(
+                            onPressed: () => showPaymentProof(
                               context,
-                              items: <PhotoGalleryItem>[
+                              p,
+                              (proofBytes) => <PhotoGalleryItem>[
                                 PhotoGalleryItem(
                                   title: 'Bukti transfer ${p.houseLabel}',
                                   subtitle:
                                       '${p.months.map((m) => m.shortLabel).join(', ')} · ${RupiahFormatter.format(p.totalTransferIdr)}',
                                   metaLine:
                                       'Dikirim ${WibDateTime.formatDayMonthYear(p.submittedAtWib)} · Ref ${p.bankReference ?? '-'}',
-                                  imageBytes: p.proofImageBytes,
+                                  imageBytes: proofBytes,
                                   badgeLabel: label,
                                   badgeTone: tone,
                                   accentIcon: Icons.receipt_long_rounded,

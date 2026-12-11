@@ -122,5 +122,55 @@ class SupabaseStorageService {
     }
   }
 
-  void clearCache() => _signedUrlCache.clear();
+  /// Small in-memory cache so reopening the same proof does not download it
+  /// again; capped to keep low-RAM phones safe.
+  static const int _maxCachedDownloads = 12;
+  final Map<String, Uint8List> _downloadCache = <String, Uint8List>{};
+
+  /// Downloads a private object with the signed-in session, so Storage RLS
+  /// decides who may see it (e.g. payment proofs: bendahara/ketua/pemeriksa
+  /// kas, or the resident who sent it).
+  Future<AppResult<Uint8List>> downloadBytes({
+    required String bucket,
+    required String path,
+  }) async {
+    final cleanPath = path.trim();
+    if (cleanPath.isEmpty ||
+        cleanPath.contains('..') ||
+        cleanPath.startsWith('/') ||
+        cleanPath.startsWith('http')) {
+      return const AppFailure<Uint8List>(
+        AppException(
+          code: 'INVALID_STORAGE_PATH',
+          message: 'Lokasi foto tidak valid.',
+        ),
+      );
+    }
+    final cacheKey = '$bucket::$cleanPath';
+    final cached = _downloadCache.remove(cacheKey);
+    if (cached != null) {
+      _downloadCache[cacheKey] = cached;
+      return AppSuccess<Uint8List>(cached);
+    }
+    try {
+      final bytes = await _client.storage.from(bucket).download(cleanPath);
+      if (bytes.isEmpty) {
+        return const AppFailure<Uint8List>(
+          AppException(code: 'EMPTY_IMAGE', message: 'Foto kosong di server.'),
+        );
+      }
+      _downloadCache[cacheKey] = bytes;
+      while (_downloadCache.length > _maxCachedDownloads) {
+        _downloadCache.remove(_downloadCache.keys.first);
+      }
+      return AppSuccess<Uint8List>(bytes);
+    } catch (err) {
+      return AppFailure<Uint8List>(SupabaseErrorMapper.map(err));
+    }
+  }
+
+  void clearCache() {
+    _signedUrlCache.clear();
+    _downloadCache.clear();
+  }
 }

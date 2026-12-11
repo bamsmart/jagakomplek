@@ -11,6 +11,8 @@ import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
+import 'package:jaga_komplek/ui/core/widgets/payment_proof_viewer.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_finance_views.dart';
@@ -123,68 +125,74 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
     final noteCtrl = TextEditingController();
     showDialog<void>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => AlertDialog(
-          title: Text('Tolak bukti Rumah ${payment.houseLabel}?'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Text(
-                  'Alasan penolakan akan ditampilkan ke warga agar dapat mengirim ulang atau menyanggah.',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: AppColors.textSecondary,
+      builder: (ctx) => DisposeOnUnmount(
+        notifiers: <ChangeNotifier>[noteCtrl],
+        child: StatefulBuilder(
+          builder: (ctx, setModalState) => AlertDialog(
+            title: Text('Tolak bukti Rumah ${payment.houseLabel}?'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(
+                    'Alasan penolakan akan ditampilkan ke warga agar dapat mengirim ulang atau menyanggah.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: presets.map((reason) {
-                    return ChoiceChip(
-                      label: Text(reason, style: const TextStyle(fontSize: 14)),
-                      selected: selectedReason == reason,
-                      onSelected: (_) =>
-                          setModalState(() => selectedReason = reason),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: noteCtrl,
-                  inputFormatters: AppInputFormatters.note,
-                  maxLines: 2,
-                  decoration: InputDecoration(
-                    labelText: ctx.l10n.fieldAdditionalNoteOptional,
-                    hintText: ctx.l10n.hintUniqueCodeShortfall,
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: presets.map((reason) {
+                      return ChoiceChip(
+                        label: Text(
+                          reason,
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                        selected: selectedReason == reason,
+                        onSelected: (_) =>
+                            setModalState(() => selectedReason = reason),
+                      );
+                    }).toList(),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: noteCtrl,
+                    inputFormatters: AppInputFormatters.note,
+                    maxLines: 2,
+                    decoration: InputDecoration(
+                      labelText: ctx.l10n.fieldAdditionalNoteOptional,
+                      hintText: ctx.l10n.hintUniqueCodeShortfall,
+                    ),
+                  ),
+                ],
+              ),
             ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                style: AppButtonStyles.destructiveFilled(),
+                onPressed: () {
+                  final extra = noteCtrl.text.trim();
+                  final finalReason = extra.isEmpty
+                      ? selectedReason
+                      : '$selectedReason · $extra';
+                  Navigator.of(ctx).pop();
+                  _verifyOne(payment.id, false, rejectionReason: finalReason);
+                },
+                child: const Text('Ya, tolak'),
+              ),
+            ],
           ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              style: AppButtonStyles.destructiveFilled(),
-              onPressed: () {
-                final extra = noteCtrl.text.trim();
-                final finalReason = extra.isEmpty
-                    ? selectedReason
-                    : '$selectedReason · $extra';
-                Navigator.of(ctx).pop();
-                _verifyOne(payment.id, false, rejectionReason: finalReason);
-              },
-              child: const Text('Ya, tolak'),
-            ),
-          ],
         ),
       ),
-    ).whenComplete(noteCtrl.dispose);
+    );
   }
 
   void _acceptAllMatched(List<PaymentSubmission> pending) {
@@ -395,9 +403,10 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                       alignment: Alignment.centerLeft,
                       child: OutlinedButton.icon(
                         key: ValueKey<String>('view_payment_proof_${p.id}'),
-                        onPressed: () => AppPhotoViewerDialog.show(
+                        onPressed: () => showPaymentProof(
                           context,
-                          items: p.receiptItems.isNotEmpty
+                          p,
+                          (proofBytes) => p.receiptItems.isNotEmpty
                               ? <PhotoGalleryItem>[
                                   for (
                                     var i = 0;
@@ -431,7 +440,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                                         '${RupiahFormatter.format(p.totalTransferIdr)} · ${p.months.map((m) => m.shortLabel).join(', ')}',
                                     metaLine:
                                         'Pengirim: ${p.submittedByName} · Ref: ${p.bankReference ?? '-'} · OCR: ${p.ocrStatusLabel ?? '-'}',
-                                    imageBytes: p.proofImageBytes,
+                                    imageBytes: proofBytes,
                                     badgeLabel: p.mutationMatched
                                         ? 'Cocok mutasi'
                                         : 'Cek manual',

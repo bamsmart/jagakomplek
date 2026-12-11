@@ -181,6 +181,7 @@ class PaymentSubmission {
     this.receiptNumber,
     this.note,
     this.proofImageBytes,
+    this.proofStoragePath,
     this.receiptItems = const <ReceiptProofItem>[],
   });
 
@@ -199,6 +200,11 @@ class PaymentSubmission {
   final String? proofSha256;
   final String? proofPerceptualSig;
   final Uint8List? proofImageBytes;
+
+  /// Path in the private `payment-proofs` bucket (cloud mode). The photo
+  /// bytes only live on the phone that sent it, so other phones download it
+  /// from here when the bendahara opens the proof.
+  final String? proofStoragePath;
   final String? bankReference;
   final int? ocrAmountIdr;
   final String? ocrDateText;
@@ -252,6 +258,7 @@ class PaymentSubmission {
       proofSha256: proofSha256,
       proofPerceptualSig: proofPerceptualSig,
       proofImageBytes: proofImageBytes ?? this.proofImageBytes,
+      proofStoragePath: proofStoragePath,
       bankReference: bankReference,
       ocrAmountIdr: ocrAmountIdr,
       ocrDateText: ocrDateText,
