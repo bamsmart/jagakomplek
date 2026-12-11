@@ -1307,12 +1307,14 @@ class SupabaseRpcGateway {
     required String deviceFingerprint,
   }) {
     return _guard(() async {
-      final res = await _transport
-          .callRpc('accept_guard_invite', <String, dynamic>{
-            'p_code': code,
-            'p_new_pin': newPin,
-            'p_device_fingerprint': deviceFingerprint,
-          });
+      final res = await _transport.callRpc(
+        'accept_guard_invite',
+        <String, dynamic>{
+          'p_code': code,
+          'p_new_pin': newPin,
+          'p_device_fingerprint': deviceFingerprint,
+        },
+      );
       final value = res['value'] ?? res['guard_id'];
       if (value is! String || value.isEmpty) {
         throw const FormatException(
