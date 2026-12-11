@@ -849,8 +849,16 @@ class _PayDuesViewState extends State<PayDuesView> {
   }
 
   void _clearBatch() {
-    for (final ctrl in _batchAmountControllers.values) {
-      ctrl.dispose();
+    // The fields still use these controllers until the next frame has
+    // rebuilt without them; disposing right away threw "used after being
+    // disposed".
+    final old = _batchAmountControllers.values.toList();
+    if (old.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        for (final ctrl in old) {
+          ctrl.dispose();
+        }
+      });
     }
     _batchAmountControllers.clear();
     _draft.batchReceipts.clear();

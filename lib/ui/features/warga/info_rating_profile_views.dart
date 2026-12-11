@@ -10,6 +10,7 @@ import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
@@ -595,103 +596,104 @@ class HouseProfileView extends StatelessWidget {
                       final labelCtrl = TextEditingController();
                       showDialog<void>(
                         context: context,
-                        builder: (ctx) => StatefulBuilder(
-                          builder: (ctx, setModalState) {
-                            final canSave =
-                                AppInputValidators.validateLicensePlate(
-                                      plateCtrl.text,
-                                    ) ==
-                                    null &&
-                                AppInputValidators.validateRequiredText(
-                                      labelCtrl.text,
-                                      fieldName: 'Jenis & warna kendaraan',
-                                      minLength: 2,
-                                    ) ==
-                                    null;
-                            return AlertDialog(
-                              title: Text(ctx.l10n.dialogAddVehicleTitle),
-                              content: Form(
-                                key: formKey,
-                                autovalidateMode:
-                                    AutovalidateMode.onUserInteraction,
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: <Widget>[
-                                    TextFormField(
-                                      controller: plateCtrl,
-                                      inputFormatters: AppInputFormatters.plate,
-                                      textCapitalization:
-                                          TextCapitalization.characters,
-                                      onChanged: (_) => setModalState(() {}),
-                                      validator: AppInputValidators
-                                          .validateLicensePlate,
-                                      decoration: InputDecoration(
-                                        labelText: ctx.l10n.fieldLicensePlate,
-                                        hintText: ctx.l10n.hintLicensePlate,
+                        builder: (ctx) => DisposeOnUnmount(
+                          notifiers: <ChangeNotifier>[plateCtrl, labelCtrl],
+                          child: StatefulBuilder(
+                            builder: (ctx, setModalState) {
+                              final canSave =
+                                  AppInputValidators.validateLicensePlate(
+                                        plateCtrl.text,
+                                      ) ==
+                                      null &&
+                                  AppInputValidators.validateRequiredText(
+                                        labelCtrl.text,
+                                        fieldName: 'Jenis & warna kendaraan',
+                                        minLength: 2,
+                                      ) ==
+                                      null;
+                              return AlertDialog(
+                                title: Text(ctx.l10n.dialogAddVehicleTitle),
+                                content: Form(
+                                  key: formKey,
+                                  autovalidateMode:
+                                      AutovalidateMode.onUserInteraction,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: <Widget>[
+                                      TextFormField(
+                                        controller: plateCtrl,
+                                        inputFormatters:
+                                            AppInputFormatters.plate,
+                                        textCapitalization:
+                                            TextCapitalization.characters,
+                                        onChanged: (_) => setModalState(() {}),
+                                        validator: AppInputValidators
+                                            .validateLicensePlate,
+                                        decoration: InputDecoration(
+                                          labelText: ctx.l10n.fieldLicensePlate,
+                                          hintText: ctx.l10n.hintLicensePlate,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    TextFormField(
-                                      controller: labelCtrl,
-                                      inputFormatters:
-                                          AppInputFormatters.shortText,
-                                      onChanged: (_) => setModalState(() {}),
-                                      validator: (v) =>
-                                          AppInputValidators.validateRequiredText(
-                                            v,
-                                            fieldName:
-                                                ctx.l10n.fieldVehicleTypeNote,
-                                            minLength: 2,
-                                          ),
-                                      decoration: InputDecoration(
-                                        labelText:
-                                            ctx.l10n.fieldVehicleTypeNote,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              actions: <Widget>[
-                                TextButton(
-                                  onPressed: () => Navigator.of(ctx).pop(),
-                                  child: const Text('Batal'),
-                                ),
-                                FilledButton(
-                                  onPressed: canSave
-                                      ? () {
-                                          if (!formKey.currentState!
-                                              .validate()) {
-                                            return;
-                                          }
-                                          final res = repository.addVehicle(
-                                            plate: plateCtrl.text,
-                                            vehicleType: 'Kendaraan',
-                                            label: labelCtrl.text,
-                                          );
-                                          Navigator.of(ctx).pop();
-                                          ScaffoldMessenger.of(
-                                            context,
-                                          ).showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                res.isFailure
-                                                    ? res.errorOrNull!.message
-                                                    : 'Kendaraan ditambahkan.',
-                                              ),
+                                      const SizedBox(height: 8),
+                                      TextFormField(
+                                        controller: labelCtrl,
+                                        inputFormatters:
+                                            AppInputFormatters.shortText,
+                                        onChanged: (_) => setModalState(() {}),
+                                        validator: (v) =>
+                                            AppInputValidators.validateRequiredText(
+                                              v,
+                                              fieldName:
+                                                  ctx.l10n.fieldVehicleTypeNote,
+                                              minLength: 2,
                                             ),
-                                          );
-                                        }
-                                      : null,
-                                  child: const Text('Simpan'),
+                                        decoration: InputDecoration(
+                                          labelText:
+                                              ctx.l10n.fieldVehicleTypeNote,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ],
-                            );
-                          },
+                                actions: <Widget>[
+                                  TextButton(
+                                    onPressed: () => Navigator.of(ctx).pop(),
+                                    child: const Text('Batal'),
+                                  ),
+                                  FilledButton(
+                                    onPressed: canSave
+                                        ? () {
+                                            if (!formKey.currentState!
+                                                .validate()) {
+                                              return;
+                                            }
+                                            final res = repository.addVehicle(
+                                              plate: plateCtrl.text,
+                                              vehicleType: 'Kendaraan',
+                                              label: labelCtrl.text,
+                                            );
+                                            Navigator.of(ctx).pop();
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  res.isFailure
+                                                      ? res.errorOrNull!.message
+                                                      : 'Kendaraan ditambahkan.',
+                                                ),
+                                              ),
+                                            );
+                                          }
+                                        : null,
+                                    child: const Text('Simpan'),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
                         ),
-                      ).whenComplete(() {
-                        plateCtrl.dispose();
-                        labelCtrl.dispose();
-                      });
+                      );
                     },
                     icon: const Icon(Icons.directions_car_outlined, size: 18),
                     label: const Text('Tambah kendaraan'),

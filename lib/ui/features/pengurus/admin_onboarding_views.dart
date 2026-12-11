@@ -866,6 +866,21 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
 
   Future<void> _add() async {
     if (_busy) return;
+    final nameError = AppInputValidators.validateFullName(
+      _name.text,
+      fieldName: 'Nama satpam',
+    );
+    final phoneError =
+        _mode == GuardPhoneMode.personal && _phone.text.trim().isNotEmpty
+        ? AppInputValidators.validateIndonesianPhone(
+            _phone.text,
+            fieldName: 'Nomor WhatsApp',
+          )
+        : null;
+    if (nameError != null || phoneError != null) {
+      setState(() => _error = nameError ?? phoneError);
+      return;
+    }
     final cloudAuth = AppSessionScope.maybeOf(context)?.cloudAuth;
     if (!widget.repository.isDemoMode && cloudAuth != null) {
       setState(() {

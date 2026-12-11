@@ -15,6 +15,7 @@ import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/cashflow_chart_card.dart';
+import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
@@ -62,185 +63,186 @@ class _AdminFinanceReportsSectionState
 
     showDialog<void>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) {
-          final parsedAmount = RupiahFormatter.parseDigits(amountCtrl.text);
-          final needsSecondApproval =
-              parsedAmount > repo.config.expenseDualApprovalThresholdIdr;
+      builder: (ctx) => DisposeOnUnmount(
+        notifiers: <ChangeNotifier>[amountCtrl, descCtrl],
+        child: StatefulBuilder(
+          builder: (ctx, setModalState) {
+            final parsedAmount = RupiahFormatter.parseDigits(amountCtrl.text);
+            final needsSecondApproval =
+                parsedAmount > repo.config.expenseDualApprovalThresholdIdr;
 
-          return AlertDialog(
-            title: Text(ctx.l10n.dialogRecordExpenseTitle),
-            content: SingleChildScrollView(
-              child: Form(
-                key: formKey,
-                autovalidateMode: AutovalidateMode.onUserInteraction,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    DropdownButtonFormField<String>(
-                      initialValue: selectedAccId,
-                      decoration: InputDecoration(
-                        labelText: ctx.l10n.fieldFromAccount,
-                      ),
-                      items: repo.bankAccounts
-                          .map(
-                            (a) => DropdownMenuItem<String>(
-                              value: a.id,
-                              child: Text(
-                                '${a.bankName} (${RupiahFormatter.formatCompact(a.balanceIdr)})',
-                              ),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (v) {
-                        if (v != null) {
-                          setModalState(() => selectedAccId = v);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                    DropdownButtonFormField<String>(
-                      initialValue: category,
-                      decoration: InputDecoration(
-                        labelText: ctx.l10n.fieldCategory,
-                      ),
-                      items:
-                          const <String>[
-                                'Operasional pos',
-                                'Sampah',
-                                'Perbaikan fasilitas',
-                                'Gaji & bonus satpam',
-                                'Lainnya',
-                              ]
-                              .map(
-                                (c) => DropdownMenuItem<String>(
-                                  value: c,
-                                  child: Text(c),
+            return AlertDialog(
+              title: Text(ctx.l10n.dialogRecordExpenseTitle),
+              content: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      DropdownButtonFormField<String>(
+                        initialValue: selectedAccId,
+                        decoration: InputDecoration(
+                          labelText: ctx.l10n.fieldFromAccount,
+                        ),
+                        items: repo.bankAccounts
+                            .map(
+                              (a) => DropdownMenuItem<String>(
+                                value: a.id,
+                                child: Text(
+                                  '${a.bankName} (${RupiahFormatter.formatCompact(a.balanceIdr)})',
                                 ),
-                              )
-                              .toList(),
-                      onChanged: (v) {
-                        if (v != null) setModalState(() => category = v);
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                    TextFormField(
-                      key: const ValueKey<String>('expense_amount_input'),
-                      controller: amountCtrl,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: const <TextInputFormatter>[
-                        RupiahInputFormatter(),
-                      ],
-                      validator: (v) =>
-                          AppInputValidators.validateRupiahAmount(v),
-                      onChanged: (_) => setModalState(() {}),
-                      decoration: InputDecoration(
-                        labelText: ctx.l10n.fieldAmount,
-                        prefixText: 'Rp ',
-                        hintText: ctx.l10n.hintAmountLarge,
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) {
+                            setModalState(() => selectedAccId = v);
+                          }
+                        },
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextFormField(
-                      key: const ValueKey<String>('expense_desc_input'),
-                      controller: descCtrl,
-                      inputFormatters: AppInputFormatters.note,
-                      onChanged: (_) => setModalState(() {}),
-                      validator: (v) => AppInputValidators.validateRequiredText(
-                        v,
-                        fieldName: ctx.l10n.fieldDescription,
-                        minLength: 3,
-                      ),
-                      decoration: InputDecoration(
-                        labelText: ctx.l10n.fieldDescription,
-                        hintText: ctx.l10n.hintPortalRepair,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    AppPhotoPickerCard(
-                      title: 'Foto nota / kuitansi',
-                      subtitle: 'Wajib lampirkan bukti nota pengeluaran.',
-                      mediaOcrService: repo.mediaOcrService,
-                      isDemoMode: repo.isDemoMode,
-                      photoBytes: receiptPhotoBytes,
-                      requiredPhoto: true,
-                      cameraButtonKey: const ValueKey<String>(
-                        'expense_receipt_camera_btn',
-                      ),
-                      galleryButtonKey: const ValueKey<String>(
-                        'expense_receipt_gallery_btn',
-                      ),
-                      demoSeedTag: 'expense_receipt',
-                      onPhotoChanged: (bytes) =>
-                          setModalState(() => receiptPhotoBytes = bytes),
-                    ),
-                    if (needsSecondApproval) ...<Widget>[
                       const SizedBox(height: 8),
-                      StatusPill(
-                        label:
-                            'Nominal > ${RupiahFormatter.format(repo.config.expenseDualApprovalThresholdIdr)}: butuh persetujuan pengurus kedua',
-                        tone: SemanticTone.warning,
+                      DropdownButtonFormField<String>(
+                        initialValue: category,
+                        decoration: InputDecoration(
+                          labelText: ctx.l10n.fieldCategory,
+                        ),
+                        items:
+                            const <String>[
+                                  'Operasional pos',
+                                  'Sampah',
+                                  'Perbaikan fasilitas',
+                                  'Gaji & bonus satpam',
+                                  'Lainnya',
+                                ]
+                                .map(
+                                  (c) => DropdownMenuItem<String>(
+                                    value: c,
+                                    child: Text(c),
+                                  ),
+                                )
+                                .toList(),
+                        onChanged: (v) {
+                          if (v != null) setModalState(() => category = v);
+                        },
                       ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        key: const ValueKey<String>('expense_amount_input'),
+                        controller: amountCtrl,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: const <TextInputFormatter>[
+                          RupiahInputFormatter(),
+                        ],
+                        validator: (v) =>
+                            AppInputValidators.validateRupiahAmount(v),
+                        onChanged: (_) => setModalState(() {}),
+                        decoration: InputDecoration(
+                          labelText: ctx.l10n.fieldAmount,
+                          prefixText: 'Rp ',
+                          hintText: ctx.l10n.hintAmountLarge,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        key: const ValueKey<String>('expense_desc_input'),
+                        controller: descCtrl,
+                        inputFormatters: AppInputFormatters.note,
+                        onChanged: (_) => setModalState(() {}),
+                        validator: (v) =>
+                            AppInputValidators.validateRequiredText(
+                              v,
+                              fieldName: ctx.l10n.fieldDescription,
+                              minLength: 3,
+                            ),
+                        decoration: InputDecoration(
+                          labelText: ctx.l10n.fieldDescription,
+                          hintText: ctx.l10n.hintPortalRepair,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      AppPhotoPickerCard(
+                        title: 'Foto nota / kuitansi',
+                        subtitle: 'Wajib lampirkan bukti nota pengeluaran.',
+                        mediaOcrService: repo.mediaOcrService,
+                        isDemoMode: repo.isDemoMode,
+                        photoBytes: receiptPhotoBytes,
+                        requiredPhoto: true,
+                        cameraButtonKey: const ValueKey<String>(
+                          'expense_receipt_camera_btn',
+                        ),
+                        galleryButtonKey: const ValueKey<String>(
+                          'expense_receipt_gallery_btn',
+                        ),
+                        demoSeedTag: 'expense_receipt',
+                        onPhotoChanged: (bytes) =>
+                            setModalState(() => receiptPhotoBytes = bytes),
+                      ),
+                      if (needsSecondApproval) ...<Widget>[
+                        const SizedBox(height: 8),
+                        StatusPill(
+                          label:
+                              'Nominal > ${RupiahFormatter.format(repo.config.expenseDualApprovalThresholdIdr)}: butuh persetujuan pengurus kedua',
+                          tone: SemanticTone.warning,
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
-            ),
-            actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('Batal'),
-              ),
-              FilledButton(
-                key: const ValueKey<String>('submit_expense_btn'),
-                onPressed:
-                    parsedAmount > 0 &&
-                        AppInputValidators.validateRequiredText(
-                              descCtrl.text,
-                              fieldName: 'Keterangan',
-                              minLength: 3,
-                            ) ==
-                            null &&
-                        receiptPhotoBytes != null
-                    ? () {
-                        if (!formKey.currentState!.validate()) return;
-                        final res = repo.recordExpense(
-                          bankAccountId: selectedAccId,
-                          category: category,
-                          amountIdr: parsedAmount,
-                          description: descCtrl.text,
-                          hasReceiptPhoto: receiptPhotoBytes != null,
-                          receiptPhotoBytes: receiptPhotoBytes,
-                        );
-                        if (res.isFailure) {
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Batal'),
+                ),
+                FilledButton(
+                  key: const ValueKey<String>('submit_expense_btn'),
+                  onPressed:
+                      parsedAmount > 0 &&
+                          AppInputValidators.validateRequiredText(
+                                descCtrl.text,
+                                fieldName: 'Keterangan',
+                                minLength: 3,
+                              ) ==
+                              null &&
+                          receiptPhotoBytes != null
+                      ? () {
+                          if (!formKey.currentState!.validate()) return;
+                          final res = repo.recordExpense(
+                            bankAccountId: selectedAccId,
+                            category: category,
+                            amountIdr: parsedAmount,
+                            description: descCtrl.text,
+                            hasReceiptPhoto: receiptPhotoBytes != null,
+                            receiptPhotoBytes: receiptPhotoBytes,
+                          );
+                          if (res.isFailure) {
+                            _showMessage(
+                              context,
+                              res.errorOrNull!.message,
+                              isError: true,
+                            );
+                            return;
+                          }
+                          Navigator.of(ctx).pop();
+                          final saved = res.valueOrNull!;
                           _showMessage(
                             context,
-                            res.errorOrNull!.message,
-                            isError: true,
+                            saved.isWaitingSecondApproval
+                                ? 'Pengeluaran dicatat & menunggu persetujuan pengurus kedua.'
+                                : 'Pengeluaran berhasil dicatat.',
                           );
-                          return;
                         }
-                        Navigator.of(ctx).pop();
-                        final saved = res.valueOrNull!;
-                        _showMessage(
-                          context,
-                          saved.isWaitingSecondApproval
-                              ? 'Pengeluaran dicatat & menunggu persetujuan pengurus kedua.'
-                              : 'Pengeluaran berhasil dicatat.',
-                        );
-                      }
-                    : null,
-                child: const Text('Simpan'),
-              ),
-            ],
-          );
-        },
+                      : null,
+                  child: const Text('Simpan'),
+                ),
+              ],
+            );
+          },
+        ),
       ),
-    ).whenComplete(() {
-      amountCtrl.dispose();
-      descCtrl.dispose();
-    });
+    );
   }
 
   void _openOtherIncomeDialog(BuildContext context) {
@@ -261,119 +263,120 @@ class _AdminFinanceReportsSectionState
 
     showDialog<void>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => AlertDialog(
-          title: Text(ctx.l10n.dialogRecordOtherIncomeTitle),
-          content: Form(
-            key: formKey,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                DropdownButtonFormField<String>(
-                  initialValue: selectedAccId,
-                  decoration: InputDecoration(
-                    labelText: ctx.l10n.fieldDestinationAccount,
+      builder: (ctx) => DisposeOnUnmount(
+        notifiers: <ChangeNotifier>[amountCtrl, descCtrl],
+        child: StatefulBuilder(
+          builder: (ctx, setModalState) => AlertDialog(
+            title: Text(ctx.l10n.dialogRecordOtherIncomeTitle),
+            content: Form(
+              key: formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedAccId,
+                    decoration: InputDecoration(
+                      labelText: ctx.l10n.fieldDestinationAccount,
+                    ),
+                    items: repo.bankAccounts
+                        .map(
+                          (a) => DropdownMenuItem<String>(
+                            value: a.id,
+                            child: Text(a.bankName),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setModalState(() => selectedAccId = v);
+                    },
                   ),
-                  items: repo.bankAccounts
-                      .map(
-                        (a) => DropdownMenuItem<String>(
-                          value: a.id,
-                          child: Text(a.bankName),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setModalState(() => selectedAccId = v);
-                  },
-                ),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  initialValue: category,
-                  decoration: InputDecoration(
-                    labelText: ctx.l10n.fieldCategory,
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String>(
+                    initialValue: category,
+                    decoration: InputDecoration(
+                      labelText: ctx.l10n.fieldCategory,
+                    ),
+                    items:
+                        const <String>[
+                              'Sumbangan warga',
+                              'Denda / kompensasi',
+                              'Bunga bank',
+                              'Lainnya',
+                            ]
+                            .map(
+                              (c) => DropdownMenuItem<String>(
+                                value: c,
+                                child: Text(c),
+                              ),
+                            )
+                            .toList(),
+                    onChanged: (v) {
+                      if (v != null) setModalState(() => category = v);
+                    },
                   ),
-                  items:
-                      const <String>[
-                            'Sumbangan warga',
-                            'Denda / kompensasi',
-                            'Bunga bank',
-                            'Lainnya',
-                          ]
-                          .map(
-                            (c) => DropdownMenuItem<String>(
-                              value: c,
-                              child: Text(c),
-                            ),
-                          )
-                          .toList(),
-                  onChanged: (v) {
-                    if (v != null) setModalState(() => category = v);
-                  },
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: amountCtrl,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: const <TextInputFormatter>[
-                    RupiahInputFormatter(),
-                  ],
-                  validator: (v) => AppInputValidators.validateRupiahAmount(v),
-                  decoration: InputDecoration(
-                    labelText: ctx.l10n.fieldAmount,
-                    prefixText: 'Rp ',
-                    hintText: ctx.l10n.hintAmountMedium,
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: amountCtrl,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: const <TextInputFormatter>[
+                      RupiahInputFormatter(),
+                    ],
+                    validator: (v) =>
+                        AppInputValidators.validateRupiahAmount(v),
+                    decoration: InputDecoration(
+                      labelText: ctx.l10n.fieldAmount,
+                      prefixText: 'Rp ',
+                      hintText: ctx.l10n.hintAmountMedium,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: descCtrl,
-                  inputFormatters: AppInputFormatters.note,
-                  validator: (v) => AppInputValidators.validateRequiredText(
-                    v,
-                    fieldName: ctx.l10n.fieldDescription,
-                    minLength: 3,
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: descCtrl,
+                    inputFormatters: AppInputFormatters.note,
+                    validator: (v) => AppInputValidators.validateRequiredText(
+                      v,
+                      fieldName: ctx.l10n.fieldDescription,
+                      minLength: 3,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: ctx.l10n.fieldDescription,
+                    ),
                   ),
-                  decoration: InputDecoration(
-                    labelText: ctx.l10n.fieldDescription,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  if (!formKey.currentState!.validate()) return;
+                  final amount = RupiahFormatter.parseDigits(amountCtrl.text);
+                  final res = repo.recordOtherIncome(
+                    bankAccountId: selectedAccId,
+                    category: category,
+                    amountIdr: amount,
+                    description: descCtrl.text,
+                  );
+                  Navigator.of(ctx).pop();
+                  _showMessage(
+                    context,
+                    res.isFailure
+                        ? res.errorOrNull!.message
+                        : 'Pemasukan lain berhasil dicatat.',
+                    isError: res.isFailure,
+                  );
+                },
+                child: const Text('Simpan'),
+              ),
+            ],
           ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (!formKey.currentState!.validate()) return;
-                final amount = RupiahFormatter.parseDigits(amountCtrl.text);
-                final res = repo.recordOtherIncome(
-                  bankAccountId: selectedAccId,
-                  category: category,
-                  amountIdr: amount,
-                  description: descCtrl.text,
-                );
-                Navigator.of(ctx).pop();
-                _showMessage(
-                  context,
-                  res.isFailure
-                      ? res.errorOrNull!.message
-                      : 'Pemasukan lain berhasil dicatat.',
-                  isError: res.isFailure,
-                );
-              },
-              child: const Text('Simpan'),
-            ),
-          ],
         ),
       ),
-    ).whenComplete(() {
-      amountCtrl.dispose();
-      descCtrl.dispose();
-    });
+    );
   }
 
   void _openTransferDialog(BuildContext context) {
@@ -387,110 +390,111 @@ class _AdminFinanceReportsSectionState
 
     showDialog<void>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => AlertDialog(
-          title: Text(ctx.l10n.dialogAccountTransferTitle),
-          content: Form(
-            key: formKey,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                DropdownButtonFormField<String>(
-                  initialValue: fromId,
-                  decoration: InputDecoration(
-                    labelText: ctx.l10n.fieldFromAccount,
+      builder: (ctx) => DisposeOnUnmount(
+        notifiers: <ChangeNotifier>[amountCtrl, noteCtrl],
+        child: StatefulBuilder(
+          builder: (ctx, setModalState) => AlertDialog(
+            title: Text(ctx.l10n.dialogAccountTransferTitle),
+            content: Form(
+              key: formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  DropdownButtonFormField<String>(
+                    initialValue: fromId,
+                    decoration: InputDecoration(
+                      labelText: ctx.l10n.fieldFromAccount,
+                    ),
+                    items: repo.bankAccounts
+                        .map(
+                          (a) => DropdownMenuItem<String>(
+                            value: a.id,
+                            child: Text(a.bankName),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setModalState(() => fromId = v);
+                    },
                   ),
-                  items: repo.bankAccounts
-                      .map(
-                        (a) => DropdownMenuItem<String>(
-                          value: a.id,
-                          child: Text(a.bankName),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setModalState(() => fromId = v);
-                  },
-                ),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  initialValue: toId,
-                  decoration: InputDecoration(
-                    labelText: ctx.l10n.fieldToAccount,
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String>(
+                    initialValue: toId,
+                    decoration: InputDecoration(
+                      labelText: ctx.l10n.fieldToAccount,
+                    ),
+                    items: repo.bankAccounts
+                        .map(
+                          (a) => DropdownMenuItem<String>(
+                            value: a.id,
+                            child: Text(a.bankName),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setModalState(() => toId = v);
+                    },
                   ),
-                  items: repo.bankAccounts
-                      .map(
-                        (a) => DropdownMenuItem<String>(
-                          value: a.id,
-                          child: Text(a.bankName),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setModalState(() => toId = v);
-                  },
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: amountCtrl,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: const <TextInputFormatter>[
-                    RupiahInputFormatter(),
-                  ],
-                  validator: (v) => AppInputValidators.validateRupiahAmount(v),
-                  decoration: InputDecoration(
-                    labelText: ctx.l10n.fieldAmount,
-                    prefixText: 'Rp ',
-                    hintText: ctx.l10n.hintAmountMillion,
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: amountCtrl,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: const <TextInputFormatter>[
+                      RupiahInputFormatter(),
+                    ],
+                    validator: (v) =>
+                        AppInputValidators.validateRupiahAmount(v),
+                    decoration: InputDecoration(
+                      labelText: ctx.l10n.fieldAmount,
+                      prefixText: 'Rp ',
+                      hintText: ctx.l10n.hintAmountMillion,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: noteCtrl,
-                  inputFormatters: AppInputFormatters.note,
-                  validator: (v) => AppInputValidators.validateRequiredText(
-                    v,
-                    fieldName: ctx.l10n.fieldNote,
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: noteCtrl,
+                    inputFormatters: AppInputFormatters.note,
+                    validator: (v) => AppInputValidators.validateRequiredText(
+                      v,
+                      fieldName: ctx.l10n.fieldNote,
+                    ),
+                    decoration: InputDecoration(labelText: ctx.l10n.fieldNote),
                   ),
-                  decoration: InputDecoration(labelText: ctx.l10n.fieldNote),
-                ),
-              ],
+                ],
+              ),
             ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  if (!formKey.currentState!.validate()) return;
+                  final amount = RupiahFormatter.parseDigits(amountCtrl.text);
+                  final res = repo.createAccountTransfer(
+                    fromAccountId: fromId,
+                    toAccountId: toId,
+                    amountIdr: amount,
+                    note: noteCtrl.text,
+                  );
+                  Navigator.of(ctx).pop();
+                  _showMessage(
+                    context,
+                    res.isFailure
+                        ? res.errorOrNull!.message
+                        : 'Transfer antar rekening berhasil dicatat.',
+                    isError: res.isFailure,
+                  );
+                },
+                child: const Text('Transfer'),
+              ),
+            ],
           ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (!formKey.currentState!.validate()) return;
-                final amount = RupiahFormatter.parseDigits(amountCtrl.text);
-                final res = repo.createAccountTransfer(
-                  fromAccountId: fromId,
-                  toAccountId: toId,
-                  amountIdr: amount,
-                  note: noteCtrl.text,
-                );
-                Navigator.of(ctx).pop();
-                _showMessage(
-                  context,
-                  res.isFailure
-                      ? res.errorOrNull!.message
-                      : 'Transfer antar rekening berhasil dicatat.',
-                  isError: res.isFailure,
-                );
-              },
-              child: const Text('Transfer'),
-            ),
-          ],
         ),
       ),
-    ).whenComplete(() {
-      amountCtrl.dispose();
-      noteCtrl.dispose();
-    });
+    );
   }
 
   void _openReconcileDialog(BuildContext context) {
@@ -513,135 +517,135 @@ class _AdminFinanceReportsSectionState
 
     showDialog<void>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => AlertDialog(
-          title: Text(ctx.l10n.dialogReconcileBalanceTitle),
-          content: SingleChildScrollView(
-            child: Form(
-              key: formKey,
-              autovalidateMode: AutovalidateMode.onUserInteraction,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  DropdownButtonFormField<String>(
-                    initialValue: accountId,
-                    decoration: InputDecoration(
-                      labelText: ctx.l10n.fieldSelectAccount,
+      builder: (ctx) => DisposeOnUnmount(
+        notifiers: <ChangeNotifier>[balCtrl, noteCtrl],
+        child: StatefulBuilder(
+          builder: (ctx, setModalState) => AlertDialog(
+            title: Text(ctx.l10n.dialogReconcileBalanceTitle),
+            content: SingleChildScrollView(
+              child: Form(
+                key: formKey,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    DropdownButtonFormField<String>(
+                      initialValue: accountId,
+                      decoration: InputDecoration(
+                        labelText: ctx.l10n.fieldSelectAccount,
+                      ),
+                      items: repo.bankAccounts
+                          .map(
+                            (a) => DropdownMenuItem<String>(
+                              value: a.id,
+                              child: Text(a.bankName),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) {
+                          final acc = repo.bankAccounts
+                              .where((a) => a.id == v)
+                              .firstOrNull;
+                          if (acc == null) return;
+                          setModalState(() {
+                            accountId = v;
+                            balCtrl.text = RupiahFormatter.formatDigits(
+                              acc.balanceIdr,
+                            );
+                          });
+                        }
+                      },
                     ),
-                    items: repo.bankAccounts
-                        .map(
-                          (a) => DropdownMenuItem<String>(
-                            value: a.id,
-                            child: Text(a.bankName),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) {
-                        final acc = repo.bankAccounts
-                            .where((a) => a.id == v)
-                            .firstOrNull;
-                        if (acc == null) return;
-                        setModalState(() {
-                          accountId = v;
-                          balCtrl.text = RupiahFormatter.formatDigits(
-                            acc.balanceIdr,
-                          );
-                        });
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  TextFormField(
-                    controller: balCtrl,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: const <TextInputFormatter>[
-                      RupiahInputFormatter(),
-                    ],
-                    validator: (v) => AppInputValidators.validateRupiahAmount(
-                      v,
-                      fieldName: ctx.l10n.fieldBankOrCashBalance,
-                      allowZero: true,
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: balCtrl,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: const <TextInputFormatter>[
+                        RupiahInputFormatter(),
+                      ],
+                      validator: (v) => AppInputValidators.validateRupiahAmount(
+                        v,
+                        fieldName: ctx.l10n.fieldBankOrCashBalance,
+                        allowZero: true,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: ctx.l10n.fieldBankOrCashBalance,
+                        prefixText: 'Rp ',
+                      ),
                     ),
-                    decoration: InputDecoration(
-                      labelText: ctx.l10n.fieldBankOrCashBalance,
-                      prefixText: 'Rp ',
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: noteCtrl,
+                      inputFormatters: AppInputFormatters.note,
+                      decoration: InputDecoration(
+                        labelText: ctx.l10n.fieldDiscrepancyNote,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextFormField(
-                    controller: noteCtrl,
-                    inputFormatters: AppInputFormatters.note,
-                    decoration: InputDecoration(
-                      labelText: ctx.l10n.fieldDiscrepancyNote,
+                    const SizedBox(height: 12),
+                    AppPhotoPickerCard(
+                      title: 'Foto bukti kas / saldo bank',
+                      subtitle:
+                          'Lampirkan tangkapan layar saldo atau foto kas fisik.',
+                      mediaOcrService: repo.mediaOcrService,
+                      isDemoMode: repo.isDemoMode,
+                      photoBytes: cashPhotoBytes,
+                      requiredPhoto: true,
+                      cameraButtonKey: const ValueKey<String>(
+                        'reconcile_photo_camera_btn',
+                      ),
+                      galleryButtonKey: const ValueKey<String>(
+                        'reconcile_photo_gallery_btn',
+                      ),
+                      demoSeedTag: 'reconcile_cash',
+                      onPhotoChanged: (bytes) =>
+                          setModalState(() => cashPhotoBytes = bytes),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  AppPhotoPickerCard(
-                    title: 'Foto bukti kas / saldo bank',
-                    subtitle:
-                        'Lampirkan tangkapan layar saldo atau foto kas fisik.',
-                    mediaOcrService: repo.mediaOcrService,
-                    isDemoMode: repo.isDemoMode,
-                    photoBytes: cashPhotoBytes,
-                    requiredPhoto: true,
-                    cameraButtonKey: const ValueKey<String>(
-                      'reconcile_photo_camera_btn',
-                    ),
-                    galleryButtonKey: const ValueKey<String>(
-                      'reconcile_photo_gallery_btn',
-                    ),
-                    demoSeedTag: 'reconcile_cash',
-                    onPhotoChanged: (bytes) =>
-                        setModalState(() => cashPhotoBytes = bytes),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (!formKey.currentState!.validate()) return;
-                if (cashPhotoBytes == null) {
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  if (!formKey.currentState!.validate()) return;
+                  if (cashPhotoBytes == null) {
+                    _showMessage(
+                      context,
+                      'Lampirkan foto bukti kas atau saldo bank terlebih dahulu.',
+                      isError: true,
+                    );
+                    return;
+                  }
+                  final amount = RupiahFormatter.parseDigits(balCtrl.text);
+                  final res = repo.submitReconciliation(
+                    accountId: accountId,
+                    bankStatementBalanceIdr: amount,
+                    hasPhysicalCashPhoto: true,
+                    cashPhotoBytes: cashPhotoBytes,
+                    varianceNote: noteCtrl.text,
+                  );
+                  Navigator.of(ctx).pop();
                   _showMessage(
                     context,
-                    'Lampirkan foto bukti kas atau saldo bank terlebih dahulu.',
-                    isError: true,
+                    res.isFailure
+                        ? res.errorOrNull!.message
+                        : 'Rekonsiliasi rekening disimpan.',
+                    isError: res.isFailure,
                   );
-                  return;
-                }
-                final amount = RupiahFormatter.parseDigits(balCtrl.text);
-                final res = repo.submitReconciliation(
-                  accountId: accountId,
-                  bankStatementBalanceIdr: amount,
-                  hasPhysicalCashPhoto: true,
-                  cashPhotoBytes: cashPhotoBytes,
-                  varianceNote: noteCtrl.text,
-                );
-                Navigator.of(ctx).pop();
-                _showMessage(
-                  context,
-                  res.isFailure
-                      ? res.errorOrNull!.message
-                      : 'Rekonsiliasi rekening disimpan.',
-                  isError: res.isFailure,
-                );
-              },
-              child: const Text('Simpan'),
-            ),
-          ],
+                },
+                child: const Text('Simpan'),
+              ),
+            ],
+          ),
         ),
       ),
-    ).whenComplete(() {
-      balCtrl.dispose();
-      noteCtrl.dispose();
-    });
+    );
   }
 
   @override

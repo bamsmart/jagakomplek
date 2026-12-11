@@ -11,6 +11,7 @@ import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
+import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_schedule_days.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
@@ -67,127 +68,190 @@ class _AdminGuardsAndPatrolSectionState
     final nameCtrl = TextEditingController();
     final phoneCtrl = TextEditingController();
     GuardType type = GuardType.reserve;
+    var saving = false;
+    String? dialogError;
 
     showDialog<void>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) {
-          final canSave =
-              AppInputValidators.validateFullName(
-                    nameCtrl.text,
-                    fieldName: 'Nama satpam',
-                  ) ==
-                  null &&
-              AppInputValidators.validateIndonesianPhone(
-                    phoneCtrl.text,
-                    fieldName: 'Nomor HP',
-                  ) ==
-                  null;
-          return AlertDialog(
-            title: Text(ctx.l10n.dialogAddGuardTitle),
-            content: Form(
-              key: formKey,
-              autovalidateMode: AutovalidateMode.onUserInteraction,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  TextFormField(
-                    controller: nameCtrl,
-                    inputFormatters: AppInputFormatters.personName,
-                    textCapitalization: TextCapitalization.words,
-                    onChanged: (_) => setModalState(() {}),
-                    validator: (v) => AppInputValidators.validateFullName(
-                      v,
+      builder: (ctx) => DisposeOnUnmount(
+        notifiers: <ChangeNotifier>[nameCtrl, phoneCtrl],
+        child: StatefulBuilder(
+          builder: (ctx, setModalState) {
+            final canSave =
+                AppInputValidators.validateFullName(
+                      nameCtrl.text,
                       fieldName: 'Nama satpam',
+                    ) ==
+                    null &&
+                AppInputValidators.validateIndonesianPhone(
+                      phoneCtrl.text,
+                      fieldName: 'Nomor HP',
+                    ) ==
+                    null;
+            return AlertDialog(
+              title: Text(ctx.l10n.dialogAddGuardTitle),
+              content: Form(
+                key: formKey,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    TextFormField(
+                      controller: nameCtrl,
+                      inputFormatters: AppInputFormatters.personName,
+                      textCapitalization: TextCapitalization.words,
+                      onChanged: (_) => setModalState(() {}),
+                      validator: (v) => AppInputValidators.validateFullName(
+                        v,
+                        fieldName: 'Nama satpam',
+                      ),
+                      decoration: InputDecoration(
+                        labelText: ctx.l10n.fieldFullName,
+                        hintText: ctx.l10n.hintGuardName,
+                      ),
                     ),
-                    decoration: InputDecoration(
-                      labelText: ctx.l10n.fieldFullName,
-                      hintText: ctx.l10n.hintGuardName,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextFormField(
-                    controller: phoneCtrl,
-                    inputFormatters: AppInputFormatters.phone,
-                    keyboardType: TextInputType.phone,
-                    onChanged: (_) => setModalState(() {}),
-                    validator: (v) =>
-                        AppInputValidators.validateIndonesianPhone(
-                          v,
-                          fieldName: ctx.l10n.fieldPhoneNumber,
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: phoneCtrl,
+                      inputFormatters: AppInputFormatters.phone,
+                      keyboardType: TextInputType.phone,
+                      onChanged: (_) => setModalState(() {}),
+                      validator: (v) =>
+                          AppInputValidators.validateIndonesianPhone(
+                            v,
+                            fieldName: ctx.l10n.fieldPhoneNumber,
+                          ),
+                      decoration: InputDecoration(
+                        labelText: ctx.l10n.fieldPhoneNumber,
+                        hintText: ctx.l10n.hintPhoneExample,
+                        suffixIcon: ContactPickerIconButton(
+                          mediaService: widget.repository.mediaOcrService,
+                          phoneController: phoneCtrl,
+                          nameController: nameCtrl,
+                          onPicked: (_) => setModalState(() {}),
                         ),
-                    decoration: InputDecoration(
-                      labelText: ctx.l10n.fieldPhoneNumber,
-                      hintText: ctx.l10n.hintPhoneExample,
-                      suffixIcon: ContactPickerIconButton(
-                        mediaService: widget.repository.mediaOcrService,
-                        phoneController: phoneCtrl,
-                        nameController: nameCtrl,
-                        onPicked: (_) => setModalState(() {}),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: <Widget>[
-                      ChoiceChip(
-                        label: const Text('Tetap'),
-                        selected: type == GuardType.permanent,
-                        onSelected: (_) =>
-                            setModalState(() => type = GuardType.permanent),
-                      ),
-                      ChoiceChip(
-                        label: const Text('Cadangan'),
-                        selected: type == GuardType.reserve,
-                        onSelected: (_) =>
-                            setModalState(() => type = GuardType.reserve),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: <Widget>[
+                        ChoiceChip(
+                          label: const Text('Tetap'),
+                          selected: type == GuardType.permanent,
+                          onSelected: (_) =>
+                              setModalState(() => type = GuardType.permanent),
+                        ),
+                        ChoiceChip(
+                          label: const Text('Cadangan'),
+                          selected: type == GuardType.reserve,
+                          onSelected: (_) =>
+                              setModalState(() => type = GuardType.reserve),
+                        ),
+                      ],
+                    ),
+                    if (dialogError != null) ...<Widget>[
+                      const SizedBox(height: 8),
+                      Text(
+                        dialogError!,
+                        key: const ValueKey<String>('add_guard_error_text'),
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.dangerText,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ],
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('Batal'),
-              ),
-              FilledButton(
-                onPressed: canSave
-                    ? () {
-                        if (!formKey.currentState!.validate()) return;
-                        final res = widget.repository.addGuardProfile(
-                          fullName: nameCtrl.text,
-                          phone: phoneCtrl.text,
-                          guardType: type,
-                          baseSalaryIdr: type == GuardType.permanent
-                              ? 2600000
-                              : 0,
-                          reserveShiftRateIdr: 100000,
-                        );
-                        Navigator.of(ctx).pop();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              res.isFailure
-                                  ? res.errorOrNull!.message
-                                  : 'Satpam ditambahkan dengan PIN awal 123456.',
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Batal'),
+                ),
+                FilledButton(
+                  key: const ValueKey<String>('add_guard_save_btn'),
+                  onPressed: canSave && !saving
+                      ? () async {
+                          if (!(formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
+                          final messenger = ScaffoldMessenger.maybeOf(context);
+                          final fullName = nameCtrl.text.trim();
+                          final phone = phoneCtrl.text.trim();
+                          final session = AppSessionScope.maybeOf(context);
+                          final rpc = widget.repository.isDemoMode
+                              ? null
+                              : session?.effectiveRpcGateway;
+                          String message;
+                          if (rpc != null) {
+                            // Saved on the server so the post phone and
+                            // other pengurus see the same guard and PIN.
+                            setModalState(() {
+                              saving = true;
+                              dialogError = null;
+                            });
+                            final res = await rpc.addGuardQuick(
+                              fullName: fullName,
+                              phone: phone,
+                              guardType: type.name,
+                            );
+                            if (res.isFailure) {
+                              if (ctx.mounted) {
+                                setModalState(() {
+                                  saving = false;
+                                  dialogError = res.errorOrNull!.message;
+                                });
+                              }
+                              return;
+                            }
+                            final added = res.valueOrNull!;
+                            await session?.hydrateActiveCloudComplex(
+                              preserveRoute: true,
+                              inPlaceIfSameComplex: true,
+                            );
+                            message = added.initialPin == null
+                                ? 'Satpam $fullName ditambahkan.'
+                                : 'Satpam $fullName ditambahkan. PIN awal: '
+                                      '${added.initialPin}. Catat dan berikan '
+                                      'langsung ke satpam.';
+                          } else {
+                            final res = widget.repository.addGuardProfile(
+                              fullName: fullName,
+                              phone: phone,
+                              guardType: type,
+                              baseSalaryIdr: type == GuardType.permanent
+                                  ? 2600000
+                                  : 0,
+                              reserveShiftRateIdr: 100000,
+                            );
+                            if (res.isFailure) {
+                              setModalState(
+                                () => dialogError = res.errorOrNull!.message,
+                              );
+                              return;
+                            }
+                            message =
+                                'Satpam ditambahkan dengan PIN awal 123456.';
+                          }
+                          if (ctx.mounted) Navigator.of(ctx).pop();
+                          messenger?.showSnackBar(
+                            SnackBar(
+                              duration: const Duration(seconds: 8),
+                              content: Text(message),
                             ),
-                          ),
-                        );
-                      }
-                    : null,
-                child: const Text('Simpan'),
-              ),
-            ],
-          );
-        },
+                          );
+                        }
+                      : null,
+                  child: Text(saving ? 'Menyimpan...' : 'Simpan'),
+                ),
+              ],
+            );
+          },
+        ),
       ),
-    ).whenComplete(() {
-      nameCtrl.dispose();
-      phoneCtrl.dispose();
-    });
+    );
   }
 
   String _guardName(KomplekRepository repo, String guardId) {
@@ -669,6 +733,7 @@ class _AdminGuardsAndPatrolSectionState
 
                   return AppSurfaceCard(
                     child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Column(
                           mainAxisSize: MainAxisSize.min,
@@ -723,30 +788,34 @@ class _AdminGuardsAndPatrolSectionState
                                   color: AppColors.textSecondary,
                                 ),
                               ),
+                              const SizedBox(height: 8),
+                              if (paid)
+                                const StatusPill(
+                                  label: 'Sudah dibayar',
+                                  tone: SemanticTone.success,
+                                )
+                              else
+                                OutlinedButton(
+                                  onPressed: () {
+                                    final res = repo.recordPayrollPaid(
+                                      g.id,
+                                      period,
+                                    );
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          res.isFailure
+                                              ? res.errorOrNull!.message
+                                              : 'Gaji ${g.fullName} dicatat sudah dibayar.',
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  child: const Text('Catat bayar'),
+                                ),
                             ],
                           ),
                         ),
-                        if (paid)
-                          const StatusPill(
-                            label: 'Sudah dibayar',
-                            tone: SemanticTone.success,
-                          )
-                        else
-                          OutlinedButton(
-                            onPressed: () {
-                              final res = repo.recordPayrollPaid(g.id, period);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    res.isFailure
-                                        ? res.errorOrNull!.message
-                                        : 'Gaji ${g.fullName} dicatat sudah dibayar.',
-                                  ),
-                                ),
-                              );
-                            },
-                            child: const Text('Catat bayar'),
-                          ),
                       ],
                     ),
                   );

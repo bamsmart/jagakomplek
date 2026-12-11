@@ -14,6 +14,7 @@ import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
@@ -60,6 +61,10 @@ class _AdminHousesResidentsSectionState
       if (saving) return;
       final block = blockCtrl.text.trim();
       final number = numberCtrl.text.trim();
+      if (block.isEmpty || number.isEmpty) {
+        setModalState(() => sheetError = 'Isi blok dan nomor rumah.');
+        return;
+      }
       final addressChanged =
           block.toUpperCase() != house.block.toUpperCase() ||
           number.toUpperCase() != house.number.toUpperCase();
@@ -127,241 +132,243 @@ class _AdminHousesResidentsSectionState
       showAppModalBottomSheet<void>(
         context: context,
         maxWidth: 560,
-        builder: (ctx) => StatefulBuilder(
-          builder: (ctx, setModalState) => Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        'Rumah ${house.displayLabel} · ${house.gang}',
-                        style: Theme.of(ctx).textTheme.titleLarge,
+        builder: (ctx) => DisposeOnUnmount(
+          notifiers: <ChangeNotifier>[blockCtrl, numberCtrl],
+          child: StatefulBuilder(
+            builder: (ctx, setModalState) => Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          'Rumah ${house.displayLabel} · ${house.gang}',
+                          style: Theme.of(ctx).textTheme.titleLarge,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      StatusPill(
+                        label: 'Kode ${house.uniqueCodeFormatted}',
+                        tone: SemanticTone.success,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Penghuni: ${house.residentNames.join(', ')}',
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                  if (house.agreementNote != null)
+                    Text(
+                      'Catatan: ${house.agreementNote}',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppColors.textSecondary,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    StatusPill(
-                      label: 'Kode ${house.uniqueCodeFormatted}',
-                      tone: SemanticTone.success,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Penghuni: ${house.residentNames.join(', ')}',
-                  style: const TextStyle(fontSize: 14),
-                ),
-                if (house.agreementNote != null)
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Blok dan nomor rumah',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: TextField(
+                          key: const ValueKey<String>('house_edit_block_field'),
+                          controller: blockCtrl,
+                          textCapitalization: TextCapitalization.characters,
+                          inputFormatters: AppInputFormatters.shortText,
+                          decoration: InputDecoration(
+                            labelText: ctx.l10n.fieldBlock,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          key: const ValueKey<String>(
+                            'house_edit_number_field',
+                          ),
+                          controller: numberCtrl,
+                          textCapitalization: TextCapitalization.characters,
+                          inputFormatters: AppInputFormatters.shortText,
+                          decoration: InputDecoration(
+                            labelText: ctx.l10n.fieldHouseNumber,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
                   Text(
-                    'Catatan: ${house.agreementNote}',
+                    'Tagihan dan riwayat bayar tetap ikut rumah ini.',
                     style: TextStyle(
                       fontSize: 14,
                       color: AppColors.textSecondary,
                     ),
                   ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Blok dan nomor rumah',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: TextField(
-                        key: const ValueKey<String>('house_edit_block_field'),
-                        controller: blockCtrl,
-                        textCapitalization: TextCapitalization.characters,
-                        inputFormatters: AppInputFormatters.shortText,
-                        decoration: InputDecoration(
-                          labelText: ctx.l10n.fieldBlock,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        key: const ValueKey<String>('house_edit_number_field'),
-                        controller: numberCtrl,
-                        textCapitalization: TextCapitalization.characters,
-                        inputFormatters: AppInputFormatters.shortText,
-                        decoration: InputDecoration(
-                          labelText: ctx.l10n.fieldHouseNumber,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Tagihan dan riwayat bayar tetap ikut rumah ini.',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: AppColors.textSecondary,
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Ubah status rumah (P04)',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                   ),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Ubah status rumah (P04)',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  children: HouseStatus.values.map((s) {
-                    final label = switch (s) {
-                      HouseStatus.occupied => 'Dihuni',
-                      HouseStatus.rented => 'Disewa',
-                      HouseStatus.vacant => 'Kosong',
-                    };
-                    return ChoiceChip(
-                      label: Text(label),
-                      selected: selectedStatus == s,
-                      onSelected: (_) =>
-                          setModalState(() => selectedStatus = s),
-                    );
-                  }).toList(),
-                ),
-                if (selectedStatus == HouseStatus.vacant) ...<Widget>[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Wrap(
                     spacing: 8,
-                    children: VacantFeeMode.values.map((vm) {
-                      final label = switch (vm) {
-                        VacantFeeMode.securityOnly => 'Keamanan saja',
-                        VacantFeeMode.exempt => 'Bebas iuran',
-                        VacantFeeMode.full => 'Penuh',
+                    children: HouseStatus.values.map((s) {
+                      final label = switch (s) {
+                        HouseStatus.occupied => 'Dihuni',
+                        HouseStatus.rented => 'Disewa',
+                        HouseStatus.vacant => 'Kosong',
                       };
                       return ChoiceChip(
                         label: Text(label),
-                        selected: selectedVacant == vm,
+                        selected: selectedStatus == s,
                         onSelected: (_) =>
-                            setModalState(() => selectedVacant = vm),
+                            setModalState(() => selectedStatus = s),
                       );
                     }).toList(),
                   ),
-                ],
-                if (sheetError != null) ...<Widget>[
-                  const SizedBox(height: 8),
-                  Text(
-                    sheetError!,
-                    key: const ValueKey<String>('house_edit_error_text'),
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: AppColors.dangerText,
-                      fontWeight: FontWeight.w600,
+                  if (selectedStatus == HouseStatus.vacant) ...<Widget>[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: VacantFeeMode.values.map((vm) {
+                        final label = switch (vm) {
+                          VacantFeeMode.securityOnly => 'Keamanan saja',
+                          VacantFeeMode.exempt => 'Bebas iuran',
+                          VacantFeeMode.full => 'Penuh',
+                        };
+                        return ChoiceChip(
+                          label: Text(label),
+                          selected: selectedVacant == vm,
+                          onSelected: (_) =>
+                              setModalState(() => selectedVacant = vm),
+                        );
+                      }).toList(),
                     ),
+                  ],
+                  if (sheetError != null) ...<Widget>[
+                    const SizedBox(height: 8),
+                    Text(
+                      sheetError!,
+                      key: const ValueKey<String>('house_edit_error_text'),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppColors.dangerText,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: FilledButton(
+                          key: const ValueKey<String>('house_edit_save_btn'),
+                          onPressed: saving
+                              ? null
+                              : () => save(ctx, setModalState),
+                          child: Text(saving ? 'Menyimpan...' : 'Simpan'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () {
+                            final res = widget.repository
+                                .recordCashPaymentByCommittee(
+                                  houseId: house.id,
+                                  month: currentMonth,
+                                );
+                            Navigator.of(ctx).pop();
+                            _showMessage(
+                              context,
+                              res.isFailure
+                                  ? res.errorOrNull!.message
+                                  : 'Bayar tunai ${house.displayLabel} dicatat.',
+                              isError: res.isFailure,
+                            );
+                          },
+                          child: const Text('Catat bayar tunai'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      final msg = widget.repository
+                          .buildWhatsappBillReminderText(house, currentMonth);
+                      Clipboard.setData(ClipboardData(text: msg));
+                      Navigator.of(ctx).pop();
+                      _showMessage(
+                        context,
+                        'Pesan pengingat tagihan WA untuk ${house.displayLabel} disalin.',
+                      );
+                    },
+                    icon: const Icon(Icons.copy, size: 16),
+                    label: const Text('Salin pengingat tagihan WhatsApp'),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          initialValue: mergeTargetId,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            labelText: ctx.l10n.fieldMergePrimaryHouse,
+                          ),
+                          items: widget.repository.houses
+                              .where(
+                                (o) => o.id != house.id && !o.isMergedChild,
+                              )
+                              .take(12)
+                              .map(
+                                (o) => DropdownMenuItem<String>(
+                                  value: o.id,
+                                  child: Text('Rumah ${o.displayLabel}'),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (v) =>
+                              setModalState(() => mergeTargetId = v),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: mergeTargetId == null
+                            ? null
+                            : () {
+                                final res = widget.repository.mergeHouses(
+                                  childHouseId: house.id,
+                                  targetHouseId: mergeTargetId!,
+                                );
+                                Navigator.of(ctx).pop();
+                                _showMessage(
+                                  context,
+                                  res.isFailure
+                                      ? res.errorOrNull!.message
+                                      : 'Rumah digabungkan.',
+                                  isError: res.isFailure,
+                                );
+                              },
+                        child: const Text('Gabungkan'),
+                      ),
+                    ],
                   ),
                 ],
-                const SizedBox(height: 10),
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: FilledButton(
-                        key: const ValueKey<String>('house_edit_save_btn'),
-                        onPressed: saving
-                            ? null
-                            : () => save(ctx, setModalState),
-                        child: Text(saving ? 'Menyimpan...' : 'Simpan'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () {
-                          final res = widget.repository
-                              .recordCashPaymentByCommittee(
-                                houseId: house.id,
-                                month: currentMonth,
-                              );
-                          Navigator.of(ctx).pop();
-                          _showMessage(
-                            context,
-                            res.isFailure
-                                ? res.errorOrNull!.message
-                                : 'Bayar tunai ${house.displayLabel} dicatat.',
-                            isError: res.isFailure,
-                          );
-                        },
-                        child: const Text('Catat bayar tunai'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    final msg = widget.repository.buildWhatsappBillReminderText(
-                      house,
-                      currentMonth,
-                    );
-                    Clipboard.setData(ClipboardData(text: msg));
-                    Navigator.of(ctx).pop();
-                    _showMessage(
-                      context,
-                      'Pesan pengingat tagihan WA untuk ${house.displayLabel} disalin.',
-                    );
-                  },
-                  icon: const Icon(Icons.copy, size: 16),
-                  label: const Text('Salin pengingat tagihan WhatsApp'),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: mergeTargetId,
-                        isExpanded: true,
-                        decoration: InputDecoration(
-                          labelText: ctx.l10n.fieldMergePrimaryHouse,
-                        ),
-                        items: widget.repository.houses
-                            .where((o) => o.id != house.id && !o.isMergedChild)
-                            .take(12)
-                            .map(
-                              (o) => DropdownMenuItem<String>(
-                                value: o.id,
-                                child: Text('Rumah ${o.displayLabel}'),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (v) =>
-                            setModalState(() => mergeTargetId = v),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    TextButton(
-                      onPressed: mergeTargetId == null
-                          ? null
-                          : () {
-                              final res = widget.repository.mergeHouses(
-                                childHouseId: house.id,
-                                targetHouseId: mergeTargetId!,
-                              );
-                              Navigator.of(ctx).pop();
-                              _showMessage(
-                                context,
-                                res.isFailure
-                                    ? res.errorOrNull!.message
-                                    : 'Rumah digabungkan.',
-                                isError: res.isFailure,
-                              );
-                            },
-                      child: const Text('Gabungkan'),
-                    ),
-                  ],
-                ),
-              ],
+              ),
             ),
           ),
         ),
-      ).whenComplete(() {
-        blockCtrl.dispose();
-        numberCtrl.dispose();
-      }),
+      ),
     );
   }
 
@@ -685,59 +692,66 @@ class _AdminDuesAndMutationsSectionState
     );
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Ubah tarif ${comp.name} (P07)'),
-        content: Form(
-          key: formKey,
-          autovalidateMode: AutovalidateMode.onUserInteraction,
-          child: TextFormField(
-            controller: rateCtrl,
-            keyboardType: TextInputType.number,
-            inputFormatters: const <TextInputFormatter>[RupiahInputFormatter()],
-            validator: (v) => AppInputValidators.validateRupiahAmount(
-              v,
-              fieldName: 'Tarif baru',
-              minIdr: 1000,
-            ),
-            decoration: InputDecoration(
-              labelText: ctx.l10n.fieldNewMonthlyRate,
-              prefixText: 'Rp ',
-              hintText: ctx.l10n.hintNewMonthlyRate,
-              helperText:
-                  'Otomatis membuat selisih kenaikan untuk tahun berjalan',
+      builder: (ctx) => DisposeOnUnmount(
+        notifiers: <ChangeNotifier>[rateCtrl],
+        child: AlertDialog(
+          title: Text('Ubah tarif ${comp.name} (P07)'),
+          content: Form(
+            key: formKey,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            child: TextFormField(
+              controller: rateCtrl,
+              keyboardType: TextInputType.number,
+              inputFormatters: const <TextInputFormatter>[
+                RupiahInputFormatter(),
+              ],
+              validator: (v) => AppInputValidators.validateRupiahAmount(
+                v,
+                fieldName: 'Tarif baru',
+                minIdr: 1000,
+              ),
+              decoration: InputDecoration(
+                labelText: ctx.l10n.fieldNewMonthlyRate,
+                prefixText: 'Rp ',
+                hintText: ctx.l10n.hintNewMonthlyRate,
+                helperText:
+                    'Otomatis membuat selisih kenaikan untuk tahun berjalan',
+              ),
             ),
           ),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (!formKey.currentState!.validate()) return;
-              final amt = RupiahFormatter.parseDigits(rateCtrl.text);
-              final res = widget.repository.applyRateChangeProposal(
-                componentId: comp.id,
-                newAmountIdr: amt,
-                effectiveMonth: BillingMonth.fromWib(widget.repository.nowWib),
-              );
-              Navigator.of(ctx).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    res.isFailure
-                        ? res.errorOrNull!.message
-                        : 'Tarif ${comp.name} diperbarui ke ${RupiahFormatter.format(amt)}.',
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (!formKey.currentState!.validate()) return;
+                final amt = RupiahFormatter.parseDigits(rateCtrl.text);
+                final res = widget.repository.applyRateChangeProposal(
+                  componentId: comp.id,
+                  newAmountIdr: amt,
+                  effectiveMonth: BillingMonth.fromWib(
+                    widget.repository.nowWib,
                   ),
-                ),
-              );
-            },
-            child: const Text('Terapkan tarif'),
-          ),
-        ],
+                );
+                Navigator.of(ctx).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      res.isFailure
+                          ? res.errorOrNull!.message
+                          : 'Tarif ${comp.name} diperbarui ke ${RupiahFormatter.format(amt)}.',
+                    ),
+                  ),
+                );
+              },
+              child: const Text('Terapkan tarif'),
+            ),
+          ],
+        ),
       ),
-    ).whenComplete(rateCtrl.dispose);
+    );
   }
 
   void _openAdHocDialog(BuildContext context) {
@@ -749,100 +763,100 @@ class _AdminDuesAndMutationsSectionState
     int months = 3;
     showDialog<void>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => AlertDialog(
-          title: Text(ctx.l10n.dialogCreateSpecialDuesTitle),
-          content: Form(
-            key: formKey,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                TextFormField(
-                  controller: nameCtrl,
-                  inputFormatters: AppInputFormatters.shortText,
-                  validator: (v) => AppInputValidators.validateRequiredText(
-                    v,
-                    fieldName: ctx.l10n.fieldDuesName,
-                    minLength: 3,
-                  ),
-                  decoration: InputDecoration(
-                    labelText: ctx.l10n.fieldDuesName,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: amtCtrl,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: const <TextInputFormatter>[
-                    RupiahInputFormatter(),
-                  ],
-                  validator: (v) => AppInputValidators.validateRupiahAmount(
-                    v,
-                    fieldName: ctx.l10n.fieldMonthlyAmountPerHouse,
-                    minIdr: 1000,
-                  ),
-                  decoration: InputDecoration(
-                    labelText: ctx.l10n.fieldMonthlyAmountPerHouse,
-                    prefixText: 'Rp ',
-                    hintText: ctx.l10n.hintSpecialDuesAmount,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 6,
-                  children: <int>[1, 3, 6].map((m) {
-                    return ChoiceChip(
-                      label: Text('$m bln'),
-                      selected: months == m,
-                      onSelected: (_) => setModalState(() => months = m),
-                    );
-                  }).toList(),
-                ),
-              ],
-            ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (!formKey.currentState!.validate()) return;
-                final amt = RupiahFormatter.parseDigits(amtCtrl.text);
-                final res = widget.repository.createAdHocFee(
-                  name: nameCtrl.text,
-                  monthlyAmountIdr: amt,
-                  startMonth: BillingMonth.fromWib(
-                    widget.repository.nowWib,
-                  ).addMonths(1),
-                  installmentMonths: months,
-                  targetStatuses: <HouseStatus>{
-                    HouseStatus.occupied,
-                    HouseStatus.rented,
-                  },
-                );
-                Navigator.of(ctx).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      res.isFailure
-                          ? res.errorOrNull!.message
-                          : 'Iuran tambahan berhasil diterbitkan.',
+      builder: (ctx) => DisposeOnUnmount(
+        notifiers: <ChangeNotifier>[nameCtrl, amtCtrl],
+        child: StatefulBuilder(
+          builder: (ctx, setModalState) => AlertDialog(
+            title: Text(ctx.l10n.dialogCreateSpecialDuesTitle),
+            content: Form(
+              key: formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  TextFormField(
+                    controller: nameCtrl,
+                    inputFormatters: AppInputFormatters.shortText,
+                    validator: (v) => AppInputValidators.validateRequiredText(
+                      v,
+                      fieldName: ctx.l10n.fieldDuesName,
+                      minLength: 3,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: ctx.l10n.fieldDuesName,
                     ),
                   ),
-                );
-              },
-              child: const Text('Buat iuran'),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: amtCtrl,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: const <TextInputFormatter>[
+                      RupiahInputFormatter(),
+                    ],
+                    validator: (v) => AppInputValidators.validateRupiahAmount(
+                      v,
+                      fieldName: ctx.l10n.fieldMonthlyAmountPerHouse,
+                      minIdr: 1000,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: ctx.l10n.fieldMonthlyAmountPerHouse,
+                      prefixText: 'Rp ',
+                      hintText: ctx.l10n.hintSpecialDuesAmount,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    children: <int>[1, 3, 6].map((m) {
+                      return ChoiceChip(
+                        label: Text('$m bln'),
+                        selected: months == m,
+                        onSelected: (_) => setModalState(() => months = m),
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
             ),
-          ],
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  if (!formKey.currentState!.validate()) return;
+                  final amt = RupiahFormatter.parseDigits(amtCtrl.text);
+                  final res = widget.repository.createAdHocFee(
+                    name: nameCtrl.text,
+                    monthlyAmountIdr: amt,
+                    startMonth: BillingMonth.fromWib(
+                      widget.repository.nowWib,
+                    ).addMonths(1),
+                    installmentMonths: months,
+                    targetStatuses: <HouseStatus>{
+                      HouseStatus.occupied,
+                      HouseStatus.rented,
+                    },
+                  );
+                  Navigator.of(ctx).pop();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        res.isFailure
+                            ? res.errorOrNull!.message
+                            : 'Iuran tambahan berhasil diterbitkan.',
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('Buat iuran'),
+              ),
+            ],
+          ),
         ),
       ),
-    ).whenComplete(() {
-      nameCtrl.dispose();
-      amtCtrl.dispose();
-    });
+    );
   }
 
   @override
@@ -972,38 +986,41 @@ Future<String?> _askRejectReason(BuildContext context, String name) {
   final controller = TextEditingController();
   return showDialog<String>(
     context: context,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setState) {
-        final ok = controller.text.trim().length >= 5;
-        return AlertDialog(
-          title: Text('Tolak pendaftaran $name?'),
-          content: TextField(
-            key: const ValueKey<String>('reject_reason_field'),
-            controller: controller,
-            autofocus: true,
-            maxLines: 3,
-            maxLength: 200,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              labelText: ctx.l10n.rejectReasonLabel,
-              helperText: 'Contoh: nomor rumah salah, cek lagi.',
+    builder: (ctx) => DisposeOnUnmount(
+      notifiers: <ChangeNotifier>[controller],
+      child: StatefulBuilder(
+        builder: (ctx, setState) {
+          final ok = controller.text.trim().length >= 5;
+          return AlertDialog(
+            title: Text('Tolak pendaftaran $name?'),
+            content: TextField(
+              key: const ValueKey<String>('reject_reason_field'),
+              controller: controller,
+              autofocus: true,
+              maxLines: 3,
+              maxLength: 200,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: ctx.l10n.rejectReasonLabel,
+                helperText: 'Contoh: nomor rumah salah, cek lagi.',
+              ),
             ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              key: const ValueKey<String>('reject_reason_confirm'),
-              onPressed: ok
-                  ? () => Navigator.of(ctx).pop(controller.text.trim())
-                  : null,
-              child: const Text('Tolak'),
-            ),
-          ],
-        );
-      },
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                key: const ValueKey<String>('reject_reason_confirm'),
+                onPressed: ok
+                    ? () => Navigator.of(ctx).pop(controller.text.trim())
+                    : null,
+                child: const Text('Tolak'),
+              ),
+            ],
+          );
+        },
+      ),
     ),
   );
 }

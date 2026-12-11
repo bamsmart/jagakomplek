@@ -10,6 +10,7 @@ import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
@@ -70,66 +71,69 @@ class _AdminComplaintsAnnouncementsSectionState
 
     showDialog<void>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => AlertDialog(
-          title: Text(ctx.l10n.dialogAssignToGuardTitle),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              DropdownButtonFormField<String>(
-                initialValue: selectedGuardId,
-                decoration: InputDecoration(
-                  labelText: ctx.l10n.fieldSelectGuard,
+      builder: (ctx) => DisposeOnUnmount(
+        notifiers: <ChangeNotifier>[noteCtrl],
+        child: StatefulBuilder(
+          builder: (ctx, setModalState) => AlertDialog(
+            title: Text(ctx.l10n.dialogAssignToGuardTitle),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                DropdownButtonFormField<String>(
+                  initialValue: selectedGuardId,
+                  decoration: InputDecoration(
+                    labelText: ctx.l10n.fieldSelectGuard,
+                  ),
+                  items: repo.guards
+                      .map(
+                        (g) => DropdownMenuItem<String>(
+                          value: g.id,
+                          child: Text(g.fullName),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setModalState(() => selectedGuardId = v);
+                  },
                 ),
-                items: repo.guards
-                    .map(
-                      (g) => DropdownMenuItem<String>(
-                        value: g.id,
-                        child: Text(g.fullName),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setModalState(() => selectedGuardId = v);
-                },
+                const SizedBox(height: 8),
+                TextField(
+                  controller: noteCtrl,
+                  inputFormatters: AppInputFormatters.note,
+                  decoration: InputDecoration(
+                    labelText: ctx.l10n.fieldInstructionForGuard,
+                  ),
+                ),
+              ],
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Batal'),
               ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: noteCtrl,
-                inputFormatters: AppInputFormatters.note,
-                decoration: InputDecoration(
-                  labelText: ctx.l10n.fieldInstructionForGuard,
-                ),
+              FilledButton(
+                onPressed: () {
+                  final res = repo.assignComplaintToGuard(
+                    complaintId: c.id,
+                    guardId: selectedGuardId,
+                    note: noteCtrl.text,
+                  );
+                  Navigator.of(ctx).pop();
+                  _showMessage(
+                    context,
+                    res.isFailure
+                        ? res.errorOrNull!.message
+                        : 'Keluhan ditugaskan ke satpam.',
+                    isError: res.isFailure,
+                  );
+                },
+                child: const Text('Tugaskan'),
               ),
             ],
           ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final res = repo.assignComplaintToGuard(
-                  complaintId: c.id,
-                  guardId: selectedGuardId,
-                  note: noteCtrl.text,
-                );
-                Navigator.of(ctx).pop();
-                _showMessage(
-                  context,
-                  res.isFailure
-                      ? res.errorOrNull!.message
-                      : 'Keluhan ditugaskan ke satpam.',
-                  isError: res.isFailure,
-                );
-              },
-              child: const Text('Tugaskan'),
-            ),
-          ],
         ),
       ),
-    ).whenComplete(noteCtrl.dispose);
+    );
   }
 
   void _openCompleteComplaintDialog(BuildContext context, Complaint c) {
@@ -139,77 +143,80 @@ class _AdminComplaintsAnnouncementsSectionState
 
     showDialog<void>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => AlertDialog(
-          title: Text('Selesaikan keluhan (${c.visibleHouseLabel})'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                AppPhotoPickerCard(
-                  title: ctx.l10n.afterPhotoTitle,
-                  subtitle: ctx.l10n.afterPhotoSubtitle,
-                  mediaOcrService: repo.mediaOcrService,
-                  isDemoMode: repo.isDemoMode,
-                  photoBytes: afterPhotoBytes,
-                  requiredPhoto: true,
-                  cameraButtonKey: ValueKey<String>(
-                    'admin_complaint_after_cam_${c.id}',
+      builder: (ctx) => DisposeOnUnmount(
+        notifiers: <ChangeNotifier>[noteCtrl],
+        child: StatefulBuilder(
+          builder: (ctx, setModalState) => AlertDialog(
+            title: Text('Selesaikan keluhan (${c.visibleHouseLabel})'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  AppPhotoPickerCard(
+                    title: ctx.l10n.afterPhotoTitle,
+                    subtitle: ctx.l10n.afterPhotoSubtitle,
+                    mediaOcrService: repo.mediaOcrService,
+                    isDemoMode: repo.isDemoMode,
+                    photoBytes: afterPhotoBytes,
+                    requiredPhoto: true,
+                    cameraButtonKey: ValueKey<String>(
+                      'admin_complaint_after_cam_${c.id}',
+                    ),
+                    galleryButtonKey: ValueKey<String>(
+                      'admin_complaint_after_gal_${c.id}',
+                    ),
+                    demoSeedTag: 'admin_complaint_after_${c.id}',
+                    onPhotoChanged: (bytes) =>
+                        setModalState(() => afterPhotoBytes = bytes),
                   ),
-                  galleryButtonKey: ValueKey<String>(
-                    'admin_complaint_after_gal_${c.id}',
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: noteCtrl,
+                    inputFormatters: AppInputFormatters.note,
+                    maxLines: 2,
+                    decoration: InputDecoration(
+                      labelText: ctx.l10n.fieldResolutionNote,
+                      hintText: ctx.l10n.hintFixedNormal,
+                    ),
                   ),
-                  demoSeedTag: 'admin_complaint_after_${c.id}',
-                  onPhotoChanged: (bytes) =>
-                      setModalState(() => afterPhotoBytes = bytes),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: noteCtrl,
-                  inputFormatters: AppInputFormatters.note,
-                  maxLines: 2,
-                  decoration: InputDecoration(
-                    labelText: ctx.l10n.fieldResolutionNote,
-                    hintText: ctx.l10n.hintFixedNormal,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final res = repo.completeComplaintTask(
-                  complaintId: c.id,
-                  actorName: repo.currentUser.fullName,
-                  resolutionNote: noteCtrl.text.trim().isEmpty
-                      ? 'Diselesaikan pengurus dengan foto after.'
-                      : noteCtrl.text,
-                  hasAfterPhoto: afterPhotoBytes != null,
-                  afterPhotoBytes: afterPhotoBytes,
-                );
-                if (res.isFailure) {
-                  _showMessage(
-                    context,
-                    res.errorOrNull!.message,
-                    isError: true,
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final res = repo.completeComplaintTask(
+                    complaintId: c.id,
+                    actorName: repo.currentUser.fullName,
+                    resolutionNote: noteCtrl.text.trim().isEmpty
+                        ? 'Diselesaikan pengurus dengan foto after.'
+                        : noteCtrl.text,
+                    hasAfterPhoto: afterPhotoBytes != null,
+                    afterPhotoBytes: afterPhotoBytes,
                   );
-                  return;
-                }
-                Navigator.of(ctx).pop();
-                _showMessage(context, 'Keluhan diselesaikan.');
-              },
-              child: const Text('Tandai selesai'),
-            ),
-          ],
+                  if (res.isFailure) {
+                    _showMessage(
+                      context,
+                      res.errorOrNull!.message,
+                      isError: true,
+                    );
+                    return;
+                  }
+                  Navigator.of(ctx).pop();
+                  _showMessage(context, 'Keluhan diselesaikan.');
+                },
+                child: const Text('Tandai selesai'),
+              ),
+            ],
+          ),
         ),
       ),
-    ).whenComplete(noteCtrl.dispose);
+    );
   }
 
   @override

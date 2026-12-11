@@ -13,6 +13,7 @@ import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
@@ -33,72 +34,75 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
     final explanationCtrl = TextEditingController();
     showDialog<void>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => AlertDialog(
-          title: Text('Sanggah ronde ${round.window.roundNumber}'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children:
-                    <String>[
-                      'Hujan deras / cuaca',
-                      'Menangani kejadian / darurat',
-                      'Kendala GPS / sinyal',
-                    ].map((c) {
-                      return ChoiceChip(
-                        label: Text(c, style: const TextStyle(fontSize: 14)),
-                        selected: reasonCategory == c,
-                        onSelected: (_) =>
-                            setModalState(() => reasonCategory = c),
-                      );
-                    }).toList(),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: explanationCtrl,
-                inputFormatters: AppInputFormatters.note,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  labelText: ctx.l10n.fieldCoordinatorExplanation,
-                  hintText: ctx.l10n.hintRainHelpExample,
+      builder: (ctx) => DisposeOnUnmount(
+        notifiers: <ChangeNotifier>[explanationCtrl],
+        child: StatefulBuilder(
+          builder: (ctx, setModalState) => AlertDialog(
+            title: Text('Sanggah ronde ${round.window.roundNumber}'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children:
+                      <String>[
+                        'Hujan deras / cuaca',
+                        'Menangani kejadian / darurat',
+                        'Kendala GPS / sinyal',
+                      ].map((c) {
+                        return ChoiceChip(
+                          label: Text(c, style: const TextStyle(fontSize: 14)),
+                          selected: reasonCategory == c,
+                          onSelected: (_) =>
+                              setModalState(() => reasonCategory = c),
+                        );
+                      }).toList(),
                 ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: explanationCtrl,
+                  inputFormatters: AppInputFormatters.note,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    labelText: ctx.l10n.fieldCoordinatorExplanation,
+                    hintText: ctx.l10n.hintRainHelpExample,
+                  ),
+                ),
+              ],
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final res = repository.submitPatrolDispute(
+                    roundId: round.id,
+                    guardId: round.guardId,
+                    reasonCategory: reasonCategory,
+                    explanation: explanationCtrl.text,
+                  );
+                  Navigator.of(ctx).pop();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        res.isFailure
+                            ? res.errorOrNull!.message
+                            : 'Sanggahan dikirim ke Koordinator Keamanan.',
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('Kirim sanggahan'),
               ),
             ],
           ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final res = repository.submitPatrolDispute(
-                  roundId: round.id,
-                  guardId: round.guardId,
-                  reasonCategory: reasonCategory,
-                  explanation: explanationCtrl.text,
-                );
-                Navigator.of(ctx).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      res.isFailure
-                          ? res.errorOrNull!.message
-                          : 'Sanggahan dikirim ke Koordinator Keamanan.',
-                    ),
-                  ),
-                );
-              },
-              child: const Text('Kirim sanggahan'),
-            ),
-          ],
         ),
       ),
-    ).whenComplete(explanationCtrl.dispose);
+    );
   }
 
   @override
@@ -457,80 +461,84 @@ class EntrustedHousesView extends StatelessWidget {
     Uint8List? checkPhotoBytes;
     showDialog<void>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => AlertDialog(
-          title: Text('Cek Rumah ${e.houseLabel}'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                AppPhotoPickerCard(
-                  title: 'Foto kondisi rumah',
-                  subtitle: 'Ambil foto pagar / lampu teras sebagai bukti cek.',
-                  mediaOcrService: repository.mediaOcrService,
-                  isDemoMode: repository.isDemoMode,
-                  photoBytes: checkPhotoBytes,
-                  requiredPhoto: true,
-                  allowGallery: false,
-                  cameraButtonKey: ValueKey<String>(
-                    'entrusted_photo_btn_${e.id}',
+      builder: (ctx) => DisposeOnUnmount(
+        notifiers: <ChangeNotifier>[noteCtrl],
+        child: StatefulBuilder(
+          builder: (ctx, setModalState) => AlertDialog(
+            title: Text('Cek Rumah ${e.houseLabel}'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  AppPhotoPickerCard(
+                    title: 'Foto kondisi rumah',
+                    subtitle:
+                        'Ambil foto pagar / lampu teras sebagai bukti cek.',
+                    mediaOcrService: repository.mediaOcrService,
+                    isDemoMode: repository.isDemoMode,
+                    photoBytes: checkPhotoBytes,
+                    requiredPhoto: true,
+                    allowGallery: false,
+                    cameraButtonKey: ValueKey<String>(
+                      'entrusted_photo_btn_${e.id}',
+                    ),
+                    demoSeedTag: 'entrusted_${e.id}',
+                    onPhotoChanged: (bytes) =>
+                        setModalState(() => checkPhotoBytes = bytes),
                   ),
-                  demoSeedTag: 'entrusted_${e.id}',
-                  onPhotoChanged: (bytes) =>
-                      setModalState(() => checkPhotoBytes = bytes),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: noteCtrl,
-                  inputFormatters: AppInputFormatters.note,
-                  maxLines: 2,
-                  decoration: InputDecoration(
-                    labelText: ctx.l10n.fieldConditionNote,
-                    hintText: ctx.l10n.hintHouseConditionExample,
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: noteCtrl,
+                    inputFormatters: AppInputFormatters.note,
+                    maxLines: 2,
+                    decoration: InputDecoration(
+                      labelText: ctx.l10n.fieldConditionNote,
+                      hintText: ctx.l10n.hintHouseConditionExample,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (checkPhotoBytes == null) {
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  if (checkPhotoBytes == null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Ambil foto kondisi rumah terlebih dahulu.',
+                        ),
+                      ),
+                    );
+                    return;
+                  }
+                  repository.markEntrustedHouseChecked(
+                    entryId: e.id,
+                    guardName: repository.currentGuard?.fullName ?? 'Satpam',
+                    photoBytes: checkPhotoBytes,
+                    notes: noteCtrl.text,
+                  );
+                  Navigator.of(ctx).pop();
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
+                    SnackBar(
                       content: Text(
-                        'Ambil foto kondisi rumah terlebih dahulu.',
+                        'Pengecekan & foto Rumah ${e.houseLabel} tersimpan.',
                       ),
                     ),
                   );
-                  return;
-                }
-                repository.markEntrustedHouseChecked(
-                  entryId: e.id,
-                  guardName: repository.currentGuard?.fullName ?? 'Satpam',
-                  photoBytes: checkPhotoBytes,
-                  notes: noteCtrl.text,
-                );
-                Navigator.of(ctx).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'Pengecekan & foto Rumah ${e.houseLabel} tersimpan.',
-                    ),
-                  ),
-                );
-              },
-              child: const Text('Simpan pengecekan'),
-            ),
-          ],
+                },
+                child: const Text('Simpan pengecekan'),
+              ),
+            ],
+          ),
         ),
       ),
-    ).whenComplete(noteCtrl.dispose);
+    );
   }
 }
 
@@ -550,80 +558,83 @@ class GuardComplaintTasksView extends StatelessWidget {
     Uint8List? afterPhotoBytes;
     showDialog<void>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => AlertDialog(
-          title: Text('Selesaikan tugas (${c.visibleHouseLabel})'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                AppPhotoPickerCard(
-                  title: context.l10n.afterPhotoTitle,
-                  subtitle: context.l10n.afterPhotoSubtitle,
-                  mediaOcrService: repository.mediaOcrService,
-                  isDemoMode: repository.isDemoMode,
-                  photoBytes: afterPhotoBytes,
-                  requiredPhoto: true,
-                  cameraButtonKey: ValueKey<String>(
-                    'guard_complaint_after_cam_${c.id}',
+      builder: (ctx) => DisposeOnUnmount(
+        notifiers: <ChangeNotifier>[notesCtrl],
+        child: StatefulBuilder(
+          builder: (ctx, setModalState) => AlertDialog(
+            title: Text('Selesaikan tugas (${c.visibleHouseLabel})'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  AppPhotoPickerCard(
+                    title: context.l10n.afterPhotoTitle,
+                    subtitle: context.l10n.afterPhotoSubtitle,
+                    mediaOcrService: repository.mediaOcrService,
+                    isDemoMode: repository.isDemoMode,
+                    photoBytes: afterPhotoBytes,
+                    requiredPhoto: true,
+                    cameraButtonKey: ValueKey<String>(
+                      'guard_complaint_after_cam_${c.id}',
+                    ),
+                    galleryButtonKey: ValueKey<String>(
+                      'guard_complaint_after_gal_${c.id}',
+                    ),
+                    demoSeedTag: 'complaint_after_${c.id}',
+                    onPhotoChanged: (bytes) =>
+                        setModalState(() => afterPhotoBytes = bytes),
                   ),
-                  galleryButtonKey: ValueKey<String>(
-                    'guard_complaint_after_gal_${c.id}',
-                  ),
-                  demoSeedTag: 'complaint_after_${c.id}',
-                  onPhotoChanged: (bytes) =>
-                      setModalState(() => afterPhotoBytes = bytes),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: notesCtrl,
-                  inputFormatters: AppInputFormatters.note,
-                  maxLines: 2,
-                  decoration: InputDecoration(
-                    labelText: ctx.l10n.fieldResolutionNote,
-                    hintText: ctx.l10n.hintLampFixedExample,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              key: ValueKey<String>('guard_complaint_submit_${c.id}'),
-              onPressed: () {
-                final res = repository.completeComplaintTask(
-                  complaintId: c.id,
-                  actorName: repository.currentGuard?.fullName ?? 'Satpam',
-                  resolutionNote: notesCtrl.text,
-                  hasAfterPhoto: afterPhotoBytes != null,
-                  afterPhotoBytes: afterPhotoBytes,
-                );
-                if (res.isFailure) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(res.errorOrNull!.message)),
-                  );
-                  return;
-                }
-                Navigator.of(ctx).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Tugas selesai & foto after dikirim ke warga.',
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: notesCtrl,
+                    inputFormatters: AppInputFormatters.note,
+                    maxLines: 2,
+                    decoration: InputDecoration(
+                      labelText: ctx.l10n.fieldResolutionNote,
+                      hintText: ctx.l10n.hintLampFixedExample,
                     ),
                   ),
-                );
-              },
-              child: const Text('Tandai selesai'),
+                ],
+              ),
             ),
-          ],
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                key: ValueKey<String>('guard_complaint_submit_${c.id}'),
+                onPressed: () {
+                  final res = repository.completeComplaintTask(
+                    complaintId: c.id,
+                    actorName: repository.currentGuard?.fullName ?? 'Satpam',
+                    resolutionNote: notesCtrl.text,
+                    hasAfterPhoto: afterPhotoBytes != null,
+                    afterPhotoBytes: afterPhotoBytes,
+                  );
+                  if (res.isFailure) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(res.errorOrNull!.message)),
+                    );
+                    return;
+                  }
+                  Navigator.of(ctx).pop();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Tugas selesai & foto after dikirim ke warga.',
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('Tandai selesai'),
+              ),
+            ],
+          ),
         ),
       ),
-    ).whenComplete(notesCtrl.dispose);
+    );
   }
 
   @override
