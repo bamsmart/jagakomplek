@@ -25,3 +25,17 @@ Dokumen rencana kerja:
 - `panduan-tahap0-akun.md` : panduan menyiapkan akun server bersama.
 - `panduan-uji-hp-fisik.md` : skenario uji onboarding di HP sungguhan (buat komplek,
   undangan, HP pos, satpam, kesiapan, warga), termasuk kasus tepi per use case.
+
+Aset tambahan (disalin dari folder proyek pada 10 Des 2026):
+
+- `ui-ux-refresh/` : mockup PNG pembaruan tampilan (pilihan 3 tema, sistem desain kawung,
+  kontras nominal, beranda, masuk dan shift, sebelum-sesudah). Subfolder `melati-revamp/`
+  berisi revamp tema Melati per kelompok layar.
+- `brand/ikon-splash/` : PNG alternatif ikon aplikasi (`altA`/`altB`/`altC`, `board`),
+  ikon final rumah berlencana, ilustrasi intro (`ill1`-`ill3`), dan contoh intro di aplikasi.
+  Sumber vektor yang dipakai aplikasi tetap di `brand/*.svg`.
+- `golive/` : `tasklist-bams-langkah-demi-langkah.md` (urutan tugas go-live untuk Bams) dan
+  `panduan-web-cloudflare.md` (rilis versi web lewat Cloudflare).
+- `testing/rencana-test-case-dan-tes-otomatis.md` : rencana test case dan tes otomatis.
+- `desain/mockup-html/` : mockup HTML lepas (Tailwind CDN), `kas-komplek.html` dan
+  `keluhan-warga.html`. Buka langsung di browser.
