@@ -94,11 +94,15 @@
        Android (buka bila sudah terpasang, atau pasang), atau lanjut di
        browser. Aplikasi web baru dimuat setelah memilih lanjut di browser,
        supaya HP tidak memuat dua kali. -->
+  <!-- HP Android: aplikasi sudah terpasang -> langsung ke aplikasi, supaya
+       tidak dipakai dobel di browser dan di aplikasi. Belum terpasang dan
+       membuka link undangan -> pilihan buka, pasang, atau lanjut di browser.
+       Aplikasi web baru dimuat bila memang dipakai di browser. -->
   <div id="jk-native" role="dialog" aria-modal="true" aria-labelledby="jk-native-title">
     <div class="jk-card">
       <img src="icons/Icon-192.png" alt="">
       <h1 id="jk-native-title">Buka undangan di aplikasi</h1>
-      <p>Aplikasi Android Jaga Komplek lebih ringan dan bisa memberi notifikasi tagihan dan persetujuan.</p>
+      <p id="jk-native-msg">Aplikasi Android Jaga Komplek lebih ringan dan bisa memberi notifikasi tagihan dan persetujuan.</p>
       <a id="jk-native-open" href="#">Buka di aplikasi</a>
       <a id="jk-native-install" class="jk-secondary" href="#" rel="noopener">Pasang aplikasi Android</a>
       <button type="button" id="jk-native-web" class="jk-link">Lanjut di browser</button>
@@ -108,12 +112,16 @@
   <script>
     (function () {
       var PKG = 'com.yubana.jagakomplek';
+      var loaded = false;
       function loadFlutter() {
+        if (loaded) return;
+        loaded = true;
         var s = document.createElement('script');
         s.src = 'flutter_bootstrap.js';
         s.async = true;
         document.body.appendChild(s);
       }
+      function el(id) { return document.getElementById(id); }
       try {
         var path = location.pathname;
         var isInvite = /^\/(gabung|pos)\/[A-Za-z0-9]{4,12}\/?$/.test(path);
@@ -121,24 +129,66 @@
         var standalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
         var params = new URLSearchParams(location.search);
         var skip = params.get('web') === '1' || sessionStorage.getItem('jk_native_skip') === '1';
-        if (!(isInvite && isAndroid && !standalone && !skip)) { loadFlutter(); return; }
+        if (!isAndroid || standalone || skip) { loadFlutter(); return; }
 
         var meta = document.querySelector('meta[name="jk-android-install-url"]');
         var install = (meta && meta.content) ||
           ('https://play.google.com/store/apps/details?id=' + PKG);
-        var intent = 'intent://' + location.host + path +
-          '#Intent;scheme=https;package=' + PKG +
-          ';S.browser_fallback_url=' + encodeURIComponent(install) + ';end';
+        // Link undangan dibuka di aplikasi dengan kodenya; halaman lain
+        // membuka aplikasi dari awal.
+        var intent = isInvite
+          ? 'intent://' + location.host + path + '#Intent;scheme=https;package=' + PKG +
+            ';S.browser_fallback_url=' + encodeURIComponent(install) + ';end'
+          : 'intent:#Intent;action=android.intent.action.MAIN;' +
+            'category=android.intent.category.LAUNCHER;package=' + PKG + ';end';
 
-        document.getElementById('jk-native-open').href = intent;
-        document.getElementById('jk-native-install').href = install;
-        document.getElementById('jk-native-web').addEventListener('click', function () {
+        el('jk-native-open').href = intent;
+        el('jk-native-install').href = install;
+        el('jk-native-web').addEventListener('click', function () {
           try { sessionStorage.setItem('jk_native_skip', '1'); } catch (e) {}
-          document.getElementById('jk-native').classList.remove('jk-show');
+          el('jk-native').classList.remove('jk-show');
           if (history.replaceState) history.replaceState(null, '', path);
           loadFlutter();
         });
-        document.getElementById('jk-native').classList.add('jk-show');
+
+        function showChooser() {
+          el('jk-native').classList.add('jk-show');
+        }
+        function showInstalled() {
+          // Sudah terpasang: hanya ada tombol buka aplikasi, dan langsung
+          // dicoba dibuka.
+          el('jk-native-title').textContent = 'Aplikasi Jaga Komplek sudah terpasang';
+          el('jk-native-msg').textContent = isInvite
+            ? 'Undangan dibuka di aplikasi. Kalau aplikasi tidak terbuka, ketuk tombol di bawah.'
+            : 'Pakai aplikasinya saja supaya data dan notifikasi tidak dobel. Kalau aplikasi tidak terbuka, ketuk tombol di bawah.';
+          el('jk-native-open').textContent = 'Buka aplikasi';
+          el('jk-native-install').style.display = 'none';
+          el('jk-native-web').style.display = 'none';
+          showChooser();
+          location.href = intent;
+        }
+        function notInstalled() {
+          if (isInvite) showChooser(); else loadFlutter();
+        }
+
+        if (navigator.getInstalledRelatedApps) {
+          var done = false;
+          var timer = setTimeout(function () { if (!done) { done = true; notInstalled(); } }, 1500);
+          navigator.getInstalledRelatedApps().then(function (apps) {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            var has = (apps || []).some(function (a) { return a.id === PKG; });
+            if (has) showInstalled(); else notInstalled();
+          }, function () {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            notInstalled();
+          });
+        } else {
+          notInstalled();
+        }
       } catch (e) {
         loadFlutter();
       }
