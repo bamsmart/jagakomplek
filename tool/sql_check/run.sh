@@ -25,3 +25,20 @@ for f in "$ROOT"/tool/sql_check/scenarios/*.sql; do
   echo "== $(basename "$f")"
   "${P[@]}" -d jk -f "$f"
 done
+
+# Reset data uji (tool/reset): semua data hilang, struktur tetap, komplek
+# baru bisa langsung dibuat lagi.
+echo "== reset_test_data.sql"
+"${P[@]}" -d jk -f "$ROOT/tool/reset/reset_test_data.sql" 2>/dev/null
+"${P[@]}" -d jk <<'SQL'
+DO $$ BEGIN
+  ASSERT (SELECT count(*) FROM complexes) = 0, 'komplek masih ada';
+  ASSERT (SELECT count(*) FROM users) = 0, 'akun masih ada';
+  ASSERT (SELECT count(*) FROM bills) = 0, 'tagihan masih ada';
+  ASSERT (SELECT count(*) FROM schema_migrations) > 0, 'riwayat migrasi ikut terhapus';
+END $$;
+SET request.jwt.claims = '{"sub":"uid-after-reset","email":"baru@example.com"}';
+SELECT count(*) = 1 AS komplek_baru_bisa_dibuat
+FROM create_complex_v2('Komplek Baru','Pak Baru','081200009999','A','1','occupied','BCA','1234567890','Pak Baru',100000,50000,'op_reset');
+SQL
+echo "reset_test_data OK"
