@@ -359,7 +359,21 @@ void main() {
       tester,
       RupiahFormatter.formatDigits(oneMonthSubtotal(repo)),
     );
-    await tester.tap(find.byKey(const ValueKey<String>('submit_proof_btn')));
+    final unknownCheckbox = find.byKey(
+      const ValueKey<String>('confirm_unknown_receipt_checkbox'),
+    );
+    if (unknownCheckbox.evaluate().isNotEmpty) {
+      await tester.ensureVisible(unknownCheckbox);
+      await tester.tap(unknownCheckbox);
+      await tester.pumpAndSettle();
+      final box = tester.widget<Checkbox>(
+        find.descendant(of: unknownCheckbox, matching: find.byType(Checkbox)),
+      );
+      expect(box.value, isTrue);
+    }
+    final submitBtn = find.byKey(const ValueKey<String>('submit_proof_btn'));
+    await tester.ensureVisible(submitBtn);
+    await tester.tap(submitBtn);
     await tester.pumpAndSettle();
     final payment = repo.payments.first;
     expect(payment.isFlaggedSuspicious, isTrue);

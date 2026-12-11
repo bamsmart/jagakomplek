@@ -126,6 +126,18 @@ final class WibDateTime {
     return DateTime.utc(year, month, day, hour, minute, second);
   }
 
+  /// Converts a fake-UTC WIB wall-clock [DateTime] back into a real UTC
+  /// instant (WIB minus 7 hours) before sending to Supabase RPCs/Storage.
+  static DateTime wibToUtc(DateTime wib) => DateTime.utc(
+    wib.year,
+    wib.month,
+    wib.day,
+    wib.hour,
+    wib.minute,
+    wib.second,
+    wib.millisecond,
+  ).subtract(wibOffset);
+
   /// Resolves the logical shift date for night shifts (`22.00–06.00`).
   ///
   /// Example: `2027-01-01 01:30 WIB` during a night shift belongs to `2026-12-31`

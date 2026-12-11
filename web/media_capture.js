@@ -199,4 +199,62 @@
   window.jagaKomplekPickImage = function (maxDim, quality) {
     return pickViaFileInput(null, maxDim || 1600, quality || 82);
   };
+
+  window.jagaKomplekDownloadBytes = function (bytes, fileName, mimeType) {
+    try {
+      var blob = new Blob([bytes], { type: mimeType || 'application/octet-stream' });
+      var url = URL.createObjectURL(blob);
+      var anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = fileName || 'download.bin';
+      anchor.style.display = 'none';
+      document.body.appendChild(anchor);
+      anchor.click();
+      setTimeout(function () {
+        URL.revokeObjectURL(url);
+        if (anchor.parentNode) {
+          anchor.parentNode.removeChild(anchor);
+        }
+      }, 1500);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  };
+
+  window.jagaKomplekPickFileBytes = function (accept) {
+    return new Promise(function (resolve) {
+      var input = document.createElement('input');
+      input.type = 'file';
+      if (accept) input.accept = accept;
+      input.style.display = 'none';
+      document.body.appendChild(input);
+      var settled = false;
+      function done(value) {
+        if (settled) return;
+        settled = true;
+        if (input.parentNode) input.parentNode.removeChild(input);
+        resolve(value);
+      }
+      input.addEventListener('change', function () {
+        var file = input.files && input.files[0];
+        if (!file) {
+          done(null);
+          return;
+        }
+        var reader = new FileReader();
+        reader.onload = function () {
+          done(new Uint8Array(reader.result));
+        };
+        reader.onerror = function () {
+          done(null);
+        };
+        reader.readAsArrayBuffer(file);
+      });
+      input.addEventListener('cancel', function () {
+        done(null);
+      });
+      input.click();
+    });
+  };
 })();

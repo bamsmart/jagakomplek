@@ -1,7 +1,9 @@
 name: Deploy Jaga Komplek (Staging & Production)
 
 on:
-  push:
+  workflow_run:
+    workflows: ["Jaga Komplek CI"]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
     inputs:
@@ -18,11 +20,16 @@ jobs:
   deploy-supabase:
     name: Deploy Supabase Migrations & Edge Functions
     runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
     environment: ${{ github.event_name == 'workflow_dispatch' && inputs.environment || 'staging' }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: supabase/setup-cli@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           version: latest
 
@@ -37,6 +44,7 @@ jobs:
             exit 0
           fi
           supabase link --project-ref "$SUPABASE_PROJECT_REF"
+          supabase db push --dry-run
           # CLI baru meminta konfirmasi; tanpa --yes migrasi tidak pernah
           # terpasang (0027 gagal 10 Des 2026) dan aplikasi memanggil RPC
           # yang belum ada di server. Disetujui Bams, 11 Des 2026.

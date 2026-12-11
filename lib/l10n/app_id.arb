@@ -765,5 +765,11 @@
   "payDuplicatesSkipped": "{count} foto duplikat dilewati otomatis.",
   "@payDuplicatesSkipped": {
     "placeholders": { "count": { "type": "int" } }
-  }
+  },
+  "unsyncedQueueLogoutTitle": "Ada data belum terkirim",
+  "unsyncedQueueLogoutBody": "Masih ada {count} data offline yang belum tersinkron ke server. Jika keluar atau ganti akun sekarang, data tersebut akan terhapus dari perangkat ini.",
+  "@unsyncedQueueLogoutBody": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "unsyncedQueueLogoutConfirm": "Tetap keluar"
 }

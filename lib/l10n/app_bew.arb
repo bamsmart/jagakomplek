@@ -477,5 +477,8 @@
   "payBatchOcrAmount": "OCR: {amount}",
   "payBatchOcrUnread": "Nominal kagak kebaca · isi manual",
   "payBatchRemove": "Hapus struk",
-  "payDuplicatesSkipped": "{count} foto dobel dilewatin otomatis."
+  "payDuplicatesSkipped": "{count} foto dobel dilewatin otomatis.",
+  "unsyncedQueueLogoutTitle": "Ada data belon kekirim",
+  "unsyncedQueueLogoutBody": "Masih ada {count} data offline yang belon kesinkron ke server. Kalo keluar atau ganti akun sekarang, data ntu bakal kehapus dari HP ini.",
+  "unsyncedQueueLogoutConfirm": "Tetep keluar"
 }

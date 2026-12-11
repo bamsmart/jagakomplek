@@ -162,6 +162,194 @@ final class ScheduleAndPatrolEngine {
     );
   }
 
+  /// Generates a fair, non-backdated schedule starting on [effectiveStartDate]
+  /// through [endDateInclusive], honoring the coordinator's chosen guard
+  /// rotation order ([orderedGuards]: who starts first, who follows next) and
+  /// balancing total shifts, per-shift-type (`pagi/siang/malam`) counts, and
+  /// weekend counts across all active guards (`max - min <= 1`).
+  AppResult<ScheduleGenerationReport> generateFairSchedule({
+    required String complexId,
+    required DateTime effectiveStartDate,
+    required DateTime endDateInclusive,
+    required DateTime todayWib,
+    required List<GuardProfile> orderedGuards,
+    required List<ShiftConfig> shiftConfigs,
+    DateTime? minEndAfterWib,
+  }) {
+    final startDay = DateTime.utc(
+      effectiveStartDate.year,
+      effectiveStartDate.month,
+      effectiveStartDate.day,
+    );
+    final today = DateTime.utc(todayWib.year, todayWib.month, todayWib.day);
+    if (startDay.isBefore(today)) {
+      return const AppFailure<ScheduleGenerationReport>(
+        AppException(
+          code: 'BACKDATE_NOT_ALLOWED',
+          message: 'Tanggal mulai berlaku tidak boleh sebelum hari ini.',
+        ),
+      );
+    }
+
+    final seenGuardIds = <String>{};
+    final activeGuards = <GuardProfile>[
+      for (final g in orderedGuards)
+        if (g.isActive && seenGuardIds.add(g.id)) g,
+    ];
+    if (activeGuards.isEmpty) {
+      return const AppFailure<ScheduleGenerationReport>(
+        AppException(
+          code: 'NO_GUARDS',
+          message: 'Tambah satpam dulu sebelum membuat jadwal.',
+        ),
+      );
+    }
+    if (shiftConfigs.isEmpty) {
+      return const AppFailure<ScheduleGenerationReport>(
+        AppException(
+          code: 'NO_SHIFTS',
+          message: 'Konfigurasi shift belum tersedia.',
+        ),
+      );
+    }
+
+    final endDay = DateTime.utc(
+      endDateInclusive.year,
+      endDateInclusive.month,
+      endDateInclusive.day,
+    );
+    if (endDay.isBefore(startDay)) {
+      return const AppFailure<ScheduleGenerationReport>(
+        AppException(
+          code: 'INVALID_RANGE',
+          message:
+              'Tanggal akhir jadwal harus sama atau setelah tanggal mulai.',
+        ),
+      );
+    }
+
+    final totalDays = endDay.difference(startDay).inDays + 1;
+    final n = activeGuards.length;
+    final totalCounts = <String, int>{for (final g in activeGuards) g.id: 0};
+    final shiftTypeCounts = <String, Map<ShiftCode, int>>{
+      for (final g in activeGuards)
+        g.id: <ShiftCode, int>{for (final s in shiftConfigs) s.code: 0},
+    };
+    final nightCounts = <String, int>{for (final g in activeGuards) g.id: 0};
+    final weekendCounts = <String, int>{for (final g in activeGuards) g.id: 0};
+
+    final assignments = <ShiftAssignment>[];
+    String? previousShiftGuardId;
+
+    for (var dayIdx = 0; dayIdx < totalDays; dayIdx++) {
+      final dateWib = startDay.add(Duration(days: dayIdx));
+      final isWeekend =
+          dateWib.weekday == DateTime.saturday ||
+          dateWib.weekday == DateTime.sunday;
+
+      for (var sIdx = 0; sIdx < shiftConfigs.length; sIdx++) {
+        final shift = shiftConfigs[sIdx];
+        final candidateAssignment = ShiftAssignment(
+          id:
+              'sched_${dateWib.year}_${dateWib.month.toString().padLeft(2, '0')}_'
+              '${dateWib.day}_${shift.code.name}',
+          complexId: complexId,
+          shiftDateWib: dateWib,
+          shiftConfig: shift,
+          guardId: activeGuards.first.id,
+        );
+
+        if (minEndAfterWib != null &&
+            !candidateAssignment.endWib.isAfter(minEndAfterWib)) {
+          continue;
+        }
+
+        // Pick the fairest guard, honoring the chosen rotation order on ties
+        // and avoiding immediate back-to-back shifts when >= 2 guards exist.
+        final rotationOffset = (dayIdx + sIdx) % n;
+        var pool = <int>[for (var i = 0; i < n; i++) (rotationOffset + i) % n];
+        if (n >= 2 && previousShiftGuardId != null) {
+          final nonConsecutive = pool
+              .where((i) => activeGuards[i].id != previousShiftGuardId)
+              .toList();
+          if (nonConsecutive.isNotEmpty) {
+            pool = nonConsecutive;
+          }
+        }
+
+        pool.sort((a, b) {
+          final ga = activeGuards[a].id;
+          final gb = activeGuards[b].id;
+          final totalCmp = (totalCounts[ga] ?? 0).compareTo(
+            totalCounts[gb] ?? 0,
+          );
+          if (totalCmp != 0) return totalCmp;
+
+          final typeCmp = (shiftTypeCounts[ga]?[shift.code] ?? 0).compareTo(
+            shiftTypeCounts[gb]?[shift.code] ?? 0,
+          );
+          if (typeCmp != 0) return typeCmp;
+
+          if (isWeekend) {
+            final wkCmp = (weekendCounts[ga] ?? 0).compareTo(
+              weekendCounts[gb] ?? 0,
+            );
+            if (wkCmp != 0) return wkCmp;
+          }
+          return 0; // preserve rotation order
+        });
+
+        final eligibleIdx = pool.cast<int?>().firstWhere(
+          (i) => validateAssignmentLimits(
+            guardId: activeGuards[i!].id,
+            candidate: candidateAssignment.copyWith(
+              guardId: activeGuards[i].id,
+            ),
+            existingAssignments: assignments,
+          ).isSuccess,
+          orElse: () => null,
+        );
+        if (eligibleIdx == null) {
+          continue;
+        }
+
+        final chosen = activeGuards[eligibleIdx];
+        previousShiftGuardId = chosen.id;
+
+        totalCounts[chosen.id] = (totalCounts[chosen.id] ?? 0) + 1;
+        shiftTypeCounts[chosen.id]![shift.code] =
+            (shiftTypeCounts[chosen.id]![shift.code] ?? 0) + 1;
+        if (shift.code == ShiftCode.malam) {
+          nightCounts[chosen.id] = (nightCounts[chosen.id] ?? 0) + 1;
+        }
+        if (isWeekend) {
+          weekendCounts[chosen.id] = (weekendCounts[chosen.id] ?? 0) + 1;
+        }
+
+        assignments.add(candidateAssignment.copyWith(guardId: chosen.id));
+      }
+    }
+
+    int diffOf(Map<String, int> counts) {
+      if (counts.isEmpty) return 0;
+      final vals = counts.values.toList()..sort();
+      return vals.last - vals.first;
+    }
+
+    final nightDiff = diffOf(nightCounts);
+    final weekendDiff = diffOf(weekendCounts);
+
+    return AppSuccess<ScheduleGenerationReport>(
+      ScheduleGenerationReport(
+        assignments: assignments,
+        openSlotsForReserve: const <ShiftAssignment>[],
+        nightShiftDiff: nightDiff,
+        weekendShiftDiff: weekendDiff,
+        requiresBalanceReview: nightDiff > 1 || weekendDiff > 1,
+      ),
+    );
+  }
+
   /// Validates max 2 consecutive shifts (16h) and mandatory 8h rest afterward.
   AppResult<void> validateAssignmentLimits({
     required String guardId,
@@ -285,6 +473,8 @@ final class ScheduleAndPatrolEngine {
     required ShiftOffer offer,
     required String guardId,
     required DateTime nowWib,
+    ShiftAssignment? assignment,
+    List<ShiftAssignment>? claimantAssignments,
   }) {
     if (offer.status != ShiftOfferStatus.open) {
       return const AppFailure(
@@ -293,6 +483,31 @@ final class ScheduleAndPatrolEngine {
           message: 'Shift sudah diambil',
         ),
       );
+    }
+    if (assignment != null && assignment.guardId == guardId) {
+      return const AppFailure(
+        AppException(
+          code: 'SELF_CLAIM_FORBIDDEN',
+          message: 'Tidak bisa mengambil tawaran shift milik sendiri.',
+        ),
+      );
+    }
+    if (assignment != null && !assignment.endWib.isAfter(nowWib)) {
+      return const AppFailure(
+        AppException(
+          code: 'OFFER_EXPIRED',
+          message: 'Tawaran shift sudah lewat.',
+        ),
+      );
+    }
+    if (assignment != null && claimantAssignments != null) {
+      final candidate = assignment.copyWith(guardId: guardId);
+      final limitCheck = validateAssignmentLimits(
+        guardId: guardId,
+        candidate: candidate,
+        existingAssignments: claimantAssignments,
+      );
+      if (limitCheck.isFailure) return AppFailure(limitCheck.errorOrNull!);
     }
 
     return AppSuccess(
@@ -386,11 +601,12 @@ final class ScheduleAndPatrolEngine {
     DateTime? handoverOccurredAtWib,
   }) {
     final windows = <PatrolWindow>[];
+    final intervalHours = config.patrolIntervalHours.clamp(1, 24);
     var cursor = assignment.startWib;
     var roundNum = 1;
 
     while (cursor.isBefore(assignment.endWib)) {
-      final nextEnd = cursor.add(Duration(hours: config.patrolIntervalHours));
+      final nextEnd = cursor.add(Duration(hours: intervalHours));
       final windowEnd = nextEnd.isAfter(assignment.endWib)
           ? assignment.endWib
           : nextEnd;
@@ -536,10 +752,38 @@ final class ScheduleAndPatrolEngine {
           ? 'Shift ${currentAssignment.shiftConfig.label.toLowerCase()} · ${currentAssignment.shiftConfig.timeRangeLabel}'
           : 'Sedang bertugas';
       final selfie = activeAttendance.selfieBytes;
-      final activePhoto = selfie ?? activeGuard.photoBytes;
-      final activePhotoCaption = selfie != null
-          ? 'Foto masuk shift ${WibDateTime.formatClock(activeAttendance.loginAtWib)}'
-          : (activeGuard.photoBytes != null ? 'Foto profil' : null);
+      final selfieUrl = activeAttendance.selfieUrl?.trim();
+      final hasSelfieUrl = selfieUrl != null && selfieUrl.isNotEmpty;
+      final profilePhotoUrl = activeGuard.photoUrl?.trim();
+      final hasProfilePhotoUrl =
+          profilePhotoUrl != null && profilePhotoUrl.isNotEmpty;
+
+      // Priority (T01): selfieBytes -> selfieUrl -> profilePhotoBytes -> profilePhotoUrl.
+      Uint8List? activePhoto;
+      String? activePhotoUrl;
+      String? activePhotoBucket;
+      String? activePhotoCaption;
+      if (selfie != null) {
+        activePhoto = selfie;
+        activePhotoUrl = hasSelfieUrl ? selfieUrl : null;
+        activePhotoBucket = hasSelfieUrl ? 'selfies' : null;
+        activePhotoCaption =
+            'Foto masuk shift ${WibDateTime.formatClock(activeAttendance.loginAtWib)}';
+      } else if (hasSelfieUrl) {
+        activePhotoUrl = selfieUrl;
+        activePhotoBucket = 'selfies';
+        activePhotoCaption =
+            'Foto masuk shift ${WibDateTime.formatClock(activeAttendance.loginAtWib)}';
+      } else if (activeGuard.photoBytes != null) {
+        activePhoto = activeGuard.photoBytes;
+        activePhotoUrl = hasProfilePhotoUrl ? profilePhotoUrl : null;
+        activePhotoBucket = hasProfilePhotoUrl ? 'avatars' : null;
+        activePhotoCaption = 'Foto profil';
+      } else if (hasProfilePhotoUrl) {
+        activePhotoUrl = profilePhotoUrl;
+        activePhotoBucket = 'avatars';
+        activePhotoCaption = 'Foto profil';
+      }
 
       if (activeAttendance.isEmergencyWeb) {
         return GuardCurrentDisplayState(
@@ -549,6 +793,8 @@ final class ScheduleAndPatrolEngine {
           guardName: activeGuard.fullName,
           guardInitials: activeGuard.initials,
           guardPhotoBytes: activePhoto,
+          guardPhotoUrl: activePhotoUrl,
+          guardPhotoBucket: activePhotoBucket,
           guardPhotoCaption: activePhotoCaption,
           badgeText: 'Mode darurat',
           phoneToCall: activePhone,
@@ -565,6 +811,8 @@ final class ScheduleAndPatrolEngine {
           guardName: activeGuard.fullName,
           guardInitials: activeGuard.initials,
           guardPhotoBytes: activePhoto,
+          guardPhotoUrl: activePhotoUrl,
+          guardPhotoBucket: activePhotoBucket,
           guardPhotoCaption: activePhotoCaption,
           badgeText: 'Pengganti',
           phoneToCall: activePhone,
@@ -580,6 +828,8 @@ final class ScheduleAndPatrolEngine {
         guardName: activeGuard.fullName,
         guardInitials: activeGuard.initials,
         guardPhotoBytes: activePhoto,
+        guardPhotoUrl: activePhotoUrl,
+        guardPhotoBucket: activePhotoBucket,
         guardPhotoCaption: activePhotoCaption,
         phoneToCall: activePhone,
         phoneLabel: 'Telepon ${activeGuard.fullName}',
@@ -588,6 +838,9 @@ final class ScheduleAndPatrolEngine {
     }
 
     if (holdingPreviousGuard != null) {
+      final holdingPhotoUrl = holdingPreviousGuard.photoUrl?.trim();
+      final hasHoldingPhotoUrl =
+          holdingPhotoUrl != null && holdingPhotoUrl.isNotEmpty;
       return GuardCurrentDisplayState(
         kind: GuardDisplayKind.previousGuardHolding,
         headline: 'Satpam bertugas sekarang',
@@ -595,7 +848,10 @@ final class ScheduleAndPatrolEngine {
         guardName: holdingPreviousGuard.fullName,
         guardInitials: holdingPreviousGuard.initials,
         guardPhotoBytes: holdingPreviousGuard.photoBytes,
-        guardPhotoCaption: holdingPreviousGuard.photoBytes != null
+        guardPhotoUrl: hasHoldingPhotoUrl ? holdingPhotoUrl : null,
+        guardPhotoBucket: hasHoldingPhotoUrl ? 'avatars' : null,
+        guardPhotoCaption:
+            holdingPreviousGuard.photoBytes != null || hasHoldingPhotoUrl
             ? 'Foto profil'
             : null,
         phoneToCall: holdingPreviousGuard.phoneMode == GuardPhoneMode.postShared

@@ -59,6 +59,15 @@ jobs:
           fi
           echo "OK: Pilot seed is isolated in supabase/seed.sql."
 
+      - name: Ensure migration version prefixes are unique
+        run: |
+          dups=$(ls supabase/migrations/*.sql | xargs -n1 basename | cut -d_ -f1 | sort | uniq -d)
+          if [ -n "$dups" ]; then
+            echo "ERROR: Duplicate migration version prefix(es): $dups"
+            exit 1
+          fi
+          echo "OK: All migration version prefixes are unique."
+
   test-supabase-sql:
     name: pgTAP Tests (migrations 0001+ on PostgreSQL 16)
     runs-on: ubuntu-24.04

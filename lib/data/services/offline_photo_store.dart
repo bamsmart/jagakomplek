@@ -15,6 +15,7 @@ abstract interface class OfflinePhotoBlobStore {
   Future<String> writeBytes(String operationId, Uint8List bytes);
   Future<Uint8List?> readBytes(String reference);
   Future<void> delete(String reference);
+  Future<void> clear();
 
   static OfflinePhotoBlobStore createDefault() =>
       impl.createDefaultOfflinePhotoBlobStore();

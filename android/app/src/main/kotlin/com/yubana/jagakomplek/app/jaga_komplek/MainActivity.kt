@@ -103,6 +103,8 @@ class MainActivity : FlutterFragmentActivity() {
                     "sdkInt" -> result.success(Build.VERSION.SDK_INT)
                     // Invite links and guard PINs are shared straight to WhatsApp.
                     "shareText" -> handleShareText(call, result)
+                    // Excel analytics and house templates shared via FileProvider.
+                    "shareBytes" -> handleShareBytes(call, result)
                     else -> result.notImplemented()
                 }
             }
@@ -120,6 +122,36 @@ class MainActivity : FlutterFragmentActivity() {
         }
         try {
             startActivity(Intent.createChooser(send, "Bagikan lewat"))
+            result.success(true)
+        } catch (_: Exception) {
+            result.success(false)
+        }
+    }
+
+    private fun handleShareBytes(call: MethodCall, result: MethodChannel.Result) {
+        val bytes = call.argument<ByteArray>("bytes")
+        val rawName = call.argument<String>("fileName").orEmpty().ifBlank { "export.xlsx" }
+        val safeName = rawName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val mimeType = call.argument<String>("mimeType").orEmpty().ifBlank { "application/octet-stream" }
+        val subject = call.argument<String>("subject").orEmpty()
+        if (bytes == null || bytes.isEmpty()) {
+            result.success(false)
+            return
+        }
+        try {
+            val dir = File(cacheDir, "shared_exports").apply { mkdirs() }
+            val outFile = File(dir, safeName)
+            outFile.writeBytes(bytes)
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", outFile)
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = mimeType
+                putExtra(Intent.EXTRA_STREAM, uri)
+                if (subject.isNotBlank()) {
+                    putExtra(Intent.EXTRA_SUBJECT, subject)
+                }
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(send, "Bagikan file"))
             result.success(true)
         } catch (_: Exception) {
             result.success(false)
@@ -771,8 +803,15 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
 
+            val maxBytes = if (maxDimension <= 1024) 450 * 1024 else 900 * 1024
             val stream = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, jpegQuality, stream)
+            var q = jpegQuality
+            bitmap.compress(Bitmap.CompressFormat.JPEG, q, stream)
+            while (stream.size() > maxBytes && q > 45) {
+                stream.reset()
+                q = (q - 12).coerceAtLeast(45)
+                bitmap.compress(Bitmap.CompressFormat.JPEG, q, stream)
+            }
             return stream.toByteArray()
         } finally {
             if (!bitmap.isRecycled) {

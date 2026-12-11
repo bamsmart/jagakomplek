@@ -1629,4 +1629,15 @@ class AppLocalizationsBew extends AppLocalizations {
   String payDuplicatesSkipped(int count) {
     return '$count foto dobel dilewatin otomatis.';
   }
+
+  @override
+  String get unsyncedQueueLogoutTitle => 'Ada data belon kekirim';
+
+  @override
+  String unsyncedQueueLogoutBody(int count) {
+    return 'Masih ada $count data offline yang belon kesinkron ke server. Kalo keluar atau ganti akun sekarang, data ntu bakal kehapus dari HP ini.';
+  }
+
+  @override
+  String get unsyncedQueueLogoutConfirm => 'Tetep keluar';
 }

@@ -6,7 +6,9 @@ import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/share_service.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
+import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
@@ -15,6 +17,7 @@ import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
+import 'package:jaga_komplek/ui/features/pengurus/excel_house_importer.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// P19-Kelola-keluhan + P21-Kirim-pengumuman.
@@ -75,6 +78,7 @@ class _AdminComplaintsAnnouncementsSectionState
         notifiers: <ChangeNotifier>[noteCtrl],
         child: StatefulBuilder(
           builder: (ctx, setModalState) => AlertDialog(
+            scrollable: true,
             title: Text(ctx.l10n.dialogAssignToGuardTitle),
             content: Column(
               mainAxisSize: MainAxisSize.min,
@@ -317,24 +321,34 @@ class _AdminComplaintsAnnouncementsSectionState
                     if (c.hasBeforePhoto ||
                         c.hasAfterPhoto ||
                         c.beforePhotoBytes != null ||
-                        c.afterPhotoBytes != null) ...<Widget>[
+                        c.afterPhotoBytes != null ||
+                        (c.beforePhotoPath?.isNotEmpty ?? false) ||
+                        (c.afterPhotoPath?.isNotEmpty ?? false)) ...<Widget>[
                       const SizedBox(height: 8),
                       Builder(
                         builder: (context) {
                           final items = <PhotoGalleryItem>[
-                            if (c.hasBeforePhoto || c.beforePhotoBytes != null)
+                            if (c.hasBeforePhoto ||
+                                c.beforePhotoBytes != null ||
+                                (c.beforePhotoPath?.isNotEmpty ?? false))
                               PhotoGalleryItem(
                                 title: 'Foto sebelum · ${c.category.label}',
                                 subtitle: c.description,
                                 imageBytes: c.beforePhotoBytes,
+                                storageBucket: StorageBuckets.complaints,
+                                storagePath: c.beforePhotoPath,
                                 badgeLabel: 'Sebelum',
                                 badgeTone: SemanticTone.neutral,
                               ),
-                            if (c.hasAfterPhoto || c.afterPhotoBytes != null)
+                            if (c.hasAfterPhoto ||
+                                c.afterPhotoBytes != null ||
+                                (c.afterPhotoPath?.isNotEmpty ?? false))
                               PhotoGalleryItem(
                                 title: 'Foto sesudah · ${c.category.label}',
                                 subtitle: c.description,
                                 imageBytes: c.afterPhotoBytes,
+                                storageBucket: StorageBuckets.complaints,
+                                storagePath: c.afterPhotoPath,
                                 badgeLabel: 'Sesudah',
                               ),
                           ];
@@ -350,6 +364,8 @@ class _AdminComplaintsAnnouncementsSectionState
                                   child: AppPhotoThumbnail(
                                     height: 82,
                                     imageBytes: items[i].imageBytes,
+                                    storageBucket: items[i].storageBucket,
+                                    storagePath: items[i].storagePath,
                                     label: items[i].badgeLabel ?? 'Foto',
                                     badgeLabel: items[i].badgeLabel,
                                     badgeTone: items[i].badgeTone,
@@ -948,6 +964,7 @@ class _AdminSystemAndSetupSectionState
   final _csvSetupCtrl = TextEditingController(
     text: 'A,15,Gang Melati\nB,10,Gang Kenanga\nC,11,Gang Mawar',
   );
+  List<ImportedHouseRow>? _pendingExcelRows;
   String? _exportedPreview;
   RemoteSystemCapacityMetrics? _liveMetrics;
   bool _loadingMetrics = false;
@@ -1219,6 +1236,7 @@ class _AdminSystemAndSetupSectionState
                 controller: _csvSetupCtrl,
                 inputFormatters: AppInputFormatters.csv,
                 maxLines: 3,
+                onChanged: (_) => _pendingExcelRows = null,
                 decoration: InputDecoration(
                   hintText: context.l10n.hintCsvHouses,
                 ),
@@ -1229,12 +1247,98 @@ class _AdminSystemAndSetupSectionState
                 runSpacing: 8,
                 children: <Widget>[
                   OutlinedButton.icon(
+                    onPressed: () {
+                      final template = ExcelHouseImporter.createTemplateExcel();
+                      unawaited(
+                        ShareService.shareBytes(
+                          bytes: template,
+                          fileName: 'template-rumah-komplek.xlsx',
+                          mimeType:
+                              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                          subject: 'Template Import Rumah Excel',
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.download_outlined, size: 18),
+                    label: const Text('Unduh template Excel'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: isAuditor
+                        ? null
+                        : () async {
+                            final bytes = await ShareService.pickFileBytes(
+                              accept: '.xlsx',
+                            );
+                            if (bytes == null || !context.mounted) return;
+                            try {
+                              final parsed =
+                                  await ExcelHouseImporter.parseExcelBytesAsync(
+                                    bytes,
+                                  );
+                              if (!context.mounted) return;
+                              final validRows = parsed
+                                  .where((r) => r.isValid)
+                                  .toList();
+                              final invalidCount =
+                                  parsed.length - validRows.length;
+                              if (validRows.isEmpty) {
+                                _showMessage(
+                                  context,
+                                  'Tidak ada baris rumah valid di file Excel.',
+                                  isError: true,
+                                );
+                                return;
+                              }
+                              _pendingExcelRows = validRows;
+                              _csvSetupCtrl.text = validRows
+                                  .map(
+                                    (r) =>
+                                        '${r.block},${r.number},${r.gang},${r.status}',
+                                  )
+                                  .join('\n');
+                              _showMessage(
+                                context,
+                                invalidCount > 0
+                                    ? '${validRows.length} baris siap diimpor ($invalidCount baris tidak valid dilewati). Klik impor untuk menyimpan.'
+                                    : '${validRows.length} baris rumah siap diimpor. Periksa lalu klik impor.',
+                              );
+                            } on Object {
+                              if (!context.mounted) return;
+                              _showMessage(
+                                context,
+                                'File tidak dapat dibaca sebagai Excel (.xlsx).',
+                                isError: true,
+                              );
+                            }
+                          },
+                    icon: const Icon(Icons.upload_file_outlined, size: 18),
+                    label: const Text('Pilih file Excel'),
+                  ),
+                  OutlinedButton.icon(
                     onPressed: isAuditor
                         ? null
                         : () {
-                            final res = repo.importHousesFromCsvSetup(
-                              _csvSetupCtrl.text,
-                            );
+                            final excelRows = _pendingExcelRows;
+                            final res =
+                                excelRows != null && excelRows.isNotEmpty
+                                ? repo.importStructuredHouses(
+                                    excelRows
+                                        .map(
+                                          (r) => (
+                                            block: r.block,
+                                            number: r.number,
+                                            gang: r.gang,
+                                            status: r.parsedStatus,
+                                          ),
+                                        )
+                                        .toList(),
+                                  )
+                                : repo.importHousesFromCsvSetup(
+                                    _csvSetupCtrl.text,
+                                  );
+                            if (res.isSuccess) {
+                              _pendingExcelRows = null;
+                            }
                             _showMessage(
                               context,
                               res.isFailure
@@ -1321,13 +1425,7 @@ class _AdminSystemAndSetupSectionState
                     color: AppColors.surfaceSubtle,
                     borderRadius: BorderRadius.circular(AppSpacing.r(10)),
                   ),
-                  child: Text(
-                    _exportedPreview!,
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 14,
-                    ),
-                  ),
+                  child: Text(_exportedPreview!, style: AppTypography.mono()),
                 ),
               ],
             ],

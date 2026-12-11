@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:jaga_komplek/core/utils/sensitive_redactor.dart';
 import 'package:jaga_komplek/data/services/supabase_data_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -29,11 +30,13 @@ class LocalSnapshotCache {
   Future<void> save({
     required RemoteSessionProfile profile,
     required RemoteComplexSnapshot snapshot,
+    String? authUid,
     DateTime? savedAtUtc,
   }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final payload = <String, dynamic>{
+        'auth_uid': ?authUid,
         'saved_at_utc': (savedAtUtc ?? DateTime.now().toUtc())
             .toIso8601String(),
         'profile': <String, dynamic>{
@@ -86,21 +89,30 @@ class LocalSnapshotCache {
           'invites': snapshot.invites,
           'readiness': snapshot.readiness,
           'my_onboarding': snapshot.myOnboarding,
+          'account_balances': snapshot.accountBalances,
         },
       };
       await prefs.setString(storageKey, jsonEncode(payload));
     } catch (err) {
-      debugPrint('Local snapshot cache save failed: $err');
+      final safe = SensitiveRedactor.redact('$err', singleLine: true);
+      debugPrint('Local snapshot cache save failed: $safe');
     }
   }
 
-  Future<CachedCloudSnapshot?> load() async {
+  Future<CachedCloudSnapshot?> load({String? expectedAuthUid}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(storageKey);
       if (raw == null || raw.isEmpty) return null;
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic>) return null;
+      if (expectedAuthUid != null) {
+        final cachedUid = decoded['auth_uid'] as String?;
+        if (cachedUid != null && cachedUid != expectedAuthUid) {
+          return null;
+        }
+        if (cachedUid == null) return null;
+      }
       final rawProfile = decoded['profile'];
       final rawSnap = decoded['snapshot'];
       if (rawProfile is! Map || rawSnap is! Map) return null;
@@ -161,6 +173,7 @@ class LocalSnapshotCache {
         myOnboarding: snapMap['my_onboarding'] is Map
             ? Map<String, dynamic>.from(snapMap['my_onboarding'] as Map)
             : const <String, dynamic>{},
+        accountBalances: rows('account_balances'),
       );
 
       final savedAt =
@@ -174,7 +187,8 @@ class LocalSnapshotCache {
         savedAtUtc: savedAt,
       );
     } catch (err) {
-      debugPrint('Local snapshot cache load failed: $err');
+      final safe = SensitiveRedactor.redact('$err', singleLine: true);
+      debugPrint('Local snapshot cache load failed: $safe');
       return null;
     }
   }

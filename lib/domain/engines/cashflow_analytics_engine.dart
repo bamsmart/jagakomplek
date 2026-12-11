@@ -90,7 +90,9 @@ class CashflowAnalyticsEngine {
     final incomeByKey = <String, int>{};
     final expenseByKey = <String, int>{};
     for (final tx in transactions) {
-      if (tx.reversesTransactionId != null || reversedIds.contains(tx.id)) {
+      if (tx.reversesTransactionId != null ||
+          reversedIds.contains(tx.id) ||
+          (tx.requiresSecondApproval && tx.secondApprovedByUserId == null)) {
         continue;
       }
       final key = BillingMonth.fromWib(tx.txDateWib).isoMonth;

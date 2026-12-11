@@ -182,6 +182,9 @@ class PaymentSubmission {
     this.note,
     this.proofImageBytes,
     this.proofStoragePath,
+    this.proofCheckScore,
+    this.proofCheckVerdict,
+    this.proofCheckReasons,
     this.receiptItems = const <ReceiptProofItem>[],
   });
 
@@ -205,6 +208,9 @@ class PaymentSubmission {
   /// bytes only live on the phone that sent it, so other phones download it
   /// from here when the bendahara opens the proof.
   final String? proofStoragePath;
+  final int? proofCheckScore;
+  final String? proofCheckVerdict;
+  final List<String>? proofCheckReasons;
   final String? bankReference;
   final int? ocrAmountIdr;
   final String? ocrDateText;
@@ -327,6 +333,7 @@ class BankMutationEntry {
     required this.amountIdr,
     required this.mutationDateWib,
     required this.description,
+    this.matchedPaymentId,
   });
 
   final String id;
@@ -334,6 +341,7 @@ class BankMutationEntry {
   final int amountIdr;
   final DateTime mutationDateWib;
   final String description;
+  final String? matchedPaymentId;
 }
 
 @immutable

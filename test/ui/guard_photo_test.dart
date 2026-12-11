@@ -120,6 +120,7 @@ void main() {
         );
         expect(tester.widget<GuardPortrait>(portrait).hasPhoto, isTrue);
 
+        await tester.ensureVisible(portrait);
         await tester.tap(portrait);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);

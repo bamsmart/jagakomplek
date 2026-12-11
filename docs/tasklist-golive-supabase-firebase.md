@@ -1,8 +1,8 @@
 # Tasklist Go-Live: Supabase + Firebase Auth + FCM
 
-Versi: 9 Desember 2026 · Status: sedang dikerjakan (F0.12, F1.2–F1.8, F2–F7 di kode & migrasi 0001–0011, CI F9.2–F9.6, F10.1/F10.6–F10.13 selesai di repo; tersisa provisioning konsol 🙋 BAMS & uji perangkat/pilot)
-Acuan: `README.md`, `docs/tasklist.txt` (Tahap 0–11), `docs/tasklist-prioritas.txt` (P0–P3),
-`docs/panduan-tahap0-akun.md`, `supabase/migrations/0001–0005`.
+Versi: 14 Desember 2026 · Status: sedang dikerjakan (migrasi 0001–0040, F1.2–F1.8, F2–F7, CI F9.2–F9.6, F10.1/F10.6–F10.13 selesai di repo; tersisa provisioning konsol 🙋 BAMS, sinkronisasi sisa aksi lokal di `docs/tasklist.md`, & uji perangkat/pilot)
+Acuan: `README.md`, `docs/tasklist.md`, `docs/status-sinkron-server.md`,
+`docs/panduan-tahap0-akun.md`, `supabase/migrations/0001–0040`.
 
 Dokumen ini memecah langkah dari **mode demo** (data di memori HP) sampai **aplikasi
 nyata di Play Store dan PWA**, dengan database Supabase, login Firebase Auth, dan

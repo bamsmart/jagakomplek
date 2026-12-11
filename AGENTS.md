@@ -27,7 +27,8 @@ Do **not** default to native Android Jetpack Compose / Kotlin patterns unless ex
 - Product specifications and design assets live in `docs/`:
   - `docs/README.md` — Asset index
   - `docs/rancangan/Rancangan-Aplikasi-Komplek.md` — Feature specs, business rules, roles (`warga`, `satpam`, `pengurus`)
-  - `docs/tasklist.txt` — Execution roadmap and constraints (zero-cost free-tier stack, multi-complex ready via `complex_id`, offline-first sync)
+  - `docs/tasklist.md` — Active engineering tasklist, edge cases, and use-case coverage matrix
+  - `docs/status-sinkron-server.md` — Cloud vs. local-only action inventory
 
 ## Required Flutter CLI Workflow
 Always use Flutter CLI commands (instead of raw `dart` equivalents) for this project:

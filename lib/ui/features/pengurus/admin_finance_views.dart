@@ -267,6 +267,7 @@ class _AdminFinanceReportsSectionState
         notifiers: <ChangeNotifier>[amountCtrl, descCtrl],
         child: StatefulBuilder(
           builder: (ctx, setModalState) => AlertDialog(
+            scrollable: true,
             title: Text(ctx.l10n.dialogRecordOtherIncomeTitle),
             content: Form(
               key: formKey,
@@ -394,6 +395,7 @@ class _AdminFinanceReportsSectionState
         notifiers: <ChangeNotifier>[amountCtrl, noteCtrl],
         child: StatefulBuilder(
           builder: (ctx, setModalState) => AlertDialog(
+            scrollable: true,
             title: Text(ctx.l10n.dialogAccountTransferTitle),
             content: Form(
               key: formKey,

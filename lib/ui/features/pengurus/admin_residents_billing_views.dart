@@ -699,6 +699,7 @@ class _AdminDuesAndMutationsSectionState
         notifiers: <ChangeNotifier>[nameCtrl, amtCtrl],
         child: StatefulBuilder(
           builder: (ctx, setModalState) => AlertDialog(
+            scrollable: true,
             title: Text(ctx.l10n.dialogCreateSpecialDuesTitle),
             content: Form(
               key: formKey,
@@ -930,6 +931,7 @@ Future<String?> _askRejectReason(BuildContext context, String name) {
         builder: (ctx, setState) {
           final ok = controller.text.trim().length >= 5;
           return AlertDialog(
+            scrollable: true,
             title: Text('Tolak pendaftaran $name?'),
             content: TextField(
               key: const ValueKey<String>('reject_reason_field'),

@@ -33,6 +33,9 @@ abstract class BiometricUnlockService {
 
   /// Hapus PIN tersimpan (PIN diganti/direset koordinator, atau dimatikan).
   Future<void> clear(String guardId);
+
+  /// Hapus seluruh PIN biometrik tersimpan pada perangkat ini (mis. saat logout).
+  Future<void> clearAll() async {}
 }
 
 /// Implementasi Android memakai `local_auth` + `flutter_secure_storage`.
@@ -116,6 +119,25 @@ class DeviceBiometricUnlockService extends BiometricUnlockService {
       // Abaikan.
     } on MissingPluginException {
       // Abaikan.
+    }
+  }
+
+  @override
+  Future<void> clearAll() async {
+    if (!_supportedPlatform) return;
+    try {
+      final all = await _storage.readAll();
+      for (final key in all.keys) {
+        if (key.startsWith('guard_pin_bio_')) {
+          await _storage.delete(key: key);
+        }
+      }
+    } on PlatformException {
+      // Abaikan.
+    } on MissingPluginException {
+      // Abaikan.
+    } on FlutterError {
+      // Abaikan di unit test murni tanpa binding.
     }
   }
 }

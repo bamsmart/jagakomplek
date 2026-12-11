@@ -292,8 +292,12 @@ class ComplexReadiness {
     final rawDismissed = json['dismissed'];
     final dismissed = <ReadinessItem>{
       if (rawDismissed is List)
-        for (final k in rawDismissed.whereType<String>())
-          ?ReadinessItem.fromServerKey(k),
+        for (final item
+            in rawDismissed
+                .whereType<String>()
+                .map(ReadinessItem.fromServerKey)
+                .whereType<ReadinessItem>())
+          item,
     };
     return ComplexReadiness(done: done, dismissed: dismissed);
   }

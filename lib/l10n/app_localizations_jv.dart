@@ -1631,4 +1631,15 @@ class AppLocalizationsJv extends AppLocalizations {
   String payDuplicatesSkipped(int count) {
     return '$count foto dobel dilewati otomatis.';
   }
+
+  @override
+  String get unsyncedQueueLogoutTitle => 'Ana data durung kekirim';
+
+  @override
+  String unsyncedQueueLogoutBody(int count) {
+    return 'Isih ana $count data offline sing durung kasinkron menyang server. Yen metu utawa ganti akun saiki, data kuwi bakal kabusak saka piranti iki.';
+  }
+
+  @override
+  String get unsyncedQueueLogoutConfirm => 'Tetep metu';
 }

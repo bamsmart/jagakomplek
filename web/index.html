@@ -28,12 +28,24 @@
   <meta name="jk-android-install-url" content="">
 
   <style>
+    @font-face {
+      font-family: "Instrument Sans";
+      src: url("assets/assets/fonts/InstrumentSans-400.ttf") format("truetype");
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Instrument Sans";
+      src: url("assets/assets/fonts/InstrumentSans-700.ttf") format("truetype");
+      font-weight: 700;
+      font-display: swap;
+    }
     html, body { margin: 0; height: 100%; background: #FCF9F2; color-scheme: light only; }
     #jk-splash {
       position: fixed; inset: 0; z-index: 9999;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       gap: 16px; background: #FCF9F2; color: #021141;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       text-align: center; padding: 24px; box-sizing: border-box;
       transition: opacity .25s ease;
     }
@@ -60,7 +72,7 @@
     #jk-native {
       position: fixed; inset: 0; z-index: 10000; display: none;
       align-items: center; justify-content: center; background: #FCF9F2;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       color: #021141; padding: 24px; box-sizing: border-box; text-align: center;
     }
     #jk-native.jk-show { display: flex; }

@@ -1,6 +1,7 @@
 // F6.4: Supabase Edge Function `send-push`
-// Drains `notification_outbox` rows (`status = 'pending'`) and delivers notifications via
-// FCM HTTP v1 using `FIREBASE_SERVICE_ACCOUNT`, removing UNREGISTERED tokens automatically.
+// Atomically claims `notification_outbox` rows via `claim_pending_notifications`
+// (`FOR UPDATE SKIP LOCKED`) and delivers notifications via FCM HTTP v1 using
+// `FIREBASE_SERVICE_ACCOUNT`, removing UNREGISTERED tokens automatically.
 
 import {
   corsHeaders,
@@ -27,12 +28,26 @@ interface PushTokenRow {
   platform: 'android' | 'web';
 }
 
+function timingSafeEqualStr(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const ab = enc.encode(a);
+  const bb = enc.encode(b);
+  if (ab.length !== bb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < ab.length; i++) {
+    diff |= ab[i] ^ bb[i];
+  }
+  return diff === 0;
+}
+
 function isAuthorized(req: Request, serviceKey: string): boolean {
-  const cronSecret = Deno.env.get('CRON_SECRET');
-  const providedCron = req.headers.get('x-cron-secret');
-  if (cronSecret && providedCron === cronSecret) return true;
+  const cronSecret = (Deno.env.get('CRON_SECRET') ?? '').trim();
+  const providedCron = (req.headers.get('x-cron-secret') ?? '').trim();
+  if (cronSecret.length > 0 && providedCron.length > 0 && timingSafeEqualStr(providedCron, cronSecret)) {
+    return true;
+  }
   const auth = req.headers.get('Authorization') ?? '';
-  return auth === `Bearer ${serviceKey}`;
+  return timingSafeEqualStr(auth, `Bearer ${serviceKey}`);
 }
 
 const COMMITTEE_ROLES = new Set([
@@ -68,7 +83,7 @@ async function fetchTargets(
 
   if (COMMITTEE_ROLES.has(role)) {
     const termsRes = await fetch(
-      `${supabaseUrl}/rest/v1/committee_terms?complex_id=eq.${row.complex_id}&is_active=eq.true&committee_roles.code=eq.${encodeURIComponent(role)}&select=user_id,committee_roles!inner(code)`,
+      `${supabaseUrl}/rest/v1/committee_terms?complex_id=eq.${row.complex_id}&is_active=eq.true&end_date=is.null&committee_roles.code=eq.${encodeURIComponent(role)}&select=user_id,committee_roles!inner(code)`,
       { headers },
     );
     if (!termsRes.ok) return [];
@@ -103,7 +118,9 @@ async function fetchTargets(
         new Set(posRows.map((p) => p.firebase_anon_sub).filter((s): s is string => Boolean(s))),
       );
       if (subs.length > 0) {
-        const quoted = subs.map((s) => `"${s.replaceAll('"', '')}"`).join(',');
+        const quoted = subs
+          .map((s) => `"${s.replaceAll('\\', '').replaceAll('"', '')}"`)
+          .join(',');
         const tokRes = await fetch(
           `${supabaseUrl}/rest/v1/push_tokens?complex_id=eq.${row.complex_id}&auth_sub=in.(${encodeURIComponent(quoted)})&select=id,token,platform`,
           { headers },
@@ -148,6 +165,42 @@ function stringifyPayload(payload: Record<string, unknown>): Record<string, stri
   return out;
 }
 
+async function claimOutboxBatch(
+  supabaseUrl: string,
+  restHeaders: Record<string, string>,
+): Promise<{ items: OutboxRow[]; usesClaimColumn: boolean }> {
+  // Prefer atomic `claim_pending_notifications` RPC (migration 0047, FOR UPDATE SKIP LOCKED).
+  const rpcRes = await fetch(
+    `${supabaseUrl}/rest/v1/rpc/claim_pending_notifications`,
+    {
+      method: 'POST',
+      headers: restHeaders,
+      body: JSON.stringify({ p_limit: 50 }),
+    },
+  );
+  if (rpcRes.ok) {
+    return {
+      items: (await rpcRes.json()) as OutboxRow[],
+      usesClaimColumn: true,
+    };
+  }
+  // Safe backwards-compatible fallback if migration 0047 has not yet been applied.
+  if (rpcRes.status === 404) {
+    const fallbackRes = await fetch(
+      `${supabaseUrl}/rest/v1/notification_outbox?status=eq.pending&attempts=lt.3&order=created_at.asc&limit=50`,
+      { headers: restHeaders },
+    );
+    if (!fallbackRes.ok) {
+      throw new Error(`Failed to fetch outbox: HTTP ${fallbackRes.status}`);
+    }
+    return {
+      items: (await fallbackRes.json()) as OutboxRow[],
+      usesClaimColumn: false,
+    };
+  }
+  throw new Error(`Failed to claim outbox: HTTP ${rpcRes.status}`);
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -161,23 +214,22 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ ok: false, error: 'Unauthorized' }, 401);
   }
 
+  const restHeaders = {
+    apikey: serviceKey,
+    Authorization: `Bearer ${serviceKey}`,
+    'Content-Type': 'application/json',
+  };
+
+  let claimedItems: OutboxRow[] = [];
+  let usesClaimColumn = false;
+  const handledIds = new Set<string>();
+
   try {
     const sa = parseServiceAccount();
-    const restHeaders = {
-      apikey: serviceKey,
-      Authorization: `Bearer ${serviceKey}`,
-      'Content-Type': 'application/json',
-    };
-
-    const pendingRes = await fetch(
-      `${supabaseUrl}/rest/v1/notification_outbox?status=eq.pending&attempts=lt.3&order=created_at.asc&limit=50`,
-      { headers: restHeaders },
-    );
-    if (!pendingRes.ok) {
-      throw new Error(`Failed to fetch outbox: HTTP ${pendingRes.status}`);
-    }
-    const items = (await pendingRes.json()) as OutboxRow[];
-    if (items.length === 0) {
+    const claimed = await claimOutboxBatch(supabaseUrl, restHeaders);
+    claimedItems = claimed.items;
+    usesClaimColumn = claimed.usesClaimColumn;
+    if (claimedItems.length === 0) {
       return jsonResponse({ ok: true, processed: 0, sent: 0, deadTokensRemoved: 0 });
     }
 
@@ -189,19 +241,22 @@ Deno.serve(async (req: Request) => {
     let sentCount = 0;
     let deadTokensRemoved = 0;
 
-    for (const item of items) {
+    for (const item of claimedItems) {
       const targets = await fetchTargets(supabaseUrl, serviceKey, item);
       if (targets.length === 0) {
+        const emptyPatch: Record<string, unknown> = {
+          status: 'sent',
+          attempts: item.attempts + 1,
+          sent_at: new Date().toISOString(),
+          last_error: 'no_registered_tokens',
+        };
+        if (usesClaimColumn) emptyPatch.claimed_at = null;
         await fetch(`${supabaseUrl}/rest/v1/notification_outbox?id=eq.${item.id}`, {
           method: 'PATCH',
           headers: restHeaders,
-          body: JSON.stringify({
-            status: 'sent',
-            attempts: item.attempts + 1,
-            sent_at: new Date().toISOString(),
-            last_error: 'no_registered_tokens',
-          }),
+          body: JSON.stringify(emptyPatch),
         });
+        handledIds.add(item.id);
         continue;
       }
 
@@ -278,30 +333,53 @@ Deno.serve(async (req: Request) => {
         : 'pending';
       if (anyDelivered) sentCount++;
 
+      const finalPatch: Record<string, unknown> = {
+        status: nextStatus,
+        attempts: nextAttempts,
+        sent_at: anyDelivered || allDeadTokensCleaned ? new Date().toISOString() : null,
+        last_error: anyDelivered
+          ? null
+          : allDeadTokensCleaned
+          ? 'pruned_unregistered_tokens'
+          : lastError,
+      };
+      if (usesClaimColumn) finalPatch.claimed_at = null;
       await fetch(`${supabaseUrl}/rest/v1/notification_outbox?id=eq.${item.id}`, {
         method: 'PATCH',
         headers: restHeaders,
-        body: JSON.stringify({
-          status: nextStatus,
-          attempts: nextAttempts,
-          sent_at: anyDelivered || allDeadTokensCleaned ? new Date().toISOString() : null,
-          last_error: anyDelivered
-            ? null
-            : allDeadTokensCleaned
-            ? 'pruned_unregistered_tokens'
-            : lastError,
-        }),
+        body: JSON.stringify(finalPatch),
       });
+      handledIds.add(item.id);
     }
 
     return jsonResponse({
       ok: true,
-      processed: items.length,
+      processed: claimedItems.length,
       sent: sentCount,
       deadTokensRemoved,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unexpected error';
+    // Release any claimed rows that were not yet finalized so they retry promptly.
+    for (const item of claimedItems) {
+      if (handledIds.has(item.id)) continue;
+      const nextAttempts = item.attempts + 1;
+      try {
+        const releasePatch: Record<string, unknown> = {
+          status: nextAttempts >= 3 ? 'failed' : 'pending',
+          attempts: nextAttempts,
+          last_error: message.slice(0, 200),
+        };
+        if (usesClaimColumn) releasePatch.claimed_at = null;
+        await fetch(`${supabaseUrl}/rest/v1/notification_outbox?id=eq.${item.id}`, {
+          method: 'PATCH',
+          headers: restHeaders,
+          body: JSON.stringify(releasePatch),
+        });
+      } catch (_) {
+        // Reclaimed automatically after 3 minutes by `claim_pending_notifications`.
+      }
+    }
     return jsonResponse({ ok: false, error: message }, 500);
   }
 });

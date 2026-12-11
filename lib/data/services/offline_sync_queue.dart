@@ -3,11 +3,13 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
+import 'package:jaga_komplek/core/utils/sensitive_redactor.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum SyncOperationType {
   patrolPhoto,
   extraActivity,
+  complaintResolve,
   guestVisit,
   logbook,
   paymentProof,
@@ -25,6 +27,8 @@ class OfflineSyncItem {
     this.isOfflineQueued = false,
     this.lastErrorCode,
     this.lastErrorMessage,
+    this.complexId,
+    this.authUid,
   });
 
   final String clientOperationId;
@@ -38,6 +42,8 @@ class OfflineSyncItem {
   final bool isOfflineQueued;
   final String? lastErrorCode;
   final String? lastErrorMessage;
+  final String? complexId;
+  final String? authUid;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'id': clientOperationId,
@@ -49,6 +55,8 @@ class OfflineSyncItem {
     'offline': isOfflineQueued,
     if (lastErrorCode != null) 'errCode': lastErrorCode,
     if (lastErrorMessage != null) 'errMsg': lastErrorMessage,
+    if (complexId != null) 'complexId': complexId,
+    if (authUid != null) 'authUid': authUid,
   };
 
   static OfflineSyncItem? fromJson(Object? json) {
@@ -80,8 +88,25 @@ class OfflineSyncItem {
       isOfflineQueued: json['offline'] == true,
       lastErrorCode: json['errCode'] as String?,
       lastErrorMessage: json['errMsg'] as String?,
+      complexId: json['complexId'] as String?,
+      authUid: json['authUid'] as String?,
     );
   }
+
+  OfflineSyncItem withScope({String? complexId, String? authUid}) =>
+      OfflineSyncItem(
+        clientOperationId: clientOperationId,
+        type: type,
+        payload: payload,
+        clientCapturedAtWib: clientCapturedAtWib,
+        deviceUptimeMs: deviceUptimeMs,
+        retryCount: retryCount,
+        isOfflineQueued: isOfflineQueued,
+        lastErrorCode: lastErrorCode,
+        lastErrorMessage: lastErrorMessage,
+        complexId: this.complexId ?? complexId,
+        authUid: this.authUid ?? authUid,
+      );
 
   OfflineSyncItem incrementRetry({String? errorCode, String? errorMessage}) =>
       OfflineSyncItem(
@@ -94,6 +119,8 @@ class OfflineSyncItem {
         isOfflineQueued: isOfflineQueued,
         lastErrorCode: errorCode ?? lastErrorCode,
         lastErrorMessage: errorMessage ?? lastErrorMessage,
+        complexId: complexId,
+        authUid: authUid,
       );
 
   OfflineSyncItem resetRetry() => OfflineSyncItem(
@@ -103,6 +130,8 @@ class OfflineSyncItem {
     clientCapturedAtWib: clientCapturedAtWib,
     deviceUptimeMs: deviceUptimeMs,
     isOfflineQueued: isOfflineQueued,
+    complexId: complexId,
+    authUid: authUid,
   );
 }
 
@@ -127,6 +156,7 @@ class OfflineSyncQueue extends ChangeNotifier {
   final Set<String> _acknowledgedReceipts = <String>{};
   bool _isOnline = true;
   bool _isSyncing = false;
+  int _generation = 0;
   DateTime? _lastSyncedAtWib;
 
   List<OfflineSyncItem> get pendingItems =>
@@ -138,6 +168,19 @@ class OfflineSyncQueue extends ChangeNotifier {
   bool get isOnline => _isOnline;
   bool get isSyncing => _isSyncing;
   DateTime? get lastSyncedAtWib => _lastSyncedAtWib;
+
+  /// Clears all pending, failed, and acknowledged items in memory and on disk
+  /// (called on sign-out so a subsequent account never inherits prior data).
+  Future<void> clear() async {
+    _generation++;
+    _pending.clear();
+    _failed.clear();
+    _acknowledgedReceipts.clear();
+    _lastSyncedAtWib = null;
+    _persist();
+    await _saveChain;
+    notifyListeners();
+  }
 
   /// Error codes that will never succeed on automatic retry and should be
   /// quarantined immediately so later queued photos keep syncing.
@@ -152,6 +195,8 @@ class OfflineSyncQueue extends ChangeNotifier {
     'ALREADY_CHECKED_IN',
     // Another house member already sent proof for the same month (0026).
     'ALREADY_SUBMITTED',
+    'INVALID_CAPTURE_TIME',
+    'PHOTO_MISSING',
   };
 
   /// Error codes representing network unavailability or temporary server pause.
@@ -204,6 +249,12 @@ class OfflineSyncQueue extends ChangeNotifier {
       }
       _failed.add(failed);
     }
+    _pending.sort(
+      (a, b) => a.clientCapturedAtWib.compareTo(b.clientCapturedAtWib),
+    );
+    _failed.sort(
+      (a, b) => a.clientCapturedAtWib.compareTo(b.clientCapturedAtWib),
+    );
     if (added > 0 || snapshot.failedItems.isNotEmpty) notifyListeners();
     return added;
   }
@@ -227,7 +278,8 @@ class OfflineSyncQueue extends ChangeNotifier {
       try {
         await store.save(snapshot);
       } catch (e) {
-        debugPrint('Offline queue persist error: $e');
+        final safe = SensitiveRedactor.redact('$e', singleLine: true);
+        debugPrint('Offline queue persist error: $safe');
       }
     });
     unawaited(_saveChain);
@@ -251,10 +303,22 @@ class OfflineSyncQueue extends ChangeNotifier {
     if (_pending.any((e) => e.clientOperationId == item.clientOperationId)) {
       return false;
     }
-    _pending.add(item);
+    final stamped = item.withScope(
+      complexId: _activeComplexId,
+      authUid: _activeAuthUid,
+    );
+    _pending.add(stamped);
     _persist();
     notifyListeners();
     return true;
+  }
+
+  String? _activeComplexId;
+  String? _activeAuthUid;
+
+  void setActiveScope({String? complexId, String? authUid}) {
+    _activeComplexId = complexId;
+    _activeAuthUid = authUid;
   }
 
   /// Moves quarantined dead-letter items back to the pending queue so the user
@@ -271,6 +335,29 @@ class OfflineSyncQueue extends ChangeNotifier {
     _persist();
     notifyListeners();
     return moved;
+  }
+
+  /// Removes a single dead-letter item from [failedItems] so the user can
+  /// clear permanently invalid uploads (e.g. duplicates).
+  OfflineSyncItem? discardFailedItem(String clientOperationId) {
+    final idx = _failed.indexWhere(
+      (item) => item.clientOperationId == clientOperationId,
+    );
+    if (idx == -1) return null;
+    final removed = _failed.removeAt(idx);
+    _persist();
+    notifyListeners();
+    return removed;
+  }
+
+  /// Clears all quarantined [failedItems].
+  List<OfflineSyncItem> discardAllFailedItems() {
+    if (_failed.isEmpty) return const <OfflineSyncItem>[];
+    final removed = List<OfflineSyncItem>.of(_failed);
+    _failed.clear();
+    _persist();
+    notifyListeners();
+    return removed;
   }
 
   /// Flushes queued operations in FIFO order using [sendFn].
@@ -296,38 +383,84 @@ class OfflineSyncQueue extends ChangeNotifier {
     if (_isSyncing) return const AppSuccess<int>(0);
 
     _isSyncing = true;
+    final flushGen = _generation;
     notifyListeners();
     var sentCount = 0;
 
     try {
-      while (_pending.isNotEmpty) {
-        final item = _pending.first;
+      var cursor = 0;
+      while (cursor < _pending.length && _generation == flushGen) {
+        final item = _pending[cursor];
         if (_acknowledgedReceipts.contains(item.clientOperationId)) {
-          _pending.removeAt(0);
+          _pending.removeAt(cursor);
+          continue;
+        }
+        if ((_activeComplexId != null &&
+                item.complexId != null &&
+                item.complexId != _activeComplexId) ||
+            (_activeAuthUid != null &&
+                item.authUid != null &&
+                item.authUid != _activeAuthUid)) {
+          cursor++;
           continue;
         }
 
-        final res = await sendFn(item);
+        final res = await sendFn(item)
+            .then<AppResult<void>>((r) => r)
+            .timeout(
+              const Duration(seconds: 60),
+              onTimeout: () => const AppFailure<void>(
+                AppException(
+                  code: 'TIMEOUT',
+                  message: 'Koneksi habis waktu saat mengirim antrean.',
+                ),
+              ),
+            );
+        if (_generation != flushGen) {
+          return AppSuccess<int>(sentCount);
+        }
+        final currentIdx = _pending.indexWhere(
+          (e) => e.clientOperationId == item.clientOperationId,
+        );
+        if (currentIdx == -1) {
+          continue;
+        }
         if (res.isFailure) {
           final err = res.errorOrNull!;
+          if (isNetworkErrorCode(err.code)) {
+            _pending[currentIdx] = OfflineSyncItem(
+              clientOperationId: item.clientOperationId,
+              type: item.type,
+              payload: item.payload,
+              clientCapturedAtWib: item.clientCapturedAtWib,
+              deviceUptimeMs: item.deviceUptimeMs,
+              retryCount: item.retryCount,
+              isOfflineQueued: item.isOfflineQueued,
+              lastErrorCode: err.code,
+              lastErrorMessage: err.message,
+              complexId: item.complexId,
+              authUid: item.authUid,
+            );
+            _isOnline = false;
+            return AppFailure(err);
+          }
           final updated = item.incrementRetry(
             errorCode: err.code,
             errorMessage: err.message,
           );
           if (isPermanentError(err) || updated.retryCount >= maxRetries) {
-            _pending.removeAt(0);
+            _pending.removeAt(currentIdx);
             _failed.add(updated);
+            cursor = currentIdx;
             continue;
           }
-          _pending[0] = updated;
-          if (isNetworkErrorCode(err.code)) {
-            _isOnline = false;
-          }
+          _pending[currentIdx] = updated;
           return AppFailure(err);
         }
 
         _acknowledgedReceipts.add(item.clientOperationId);
-        _pending.removeAt(0);
+        _pending.removeAt(currentIdx);
+        cursor = currentIdx;
         sentCount++;
       }
 
@@ -335,7 +468,9 @@ class OfflineSyncQueue extends ChangeNotifier {
       return AppSuccess<int>(sentCount);
     } finally {
       _isSyncing = false;
-      _persist();
+      if (_generation == flushGen) {
+        _persist();
+      }
       notifyListeners();
     }
   }
@@ -399,7 +534,8 @@ class SharedPrefsOfflineQueueStorage implements OfflineQueueStorage {
       );
     } catch (e) {
       // Corrupt or unavailable storage must never block the app.
-      debugPrint('Offline queue restore failed: $e');
+      final safe = SensitiveRedactor.redact('$e', singleLine: true);
+      debugPrint('Offline queue restore failed: $safe');
       return const OfflineQueueSnapshot(
         items: <OfflineSyncItem>[],
         receipts: <String>[],
@@ -420,7 +556,8 @@ class SharedPrefsOfflineQueueStorage implements OfflineQueueStorage {
         }),
       );
     } catch (e) {
-      debugPrint('Offline queue save failed: $e');
+      final safe = SensitiveRedactor.redact('$e', singleLine: true);
+      debugPrint('Offline queue save failed: $safe');
     }
   }
 }

@@ -159,8 +159,9 @@ void main() {
         isTrue,
         reason: 'shift yang sudah lewat tidak dikirim',
       );
-      // 10 Des jam 9: sisa 22 hari x 3 shift, ditambah shift yang sedang jalan.
-      expect(draft.length, greaterThanOrEqualTo(22 * 3));
+      // S-22: 10 Des jam 9: satu satpam maks 2 shift/hari (16 jam + 8 jam istirahat).
+      expect(draft.length, greaterThanOrEqualTo(22 * 2));
+      expect(draft.length, lessThan(22 * 3));
     });
 
     test('dua satpam bergiliran', () {

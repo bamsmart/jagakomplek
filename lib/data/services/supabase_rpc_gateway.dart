@@ -1,10 +1,16 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
+import 'package:jaga_komplek/core/utils/sensitive_redactor.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
+import 'package:jaga_komplek/domain/models/guard_analytics_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 /// Translates Postgres, Supabase RLS, Firebase Auth, and network errors into
 /// clear, consistent Indonesian messages for residents, guards, and committee
@@ -160,11 +166,14 @@ final class SupabaseErrorMapper {
             'Server komplek sedang bersiap atau sementara tidak tersedia. Data tetap aman di HP dan akan disinkronkan otomatis.',
       );
     }
-    if (upper.contains('SOCKETEXCEPTION') ||
-        upper.contains('FAILED HOST LOOKUP') ||
-        upper.contains('NETWORK') ||
-        upper.contains('TIMED OUT') ||
-        upper.contains('TIMEOUTEXCEPTION')) {
+    if (error is TimeoutException ||
+        (error is! PostgrestException &&
+            (upper.contains('SOCKETEXCEPTION') ||
+                upper.contains('CLIENTEXCEPTION') ||
+                upper.contains('FAILED HOST LOOKUP') ||
+                upper.contains('NETWORK') ||
+                upper.contains('TIMED OUT') ||
+                upper.contains('TIMEOUTEXCEPTION')))) {
       return const AppException(
         code: 'NETWORK_OFFLINE',
         message:
@@ -251,6 +260,22 @@ final class SupabaseErrorMapper {
         code: 'ALREADY_SUBMITTED',
         message:
             'Bukti bayar untuk bulan ini sudah dikirim anggota rumah lain dan sedang/selesai diverifikasi.',
+      );
+    }
+    if (upper.contains('PROOF_NOT_RECEIPT')) {
+      return const AppException(
+        code: 'PROOF_NOT_RECEIPT',
+        message:
+            'Foto yang diunggah sepertinya bukan bukti transfer. Mohon unggah tangkapan layar/struk dari m-banking atau ATM.',
+      );
+    }
+    if (upper.contains('MAXIMUM ALLOWED SIZE') ||
+        upper.contains('PAYLOAD TOO LARGE') ||
+        upper.contains('ENTITYTOOLARGE') ||
+        upper.contains('413')) {
+      return const AppException(
+        code: 'FILE_TOO_LARGE',
+        message: 'Ukuran foto terlalu besar. Pilih atau ambil ulang foto.',
       );
     }
     if (upper.contains('ALREADY_CHECKED_IN')) {
@@ -398,7 +423,10 @@ final class SupabaseErrorMapper {
     // Keep the real cause visible while testing on a physical phone: it is
     // printed to the `flutter run` console and, in debug builds only, shown
     // after the friendly message.
-    debugPrint('SupabaseErrorMapper SERVER_ERROR: $raw');
+    if (kDebugMode) {
+      final safe = SensitiveRedactor.redact(raw, singleLine: true);
+      debugPrint('SupabaseErrorMapper SERVER_ERROR: $safe');
+    }
     return AppException(
       code: 'SERVER_ERROR',
       message: _withDebugDetail(
@@ -409,7 +437,10 @@ final class SupabaseErrorMapper {
   }
 
   static AppException _mapFirebaseAuth(String raw) {
-    debugPrint('SupabaseErrorMapper FIREBASE_AUTH: $raw');
+    if (kDebugMode) {
+      final safe = SensitiveRedactor.redact(raw, singleLine: true);
+      debugPrint('SupabaseErrorMapper FIREBASE_AUTH: $safe');
+    }
     final lower = raw.toLowerCase();
     if (lower.contains('canceled') ||
         lower.contains('cancelled') ||
@@ -441,7 +472,8 @@ final class SupabaseErrorMapper {
 
   static String _withDebugDetail(String message, String raw) {
     if (!kDebugMode) return message;
-    final detail = raw.length <= 200 ? raw : '${raw.substring(0, 200)}…';
+    final clean = SensitiveRedactor.redact(raw, singleLine: true);
+    final detail = clean.length <= 200 ? clean : '${clean.substring(0, 200)}…';
     return '$message\n[debug] $detail';
   }
 }
@@ -1546,34 +1578,44 @@ class SupabaseRpcGateway {
     String? ocrDateIso,
     String? ocrStatusKeyword,
     DateTime? clientRecordedAtUtc,
+    int? proofCheckScore,
+    String? proofCheckVerdict,
+    List<String>? proofCheckReasons,
   }) {
     return _guard(() async {
-      final res = await _transport.callRpc(
-        'submit_payment_idempotent',
-        <String, dynamic>{
-          'p_client_operation_id': clientOperationId,
-          'p_house_id': houseId,
-          'p_bank_account_id': bankAccountId,
-          'p_billing_months': billingMonthsIso,
-          'p_base_amount_idr': baseAmountIdr,
-          'p_unique_code_idr': uniqueCodeIdr,
-          'p_total_transfer_idr': totalTransferIdr,
-          if (proofUrl != null && proofUrl.isNotEmpty) 'p_proof_url': proofUrl,
-          if (proofSha256 != null && proofSha256.isNotEmpty)
-            'p_proof_sha256': proofSha256,
-          if (proofDhash != null && proofDhash.isNotEmpty)
-            'p_proof_dhash': proofDhash,
-          if (bankReference != null && bankReference.isNotEmpty)
-            'p_bank_reference': bankReference,
-          'p_ocr_amount_idr': ?ocrAmountIdr,
-          if (ocrDateIso != null && ocrDateIso.isNotEmpty)
-            'p_ocr_date': ocrDateIso,
-          if (ocrStatusKeyword != null && ocrStatusKeyword.isNotEmpty)
-            'p_ocr_status_keyword': ocrStatusKeyword,
-          if (clientRecordedAtUtc != null)
-            'p_client_recorded_at': clientRecordedAtUtc.toIso8601String(),
-        },
-      );
+      final params = <String, dynamic>{
+        'p_client_operation_id': clientOperationId,
+        'p_house_id': houseId,
+        'p_bank_account_id': bankAccountId,
+        'p_billing_months': billingMonthsIso,
+        'p_base_amount_idr': baseAmountIdr,
+        'p_unique_code_idr': uniqueCodeIdr,
+        'p_total_transfer_idr': totalTransferIdr,
+        if (proofUrl != null && proofUrl.isNotEmpty) 'p_proof_url': proofUrl,
+        if (proofSha256 != null && proofSha256.isNotEmpty)
+          'p_proof_sha256': proofSha256,
+        if (proofDhash != null && proofDhash.isNotEmpty)
+          'p_proof_dhash': proofDhash,
+        if (bankReference != null && bankReference.isNotEmpty)
+          'p_bank_reference': bankReference,
+        if (ocrDateIso != null && ocrDateIso.isNotEmpty)
+          'p_ocr_date': ocrDateIso,
+        if (ocrStatusKeyword != null && ocrStatusKeyword.isNotEmpty)
+          'p_ocr_status_keyword': ocrStatusKeyword,
+        if (clientRecordedAtUtc != null)
+          'p_client_recorded_at': clientRecordedAtUtc.toIso8601String(),
+        if (proofCheckVerdict != null && proofCheckVerdict.isNotEmpty)
+          'p_proof_check_verdict': proofCheckVerdict,
+        if (proofCheckReasons != null && proofCheckReasons.isNotEmpty)
+          'p_proof_check_reasons': proofCheckReasons,
+      };
+      if (ocrAmountIdr != null) {
+        params['p_ocr_amount_idr'] = ocrAmountIdr;
+      }
+      if (proofCheckScore != null) {
+        params['p_proof_check_score'] = proofCheckScore;
+      }
+      final res = await _transport.callRpc('submit_payment_idempotent', params);
       return RemoteSubmittedPayment.fromJson(res);
     });
   }
@@ -1601,18 +1643,30 @@ class SupabaseRpcGateway {
   }
 
   /// Persists an urgent citizen emergency alert (fires `0009` push outbox trigger).
+  static final Random _secureRandom = Random.secure();
+
+  static String _newUuidV4() {
+    final bytes = List<int>.generate(16, (_) => _secureRandom.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    String hex(int b) => b.toRadixString(16).padLeft(2, '0');
+    final h = bytes.map(hex).join();
+    return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
+  }
+
   Future<AppResult<String>> triggerEmergencyAlert({
     required String houseId,
     required String incidentType,
+    String? clientOperationId,
   }) {
+    final opId = clientOperationId ?? _newUuidV4();
     return _guard(() async {
-      final res = await _transport.callRpc(
-        'trigger_emergency_alert',
-        <String, dynamic>{
-          'p_house_id': houseId,
-          'p_incident_type': incidentType,
-        },
-      );
+      final res = await _transport
+          .callRpc('trigger_emergency_alert', <String, dynamic>{
+            'p_house_id': houseId,
+            'p_incident_type': incidentType,
+            'p_client_operation_id': opId,
+          });
       final alertId = res['alert_id'] ?? res['value'];
       if (alertId is! String || alertId.isEmpty) {
         throw const FormatException(
@@ -1672,7 +1726,9 @@ class SupabaseRpcGateway {
     bool isAnonymous = false,
     String? locationLabel,
     String? beforePhotoUrl,
+    String? clientOperationId,
   }) {
+    final opId = clientOperationId ?? _newUuidV4();
     return _guard(() async {
       final res = await _transport
           .callRpc('submit_complaint', <String, dynamic>{
@@ -1684,6 +1740,7 @@ class SupabaseRpcGateway {
               'p_location_label': locationLabel.trim(),
             if (beforePhotoUrl != null && beforePhotoUrl.trim().isNotEmpty)
               'p_before_photo_url': beforePhotoUrl.trim(),
+            'p_client_operation_id': opId,
           });
       final id = res['complaint_id'] ?? res['value'];
       if (id is! String || id.isEmpty) {
@@ -1729,6 +1786,758 @@ class SupabaseRpcGateway {
         );
       }
       return id;
+    });
+  }
+
+  /// Sets or clears a guard's face photo URL.
+  Future<AppResult<void>> setGuardPhoto({
+    required String guardId,
+    String? photoUrl,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('set_guard_photo', <String, dynamic>{
+        'p_guard_id': guardId,
+        'p_photo_url': photoUrl,
+      });
+    });
+  }
+
+  /// Assigns a resident complaint to a guard.
+  Future<AppResult<void>> assignComplaint({
+    required String complaintId,
+    required String guardId,
+    String? note,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('assign_complaint', <String, dynamic>{
+        'p_complaint_id': complaintId,
+        'p_guard_id': guardId,
+        'p_note': note,
+      });
+    });
+  }
+
+  /// Resolves a complaint by guard with required after photo URL.
+  Future<AppResult<void>> resolveComplaint({
+    required String complaintId,
+    required String afterPhotoUrl,
+    String? note,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('resolve_complaint', <String, dynamic>{
+        'p_complaint_id': complaintId,
+        'p_after_photo_url': afterPhotoUrl,
+        'p_note': note,
+      });
+    });
+  }
+
+  /// Reopens a complaint.
+  Future<AppResult<void>> reopenComplaint({
+    required String complaintId,
+    String? reason,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('reopen_complaint', <String, dynamic>{
+        'p_complaint_id': complaintId,
+        'p_reason': reason,
+      });
+    });
+  }
+
+  /// Submits an extra activity performed by guard with evidence photos.
+  Future<AppResult<String>> submitExtraActivityIdempotent({
+    required String clientOperationId,
+    required String guardId,
+    required String activityType,
+    required String notes,
+    required String beforePhotoUrl,
+    required String afterPhotoUrl,
+    DateTime? clientCapturedAt,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('submit_extra_activity_idempotent', <String, dynamic>{
+            'p_client_operation_id': clientOperationId,
+            'p_guard_id': guardId,
+            'p_activity_type': activityType,
+            'p_notes': notes,
+            'p_before_photo_url': beforePhotoUrl,
+            'p_after_photo_url': afterPhotoUrl,
+            if (clientCapturedAt != null)
+              'p_client_captured_at': clientCapturedAt.toIso8601String(),
+          });
+      final id = res['activity_id'] ?? res['value'];
+      if (id is! String || id.isEmpty) {
+        throw const FormatException(
+          'Format respon submit_extra_activity_idempotent tidak valid',
+        );
+      }
+      return id;
+    });
+  }
+
+  /// Decides an extra activity (approve/reject).
+  Future<AppResult<void>> decideExtraActivity({
+    required String activityId,
+    required bool approve,
+    String? note,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('decide_extra_activity', <String, dynamic>{
+        'p_id': activityId,
+        'p_approve': approve,
+        'p_note': note,
+      });
+    });
+  }
+
+  /// Fetches guard schedule analytics rows for a given month.
+  Future<AppResult<List<GuardShiftAnalyticsRow>>> guardScheduleAnalytics(
+    DateTime month,
+  ) {
+    return _guard(() async {
+      final monthIso =
+          '${month.year.toString().padLeft(4, '0')}-'
+          '${month.month.toString().padLeft(2, '0')}-01';
+      final rows = await _transport.callRpcList(
+        'guard_schedule_analytics',
+        <String, dynamic>{'p_month': monthIso},
+      );
+      return rows.map(GuardShiftAnalyticsRow.fromJson).toList();
+    });
+  }
+
+  /// Registers a vehicle for a house (`0041_vehicles_rpcs.sql`).
+  Future<AppResult<String>> addVehicle({
+    required String houseId,
+    required String plateNumber,
+    required String vehicleType,
+    required String label,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc('add_vehicle', <String, dynamic>{
+        'p_house_id': houseId,
+        'p_plate_number': plateNumber,
+        'p_vehicle_type': vehicleType,
+        'p_label': label,
+      });
+      final id = res['value'];
+      if (id is! String || id.isEmpty) {
+        throw const FormatException('Format respon add_vehicle tidak valid');
+      }
+      return id;
+    });
+  }
+
+  /// Removes a registered vehicle (`0041_vehicles_rpcs.sql`).
+  Future<AppResult<void>> removeVehicle({required String vehicleId}) {
+    return _guard(() async {
+      await _transport.callRpc('remove_vehicle', <String, dynamic>{
+        'p_vehicle_id': vehicleId,
+      });
+    });
+  }
+
+  /// Registers a tenant invitation by the house owner (`0042`).
+  Future<AppResult<String>> registerTenant({
+    required String houseId,
+    required String tenantName,
+    required String tenantPhone,
+    required DateTime leaseEndDateWib,
+    String? tenantEmail,
+  }) {
+    return _guard(() async {
+      final dateIso =
+          '${leaseEndDateWib.year.toString().padLeft(4, '0')}-'
+          '${leaseEndDateWib.month.toString().padLeft(2, '0')}-'
+          '${leaseEndDateWib.day.toString().padLeft(2, '0')}';
+      final res = await _transport.callRpc('register_tenant', <String, dynamic>{
+        'p_house_id': houseId,
+        'p_tenant_name': tenantName,
+        'p_tenant_phone': tenantPhone,
+        'p_lease_end_date': dateIso,
+        if (tenantEmail != null && tenantEmail.isNotEmpty)
+          'p_tenant_email': tenantEmail,
+      });
+      final id = res['value'];
+      if (id is! String || id.isEmpty) {
+        throw const FormatException(
+          'Format respon register_tenant tidak valid',
+        );
+      }
+      return id;
+    });
+  }
+
+  /// Updates house occupancy status (`0042`).
+  Future<AppResult<void>> updateHouseStatus({
+    required String houseId,
+    required String status,
+    String? vacantFeeMode,
+    bool? heirProcess,
+    String? agreementNote,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('update_house_status', <String, dynamic>{
+        'p_house_id': houseId,
+        'p_status': status,
+        'p_vacant_fee_mode': ?vacantFeeMode,
+        'p_heir_process': ?heirProcess,
+        'p_agreement_note': ?agreementNote,
+      });
+    });
+  }
+
+  /// Merges a child house into a target house (`0042`).
+  Future<AppResult<void>> mergeHouses({
+    required String childHouseId,
+    required String targetHouseId,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('merge_houses', <String, dynamic>{
+        'p_child_house_id': childHouseId,
+        'p_target_house_id': targetHouseId,
+      });
+    });
+  }
+
+  /// Bulk-imports houses from Excel/CSV (`0042`).
+  Future<AppResult<int>> importHouses(List<Map<String, dynamic>> rows) {
+    return _guard(() async {
+      final res = await _transport.callRpc('import_houses', <String, dynamic>{
+        'p_rows': rows,
+      });
+      final val = res['value'];
+      return val is num ? val.toInt() : 0;
+    });
+  }
+
+  /// Marks a guard's monthly payroll as paid (`0043`).
+  Future<AppResult<String>> recordPayrollPaid({
+    required String guardId,
+    required DateTime month,
+    required int netPayIdr,
+    int baseSalaryIdr = 0,
+    double scheduledShifts = 0,
+    double attendedShifts = 0,
+    int bonusIdr = 0,
+    int patrolDeductionIdr = 0,
+    int cashAdvanceDeductionIdr = 0,
+  }) {
+    return _guard(() async {
+      final monthIso =
+          '${month.year.toString().padLeft(4, '0')}-'
+          '${month.month.toString().padLeft(2, '0')}-01';
+      final res = await _transport
+          .callRpc('record_payroll_paid', <String, dynamic>{
+            'p_guard_id': guardId,
+            'p_month': monthIso,
+            'p_net_pay_idr': netPayIdr,
+            'p_base_salary_idr': baseSalaryIdr,
+            'p_scheduled_shifts': scheduledShifts,
+            'p_attended_shifts': attendedShifts,
+            'p_bonus_idr': bonusIdr,
+            'p_patrol_deduction_idr': patrolDeductionIdr,
+            'p_cash_advance_deduction_idr': cashAdvanceDeductionIdr,
+          });
+      final id = res['value'];
+      return id is String ? id : '';
+    });
+  }
+
+  /// Requests a guard cash advance (`0043`).
+  Future<AppResult<String>> requestCashAdvance({
+    required String guardId,
+    required int amountIdr,
+    required String reason,
+    String? clientOperationId,
+  }) {
+    final opId = clientOperationId ?? _newUuidV4();
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('request_cash_advance', <String, dynamic>{
+            'p_guard_id': guardId,
+            'p_amount_idr': amountIdr,
+            'p_reason': reason,
+            'p_client_operation_id': opId,
+          });
+      final id = res['value'];
+      return id is String ? id : '';
+    });
+  }
+
+  /// Approves a pending cash advance (`0043`).
+  Future<AppResult<void>> approveCashAdvance({required String cashAdvanceId}) {
+    return _guard(() async {
+      await _transport.callRpc('approve_cash_advance', <String, dynamic>{
+        'p_cash_advance_id': cashAdvanceId,
+      });
+    });
+  }
+
+  /// Requests leave or shift swap (`0043`).
+  Future<AppResult<String>> requestLeaveOrSwap({
+    required String guardId,
+    required String assignmentId,
+    required String requestType,
+    required String reason,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('request_leave_or_swap', <String, dynamic>{
+            'p_guard_id': guardId,
+            'p_assignment_id': assignmentId,
+            'p_request_type': requestType,
+            'p_reason': reason,
+          });
+      final id = res['value'];
+      return id is String ? id : '';
+    });
+  }
+
+  /// Claims an open shift offer atomically (`0043`).
+  Future<AppResult<void>> claimShiftOffer({
+    required String offerId,
+    required String guardId,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('claim_shift_offer_v2', <String, dynamic>{
+        'p_offer_id': offerId,
+        'p_guard_id': guardId,
+      });
+    });
+  }
+
+  /// Approves a claimed shift offer (`0043`).
+  Future<AppResult<void>> approveShiftOffer({required String offerId}) {
+    return _guard(() async {
+      await _transport.callRpc('approve_shift_offer', <String, dynamic>{
+        'p_offer_id': offerId,
+      });
+    });
+  }
+
+  /// Submits resident ratings for eligible guards (`0043`).
+  Future<AppResult<int>> submitGuardRatings({
+    required DateTime month,
+    required List<Map<String, dynamic>> ratings,
+  }) {
+    return _guard(() async {
+      final monthIso =
+          '${month.year.toString().padLeft(4, '0')}-'
+          '${month.month.toString().padLeft(2, '0')}-01';
+      final res = await _transport.callRpc(
+        'submit_guard_ratings',
+        <String, dynamic>{'p_month': monthIso, 'p_ratings': ratings},
+      );
+      final val = res['value'];
+      return val is num ? val.toInt() : 0;
+    });
+  }
+
+  /// Updates coordinator rating for a guard (`0043`).
+  Future<AppResult<void>> updateCoordinatorRating({
+    required String guardId,
+    required DateTime month,
+    required double stars,
+  }) {
+    return _guard(() async {
+      final monthIso =
+          '${month.year.toString().padLeft(4, '0')}-'
+          '${month.month.toString().padLeft(2, '0')}-01';
+      await _transport.callRpc('update_coordinator_rating', <String, dynamic>{
+        'p_guard_id': guardId,
+        'p_month': monthIso,
+        'p_stars': stars,
+      });
+    });
+  }
+
+  /// Locks monthly guard ratings (`0043`).
+  Future<AppResult<void>> lockMonthlyGuardRatings({required DateTime month}) {
+    return _guard(() async {
+      final monthIso =
+          '${month.year.toString().padLeft(4, '0')}-'
+          '${month.month.toString().padLeft(2, '0')}-01';
+      await _transport.callRpc('lock_monthly_guard_ratings', <String, dynamic>{
+        'p_month': monthIso,
+      });
+    });
+  }
+
+  /// Records a cash payment by committee (`0044`).
+  Future<AppResult<String>> recordCashPayment({
+    required String houseId,
+    required DateTime month,
+  }) {
+    return _guard(() async {
+      final monthIso =
+          '${month.year.toString().padLeft(4, '0')}-'
+          '${month.month.toString().padLeft(2, '0')}-01';
+      final res = await _transport.callRpc(
+        'record_cash_payment',
+        <String, dynamic>{'p_house_id': houseId, 'p_month': monthIso},
+      );
+      final val = res['value'];
+      return val is String ? val : '';
+    });
+  }
+
+  /// Records other income transaction (`0044`).
+  Future<AppResult<String>> recordOtherIncome({
+    required String bankAccountId,
+    required String category,
+    required int amountIdr,
+    required String description,
+    String? clientOperationId,
+  }) {
+    final opId = clientOperationId ?? _newUuidV4();
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('record_other_income', <String, dynamic>{
+            'p_bank_account_id': bankAccountId,
+            'p_category': category,
+            'p_amount_idr': amountIdr,
+            'p_description': description,
+            'p_client_operation_id': opId,
+          });
+      final val = res['value'];
+      return val is String ? val : '';
+    });
+  }
+
+  /// Creates an internal transfer between bank accounts (`0044`, `0053`).
+  Future<AppResult<void>> createAccountTransfer({
+    required String fromAccountId,
+    required String toAccountId,
+    required int amountIdr,
+    required String note,
+    String? clientOperationId,
+  }) {
+    final opId = clientOperationId ?? _newUuidV4();
+    return _guard(() async {
+      await _transport.callRpc('create_account_transfer', <String, dynamic>{
+        'p_from_account_id': fromAccountId,
+        'p_to_account_id': toAccountId,
+        'p_amount_idr': amountIdr,
+        'p_note': note,
+        'p_client_operation_id': opId,
+      });
+    });
+  }
+
+  /// Second committee approval for a large expense (`0044`).
+  Future<AppResult<void>> approveSecondExpense({required String txId}) {
+    return _guard(() async {
+      await _transport.callRpc('approve_second_expense', <String, dynamic>{
+        'p_tx_id': txId,
+      });
+    });
+  }
+
+  /// Submits bank account reconciliation (`0044`).
+  Future<AppResult<String>> submitReconciliation({
+    required String accountId,
+    required int statementBalanceIdr,
+    String? varianceNote,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('submit_reconciliation', <String, dynamic>{
+            'p_account_id': accountId,
+            'p_bank_statement_balance_idr': statementBalanceIdr,
+            'p_variance_note': ?varianceNote,
+          });
+      final val = res['value'];
+      return val is String ? val : '';
+    });
+  }
+
+  /// Marks reconciliation as audited (`0044`).
+  Future<AppResult<void>> markReconciliationAudited({required String recId}) {
+    return _guard(() async {
+      await _transport.callRpc('mark_reconciliation_audited', <String, dynamic>{
+        'p_rec_id': recId,
+      });
+    });
+  }
+
+  /// Closes monthly book and publishes financial report (`0044`).
+  Future<AppResult<String>> closeMonthlyBook({
+    required DateTime month,
+    String? notes,
+  }) {
+    return _guard(() async {
+      final monthIso =
+          '${month.year.toString().padLeft(4, '0')}-'
+          '${month.month.toString().padLeft(2, '0')}-01';
+      final res = await _transport.callRpc(
+        'close_monthly_book',
+        <String, dynamic>{'p_month': monthIso, 'p_notes': ?notes},
+      );
+      final val = res['value'];
+      return val is String ? val : '';
+    });
+  }
+
+  /// Marks published report as audited (`0044`).
+  Future<AppResult<void>> markReportAudited({required String reportId}) {
+    return _guard(() async {
+      await _transport.callRpc('mark_report_audited', <String, dynamic>{
+        'p_report_id': reportId,
+      });
+    });
+  }
+
+  /// Submits a resident payment rejection dispute (`0044`).
+  Future<AppResult<String>> submitPaymentDispute({
+    required String paymentId,
+    required String reason,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'submit_payment_dispute',
+        <String, dynamic>{'p_payment_id': paymentId, 'p_reason': reason},
+      );
+      final val = res['value'];
+      return val is String ? val : '';
+    });
+  }
+
+  /// Submits a guard patrol deduction dispute (`0044`).
+  Future<AppResult<String>> submitPatrolDispute({
+    required String roundId,
+    required String guardId,
+    required String reasonCategory,
+    required String explanation,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('submit_patrol_dispute', <String, dynamic>{
+            'p_round_id': roundId,
+            'p_guard_id': guardId,
+            'p_reason_category': reasonCategory,
+            'p_explanation': explanation,
+          });
+      final val = res['value'];
+      return val is String ? val : '';
+    });
+  }
+
+  /// Decides a guard patrol deduction dispute (`0044`).
+  Future<AppResult<void>> decidePatrolDispute({
+    required String disputeId,
+    required bool accept,
+    String? decisionNote,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('decide_patrol_dispute', <String, dynamic>{
+        'p_dispute_id': disputeId,
+        'p_accept': accept,
+        'p_decision_note': ?decisionNote,
+      });
+    });
+  }
+
+  /// Creates an ad-hoc fee component and generates installment bills (`0044`).
+  Future<AppResult<String>> createAdHocFee({
+    required String name,
+    required int monthlyAmountIdr,
+    required DateTime startMonth,
+    required int installmentMonths,
+    required List<String> targetStatuses,
+  }) {
+    return _guard(() async {
+      final monthIso =
+          '${startMonth.year.toString().padLeft(4, '0')}-'
+          '${startMonth.month.toString().padLeft(2, '0')}-01';
+      final res = await _transport
+          .callRpc('create_ad_hoc_fee', <String, dynamic>{
+            'p_name': name,
+            'p_monthly_amount_idr': monthlyAmountIdr,
+            'p_start_month': monthIso,
+            'p_installment_months': installmentMonths,
+            'p_target_statuses': targetStatuses,
+          });
+      final val = res['value'];
+      return val is String ? val : '';
+    });
+  }
+
+  /// Updates complex configuration and feature flags (`0045`).
+  Future<AppResult<void>> updateComplexConfig(Map<String, dynamic> entries) {
+    return _guard(() async {
+      await _transport.callRpc('update_complex_config', <String, dynamic>{
+        'p_entries': entries,
+      });
+    });
+  }
+
+  /// Locks initial setup (`0045`).
+  Future<AppResult<void>> lockInitialSetup() {
+    return _guard(() async {
+      await _transport.callRpc('lock_initial_setup', <String, dynamic>{});
+    });
+  }
+
+  /// Initiates committee handover (`0045`).
+  Future<AppResult<String>> initiateCommitteeHandover({
+    required String toOfficerName,
+    required String positionLabel,
+    required int verifiedBalanceIdr,
+    String? varianceNote,
+    String? toUserId,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('initiate_committee_handover', <String, dynamic>{
+            'p_to_officer_name': toOfficerName,
+            'p_position_label': positionLabel,
+            'p_verified_balance_idr': verifiedBalanceIdr,
+            'p_variance_note': ?varianceNote,
+            'p_to_user_id': ?toUserId,
+          });
+      final val = res['value'];
+      return val is String ? val : '';
+    });
+  }
+
+  /// Completes committee handover (`0045`).
+  Future<AppResult<void>> completeCommitteeHandover({
+    required String handoverId,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('complete_committee_handover', <String, dynamic>{
+        'p_handover_id': handoverId,
+      });
+    });
+  }
+
+  /// Updates user WhatsApp reminder preference (`0045`).
+  Future<AppResult<void>> updateNotificationPreferences({
+    required bool whatsappReminder,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc(
+        'update_notification_preferences',
+        <String, dynamic>{'p_whatsapp_reminder': whatsappReminder},
+      );
+    });
+  }
+
+  /// Marks an announcement as read (`0045`).
+  Future<AppResult<void>> markAnnouncementRead({
+    required String announcementId,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('mark_announcement_read', <String, dynamic>{
+        'p_announcement_id': announcementId,
+      });
+    });
+  }
+
+  /// Acknowledges a shift schedule change (`0045`).
+  Future<AppResult<void>> acknowledgeScheduleChange({
+    required String assignmentId,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('acknowledge_schedule_change', <String, dynamic>{
+        'p_assignment_id': assignmentId,
+      });
+    });
+  }
+
+  /// Submits app feedback (`0045`).
+  Future<AppResult<String>> submitAppFeedback({
+    required int rating,
+    required String category,
+    required String message,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'submit_app_feedback',
+        <String, dynamic>{
+          'p_rating': rating,
+          'p_category': category,
+          'p_message': message,
+        },
+      );
+      final val = res['value'];
+      return val is String ? val : '';
+    });
+  }
+
+  /// Allows a guest visit (`0046`).
+  Future<AppResult<void>> allowGuestVisit({required String visitId}) {
+    return _guard(() async {
+      await _transport.callRpc('allow_guest_visit', <String, dynamic>{
+        'p_visit_id': visitId,
+      });
+    });
+  }
+
+  /// Marks a package as picked up (`0046`).
+  Future<AppResult<void>> markPackagePickedUp({
+    required String packageId,
+    required String pickerName,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('mark_package_picked_up', <String, dynamic>{
+        'p_package_id': packageId,
+        'p_picker_name': pickerName,
+      });
+    });
+  }
+
+  /// Creates a guard logbook entry (`0046`).
+  Future<AppResult<String>> createLogbookEntry({
+    String? guardId,
+    required String notes,
+    required String inventorySummary,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('create_logbook_entry', <String, dynamic>{
+            'p_guard_id': ?guardId,
+            'p_notes': notes,
+            'p_inventory_summary': inventorySummary,
+          });
+      final val = res['value'];
+      return val is String ? val : '';
+    });
+  }
+
+  /// Records paper patrol logbook fallback (`0046`).
+  Future<AppResult<void>> recordPaperLogbookFallback({
+    required String roundId,
+    required String note,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc(
+        'record_paper_logbook_fallback',
+        <String, dynamic>{'p_round_id': roundId, 'p_note': note},
+      );
+    });
+  }
+
+  /// Marks an entrusted house as checked (`0046`).
+  Future<AppResult<String>> markEntrustedChecked({
+    required String houseId,
+    required String note,
+    String? photoUrl,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'mark_entrusted_checked',
+        <String, dynamic>{
+          'p_house_id': houseId,
+          'p_note': note,
+          'p_photo_url': ?photoUrl,
+        },
+      );
+      final val = res['value'];
+      return val is String ? val : '';
     });
   }
 

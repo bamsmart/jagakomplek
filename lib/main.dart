@@ -7,10 +7,13 @@ import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/platform/system_bars.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/sensitive_redactor.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/client_error_reporter.dart';
 import 'package:jaga_komplek/data/services/firebase_supabase_bootstrap.dart';
 import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
+import 'package:jaga_komplek/data/services/push_notification_service.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_snapshot_hydrator.dart';
 import 'package:jaga_komplek/firebase_options.dart';
@@ -51,6 +54,11 @@ Future<void> main() async {
     ..maximumSizeBytes = (kIsWeb ? 20 : 32) << 20;
   // Edge-to-edge on every Android version (enforced from Android 15).
   await AppSystemBars.init();
+  // Commercial-grade zero-crash boundary: never show Flutter's raw red/gray
+  // error box to residents or guards in release builds.
+  if (kReleaseMode) {
+    ErrorWidget.builder = buildFriendlyErrorWidget;
+  }
 
   final backendEnv = BackendEnvironment.fromDartDefines();
   FirebaseSupabaseSessionService? cloudAuth;
@@ -65,7 +73,8 @@ Future<void> main() async {
         cloudAuth = FirebaseSupabaseSessionService(environment: backendEnv);
       }
     } catch (err) {
-      debugPrint('Firebase/Supabase bootstrap dilewati: $err');
+      final safe = SensitiveRedactor.redact('$err', singleLine: true);
+      debugPrint('Firebase/Supabase bootstrap dilewati: $safe');
     }
   }
 
@@ -100,14 +109,40 @@ Future<void> main() async {
       : AppRoute.loading;
   final navController = AppNavigationController(initialRoute: initialRoute);
   KomplekRepository Function() activeRepoGetter = () => repository;
+  AppNavigationController Function() activeNavGetter = () => navController;
+  AppSession? activeSession;
+  AppRoute? pendingPushRoute;
+
+  void handlePushRoute(AppRoute route) {
+    final nav = activeNavGetter();
+    final repo = activeRepoGetter();
+    if (nav.currentRoute == AppRoute.login ||
+        nav.currentRoute == AppRoute.loading) {
+      final session = activeSession;
+      if (session != null) {
+        session.postLoginIntent = route;
+      } else {
+        pendingPushRoute = route;
+      }
+      return;
+    }
+    final target = PushRouteResolver.resolveForUser(
+      route,
+      user: repo.currentUser,
+      isDemoMode: repo.isDemoMode,
+      hasActiveGuard: repo.currentGuard != null,
+    );
+    nav.push(target);
+  }
 
   if (isProdSession) {
     ClientErrorReporter(rpcGateway: cloudAuth.rpcGateway).installGlobalHandlers(
-      currentRoute: () => navController.currentRoute.path,
+      currentRoute: () => activeNavGetter().currentRoute.path,
     );
     unawaited(
       cloudAuth.pushService.initialize(
-        onNotificationRoute: navController.push,
+        hasSignedInUser: restoredUser != null,
+        onNotificationRoute: handlePushRoute,
         onUnauthorizedShiftReported: (attendanceId) async {
           // Update local state without double-firing the cloud RPC; send exactly
           // one authoritative RPC call to lock the guard's PIN on the server.
@@ -123,7 +158,13 @@ Future<void> main() async {
     );
   }
 
-  final introSeen = await IntroSplashView.hasBeenSeen();
+  var introSeen = true;
+  try {
+    introSeen = await IntroSplashView.hasBeenSeen();
+  } catch (err) {
+    final safe = SensitiveRedactor.redact('$err', singleLine: true);
+    debugPrint('IntroSplashView.hasBeenSeen skipped: $safe');
+  }
 
   runApp(
     JagaKomplekApp(
@@ -135,6 +176,62 @@ Future<void> main() async {
       onActiveRepositoryChanged: (repo) {
         activeRepoGetter = () => repo;
       },
+      onActiveNavChanged: (nav) {
+        activeNavGetter = () => nav;
+      },
+      onSessionCreated: (session) {
+        activeSession = session;
+        if (pendingPushRoute != null) {
+          session.postLoginIntent ??= pendingPushRoute;
+          pendingPushRoute = null;
+        }
+      },
+    ),
+  );
+}
+
+/// Calm, zero-crash fallback widget used by [ErrorWidget.builder] in release
+/// builds so a single widget exception never breaks the screen with a raw box.
+Widget buildFriendlyErrorWidget(FlutterErrorDetails details) {
+  return Material(
+    color: const Color(0xFFFCF9F2),
+    child: Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 340),
+          child: const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                Icons.info_outline_rounded,
+                size: 40,
+                color: Color(0xFF021141),
+              ),
+              SizedBox(height: 12),
+              Text(
+                'Tampilan mengalami kendala sementara',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF021141),
+                ),
+              ),
+              SizedBox(height: 6),
+              Text(
+                'Silakan kembali ke halaman sebelumnya atau muat ulang aplikasi.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 1.4,
+                  color: Color(0xFF4A5470),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     ),
   );
 }
@@ -150,6 +247,8 @@ class JagaKomplekApp extends StatefulWidget {
     this.cloudAuth,
     this.showIntroOnFirstLaunch = false,
     this.onActiveRepositoryChanged,
+    this.onActiveNavChanged,
+    this.onSessionCreated,
     this.demoBannerBuilder,
   }) : repository = repository ?? KomplekRepository.createPilotDemo(),
        navController = navController ?? AppNavigationController();
@@ -162,6 +261,8 @@ class JagaKomplekApp extends StatefulWidget {
   /// Shows the 3-slide product highlight splash (`#6`) before entering the app.
   final bool showIntroOnFirstLaunch;
   final ValueChanged<KomplekRepository>? onActiveRepositoryChanged;
+  final ValueChanged<AppNavigationController>? onActiveNavChanged;
+  final ValueChanged<AppSession>? onSessionCreated;
 
   /// Optional top overlay builder used by the dedicated demo app (`lib/main_demo.dart`).
   final Widget Function(
@@ -211,7 +312,9 @@ class _JagaKomplekAppState extends State<JagaKomplekApp>
     final codes = _openedWithCodes;
     if (codes.invite != null) _session.pendingInviteCode = codes.invite;
     if (codes.pos != null) _session.pendingPosPairCode = codes.pos;
+    widget.onSessionCreated?.call(_session);
     widget.onActiveRepositoryChanged?.call(_activeRepository);
+    widget.onActiveNavChanged?.call(_nav);
     _session.addListener(_onSessionChanged);
     AppLocaleController.instance.addListener(_onLocaleChanged);
     WidgetsBinding.instance.addObserver(this);
@@ -278,6 +381,7 @@ class _JagaKomplekAppState extends State<JagaKomplekApp>
       _nav = AppNavigationController(initialRoute: _session.initialRoute);
       _ownsNav = true;
     });
+    widget.onActiveNavChanged?.call(_nav);
     _watchNav(_nav);
     // Dispose the previous internally-owned controller after the frame so
     // the old _ComplexApp has unsubscribed cleanly.
@@ -467,6 +571,8 @@ class _ComplexAppState extends State<_ComplexApp> {
             child: _CloudResilienceHost(
               session: widget.session,
               repository: widget.repository,
+              scaffoldMessengerKey: _scaffoldMessengerKey,
+              navigatorKey: _routerDelegate.navigatorKey,
               demoBanner: widget.demoBannerBuilder?.call(
                 context,
                 widget.repository,
@@ -483,31 +589,280 @@ class _ComplexAppState extends State<_ComplexApp> {
   }
 }
 
-class _CloudResilienceHost extends StatelessWidget {
+class _CloudResilienceHost extends StatefulWidget {
   const _CloudResilienceHost({
     required this.session,
     required this.repository,
+    required this.scaffoldMessengerKey,
+    required this.navigatorKey,
     required this.child,
     this.demoBanner,
   });
 
   final AppSession session;
   final KomplekRepository repository;
+  final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey;
+  final GlobalKey<NavigatorState> navigatorKey;
   final Widget child;
   final Widget? demoBanner;
 
   @override
+  State<_CloudResilienceHost> createState() => _CloudResilienceHostState();
+}
+
+class _CloudResilienceHostState extends State<_CloudResilienceHost> {
+  bool _retrying = false;
+
+  static String _syncTypeLabel(SyncOperationType type) => switch (type) {
+    SyncOperationType.patrolPhoto => 'Foto patroli',
+    SyncOperationType.extraActivity => 'Aktivitas tambahan',
+    SyncOperationType.complaintResolve => 'Penyelesaian keluhan',
+    SyncOperationType.guestVisit => 'Kunjungan tamu',
+    SyncOperationType.logbook => 'Catatan pos',
+    SyncOperationType.paymentProof => 'Bukti pembayaran',
+  };
+
+  void _showFeedbackSnackBar(
+    String message, {
+    required bool isError,
+    bool showDetailAction = false,
+  }) {
+    final messenger =
+        widget.scaffoldMessengerKey.currentState ??
+        ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: isError
+              ? AppColors.dangerCard
+              : AppColors.successBorder,
+          content: Text(message, style: const TextStyle(color: Colors.white)),
+          duration: const Duration(seconds: 5),
+          action: showDetailAction
+              ? SnackBarAction(
+                  label: 'Detail',
+                  textColor: Colors.white,
+                  onPressed: _showFailedQueueSheet,
+                )
+              : null,
+        ),
+      );
+  }
+
+  Future<void> _retryFailedQueue() async {
+    if (_retrying || widget.repository.syncQueue.isSyncing) return;
+    setState(() => _retrying = true);
+    try {
+      final moved = widget.repository.syncQueue.retryFailedItems();
+      if (moved == 0) return;
+      final res = await widget.session.flushOfflineQueueWithBackoff(
+        forceOnline: true,
+      );
+      if (!mounted) return;
+      final remainingFailed = widget.repository.syncQueue.failedItems;
+      if (res.isFailure) {
+        _showFeedbackSnackBar(res.errorOrNull!.message, isError: true);
+      } else if (remainingFailed.isNotEmpty) {
+        final sent = res.valueOrNull ?? 0;
+        final first = remainingFailed.first;
+        final reason =
+            (first.lastErrorMessage != null &&
+                first.lastErrorMessage!.trim().isNotEmpty)
+            ? first.lastErrorMessage!.trim()
+            : (first.lastErrorCode ?? 'Gagal mengirim ke server.');
+        final prefix = sent > 0
+            ? '$sent terkirim, ${remainingFailed.length} masih gagal: '
+            : 'Masih gagal: ';
+        _showFeedbackSnackBar(
+          '$prefix$reason',
+          isError: true,
+          showDetailAction: true,
+        );
+      } else {
+        final sent = res.valueOrNull ?? moved;
+        _showFeedbackSnackBar(
+          '$sent kiriman offline berhasil dikirim.',
+          isError: false,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _retrying = false);
+      }
+    }
+  }
+
+  void _showFailedQueueSheet() {
+    final navContext = widget.navigatorKey.currentContext;
+    if (navContext == null) return;
+    unawaited(
+      showModalBottomSheet<void>(
+        context: navContext,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (sheetCtx) => AnimatedBuilder(
+          animation: widget.repository.syncQueue,
+          builder: (sheetCtx, _) {
+            final items = widget.repository.syncQueue.failedItems;
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Kiriman offline gagal (${items.length})',
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Ketuk Coba Ulang untuk mengirim kembali, atau hapus bila kiriman sudah tidak diperlukan.',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (items.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        child: Text(
+                          'Semua kiriman gagal sudah dibersihkan.',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      )
+                    else
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 280),
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          itemCount: items.length,
+                          separatorBuilder: (_, _) => const Divider(height: 12),
+                          itemBuilder: (_, i) {
+                            final item = items[i];
+                            final reason =
+                                (item.lastErrorMessage != null &&
+                                    item.lastErrorMessage!.trim().isNotEmpty)
+                                ? item.lastErrorMessage!.trim()
+                                : (item.lastErrorCode ??
+                                      'Gagal mengirim ke server.');
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Icon(
+                                  Icons.sync_problem_rounded,
+                                  size: 18,
+                                  color: AppColors.dangerText,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        '${_syncTypeLabel(item.type)} · ${WibDateTime.formatClock(item.clientCapturedAtWib)} WIB',
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        reason,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          color: AppColors.dangerText,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Hapus kiriman ini',
+                                  onPressed: () => unawaited(
+                                    widget.repository.discardFailedSyncItem(
+                                      item.clientOperationId,
+                                    ),
+                                  ),
+                                  icon: Icon(
+                                    Icons.delete_outline_rounded,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: items.isEmpty
+                                ? null
+                                : () async {
+                                    await widget.repository
+                                        .discardAllFailedSyncItems();
+                                    if (sheetCtx.mounted) {
+                                      Navigator.of(sheetCtx).pop();
+                                    }
+                                  },
+                            child: const Text('Hapus Semua'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: items.isEmpty
+                                ? null
+                                : () {
+                                    Navigator.of(sheetCtx).pop();
+                                    unawaited(_retryFailedQueue());
+                                  },
+                            child: Text(AppStrings.current.retry),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Listenable.merge(<Listenable>[session, repository]),
+      animation: Listenable.merge(<Listenable>[
+        widget.session,
+        widget.repository,
+        widget.repository.syncQueue,
+      ]),
       builder: (context, _) {
-        final revokedReason = session.posRevokedReason;
-        final isOfflineCache = session.isUsingCachedOfflineSnapshot;
-        final failedCount = repository.syncQueue.failedItems.length;
+        final revokedReason = widget.session.posRevokedReason;
+        final isOfflineCache = widget.session.isUsingCachedOfflineSnapshot;
+        final failedCount = widget.repository.syncQueue.failedItems.length;
+        final isSyncing = _retrying || widget.repository.syncQueue.isSyncing;
         final hasCloudBanner =
             revokedReason != null || isOfflineCache || failedCount > 0;
-        if (!hasCloudBanner && demoBanner == null) {
-          return child;
+        if (!hasCloudBanner && widget.demoBanner == null) {
+          return widget.child;
         }
 
         final isDanger = revokedReason != null || failedCount > 0;
@@ -530,12 +885,12 @@ class _CloudResilienceHost extends StatelessWidget {
 
         return Column(
           children: <Widget>[
-            ?demoBanner,
+            if (widget.demoBanner != null) widget.demoBanner!,
             if (hasCloudBanner)
               Material(
                 color: bg,
                 child: SafeArea(
-                  top: demoBanner == null,
+                  top: widget.demoBanner == null,
                   bottom: false,
                   child: Container(
                     key: const ValueKey<String>('cloud_resilience_banner'),
@@ -552,18 +907,23 @@ class _CloudResilienceHost extends StatelessWidget {
                         Icon(icon, size: 18, color: fg),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
-                            text,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: fg,
+                          child: InkWell(
+                            onTap: revokedReason == null && failedCount > 0
+                                ? _showFailedQueueSheet
+                                : null,
+                            child: Text(
+                              text,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: fg,
+                              ),
                             ),
                           ),
                         ),
                         if (revokedReason != null)
                           TextButton(
-                            onPressed: session.clearPosRevokedNotice,
+                            onPressed: widget.session.clearPosRevokedNotice,
                             style: TextButton.styleFrom(
                               foregroundColor: fg,
                               minimumSize: const Size(44, 32),
@@ -575,10 +935,12 @@ class _CloudResilienceHost extends StatelessWidget {
                           )
                         else if (failedCount > 0)
                           TextButton(
-                            onPressed: () {
-                              repository.syncQueue.retryFailedItems();
-                              unawaited(session.flushOfflineQueueWithBackoff());
-                            },
+                            key: const ValueKey<String>(
+                              'cloud_resilience_retry_btn',
+                            ),
+                            onPressed: isSyncing
+                                ? null
+                                : () => unawaited(_retryFailedQueue()),
                             style: TextButton.styleFrom(
                               foregroundColor: fg,
                               minimumSize: const Size(44, 32),
@@ -586,14 +948,30 @@ class _CloudResilienceHost extends StatelessWidget {
                                 horizontal: 8,
                               ),
                             ),
-                            child: Text(s.retry),
+                            child: isSyncing
+                                ? Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: <Widget>[
+                                      SizedBox(
+                                        width: 14,
+                                        height: 14,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: fg,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      const Text('Mengirim...'),
+                                    ],
+                                  )
+                                : Text(s.retry),
                           ),
                       ],
                     ),
                   ),
                 ),
               ),
-            Expanded(child: child),
+            Expanded(child: widget.child),
           ],
         );
       },
@@ -622,11 +1000,20 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
   final Listenable _screenListenable;
 
   /// Production builds require a Google account for everything except the
-  /// public routes ([AppRoute.isPublicRoute]).
+  /// public routes ([AppRoute.isPublicRoute]). Guard routes (`/satpam*`)
+  /// also do not require a Google sign-in when an active shift is checked in
+  /// or when operating on a guard post device / bound guard phone.
   bool _needsSignIn(AppRoute route) {
     final s = session;
     if (s == null || repository.isDemoMode || !s.isCloudAuthAvailable) {
       return false;
+    }
+    if (route.path.startsWith('/satpam')) {
+      if (repository.currentGuard != null ||
+          repository.isGuardPostDevice ||
+          repository.boundGuard != null) {
+        return false;
+      }
     }
     return !AppRoute.isPublicRoute(route) && !s.isSignedIn;
   }

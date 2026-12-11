@@ -417,6 +417,10 @@ final class AppRouteGuard {
   }) {
     if (isDemoMode) return true;
     final path = route.path;
+    if (route == AppRoute.pengurusPersiapan) {
+      return !user.isAuditorOnly &&
+          (user.canVerifyPayments || user.canManageGuards);
+    }
     if (path.startsWith('/pengurus')) {
       return user.hasCommitteeRole;
     }
@@ -424,5 +428,11 @@ final class AppRouteGuard {
       return user.primaryRole == AppRole.satpam || hasActiveGuard;
     }
     return true;
+  }
+
+  /// Hanya ketua & bendahara yang berhak mengakses layar gaji/kasbon satpam.
+  static bool canAccessPayroll(UserAccount user, {required bool isDemoMode}) {
+    if (isDemoMode) return true;
+    return user.canVerifyPayments;
   }
 }

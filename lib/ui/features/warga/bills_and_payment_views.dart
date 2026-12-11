@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
@@ -11,6 +12,7 @@ import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/engines/payment_proof_checks.dart';
+import 'package:jaga_komplek/domain/engines/receipt_likeness_checker.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
@@ -192,7 +194,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
       nav: widget.nav,
       title: l10n.billsHouseTitle,
       titleBadge: house.displayLabel,
-      bottomAction: monthStatus != BillStatus.paid && totalRemaining > 0
+      bottomAction: monthStatus == BillStatus.unpaid && totalRemaining > 0
           ? AppPrimaryButton(
               key: const ValueKey<String>('tagihan_bayar_btn'),
               label:
@@ -747,6 +749,8 @@ class _PayDuesViewState extends State<PayDuesView> {
 
   bool _isScanning = false;
   bool _isSubmitting = false;
+  bool _confirmedUnknownReceipt = false;
+  String? _lastCheckedProofSig;
   int _batchReceiptCounter = 0;
   String? _mediaError;
   final Map<String, TextEditingController> _batchAmountControllers =
@@ -1081,8 +1085,12 @@ class _PayDuesViewState extends State<PayDuesView> {
     required String bankAccountId,
     required int transferredIdr,
     required String ocrText,
+    int? proofCheckScore,
+    String? proofCheckVerdict,
+    List<String>? proofCheckReasons,
   }) async {
     if (_isSubmitting) return;
+    setState(() => _isSubmitting = true);
     final l10n = context.l10n;
     // Typo guard: 2x the bill or more usually means an extra digit.
     if (quote.exactTransferIdr > 0 &&
@@ -1090,6 +1098,7 @@ class _PayDuesViewState extends State<PayDuesView> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
+          scrollable: true,
           icon: Icon(Icons.warning_amber_rounded, color: AppColors.warningText),
           title: Text(
             l10n.payOverpayTitle,
@@ -1115,12 +1124,67 @@ class _PayDuesViewState extends State<PayDuesView> {
           ],
         ),
       );
-      if (ok != true || !mounted) return;
+      if (ok != true || !mounted) {
+        if (mounted) setState(() => _isSubmitting = false);
+        return;
+      }
     }
 
-    setState(() => _isSubmitting = true);
     final repo = widget.repository;
     final house = repo.currentHouse;
+    final maxRejectedCount = quote.months.fold<int>(0, (maxVal, m) {
+      final count = repo.rejectedPaymentCountForMonth(house.id, m);
+      return count > maxVal ? count : maxVal;
+    });
+    if (maxRejectedCount >= KomplekRepository.maxPaymentRevisions) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Batas maksimal 3x perbaikan bukti telah tercapai. Hubungi bendahara atau ketua.',
+          ),
+        ),
+      );
+      return;
+    }
+    if (maxRejectedCount > 0) {
+      final revisionNo = maxRejectedCount + 1;
+      final monthsLabel = quote.months.map((m) => m.shortLabel).join(', ');
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          scrollable: true,
+          icon: Icon(Icons.edit_note_rounded, color: AppColors.warningText),
+          title: Text(
+            'Konfirmasi Perbaikan Bukti ($revisionNo/3)',
+            style: AppTypography.title(18, weight: FontWeight.w700),
+          ),
+          content: Text(
+            'Ini adalah pengiriman perbaikan ke-$revisionNo dari maksimal 3x kesempatan untuk bulan $monthsLabel.\n\n'
+            'Nominal transfer: ${RupiahFormatter.format(transferredIdr)}.\n'
+            'Pastikan foto bukti dan nominal sudah benar sebelum mengirim.',
+          ),
+          actions: <Widget>[
+            TextButton(
+              key: const ValueKey<String>('pay_revision_cancel_btn'),
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Periksa lagi'),
+            ),
+            FilledButton(
+              key: const ValueKey<String>('pay_revision_confirm_btn'),
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Ya, kirim perbaikan'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) {
+        if (mounted) setState(() => _isSubmitting = false);
+        return;
+      }
+    }
+
     final note = _noteController.text.trim();
     final res = _isBatch
         ? repo.submitBatchPayment(
@@ -1150,6 +1214,9 @@ class _PayDuesViewState extends State<PayDuesView> {
                 ? transferredIdr - house.uniqueCode
                 : transferredIdr,
             note: note,
+            proofCheckScore: proofCheckScore,
+            proofCheckVerdict: proofCheckVerdict,
+            proofCheckReasons: proofCheckReasons,
           );
     if (!mounted) return;
     if (res.isSuccess) {
@@ -1251,15 +1318,58 @@ class _PayDuesViewState extends State<PayDuesView> {
             : parsed.status == OcrTransferStatus.inProgress);
     final batchMissingAmount =
         _isBatch && batch.any((r) => r.userAmountIdr <= 0);
-    final valid = hasProof && amountOk && !ocrFailed && !batchMissingAmount;
+    ReceiptLikenessResult? likeness;
+    if (hasProof && _hasRealPhoto) {
+      likeness = ReceiptLikenessChecker.check(
+        ocrText: ocrText,
+        expectedAmountIdr: quote.exactTransferIdr,
+        complexAccounts: accounts,
+        selectedAccount: selectedAcc,
+        ocrAvailable: !kIsWeb,
+      );
+    }
+
+    final currentProofSig = _draft.proofSignatures?.sha256;
+    if (currentProofSig != _lastCheckedProofSig) {
+      _lastCheckedProofSig = currentProofSig;
+      _confirmedUnknownReceipt = false;
+    }
+
+    final needsUnknownConfirm =
+        hasProof &&
+        _hasRealPhoto &&
+        likeness != null &&
+        likeness.needsConfirmation;
+    var valid = hasProof && amountOk && !ocrFailed && !batchMissingAmount;
+    if (likeness != null && likeness.isRejected) {
+      valid = false;
+    }
+    if (needsUnknownConfirm && !_confirmedUnknownReceipt) {
+      valid = false;
+    }
+    final maxRejectedCount = quote.months.fold<int>(0, (maxVal, m) {
+      final count = repo.rejectedPaymentCountForMonth(house.id, m);
+      return count > maxVal ? count : maxVal;
+    });
+    final revisionLimitReached =
+        maxRejectedCount >= KomplekRepository.maxPaymentRevisions;
+    if (revisionLimitReached) {
+      valid = false;
+    }
     final canSubmit = valid && !_isScanning && !_isSubmitting;
 
     final minLabel = RupiahFormatter.format(quote.minTransferIdr);
     String? blockingHint;
-    if (!hasProof && !amountOk) {
+    if (revisionLimitReached) {
+      blockingHint =
+          'Batas maksimal 3x perbaikan bukti untuk bulan ini telah tercapai. Hubungi bendahara atau ketua.';
+    } else if (!hasProof && !amountOk) {
       blockingHint = l10n.payHintNoProofNoAmount(minLabel);
     } else if (!hasProof) {
       blockingHint = l10n.payHintNoProof;
+    } else if (likeness != null && likeness.isRejected) {
+      blockingHint =
+          'Foto ini sepertinya bukan bukti transfer. Unggah tangkapan layar/struk dari m-banking atau ATM.';
     } else if (ocrFailed) {
       blockingHint = l10n.payHintOcrFailed;
     } else if (batchMissingAmount) {
@@ -1296,6 +1406,17 @@ class _PayDuesViewState extends State<PayDuesView> {
       }
       if (transferred < quote.exactTransferIdr) {
         warn(l10n.payWarnNoUniqueCode('${house.uniqueCode}'));
+      }
+      if (maxRejectedCount > 0 && !revisionLimitReached) {
+        warn(
+          'Perbaikan ke-${maxRejectedCount + 1} dari 3 — pastikan foto struk & nominal sudah sesuai.',
+        );
+      }
+      if (hasProof &&
+          _hasRealPhoto &&
+          likeness != null &&
+          likeness.needsConfirmation) {
+        warn('Foto bukti perlu konfirmasi: ${likeness.reasons.join("; ")}.');
       }
     }
     if (hasProof && (_hasRealPhoto || _isBatch)) {
@@ -1367,6 +1488,41 @@ class _PayDuesViewState extends State<PayDuesView> {
             ),
             const SizedBox(height: 8),
           ],
+          if (needsUnknownConfirm) ...<Widget>[
+            Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                key: const ValueKey<String>('confirm_unknown_receipt_checkbox'),
+                borderRadius: BorderRadius.circular(10),
+                onTap: () => setState(
+                  () => _confirmedUnknownReceipt = !_confirmedUnknownReceipt,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Row(
+                    children: <Widget>[
+                      Checkbox(
+                        value: _confirmedUnknownReceipt,
+                        onChanged: (v) => setState(
+                          () => _confirmedUnknownReceipt = v ?? false,
+                        ),
+                      ),
+                      const Expanded(
+                        child: Text(
+                          'Saya yakin ini bukti transfer',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+          ],
           AppPrimaryButton(
             key: const ValueKey<String>('submit_proof_btn'),
             label: _isBatch
@@ -1381,6 +1537,9 @@ class _PayDuesViewState extends State<PayDuesView> {
                     bankAccountId: selectedAcc.id,
                     transferredIdr: transferred,
                     ocrText: ocrText,
+                    proofCheckScore: likeness?.score,
+                    proofCheckVerdict: likeness?.verdict.apiValue,
+                    proofCheckReasons: likeness?.reasons,
                   )
                 : null,
           ),
@@ -1491,10 +1650,9 @@ class _PayDuesViewState extends State<PayDuesView> {
         if (hasDisabled || pendingNote != null) ...<Widget>[
           const SizedBox(height: 6),
           Text(
-            <String>[
-              if (hasDisabled) l10n.payMonthsNotIssued(unpaidCount),
-              ?pendingNote,
-            ].join(' '),
+            '${hasDisabled ? l10n.payMonthsNotIssued(unpaidCount) : ''}'
+            '${hasDisabled && pendingNote != null ? ' ' : ''}'
+            '${pendingNote ?? ''}',
             key: const ValueKey<String>('pay_months_note'),
             style: TextStyle(
               fontSize: 14,

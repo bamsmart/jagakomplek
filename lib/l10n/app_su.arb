@@ -477,5 +477,8 @@
   "payBatchOcrAmount": "OCR: {amount}",
   "payBatchOcrUnread": "Nominal teu kabaca · eusian manual",
   "payBatchRemove": "Hapus struk",
-  "payDuplicatesSkipped": "{count} poto duplikat dilangkungan otomatis."
+  "payDuplicatesSkipped": "{count} poto duplikat dilangkungan otomatis.",
+  "unsyncedQueueLogoutTitle": "Aya data teu acan kakirim",
+  "unsyncedQueueLogoutBody": "Masih aya {count} data offline anu teu acan kasinkron ka server. Upami kaluar atanapi gentos akun ayeuna, data éta bakal kahapus tina alat ieu.",
+  "unsyncedQueueLogoutConfirm": "Tetep kaluar"
 }

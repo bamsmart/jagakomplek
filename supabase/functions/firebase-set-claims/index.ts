@@ -85,8 +85,9 @@ Deno.serve(async (req: Request) => {
 
     if (!updateRes.ok) {
       const errBody = await updateRes.text();
+      console.error(`Identity Toolkit update failed (${updateRes.status}): ${errBody}`);
       return jsonResponse(
-        { ok: false, error: `Identity Toolkit update failed (${updateRes.status}): ${errBody}` },
+        { ok: false, error: 'Identity Toolkit update failed' },
         502,
       );
     }
@@ -99,7 +100,7 @@ Deno.serve(async (req: Request) => {
       updated: true,
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unexpected error';
-    return jsonResponse({ ok: false, error: message }, 401);
+    console.error('firebase-set-claims error:', err instanceof Error ? err.message : String(err));
+    return jsonResponse({ ok: false, error: 'Unauthorized' }, 401);
   }
 });

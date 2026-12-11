@@ -71,8 +71,8 @@ final class AppInputValidators {
         .join('\n')
         .replaceAll(_manyNewlines, '\n\n')
         .trim();
-    if (maxLength != null && text.length > maxLength) {
-      text = text.substring(0, maxLength).trimRight();
+    if (maxLength != null && text.runes.length > maxLength) {
+      text = String.fromCharCodes(text.runes.take(maxLength)).trimRight();
     }
     return text;
   }

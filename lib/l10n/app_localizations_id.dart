@@ -1632,4 +1632,15 @@ class AppLocalizationsId extends AppLocalizations {
   String payDuplicatesSkipped(int count) {
     return '$count foto duplikat dilewati otomatis.';
   }
+
+  @override
+  String get unsyncedQueueLogoutTitle => 'Ada data belum terkirim';
+
+  @override
+  String unsyncedQueueLogoutBody(int count) {
+    return 'Masih ada $count data offline yang belum tersinkron ke server. Jika keluar atau ganti akun sekarang, data tersebut akan terhapus dari perangkat ini.';
+  }
+
+  @override
+  String get unsyncedQueueLogoutConfirm => 'Tetap keluar';
 }

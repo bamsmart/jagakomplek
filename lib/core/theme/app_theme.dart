@@ -276,14 +276,21 @@ final class AppTypography {
 final class AppButtonStyles {
   const AppButtonStyles._();
 
-  static TextStyle _buttonText(FontWeight weight) => TextStyle(
+  static TextStyle buttonText({
+    double? fontSize,
+    FontWeight weight = FontWeight.w700,
+  }) => TextStyle(
     fontFamily: AppTheme.fontFamily,
     fontFamilyFallback: AppTheme.fontFamilyFallback,
-    fontSize: AppThemeController.instance.variant == AppThemeVariant.papanPos
-        ? 15
-        : 14,
+    fontSize:
+        fontSize ??
+        (AppThemeController.instance.variant == AppThemeVariant.papanPos
+            ? 15
+            : 14),
     fontWeight: weight,
   );
+
+  static TextStyle _buttonText(FontWeight weight) => buttonText(weight: weight);
 
   /// Outlined red-text button for negative / destructive actions
   /// (e.g. "Tolak", "Tetap dipotong", "Batalkan").
@@ -507,6 +514,28 @@ final class AppTheme {
           textStyle: buttonText,
         ),
       ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          backgroundColor: AppColors.surface,
+          foregroundColor: AppColors.primary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(shape.buttonRadius),
+          ),
+          textStyle: buttonText,
+        ),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(
+          backgroundColor: AppColors.surface,
+          foregroundColor: AppColors.textPrimary,
+          selectedBackgroundColor: AppColors.primary,
+          selectedForegroundColor: AppColors.onPrimary,
+          side: BorderSide(color: AppColors.border, width: borderW),
+          textStyle: buttonText,
+        ),
+      ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 48),
@@ -537,14 +566,18 @@ final class AppTheme {
               ),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         labelStyle: TextStyle(
+          fontFamily: body,
+          fontFamilyFallback: fontFamilyFallback,
           fontSize: 14,
           fontWeight: FontWeight.w700,
           color: AppColors.textPrimary,
         ),
         // Used for the selected state: light text on the filled chip.
         secondaryLabelStyle: TextStyle(
+          fontFamily: body,
+          fontFamilyFallback: fontFamilyFallback,
           fontSize: 14,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           color: AppColors.onPrimary,
         ),
       ),
@@ -588,12 +621,14 @@ final class AppTheme {
         >{
           WidgetState.selected: TextStyle(
             fontFamily: shape.labelFont,
+            fontFamilyFallback: fontFamilyFallback,
             fontSize: 14,
             fontWeight: FontWeight.w800,
             color: isSign ? AppColors.accent : AppColors.primary,
           ),
           WidgetState.any: TextStyle(
             fontFamily: shape.labelFont,
+            fontFamilyFallback: fontFamilyFallback,
             fontSize: 14,
             fontWeight: FontWeight.w600,
             color: isSign ? AppColors.textOnDarkMuted : AppColors.textSecondary,
@@ -639,6 +674,8 @@ final class AppTheme {
           borderSide: BorderSide(color: AppColors.dangerBorder, width: 2),
         ),
         errorStyle: TextStyle(
+          fontFamily: body,
+          fontFamilyFallback: fontFamilyFallback,
           fontSize: 14,
           fontWeight: FontWeight.w600,
           color: AppColors.dangerText,

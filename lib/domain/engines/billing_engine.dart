@@ -141,24 +141,33 @@ final class BillingEngine {
           !b.isRateHikeDiff &&
           b.status == BillStatus.paid &&
           !b.month.isBefore(effectiveMonth) &&
-          b.month.year <= currentYear &&
-          b.amountIdr < newRateIdr,
+          b.month.year <= currentYear,
     );
 
     for (final paidBill in prepaidBills) {
-      final diffAmount = newRateIdr - paidBill.amountIdr;
-      final alreadyHasDiff = updated.any(
-        (b) =>
-            b.houseId == house.id &&
-            b.componentId == component.id &&
-            b.isRateHikeDiff &&
-            b.month == paidBill.month,
-      );
-      if (alreadyHasDiff) continue;
+      final componentRate = component.rateForMonth(paidBill.month);
+      final targetRate = componentRate != null && componentRate > newRateIdr
+          ? componentRate
+          : newRateIdr;
+      final existingDiffTotal = updated
+          .where(
+            (b) =>
+                b.houseId == house.id &&
+                b.componentId == component.id &&
+                b.isRateHikeDiff &&
+                b.month == paidBill.month,
+          )
+          .fold<int>(0, (sum, b) => sum + b.amountIdr);
+      final diffAmount = targetRate - (paidBill.amountIdr + existingDiffTotal);
+      if (diffAmount <= 0) continue;
+
+      final diffId =
+          'diff_${house.id}_${paidBill.month.isoMonth}_${component.id}_$targetRate';
+      if (updated.any((b) => b.id == diffId)) continue;
 
       updated.add(
         BillItem(
-          id: 'diff_${house.id}_${paidBill.month.isoMonth}_${component.id}',
+          id: diffId,
           complexId: house.complexId,
           houseId: house.id,
           month: paidBill.month,
@@ -226,10 +235,17 @@ final class BillingEngine {
     var uniqueCodeIncomeIdr = 0;
     var availableFunds = receivedTransferIdr + house.creditBalanceIdr;
 
-    // Strip unique code only when transfer includes the house unique code suffix
-    if (receivedTransferIdr >= house.uniqueCode &&
+    // Strip unique code when transfer matches exact (netDue + uniqueCode) or
+    // ends with the house unique code suffix (T-16).
+    final netDue = (totalDue - house.creditBalanceIdr).clamp(0, totalDue);
+    final exactWithCode = netDue + house.uniqueCode;
+    final matchesExactCode =
+        house.uniqueCode > 0 && receivedTransferIdr == exactWithCode;
+    final matchesSuffix =
         house.uniqueCode > 0 &&
-        (receivedTransferIdr % 1000) == house.uniqueCode) {
+        receivedTransferIdr >= house.uniqueCode &&
+        (receivedTransferIdr % 1000) == house.uniqueCode;
+    if (matchesExactCode || matchesSuffix) {
       uniqueCodeIncomeIdr = house.uniqueCode;
       availableFunds -= house.uniqueCode;
     }
@@ -274,10 +290,7 @@ final class BillingEngine {
         .fold<int>(0, (sum, b) => sum + b.remainingIdr);
 
     final isUnderpaid =
-        receivedTransferIdr > 0 &&
-        totalDue > 0 &&
-        paidBillIds.isEmpty &&
-        remainingDueAfter > 0;
+        receivedTransferIdr > 0 && totalDue > 0 && remainingDueAfter > 0;
 
     return PaymentAllocationResult(
       updatedBills: <BillItem>[...otherBills, ...updatedHouseBills],
@@ -325,9 +338,16 @@ final class BillingEngine {
           sigB: old.proofPerceptualSig!,
         );
         if (isDup) {
-          reasons.add(
-            'Gambar bukti identik/mirip dengan kiriman ${old.houseLabel}',
-          );
+          if (old.houseId == candidate.houseId &&
+              old.status == PaymentStatus.rejected) {
+            reasons.add(
+              'Revisi bukti dari rumah yang sama (sebelumnya ditolak)',
+            );
+          } else {
+            reasons.add(
+              'Gambar bukti identik/mirip dengan kiriman ${old.houseLabel}',
+            );
+          }
           imgDupFound = true;
         }
       }
@@ -350,15 +370,23 @@ final class BillingEngine {
       );
     }
 
-    // 3. Match against bank mutations on destination account
+    // 3. Match against bank mutations on destination account within [-7d, +1d]
+    //    of submission, excluding mutations already matched to another payment.
+    final minDate = candidate.submittedAtWib.subtract(const Duration(days: 7));
+    final maxDate = candidate.submittedAtWib.add(const Duration(days: 1));
     final mutationMatched = bankMutations.any(
       (m) =>
+          m.matchedPaymentId == null &&
           m.bankAccountId == candidate.bankAccountId &&
-          m.amountIdr == candidate.totalTransferIdr,
+          m.amountIdr == candidate.totalTransferIdr &&
+          !m.mutationDateWib.isBefore(minDate) &&
+          !m.mutationDateWib.isAfter(maxDate),
     );
 
     if (candidate.uniqueCodeIdr == 0 ||
-        (candidate.totalTransferIdr % 1000) == 0) {
+        (candidate.baseAmountIdr > 0 &&
+            candidate.totalTransferIdr !=
+                candidate.baseAmountIdr + candidate.uniqueCodeIdr)) {
       reasons.add('Tanpa kode unik · cek manual');
     }
 
@@ -408,12 +436,15 @@ final class BillingEngine {
 
     if (approve) {
       final shortId =
-          (payment.id.length >= 4
-                  ? payment.id.substring(0, 4)
-                  : payment.id.padRight(4, '0'))
+          (payment.id.length >= 6
+                  ? payment.id.substring(payment.id.length - 6)
+                  : payment.id.padLeft(6, '0'))
               .toUpperCase();
+      final safeHouse = payment.houseLabel
+          .replaceAll(RegExp(r'[^A-Za-z0-9]'), '')
+          .toUpperCase();
       final receipt =
-          'KWT-${nowWib.year}${nowWib.month.toString().padLeft(2, '0')}-${payment.houseLabel.replaceAll('-', '')}-$shortId';
+          'KWT-${nowWib.year}${nowWib.month.toString().padLeft(2, '0')}-$safeHouse-$shortId';
       return AppSuccess(
         payment.copyWith(
           status: PaymentStatus.approved,

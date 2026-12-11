@@ -14,7 +14,17 @@ class RupiahInputFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     final rawText = newValue.text;
-    final rawDigits = rawText.replaceAll(RegExp(r'[^0-9]'), '');
+    if (rawText.contains('-')) {
+      return oldValue;
+    }
+    var sanitizedText = rawText.replaceFirst(RegExp(r',\d{1,2}$'), '');
+    final isPasteOrMultiDotDecimal =
+        (rawText.length - oldValue.text.length).abs() > 1 ||
+        RegExp(r'\.\d{3}\.\d{1,2}$').hasMatch(rawText);
+    if (isPasteOrMultiDotDecimal) {
+      sanitizedText = sanitizedText.replaceFirst(RegExp(r'\.\d{1,2}$'), '');
+    }
+    final rawDigits = sanitizedText.replaceAll(RegExp(r'[^0-9]'), '');
     if (rawDigits.isEmpty) {
       return const TextEditingValue();
     }

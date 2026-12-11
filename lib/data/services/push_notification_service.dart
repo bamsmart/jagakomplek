@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
+import 'package:jaga_komplek/core/utils/sensitive_redactor.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
+import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -31,19 +33,57 @@ final class PushRouteResolver {
       return AppRoute.wargaDarurat;
     }
     return switch (type) {
-      'payment_verified' || 'payment_submitted' => AppRoute.wargaRiwayatBayar,
+      'payment_verified' => AppRoute.wargaRiwayatBayar,
+      'payment_submitted' => AppRoute.pengurusDashboard,
       'bill_issued' ||
       'bill_reminder' ||
       'bill_daily_noon_reminder' => AppRoute.wargaTagihan,
       'patrol_reminder' || 'patrol_late' => AppRoute.satpamPatroli,
       'schedule_changed' ||
       'shift_offer' ||
-      'shift_started' => AppRoute.satpamJadwal,
-      'shift_hijack_reported' => AppRoute.pengurusDashboard,
+      'shift_started' ||
+      'shift_assigned' => AppRoute.satpamJadwal,
+      'shift_hijack_reported' ||
+      'registration_submitted' ||
+      'phone_change_requested' => AppRoute.pengurusDashboard,
+      'registration_approved' => AppRoute.wargaHome,
+      'registration_rejected' => AppRoute.wargaMenunggu,
+      'rating_reminder' => AppRoute.wargaRating,
       'announcement' => AppRoute.wargaPengumuman,
       'complaint' => AppRoute.wargaKeluhan,
       _ => null,
     };
+  }
+
+  /// Adapts a notification deep-link [route] to the currently active [user] so
+  /// tapping a push never lands on an unauthorized screen (e.g. a guard tapping
+  /// an emergency alert opens `satpamDarurat`, and a coordinator tapping
+  /// `patrol_late` opens `pengurusDashboard`).
+  static AppRoute resolveForUser(
+    AppRoute route, {
+    required UserAccount user,
+    required bool isDemoMode,
+    bool hasActiveGuard = false,
+  }) {
+    final isGuard = user.primaryRole == AppRole.satpam || hasActiveGuard;
+    if (route == AppRoute.wargaDarurat && isGuard) {
+      return AppRoute.satpamDarurat;
+    }
+    if (AppRouteGuard.canAccess(
+      route,
+      user: user,
+      isDemoMode: isDemoMode,
+      hasActiveGuard: hasActiveGuard,
+    )) {
+      return route;
+    }
+    if (user.hasCommitteeRole) {
+      return AppRoute.pengurusDashboard;
+    }
+    if (isGuard) {
+      return AppRoute.satpamHome;
+    }
+    return AppRoute.wargaHome;
   }
 }
 
@@ -64,15 +104,53 @@ class PushNotificationService {
   final FirebaseMessaging _messaging;
   final FlutterLocalNotificationsPlugin _local;
 
+  final ValueNotifier<String?> _tokenNotifier = ValueNotifier<String?>(null);
   StreamSubscription<String>? _tokenRefreshSub;
   StreamSubscription<RemoteMessage>? _foregroundMsgSub;
   StreamSubscription<RemoteMessage>? _openedAppSub;
-  String? _registeredToken;
   bool _initialized = false;
+  bool _disposed = false;
+  bool _isRegisteringManually = false;
 
   static const String notMeActionId = 'not_me';
+  static const String _registeredTokenPrefKey = 'jk_fcm_registered_token_v1';
 
-  String? get registeredToken => _registeredToken;
+  String? get registeredToken => _tokenNotifier.value;
+
+  /// Reactive listenable reflecting the currently registered FCM token so UI
+  /// activation cards update immediately across cold-start restores and token
+  /// rotations.
+  ValueListenable<String?> get tokenListenable => _tokenNotifier;
+
+  void _setToken(String? token) {
+    if (_disposed) return;
+    final clean = token?.trim();
+    _tokenNotifier.value = (clean == null || clean.isEmpty) ? null : clean;
+  }
+
+  Future<void> _persistToken(String? token) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final clean = token?.trim() ?? '';
+      if (clean.isEmpty) {
+        await prefs.remove(_registeredTokenPrefKey);
+      } else {
+        await prefs.setString(_registeredTokenPrefKey, clean);
+      }
+    } catch (_) {
+      // Safe in unit-test / headless environments.
+    }
+  }
+
+  Future<String?> _loadPersistedToken() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final stored = prefs.getString(_registeredTokenPrefKey)?.trim();
+      return (stored == null || stored.isEmpty) ? null : stored;
+    } catch (_) {
+      return null;
+    }
+  }
 
   static String encodeNotificationPayload(Map<String, dynamic> data) {
     final type = (data['type'] as String? ?? '').trim();
@@ -130,30 +208,45 @@ class PushNotificationService {
   /// prompt for OS permission yet — call [requestPermissionAndRegister] from a
   /// user tap in settings or post-login prompt per F6.1 & F6.8).
   Future<void> initialize({
+    bool hasSignedInUser = true,
     void Function(AppRoute route)? onNotificationRoute,
     Future<void> Function(String? attendanceId)? onUnauthorizedShiftReported,
   }) async {
-    if (_initialized) return;
+    if (_initialized || _disposed) return;
     _initialized = true;
+
+    // Restore any previously registered token only for an active signed-in
+    // session so activation status and signOut cleanup stay accurate.
+    if (hasSignedInUser) {
+      final persisted = await _loadPersistedToken();
+      if (persisted != null && registeredToken == null) {
+        _setToken(persisted);
+      }
+    }
 
     if (!kIsWeb) {
       const initSettings = InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       );
-      await _local.initialize(
-        settings: initSettings,
-        onDidReceiveNotificationResponse: (response) {
-          unawaited(
-            handleNotificationResponse(
-              actionId: response.actionId,
-              payload: response.payload,
-              onNotificationRoute: onNotificationRoute,
-              onUnauthorizedShiftReported: onUnauthorizedShiftReported,
-            ),
-          );
-        },
-      );
-      await _createAndroidChannels();
+      try {
+        await _local.initialize(
+          settings: initSettings,
+          onDidReceiveNotificationResponse: (response) {
+            unawaited(
+              handleNotificationResponse(
+                actionId: response.actionId,
+                payload: response.payload,
+                onNotificationRoute: onNotificationRoute,
+                onUnauthorizedShiftReported: onUnauthorizedShiftReported,
+              ),
+            );
+          },
+        );
+        await _createAndroidChannels();
+      } catch (err) {
+        final safe = SensitiveRedactor.redact('$err', singleLine: true);
+        debugPrint('Skip local notifications initialization: $safe');
+      }
       // Cold-start action recovery: if the guard tapped "Bukan saya" while the
       // app process was terminated, process that launch response immediately.
       try {
@@ -171,7 +264,8 @@ class PushNotificationService {
           );
         }
       } catch (err) {
-        debugPrint('Skip notification launch details check: $err');
+        final safe = SensitiveRedactor.redact('$err', singleLine: true);
+        debugPrint('Skip notification launch details check: $safe');
       }
     }
 
@@ -183,23 +277,58 @@ class PushNotificationService {
       }
     });
 
-    final initialMsg = await _messaging.getInitialMessage();
-    if (initialMsg != null && onNotificationRoute != null) {
-      final route = PushRouteResolver.resolveRoute(initialMsg.data);
-      if (route != null) {
-        onNotificationRoute(route);
+    try {
+      final initialMsg = await _messaging.getInitialMessage();
+      if (initialMsg != null && onNotificationRoute != null) {
+        final route = PushRouteResolver.resolveRoute(initialMsg.data);
+        if (route != null) {
+          onNotificationRoute(route);
+        }
       }
+    } catch (err) {
+      final safe = SensitiveRedactor.redact('$err', singleLine: true);
+      debugPrint('Skip initial push message check: $safe');
     }
 
     _tokenRefreshSub = _messaging.onRegistered.listen((newToken) {
-      _registeredToken = newToken;
-      unawaited(
-        rpcGateway.upsertPushToken(
-          token: newToken,
-          platform: kIsWeb ? 'web' : 'android',
-        ),
-      );
+      final clean = newToken.trim();
+      if (clean.isEmpty || _isRegisteringManually) return;
+      unawaited(_syncRefreshedToken(clean));
     });
+
+    // If the user is already signed in and previously granted OS/browser push
+    // permission, silently refresh registration without showing a prompt.
+    if (hasSignedInUser) {
+      try {
+        final settings = await _messaging.getNotificationSettings();
+        if (settings.authorizationStatus == AuthorizationStatus.authorized ||
+            settings.authorizationStatus == AuthorizationStatus.provisional) {
+          unawaited(
+            _messaging
+                .register(
+                  vapidKey: kIsWeb && webVapidKey.isNotEmpty
+                      ? webVapidKey
+                      : null,
+                )
+                .catchError((Object _) {}),
+          );
+        }
+      } catch (err) {
+        final safe = SensitiveRedactor.redact('$err', singleLine: true);
+        debugPrint('Skip silent push token refresh: $safe');
+      }
+    }
+  }
+
+  Future<void> _syncRefreshedToken(String token) async {
+    final res = await rpcGateway.upsertPushToken(
+      token: token,
+      platform: kIsWeb ? 'web' : 'android',
+    );
+    if (res.isSuccess) {
+      _setToken(token);
+      await _persistToken(token);
+    }
   }
 
   Future<void> _createAndroidChannels() async {
@@ -379,6 +508,7 @@ class PushNotificationService {
   /// the resulting FCM token in Supabase `push_tokens` (`F6.1`, `F6.3`, `F6.8`).
   Future<AppResult<String>> requestPermissionAndRegister() async {
     try {
+      await flushPendingTokenDeletions();
       final settings = await _messaging.requestPermission();
       if (settings.authorizationStatus == AuthorizationStatus.denied) {
         return const AppFailure<String>(
@@ -398,14 +528,20 @@ class PushNotificationService {
         await androidPlugin?.requestNotificationsPermission();
       }
 
-      final tokenFuture = _messaging.onRegistered.first.timeout(
-        const Duration(seconds: 10),
-        onTimeout: () => _registeredToken ?? '',
-      );
-      await _messaging.register(
-        vapidKey: kIsWeb && webVapidKey.isNotEmpty ? webVapidKey : null,
-      );
-      final token = await tokenFuture;
+      _isRegisteringManually = true;
+      final String token;
+      try {
+        final tokenFuture = _messaging.onRegistered.first.timeout(
+          const Duration(seconds: 10),
+          onTimeout: () => registeredToken ?? '',
+        );
+        await _messaging.register(
+          vapidKey: kIsWeb && webVapidKey.isNotEmpty ? webVapidKey : null,
+        );
+        token = (await tokenFuture).trim();
+      } finally {
+        _isRegisteringManually = false;
+      }
       if (token.isEmpty) {
         return const AppFailure<String>(
           AppException(
@@ -416,7 +552,6 @@ class PushNotificationService {
         );
       }
 
-      _registeredToken = token;
       final upsertRes = await rpcGateway.upsertPushToken(
         token: token,
         platform: kIsWeb ? 'web' : 'android',
@@ -424,6 +559,8 @@ class PushNotificationService {
       if (upsertRes.isFailure) {
         return AppFailure<String>(upsertRes.errorOrNull!);
       }
+      _setToken(token);
+      await _persistToken(token);
       return AppSuccess<String>(token);
     } catch (err) {
       return AppFailure<String>(SupabaseErrorMapper.map(err));
@@ -454,17 +591,84 @@ class PushNotificationService {
     );
   }
 
-  Future<void> unregisterCurrentToken() async {
-    final token = _registeredToken;
-    _registeredToken = null;
-    if (token != null && token.isNotEmpty) {
-      await rpcGateway.deletePushToken(token);
+  Future<void> unregisterCurrentToken({String? explicitToken}) async {
+    final explicit = explicitToken?.trim();
+    final stored = registeredToken ?? await _loadPersistedToken();
+    _setToken(null);
+    await _persistToken(null);
+    final List<String> tokensToDelete;
+    // Collect tokens and persist them as pending-delete BEFORE clearing local state.
+    final pendingBefore = await _loadPendingDeleteTokens();
+    final combined = <String>{
+      ...pendingBefore,
+      if (explicit != null && explicit.isNotEmpty) explicit,
+      if (stored != null && stored.isNotEmpty) stored,
+    };
+    tokensToDelete = combined.toList();
+    await _savePendingDeleteTokens(tokensToDelete);
+    try {
+      await _messaging.unregister();
+    } catch (_) {
+      // Best-effort FCM unregister; server cleanup is tracked below.
+    }
+    final remaining = <String>[];
+    for (final token in tokensToDelete) {
+      try {
+        final res = await rpcGateway.deletePushToken(token);
+        if (res.isFailure) remaining.add(token);
+      } catch (_) {
+        remaining.add(token);
+      }
+    }
+    await _savePendingDeleteTokens(remaining);
+  }
+
+  static const String _pendingDeleteKey = 'jk_pending_push_token_delete_v1';
+
+  Future<List<String>> _loadPendingDeleteTokens() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getStringList(_pendingDeleteKey) ?? const <String>[];
+    } catch (_) {
+      return const <String>[];
     }
   }
 
+  Future<void> _savePendingDeleteTokens(List<String> tokens) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (tokens.isEmpty) {
+        await prefs.remove(_pendingDeleteKey);
+      } else {
+        await prefs.setStringList(_pendingDeleteKey, tokens);
+      }
+    } catch (_) {
+      // Ignore prefs errors.
+    }
+  }
+
+  /// Retries deleting any push tokens whose remote cleanup failed while offline.
+  Future<void> flushPendingTokenDeletions() async {
+    final pending = await _loadPendingDeleteTokens();
+    if (pending.isEmpty) return;
+    final remaining = <String>[];
+    for (final token in pending) {
+      try {
+        final res = await rpcGateway.deletePushToken(token);
+        if (res.isFailure) remaining.add(token);
+      } catch (_) {
+        remaining.add(token);
+      }
+    }
+    await _savePendingDeleteTokens(remaining);
+  }
+
   Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
     await _tokenRefreshSub?.cancel();
     await _foregroundMsgSub?.cancel();
     await _openedAppSub?.cancel();
+    _tokenNotifier.dispose();
   }
 }

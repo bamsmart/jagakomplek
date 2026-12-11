@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:jaga_komplek/core/utils/sensitive_redactor.dart';
 import 'package:jaga_komplek/data/services/offline_photo_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -106,10 +107,12 @@ final class PersistentWebOfflinePhotoBlobStore
           try {
             await prefs.setString(_prefKey(opId), base64Encode(copy));
           } catch (_) {
-            debugPrint('Web offline photo persist fallback to memory: $err');
+            final safe = SensitiveRedactor.redact('$err', singleLine: true);
+            debugPrint('Web offline photo persist fallback to memory: $safe');
           }
         } else {
-          debugPrint('Web offline photo persist fallback to memory: $err');
+          final safe = SensitiveRedactor.redact('$err', singleLine: true);
+          debugPrint('Web offline photo persist fallback to memory: $safe');
         }
       }
     }
@@ -130,7 +133,8 @@ final class PersistentWebOfflinePhotoBlobStore
       if (!_fifoKeys.contains(opId)) _fifoKeys.add(opId);
       return decoded;
     } catch (err) {
-      debugPrint('Web offline photo read failed: $err');
+      final safe = SensitiveRedactor.redact('$err', singleLine: true);
+      debugPrint('Web offline photo read failed: $safe');
       return null;
     }
   }
@@ -143,6 +147,24 @@ final class PersistentWebOfflinePhotoBlobStore
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_prefKey(opId));
+    } catch (_) {
+      // Ignore storage cleanup errors.
+    }
+  }
+
+  @override
+  Future<void> clear() async {
+    _memoryCache.clear();
+    _fifoKeys.clear();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final keys = prefs
+          .getKeys()
+          .where((k) => k.startsWith(keyPrefix))
+          .toList();
+      for (final key in keys) {
+        await prefs.remove(key);
+      }
     } catch (_) {
       // Ignore storage cleanup errors.
     }
@@ -177,5 +199,10 @@ final class InMemoryOfflinePhotoBlobStore implements OfflinePhotoBlobStore {
   @override
   Future<void> delete(String reference) async {
     _blobs.remove(_normalizeKey(reference));
+  }
+
+  @override
+  Future<void> clear() async {
+    _blobs.clear();
   }
 }

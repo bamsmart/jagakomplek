@@ -1625,4 +1625,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String payDuplicatesSkipped(int count) {
     return '$count duplicate photos skipped automatically.';
   }
+
+  @override
+  String get unsyncedQueueLogoutTitle => 'Unsynced offline data';
+
+  @override
+  String unsyncedQueueLogoutBody(int count) {
+    return 'There are still $count offline items not yet synced to the server. If you sign out or switch accounts now, those items will be deleted from this device.';
+  }
+
+  @override
+  String get unsyncedQueueLogoutConfirm => 'Sign out anyway';
 }

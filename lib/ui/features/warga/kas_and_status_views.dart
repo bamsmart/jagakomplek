@@ -218,6 +218,7 @@ class ComplexCashView extends StatelessWidget {
                           shape: const StadiumBorder(),
                           textStyle: TextStyle(
                             fontFamily: AppTypography.labelFont,
+                            fontFamilyFallback: AppTheme.fontFamilyFallback,
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                           ),
@@ -771,10 +772,7 @@ class _MyHouseCard extends StatelessWidget {
                 minimumSize: const Size(0, 44),
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 shape: const StadiumBorder(),
-                textStyle: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
+                textStyle: AppButtonStyles.buttonText(fontSize: 14),
               ),
               icon: const Icon(Icons.arrow_forward_rounded, size: 18),
               label: Text(context.l10n.payShort),

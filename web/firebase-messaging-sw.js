@@ -13,6 +13,45 @@ const firebaseConfig = {
   appId: '__FIREBASE_WEB_APP_ID__'
 };
 
+function resolveNotificationPath(data) {
+  const type = String((data && data.type) || '').trim().toLowerCase();
+  const channel = String((data && data.channel) || '').trim().toLowerCase();
+  if (type === 'emergency' || channel === 'darurat') return '/warga/darurat';
+  switch (type) {
+    case 'payment_submitted':
+    case 'shift_hijack_reported':
+    case 'registration_submitted':
+    case 'phone_change_requested':
+    case 'patrol_late':
+    case 'shift_offer':
+      return '/pengurus';
+    case 'payment_verified':
+      return '/warga/riwayat-bayar';
+    case 'bill_issued':
+    case 'bill_reminder':
+    case 'bill_daily_noon_reminder':
+      return '/warga/tagihan';
+    case 'patrol_reminder':
+      return '/satpam/patroli';
+    case 'schedule_changed':
+    case 'shift_started':
+    case 'shift_assigned':
+      return '/satpam/jadwal';
+    case 'registration_approved':
+      return '/warga';
+    case 'registration_rejected':
+      return '/warga/menunggu';
+    case 'rating_reminder':
+      return '/warga/rating';
+    case 'announcement':
+      return '/warga/pengumuman';
+    case 'complaint':
+      return '/warga/keluhan';
+    default:
+      return '/';
+  }
+}
+
 if (firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith('__')) {
   firebase.initializeApp(firebaseConfig);
   const messaging = firebase.messaging();
@@ -28,7 +67,7 @@ if (firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith('__')) {
       icon: '/icons/Icon-192.png',
       badge: '/icons/Icon-192.png',
       requireInteraction: isEmergency,
-      tag: data.type || 'jaga-komplek-notif',
+      tag: data.outbox_id || data.type || 'jaga-komplek-notif',
       data: data
     });
   });
@@ -36,15 +75,25 @@ if (firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith('__')) {
 
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
+  const targetPath = resolveNotificationPath(event.notification.data || {});
+  const targetUrl = new URL(targetPath, self.location.origin).href;
+
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clientList) {
       for (const client of clientList) {
         if ('focus' in client) {
+          if ('navigate' in client && targetPath !== '/') {
+            return client.navigate(targetUrl).then(function (navigated) {
+              return navigated ? navigated.focus() : client.focus();
+            }).catch(function () {
+              return client.focus();
+            });
+          }
           return client.focus();
         }
       }
       if (clients.openWindow) {
-        return clients.openWindow('/');
+        return clients.openWindow(targetUrl);
       }
     })
   );

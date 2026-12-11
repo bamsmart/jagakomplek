@@ -44,9 +44,23 @@ final class RupiahFormatter {
     return buffer.toString();
   }
 
-  /// Parses formatted Rupiah digit strings (`"10.000"`, `"Rp 10.000"`) into [int?].
+  /// Parses formatted Rupiah digit strings (`"10.000"`, `"Rp 150.000,00"`) into [int?].
+  /// Strips trailing 1-2 decimal digits (`,00` / `.00`) and rejects negative or
+  /// abbreviated strings (`"-50.000"`, `"1,5 jt"`).
   static int? tryParseDigits(String raw) {
-    final digitsOnly = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty || trimmed.contains('-')) return null;
+    // Reject unexpected letters (e.g. "1,5jt") other than currency prefix Rp/IDR.
+    final withoutCurrency = trimmed.replaceAll(
+      RegExp(r'\b(rp|idr)\b', caseSensitive: false),
+      '',
+    );
+    if (RegExp(r'[A-Za-z]').hasMatch(withoutCurrency)) return null;
+    final withoutDecimals = withoutCurrency.replaceFirst(
+      RegExp(r'[.,]\d{1,2}$'),
+      '',
+    );
+    final digitsOnly = withoutDecimals.replaceAll(RegExp(r'[^0-9]'), '');
     if (digitsOnly.isEmpty) return null;
     return int.tryParse(digitsOnly);
   }
@@ -68,6 +82,14 @@ final class RupiahFormatter {
     }
     if (abs >= 1000) {
       final thousands = (abs / 1000).round();
+      if (thousands >= 1000) {
+        final millions = abs / 1000000.0;
+        var formatted = millions.toStringAsFixed(2).replaceAll('.', ',');
+        formatted = formatted
+            .replaceFirst(RegExp(r'0+$'), '')
+            .replaceFirst(RegExp(r',$'), '');
+        return '$prefix$formatted jt';
+      }
       return '$prefix$thousands rb';
     }
     return '$prefix$abs';
@@ -149,13 +171,12 @@ final class BankOcrNormalizer {
 
     final status = switch (lower) {
       final s
-          when s.contains('berhasil') ||
-              s.contains('sukses') ||
-              s.contains('transaksi selesai') ||
-              s.contains('success') ||
-              s.contains('completed') ||
-              s.contains('lunas') =>
-        OcrTransferStatus.succeeded,
+          when s.contains('tidak berhasil') ||
+              s.contains('belum berhasil') ||
+              s.contains('gagal') ||
+              s.contains('dibatalkan') ||
+              s.contains('failed') =>
+        OcrTransferStatus.failed,
       final s
           when s.contains('dalam proses') ||
               s.contains('diproses') ||
@@ -163,10 +184,13 @@ final class BankOcrNormalizer {
               s.contains('pending') =>
         OcrTransferStatus.inProgress,
       final s
-          when s.contains('gagal') ||
-              s.contains('dibatalkan') ||
-              s.contains('failed') =>
-        OcrTransferStatus.failed,
+          when s.contains('berhasil') ||
+              s.contains('sukses') ||
+              s.contains('transaksi selesai') ||
+              s.contains('success') ||
+              s.contains('completed') ||
+              s.contains('lunas') =>
+        OcrTransferStatus.succeeded,
       _ => OcrTransferStatus.unknown,
     };
 
@@ -206,9 +230,14 @@ final class BankOcrNormalizer {
     }
 
     final refMatch = RegExp(
-      r'(?:no\.?\s*referensi|nomor\s*referensi|referensi|id\s*transaksi|no\.?\s*ref|ref\.?)[:\s#\n-]*([A-Z0-9-]{5,28})',
+      r'(?:no\.?[ \t]*referensi|nomor[ \t]*referensi|referensi|id[ \t]*transaksi|no\.?[ \t]*ref|ref\.?)[ \t:#-]*(?:\r?\n[ \t]*)?([A-Z0-9-]{5,28})',
       caseSensitive: false,
     ).firstMatch(ocrRawText);
+    final rawRef = refMatch?.group(1);
+    final digitCount = rawRef == null
+        ? 0
+        : RegExp(r'\d').allMatches(rawRef).length;
+    final referenceNumber = digitCount >= 4 ? rawRef : null;
 
     final dateMatch = RegExp(
       r'\b(?:\d{1,2}\s+(?:Jan|Feb|Mar|Apr|Mei|May|Jun|Jul|Agu|Aug|Sep|Okt|Oct|Nov|Des|Dec)[a-z]*\s+\d{4}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}-\d{2}-\d{2})\b',
@@ -217,7 +246,7 @@ final class BankOcrNormalizer {
 
     return ParsedOcrTransfer(
       amountIdr: parsedAmount,
-      referenceNumber: refMatch?.group(1),
+      referenceNumber: referenceNumber,
       dateText: dateMatch?.group(0),
       status: status,
     );

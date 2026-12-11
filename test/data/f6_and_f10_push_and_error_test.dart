@@ -3,6 +3,7 @@ import 'package:jaga_komplek/data/services/client_error_reporter.dart';
 import 'package:jaga_komplek/data/services/push_notification_service.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
+import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
 class _RecordingRpcTransport implements SupabaseRpcTransport {
@@ -42,6 +43,12 @@ void main() {
       );
       expect(
         PushRouteResolver.resolveRoute(<String, dynamic>{
+          'type': 'payment_submitted',
+        }),
+        AppRoute.pengurusDashboard,
+      );
+      expect(
+        PushRouteResolver.resolveRoute(<String, dynamic>{
           'type': 'patrol_late',
         }),
         AppRoute.satpamPatroli,
@@ -54,12 +61,110 @@ void main() {
       );
       expect(
         PushRouteResolver.resolveRoute(<String, dynamic>{
+          'type': 'shift_assigned',
+        }),
+        AppRoute.satpamJadwal,
+      );
+      expect(
+        PushRouteResolver.resolveRoute(<String, dynamic>{
+          'type': 'registration_submitted',
+        }),
+        AppRoute.pengurusDashboard,
+      );
+      expect(
+        PushRouteResolver.resolveRoute(<String, dynamic>{
+          'type': 'phone_change_requested',
+        }),
+        AppRoute.pengurusDashboard,
+      );
+      expect(
+        PushRouteResolver.resolveRoute(<String, dynamic>{
+          'type': 'registration_approved',
+        }),
+        AppRoute.wargaHome,
+      );
+      expect(
+        PushRouteResolver.resolveRoute(<String, dynamic>{
+          'type': 'registration_rejected',
+        }),
+        AppRoute.wargaMenunggu,
+      );
+      expect(
+        PushRouteResolver.resolveRoute(<String, dynamic>{
+          'type': 'rating_reminder',
+        }),
+        AppRoute.wargaRating,
+      );
+      expect(
+        PushRouteResolver.resolveRoute(<String, dynamic>{
           'type': 'announcement',
         }),
         AppRoute.wargaPengumuman,
       );
       expect(PushRouteResolver.resolveRoute(const <String, dynamic>{}), isNull);
     });
+
+    test(
+      'resolveForUser menyesuaikan rute agar tidak jatuh ke unauthorized',
+      () {
+        const guardUser = UserAccount(
+          id: 'g-1',
+          complexId: 'cx-1',
+          fullName: 'Pak Slamet',
+          phone: '08123456789',
+          primaryRole: AppRole.satpam,
+        );
+        const committeeUser = UserAccount(
+          id: 'c-1',
+          complexId: 'cx-1',
+          fullName: 'Pak Ketua',
+          phone: '08123456788',
+          primaryRole: AppRole.warga,
+          committeePositions: <CommitteePosition>[CommitteePosition.ketua],
+        );
+        const residentUser = UserAccount(
+          id: 'w-1',
+          complexId: 'cx-1',
+          fullName: 'Bu Sari',
+          phone: '08123456787',
+          primaryRole: AppRole.warga,
+        );
+
+        expect(
+          PushRouteResolver.resolveForUser(
+            AppRoute.wargaDarurat,
+            user: guardUser,
+            isDemoMode: false,
+            hasActiveGuard: true,
+          ),
+          AppRoute.satpamDarurat,
+        );
+        expect(
+          PushRouteResolver.resolveForUser(
+            AppRoute.satpamPatroli,
+            user: committeeUser,
+            isDemoMode: false,
+          ),
+          AppRoute.pengurusDashboard,
+        );
+        expect(
+          PushRouteResolver.resolveForUser(
+            AppRoute.pengurusDashboard,
+            user: residentUser,
+            isDemoMode: false,
+          ),
+          AppRoute.wargaHome,
+        );
+        expect(
+          PushRouteResolver.resolveForUser(
+            AppRoute.wargaPengumuman,
+            user: residentUser,
+            isDemoMode: false,
+          ),
+          AppRoute.wargaPengumuman,
+        );
+      },
+    );
   });
 
   group('ClientErrorReporter & UU PDP Account Deletion (F10.8 / F10.10)', () {

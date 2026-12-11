@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:jaga_komplek/core/utils/image_hasher.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/services/offline_photo_store.dart';
 import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
@@ -58,10 +59,18 @@ class RemoteComplexSnapshot {
     this.links = const <Map<String, dynamic>>[],
     this.emergencyAlerts = const <Map<String, dynamic>>[],
     this.auditLogs = const <Map<String, dynamic>>[],
+    this.extraActivities = const <Map<String, dynamic>>[],
+    this.pointLedger = const <Map<String, dynamic>>[],
+    this.complaintHistory = const <Map<String, dynamic>>[],
+    this.vehicles = const <Map<String, dynamic>>[],
+    this.cashAdvances = const <Map<String, dynamic>>[],
+    this.payslips = const <Map<String, dynamic>>[],
+    this.ratings = const <Map<String, dynamic>>[],
     this.committeeMembers = const <Map<String, dynamic>>[],
     this.invites = const <Map<String, dynamic>>[],
     this.readiness = const <String, dynamic>{},
     this.myOnboarding = const <String, dynamic>{},
+    this.accountBalances = const <Map<String, dynamic>>[],
   });
 
   final String complexId;
@@ -91,6 +100,13 @@ class RemoteComplexSnapshot {
   final List<Map<String, dynamic>> links;
   final List<Map<String, dynamic>> emergencyAlerts;
   final List<Map<String, dynamic>> auditLogs;
+  final List<Map<String, dynamic>> extraActivities;
+  final List<Map<String, dynamic>> pointLedger;
+  final List<Map<String, dynamic>> complaintHistory;
+  final List<Map<String, dynamic>> vehicles;
+  final List<Map<String, dynamic>> cashAdvances;
+  final List<Map<String, dynamic>> payslips;
+  final List<Map<String, dynamic>> ratings;
 
   /// Rows of `list_committee_members` (0018): who holds which position.
   final List<Map<String, dynamic>> committeeMembers;
@@ -104,6 +120,10 @@ class RemoteComplexSnapshot {
   /// `get_my_onboarding_state()` (0021): the signed-in user's registration
   /// and whether "Lengkapi data diri" is still due. Empty on older servers.
   final Map<String, dynamic> myOnboarding;
+
+  /// `get_account_balances()` (0050): authoritative per-account balances from
+  /// `opening_balances + SUM(transactions)` without 500-row truncation.
+  final List<Map<String, dynamic>> accountBalances;
 }
 
 /// Scoped Realtime event types strictly limited to the 3 free-tier-safe tables
@@ -150,7 +170,7 @@ class SupabaseDataGateway {
     'guards':
         'id,complex_id,user_id,guard_type,phone_mode,failed_pin_attempts,'
         'pin_locked_until,join_date,end_date,is_active,pin_locked_at,'
-        'pin_updated_at',
+        'pin_updated_at,photo_url',
     // Hidden: qr_secret.
     'checkpoints':
         'id,complex_id,name,latitude,longitude,radius_meters,sort_order,'
@@ -167,6 +187,25 @@ class SupabaseDataGateway {
   final OfflinePhotoBlobStore photoBlobStore;
 
   RealtimeChannel? _activeChannel;
+  StreamController<ComplexLiveEvent>? _activeLiveController;
+
+  /// Returns `true` only for schema/permission-optional PostgREST errors
+  /// (missing table/column/function or RLS-restricted table) so transient
+  /// network/timeout/401/5xx errors are never silently swallowed as empty lists.
+  static bool _isSchemaOrPermissionOptionalError(Object err) {
+    if (err is PostgrestException) {
+      const optionalCodes = <String>{
+        '42P01', // undefined_table
+        '42703', // undefined_column
+        '42501', // insufficient_privilege
+        'PGRST202', // function not found
+        'PGRST204', // column not found in schema cache
+        'PGRST205', // table not found in schema cache
+      };
+      if (optionalCodes.contains(err.code)) return true;
+    }
+    return false;
+  }
 
   /// Loads core complex tables in parallel for the active `complex_id` (F4.3–F4.7).
   Future<AppResult<RemoteComplexSnapshot>> fetchComplexSnapshot(
@@ -203,7 +242,7 @@ class SupabaseDataGateway {
           complexId: complexId,
           orderBy: 'created_at',
           ascending: false,
-          limit: 30,
+          limit: 200,
         ),
         _selectListOptional('configurations', complexId: complexId),
         _selectListOptional('users', complexId: complexId),
@@ -217,7 +256,7 @@ class SupabaseDataGateway {
           complexId: complexId,
           orderBy: 'created_at',
           ascending: false,
-          limit: 100,
+          limit: 500,
         ),
         _selectListOptional(
           'guard_rates',
@@ -231,42 +270,42 @@ class SupabaseDataGateway {
           complexId: complexId,
           orderBy: 'shift_date',
           ascending: false,
-          limit: 240,
+          limit: 1000,
         ),
         _selectListOptional(
           'shift_offers',
           complexId: complexId,
           orderBy: 'created_at',
           ascending: false,
-          limit: 40,
+          limit: 100,
         ),
         _selectListOptional(
           'attendance',
           complexId: complexId,
           orderBy: 'login_at',
           ascending: false,
-          limit: 120,
+          limit: 1000,
         ),
         _selectListOptional(
           'patrol_rounds',
           complexId: complexId,
           orderBy: 'window_start',
           ascending: false,
-          limit: 120,
+          limit: 1000,
         ),
         _selectListOptional(
           'patrol_photos',
           complexId: complexId,
           orderBy: 'client_captured_at',
           ascending: false,
-          limit: 360,
+          limit: 1000,
         ),
         _selectListOptional(
           'transactions',
           complexId: complexId,
           orderBy: 'tx_date',
           ascending: false,
-          limit: 100,
+          limit: 500,
         ),
         _selectListOptional('opening_balances', complexId: complexId),
         _selectListOptional(
@@ -279,17 +318,64 @@ class SupabaseDataGateway {
           complexId: complexId,
           orderBy: 'created_at',
           ascending: false,
-          limit: 10,
+          limit: 50,
         ),
         _selectListOptional(
           'audit_logs',
           complexId: complexId,
           orderBy: 'created_at',
           ascending: false,
-          limit: 60,
+          limit: 300,
         ),
         _rpcListOptional('list_committee_members'),
         _rpcListOptional('list_invites'),
+        _selectListOptional(
+          'extra_activities',
+          complexId: complexId,
+          orderBy: 'created_at',
+          ascending: false,
+          limit: 200,
+        ),
+        _selectListOptional(
+          'point_ledger',
+          complexId: complexId,
+          orderBy: 'created_at',
+          ascending: false,
+          limit: 500,
+        ),
+        _selectListOptional(
+          'complaint_history',
+          complexId: complexId,
+          orderBy: 'changed_at',
+          limit: 500,
+        ),
+        _selectListOptional(
+          'vehicles',
+          complexId: complexId,
+          orderBy: 'plate_normalized',
+          limit: 500,
+        ),
+        _selectListOptional(
+          'cash_advances',
+          complexId: complexId,
+          orderBy: 'created_at',
+          ascending: false,
+          limit: 200,
+        ),
+        _selectListOptional(
+          'payslips',
+          complexId: complexId,
+          orderBy: 'period_month',
+          ascending: false,
+          limit: 200,
+        ),
+        _selectListOptional(
+          'ratings',
+          complexId: complexId,
+          orderBy: 'period_month',
+          ascending: false,
+          limit: 500,
+        ),
       ]);
 
       final configMap = <String, dynamic>{};
@@ -330,8 +416,16 @@ class SupabaseDataGateway {
         auditLogs: results[25],
         committeeMembers: results[26],
         invites: results[27],
+        extraActivities: results[28],
+        pointLedger: results[29],
+        complaintHistory: results[30],
+        vehicles: results[31],
+        cashAdvances: results[32],
+        payslips: results[33],
+        ratings: results[34],
         readiness: await _rpcMapOptional('get_complex_readiness'),
         myOnboarding: await _rpcMapOptional('get_my_onboarding_state'),
+        accountBalances: await _rpcListOptional('get_account_balances'),
       );
     });
   }
@@ -408,9 +502,18 @@ class SupabaseDataGateway {
   /// in [liveDataTables], so a change on another phone shows here at once
   /// (`F4.8`).
   Stream<ComplexLiveEvent> subscribeComplexLiveEvents(String complexId) {
-    final controller = StreamController<ComplexLiveEvent>.broadcast();
-    unawaited(unsubscribeLiveEvents());
+    final previousChannel = _activeChannel;
+    final previousController = _activeLiveController;
+    _activeChannel = null;
+    _activeLiveController = null;
+    if (previousChannel != null) {
+      unawaited(_client.removeChannel(previousChannel));
+    }
+    if (previousController != null && !previousController.isClosed) {
+      unawaited(previousController.close());
+    }
 
+    final controller = StreamController<ComplexLiveEvent>.broadcast();
     final channel = _client.channel('complex_live_$complexId')
       ..onPostgresChanges(
         event: PostgresChangeEvent.all,
@@ -501,17 +604,25 @@ class SupabaseDataGateway {
     channel.subscribe();
 
     _activeChannel = channel;
+    _activeLiveController = controller;
     controller.onCancel = () {
-      unawaited(unsubscribeLiveEvents());
+      if (identical(_activeChannel, channel)) {
+        unawaited(unsubscribeLiveEvents());
+      }
     };
     return controller.stream;
   }
 
   Future<void> unsubscribeLiveEvents() async {
     final existing = _activeChannel;
+    final existingController = _activeLiveController;
     _activeChannel = null;
+    _activeLiveController = null;
     if (existing != null) {
       await _client.removeChannel(existing);
+    }
+    if (existingController != null && !existingController.isClosed) {
+      await existingController.close();
     }
   }
 
@@ -553,12 +664,19 @@ class SupabaseDataGateway {
             complexId: complexId,
             objectName: '$normalizedOpId.jpg',
             bytes: bytes,
-            timestampUtc: item.clientCapturedAtWib.toUtc(),
+            timestampUtc: WibDateTime.wibToUtc(item.clientCapturedAtWib),
           );
           if (upRes.isFailure) {
             return AppFailure<void>(upRes.errorOrNull!);
           }
           uploadedPath = upRes.valueOrNull!;
+        } else if (uploadedPath.isEmpty) {
+          return const AppFailure<void>(
+            AppException(
+              code: 'PHOTO_MISSING',
+              message: 'Foto patroli offline tidak ditemukan di perangkat.',
+            ),
+          );
         }
       }
 
@@ -585,7 +703,7 @@ class SupabaseDataGateway {
         gpsAccuracyMeters: (p['gpsAccuracyMeters'] as num?)?.toDouble() ?? 0,
         isMockLocation: p['isMockLocation'] == true,
         deviceUptimeMs: item.deviceUptimeMs,
-        clientCapturedAtUtc: item.clientCapturedAtWib.toUtc(),
+        clientCapturedAtUtc: WibDateTime.wibToUtc(item.clientCapturedAtWib),
         isOfflineQueued: item.isOfflineQueued,
         assignmentId: rawAssignmentId != null && rawAssignmentId.isNotEmpty
             ? rawAssignmentId
@@ -616,12 +734,20 @@ class SupabaseDataGateway {
             ownerUserId: submittedByUserId,
             objectName: '$normalizedOpId.jpg',
             bytes: bytes,
-            timestampUtc: item.clientCapturedAtWib.toUtc(),
+            timestampUtc: WibDateTime.wibToUtc(item.clientCapturedAtWib),
           );
           if (upRes.isFailure) {
             return AppFailure<void>(upRes.errorOrNull!);
           }
           uploadedPath = upRes.valueOrNull!;
+        } else if (uploadedPath.isEmpty) {
+          return const AppFailure<void>(
+            AppException(
+              code: 'PHOTO_MISSING',
+              message:
+                  'Foto bukti transfer offline tidak ditemukan di perangkat.',
+            ),
+          );
         }
       }
 
@@ -629,6 +755,11 @@ class SupabaseDataGateway {
       final monthsIso = rawMonths is List
           ? rawMonths.whereType<String>().toList()
           : const <String>[];
+
+      final rawReasons = p['proofCheckReasons'];
+      final proofCheckReasons = rawReasons is List
+          ? rawReasons.whereType<String>().toList()
+          : null;
 
       final rpcRes = await rpcGateway.submitPaymentIdempotent(
         clientOperationId: normalizedOpId,
@@ -645,7 +776,10 @@ class SupabaseDataGateway {
         ocrAmountIdr: (p['ocrAmountIdr'] as num?)?.toInt(),
         ocrDateIso: p['ocrDateIso'] as String?,
         ocrStatusKeyword: p['ocrStatusKeyword'] as String?,
-        clientRecordedAtUtc: item.clientCapturedAtWib.toUtc(),
+        proofCheckScore: (p['proofCheckScore'] as num?)?.toInt(),
+        proofCheckVerdict: p['proofCheckVerdict'] as String?,
+        proofCheckReasons: proofCheckReasons,
+        clientRecordedAtUtc: WibDateTime.wibToUtc(item.clientCapturedAtWib),
       );
       if (rpcRes.isFailure) {
         return AppFailure<void>(rpcRes.errorOrNull!);
@@ -656,11 +790,139 @@ class SupabaseDataGateway {
       return const AppSuccess<void>(null);
     }
 
-    if (item.type == SyncOperationType.extraActivity ||
-        item.type == SyncOperationType.guestVisit ||
+    if (item.type == SyncOperationType.extraActivity) {
+      final p = item.payload;
+      var beforeUrl = (p['beforePhotoUrl'] as String?) ?? '';
+      var afterUrl = (p['afterPhotoUrl'] as String?) ?? '';
+
+      final beforeRef = p['beforePhotoBlobRef'] as String?;
+      if (beforeRef != null && beforeRef.isNotEmpty) {
+        final bytes = await photoBlobStore.readBytes(beforeRef);
+        if (bytes != null && bytes.isNotEmpty) {
+          final up = await storageService.uploadJpeg(
+            bucket: StorageBuckets.patrolPhotos,
+            complexId: complexId,
+            objectName: 'activity/${normalizedOpId}_before.jpg',
+            bytes: bytes,
+            timestampUtc: WibDateTime.wibToUtc(item.clientCapturedAtWib),
+          );
+          if (up.isFailure) {
+            return AppFailure<void>(up.errorOrNull!);
+          }
+          beforeUrl = up.valueOrNull!;
+        } else if (beforeUrl.isEmpty) {
+          return const AppFailure<void>(
+            AppException(
+              code: 'PHOTO_MISSING',
+              message:
+                  'Foto sebelum kegiatan offline tidak ditemukan di perangkat.',
+            ),
+          );
+        }
+      }
+
+      final afterRef = p['afterPhotoBlobRef'] as String?;
+      if (afterRef != null && afterRef.isNotEmpty) {
+        final bytes = await photoBlobStore.readBytes(afterRef);
+        if (bytes != null && bytes.isNotEmpty) {
+          final up = await storageService.uploadJpeg(
+            bucket: StorageBuckets.patrolPhotos,
+            complexId: complexId,
+            objectName: 'activity/${normalizedOpId}_after.jpg',
+            bytes: bytes,
+            timestampUtc: WibDateTime.wibToUtc(item.clientCapturedAtWib),
+          );
+          if (up.isFailure) {
+            return AppFailure<void>(up.errorOrNull!);
+          }
+          afterUrl = up.valueOrNull!;
+        } else if (afterUrl.isEmpty) {
+          return const AppFailure<void>(
+            AppException(
+              code: 'PHOTO_MISSING',
+              message:
+                  'Foto sesudah kegiatan offline tidak ditemukan di perangkat.',
+            ),
+          );
+        }
+      }
+
+      final rpcRes = await rpcGateway.submitExtraActivityIdempotent(
+        clientOperationId: normalizedOpId,
+        guardId: (p['guardId'] as String?) ?? '',
+        activityType: (p['activityType'] as String?) ?? 'lainnya',
+        notes: (p['notes'] as String?) ?? '',
+        beforePhotoUrl: beforeUrl,
+        afterPhotoUrl: afterUrl,
+        clientCapturedAt: WibDateTime.wibToUtc(item.clientCapturedAtWib),
+      );
+      if (rpcRes.isFailure) {
+        return AppFailure<void>(rpcRes.errorOrNull!);
+      }
+      if (beforeRef != null && beforeRef.isNotEmpty) {
+        await photoBlobStore.delete(beforeRef);
+      }
+      if (afterRef != null && afterRef.isNotEmpty) {
+        await photoBlobStore.delete(afterRef);
+      }
+      return const AppSuccess<void>(null);
+    }
+
+    if (item.type == SyncOperationType.complaintResolve) {
+      final p = item.payload;
+      var afterUrl = (p['afterPhotoUrl'] as String?) ?? '';
+      final afterRef = p['afterPhotoBlobRef'] as String?;
+      if (afterRef != null && afterRef.isNotEmpty) {
+        final bytes = await photoBlobStore.readBytes(afterRef);
+        if (bytes != null && bytes.isNotEmpty) {
+          final up = await storageService.uploadJpeg(
+            bucket: StorageBuckets.complaints,
+            complexId: complexId,
+            objectName: 'resolve/${normalizedOpId}_after.jpg',
+            bytes: bytes,
+            timestampUtc: WibDateTime.wibToUtc(item.clientCapturedAtWib),
+          );
+          if (up.isFailure) {
+            return AppFailure<void>(up.errorOrNull!);
+          }
+          afterUrl = up.valueOrNull!;
+        } else if (afterUrl.isEmpty) {
+          return const AppFailure<void>(
+            AppException(
+              code: 'PHOTO_MISSING',
+              message:
+                  'Foto penyelesaian keluhan offline tidak ditemukan di perangkat.',
+            ),
+          );
+        }
+      }
+
+      if (afterUrl.isEmpty) {
+        return const AppFailure<void>(
+          AppException(
+            code: 'PHOTO_REQUIRED',
+            message: 'Foto after wajib diunggah.',
+          ),
+        );
+      }
+
+      final rpcRes = await rpcGateway.resolveComplaint(
+        complaintId: (p['complaintId'] as String?) ?? '',
+        afterPhotoUrl: afterUrl,
+        note: p['note'] as String?,
+      );
+      if (rpcRes.isFailure) {
+        return AppFailure<void>(rpcRes.errorOrNull!);
+      }
+      if (afterRef != null && afterRef.isNotEmpty) {
+        await photoBlobStore.delete(afterRef);
+      }
+      return const AppSuccess<void>(null);
+    }
+
+    if (item.type == SyncOperationType.guestVisit ||
         item.type == SyncOperationType.logbook) {
       final eventType = switch (item.type) {
-        SyncOperationType.extraActivity => 'extra_activity',
         SyncOperationType.guestVisit => 'guest_visit',
         SyncOperationType.logbook => 'logbook',
         _ => 'event',
@@ -669,7 +931,7 @@ class SupabaseDataGateway {
         clientOperationId: normalizedOpId,
         eventType: eventType,
         payload: item.payload,
-        clientRecordedAtUtc: item.clientCapturedAtWib.toUtc(),
+        clientRecordedAtUtc: WibDateTime.wibToUtc(item.clientCapturedAtWib),
       );
       if (res.isFailure) {
         return AppFailure<void>(res.errorOrNull!);
@@ -720,8 +982,11 @@ class SupabaseDataGateway {
         ascending: ascending,
         limit: limit,
       );
-    } catch (_) {
-      return const <Map<String, dynamic>>[];
+    } catch (err) {
+      if (_isSchemaOrPermissionOptionalError(err)) {
+        return const <Map<String, dynamic>>[];
+      }
+      rethrow;
     }
   }
 
@@ -754,8 +1019,11 @@ class SupabaseDataGateway {
         from += fullTablePageSize;
       }
       return all;
-    } catch (_) {
-      return const <Map<String, dynamic>>[];
+    } catch (err) {
+      if (_isSchemaOrPermissionOptionalError(err)) {
+        return const <Map<String, dynamic>>[];
+      }
+      rethrow;
     }
   }
 

@@ -1,11 +1,11 @@
 # Tasklist Perbaikan Jaga Komplek — Desember 2026
 
-Tanggal evaluasi: 11 Desember 2026
-Basis kode: `main` @ `2222a96` (setelah PR 31–33: perbaikan crash, IPL masa berlaku, alur satpam inti, migrasi 0032/0033)
-Juga dievaluasi: branch `bugfix/satpam-page` @ `12b205a` ("fix: session for satpam", belum ada PR, CI belum jalan)
+Tanggal evaluasi: 14 Desember 2026
+Basis kode: `main` @ `feeecdc` (migrasi `0001`–`0040`, termasuk T01, T08, T10–T14, T21, dan perbaikan RPC 0034–0040)
 
-Dokumen ini ditulis supaya bisa dikerjakan oleh LLM lain (Gemini) tanpa konteks tambahan.
-Setiap task berisi: **masalah**, **bukti di kode**, **file terkait**, **langkah**, dan **kriteria selesai**.
+Dokumen ini adalah **daftar tugas teknis tunggal** (menggantikan `tasklist.txt`, `tasklist-prioritas.txt`, dan `audit-edge-case-performa.md` yang sudah diarsipkan/dihapus) agar setiap agen/developer mendapat gambaran nyata kondisi kode saat ini.
+Untuk provisioning akun, Firebase/Supabase console, dan rilis Play Store, lihat [`docs/tasklist-golive-supabase-firebase.md`](tasklist-golive-supabase-firebase.md).
+Untuk status detail sinkronisasi setiap aksi ke server, lihat [`docs/status-sinkron-server.md`](status-sinkron-server.md).
 
 Tanda status: `[ ]` belum, `[~]` sebagian, `[x]` selesai.
 
@@ -20,7 +20,7 @@ Tanda status: `[ ]` belum, `[~]` sebagian, `[x]` selesai.
    - `flutter analyze` (0 issue)
    - `flutter test`
    - Bila ada migrasi SQL: tambahkan tes pgTAP di `supabase/tests/` (lihat contoh `04_double_payment_submission_test.sql`). CI menjalankan semua migrasi 0001+ di PostgreSQL 16.
-4. **Migrasi baru** pakai nomor berikutnya: `0034_...sql`, `0035_...sql`, dst. Jangan ubah migrasi lama. Akhiri tiap migrasi dengan `INSERT INTO schema_migrations (version, description) VALUES (...)` seperti migrasi lain. Fungsi RPC: `SECURITY DEFINER`, `SET search_path = public`, cek `current_user_complex_id()` dan peran (`has_committee_role(...)` / `app.is_guard_session(...)`), lalu `REVOKE ALL ... FROM PUBLIC, anon` dan `GRANT EXECUTE ... TO authenticated`.
+4. **Migrasi baru** pakai nomor berikutnya: `0041_...sql`, `0042_...sql`, dst. Jangan ubah migrasi lama. Akhiri tiap migrasi dengan `INSERT INTO schema_migrations (version, description) VALUES (...)` seperti migrasi lain. Fungsi RPC: `SECURITY DEFINER`, `SET search_path = public`, cek `current_user_complex_id()` dan peran (`has_committee_role(...)` / `app.is_guard_session(...)`), lalu `REVOKE ALL ... FROM PUBLIC, anon` dan `GRANT EXECUTE ... TO authenticated`.
 5. Foto bukti selalu: upload ke bucket privat lewat `SupabaseStorageService.uploadJpeg(...)` (`lib/data/services/supabase_storage_service.dart`), simpan **path**-nya (bukan bytes) di kolom `*_url`, tampilkan lewat `downloadBytes(...)`/`getSignedUrl(...)`. Path selalu diawali `{complex_id}/` karena RLS storage memeriksa segmen pertama.
 6. Teks UI baru masuk ke file `.arb` di `lib/l10n/` (id, en, jv, su, bew) lalu `flutter gen-l10n`. Jangan hardcode teks di widget baru.
 7. Gaya teks: pakai `AppTypography.*` / `Theme.of(context).textTheme`, jangan `fontFamily: '...'` literal (lihat T17).
@@ -48,7 +48,9 @@ Tanda status: `[ ]` belum, `[~]` sebagian, `[x]` selesai.
 
 ## 2. P0 — Foto satpam & evidence yang belum tersimpan di server
 
-### [ ] T01 — Foto satpam tampil di beranda warga (selfie masuk shift + foto profil)
+### [x] T01 — Foto satpam tampil di beranda warga (selfie masuk shift + foto profil)
+
+> **Status:** Selesai (`0034`/`0038`, `GuardPortrait` pakai `didChangeDependencies` & cache, `set_guard_photo` + `avatars` bucket).
 
 **Masalah.** Kartu "Satpam bertugas sekarang" di beranda warga selalu menampilkan inisial.
 
@@ -80,7 +82,9 @@ Tanda status: `[ ]` belum, `[~]` sebagian, `[x]` selesai.
 
 ---
 
-### [ ] T02 — Keluhan warga: foto *before* diupload, status & penugasan dimuat dari server
+### [~] T02 — Keluhan warga: foto *before* diupload, status & penugasan dimuat dari server
+
+> **Status:** Sebagian besar selesai (`beforePhotoUrl` diupload ke `complaints`, `beforePhotoPath`/`afterPhotoPath` & `StorageImage` sudah ada, `assigned_to` sudah dipetakan di hydrator). **Tersisa:** `complaint_history` belum di-fetch di `SupabaseDataGateway` dan belum di-hydrate di `SupabaseSnapshotHydrator` (dilanjutkan di **T27**).
 
 **Masalah.** Foto "before" keluhan tidak pernah sampai server, dan HP lain tidak tahu keluhan sudah ditugaskan ke siapa.
 
@@ -99,7 +103,11 @@ Tanda status: `[ ]` belum, `[~]` sebagian, `[x]` selesai.
 
 ---
 
-### [ ] T03 — Penugasan keluhan ke satpam & penyelesaian dengan foto *after* tersimpan di server
+### [~] T03 — Penugasan keluhan ke satpam & penyelesaian dengan foto *after* tersimpan di server
+
+> **Status:** Sebagian selesai (`assign_complaint` & `resolve_complaint` sudah ada di `0034`/`0038` dan tersambung dari `KomplekRepository`). **Tersisa:**
+> 1. `reopenComplaint` sudah punya RPC `reopen_complaint` (`0034`/`0038`) & method di `SupabaseRpcGateway`, tetapi **belum disambungkan** di `KomplekRepository`/`AppSession` (lihat **T27**).
+> 2. Antrean offline `SyncOperationType.complaintResolve` belum ada di `OfflineSyncQueue` (lihat **T35**).
 
 **Masalah (dicatat juga di commit branch `bugfix/satpam-page`: "satpam resolve laporan, sudah tambahkan photo tapi status dan photo belum terupdate").**
 
@@ -122,7 +130,12 @@ Tanda status: `[ ]` belum, `[~]` sebagian, `[x]` selesai.
 
 ---
 
-### [ ] T04 — Lapor aktivitas tambahan satpam (foto before/after) tersimpan di server
+### [~] T04 — Lapor aktivitas tambahan satpam (foto before/after) tersimpan di server
+
+> **Status:** Sebagian selesai (`submit_extra_activity_idempotent` sudah ada di `0034`/`0038`/`0040` dan tersambung saat submit). **Tersisa:**
+> 1. `decideExtraActivity` sudah punya RPC `decide_extra_activity`, tetapi **belum disambungkan** di `KomplekRepository`/`AppSession` (lihat **T27**).
+> 2. `extra_activities` dan `point_ledger` **belum di-fetch** di `SupabaseDataGateway` dan masih diisi `const []` di `SupabaseSnapshotHydrator` (data hilang saat refresh — lihat **T27**).
+> 3. Antrean offline `SyncOperationType.extraActivity` dengan foto belum diimplementasikan (lihat **T35**).
 
 **Bukti.** `submitExtraActivity` (`komplek_repository.dart` ±baris 6346) hanya lokal, termasuk poin `+5`. Tabel `extra_activities` (kolom `before_photo_url`, `after_photo_url` NOT NULL) dan `point_ledger` sudah ada tapi tidak pernah diisi dan tidak dimuat hydrator. `decideExtraActivity` juga lokal.
 
@@ -136,15 +149,15 @@ Tanda status: `[ ]` belum, `[~]` sebagian, `[x]` selesai.
 
 ---
 
-### [ ] T05 — Cek titip rumah (S06) & foto bukti lain
+### [x] T05 — Cek titip rumah (S06) & foto bukti lain
 
-**Langkah.** Telusuri dialog "Cek Rumah" (`satpam_secondary_views.dart` ±baris 470) dan data `EntrustedHouseEntry` di repository. Saat ini data titip rumah berasal dari seed lokal (`komplek_repository.dart` ±baris 1219) dan foto cek tidak diupload. Buat tabel/RPC bila belum ada (`house_watch_requests`, `house_watch_checks` dengan `photo_url`), atau sembunyikan fitur di mode cloud sampai siap.
-
-**Kriteria selesai.** Tidak ada lagi tombol di mode cloud yang menyimpan foto hanya di memori tanpa memberi tahu pengguna.
+> **Status:** Selesai (`0046_gate_ops_and_house_watch_rpcs.sql` tabel `house_watch_checks` & RPC `mark_entrusted_checked`, upload foto ke `patrol-photos`, tersambung di `KomplekRepository` & `AppSession`).
 
 ---
 
-### [ ] T06 — Inventaris aksi yang masih lokal saja (tidak ke server)
+### [x] T06 — Inventaris aksi yang masih lokal saja (tidak ke server)
+
+> **Status:** Selesai — seluruh aksi Prioritas 1 & 2 di [`docs/status-sinkron-server.md`](status-sinkron-server.md) sudah memiliki migrasi RPC (`0041`–`0046`), method `SupabaseRpcGateway`, serta callback optimistik + rollback di `KomplekRepository` & `AppSession`.
 
 **Bukti.** Hasil penelusuran: method publik `KomplekRepository` berikut tidak memanggil RPC/antrean apa pun dan tidak ada RPC pengganti yang dipanggil dari UI:
 
@@ -161,7 +174,9 @@ Tanda status: `[ ]` belum, `[~]` sebagian, `[x]` selesai.
 
 ---
 
-### [ ] T07 — Batas jumlah baris memotong data bulanan (rekap & gaji salah)
+### [~] T07 — Batas jumlah baris memotong data bulanan (rekap & gaji salah)
+
+> **Status:** Sebagian selesai — batas jumlah baris di `SupabaseDataGateway.fetchComplexSnapshot` sudah dinaikkan (`shift_assignments` 1000, `attendance` 1000, `patrol_rounds` 1000, `patrol_photos` 1000, `payments` 500, `transactions` 500, `complaints` 200, `audit_logs` 300) dan rekap analitik sudah pindah ke RPC server (`guard_schedule_analytics`). **Tersisa:** ganti limit statis dengan filter tanggal + paging "Muat lebih banyak" untuk riwayat dan RPC ringkas `patrol_round_photo_counts`.
 
 **Bukti.** `SupabaseDataGateway.fetchSnapshot` (`lib/data/services/supabase_data_gateway.dart` ±baris 190–290): `attendance` limit 120, `patrol_rounds` 120, `patrol_photos` 360, `shift_assignments` 240, `payments` 100, `transactions` 100, `complaints` 30, `audit_logs` 60. Contoh: 3 shift × 4 ronde × 30 hari = 360 ronde/bulan, tapi hanya 120 dimuat (±10 hari). `attendanceRecapFor` (`komplek_repository.dart` ±baris 6181) dan slip gaji dihitung dari data terpotong ini → ronde terlewat & potongan bisa salah.
 
@@ -177,7 +192,9 @@ Tanda status: `[ ]` belum, `[~]` sebagian, `[x]` selesai.
 
 ## 3. P1 — Tolak bukti bayar yang bukan struk
 
-### [ ] T08 — Pemeriksa "ini struk atau bukan" di HP (Android, OCR ML Kit)
+### [x] T08 — Pemeriksa "ini struk atau bukan" di HP (Android, OCR ML Kit)
+
+> **Status:** Selesai (`lib/domain/engines/receipt_likeness_checker.dart` + `bills_and_payment_views.dart` + `test/domain/receipt_likeness_checker_test.dart`).
 
 **Bukti.** Alur upload bukti `lib/ui/features/warga/bills_and_payment_views.dart` (±baris 840–1330) sudah menjalankan OCR (`capturePhoto(runOcr: true)`, `BankOcrNormalizer.parse`) tapi hanya memberi **peringatan** (`PaymentProofChecks`, `lib/domain/engines/payment_proof_checks.dart`: "They only warn ... never block"). Foto apa pun tetap bisa dikirim.
 
@@ -207,7 +224,9 @@ Tanda status: `[ ]` belum, `[~]` sebagian, `[x]` selesai.
 
 **Kriteria selesai.** Di Chrome desktop & Android Chrome (PWA), selfie ditolak dan tangkapan layar m-banking lolos.
 
-### [ ] T10 — Tanda curiga di server & antrean bendahara
+### [x] T10 — Tanda curiga di server & antrean bendahara
+
+> **Status:** Selesai (`0035_suspicious_payment_proof.sql`, `0037_review_fixes.sql`, `0040_fix_rpc_nulls_and_analytics.sql`, `admin_views.dart`).
 
 **Langkah.**
 1. Migrasi: tambah `payments.proof_check_score SMALLINT`, `payments.proof_check_verdict TEXT CHECK (IN ('likely','unknown','not_receipt'))`, `payments.proof_check_reasons TEXT[]`. Ubah `submit_payment_idempotent` (versi terbaru di `0026_reject_double_payment_submission.sql`) menerima parameter baru (default NULL agar kompatibel) dan **menolak** `not_receipt` dengan kode `PROOF_NOT_RECEIPT`.
@@ -238,7 +257,9 @@ Tujuan (kata Bams): dalam satu bulan, satpam A berapa kali shift siang, shift ma
 | Kategori shift | Kode `shifts.code`: `pagi`, `siang`, `malam`. Hitung per kode. |
 | Indeks keadilan | Per kode shift: selisih jumlah shift satpam tetap dengan rata-rata; tandai merah bila > 20% dari rata-rata. Total jam jaga per satpam juga ditampilkan. |
 
-### [ ] T11 — RPC agregat di server
+### [x] T11 — RPC agregat di server
+
+> **Status:** Selesai (`0036_guard_schedule_analytics.sql`, `0037`, `0038`, `0040`).
 
 **Langkah.**
 1. Migrasi `0036_guard_schedule_analytics.sql`:
@@ -251,7 +272,9 @@ Tujuan (kata Bams): dalam satu bulan, satpam A berapa kali shift siang, shift ma
 
 **Kriteria selesai.** Tes pgTAP lulus; satu panggilan untuk 1 bulan, 6 satpam, 3 shift berjalan < 500 ms di data uji.
 
-### [ ] T12 — Model, gateway, dan agregasi di Dart
+### [x] T12 — Model, gateway, dan agregasi di Dart
+
+> **Status:** Selesai (`guard_analytics_models.dart`, `guard_analytics_engine.dart`, `SupabaseRpcGateway.guardScheduleAnalytics`, `test/domain/guard_analytics_engine_test.dart`).
 
 **Langkah.**
 1. `lib/domain/models/guard_analytics_models.dart`: `GuardShiftAnalyticsRow` (pemetaan baris RPC), `GuardMonthlySummary` (per satpam: jumlah pagi/siang/malam plan & realita, total jam, hadir, telat, bolos, izin, pengganti, ronde terlewat, tidak foto gang, tugas), `DailyAnalyticsPoint` (per tanggal: jumlah hadir/telat/bolos/izin/tidak foto).
@@ -259,7 +282,9 @@ Tujuan (kata Bams): dalam satu bulan, satpam A berapa kali shift siang, shift ma
 3. `SupabaseRpcGateway.guardScheduleAnalytics(month)`.
 4. Tes unit engine (≥ 8 kasus, termasuk shift malam yang melewati tengah malam dan bulan dengan 31 hari).
 
-### [ ] T13 — Halaman "Analitik jadwal" (pengurus)
+### [x] T13 — Halaman "Analitik jadwal" (pengurus)
+
+> **Status:** Selesai (`lib/ui/features/pengurus/guard_analytics_view.dart` terpasang di tab Analitik `admin_guards_patrol_views.dart`).
 
 **Lokasi.** Tambah sub-tab baru **"Analitik"** di `AdminGuardsAndPatrolSection` (`lib/ui/features/pengurus/admin_guards_patrol_views.dart`, daftar sub-tab ±baris 284: `Patroli`, `Jadwal`, `Satpam & Slip gaji`). Buat file baru `lib/ui/features/pengurus/guard_analytics_view.dart` (jangan menambah file lama yang sudah > 800 baris).
 
@@ -277,7 +302,9 @@ Tujuan (kata Bams): dalam satu bulan, satpam A berapa kali shift siang, shift ma
 
 **Kriteria selesai.** Tes widget: halaman tampil dengan data palsu, klik batang membuka rincian, filter satpam mengubah grafik. Screenshot HP & web dilampirkan di PR.
 
-### [ ] T14 — Export ke Excel
+### [x] T14 — Export ke Excel
+
+> **Status:** Selesai (`lib/data/services/analytics_export_service.dart` + paket `excel` + `share_service`).
 
 **Langkah.**
 1. Tambah paket `excel` (pure Dart, gratis) di `pubspec.yaml`.
@@ -301,7 +328,9 @@ Di S14 (Poin & rating) tambahkan ringkasan bulan ini dari RPC yang sama (hanya b
 
 ## 5. P2 — Standarisasi font
 
-### [ ] T16 — Ketebalan font yang tidak dibundel
+### [~] T16 — Ketebalan font yang tidak dibundel
+
+> **Status:** Sebagian selesai — `FontWeight.w900` sudah dihapus dan dijaga oleh `test/ui/font_consistency_test.dart`. **Tersisa:** ~40+ pemakaian `FontWeight.w800` pada font body (`Instrument Sans` / `IBM Plex Sans` / `Barlow` hanya membundel sampai 700).
 
 **Bukti.** `pubspec.yaml` membundel: Instrument Sans 400–700, Red Hat Display 500–800, IBM Plex Sans 400–700, IBM Plex Mono 400/600, Newsreader 400/600, Barlow 400–700, Barlow Condensed 700/800, Source Code Pro 400–600. Di `lib/` ada **116× `FontWeight.w800` dan 3× `w900`**, kebanyakan pada teks yang memakai font body (Instrument Sans/IBM Plex Sans/Barlow) → mesin teks membuat tebal palsu atau jatuh ke Roboto (`fontFamilyFallback`).
 
@@ -311,7 +340,9 @@ Di S14 (Poin & rating) tambahkan ringkasan bulan ini dari RPC yang sama (hanya b
 
 **Kriteria selesai.** Tes baru `test/ui/font_consistency_test.dart` yang memindai `lib/**/*.dart` dan gagal bila menemukan `FontWeight.w900` atau `FontWeight.w800` di luar `lib/core/theme/`.
 
-### [ ] T17 — Hilangkan font hardcode & seragamkan gaya teks
+### [~] T17 — Hilangkan font hardcode & seragamkan gaya teks
+
+> **Status:** Sebagian selesai — literal `fontFamily: '...'` di luar `lib/core/theme/` sudah dibersihkan (dijaga oleh `test/ui/font_consistency_test.dart`), dan `web/index.html` sudah memakai `@font-face` `Instrument Sans`. **Tersisa:** seragamkan ratusan `fontSize` literal ke token `AppTypography` / `TextTheme`.
 
 **Bukti.**
 - `lib/ui/features/pengurus/admin_governance_setup_views.dart` ±baris 1327: `fontFamily: 'monospace'` → ganti `AppTypography.mono()`.
@@ -348,7 +379,9 @@ Di S14 (Poin & rating) tambahkan ringkasan bulan ini dari RPC yang sama (hanya b
 
 **Kriteria selesai.** Pengguna baru (uji dengan 1 orang non-teknis) bisa menyelesaikan setup wajib tanpa bertanya. Tes widget: wizard lanjut/kembali, lewati opsional, kembali ke langkah yang belum selesai.
 
-### [ ] T19 — Impor rumah dari Excel (ganti tempel teks CSV)
+### [x] T19 — Impor rumah dari Excel (ganti tempel teks CSV)
+
+> **Status:** Selesai (`ExcelHouseImporter` + `import_houses` RPC di `0042_house_tenant_import_rpcs.sql`).
 
 **Bukti.** `admin_governance_setup_views.dart` ±baris 1194–1240: judul "Impor data rumah dari Excel" tapi isinya `TextField` untuk menempel teks CSV (`Blok,Nomor,Gang`).
 
@@ -368,7 +401,9 @@ Ganti istilah teknis di layar setup: "HP pos", "QR pairing", "PIN awal", "checkp
 
 ## 7. Evaluasi branch `bugfix/satpam-page`
 
-### [ ] T21 — Perbaiki lalu pindahkan isi branch `bugfix/satpam-page` ke PR yang benar
+### [x] T21 — Perbaiki lalu pindahkan isi branch `bugfix/satpam-page` ke PR yang benar
+
+> **Status:** Selesai — perbaikan sudah masuk ke `main` (termasuk `didChangeDependencies` di `GuardPortrait`, bucket eksplisit, dan stabilitas sesi di `feeecdc`). Branch lama `bugfix/satpam-page` tidak lagi menghambat `main`.
 
 Branch berisi 1 commit (`12b205a`, 14 file, +570/−145), belum ada PR, CI belum dijalankan. Commit itu sendiri mencatat 2 masalah belum selesai: (1) selfie satpam belum tampil di beranda, (2) satpam menyelesaikan laporan dengan foto tapi status & foto tidak terupdate. Masalah (2) diselesaikan oleh **T03**, masalah (1) oleh **T01**.
 
@@ -399,7 +434,7 @@ Branch berisi 1 commit (`12b205a`, 14 file, +570/−145), belum ada PR, CI belum
 
 ## 8. P3 — Bug & perbaikan kecil lain
 
-- [ ] **T22** Snackbar menyesatkan: "Tugas selesai & foto after dikirim ke warga" (`satpam_secondary_views.dart` ±baris 630) dan "Foto … tampil di beranda warga" (`admin_guards_patrol_views.dart` ±baris 54) — tampilkan hanya setelah server mengonfirmasi (selesai bersama T01/T03).
+- [~] **T22** Snackbar menyesatkan: pesan palsu di foto satpam & tugas keluhan selesai sudah diperbaiki. **Tersisa:** pastikan tombol aksi lokal lainnya di mode cloud tidak menampilkan pesan seolah sudah tersimpan ke server (lihat **T34**).
 - [ ] **T23** Rekap kehadiran menganggap shift "dihadiri" hanya bila ada ≥ 1 ronde selesai (`ShiftAttendance.countsAsAttended`). Satpam yang masuk tapi belum sempat patroli karena menangani darurat dihitung bolos. Tambah pengecualian bila ada `emergency_alerts` yang ditangani satpam itu pada shift tersebut, dan tampilkan alasannya di analitik (T13).
 - [ ] **T24** `audit_logs` hanya 60 baris dimuat — layar Audit log (P26) perlu paging/filter tanggal (bersama T07).
 - [ ] **T25** Toleransi telat, batas aktivitas per hari, dan ambang skor struk dipindah ke layar Pengaturan (P25) agar bisa diubah pengurus tanpa rilis aplikasi.
@@ -407,16 +442,181 @@ Branch berisi 1 commit (`12b205a`, 14 file, +570/−145), belum ada PR, CI belum
 
 ---
 
-## 9. Urutan kerja yang disarankan
+## 8B. Temuan Baru, Edge Case, & Use Case Menggantung (Audit 14 Des 2026)
 
-1. **T21 + T01** (foto satpam; selesaikan branch yang menggantung)
-2. **T07** (data bulanan lengkap — dasar untuk gaji & analitik)
-3. **T02 → T03 → T04 → T05** (evidence laporan ke server)
-4. **T08 → T10 → T09** (tolak bukti bukan struk; Android dulu karena OCR sudah ada)
-5. **T11 → T12 → T13 → T14** (analitik jadwal + Excel), lalu **T15**
-6. **T06** (inventaris & sinkron aksi lokal lainnya, bertahap)
-7. **T16 → T17** (font)
-8. **T18 → T19 → T20** (setup)
-9. **T22–T26** (perbaikan kecil; T22 bisa ikut PR T01/T03)
+### [x] T27 — Sambungkan RPC yang sudah ada tapi menggantung + muat tabel hilang di Hydrator (`P0`)
 
-Setiap PR: tulis di deskripsi nomor task yang ditutup (mis. "Menutup T03"), centang `[x]` di file ini pada PR yang sama.
+> **Status:** Selesai (`reopenComplaint` & `decideExtraActivity` tersambung di `KomplekRepository`/`AppSession`; `extra_activities`, `point_ledger`, `complaint_history` dimuat di `SupabaseDataGateway` & `SupabaseSnapshotHydrator`).
+
+**Masalah.** Beberapa fitur sudah punya RPC di server dan method di `SupabaseRpcGateway`, tetapi belum disambungkan ke `KomplekRepository`/`AppSession` atau datanya tidak pernah dimuat saat refresh sehingga hilang setelah tutup aplikasi.
+
+**Bukti di kode.**
+- `reopenComplaint` (`lib/data/repositories/komplek_repository.dart` ±5154): hanya mengubah status lokal; `SupabaseRpcGateway.reopenComplaint` & SQL `reopen_complaint` (`0034`/`0038`) sudah ada tetapi belum ada callback `_onCloudReopenComplaint` di `AppSession`.
+- `decideExtraActivity` (`lib/data/repositories/komplek_repository.dart` ±4640): hanya lokal; `SupabaseRpcGateway.decideExtraActivity` & SQL `decide_extra_activity` (`0034`/`0038`) sudah ada.
+- `SupabaseDataGateway.fetchComplexSnapshot` (`lib/data/services/supabase_data_gateway.dart` ±195) tidak mengambil `extra_activities`, `point_ledger`, dan `complaint_history`.
+- `SupabaseSnapshotHydrator` (`lib/data/services/supabase_snapshot_hydrator.dart` ±86, 740) masih mengisi `extraActivities: const []` dan `pointLedger: const []`.
+
+**Langkah.**
+1. Tambah callback `onCloudReopenComplaint` dan `onCloudDecideExtraActivity` di `KomplekRepository.attachCloudSync` & `AppSession`.
+2. Tambah query `extra_activities`, `point_ledger`, dan `complaint_history` (filter 90 hari terakhir) di `SupabaseDataGateway.fetchComplexSnapshot` dan petakan di `SupabaseSnapshotHydrator`.
+3. Pastikan rollback state lokal bila RPC gagal.
+
+**Kriteria selesai.** Aktivitas tambahan + poin satpam dan riwayat keluhan tetap tampil setelah aplikasi ditutup/dibuka ulang di HP lain.
+
+---
+
+### [x] T28 — Sinkronisasi kendaraan warga ke server (`addVehicle`, hapus, & muat tabel `vehicles`) (`P1`)
+
+> **Status:** Selesai (`0041_vehicles_rpcs.sql`, `06_vehicles_test.sql`, `SupabaseDataGateway`, `SupabaseSnapshotHydrator`, `SupabaseRpcGateway`, `KomplekRepository`, `AppSession`).
+
+**Masalah.** Warga menambahkan kendaraan di Profil Rumah (W04/W38), aplikasi menampilkan kendaraan baru di layar, tetapi data tidak pernah dikirim ke server dan hilang saat memuat ulang/ganti HP.
+
+**Bukti di kode.**
+- `KomplekRepository.addVehicle` (`lib/data/repositories/komplek_repository.dart` ±2178) hanya memvalidasi plat ganda lalu `_vehicles.insert(0, vehicle)` di memori lokal.
+- Tabel `vehicles` sudah ada di `0001_initial_schema.sql` (±623) dan RLS read di `0008_rls_hardening_rpcs_and_indexes.sql` (±346), tetapi tidak ada RPC `add_vehicle`/`remove_vehicle`, tidak di-fetch di `SupabaseDataGateway`, dan tidak di-hydrate di `SupabaseSnapshotHydrator`.
+
+**Langkah.**
+1. Migrasi `0041_vehicles_and_resident_house_rpcs.sql` (atau khusus kendaraan):
+   - RPC `add_vehicle(p_house_id UUID, p_plate_number TEXT, p_vehicle_type TEXT, p_brand_model TEXT)` — validasi pemilik/penghuni rumah tersebut atau pengurus; normalisasi plat & tolak plat ganda dalam komplek; tulis `audit_logs`.
+   - RPC `remove_vehicle(p_vehicle_id UUID)` — oleh pemilik/penghuni rumah atau pengurus.
+2. Tambah `vehicles` ke `SupabaseDataGateway._selectColumns` & `fetchComplexSnapshot` + `SupabaseSnapshotHydrator`.
+3. Tambah `addVehicle` & `removeVehicle` di `SupabaseRpcGateway`, sambungkan lewat `KomplekRepository` & `AppSession` (pola optimistik + rollback).
+4. Tambah tes pgTAP + unit test hydrator & repository.
+
+**Kriteria selesai.** Warga tambah/hapus kendaraan di HP 1 → muncul di HP pengurus & tetap ada setelah refresh.
+
+---
+
+### [x] T29 — Sinkronisasi penyewa, status rumah, gabung rumah, & impor rumah Excel (`P1`)
+
+> **Status:** Selesai (`0042_house_tenant_import_rpcs.sql`, `07_house_tenant_import_test.sql`, `SupabaseRpcGateway`, `SupabaseSnapshotHydrator`, `KomplekRepository`, `AppSession`).
+
+**Masalah.** `registerTenantByOwner` (W05), `updateHouseStatus` (P04), `mergeHouses` (P04), dan `importHousesFromCsvSetup` (`ExcelHouseImporter` di P30) semuanya hanya menyimpan ke memori lokal.
+
+**Langkah.**
+1. Buat RPC `register_tenant`, `update_house_status`, `merge_houses`, dan `import_houses(p_rows JSONB)`.
+2. Sambungkan `KomplekRepository` & `AppSession` untuk keempat aksi tersebut dengan rollback bila RPC gagal.
+3. Tes pgTAP untuk isolasi `complex_id`, otorisasi peran (hanya pemilik rumah untuk penyewa, hanya pengurus untuk gabung/impor rumah), dan deteksi duplikat ternormalisasi (`A-1` vs `A-01`).
+
+**Kriteria selesai.** Penyewa yang didaftarkan pemilik, perubahan status/gabung rumah, dan hasil impor Excel tersimpan permanen di server.
+
+---
+
+### [x] T30 — Sinkronisasi alur gaji, kasbon, izin/tukar shift, & rating satpam (`T06a`) (`P1`)
+
+> **Status:** Selesai (`0043_guard_ops_payroll_rating_rpcs.sql`, `08_guard_ops_payroll_rating_test.sql`, `SupabaseDataGateway`, `SupabaseSnapshotHydrator`, `SupabaseRpcGateway`, `KomplekRepository`, `AppSession`).
+
+**Cakupan aksi.** `recordPayrollPaid` (P12/S16), `requestCashAdvance` (S17), `approveCashAdvance` (P12), `requestLeaveOrSwap` (S12), `claimShiftOffer` (S13 — SQL lama ada di `0003_rpcs.sql`, perlu diperiksa kompatibilitas multi-tenant & disambungkan), `approveShiftOffer` (P09), `submitGuardRatings` (W23), `updateCoordinatorRating` (P27), `lockMonthlyGuardRatings` (P27).
+
+**Langkah.**
+1. Buat migrasi RPC untuk gaji, kasbon, izin/tukar shift, tawaran shift, dan rating satpam dengan validasi batas & status sekali-proses (`ALREADY_PAID`, `LOCKED`, `ALREADY_CLAIMED` atomik).
+2. Muat tabel `cash_advances`, `leave_requests`, `shift_offers`, `guard_ratings`, `payroll_records` di `SupabaseDataGateway` & `SupabaseSnapshotHydrator`.
+3. Sambungkan di `SupabaseRpcGateway`, `KomplekRepository`, dan `AppSession`.
+
+**Kriteria selesai.** Slip gaji dibayar, kasbon, izin/tukar shift, dan rating bulanan tersinkron antar HP pengurus, satpam, dan warga.
+
+---
+
+### [x] T31 — Sinkronisasi transaksi keuangan lanjutan & sanggahan (`T06b`) (`P1`)
+
+> **Status:** Selesai (`0044_finance_and_disputes_rpcs.sql`, `09_finance_and_disputes_test.sql`, `SupabaseRpcGateway`, `KomplekRepository`, `AppSession`). *(Catatan: `applyRateChangeProposal` tetap memakai `set_fee_rate` di UI).*
+
+**Cakupan aksi.** `recordCashPaymentByCommittee` (P06), `recordOtherIncome` (P15), `createAccountTransfer` (P15 — cek saldo cukup), `approveSecondExpense` (P16), `submitReconciliation` & `markReconciliationAudited` (P17), `closeMonthlyBookAndPublish` & `markReportAudited` (P18), `submitPaymentDispute` (W12), `submitPatrolDispute` & `decidePatrolDispute` (S15/P11), `createAdHocFee` (P08), `applyRateChangeProposal` (P07).
+
+**Langkah.**
+1. Buat migrasi RPC keuangan & sanggahan dengan pengecekan peran (`bendahara`, `ketua`, `pemeriksa_kas` read-only untuk audit, `koordinator_keamanan` untuk patroli) dan validasi atomik (mis. saldo rekening cukup saat transfer, tidak ada pembukuan ganda setelah tutup buku).
+2. Tambah ke `SupabaseDataGateway`, `SupabaseSnapshotHydrator`, `SupabaseRpcGateway`, `KomplekRepository`, dan `AppSession`.
+
+**Kriteria selesai.** Seluruh pembukuan kas tunai, transfer antar rekening, rekonsiliasi, tutup buku, iuran ad-hoc, dan sanggahan persisten di server.
+
+---
+
+### [x] T32 — Sinkronisasi pengaturan komplek, feature flags, serah terima, & preferensi (`P2`)
+
+> **Status:** Selesai (`0045_config_preferences_and_handover_rpcs.sql`, `10_config_handover_test.sql`, `SupabaseRpcGateway`, `KomplekRepository`, `AppSession`).
+
+**Cakupan aksi.** `updateComplexConfig` & `updateFeatureFlags` (P25), `lockInitialSetupAndOpen`, `initiateCommitteeHandover` & `completeCommitteeHandover` (P24), `toggleWhatsappReminder` & `updateNotificationPreferences` (W06/Profil), `markAnnouncementRead` (W22), `acknowledgeScheduleChange` (S11), `submitAppFeedback` (W40).
+
+**Langkah.**
+1. Buat RPC untuk menyimpan `configurations` (`update_complex_config`, termasuk `featureFlags` dan parameter T25), status baca pengumuman/jadwal, preferensi notifikasi user, serah terima pengurus, dan `app_feedback`.
+2. Pastikan saat pengurus menyalakan/mematikan modul di P25, perubahan langsung terlihat oleh seluruh warga & satpam lewat Realtime/refresh.
+
+**Kriteria selesai.** Pengaturan komplek dan modul aktif/nonaktif tersimpan di server, tidak kembali ke bawaan saat aplikasi dibuka ulang.
+
+---
+
+### [x] T33 — Sinkronisasi operasional gerbang & modul opsional (`P2`)
+
+> **Status:** Selesai (`0046_gate_ops_and_house_watch_rpcs.sql`, `11_gate_ops_test.sql`, `SupabaseRpcGateway`, `KomplekRepository`, `AppSession`).
+
+**Cakupan aksi.** `allowGuestVisit` (W01/S10), `markPackagePickedUp` (S10), `createLogbookEntry` (S10), `recordPaperLogbookFallback` (P10/P11), dan melengkapi **T05** (`markEntrustedHouseChecked`).
+
+**Langkah.**
+1. Buat tabel/kolom yang belum ada (`guest_visits`, `packages`, `guard_logbook`, `house_watch_checks`) beserta RLS multi-tenant per `complex_id` dan RPC-nya.
+2. Sambungkan ke `SupabaseDataGateway`, `SupabaseSnapshotHydrator`, `SupabaseRpcGateway`, dan `KomplekRepository`.
+
+**Kriteria selesai.** Bila `FeatureFlags.bukuTamu` diaktifkan di P25, tamu, paket kurir, mutasi jaga, dan cek rumah titipan tersinkron antar HP pos dan HP warga.
+
+---
+
+### [ ] T34 — Penanda UI "Hanya lokal" + audit aksesibilitas & operasional (`P2`)
+
+**Masalah.** Selama T28–T33 belum selesai, tombol aksi lokal di mode cloud (`!isDemoMode`) berisiko menipu pengguna seolah data tersimpan ke server. Selain itu, beberapa item kualitas non-kode dari evaluasi sebelumnya belum selesai.
+
+**Langkah.**
+1. Untuk setiap aksi di [`docs/status-sinkron-server.md`](status-sinkron-server.md) bagian 3 yang belum punya RPC: di mode cloud tampilkan badge/pesan jelas *"Belum tersimpan ke server (segera hadir)"* atau nonaktifkan sementara sampai RPC-nya siap.
+2. Uji kegunaan dengan 3–5 warga (termasuk lansia) + 1 satpam: ukur jumlah ketukan alur bayar iuran & foto patroli, serta audit ukuran huruf minimal 14px dan kontras layar malam satpam.
+3. Rencana upgrade Flutter 3.50+ (ikuti [`docs/upgrade-flutter.md`](upgrade-flutter.md) setelah pilot stabil).
+
+**Kriteria selesai.** Tidak ada tombol di mode cloud yang diam-diam hanya mengubah memori lokal; hasil uji kegunaan terdokumentasi.
+
+---
+
+### [x] T35 — Antrean offline untuk keluhan selesai & aktivitas tambahan dengan foto (`P1`)
+
+> **Status:** Selesai (`SyncOperationType.complaintResolve` ditambahkan ke `OfflineSyncQueue`, handler flush di `SupabaseDataGateway`, dan antrean offline + `OfflinePhotoBlobStore` di `KomplekRepository.completeComplaintTask` & `submitExtraActivity`).
+
+**Masalah.** `OfflineSyncQueue` (`lib/data/services/offline_sync_queue.dart`) saat ini hanya mendukung `patrolPhoto` dan `paymentProof` secara penuh. `completeComplaintTask` (S07) dan `submitExtraActivity` (S10) gagal bila satpam sedang offline di area sinyal lemah karena mencoba upload foto langsung tanpa masuk antrean offline.
+
+**Langkah.**
+1. Tambah `SyncOperationType.complaintResolve` di `OfflineSyncQueue`.
+2. Simpan foto after keluhan dan foto before/after aktivitas tambahan ke `OfflinePhotoBlobStore` (`opblob://...`) saat offline/gagal jaringan.
+3. Implementasikan handler `complaintResolve` dan `extraActivity` di `SupabaseDataGateway.flushOfflineItem`.
+
+**Kriteria selesai.** Satpam dapat menyelesaikan tugas keluhan dan lapor aktivitas tambahan saat mode pesawat aktif; foto & status terkirim otomatis saat online kembali.
+
+---
+
+## 9. Matriks Cakupan Use Case (Audit 14 Des 2026)
+
+Acuan: [`docs/rancangan/Rancangan-Aplikasi-Komplek.md`](rancangan/Rancangan-Aplikasi-Komplek.md)
+
+| Domain Use Case | Status | Celah / Task Terkait |
+|---|---|---|
+| **Buat komplek, undangan pengurus/warga, approval pendaftaran, ubah profil/no HP** | ✅ Cloud | Lengkap (0005–0028) |
+| **Rumah, penyewa, kendaraan, status rumah, impor Excel** | ⚠️ Sebagian | `set_my_house` & `update_house_details` Cloud; `addVehicle` (**T28**), `registerTenantByOwner`, `updateHouseStatus`, `mergeHouses`, `import_houses` (**T29**) masih lokal |
+| **Iuran, tarif berversi, masa berlaku, bayar, OCR struk, verifikasi** | ⚠️ Sebagian | Alur utama + Android OCR + `proof_check_verdict` Cloud; Web OCR (**T09**), `createAdHocFee`, `recordCashPaymentByCommittee`, `submitPaymentDispute` (**T31**) belum |
+| **Keuangan, pengeluaran, kas, rekonsiliasi, tutup buku, pemeriksa kas** | ⚠️ Sebagian | `record_expense_idempotent` + nota Storage Cloud; `recordOtherIncome`, `createAccountTransfer`, `approveSecondExpense`, rekonsiliasi, tutup buku (**T31**) masih lokal |
+| **Satpam: HP pos, PIN, selfie, patroli offline, GPS, jadwal, analitik & Excel** | ⚠️ Sebagian | Inti + foto profil + analitik + Excel Cloud; `countsAsAttended` darurat (**T23**), rekap di S14 (**T15**), izin/tukar/kasbon/gaji/rating/sanggah (**T30**–**T31**) masih lokal |
+| **Keluhan warga & aktivitas tambahan satpam** | ⚠️ Menggantung | Submit/assign/resolve Cloud; `reopenComplaint`, `decideExtraActivity`, dan muat `extra_activities`/`point_ledger`/`complaint_history` (**T27**) serta antrean offline foto (**T35**) belum tersambung |
+| **Darurat & pengumuman** | ✅ / ⚠️ | Darurat & publish pengumuman Cloud; `markAnnouncementRead` (**T32**) masih lokal |
+| **Buku tamu, paket kurir, mutasi jaga, titip rumah (S06/S10)** | ❌ Lokal | UI & engine ada, belum ada RPC/tabel server (**T05**, **T33**) |
+| **Pengaturan komplek, feature flags, serah terima, umpan balik** | ❌ Lokal | UI ada, belum tersimpan ke `configurations`/server (**T25**, **T32**) |
+| **Setup Wizard P30/P31 & konsistensi font/UI** | ⚠️ Sebagian | `font_consistency_test.dart` & Excel UI ada; wizard P30/P31 (**T18**, **T20**) & sisa `w800`/`fontSize` (**T16**, **T17**) belum selesai |
+
+---
+
+## 10. Urutan kerja yang disarankan
+
+1. **T27** (tutup RPC menggantung: `reopenComplaint`, `decideExtraActivity`, & muat `extra_activities`/`point_ledger`/`complaint_history`)
+2. **T28** (sinkronisasi kendaraan warga `addVehicle` — keluhan pengguna nyata)
+3. **T35** (antrean offline `complaintResolve` & `extraActivity` dengan foto)
+4. **T29 → T30 → T31** (penyewa/rumah/impor Excel → gaji/kasbon/izin/rating → keuangan lanjutan & sanggahan)
+5. **T07 + T24** (paging berbasis tanggal untuk riwayat & `audit_logs`, `patrol_round_photo_counts`)
+6. **T09** (Web/PWA OCR untuk bukti transfer)
+7. **T15 + T23 + T25** (rekap satpam di S14, pengecualian darurat, pengaturan di P25)
+8. **T32 + T33 + T05** (config/feature flags, buku tamu/paket/mutasi, rumah titipan)
+9. **T18 + T20 + T16 + T17** (wizard setup P30/P31 & standarisasi font)
+10. **T26 + T34** (tes kontrak RPC, label "belum tersimpan ke server", uji kegunaan lansia, upgrade Flutter)
+
+Setiap PR: tulis di deskripsi nomor task yang ditutup (mis. "Menutup T28"), centang `[x]` di file ini dan perbarui [`docs/status-sinkron-server.md`](status-sinkron-server.md) pada PR yang sama.

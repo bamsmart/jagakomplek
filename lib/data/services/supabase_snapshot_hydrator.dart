@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:jaga_komplek/core/config/complex_config.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
@@ -159,7 +161,7 @@ final class SupabaseSnapshotHydrator {
             block: ((row['block'] as String?) ?? 'A').trim(),
             number: ((row['number'] as String?) ?? '01').trim(),
             gang: ((row['gang'] as String?) ?? 'Utama').trim(),
-            uniqueCode: (row['unique_code'] as num?)?.toInt() ?? 1,
+            uniqueCode: (row['unique_code'] as num?)?.toInt() ?? 0,
             status: _parseHouseStatus(row['status'] as String?),
             heirProcess: row['heir_process'] == true,
             mergedIntoHouseId: row['merged_into_house_id'] as String?,
@@ -239,6 +241,13 @@ final class SupabaseSnapshotHydrator {
       );
     }
 
+    final serverBalanceByAccount = <String, int>{
+      for (final row in snapshot.accountBalances)
+        if (row['bank_account_id'] is String)
+          row['bank_account_id'] as String:
+              (row['balance_idr'] as num?)?.toInt() ?? 0,
+    };
+
     final bankAccounts = <BankAccount>[
       for (final row in snapshot.bankAccounts)
         if (row['id'] is String)
@@ -253,8 +262,9 @@ final class SupabaseSnapshotHydrator {
             holderRoleLabel:
                 (row['holder_role_label'] as String?) ?? 'Bendahara',
             balanceIdr:
-                (openingByAccount[row['id'] as String] ?? 0) +
-                (txDeltaByAccount[row['id'] as String] ?? 0),
+                serverBalanceByAccount[row['id'] as String] ??
+                ((openingByAccount[row['id'] as String] ?? 0) +
+                    (txDeltaByAccount[row['id'] as String] ?? 0)),
             isCashRegister: row['is_cash_register'] == true,
             isActive: row['is_active'] != false,
           ),
@@ -355,7 +365,10 @@ final class SupabaseSnapshotHydrator {
       );
     }
 
-    final pinAuth = PinAuthService();
+    final pinAuth = PinAuthService(
+      persistence: const SharedPrefsPinAuthPersistence(),
+    );
+    unawaited(pinAuth.restore());
     final guards = <GuardProfile>[];
     for (final row in snapshot.guards) {
       final gId = row['id'] as String?;
@@ -393,6 +406,7 @@ final class SupabaseSnapshotHydrator {
           joinDateWib: _parseDateOnlyWib(row['join_date']) ?? nowWib,
           endDateWib: _parseDateOnlyWib(row['end_date']),
           isActive: row['is_active'] != false,
+          photoUrl: (row['photo_url'] as String?)?.trim(),
         ),
       );
     }
@@ -563,6 +577,7 @@ final class SupabaseSnapshotHydrator {
           selfieCaptured: ((row['selfie_url'] as String?) ?? '')
               .trim()
               .isNotEmpty,
+          selfieUrl: (row['selfie_url'] as String?)?.trim(),
           isSubstitute: row['is_substitute'] == true,
           isEmergencyWeb: row['is_emergency_web'] == true,
           shiftFraction: hijackedAt != null
@@ -590,14 +605,55 @@ final class SupabaseSnapshotHydrator {
           ),
     ];
 
+    final historyByComplaintId = <String, List<ComplaintHistoryItem>>{};
+    for (final row in snapshot.complaintHistory) {
+      final cid = row['complaint_id'];
+      if (cid is! String || cid.isEmpty) continue;
+      final changedBy = row['changed_by'] as String?;
+      final actorUser = changedBy != null ? userById[changedBy] : null;
+      final actorName =
+          (actorUser?['full_name'] as String?)?.trim().isNotEmpty == true
+          ? (actorUser!['full_name'] as String).trim()
+          : 'Pengurus/Petugas';
+      final item = ComplaintHistoryItem(
+        status: _parseComplaintStatus(row['new_status'] as String?),
+        actorName: actorName,
+        atWib: _parseTimestampWib(row['changed_at']) ?? nowWib,
+        note: (row['note'] as String?)?.trim() ?? '',
+      );
+      historyByComplaintId
+          .putIfAbsent(cid, () => <ComplaintHistoryItem>[])
+          .add(item);
+    }
+
     final complaints = <Complaint>[
       for (final row in snapshot.complaints)
         if (row['id'] is String)
           () {
+            final complaintId = row['id'] as String;
             final houseId = (row['house_id'] as String?) ?? '';
             final house = houseById[houseId];
+            final beforeUrl = (row['before_photo_url'] as String?)?.trim();
+            final afterUrl = (row['after_photo_url'] as String?)?.trim();
+            final assignedTo = (row['assigned_to'] as String?)?.trim();
+            String? assignedGuardId;
+            String? assignedName;
+            if (assignedTo != null && assignedTo.isNotEmpty) {
+              final matchedGuard = guards
+                  .where((g) => g.userId == assignedTo || g.id == assignedTo)
+                  .firstOrNull;
+              assignedGuardId = matchedGuard?.id ?? assignedTo;
+              assignedName = matchedGuard?.fullName;
+              if (assignedName == null) {
+                final userRow = userById[assignedTo];
+                if (userRow != null) {
+                  assignedName = (userRow['full_name'] as String?)?.trim();
+                }
+              }
+            }
+
             return Complaint(
-              id: row['id'] as String,
+              id: complaintId,
               complexId: complexId,
               houseId: houseId,
               houseLabel: house?.displayLabel ?? '-',
@@ -608,12 +664,136 @@ final class SupabaseSnapshotHydrator {
               status: _parseComplaintStatus(row['status'] as String?),
               createdAtWib: _parseTimestampWib(row['created_at']) ?? nowWib,
               locationLabel: row['location_label'] as String?,
-              hasBeforePhoto:
-                  ((row['before_photo_url'] as String?) ?? '').isNotEmpty,
-              hasAfterPhoto:
-                  ((row['after_photo_url'] as String?) ?? '').isNotEmpty,
+              hasBeforePhoto: (beforeUrl ?? '').isNotEmpty,
+              hasAfterPhoto: (afterUrl ?? '').isNotEmpty,
+              beforePhotoPath: beforeUrl,
+              afterPhotoPath: afterUrl,
+              assignedGuardId: assignedGuardId,
+              assignedGuardName: assignedName,
+              history:
+                  historyByComplaintId[complaintId] ??
+                  const <ComplaintHistoryItem>[],
             );
           }(),
+    ];
+
+    final extraActivities = <ExtraActivitySubmission>[
+      for (final row in snapshot.extraActivities)
+        if (row['id'] is String)
+          () {
+            final beforePath = (row['before_photo_url'] as String?)?.trim();
+            final afterPath = (row['after_photo_url'] as String?)?.trim();
+            return ExtraActivitySubmission(
+              id: row['id'] as String,
+              guardId: (row['guard_id'] as String?) ?? '',
+              activityType: (row['activity_type'] as String?) ?? '',
+              activityDateWib:
+                  _parseDateOnlyWib(row['activity_date']) ??
+                  _parseTimestampWib(row['created_at']) ??
+                  nowWib,
+              pointsAwarded: (row['points_awarded'] as num?)?.toInt() ?? 5,
+              notes: (row['notes'] as String?) ?? '',
+              hasBeforeAndAfterPhotos:
+                  (beforePath ?? '').isNotEmpty && (afterPath ?? '').isNotEmpty,
+              beforePhotoPath: beforePath,
+              afterPhotoPath: afterPath,
+              status: _parseApprovalStatus(row['status'] as String?),
+              approvedByUserId: row['approved_by'] as String?,
+            );
+          }(),
+    ];
+
+    final pointLedger = <PointLedgerEntry>[
+      for (final row in snapshot.pointLedger)
+        if (row['id'] is String)
+          PointLedgerEntry(
+            id: row['id'] as String,
+            guardId: (row['guard_id'] as String?) ?? '',
+            periodMonth: _parseBillingMonth(row['period_month'], nowWib),
+            entryType: _parsePointEntryType(row['entry_type'] as String?),
+            pointsDelta: (row['points_delta'] as num?)?.toInt() ?? 0,
+            deductionIdr: (row['deduction_idr']) is num
+                ? (row['deduction_idr'] as num).toInt()
+                : 0,
+            occurredAtWib: _parseTimestampWib(row['created_at']) ?? nowWib,
+            description: (row['notes'] as String?) ?? '',
+          ),
+    ];
+
+    final vehicles = <VehicleInfo>[
+      for (final row in snapshot.vehicles)
+        if (row['id'] is String)
+          VehicleInfo(
+            id: row['id'] as String,
+            houseId: (row['house_id'] as String?) ?? '',
+            plateNormalized: (row['plate_normalized'] as String?) ?? '',
+            vehicleType: (row['vehicle_type'] as String?) ?? 'Kendaraan',
+            label: (row['color'] as String?) ?? '',
+          ),
+    ];
+
+    final cashAdvances = <CashAdvance>[
+      for (final row in snapshot.cashAdvances)
+        if (row['id'] is String)
+          CashAdvance(
+            id: row['id'] as String,
+            guardId: (row['guard_id'] as String?) ?? '',
+            amountIdr: (row['amount_idr'] as num?)?.toInt() ?? 0,
+            remainingIdr: (row['remaining_idr'] as num?)?.toInt() ?? 0,
+            reason: (row['reason'] as String?) ?? '',
+            isActive: row['status'] == 'active' || row['status'] == 'approved',
+            approvedByUserId: row['approved_by'] as String?,
+            secondApprovedByUserId: row['second_approved_by'] as String?,
+          ),
+    ];
+
+    final paidPayslipKeys = <String>{
+      for (final row in snapshot.payslips)
+        if (row['paid_transaction_id'] != null &&
+            row['guard_id'] is String &&
+            row['period_month'] != null)
+          '${row['guard_id']}_${_parseBillingMonth(row['period_month'], nowWib).isoMonth}',
+    };
+
+    final lockedRatingMonths = <String>{
+      if (snapshot.configurations['locked_rating_months'] is Map)
+        for (final entry
+            in (snapshot.configurations['locked_rating_months'] as Map).entries)
+          if (entry.value == true) '${entry.key}',
+    };
+
+    final ratingGroups = <String, List<Map<String, dynamic>>>{};
+    for (final row in snapshot.ratings) {
+      final gid = row['guard_id'];
+      if (gid is! String || gid.isEmpty) continue;
+      final m = _parseBillingMonth(row['period_month'], nowWib);
+      ratingGroups
+          .putIfAbsent('${gid}_${m.isoMonth}', () => <Map<String, dynamic>>[])
+          .add(row);
+    }
+    final guardRatings = <GuardMonthlyRatingSummary>[
+      for (final entry in ratingGroups.entries)
+        () {
+          final rows = entry.value;
+          final first = rows.first;
+          final m = _parseBillingMonth(first['period_month'], nowWib);
+          final citizenStars = <int>[];
+          var coordStars = 4.5;
+          for (final r in rows) {
+            final s = (r['stars'] as num?)?.toDouble() ?? 0;
+            if (r['is_coordinator_rating'] == true) {
+              coordStars = s;
+            } else if (s > 0) {
+              citizenStars.add(s.round().clamp(1, 5));
+            }
+          }
+          return GuardMonthlyRatingSummary(
+            guardId: first['guard_id'] as String,
+            periodMonth: m,
+            citizenStars: citizenStars,
+            coordinatorStars: coordStars,
+          );
+        }(),
     ];
 
     final links = <ComplexLink>[
@@ -702,6 +882,7 @@ final class SupabaseSnapshotHydrator {
           ? null
           : ComplexReadiness.fromJson(snapshot.readiness),
       houses: houses,
+      vehicles: vehicles,
       bankAccounts: bankAccounts,
       feeComponents: feeComponents,
       bills: bills,
@@ -714,9 +895,12 @@ final class SupabaseSnapshotHydrator {
       shiftOffers: shiftOffers,
       checkpoints: checkpoints,
       patrolRounds: patrolRounds,
-      extraActivities: const <ExtraActivitySubmission>[],
-      pointLedger: const <PointLedgerEntry>[],
-      guardRatings: const <GuardMonthlyRatingSummary>[],
+      extraActivities: extraActivities,
+      pointLedger: pointLedger,
+      guardRatings: guardRatings,
+      cashAdvances: cashAdvances,
+      paidPayslipKeys: paidPayslipKeys,
+      lockedRatingMonths: lockedRatingMonths,
       transactions: transactions,
       complaints: complaints,
       announcements: announcements,
@@ -732,10 +916,16 @@ final class SupabaseSnapshotHydrator {
       isGuardPostDevice: profile.isPosDevice,
     );
 
-    if (profile.guardId != null || openAttendanceGuardId != null) {
+    final effectiveActiveGuardId = profile.isPosDevice
+        ? openAttendanceGuardId
+        : (openAttendanceGuardId != null &&
+                  openAttendanceGuardId == profile.guardId
+              ? openAttendanceGuardId
+              : null);
+    if (profile.guardId != null || effectiveActiveGuardId != null) {
       repo.attachCloudSync(
         boundGuardId: profile.guardId,
-        activeGuardId: openAttendanceGuardId ?? profile.guardId,
+        activeGuardId: effectiveActiveGuardId,
       );
     }
     if (currentUser.hasCommitteeRole && currentUser.houseIds.isEmpty) {
@@ -780,16 +970,26 @@ final class SupabaseSnapshotHydrator {
     final number = ((row['proposed_number'] as String?) ?? '01').trim();
     final house = houseId == null ? null : houseById[houseId];
     final reviewedBy = row['reviewed_by'] as String?;
+    final tenantName = (row['tenant_name'] as String?)?.trim();
+    final tenantPhone = (row['tenant_phone'] as String?)?.trim();
+    final resolvedName = (tenantName != null && tenantName.isNotEmpty)
+        ? '$tenantName (Penyewa)'
+        : ((userRow?['full_name'] as String?) ?? 'Warga Baru').trim();
+    final resolvedPhone = (tenantPhone != null && tenantPhone.isNotEmpty)
+        ? tenantPhone
+        : ((userRow?['phone'] as String?) ?? '').trim();
     return ResidentRegistrationRequest(
       id: row['id'] as String,
       requesterUserId: userId.isEmpty ? null : userId,
-      fullName: ((userRow?['full_name'] as String?) ?? 'Warga Baru').trim(),
-      phone: ((userRow?['phone'] as String?) ?? '').trim(),
+      fullName: resolvedName,
+      phone: resolvedPhone,
       email: ((row['email'] as String?) ?? (userRow?['email'] as String?) ?? '')
           .trim(),
       houseRented:
           row['house_status'] == 'rented' || row['member_type'] == 'tenant',
       ownerConflict: row['owner_conflict'] == true,
+      isOwnerInvited: row['is_owner_invited'] == true,
+      leaseEndDateWib: _parseDateOnlyWib(row['lease_end_date']),
       houseId: house?.id ?? 'house_$block$number',
       houseLabel: house?.displayLabel ?? '$block-$number',
       memberType: _parseMemberType(row['member_type'] as String?),
@@ -841,6 +1041,11 @@ final class SupabaseSnapshotHydrator {
       proofSha256: row['proof_sha256'] as String?,
       proofPerceptualSig: row['proof_dhash'] as String?,
       proofStoragePath: _nonEmpty(row['proof_url']),
+      proofCheckScore: (row['proof_check_score'] as num?)?.toInt(),
+      proofCheckVerdict: row['proof_check_verdict'] as String?,
+      proofCheckReasons: (row['proof_check_reasons'] as List?)
+          ?.map((e) => e.toString())
+          .toList(),
       bankReference: row['bank_reference'] as String?,
       ocrAmountIdr: (row['ocr_amount_idr'] as num?)?.toInt(),
       ocrDateText: row['ocr_date']?.toString(),
@@ -1048,6 +1253,19 @@ final class SupabaseSnapshotHydrator {
     if (y == null || m == null || d == null) return null;
     return WibDateTime.wib(y, m, d);
   }
+
+  static ApprovalStatus _parseApprovalStatus(String? raw) => switch (raw) {
+    'approved' => ApprovalStatus.approved,
+    'rejected' => ApprovalStatus.rejected,
+    _ => ApprovalStatus.pending,
+  };
+
+  static PointEntryType _parsePointEntryType(String? raw) => switch (raw) {
+    'patrol_complete' => PointEntryType.patrolComplete,
+    'extra_activity' => PointEntryType.extraActivity,
+    'missed_round' => PointEntryType.missedRound,
+    _ => PointEntryType.adjustment,
+  };
 
   static DateTime? _parseTimestampWib(Object? raw) {
     final utc = _parseTimestampUtc(raw);

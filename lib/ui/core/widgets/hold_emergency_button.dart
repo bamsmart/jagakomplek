@@ -22,11 +22,12 @@ class HoldEmergencyButton extends StatefulWidget {
 }
 
 class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _controller;
   Timer? _holdTimer;
   Timer? _hintTimer;
   int? _activePointerId;
+  final Set<int> _pressedPointers = <int>{};
   Offset? _downPosition;
   bool _showTapHint = false;
   bool _triggeredInHold = false;
@@ -34,6 +35,7 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _controller =
         AnimationController(vsync: this, duration: widget.holdDuration)
           ..addStatusListener((status) {
@@ -41,6 +43,18 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
               _fireTrigger();
             }
           });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      final active = _activePointerId;
+      if (active != null) {
+        _cancelHold(active);
+      }
+      _pressedPointers.clear();
+    }
   }
 
   @override
@@ -53,6 +67,7 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _holdTimer?.cancel();
     _hintTimer?.cancel();
     _controller.dispose();
@@ -110,82 +125,103 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
     final totalSeconds = (widget.holdDuration.inMilliseconds / 1000)
         .ceil()
         .clamp(1, 60);
-    return Listener(
-      onPointerDown: (e) => _startHold(e.pointer, e.position),
-      onPointerMove: (e) => _handleMove(e.pointer, e.position),
-      onPointerUp: (e) => _cancelHold(e.pointer),
-      onPointerCancel: (e) => _cancelHold(e.pointer),
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, _) {
-          final progress = _controller.value;
-          final remainingSeconds =
-              ((1 - progress) * (widget.holdDuration.inMilliseconds / 1000))
-                  .ceil()
-                  .clamp(1, totalSeconds);
-          return Container(
-            height: 52,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: AppColors.dangerSurface,
-              borderRadius: BorderRadius.circular(AppSpacing.r(16)),
-              border: Border.all(color: AppColors.dangerBorder, width: 2),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Stack(
-              alignment: Alignment.center,
-              children: <Widget>[
-                if (progress > 0)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: FractionallySizedBox(
-                      widthFactor: progress,
-                      heightFactor: 1,
-                      child: Container(
-                        color: AppColors.dangerBorder.withAlpha(48),
-                      ),
-                    ),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      Icon(
-                        Icons.warning_amber_rounded,
-                        color: AppColors.dangerText,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          progress > 0
-                              ? AppStrings.current.emergencyHoldingLabel(
-                                  remainingSeconds,
-                                )
-                              : _showTapHint
-                              ? AppStrings.current.emergencyTapHint(
-                                  totalSeconds,
-                                )
-                              : AppStrings.current.emergencyIdleLabel(
-                                  totalSeconds,
-                                ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.dangerText,
-                          ),
+    return Semantics(
+      button: true,
+      onLongPress: _fireTrigger,
+      child: Listener(
+        onPointerDown: (e) {
+          _pressedPointers.add(e.pointer);
+          if (_pressedPointers.length == 1 && !_triggeredInHold) {
+            _startHold(e.pointer, e.position);
+          }
+        },
+        onPointerMove: (e) => _handleMove(e.pointer, e.position),
+        onPointerUp: (e) {
+          _pressedPointers.remove(e.pointer);
+          _cancelHold(e.pointer);
+          if (_pressedPointers.isEmpty) {
+            _triggeredInHold = false;
+          }
+        },
+        onPointerCancel: (e) {
+          _pressedPointers.remove(e.pointer);
+          _cancelHold(e.pointer);
+          if (_pressedPointers.isEmpty) {
+            _triggeredInHold = false;
+          }
+        },
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            final progress = _controller.value;
+            final remainingSeconds =
+                ((1 - progress) * (widget.holdDuration.inMilliseconds / 1000))
+                    .ceil()
+                    .clamp(1, totalSeconds);
+            return Container(
+              height: 52,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: AppColors.dangerSurface,
+                borderRadius: BorderRadius.circular(AppSpacing.r(16)),
+                border: Border.all(color: AppColors.dangerBorder, width: 2),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                alignment: Alignment.center,
+                children: <Widget>[
+                  if (progress > 0)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                        widthFactor: progress,
+                        heightFactor: 1,
+                        child: Container(
+                          color: AppColors.dangerBorder.withAlpha(48),
                         ),
                       ),
-                    ],
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: <Widget>[
+                        Icon(
+                          Icons.warning_amber_rounded,
+                          color: AppColors.dangerText,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            progress > 0
+                                ? AppStrings.current.emergencyHoldingLabel(
+                                    remainingSeconds,
+                                  )
+                                : _showTapHint
+                                ? AppStrings.current.emergencyTapHint(
+                                    totalSeconds,
+                                  )
+                                : AppStrings.current.emergencyIdleLabel(
+                                    totalSeconds,
+                                  ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.dangerText,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-          );
-        },
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }

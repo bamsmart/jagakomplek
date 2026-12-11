@@ -1,7 +1,7 @@
 // F10.11: Daily capacity & free-tier quota telemetry Edge Function (`quota-check`).
 // Calls `get_system_capacity_metrics()`, logs to `job_runs`, and flags >= 80% usage.
 
-import { corsHeaders, jsonResponse } from '../_shared/firebase_admin.ts';
+import { corsHeaders, jsonResponse, timingSafeEqualStrings } from '../_shared/firebase_admin.ts';
 
 interface CapacityMetrics {
   db_size_bytes: number;
@@ -20,15 +20,14 @@ Deno.serve(async (req: Request) => {
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-  const cronSecret = Deno.env.get('CRON_SECRET');
+  const cronSecret = Deno.env.get('CRON_SECRET') ?? '';
   const auth = req.headers.get('Authorization') ?? '';
-  const providedCron = req.headers.get('x-cron-secret');
+  const providedCron = req.headers.get('x-cron-secret') ?? '';
 
-  if (
-    !supabaseUrl ||
-    !serviceKey ||
-    (auth !== `Bearer ${serviceKey}` && (!cronSecret || providedCron !== cronSecret))
-  ) {
+  const validServiceAuth = Boolean(serviceKey) && timingSafeEqualStrings(auth, `Bearer ${serviceKey}`);
+  const validCronAuth = Boolean(cronSecret) && timingSafeEqualStrings(providedCron, cronSecret);
+
+  if (!supabaseUrl || !serviceKey || (!validServiceAuth && !validCronAuth)) {
     return jsonResponse({ ok: false, error: 'Unauthorized' }, 401);
   }
 
@@ -39,13 +38,13 @@ Deno.serve(async (req: Request) => {
   };
 
   try {
-    const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/get_system_capacity_metrics`, {
+    const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/get_system_capacity_metrics_service`, {
       method: 'POST',
       headers,
       body: '{}',
     });
     if (!rpcRes.ok) {
-      throw new Error(`get_system_capacity_metrics failed: HTTP ${rpcRes.status}`);
+      throw new Error(`get_system_capacity_metrics_service failed: HTTP ${rpcRes.status}`);
     }
     const metrics = (await rpcRes.json()) as CapacityMetrics;
     const dbPercent = Math.round((metrics.db_size_bytes / metrics.db_free_limit_bytes) * 1000) / 10;
@@ -84,6 +83,7 @@ Deno.serve(async (req: Request) => {
         error_message: message,
       }),
     });
-    return jsonResponse({ ok: false, error: message }, 500);
+    console.error('quota-check error:', message);
+    return jsonResponse({ ok: false, error: 'Internal error' }, 500);
   }
 });

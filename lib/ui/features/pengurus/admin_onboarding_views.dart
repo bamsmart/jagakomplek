@@ -7,6 +7,7 @@ import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/indonesian_banks.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/share_service.dart';
@@ -865,6 +866,7 @@ Future<void> showGuardRateDialog(
         builder: (ctx, setDialogState) {
           final isPermanent = guard.guardType == GuardType.permanent;
           return AlertDialog(
+            scrollable: true,
             title: Text('Gaji ${guard.fullName}'),
             content: Column(
               mainAxisSize: MainAxisSize.min,
@@ -1655,6 +1657,7 @@ class _InviteResidentsSheetState extends State<_InviteResidentsSheet> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(ctx.l10n.rotateCodeDialogTitle),
         content: const Text(
           'Link dan poster QR lama langsung tidak berlaku. Pendaftaran yang sudah masuk tetap ada. Bagikan link baru ke grup WhatsApp warga.',
@@ -1767,20 +1770,91 @@ class _GuardScheduleCardState extends State<GuardScheduleCard> {
   bool _busy = false;
   String? _message;
   bool _isError = false;
+  late DateTime _effectiveStartDate;
+  List<String> _orderedGuardIds = <String>[];
+
+  @override
+  void initState() {
+    super.initState();
+    final now = widget.repository.nowWib;
+    _effectiveStartDate = DateTime.utc(now.year, now.month, now.day);
+    _syncOrderedGuards();
+  }
+
+  void _syncOrderedGuards() {
+    final activeIds = widget.repository.guards
+        .where((g) => g.isActive)
+        .map((g) => g.id)
+        .toList();
+    final next = <String>[
+      for (final id in _orderedGuardIds)
+        if (activeIds.contains(id)) id,
+      for (final id in activeIds)
+        if (!_orderedGuardIds.contains(id)) id,
+    ];
+    _orderedGuardIds = next;
+  }
+
+  DateTime get _todayWib {
+    final now = widget.repository.nowWib;
+    return DateTime.utc(now.year, now.month, now.day);
+  }
+
+  Future<void> _pickStartDate() async {
+    final today = _todayWib;
+    final initial = _effectiveStartDate.isBefore(today)
+        ? today
+        : _effectiveStartDate;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime(initial.year, initial.month, initial.day),
+      firstDate: DateTime(today.year, today.month, today.day),
+      lastDate: DateTime(today.year + 1, today.month, today.day),
+      helpText: 'Pilih tanggal mulai berlaku',
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _effectiveStartDate = DateTime.utc(picked.year, picked.month, picked.day);
+    });
+  }
+
+  void _moveGuard(int index, int delta) {
+    final target = index + delta;
+    if (target < 0 || target >= _orderedGuardIds.length) return;
+    setState(() {
+      final item = _orderedGuardIds.removeAt(index);
+      _orderedGuardIds.insert(target, item);
+    });
+  }
 
   Future<void> _publish() async {
     if (_busy) return;
+    _syncOrderedGuards();
     setState(() {
       _busy = true;
       _message = null;
     });
     final repo = widget.repository;
-    final months = scheduleMonthsFor(repo.nowWib);
+    final today = _todayWib;
+    if (_effectiveStartDate.isBefore(today)) {
+      setState(() {
+        _isError = true;
+        _message = 'Tanggal mulai berlaku tidak boleh sebelum hari ini.';
+        _busy = false;
+      });
+      return;
+    }
+    final months = scheduleMonthsFor(
+      repo.nowWib,
+      effectiveStart: _effectiveStartDate,
+    );
     try {
       final res = await publishGuardSchedule(
         repository: repo,
         session: AppSessionScope.maybeOf(context),
         months: months,
+        effectiveStartDate: _effectiveStartDate,
+        orderedGuardIds: _orderedGuardIds,
       );
       if (!mounted) return;
       setState(() {
@@ -1788,6 +1862,7 @@ class _GuardScheduleCardState extends State<GuardScheduleCard> {
         _message = res.isFailure
             ? res.errorOrNull!.message
             : 'Jadwal ${months.map((m) => m.fullName).join(' dan ')} terbit '
+                  'mulai ${WibDateTime.formatDayMonthYear(_effectiveStartDate)} '
                   '(${res.valueOrNull} shift). Satpam bisa masuk shift sesuai jadwal.';
       });
     } finally {
@@ -1798,9 +1873,47 @@ class _GuardScheduleCardState extends State<GuardScheduleCard> {
   @override
   Widget build(BuildContext context) {
     final repo = widget.repository;
+    _syncOrderedGuards();
+    final today = _todayWib;
+    if (_effectiveStartDate.isBefore(today)) {
+      _effectiveStartDate = today;
+    }
+    final tomorrow = today.add(const Duration(days: 1));
     final blocker = repo.scheduleBlocker;
-    final months = scheduleMonthsFor(repo.nowWib);
-    final activeGuards = repo.guards.where((g) => g.isActive).length;
+    final months = scheduleMonthsFor(
+      repo.nowWib,
+      effectiveStart: _effectiveStartDate,
+    );
+    final activeGuards = repo.guards.where((g) => g.isActive).toList();
+    final guardById = <String, GuardProfile>{
+      for (final g in activeGuards) g.id: g,
+    };
+    final shiftConfigs = repo.shiftConfigs;
+
+    String fairnessSummary = '';
+    if (blocker == null && activeGuards.length > 1) {
+      final preview = repo.draftFairScheduleForMonths(
+        months,
+        effectiveStartDate: _effectiveStartDate,
+        orderedGuardIds: _orderedGuardIds,
+      );
+      if (preview.isSuccess) {
+        final report = preview.valueOrNull!;
+        final counts = <String, int>{for (final g in activeGuards) g.id: 0};
+        for (final a in report.assignments) {
+          if (a.guardId != null && counts.containsKey(a.guardId)) {
+            counts[a.guardId!] = counts[a.guardId!]! + 1;
+          }
+        }
+        final vals = counts.values.toList()..sort();
+        final range = vals.first == vals.last
+            ? '${vals.first}'
+            : '${vals.first}–${vals.last}';
+        fairnessSummary =
+            'Perkiraan adil: $range shift/satpam · selisih malam ${report.nightShiftDiff} · selisih akhir pekan ${report.weekendShiftDiff}.';
+      }
+    }
+
     return AppSurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1812,12 +1925,148 @@ class _GuardScheduleCardState extends State<GuardScheduleCard> {
           const SizedBox(height: 4),
           Text(
             blocker ??
-                (activeGuards == 1
+                (activeGuards.length == 1
                     ? 'Baru 1 satpam: semua shift atas namanya dulu. Buat ulang jadwal setelah satpam bertambah.'
-                    : 'Bergilir untuk $activeGuards satpam, ${months.map((m) => m.fullName).join(' dan ')}. Shift yang sudah dimulai tidak diubah.'),
+                    : 'Bergilir adil untuk ${activeGuards.length} satpam, ${months.map((m) => m.fullName).join(' dan ')}. Shift yang sudah lewat tidak diubah.'),
             key: const ValueKey<String>('schedule_hint_text'),
             style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
+          if (blocker == null) ...<Widget>[
+            const SizedBox(height: 12),
+            Text(
+              'Mulai berlaku',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: <Widget>[
+                ChoiceChip(
+                  key: const ValueKey<String>('schedule_start_today_chip'),
+                  label: Text(
+                    'Hari ini (${WibDateTime.formatDayMonthYear(today)})',
+                  ),
+                  selected: _effectiveStartDate == today,
+                  onSelected: (_) =>
+                      setState(() => _effectiveStartDate = today),
+                ),
+                ChoiceChip(
+                  key: const ValueKey<String>('schedule_start_tomorrow_chip'),
+                  label: Text(
+                    'Besok (${WibDateTime.formatDayMonthYear(tomorrow)})',
+                  ),
+                  selected: _effectiveStartDate == tomorrow,
+                  onSelected: (_) =>
+                      setState(() => _effectiveStartDate = tomorrow),
+                ),
+                ActionChip(
+                  key: const ValueKey<String>('schedule_start_pick_btn'),
+                  avatar: const Icon(Icons.event_rounded, size: 16),
+                  label: Text(
+                    _effectiveStartDate != today &&
+                            _effectiveStartDate != tomorrow
+                        ? WibDateTime.formatDayMonthYear(_effectiveStartDate)
+                        : 'Pilih tanggal',
+                  ),
+                  onPressed: _pickStartDate,
+                ),
+              ],
+            ),
+            if (activeGuards.length > 1) ...<Widget>[
+              const SizedBox(height: 12),
+              Text(
+                'Urutan giliran awal (sesuai shift)',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Atur mulai dari siapa lalu lanjut siapa. Setelah itu sistem membagi total shift, malam, dan akhir pekan secara adil.',
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 6),
+              for (var i = 0; i < _orderedGuardIds.length; i++)
+                if (guardById[_orderedGuardIds[i]] != null)
+                  Container(
+                    key: ValueKey<String>(
+                      'schedule_order_row_${_orderedGuardIds[i]}',
+                    ),
+                    margin: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        StatusPill(
+                          label: i < shiftConfigs.length
+                              ? '${i + 1}. ${shiftConfigs[i].label}'
+                              : 'Urutan ${i + 1}',
+                          tone: i == 0
+                              ? SemanticTone.success
+                              : SemanticTone.neutral,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            guardById[_orderedGuardIds[i]]!.fullName,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        IconButton(
+                          key: ValueKey<String>(
+                            'schedule_order_up_${_orderedGuardIds[i]}',
+                          ),
+                          tooltip: 'Naikkan urutan',
+                          onPressed: i == 0 ? null : () => _moveGuard(i, -1),
+                          icon: const Icon(Icons.keyboard_arrow_up_rounded),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        IconButton(
+                          key: ValueKey<String>(
+                            'schedule_order_down_${_orderedGuardIds[i]}',
+                          ),
+                          tooltip: 'Turunkan urutan',
+                          onPressed: i == _orderedGuardIds.length - 1
+                              ? null
+                              : () => _moveGuard(i, 1),
+                          icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ],
+                    ),
+                  ),
+              if (fairnessSummary.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 4),
+                Text(
+                  fairnessSummary,
+                  key: const ValueKey<String>('schedule_fairness_preview'),
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.successText,
+                  ),
+                ),
+              ],
+            ],
+          ],
           const SizedBox(height: 10),
           AppSecondaryButton(
             key: const ValueKey<String>('schedule_publish_btn'),

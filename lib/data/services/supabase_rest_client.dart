@@ -29,12 +29,27 @@ class BackendEnvironment {
         ? rawPubKey
         : (altKey.trim().isNotEmpty ? altKey : legacyAnonKey);
 
-    return BackendEnvironment(
+    final env = BackendEnvironment(
       supabaseUrl: resolvedUrl.trim(),
       supabasePublishableKey: resolvedKey.trim(),
       firebaseWebVapidKey: vapidKey.trim(),
       demoModeFlag: explicitDemo,
     );
+    assertSafeReleaseConfig(env);
+    return env;
+  }
+
+  /// Guards against shipping a release build with real Supabase credentials
+  /// while `DEMO_MODE` was accidentally left `true` (T-14).
+  static void assertSafeReleaseConfig(
+    BackendEnvironment env, {
+    bool isRelease = kReleaseMode,
+  }) {
+    if (isRelease && env.demoModeFlag && env.isConfigured) {
+      throw StateError(
+        'Release build with Supabase config must pass --dart-define=DEMO_MODE=false',
+      );
+    }
   }
 
   /// False in release builds (`--dart-define=DEMO_MODE=false`). Pilot demo

@@ -153,7 +153,7 @@ class _DemoQuickControlBar extends StatelessWidget {
                       'DEMO',
                       style: TextStyle(
                         fontSize: 10,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w800,
                         color: AppColors.accentInk,
                         letterSpacing: 0.6,
                       ),
@@ -214,7 +214,7 @@ class _DemoQuickControlBar extends StatelessWidget {
                           localeCtrl.language.shortBadge,
                           style: TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w800,
                             color: AppColors.accent,
                           ),
                         ),

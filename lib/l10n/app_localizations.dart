@@ -2971,6 +2971,24 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'{count} foto duplikat dilewati otomatis.'**
   String payDuplicatesSkipped(int count);
+
+  /// No description provided for @unsyncedQueueLogoutTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Ada data belum terkirim'**
+  String get unsyncedQueueLogoutTitle;
+
+  /// No description provided for @unsyncedQueueLogoutBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Masih ada {count} data offline yang belum tersinkron ke server. Jika keluar atau ganti akun sekarang, data tersebut akan terhapus dari perangkat ini.'**
+  String unsyncedQueueLogoutBody(int count);
+
+  /// No description provided for @unsyncedQueueLogoutConfirm.
+  ///
+  /// In id, this message translates to:
+  /// **'Tetap keluar'**
+  String get unsyncedQueueLogoutConfirm;
 }
 
 class _AppLocalizationsDelegate

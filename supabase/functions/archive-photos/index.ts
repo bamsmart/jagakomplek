@@ -8,8 +8,9 @@
 // 4) Logs execution summary to `job_runs`.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { timingSafeEqualStrings } from "../_shared/firebase_admin.ts";
 
-const MAX_BATCH_PER_RUN = 300;
+const MAX_BATCH_PER_RUN = 50;
 const DRIVE_API = "https://www.googleapis.com/drive/v3";
 const DRIVE_UPLOAD_API = "https://www.googleapis.com/upload/drive/v3";
 
@@ -141,8 +142,10 @@ Deno.serve(async (req: Request) => {
   const authHeader = req.headers.get("Authorization") ?? "";
   const xCronSecret = req.headers.get("x-cron-secret") ?? "";
   const isAuthorized =
-    (cronSecret && (xCronSecret === cronSecret || authHeader === `Bearer ${cronSecret}`)) ||
-    authHeader === `Bearer ${serviceRoleKey}`;
+    (Boolean(cronSecret) &&
+      (timingSafeEqualStrings(xCronSecret, cronSecret) ||
+        timingSafeEqualStrings(authHeader, `Bearer ${cronSecret}`))) ||
+    timingSafeEqualStrings(authHeader, `Bearer ${serviceRoleKey}`);
   if (!isAuthorized) {
     return new Response(JSON.stringify({ error: "UNAUTHORIZED" }), { status: 401 });
   }
@@ -166,10 +169,10 @@ Deno.serve(async (req: Request) => {
     let batchLimit = MAX_BATCH_PER_RUN;
     if (usagePct >= 95) {
       retentionDays = 7;
-      batchLimit = 600;
+      batchLimit = 100;
     } else if (usagePct >= 85) {
       retentionDays = 14;
-      batchLimit = 450;
+      batchLimit = 75;
     }
 
     const archiveCutoff = new Date(
@@ -179,30 +182,52 @@ Deno.serve(async (req: Request) => {
 
     const { data: candidates, error: selErr } = await supabase
       .from("patrol_photos")
-      .select("id, complex_id, photo_url, server_received_at, complexes(name)")
+      .select("id, complex_id, photo_url, server_received_at")
       .is("archived_at", null)
+      .is("archive_failed_at", null)
       .lt("server_received_at", archiveCutoff)
+      .order("server_received_at", { ascending: true })
       .limit(batchLimit);
     if (selErr) throw selErr;
 
     let archivedCount = 0;
+    let failedCount = 0;
     for (const row of candidates ?? []) {
       const photoPath = String(row.photo_url ?? "");
-      if (!photoPath) continue;
+      if (!photoPath) {
+        await supabase
+          .from("patrol_photos")
+          .update({
+            archive_failed_at: new Date().toISOString(),
+            archive_error: "empty_photo_url",
+          })
+          .eq("id", row.id);
+        failedCount++;
+        continue;
+      }
       const { data: blob, error: dlErr } = await supabase.storage
         .from("patrol-photos")
         .download(photoPath);
-      if (dlErr || !blob) continue;
+      if (dlErr || !blob) {
+        await supabase
+          .from("patrol_photos")
+          .update({
+            archive_failed_at: new Date().toISOString(),
+            archive_error: dlErr?.message ?? "storage_download_failed",
+          })
+          .eq("id", row.id);
+        failedCount++;
+        continue;
+      }
 
       const bytes = new Uint8Array(await blob.arrayBuffer());
-      const complexObj = Array.isArray(row.complexes) ? row.complexes[0] : row.complexes;
-      const complexName = String(complexObj?.name ?? row.complex_id);
+      const complexFolderName = String(row.complex_id);
       const ym = String(row.server_received_at ?? startedAt).slice(0, 7);
-      const cacheKey = `${complexName}/${ym}`;
+      const cacheKey = `${complexFolderName}/${ym}`;
 
       let targetFolderId = folderCache.get(cacheKey);
       if (!targetFolderId) {
-        const complexFolderId = await ensureDriveFolder(driveToken, complexName, rootFolderId);
+        const complexFolderId = await ensureDriveFolder(driveToken, complexFolderName, rootFolderId);
         targetFolderId = await ensureDriveFolder(driveToken, ym, complexFolderId);
         folderCache.set(cacheKey, targetFolderId);
       }
@@ -257,6 +282,7 @@ Deno.serve(async (req: Request) => {
       status: "success",
       summary: {
         archived_count: archivedCount,
+        failed_count: failedCount,
         purged_count: purgedCount,
         storage_usage_pct: usagePct,
         retention_days_used: retentionDays,
@@ -269,6 +295,7 @@ Deno.serve(async (req: Request) => {
       JSON.stringify({
         ok: true,
         archivedCount,
+        failedCount,
         purgedCount,
         storageUsagePct: usagePct,
         retentionDaysUsed: retentionDays,
@@ -285,7 +312,12 @@ Deno.serve(async (req: Request) => {
       started_at: startedAt,
       finished_at: new Date().toISOString(),
     });
-    return new Response(JSON.stringify({ ok: false, error: message }), {
+    console.error("archive-photos error:", message);
+    const publicError =
+      message === "DRIVE_OAUTH_NOT_CONFIGURED"
+        ? "DRIVE_OAUTH_NOT_CONFIGURED"
+        : "Internal error";
+    return new Response(JSON.stringify({ ok: false, error: publicError }), {
       status: message === "DRIVE_OAUTH_NOT_CONFIGURED" ? 200 : 500,
       headers: { "Content-Type": "application/json" },
     });

@@ -42,6 +42,10 @@ class SupabaseStorageService {
     required String objectName,
     String? ownerUserId,
   }) {
+    final safeComplexId = complexId
+        .trim()
+        .replaceAll(RegExp(r'\.\.+'), '_')
+        .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
     final year = timestampUtc.year.toString().padLeft(4, '0');
     final month = timestampUtc.month.toString().padLeft(2, '0');
     final safeName = objectName
@@ -52,9 +56,9 @@ class SupabaseStorageService {
       final safeOwner = trimmedOwner
           .replaceAll(RegExp(r'\.\.+'), '_')
           .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
-      return '$complexId/$safeOwner/$year/$month/$safeName';
+      return '$safeComplexId/$safeOwner/$year/$month/$safeName';
     }
-    return '$complexId/$year/$month/$safeName';
+    return '$safeComplexId/$year/$month/$safeName';
   }
 
   Future<AppResult<String>> uploadJpeg({
@@ -85,16 +89,32 @@ class SupabaseStorageService {
           .uploadBinary(
             path,
             bytes,
-            fileOptions: const FileOptions(
-              contentType: 'image/jpeg',
-              upsert: true,
-            ),
+            // Avoid `upsert: true` (default is `false`) because PostgreSQL
+            // requires an UPDATE RLS policy on `storage.objects` for
+            // `ON CONFLICT DO UPDATE`. Since object names are unique operation
+            // IDs / timestamps, treat an existing object (409 / Duplicate) as
+            // already uploaded.
+            fileOptions: const FileOptions(contentType: 'image/jpeg'),
           );
       return AppSuccess<String>(path);
     } catch (err) {
+      if (err is StorageException) {
+        final msg = err.message.toLowerCase();
+        if (err.statusCode == '409' ||
+            msg.contains('already exists') ||
+            msg.contains('duplicate')) {
+          return AppSuccess<String>(path);
+        }
+      }
       return AppFailure<String>(SupabaseErrorMapper.map(err));
     }
   }
+
+  static bool _isInvalidStoragePath(String path) =>
+      path.isEmpty ||
+      path.contains('..') ||
+      path.startsWith('/') ||
+      path.startsWith('http');
 
   /// Creates or returns a cached signed URL valid for [expiresInSeconds].
   Future<AppResult<String>> getSignedUrl({
@@ -102,7 +122,16 @@ class SupabaseStorageService {
     required String path,
     int expiresInSeconds = 1800,
   }) async {
-    final cacheKey = '$bucket::$path';
+    final cleanPath = path.trim();
+    if (_isInvalidStoragePath(cleanPath)) {
+      return const AppFailure<String>(
+        AppException(
+          code: 'INVALID_STORAGE_PATH',
+          message: 'Lokasi foto tidak valid.',
+        ),
+      );
+    }
+    final cacheKey = '$bucket::$cleanPath';
     final nowUtc = DateTime.now().toUtc();
     final cached = _signedUrlCache[cacheKey];
     if (cached != null && cached.isValidAt(nowUtc)) {
@@ -111,7 +140,7 @@ class SupabaseStorageService {
     try {
       final url = await _client.storage
           .from(bucket)
-          .createSignedUrl(path, expiresInSeconds);
+          .createSignedUrl(cleanPath, expiresInSeconds);
       _signedUrlCache[cacheKey] = _CachedSignedUrl(
         url: url,
         expiresAtUtc: nowUtc.add(Duration(seconds: expiresInSeconds)),
@@ -135,10 +164,7 @@ class SupabaseStorageService {
     required String path,
   }) async {
     final cleanPath = path.trim();
-    if (cleanPath.isEmpty ||
-        cleanPath.contains('..') ||
-        cleanPath.startsWith('/') ||
-        cleanPath.startsWith('http')) {
+    if (_isInvalidStoragePath(cleanPath)) {
       return const AppFailure<Uint8List>(
         AppException(
           code: 'INVALID_STORAGE_PATH',

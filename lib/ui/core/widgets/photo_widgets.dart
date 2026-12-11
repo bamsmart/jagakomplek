@@ -8,8 +8,10 @@ import 'package:jaga_komplek/core/platform/system_bars.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
+import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// Returns `true` when [bytes] starts with a standard decodable raster image
 /// magic header (JPEG, PNG, GIF, or WebP).
@@ -54,6 +56,8 @@ class PhotoGalleryItem {
   const PhotoGalleryItem({
     required this.title,
     this.imageBytes,
+    this.storageBucket,
+    this.storagePath,
     this.subtitle,
     this.metaLine,
     this.badgeLabel,
@@ -63,6 +67,8 @@ class PhotoGalleryItem {
 
   final String title;
   final Uint8List? imageBytes;
+  final String? storageBucket;
+  final String? storagePath;
   final String? subtitle;
   final String? metaLine;
   final String? badgeLabel;
@@ -77,6 +83,8 @@ class AppPhotoThumbnail extends StatelessWidget {
     super.key,
     required this.imageBytes,
     required this.label,
+    this.storageBucket,
+    this.storagePath,
     this.subtitle,
     this.width,
     this.height = 140,
@@ -88,6 +96,8 @@ class AppPhotoThumbnail extends StatelessWidget {
   });
 
   final Uint8List? imageBytes;
+  final String? storageBucket;
+  final String? storagePath;
   final String label;
   final String? subtitle;
   final double? width;
@@ -101,6 +111,7 @@ class AppPhotoThumbnail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final decodable = isDecodableImageBytes(imageBytes);
+    final hasPath = storagePath != null && storagePath!.trim().isNotEmpty;
     final radius = BorderRadius.circular(borderRadius);
 
     final content = ClipRRect(
@@ -123,6 +134,18 @@ class AppPhotoThumbnail extends StatelessWidget {
                 cacheWidth: 640,
                 gaplessPlayback: true,
                 errorBuilder: (_, _, _) => _DemoPhotoPlaceholder(
+                  label: label,
+                  subtitle: subtitle,
+                  compact: height < 100,
+                ),
+              )
+            else if (hasPath)
+              StorageImage(
+                bucket: storageBucket ?? StorageBuckets.complaints,
+                path: storagePath,
+                width: width,
+                height: height,
+                errorWidget: _DemoPhotoPlaceholder(
                   label: label,
                   subtitle: subtitle,
                   compact: height < 100,
@@ -396,6 +419,10 @@ class _AppPhotoViewerDialogState extends State<AppPhotoViewerDialog> {
                         final decodable = isDecodableImageBytes(
                           item.imageBytes,
                         );
+                        final hasCloudPath =
+                            item.storageBucket != null &&
+                            item.storagePath != null &&
+                            item.storagePath!.trim().isNotEmpty;
                         return Center(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -411,6 +438,25 @@ class _AppPhotoViewerDialogState extends State<AppPhotoViewerDialog> {
                                         item.imageBytes!,
                                         fit: BoxFit.contain,
                                         gaplessPlayback: true,
+                                      ),
+                                    ),
+                                  )
+                                : hasCloudPath
+                                ? InteractiveViewer(
+                                    minScale: 1,
+                                    maxScale: 4,
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(
+                                        AppSpacing.r(14),
+                                      ),
+                                      child: StorageImage(
+                                        bucket: item.storageBucket!,
+                                        path: item.storagePath,
+                                        fit: BoxFit.contain,
+                                        errorWidget: _DemoFullPhotoCard(
+                                          item: item,
+                                          isCloudUnavailable: true,
+                                        ),
                                       ),
                                     ),
                                   )
@@ -536,12 +582,19 @@ class _AppPhotoViewerDialogState extends State<AppPhotoViewerDialog> {
 }
 
 class _DemoFullPhotoCard extends StatelessWidget {
-  const _DemoFullPhotoCard({required this.item});
+  const _DemoFullPhotoCard({
+    required this.item,
+    this.isCloudUnavailable = false,
+  });
 
   final PhotoGalleryItem item;
+  final bool isCloudUnavailable;
 
   @override
   Widget build(BuildContext context) {
+    final badgeText = isCloudUnavailable
+        ? 'Foto belum termuat · Periksa koneksi internet untuk memuat foto ini'
+        : 'Foto arsip demo · Ambil foto baru via kamera untuk pratinjau langsung';
     return Container(
       width: double.infinity,
       constraints: const BoxConstraints(maxWidth: 420, minHeight: 280),
@@ -593,10 +646,10 @@ class _DemoFullPhotoCard extends StatelessWidget {
               color: Colors.white.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(AppSpacing.pill),
             ),
-            child: const Text(
-              'Foto arsip demo · Ambil foto baru via kamera untuk pratinjau langsung',
+            child: Text(
+              badgeText,
               textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xB3FFFFFF), fontSize: 14),
+              style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14),
             ),
           ),
         ],
@@ -899,6 +952,183 @@ abstract final class BuilderPhotoItem {
       badgeLabel: badge,
       badgeTone: tone,
       accentIcon: Icons.shield_outlined,
+    );
+  }
+}
+
+/// Displays an image either from direct [bytes] or by downloading from private
+/// Supabase Storage using [bucket] and [path].
+class StorageImage extends StatefulWidget {
+  const StorageImage({
+    super.key,
+    required this.bucket,
+    this.path,
+    this.bytes,
+    this.width,
+    this.height,
+    this.fit = BoxFit.cover,
+    this.placeholder,
+    this.errorWidget,
+  });
+
+  final String bucket;
+  final String? path;
+  final Uint8List? bytes;
+  final double? width;
+  final double? height;
+  final BoxFit fit;
+  final Widget? placeholder;
+  final Widget? errorWidget;
+
+  @override
+  State<StorageImage> createState() => _StorageImageState();
+}
+
+class _StorageImageState extends State<StorageImage> {
+  static const int _maxCacheEntries = 60;
+  static final Map<String, Uint8List> _storageCache = <String, Uint8List>{};
+  Uint8List? _fetchedBytes;
+  bool _isLoading = false;
+  String? _lastCacheKey;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _loadStorage(fromDependencies: true);
+  }
+
+  @override
+  void didUpdateWidget(StorageImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.path != widget.path ||
+        oldWidget.bucket != widget.bucket ||
+        oldWidget.bytes != widget.bytes) {
+      _loadStorage(fromDependencies: false);
+    }
+  }
+
+  void _putCache(String key, Uint8List bytes) {
+    if (_storageCache.length >= _maxCacheEntries &&
+        !_storageCache.containsKey(key)) {
+      _storageCache.remove(_storageCache.keys.first);
+    }
+    _storageCache[key] = bytes;
+  }
+
+  void _loadStorage({required bool fromDependencies}) {
+    if (isDecodableImageBytes(widget.bytes)) {
+      _lastCacheKey = null;
+      _fetchedBytes = null;
+      _isLoading = false;
+      return;
+    }
+    final path = widget.path?.trim();
+    if (path == null || path.isEmpty) {
+      _lastCacheKey = null;
+      if (_fetchedBytes != null || _isLoading) {
+        if (fromDependencies) {
+          _fetchedBytes = null;
+          _isLoading = false;
+        } else {
+          setState(() {
+            _fetchedBytes = null;
+            _isLoading = false;
+          });
+        }
+      }
+      return;
+    }
+
+    final cacheKey = '${widget.bucket}::$path';
+    if (cacheKey == _lastCacheKey) return;
+
+    _lastCacheKey = cacheKey;
+    final cached = _storageCache[cacheKey];
+    if (cached != null) {
+      if (fromDependencies) {
+        _fetchedBytes = cached;
+        _isLoading = false;
+      } else {
+        setState(() {
+          _fetchedBytes = cached;
+          _isLoading = false;
+        });
+      }
+      return;
+    }
+
+    final storage = AppSessionScope.maybeOf(context)?.cloudAuth?.storageService;
+    if (storage == null) return;
+
+    if (fromDependencies) {
+      _fetchedBytes = null;
+      _isLoading = true;
+    } else {
+      setState(() {
+        _fetchedBytes = null;
+        _isLoading = true;
+      });
+    }
+    unawaited(() async {
+      final res = await storage.downloadBytes(
+        bucket: widget.bucket,
+        path: path,
+      );
+      if (!mounted || _lastCacheKey != cacheKey) return;
+      if (res.isSuccess) {
+        final b = res.valueOrNull!;
+        _putCache(cacheKey, b);
+        setState(() {
+          _fetchedBytes = b;
+          _isLoading = false;
+        });
+      } else {
+        setState(() => _isLoading = false);
+      }
+    }());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final effective = isDecodableImageBytes(widget.bytes)
+        ? widget.bytes
+        : _fetchedBytes;
+
+    if (isDecodableImageBytes(effective)) {
+      return Image.memory(
+        effective!,
+        width: widget.width,
+        height: widget.height,
+        fit: widget.fit,
+        errorBuilder: (_, _, _) => widget.errorWidget ?? _defaultError(),
+      );
+    }
+
+    if (_isLoading) {
+      return widget.placeholder ??
+          SizedBox(
+            width: widget.width,
+            height: widget.height,
+            child: const Center(
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          );
+    }
+
+    return widget.errorWidget ?? _defaultError();
+  }
+
+  Widget _defaultError() {
+    return Container(
+      width: widget.width,
+      height: widget.height,
+      color: AppColors.surfaceSubtle,
+      child: Center(
+        child: Icon(
+          Icons.broken_image_outlined,
+          color: AppColors.textSecondary,
+        ),
+      ),
     );
   }
 }

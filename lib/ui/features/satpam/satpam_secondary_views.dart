@@ -6,6 +6,7 @@ import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
@@ -38,6 +39,7 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
         notifiers: <ChangeNotifier>[explanationCtrl],
         child: StatefulBuilder(
           builder: (ctx, setModalState) => AlertDialog(
+            scrollable: true,
             title: Text('Sanggah ronde ${round.window.roundNumber}'),
             content: Column(
               mainAxisSize: MainAxisSize.min,
@@ -53,7 +55,7 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                         'Kendala GPS / sinyal',
                       ].map((c) {
                         return ChoiceChip(
-                          label: Text(c, style: const TextStyle(fontSize: 14)),
+                          label: Text(c),
                           selected: reasonCategory == c,
                           onSelected: (_) =>
                               setModalState(() => reasonCategory = c),
@@ -624,9 +626,11 @@ class GuardComplaintTasksView extends StatelessWidget {
                   }
                   Navigator.of(ctx).pop();
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
+                    SnackBar(
                       content: Text(
-                        'Tugas selesai & foto after dikirim ke warga.',
+                        repository.isDemoMode
+                            ? 'Tugas selesai & foto after dikirim ke warga.'
+                            : 'Tugas selesai. Foto bukti sedang dikirim ke server…',
                       ),
                     ),
                   );
@@ -675,20 +679,34 @@ class GuardComplaintTasksView extends StatelessWidget {
                 itemBuilder: (context, index) {
                   final c = tasks[index];
                   final resolved = c.status == ComplaintStatus.resolved;
+                  final hasBefore =
+                      c.hasBeforePhoto ||
+                      c.beforePhotoBytes != null ||
+                      (c.beforePhotoPath != null &&
+                          c.beforePhotoPath!.isNotEmpty);
+                  final hasAfter =
+                      c.hasAfterPhoto ||
+                      c.afterPhotoBytes != null ||
+                      (c.afterPhotoPath != null &&
+                          c.afterPhotoPath!.isNotEmpty);
                   final photoItems = <PhotoGalleryItem>[
-                    if (c.hasBeforePhoto || c.beforePhotoBytes != null)
+                    if (hasBefore)
                       PhotoGalleryItem(
                         title: 'Foto sebelum · ${c.category.label}',
                         subtitle: c.description,
                         imageBytes: c.beforePhotoBytes,
+                        storageBucket: StorageBuckets.complaints,
+                        storagePath: c.beforePhotoPath,
                         badgeLabel: 'Sebelum',
                         badgeTone: SemanticTone.neutral,
                       ),
-                    if (c.hasAfterPhoto || c.afterPhotoBytes != null)
+                    if (hasAfter)
                       PhotoGalleryItem(
                         title: 'Foto sesudah · ${c.category.label}',
                         subtitle: c.description,
                         imageBytes: c.afterPhotoBytes,
+                        storageBucket: StorageBuckets.complaints,
+                        storagePath: c.afterPhotoPath,
                         badgeLabel: 'Sesudah',
                       ),
                   ];
@@ -736,6 +754,8 @@ class GuardComplaintTasksView extends StatelessWidget {
                                   child: AppPhotoThumbnail(
                                     height: 86,
                                     imageBytes: photoItems[i].imageBytes,
+                                    storageBucket: photoItems[i].storageBucket,
+                                    storagePath: photoItems[i].storagePath,
                                     label: photoItems[i].badgeLabel ?? 'Foto',
                                     badgeLabel: photoItems[i].badgeLabel,
                                     badgeTone: photoItems[i].badgeTone,
@@ -961,6 +981,7 @@ class GuardScheduleAndOffersView extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(ctx.l10n.dialogNotYouCheckInTitle),
         content: const Text(
           'Shift aktif ini akan langsung dihentikan, PIN Anda dikunci otomatis agar tidak bisa dipakai di HP pos, dan Koordinator Keamanan segera diberi peringatan darurat.',
@@ -1005,14 +1026,10 @@ class GuardScheduleAndOffersView extends StatelessWidget {
         ? null
         : repository.activeAttendanceFor(me.id);
     final now = repository.nowWib;
-    final today = DateTime.utc(now.year, now.month, now.day);
     final myAssignments =
         repository.shiftAssignments
             .where(
-              (a) =>
-                  me != null &&
-                  a.guardId == me.id &&
-                  !a.shiftDateWib.isBefore(today),
+              (a) => me != null && a.guardId == me.id && a.endWib.isAfter(now),
             )
             .toList()
           ..sort((a, b) => a.startWib.compareTo(b.startWib));
@@ -1302,6 +1319,44 @@ class GuardPointsAndRatingView extends StatelessWidget {
                     ),
                   ],
                 ),
+              ),
+              const SizedBox(height: 14),
+              Builder(
+                builder: (ctx) {
+                  final recap = repository.attendanceRecapFor(
+                    guardId ?? '',
+                    BillingMonth.fromWib(repository.nowWib),
+                  );
+                  return AppSurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        const Text(
+                          'Rekap Kehadiran & Patroli Bulan Ini',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Shift Terjadwal: ${recap.scheduledShifts.toStringAsFixed(0)} · Shift Masuk: ${recap.attendedShifts.toStringAsFixed(1)} · Ekstra: ${recap.extraShifts.toStringAsFixed(0)}',
+                          style: const TextStyle(fontSize: 14, height: 1.35),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Ronde Valid: ${recap.validPatrolRounds} · Ronde Terlewat: ${recap.missedPatrolRounds}',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: recap.missedPatrolRounds > 0
+                                ? AppColors.dangerText
+                                : AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 14),
               const Text(

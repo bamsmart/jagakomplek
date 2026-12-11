@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
+import 'package:jaga_komplek/core/utils/sensitive_redactor.dart';
 import 'package:jaga_komplek/data/services/push_notification_service.dart';
 import 'package:jaga_komplek/data/services/supabase_data_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
@@ -16,15 +17,16 @@ class SupabaseFlutterRpcTransport implements SupabaseRpcTransport {
 
   final SupabaseClient _client;
 
+  static const Duration rpcTimeout = Duration(seconds: 20);
+
   @override
   Future<Map<String, dynamic>> callRpc(
     String functionName,
     Map<String, dynamic> params,
   ) async {
-    final dynamic raw = await _client.rpc<dynamic>(
-      functionName,
-      params: params,
-    );
+    final dynamic raw = await _client
+        .rpc<dynamic>(functionName, params: params)
+        .timeout(rpcTimeout);
     if (raw is Map<String, dynamic>) {
       return raw;
     }
@@ -44,10 +46,9 @@ class SupabaseFlutterRpcTransport implements SupabaseRpcTransport {
     String functionName,
     Map<String, dynamic> params,
   ) async {
-    final dynamic raw = await _client.rpc<dynamic>(
-      functionName,
-      params: params,
-    );
+    final dynamic raw = await _client
+        .rpc<dynamic>(functionName, params: params)
+        .timeout(rpcTimeout);
     if (raw is List) {
       return raw
           .whereType<Map<dynamic, dynamic>>()
@@ -167,17 +168,23 @@ class FirebaseSupabaseSessionService {
       }
 
       if (!forceSync) {
-        final tokenResult = await user.getIdTokenResult();
+        final tokenResult = await user.getIdTokenResult().timeout(
+          SupabaseFlutterRpcTransport.rpcTimeout,
+        );
         final existingRole = tokenResult.claims?['role'] as String?;
         if (existingRole == 'authenticated') {
-          final token = await user.getIdToken();
+          final token = await user.getIdToken().timeout(
+            SupabaseFlutterRpcTransport.rpcTimeout,
+          );
           if (token != null && token.isNotEmpty) {
             return AppSuccess<String>(token);
           }
         }
       }
 
-      final rawToken = await user.getIdToken();
+      final rawToken = await user.getIdToken().timeout(
+        SupabaseFlutterRpcTransport.rpcTimeout,
+      );
       if (rawToken == null || rawToken.isEmpty) {
         return const AppFailure<String>(
           AppException(
@@ -187,10 +194,12 @@ class FirebaseSupabaseSessionService {
         );
       }
 
-      final response = await _supabase.functions.invoke(
-        'firebase-set-claims',
-        headers: <String, String>{'Authorization': 'Bearer $rawToken'},
-      );
+      final response = await _supabase.functions
+          .invoke(
+            'firebase-set-claims',
+            headers: <String, String>{'Authorization': 'Bearer $rawToken'},
+          )
+          .timeout(SupabaseFlutterRpcTransport.rpcTimeout);
       if (response.status >= 400) {
         return const AppFailure<String>(
           AppException(
@@ -201,7 +210,9 @@ class FirebaseSupabaseSessionService {
         );
       }
 
-      final refreshed = await user.getIdToken(true);
+      final refreshed = await user
+          .getIdToken(true)
+          .timeout(SupabaseFlutterRpcTransport.rpcTimeout);
       if (refreshed == null || refreshed.isEmpty) {
         return const AppFailure<String>(
           AppException(
@@ -305,7 +316,8 @@ class FirebaseSupabaseSessionService {
       // "canceled" too. Keep the real reason so it is visible in logcat and
       // can be told apart from the person closing the picker.
       final detail = err.description ?? '';
-      debugPrint('GoogleSignIn ${err.code.name}: $detail');
+      final safeDetail = SensitiveRedactor.redact(detail, singleLine: true);
+      debugPrint('GoogleSignIn ${err.code.name}: $safeDetail');
       if (err.code == GoogleSignInExceptionCode.canceled &&
           !_looksLikeSetupProblem(detail)) {
         return null;
@@ -377,24 +389,13 @@ class FirebaseSupabaseSessionService {
   /// Signs out cleanly and deletes the current device's push token.
   /// Wrapped in short timeouts so sign-out never hangs when the device is offline.
   Future<void> signOut({String? fcmToken}) async {
-    final tokenToDelete = (fcmToken != null && fcmToken.trim().isNotEmpty)
-        ? fcmToken
-        : pushService.registeredToken;
-    if (tokenToDelete != null && tokenToDelete.trim().isNotEmpty) {
-      try {
-        await rpcGateway
-            .deletePushToken(tokenToDelete)
-            .timeout(const Duration(seconds: 3));
-      } catch (err) {
-        debugPrint('Skip remote push token cleanup while offline: $err');
-      }
-    }
     try {
-      await pushService.unregisterCurrentToken().timeout(
-        const Duration(seconds: 2),
-      );
-    } catch (_) {
-      // Offline sign-out still clears local Firebase session cleanly.
+      await pushService
+          .unregisterCurrentToken(explicitToken: fcmToken)
+          .timeout(const Duration(seconds: 3));
+    } catch (err) {
+      final safe = SensitiveRedactor.redact('$err', singleLine: true);
+      debugPrint('Skip remote push token cleanup while offline: $safe');
     }
     try {
       await dataGateway.unsubscribeLiveEvents().timeout(

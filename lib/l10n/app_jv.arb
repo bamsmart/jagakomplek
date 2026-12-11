@@ -477,5 +477,8 @@
   "payBatchOcrAmount": "OCR: {amount}",
   "payBatchOcrUnread": "Nominal ora kewaca · isi manual",
   "payBatchRemove": "Busak struk",
-  "payDuplicatesSkipped": "{count} foto dobel dilewati otomatis."
+  "payDuplicatesSkipped": "{count} foto dobel dilewati otomatis.",
+  "unsyncedQueueLogoutTitle": "Ana data durung kekirim",
+  "unsyncedQueueLogoutBody": "Isih ana {count} data offline sing durung kasinkron menyang server. Yen metu utawa ganti akun saiki, data kuwi bakal kabusak saka piranti iki.",
+  "unsyncedQueueLogoutConfirm": "Tetep metu"
 }

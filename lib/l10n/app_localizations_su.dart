@@ -1631,4 +1631,15 @@ class AppLocalizationsSu extends AppLocalizations {
   String payDuplicatesSkipped(int count) {
     return '$count poto duplikat dilangkungan otomatis.';
   }
+
+  @override
+  String get unsyncedQueueLogoutTitle => 'Aya data teu acan kakirim';
+
+  @override
+  String unsyncedQueueLogoutBody(int count) {
+    return 'Masih aya $count data offline anu teu acan kasinkron ka server. Upami kaluar atanapi gentos akun ayeuna, data éta bakal kahapus tina alat ieu.';
+  }
+
+  @override
+  String get unsyncedQueueLogoutConfirm => 'Tetep kaluar';
 }

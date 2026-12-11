@@ -45,11 +45,20 @@ class PhoneInputFormatter extends TextInputFormatter {
         compact.startsWith('+62') ||
         (compact.startsWith('62') && digitsOnly.length >= 10);
     if (hadIntlPrefix && normalized.startsWith('62') && normalized.length > 2) {
-      normalized = '0${normalized.substring(2)}';
-      if (digitsBeforeCursor >= 2) {
-        digitsBeforeCursor -= 1;
-      } else if (digitsBeforeCursor == 1) {
-        digitsBeforeCursor = 1;
+      if (normalized.startsWith('620')) {
+        normalized = normalized.substring(2);
+        if (digitsBeforeCursor >= 2) {
+          digitsBeforeCursor -= 2;
+        } else {
+          digitsBeforeCursor = 0;
+        }
+      } else {
+        normalized = '0${normalized.substring(2)}';
+        if (digitsBeforeCursor >= 2) {
+          digitsBeforeCursor -= 1;
+        } else if (digitsBeforeCursor == 1) {
+          digitsBeforeCursor = 1;
+        }
       }
     }
 

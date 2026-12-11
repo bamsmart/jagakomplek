@@ -22,6 +22,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
+import 'package:jaga_komplek/ui/core/widgets/push_activation_card.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
@@ -687,6 +688,18 @@ class SatpamHomeView extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               _GuardFacePhotoCard(repository: repository, guard: guard),
+              if (!repository.isDemoMode &&
+                  AppSessionScope.maybeOf(context)?.cloudAuth !=
+                      null) ...<Widget>[
+                const SizedBox(height: 12),
+                PushActivationCard(
+                  session: AppSessionScope.maybeOf(context)!,
+                  description:
+                      'Aktifkan notifikasi di HP pos/pribadi supaya alarm darurat warga, penunjukan shift, dan pengingat patroli langsung berbunyi.',
+                  successMessage:
+                      'Notifikasi perangkat aktif! Alarm darurat & jadwal shift akan langsung masuk.',
+                ),
+              ],
               const SizedBox(height: 12),
               const LanguagePickerCard(),
               const SizedBox(height: 12),
@@ -737,6 +750,7 @@ class _ShiftEndCardState extends State<_ShiftEndCard> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(ctx.l10n.guardEndShiftConfirmTitle),
         content: Text(
           earlyBy != null && earlyBy.inMinutes > 15
@@ -1191,7 +1205,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                           '${cp.name} ($cpCount/$minPhotos)',
                           style: TextStyle(
                             color: selected
-                                ? Colors.white
+                                ? AppColors.onPrimary
                                 : (cpDone
                                       ? AppColors.onlineDot
                                       : AppColors.textOnDarkMuted),

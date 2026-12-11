@@ -138,7 +138,10 @@ class ComplexConfig {
     return ComplexConfig(
       complexId: json['complexId'] as String? ?? 'complex-1',
       complexName: json['complexName'] as String? ?? 'Komplek',
-      patrolIntervalHours: json['patrolIntervalHours'] as int? ?? 3,
+      patrolIntervalHours: (json['patrolIntervalHours'] as int? ?? 3).clamp(
+        1,
+        24,
+      ),
       shiftCheckInEarlyMinutes: json['shiftCheckInEarlyMinutes'] as int? ?? 30,
       patrolToleranceMinutes: json['patrolToleranceMinutes'] as int? ?? 15,
       patrolMinPhotosPerCheckpoint:

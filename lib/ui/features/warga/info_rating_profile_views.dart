@@ -585,10 +585,7 @@ class HouseProfileView extends StatelessWidget {
                       side: BorderSide(color: AppColors.border, width: 1.2),
                       minimumSize: const Size.fromHeight(46),
                       shape: const StadiumBorder(),
-                      textStyle: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      textStyle: AppButtonStyles.buttonText(fontSize: 14),
                     ),
                     onPressed: () {
                       final formKey = GlobalKey<FormState>();
@@ -612,6 +609,7 @@ class HouseProfileView extends StatelessWidget {
                                       ) ==
                                       null;
                               return AlertDialog(
+                                scrollable: true,
                                 title: Text(ctx.l10n.dialogAddVehicleTitle),
                                 content: Form(
                                   key: formKey,
@@ -833,14 +831,37 @@ class HouseProfileView extends StatelessWidget {
                 side: BorderSide(color: AppColors.border, width: 1.2),
                 minimumSize: const Size.fromHeight(52),
                 shape: const StadiumBorder(),
-                textStyle: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                ),
+                textStyle: AppButtonStyles.buttonText(fontSize: 15),
               ),
               icon: const Icon(Icons.logout_rounded, size: 20),
               label: Text(context.l10n.menuSwitchAccount),
               onPressed: () async {
+                final unsyncedCount =
+                    repository.syncQueue.pendingCount +
+                    repository.syncQueue.failedItems.length;
+                if (unsyncedCount > 0) {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (dCtx) => AlertDialog(
+                      scrollable: true,
+                      title: Text(dCtx.l10n.unsyncedQueueLogoutTitle),
+                      content: Text(
+                        dCtx.l10n.unsyncedQueueLogoutBody(unsyncedCount),
+                      ),
+                      actions: <Widget>[
+                        TextButton(
+                          onPressed: () => Navigator.of(dCtx).pop(false),
+                          child: Text(dCtx.l10n.cancel),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.of(dCtx).pop(true),
+                          child: Text(dCtx.l10n.unsyncedQueueLogoutConfirm),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirmed != true || !context.mounted) return;
+                }
                 final session = AppSessionScope.maybeOf(context);
                 if (!repository.isDemoMode && session?.cloudAuth != null) {
                   await session!.signOutCloud();
@@ -877,6 +898,7 @@ class HouseProfileView extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(dialogContext.l10n.dialogDeleteAccountTitle),
         content: const Text(
           'Nama, nomor telepon, email, dan token notifikasi Anda akan dihapus dari akun ini. '

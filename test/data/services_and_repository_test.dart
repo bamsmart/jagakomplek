@@ -353,6 +353,15 @@ void main() {
           reason: 'Biaya sekolah anak',
         );
         expect(validKasbon.isSuccess, isTrue);
+        // Koordinator Keamanan cannot approve cash advances (Bendahara/Ketua only).
+        expect(
+          repo.approveCashAdvance(validKasbon.valueOrNull!.id).isFailure,
+          isTrue,
+        );
+        final bendahara = repo.demoAccounts.firstWhere(
+          (u) => u.committeePositions.contains(CommitteePosition.bendahara),
+        );
+        repo.switchDemoAccount(bendahara, mode: AppMode.pengurus);
         expect(
           repo.approveCashAdvance(validKasbon.valueOrNull!.id).isSuccess,
           isTrue,

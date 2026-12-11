@@ -259,9 +259,9 @@ class WargaHomeView extends StatelessWidget {
             const SizedBox(height: 14),
             // Until the committee publishes a guard schedule there is no
             // guard on duty to show: only a waiting guest stays visible.
-            if (!hasGuardSchedule)
-              ?guestCard
-            else
+            if (!hasGuardSchedule && guestCard != null)
+              guestCard
+            else if (hasGuardSchedule)
               _CurrentGuardCard(
                 state: guardCard,
                 onCallTap: () {
@@ -602,36 +602,99 @@ class _CurrentGuardCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isEmergencyWeb = state.kind == GuardDisplayKind.webEmergencyMode;
+    final isEmptyPost =
+        state.kind == GuardDisplayKind.noGuardAssigned ||
+        state.kind == GuardDisplayKind.gracePeriodTransition;
+    final isHolding = state.kind == GuardDisplayKind.previousGuardHolding;
+    const brightRed = Color(0xFFFF1744);
+    const brightRedBadge = Color(0xFFD90429);
+
+    final Color dotColor = isEmptyPost
+        ? brightRed
+        : (isEmergencyWeb || isHolding)
+        ? AppColors.warningBorder
+        : AppColors.onlineDot;
 
     return AppSurfaceCard(
+      backgroundColor: isEmptyPost ? AppColors.dangerSurface : null,
+      borderColor: isEmptyPost ? brightRed : null,
+      borderWidth: isEmptyPost ? 1.5 : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
             children: <Widget>[
-              if (!isEmergencyWeb) ...<Widget>[
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: AppColors.onlineDot,
-                    shape: BoxShape.circle,
-                  ),
+              Container(
+                key: const Key('current_guard_status_dot'),
+                width: isEmptyPost ? 10 : 8,
+                height: isEmptyPost ? 10 : 8,
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  shape: BoxShape.circle,
+                  boxShadow: isEmptyPost
+                      ? const <BoxShadow>[
+                          BoxShadow(
+                            color: Color(0x66FF1744),
+                            blurRadius: 6,
+                            spreadRadius: 1,
+                          ),
+                        ]
+                      : null,
                 ),
-                const SizedBox(width: 6),
-              ],
+              ),
+              const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   state.headline,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+                    color: isEmptyPost
+                        ? AppColors.dangerText
+                        : AppColors.textSecondary,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              if (state.badgeText != null)
+              if (isEmptyPost)
+                Container(
+                  key: const Key('current_guard_empty_pill'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: brightRedBadge,
+                    borderRadius: BorderRadius.circular(AppSpacing.pill),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
+                        Icons.person_off_rounded,
+                        size: 13,
+                        color: Colors.white,
+                      ),
+                      SizedBox(width: 5),
+                      Text(
+                        'Pos kosong',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                          height: 1.1,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else if (isHolding)
+                StatusPill(
+                  label: state.badgeText ?? 'Tetap berjaga',
+                  tone: SemanticTone.warning,
+                  icon: Icons.schedule,
+                )
+              else if (state.badgeText != null)
                 StatusPill(
                   label: state.badgeText!,
                   tone: isEmergencyWeb
@@ -649,26 +712,53 @@ class _CurrentGuardCard extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: <Widget>[
-              GuardPortrait(
-                key: const Key('current_guard_portrait'),
-                initials: state.guardInitials ?? 'POS',
-                photoBytes: state.guardPhotoBytes,
-                size: 60,
-                viewerTitle: state.guardName ?? 'Satpam bertugas',
-                viewerSubtitle: state.guardPhotoCaption,
-              ),
+              if (isEmptyPost &&
+                  state.guardName == null &&
+                  state.guardPhotoBytes == null &&
+                  (state.guardPhotoUrl == null ||
+                      state.guardPhotoUrl!.trim().isEmpty))
+                Container(
+                  key: const Key('current_guard_portrait'),
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: AppColors.dangerBg,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: brightRed, width: 1.5),
+                  ),
+                  child: const Icon(
+                    Icons.person_off_rounded,
+                    color: brightRedBadge,
+                    size: 28,
+                  ),
+                )
+              else
+                GuardPortrait(
+                  key: const Key('current_guard_portrait'),
+                  initials: state.guardInitials ?? 'POS',
+                  photoBytes: state.guardPhotoBytes,
+                  photoUrl: state.guardPhotoUrl,
+                  bucketName: state.guardPhotoBucket,
+                  size: 60,
+                  viewerTitle: state.guardName ?? 'Satpam bertugas',
+                  viewerSubtitle: state.guardPhotoCaption,
+                ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      state.guardName ?? 'Koordinator Keamanan',
+                      state.guardName ??
+                          (isEmptyPost
+                              ? 'Tidak ada orang di pos'
+                              : 'Koordinator Keamanan'),
                       style: TextStyle(
                         fontFamily: AppTypography.displayFont,
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.2,
+                        color: isEmptyPost ? AppColors.dangerText : null,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -682,9 +772,11 @@ class _CurrentGuardCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      AppInputValidators.formatIndonesianPhone(
-                        state.phoneToCall,
-                      ),
+                      isEmptyPost
+                          ? 'Koordinator · ${AppInputValidators.formatIndonesianPhone(state.phoneToCall)}'
+                          : AppInputValidators.formatIndonesianPhone(
+                              state.phoneToCall,
+                            ),
                       style: AppTypography.mono(),
                     ),
                     // Only a fresh check-in selfie gets a caption: it tells

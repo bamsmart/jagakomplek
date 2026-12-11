@@ -14,6 +14,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/payment_proof_viewer.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
+import 'package:jaga_komplek/ui/core/widgets/push_activation_card.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_finance_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_governance_setup_views.dart';
@@ -21,6 +22,7 @@ import 'package:jaga_komplek/ui/features/pengurus/admin_guards_patrol_views.dart
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_residents_billing_views.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
+import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// Admin.dc.html: Complete Pengurus operations console (`P01..P31`) with responsive
 /// sidebar (`>= 840px`), 1-tap payment verification (`Terima yang cocok`),
@@ -148,10 +150,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                     runSpacing: 6,
                     children: presets.map((reason) {
                       return ChoiceChip(
-                        label: Text(
-                          reason,
-                          style: const TextStyle(fontSize: 14),
-                        ),
+                        label: Text(reason),
                         selected: selectedReason == reason,
                         onSelected: (_) =>
                             setModalState(() => selectedReason = reason),
@@ -386,11 +385,22 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                         ],
                       ),
                     ],
-                    if (p.suspiciousReason != null)
+                    if (p.proofCheckVerdict == 'unknown' ||
+                        p.proofCheckVerdict == 'not_receipt') ...<Widget>[
+                      const SizedBox(height: 8),
+                      const StatusPill(
+                        label: 'Diduga bukan struk',
+                        tone: SemanticTone.danger,
+                        icon: Icons.warning_amber_rounded,
+                      ),
+                    ],
+                    if (p.suspiciousReason != null ||
+                        (p.proofCheckReasons != null &&
+                            p.proofCheckReasons!.isNotEmpty))
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
-                          p.suspiciousReason!,
+                          p.suspiciousReason ?? p.proofCheckReasons!.join('; '),
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -676,9 +686,22 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
     final isAuditor = user.isAuditorOnly;
     final period = BillingMonth.fromWib(widget.repository.nowWib);
     final progress = widget.repository.collectionProgressForMonth(period);
-    final pendingPayments = widget.repository.payments
-        .where((p) => p.status == PaymentStatus.pending)
-        .toList();
+    final pendingPayments =
+        widget.repository.payments
+            .where((p) => p.status == PaymentStatus.pending)
+            .toList()
+          ..sort((a, b) {
+            final aSusp =
+                a.isFlaggedSuspicious ||
+                a.proofCheckVerdict == 'unknown' ||
+                a.proofCheckVerdict == 'not_receipt';
+            final bSusp =
+                b.isFlaggedSuspicious ||
+                b.proofCheckVerdict == 'unknown' ||
+                b.proofCheckVerdict == 'not_receipt';
+            if (aSusp != bSusp) return aSusp ? -1 : 1;
+            return b.submittedAtWib.compareTo(a.submittedAtWib);
+          });
     final flaggedRounds = widget.repository.patrolRounds
         .where((r) => r.status == PatrolRoundStatus.flagged)
         .toList();
@@ -720,6 +743,17 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
             ComplexReadinessCard(
               repository: widget.repository,
               nav: widget.nav,
+            ),
+            const SizedBox(height: 18),
+          ],
+          if (!widget.repository.isDemoMode &&
+              AppSessionScope.maybeOf(context)?.cloudAuth != null) ...<Widget>[
+            PushActivationCard(
+              session: AppSessionScope.maybeOf(context)!,
+              description:
+                  'Aktifkan notifikasi di perangkat ini supaya alarm darurat, bukti bayar iuran, sanggahan shift, dan pendaftaran warga langsung masuk.',
+              successMessage:
+                  'Notifikasi perangkat aktif! Alarm darurat & notifikasi pengurus akan langsung masuk.',
             ),
             const SizedBox(height: 18),
           ],

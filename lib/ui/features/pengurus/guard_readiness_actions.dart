@@ -22,23 +22,28 @@ Map<String, dynamic> scheduleSlotJson(ShiftAssignment a) {
 /// Months a new schedule should cover: this month, plus next month once the
 /// complex is in the last ten days (a complex made near month end would
 /// otherwise run out of schedule within days).
-List<BillingMonth> scheduleMonthsFor(DateTime nowWib) {
-  final thisMonth = BillingMonth(nowWib.year, nowWib.month);
-  final lastDay = DateTime.utc(nowWib.year, nowWib.month + 1, 0).day;
+List<BillingMonth> scheduleMonthsFor(
+  DateTime nowWib, {
+  DateTime? effectiveStart,
+}) {
+  final anchor = effectiveStart ?? nowWib;
+  final startMonth = BillingMonth(anchor.year, anchor.month);
+  final lastDay = DateTime.utc(anchor.year, anchor.month + 1, 0).day;
   return <BillingMonth>[
-    thisMonth,
-    if (lastDay - nowWib.day < 10) thisMonth.addMonths(1),
+    startMonth,
+    if (lastDay - anchor.day < 10) startMonth.addMonths(1),
   ];
 }
 
-/// Builds the rotating schedule and saves it: on the server in production
-/// (then reloads, so every committee phone and the post phone see the same
-/// schedule), or on this phone in demo mode. Returns the number of shifts
-/// saved.
+/// Builds the rotating fair schedule starting from [effectiveStartDate] (no
+/// back-date allowed) in [orderedGuardIds] order and saves it: on the server in
+/// production, or on this phone in demo mode. Returns the number of shifts saved.
 Future<AppResult<int>> publishGuardSchedule({
   required KomplekRepository repository,
   required AppSession? session,
   required List<BillingMonth> months,
+  DateTime? effectiveStartDate,
+  List<String>? orderedGuardIds,
 }) async {
   final blocker = repository.scheduleBlocker;
   if (blocker != null) {
@@ -46,15 +51,26 @@ Future<AppResult<int>> publishGuardSchedule({
       AppException(code: 'SCHEDULE_NOT_READY', message: blocker),
     );
   }
+  final reportRes = repository.draftFairScheduleForMonths(
+    months,
+    effectiveStartDate: effectiveStartDate,
+    orderedGuardIds: orderedGuardIds,
+  );
+  if (reportRes.isFailure) return AppFailure<int>(reportRes.errorOrNull!);
+  final allAssignments = reportRes.valueOrNull!.assignments;
+
   final rpc = repository.isDemoMode ? null : session?.effectiveRpcGateway;
   if (rpc == null) {
-    return repository.publishScheduleLocally(<ShiftAssignment>[
-      for (final m in months) ...repository.draftScheduleFor(m),
-    ]);
+    return repository.publishScheduleLocally(allAssignments);
   }
   var saved = 0;
   for (final m in months) {
-    final draft = repository.draftScheduleFor(m);
+    final draft = allAssignments
+        .where(
+          (a) =>
+              a.shiftDateWib.year == m.year && a.shiftDateWib.month == m.month,
+        )
+        .toList();
     if (draft.isEmpty) continue;
     final res = await rpc.publishShiftSchedule(
       monthStart: DateTime.utc(m.year, m.month),

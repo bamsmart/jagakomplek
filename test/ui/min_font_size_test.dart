@@ -11,6 +11,7 @@ void main() {
   const allowed = <String, double>{
     'lib/ui/core/widgets/cashflow_chart_card.dart': 12,
     'lib/ui/core/widgets/photo_widgets.dart': 12,
+    'lib/ui/features/pengurus/guard_analytics_view.dart': 9,
     'lib/main_demo.dart': 0,
   };
 

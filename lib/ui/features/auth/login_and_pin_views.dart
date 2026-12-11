@@ -327,10 +327,7 @@ class _LoginViewState extends State<LoginView> {
                               color: AppColors.border,
                               width: 1.2,
                             ),
-                            textStyle: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
+                            textStyle: AppButtonStyles.buttonText(fontSize: 15),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(
                                 AppSpacing.buttonRadius,
@@ -783,6 +780,19 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
     super.initState();
     unawaited(_recoverLostSelfie());
     unawaited(_loadBiometricState());
+    _checkAlreadyCheckedIn();
+  }
+
+  void _checkAlreadyCheckedIn() {
+    final current = widget.repository.currentGuard;
+    if (current != null &&
+        widget.repository.activeAttendanceFor(current.id) != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.nav.currentRoute == AppRoute.satpamMasukShift) {
+          widget.nav.go(AppRoute.satpamHome);
+        }
+      });
+    }
   }
 
   bool _prefilledPosCode = false;
@@ -1048,19 +1058,25 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
         if (!mounted) return;
         if (checkInRes.isFailure) {
           final err = checkInRes.errorOrNull!;
-          if (err.code == 'POS_REVOKED') {
-            unawaited(session.handlePosDeviceRevoked(err.message));
-          }
-          if (_usedBiometricPin && _isPinError(err.code)) {
-            _usedBiometricPin = false;
-            await _forgetStalePin(guardId);
+          if (err.code == 'ALREADY_CHECKED_IN' ||
+              err.message.contains('tercatat masuk')) {
+            cloudVerified = true;
+          } else {
+            if (err.code == 'POS_REVOKED') {
+              unawaited(session.handlePosDeviceRevoked(err.message));
+            }
+            if (_usedBiometricPin && _isPinError(err.code)) {
+              _usedBiometricPin = false;
+              await _forgetStalePin(guardId);
+              return;
+            }
+            setState(() => _errorMessage = err.message);
             return;
           }
-          setState(() => _errorMessage = err.message);
-          return;
+        } else {
+          cloudVerified = true;
+          cloudAttendanceId = checkInRes.valueOrNull!.attendanceId;
         }
-        cloudVerified = true;
-        cloudAttendanceId = checkInRes.valueOrNull!.attendanceId;
       } finally {
         if (mounted) {
           setState(() => _isSubmitting = false);
@@ -1096,12 +1112,17 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
     }
     _usedBiometricPin = false;
     setState(() => _errorMessage = null);
+    final isResume = cloudVerified && cloudAttendanceId == null;
     unawaited(
       Future<void>.microtask(() {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Shift dimulai. Selamat bertugas di pos!'),
+          SnackBar(
+            content: Text(
+              isResume
+                  ? 'Anda sudah tercatat masuk pada shift ini. Selamat bertugas!'
+                  : 'Shift dimulai. Selamat bertugas di pos!',
+            ),
           ),
         );
       }),
@@ -1300,6 +1321,68 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                       },
                     ),
                     const SizedBox(height: 18),
+                    if (selectedId != null &&
+                        widget.repository.activeAttendanceFor(selectedId) !=
+                            null) ...<Widget>[
+                      AppSurfaceCard(
+                        key: const ValueKey<String>(
+                          'guard_already_checked_in_card',
+                        ),
+                        backgroundColor: AppColors.successBg,
+                        borderColor: AppColors.successBorder,
+                        child: Row(
+                          children: <Widget>[
+                            Icon(
+                              Icons.check_circle_outline_rounded,
+                              color: AppColors.successText,
+                              size: 24,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    'Anda sudah tercatat masuk pada shift ini',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.successText,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Shift sedang aktif di pos. Masukkan PIN Anda untuk melanjutkan.',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (selectedId ==
+                                widget.repository.currentGuard?.id) ...<Widget>[
+                              const SizedBox(width: 8),
+                              SizedBox(
+                                width: 120,
+                                child: AppPrimaryButton(
+                                  key: const ValueKey<String>(
+                                    'go_to_satpam_home_btn',
+                                  ),
+                                  label: 'Ke beranda',
+                                  height: 38,
+                                  onPressed: () {
+                                    widget.nav.go(AppRoute.satpamHome);
+                                  },
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
                     if (_isPersonalPhone &&
                         _biometricAvailable &&
                         _biometricPinSaved) ...<Widget>[
@@ -1310,10 +1393,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                         label: const Text('Masuk pakai sidik jari / wajah'),
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size.fromHeight(56),
-                          textStyle: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          textStyle: AppButtonStyles.buttonText(fontSize: 16),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -1516,9 +1596,8 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                                     AppSpacing.buttonRadius,
                                   ),
                                 ),
-                                textStyle: const TextStyle(
+                                textStyle: AppButtonStyles.buttonText(
                                   fontSize: 14,
-                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                               icon: const Icon(

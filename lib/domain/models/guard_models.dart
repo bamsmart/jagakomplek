@@ -62,6 +62,7 @@ class GuardProfile {
     this.endDateWib,
     this.isActive = true,
     this.photoBytes,
+    this.photoUrl,
   });
 
   final String id;
@@ -80,6 +81,7 @@ class GuardProfile {
 
   /// Official face photo shown to residents (set by pengurus or the guard).
   final Uint8List? photoBytes;
+  final String? photoUrl;
 
   /// Same guard with a new monthly salary and reserve per-shift rate.
   GuardProfile withRates({
@@ -100,9 +102,14 @@ class GuardProfile {
     endDateWib: endDateWib,
     isActive: isActive,
     photoBytes: photoBytes,
+    photoUrl: photoUrl,
   );
 
-  GuardProfile withPhoto(Uint8List? bytes) => GuardProfile(
+  GuardProfile withPhoto(
+    Uint8List? bytes, {
+    String? photoUrl,
+    bool clearPhotoUrl = false,
+  }) => GuardProfile(
     id: id,
     complexId: complexId,
     userId: userId,
@@ -117,6 +124,25 @@ class GuardProfile {
     endDateWib: endDateWib,
     isActive: isActive,
     photoBytes: bytes,
+    photoUrl: clearPhotoUrl ? null : (photoUrl ?? this.photoUrl),
+  );
+
+  GuardProfile withPhotoUrl(String? url) => GuardProfile(
+    id: id,
+    complexId: complexId,
+    userId: userId,
+    fullName: fullName,
+    initials: initials,
+    phone: phone,
+    guardType: guardType,
+    phoneMode: phoneMode,
+    baseSalaryIdr: baseSalaryIdr,
+    reserveShiftRateIdr: reserveShiftRateIdr,
+    joinDateWib: joinDateWib,
+    endDateWib: endDateWib,
+    isActive: isActive,
+    photoBytes: photoBytes,
+    photoUrl: url,
   );
 }
 
@@ -286,6 +312,7 @@ class ShiftAttendance {
     this.shiftFraction = 1.0,
     this.completedRoundsCount = 0,
     this.selfieBytes,
+    this.selfieUrl,
   });
 
   final String id;
@@ -302,14 +329,19 @@ class ShiftAttendance {
 
   /// Check-in selfie taken at the post (null in demo without a camera).
   final Uint8List? selfieBytes;
+  final String? selfieUrl;
 
-  /// Counted as attended if logged in with selfie & completed at least 1 patrol round.
-  bool get countsAsAttended => selfieCaptured && completedRoundsCount >= 1;
+  /// Counted as attended if logged in with selfie & completed at least 1 patrol round
+  /// (or logged in emergency mode).
+  bool get countsAsAttended =>
+      (selfieCaptured && completedRoundsCount >= 1) || isEmergencyWeb;
 
   ShiftAttendance copyWith({
     DateTime? logoutAtWib,
     double? shiftFraction,
     int? completedRoundsCount,
+    Uint8List? selfieBytes,
+    String? selfieUrl,
   }) {
     return ShiftAttendance(
       id: id,
@@ -323,7 +355,8 @@ class ShiftAttendance {
       isHoldingFromPrevious: isHoldingFromPrevious,
       shiftFraction: shiftFraction ?? this.shiftFraction,
       completedRoundsCount: completedRoundsCount ?? this.completedRoundsCount,
-      selfieBytes: selfieBytes,
+      selfieBytes: selfieBytes ?? this.selfieBytes,
+      selfieUrl: selfieUrl ?? this.selfieUrl,
     );
   }
 }
@@ -651,6 +684,8 @@ class GuardCurrentDisplayState {
     this.guardName,
     this.guardInitials,
     this.guardPhotoBytes,
+    this.guardPhotoUrl,
+    this.guardPhotoBucket,
     this.guardPhotoCaption,
     this.badgeText,
     this.emergencyNumber,
@@ -667,6 +702,10 @@ class GuardCurrentDisplayState {
 
   /// Face of the guard on duty: today's check-in selfie, else the profile photo.
   final Uint8List? guardPhotoBytes;
+  final String? guardPhotoUrl;
+
+  /// Storage bucket name (`'selfies'` or `'avatars'`) for [guardPhotoUrl].
+  final String? guardPhotoBucket;
   final String? guardPhotoCaption;
   final String? badgeText;
   final String? emergencyNumber;

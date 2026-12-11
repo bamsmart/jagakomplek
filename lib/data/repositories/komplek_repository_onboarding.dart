@@ -438,8 +438,14 @@ extension KomplekOnboarding on KomplekRepository {
     required String title,
     required String targetValue,
   }) {
-    final cleanTitle = title.trim();
-    final target = targetValue.trim();
+    final cleanTitle = AppInputValidators.sanitizeText(
+      title,
+      maxLength: AppTextLimits.shortText,
+    );
+    final target = AppInputValidators.sanitizeText(
+      targetValue,
+      maxLength: AppTextLimits.note,
+    );
     const categories = <String>{
       'cctv',
       'whatsapp',
@@ -1047,50 +1053,83 @@ extension KomplekOnboarding on KomplekRepository {
   /// Rotating schedule for [month] using every active guard (one guard
   /// covers every slot). Only shifts that have not ended yet are included;
   /// shifts already started are left to the server, which never changes them.
-  List<ShiftAssignment> draftScheduleFor(BillingMonth month) {
-    final active = _guards.where((g) => g.isActive).toList();
-    if (active.isEmpty) return const <ShiftAssignment>[];
-    final rotation = active
-        .map(
-          (g) => g.guardType == GuardType.permanent
-              ? g
-              : GuardProfile(
-                  id: g.id,
-                  complexId: g.complexId,
-                  userId: g.userId,
-                  fullName: g.fullName,
-                  initials: g.initials,
-                  phone: g.phone,
-                  guardType: GuardType.permanent,
-                  phoneMode: g.phoneMode,
-                  baseSalaryIdr: g.baseSalaryIdr,
-                  reserveShiftRateIdr: g.reserveShiftRateIdr,
-                  joinDateWib: g.joinDateWib,
-                ),
-        )
-        .toList();
-    final now = nowWib;
-    final report = scheduleEngine.generateMonthlySchedule(
-      complexId: _config.complexId,
-      month: month,
-      permanentGuards: rotation,
-      shiftConfigs: _shiftConfigs,
+  /// Generates a fair schedule for [month] starting at [effectiveStartDate]
+  /// (defaults to today WIB, never back-dated) and honoring [orderedGuardIds]
+  /// for the shift rotation order ("mulai dari siapa, lanjut siapa").
+  List<ShiftAssignment> draftScheduleFor(
+    BillingMonth month, {
+    DateTime? effectiveStartDate,
+    List<String>? orderedGuardIds,
+  }) {
+    final res = draftFairScheduleForMonths(
+      <BillingMonth>[month],
+      effectiveStartDate: effectiveStartDate,
+      orderedGuardIds: orderedGuardIds,
     );
-    var turn = 0;
-    final out = <ShiftAssignment>[];
-    for (final a in report.assignments) {
-      if (!a.endWib.isAfter(now)) continue;
-      out.add(
-        a.guardId == null || a.isWeeklyOffSlot
-            ? a.copyWith(
-                guardId: rotation[turn++ % rotation.length].id,
-                isWeeklyOffSlot: false,
-                isPublished: true,
-              )
-            : a.copyWith(isPublished: true),
+    return res.valueOrNull?.assignments ?? const <ShiftAssignment>[];
+  }
+
+  /// Generates one continuous fair schedule across [months] starting from
+  /// [effectiveStartDate] (must not be before today WIB).
+  AppResult<ScheduleGenerationReport> draftFairScheduleForMonths(
+    List<BillingMonth> months, {
+    DateTime? effectiveStartDate,
+    List<String>? orderedGuardIds,
+  }) {
+    final active = _guards.where((g) => g.isActive).toList();
+    if (active.isEmpty || months.isEmpty) {
+      return const AppFailure<ScheduleGenerationReport>(
+        AppException(
+          code: 'NO_GUARDS',
+          message: 'Tambah satpam dulu sebelum membuat jadwal.',
+        ),
       );
     }
-    return out;
+
+    final ordered = <GuardProfile>[];
+    if (orderedGuardIds != null && orderedGuardIds.isNotEmpty) {
+      for (final id in orderedGuardIds) {
+        final found = active.where((g) => g.id == id).firstOrNull;
+        if (found != null && !ordered.any((g) => g.id == found.id)) {
+          ordered.add(found);
+        }
+      }
+    }
+    for (final g in active) {
+      if (!ordered.any((o) => o.id == g.id)) {
+        ordered.add(g);
+      }
+    }
+
+    final now = nowWib;
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final sortedMonths = List<BillingMonth>.from(months)..sort();
+    final firstMonthStart = DateTime.utc(
+      sortedMonths.first.year,
+      sortedMonths.first.month,
+    );
+    final requestedStart = effectiveStartDate == null
+        ? (firstMonthStart.isAfter(today) ? firstMonthStart : today)
+        : DateTime.utc(
+            effectiveStartDate.year,
+            effectiveStartDate.month,
+            effectiveStartDate.day,
+          );
+    final lastMonthEnd = DateTime.utc(
+      sortedMonths.last.year,
+      sortedMonths.last.month + 1,
+      0,
+    );
+
+    return scheduleEngine.generateFairSchedule(
+      complexId: _config.complexId,
+      effectiveStartDate: requestedStart,
+      endDateInclusive: lastMonthEnd,
+      todayWib: today,
+      orderedGuards: ordered,
+      shiftConfigs: _shiftConfigs,
+      minEndAfterWib: now,
+    );
   }
 
   /// Demo / offline counterpart of `publish_shift_schedule`: replaces the

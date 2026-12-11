@@ -85,6 +85,8 @@ class ExtraActivitySubmission {
     this.hasBeforeAndAfterPhotos = true,
     this.beforePhotoBytes,
     this.afterPhotoBytes,
+    this.beforePhotoPath,
+    this.afterPhotoPath,
     this.sameLocationVerified = true,
     this.status = ApprovalStatus.pending,
     this.approvedByUserId,
@@ -99,6 +101,8 @@ class ExtraActivitySubmission {
   final bool hasBeforeAndAfterPhotos;
   final Uint8List? beforePhotoBytes;
   final Uint8List? afterPhotoBytes;
+  final String? beforePhotoPath;
+  final String? afterPhotoPath;
   final bool sameLocationVerified;
   final ApprovalStatus status;
   final String? approvedByUserId;
@@ -117,6 +121,8 @@ class ExtraActivitySubmission {
       hasBeforeAndAfterPhotos: hasBeforeAndAfterPhotos,
       beforePhotoBytes: beforePhotoBytes,
       afterPhotoBytes: afterPhotoBytes,
+      beforePhotoPath: beforePhotoPath,
+      afterPhotoPath: afterPhotoPath,
       sameLocationVerified: sameLocationVerified,
       status: status ?? this.status,
       approvedByUserId: approvedByUserId ?? this.approvedByUserId,
@@ -247,6 +253,7 @@ class Payslip {
     required this.cashAdvanceDeductionIdr,
     required this.carryOverCashAdvanceIdr,
     required this.netPayIdr,
+    this.carryOverDeficitIdr = 0,
     this.paidNote,
   });
 
@@ -271,6 +278,7 @@ class Payslip {
   final int cashAdvanceDeductionIdr;
   final int carryOverCashAdvanceIdr;
   final int netPayIdr;
+  final int carryOverDeficitIdr;
   final String? paidNote;
 }
 

@@ -194,7 +194,8 @@ void main() {
         expect(queue.isOnline, isFalse);
         expect(queue.pendingCount, 1);
         expect(queue.deadLetterCount, 0);
-        expect(queue.pendingItems.single.retryCount, 1);
+        // S-08: Network errors must not consume retryCount toward dead-letter.
+        expect(queue.pendingItems.single.retryCount, 0);
       },
     );
 

@@ -14,6 +14,7 @@ import 'package:jaga_komplek/ui/core/widgets/guard_schedule_days.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
+import 'package:jaga_komplek/ui/features/pengurus/guard_analytics_view.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
@@ -38,21 +39,28 @@ class _AdminGuardsAndPatrolSectionState
       final bytes = await pickGuardFacePhoto(
         context,
         mediaOcrService: widget.repository.mediaOcrService,
-        hasPhoto: g.photoBytes != null,
+        hasPhoto:
+            g.photoBytes != null ||
+            (g.photoUrl != null && g.photoUrl!.isNotEmpty),
       );
-      if (bytes == null) return;
+      if (bytes == null || !mounted) return;
       final res = widget.repository.setGuardPhoto(
         guardId: g.id,
         photoBytes: bytes.isEmpty ? null : bytes,
       );
+      final isCloud = !widget.repository.isDemoMode;
       messenger.showSnackBar(
         SnackBar(
           content: Text(
             res.isFailure
                 ? res.errorOrNull!.message
                 : bytes.isEmpty
-                ? 'Foto ${g.fullName} dihapus.'
-                : 'Foto ${g.fullName} tampil di beranda warga saat bertugas.',
+                ? (isCloud
+                      ? 'Menghapus foto ${g.fullName} di server…'
+                      : 'Foto ${g.fullName} dihapus.')
+                : (isCloud
+                      ? 'Menyimpan foto ${g.fullName} ke server…'
+                      : 'Foto ${g.fullName} tampil di beranda warga saat bertugas.'),
           ),
         ),
       );
@@ -81,6 +89,7 @@ class _AdminGuardsAndPatrolSectionState
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text('PIN baru ${g.fullName}'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -153,6 +162,7 @@ class _AdminGuardsAndPatrolSectionState
                 leading: GuardPortrait(
                   initials: g.initials,
                   photoBytes: g.photoBytes,
+                  photoUrl: g.photoUrl,
                   size: 40,
                   viewerTitle: g.fullName,
                 ),
@@ -284,6 +294,7 @@ class _AdminGuardsAndPatrolSectionState
                 'Patroli',
                 'Jadwal',
                 'Satpam & Slip gaji',
+                'Analitik',
                 if (_showLocalOnlyTools) 'Penilaian',
               ].map((t) {
                 return ChoiceChip(
@@ -549,7 +560,12 @@ class _AdminGuardsAndPatrolSectionState
                   ),
                 ),
               ),
-            for (final adv in repo.cashAdvances.where((a) => !a.isActive))
+            for (final adv in repo.cashAdvances.where(
+              (a) =>
+                  !a.isActive &&
+                  a.approvedByUserId == null &&
+                  a.remainingIdr > 0,
+            ))
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: AppSurfaceCard(
@@ -562,7 +578,14 @@ class _AdminGuardsAndPatrolSectionState
                         ),
                       ),
                       FilledButton(
-                        onPressed: () => repo.approveCashAdvance(adv.id),
+                        onPressed: () {
+                          final res = repo.approveCashAdvance(adv.id);
+                          if (res.isFailure) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(res.errorOrNull!.message)),
+                            );
+                          }
+                        },
                         child: const Text('Setujui kasbon'),
                       ),
                     ],
@@ -619,6 +642,7 @@ class _AdminGuardsAndPatrolSectionState
                             GuardPortrait(
                               initials: g.initials,
                               photoBytes: g.photoBytes,
+                              photoUrl: g.photoUrl,
                               size: 48,
                               viewerTitle: g.fullName,
                             ),
@@ -629,7 +653,10 @@ class _AdminGuardsAndPatrolSectionState
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 4,
                                 ),
-                                textStyle: const TextStyle(fontSize: 14),
+                                textStyle: AppButtonStyles.buttonText(
+                                  fontSize: 14,
+                                  weight: FontWeight.w600,
+                                ),
                               ),
                               onPressed: () => _changeGuardPhoto(context, g),
                               child: Text(
@@ -741,7 +768,7 @@ class _AdminGuardsAndPatrolSectionState
                 },
               ),
             ),
-        ] else ...<Widget>[
+        ] else if (_subTab == 'Penilaian') ...<Widget>[
           Row(
             children: <Widget>[
               const Expanded(
@@ -885,6 +912,8 @@ class _AdminGuardsAndPatrolSectionState
                 ),
               ),
             ),
+        ] else if (_subTab == 'Analitik') ...<Widget>[
+          GuardAnalyticsView(repository: repo),
         ],
       ],
     );

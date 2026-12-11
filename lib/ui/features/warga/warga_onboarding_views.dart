@@ -13,6 +13,7 @@ import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
+import 'package:jaga_komplek/ui/core/widgets/push_activation_card.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/onboarding/onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
@@ -571,6 +572,7 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         key: const ValueKey<String>('registration_rejected_dialog'),
         icon: Icon(Icons.block_outlined, color: AppColors.dangerText),
         title: Text(ctx.l10n.dialogRegistrationRejectedTitle),
@@ -1301,7 +1303,7 @@ class NotificationSettingsView extends StatelessWidget {
             if (!repository.isDemoMode &&
                 AppSessionScope.maybeOf(context)?.cloudAuth !=
                     null) ...<Widget>[
-              _PushActivationCard(session: AppSessionScope.maybeOf(context)!),
+              PushActivationCard(session: AppSessionScope.maybeOf(context)!),
               const SizedBox(height: 12),
             ],
             AppSurfaceCard(
@@ -1453,89 +1455,6 @@ class InstallAppGuideView extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _PushActivationCard extends StatefulWidget {
-  const _PushActivationCard({required this.session});
-
-  final AppSession session;
-
-  @override
-  State<_PushActivationCard> createState() => _PushActivationCardState();
-}
-
-class _PushActivationCardState extends State<_PushActivationCard> {
-  bool _busy = false;
-  bool _enabled = false;
-
-  Future<void> _activate() async {
-    if (_busy) return;
-    final cloudAuth = widget.session.cloudAuth;
-    if (cloudAuth == null) return;
-    setState(() => _busy = true);
-    try {
-      final res = await cloudAuth.pushService.requestPermissionAndRegister();
-      if (!mounted) return;
-      if (res.isSuccess) {
-        setState(() => _enabled = true);
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            res.isSuccess
-                ? 'Notifikasi perangkat aktif! Info darurat & iuran akan langsung masuk.'
-                : res.errorOrNull!.message,
-          ),
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() => _busy = false);
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final active =
-        _enabled ||
-        (widget.session.cloudAuth?.pushService.registeredToken != null);
-    return AppSurfaceCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          StatusPill(
-            label: active ? 'Notifikasi perangkat aktif' : 'Belum diaktifkan',
-            tone: active ? SemanticTone.success : SemanticTone.warning,
-            icon: active
-                ? Icons.notifications_active_outlined
-                : Icons.notifications_off_outlined,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Aktifkan notifikasi supaya alarm darurat, status verifikasi iuran, dan jadwal patroli masuk langsung ke HP Anda.',
-            style: TextStyle(
-              fontSize: 14,
-              color: AppColors.textSecondary,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 12),
-          AppPrimaryButton(
-            key: const ValueKey<String>('activate_push_btn'),
-            label: _busy
-                ? 'Mengaktifkan notifikasi...'
-                : active
-                ? 'Perbarui token notifikasi'
-                : 'Aktifkan notifikasi di perangkat ini',
-            icon: Icons.notifications_active_rounded,
-            onPressed: _busy ? null : _activate,
-          ),
-        ],
       ),
     );
   }

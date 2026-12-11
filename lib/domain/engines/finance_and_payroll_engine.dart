@@ -172,7 +172,9 @@ final class FinanceAndPayrollEngine {
     var income = 0;
     var expense = 0;
     for (final tx in transactions) {
-      if (tx.reversesTransactionId != null || reversedIds.contains(tx.id)) {
+      if (tx.reversesTransactionId != null ||
+          reversedIds.contains(tx.id) ||
+          (tx.requiresSecondApproval && tx.secondApprovedByUserId == null)) {
         continue;
       }
       if (tx.txDateWib.year == periodMonth.year &&
@@ -243,8 +245,18 @@ final class FinanceAndPayrollEngine {
     required GuardMonthlyRatingSummary rating,
     required ComplexConfig config,
   }) {
+    final hasCoordinator = rating.coordinatorStars > 0;
+    if (!hasCoordinator && rating.citizenStars.isEmpty) {
+      // S-24: Neutral 1.0x fallback when neither coordinator nor citizens rated.
+      return (finalScore: 4.0, multiplier: 1.0);
+    }
+
     final double finalScore;
-    if (rating.citizenStars.isEmpty ||
+    if (!hasCoordinator) {
+      finalScore =
+          rating.citizenStars.reduce((a, b) => a + b) /
+          rating.citizenStars.length;
+    } else if (rating.citizenStars.isEmpty ||
         rating.citizenStars.length < config.minCitizenVotesForWeightedRating) {
       finalScore = rating.coordinatorStars;
     } else {
@@ -268,21 +280,26 @@ final class FinanceAndPayrollEngine {
     return (finalScore: roundedScore, multiplier: multiplier);
   }
 
-  /// Validates cash advance request (max 50% base salary, max 1 active).
+  /// Validates cash advance request (max 50% base salary, max 1 active/pending).
   AppResult<void> validateCashAdvanceRequest({
     required GuardProfile guard,
     required int requestedAmountIdr,
     required List<CashAdvance> existingAdvances,
+    String? excludeAdvanceId,
   }) {
-    final hasActive = existingAdvances.any(
-      (a) => a.guardId == guard.id && a.isActive && a.remainingIdr > 0,
+    final hasBlocking = existingAdvances.any(
+      (a) =>
+          a.id != excludeAdvanceId &&
+          a.guardId == guard.id &&
+          a.remainingIdr > 0 &&
+          (a.isActive || a.approvedByUserId == null),
     );
-    if (hasActive) {
+    if (hasBlocking) {
       return const AppFailure(
         AppException(
           code: 'ACTIVE_CASH_ADVANCE_EXISTS',
           message:
-              'Masih ada kasbon aktif. Lunasi dulu sebelum mengajukan kasbon baru.',
+              'Masih ada kasbon aktif atau menunggu persetujuan. Selesaikan dulu sebelum mengajukan kasbon baru.',
         ),
       );
     }
@@ -340,12 +357,19 @@ final class FinanceAndPayrollEngine {
             .round();
     final cappedBonus = math.min(rawBonus, config.maxMonthlyBonusIdr);
 
+    final appliedPatrolDeduction = math.min(
+      pointsSummary.cappedMissedRoundDeductionIdr,
+      proratedBase,
+    );
+
     final grossBeforeAdvance =
         proratedBase +
         extraShiftsIdr +
         cappedBonus -
-        pointsSummary.cappedMissedRoundDeductionIdr +
+        appliedPatrolDeduction +
         carryOverAdjustmentIdr;
+
+    final carryOverDeficit = grossBeforeAdvance < 0 ? -grossBeforeAdvance : 0;
 
     var advanceDeduction = 0;
     var carryOverAdvance = 0;
@@ -381,10 +405,11 @@ final class FinanceAndPayrollEngine {
       ratingScore: rating.finalScore,
       ratingMultiplier: rating.multiplier,
       bonusIdr: cappedBonus,
-      patrolDeductionAppliedIdr: pointsSummary.cappedMissedRoundDeductionIdr,
+      patrolDeductionAppliedIdr: appliedPatrolDeduction,
       cashAdvanceDeductionIdr: advanceDeduction,
       carryOverCashAdvanceIdr: carryOverAdvance,
       netPayIdr: netPay,
+      carryOverDeficitIdr: carryOverDeficit,
     );
   }
 
@@ -404,9 +429,15 @@ final class FinanceAndPayrollEngine {
         continue;
       }
 
-      final monthsWorked =
+      var monthsWorked =
           (lebaranDateWib.year - guard.joinDateWib.year) * 12 +
           (lebaranDateWib.month - guard.joinDateWib.month);
+      if (lebaranDateWib.day < guard.joinDateWib.day) {
+        monthsWorked--;
+      }
+      if (monthsWorked < 0) {
+        monthsWorked = 0;
+      }
       if (monthsWorked >= 12) {
         totalThr += guard.baseSalaryIdr;
       } else if (monthsWorked > 0) {
@@ -419,7 +450,7 @@ final class FinanceAndPayrollEngine {
         : (totalThr / eligibleHouseCount).ceil();
     final perHouseMonthly = installmentMonths <= 0
         ? perHouseTotal
-        : (perHouseTotal / installmentMonths).ceil();
+        : perHouseTotal ~/ installmentMonths;
 
     return ThrAllocationSummary(
       totalThrIdr: totalThr,

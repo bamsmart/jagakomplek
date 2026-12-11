@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
 import 'package:flutter/widgets.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/biometric_unlock_service.dart';
 import 'package:jaga_komplek/data/services/connectivity_monitor.dart';
 import 'package:jaga_komplek/data/services/firebase_supabase_bootstrap.dart';
 import 'package:jaga_komplek/data/services/local_snapshot_cache.dart';
@@ -13,6 +14,7 @@ import 'package:jaga_komplek/data/services/supabase_data_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_snapshot_hydrator.dart';
+import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -72,6 +74,7 @@ class AppSession extends ChangeNotifier {
 
   bool _hadFirebaseUser = false;
   bool _signingOutOnPurpose = false;
+  int _sessionEpoch = 0;
 
   Future<void> _rememberSignedIn(bool signedIn) async {
     try {
@@ -357,10 +360,12 @@ class AppSession extends ChangeNotifier {
 
   /// Flushes queued offline photos/payments and schedules exponential backoff
   /// retries (`OfflineSyncQueue.nextBackoffDelay`) if transient errors remain.
-  Future<AppResult<int>> flushOfflineQueueWithBackoff() async {
+  Future<AppResult<int>> flushOfflineQueueWithBackoff({
+    bool forceOnline = false,
+  }) async {
     _offlineRetryTimer?.cancel();
     _offlineRetryTimer = null;
-    if (!_repository.syncQueue.isOnline) {
+    if (!forceOnline && !_repository.syncQueue.isOnline) {
       return const AppFailure<int>(
         AppException(
           code: 'OFFLINE',
@@ -369,7 +374,7 @@ class AppSession extends ChangeNotifier {
         ),
       );
     }
-    final res = await _repository.flushOfflineSync(forceOnline: false);
+    final res = await _repository.flushOfflineSync(forceOnline: forceOnline);
     if (res.isFailure) {
       final err = res.errorOrNull!;
       if (err.code == 'POS_REVOKED') {
@@ -404,10 +409,22 @@ class AppSession extends ChangeNotifier {
           message: sessionExpiredMessage,
         );
       }
+      _sessionEpoch++;
       unawaited(_liveEventsSubscription?.cancel());
       _liveEventsSubscription = null;
       _realtimeDebounceTimer?.cancel();
       _offlineRetryTimer?.cancel();
+      cloudAuth?.storageService.clearCache();
+      final push = cloudAuth?.pushService;
+      if (push != null) {
+        unawaited(push.unregisterCurrentToken());
+      }
+      unawaited(_snapshotCache.clear());
+      unawaited(_repository.syncQueue.clear());
+      final blobStore = cloudAuth?.dataGateway.photoBlobStore;
+      if (blobStore != null) {
+        unawaited(blobStore.clear());
+      }
       final hadMemberships =
           _cloudMemberships.isNotEmpty || _activeCloudComplexId != null;
       _cloudMemberships = const <RemoteComplexMembership>[];
@@ -415,7 +432,9 @@ class AppSession extends ChangeNotifier {
       _isUsingCachedOfflineSnapshot = false;
       _cachedSnapshotSavedAtUtc = null;
       if (!_repository.isDemoMode) {
-        _repository = SupabaseSnapshotHydrator.createAwaitingAuthRepository();
+        _repository = SupabaseSnapshotHydrator.createAwaitingAuthRepository(
+          offlineQueueStorage: const SharedPrefsOfflineQueueStorage(),
+        );
         _initialRoute = AppRoute.login;
         notifyListeners();
         return;
@@ -515,7 +534,9 @@ class AppSession extends ChangeNotifier {
 
   Future<bool> _restoreCachedSnapshotIfAvailable() async {
     if (_repository.isDemoMode) return false;
-    final cached = await _snapshotCache.load();
+    final cached = await _snapshotCache.load(
+      expectedAuthUid: cloudAuth?.currentFirebaseUser?.uid,
+    );
     if (cached == null || !cached.profile.hasActiveComplex) return false;
     final hydrated = SupabaseSnapshotHydrator.buildRepository(
       profile: cached.profile,
@@ -584,12 +605,16 @@ class AppSession extends ChangeNotifier {
       );
     }
     if (_hydratingSnapshot) {
-      if (inPlaceIfSameComplex) _refreshQueued = true;
+      _refreshQueued = true;
       return AppSuccess<KomplekRepository>(_repository);
     }
+    final epoch = _sessionEpoch;
     _hydratingSnapshot = true;
     try {
       final profileRes = await rpc.getMySessionProfile();
+      if (_disposed || epoch != _sessionEpoch) {
+        return AppSuccess<KomplekRepository>(_repository);
+      }
       if (profileRes.isFailure) {
         final err = profileRes.errorOrNull!;
         if (err.code == 'POS_REVOKED') {
@@ -650,6 +675,9 @@ class AppSession extends ChangeNotifier {
       }
 
       final snapRes = await fetchFn(complexId);
+      if (_disposed || epoch != _sessionEpoch) {
+        return AppSuccess<KomplekRepository>(_repository);
+      }
       if (snapRes.isFailure) {
         final err = snapRes.errorOrNull!;
         if (OfflineSyncQueue.isNetworkErrorCode(err.code)) {
@@ -667,13 +695,16 @@ class AppSession extends ChangeNotifier {
       _connectivityMonitor?.reportNetworkSuccess();
       _isUsingCachedOfflineSnapshot = false;
       _cachedSnapshotSavedAtUtc = DateTime.now().toUtc();
-      unawaited(
-        _snapshotCache.save(
-          profile: profile,
-          snapshot: snapshot,
-          savedAtUtc: _cachedSnapshotSavedAtUtc,
-        ),
-      );
+      if (epoch == _sessionEpoch) {
+        unawaited(
+          _snapshotCache.save(
+            profile: profile,
+            snapshot: snapshot,
+            authUid: cloudAuth?.currentFirebaseUser?.uid,
+            savedAtUtc: _cachedSnapshotSavedAtUtc,
+          ),
+        );
+      }
 
       final hydrated = SupabaseSnapshotHydrator.buildRepository(
         profile: profile,
@@ -747,16 +778,40 @@ class AppSession extends ChangeNotifier {
   }
 
   AppRoute _baseRouteForProfile(RemoteSessionProfile profile) {
-    final intent = _consumePostLoginIntent();
+    final rawIntent = _consumePostLoginIntent();
     if (profile.isPosDevice) {
+      if (_repository.currentGuard != null) {
+        if (rawIntent == AppRoute.wargaDarurat ||
+            rawIntent == AppRoute.satpamDarurat) {
+          return AppRoute.satpamDarurat;
+        }
+        return AppRoute.satpamHome;
+      }
       return AppRoute.satpamMasukShift;
     }
     if (pendingInviteCode != null && pendingInviteCode!.trim().isNotEmpty) {
       return AppRoute.joinInvite;
     }
     final home = _homeRouteForProfile(profile);
+    final intent = _adaptIntentForProfile(rawIntent, profile);
     if (intent != null && _intentAllowed(intent, profile, home)) return intent;
     return home;
+  }
+
+  static AppRoute? _adaptIntentForProfile(
+    AppRoute? intent,
+    RemoteSessionProfile profile,
+  ) {
+    if (intent == null) return null;
+    if (intent == AppRoute.wargaDarurat && profile.primaryRole == 'satpam') {
+      return AppRoute.satpamDarurat;
+    }
+    if (intent.path.startsWith('/satpam') &&
+        profile.primaryRole != 'satpam' &&
+        profile.committeeRoles.isNotEmpty) {
+      return AppRoute.pengurusDashboard;
+    }
+    return intent;
   }
 
   AppRoute _homeRouteForProfile(RemoteSessionProfile profile) {
@@ -875,6 +930,10 @@ class AppSession extends ChangeNotifier {
     final blobStore =
         _photoBlobStoreOverride ?? cloudAuth?.dataGateway.photoBlobStore;
 
+    repo.syncQueue.setActiveScope(
+      complexId: complexId,
+      authUid: cloudAuth?.currentFirebaseUser?.uid,
+    );
     repo.attachCloudSync(
       offlinePhotoBlobStore: blobStore,
       cloudOfflineFlusher: flushFn == null
@@ -930,13 +989,32 @@ class AppSession extends ChangeNotifier {
         body: announcement.body,
         isImportant: announcement.isImportant,
       ),
-      onCloudSubmitComplaint: (complaint) => rpc.submitComplaint(
-        houseId: complaint.houseId,
-        category: complaint.category.label,
-        description: complaint.description,
-        isAnonymous: complaint.isAnonymous,
-        locationLabel: complaint.locationLabel,
-      ),
+      onCloudSubmitComplaint: (complaint) async {
+        String? beforeUrl;
+        if (complaint.beforePhotoBytes != null &&
+            complaint.beforePhotoBytes!.isNotEmpty &&
+            cloudAuth?.storageService != null) {
+          final up = await cloudAuth!.storageService.uploadJpeg(
+            bucket: StorageBuckets.complaints,
+            complexId: complexId,
+            objectName:
+                '${cloudAuth?.currentFirebaseUser?.uid ?? "anon"}/before_${DateTime.now().millisecondsSinceEpoch}.jpg',
+            bytes: complaint.beforePhotoBytes!,
+          );
+          if (up.isFailure) {
+            return AppFailure<String>(up.errorOrNull!);
+          }
+          beforeUrl = up.valueOrNull;
+        }
+        return rpc.submitComplaint(
+          houseId: complaint.houseId,
+          category: complaint.category.label,
+          description: complaint.description,
+          isAnonymous: complaint.isAnonymous,
+          locationLabel: complaint.locationLabel,
+          beforePhotoUrl: beforeUrl,
+        );
+      },
       onCloudRecordExpense: (clientOpId, expense) {
         final d = expense.txDateWib;
         final txDateIso =
@@ -951,6 +1029,342 @@ class AppSession extends ChangeNotifier {
           description: expense.description,
           txDateIso: txDateIso,
           linkedComponentId: expense.linkedFeeComponentId,
+        );
+      },
+      onCloudSetGuardPhoto: (guardId, photoBytes) async {
+        String? photoUrl;
+        if (photoBytes != null &&
+            photoBytes.isNotEmpty &&
+            cloudAuth?.storageService != null) {
+          final up = await cloudAuth!.storageService.uploadJpeg(
+            bucket: StorageBuckets.avatars,
+            complexId: complexId,
+            objectName:
+                'guard_${guardId}_${DateTime.now().millisecondsSinceEpoch}.jpg',
+            bytes: photoBytes,
+          );
+          if (up.isFailure) return AppFailure<void>(up.errorOrNull!);
+          photoUrl = up.valueOrNull;
+        }
+        return rpc.setGuardPhoto(guardId: guardId, photoUrl: photoUrl);
+      },
+      onCloudAssignComplaint: (complaintId, guardId, note) =>
+          rpc.assignComplaint(
+            complaintId: complaintId,
+            guardId: guardId,
+            note: note,
+          ),
+      onCloudResolveComplaint: (complaintId, afterPhotoBytes, note) async {
+        String? afterUrl;
+        if (afterPhotoBytes != null &&
+            afterPhotoBytes.isNotEmpty &&
+            cloudAuth?.storageService != null) {
+          final up = await cloudAuth!.storageService.uploadJpeg(
+            bucket: StorageBuckets.complaints,
+            complexId: complexId,
+            objectName:
+                '${cloudAuth?.currentFirebaseUser?.uid ?? "anon"}/after_${DateTime.now().millisecondsSinceEpoch}.jpg',
+            bytes: afterPhotoBytes,
+          );
+          if (up.isFailure) return AppFailure<void>(up.errorOrNull!);
+          afterUrl = up.valueOrNull;
+        }
+        if (afterUrl == null || afterUrl.isEmpty) {
+          return const AppFailure<void>(
+            AppException(
+              code: 'PHOTO_REQUIRED',
+              message: 'Foto after wajib diunggah.',
+            ),
+          );
+        }
+        return rpc.resolveComplaint(
+          complaintId: complaintId,
+          afterPhotoUrl: afterUrl,
+          note: note,
+        );
+      },
+      onCloudSubmitExtraActivity:
+          (
+            clientOpId,
+            guardId,
+            activityType,
+            notes,
+            beforeBytes,
+            afterBytes,
+          ) async {
+            String beforeUrl = '';
+            String afterUrl = '';
+            final storage = cloudAuth?.storageService;
+            if (beforeBytes == null ||
+                beforeBytes.isEmpty ||
+                afterBytes == null ||
+                afterBytes.isEmpty ||
+                storage == null) {
+              return const AppFailure<String>(
+                AppException(
+                  code: 'PHOTO_REQUIRED',
+                  message: 'Foto before dan after wajib diunggah.',
+                ),
+              );
+            }
+            final beforeUpload = await storage.uploadJpeg(
+              bucket: StorageBuckets.patrolPhotos,
+              complexId: complexId,
+              objectName:
+                  'activity/before_${DateTime.now().millisecondsSinceEpoch}.jpg',
+              bytes: beforeBytes,
+            );
+            if (beforeUpload.isFailure) {
+              return AppFailure<String>(beforeUpload.errorOrNull!);
+            }
+            beforeUrl = beforeUpload.valueOrNull ?? '';
+            if (beforeUrl.isEmpty) {
+              return const AppFailure<String>(
+                AppException(
+                  code: 'PHOTO_UPLOAD_FAILED',
+                  message: 'Foto before gagal diunggah.',
+                ),
+              );
+            }
+
+            final afterUpload = await storage.uploadJpeg(
+              bucket: StorageBuckets.patrolPhotos,
+              complexId: complexId,
+              objectName:
+                  'activity/after_${DateTime.now().millisecondsSinceEpoch}.jpg',
+              bytes: afterBytes,
+            );
+            if (afterUpload.isFailure) {
+              return AppFailure<String>(afterUpload.errorOrNull!);
+            }
+            afterUrl = afterUpload.valueOrNull ?? '';
+            if (afterUrl.isEmpty) {
+              return const AppFailure<String>(
+                AppException(
+                  code: 'PHOTO_UPLOAD_FAILED',
+                  message: 'Foto after gagal diunggah.',
+                ),
+              );
+            }
+            return rpc.submitExtraActivityIdempotent(
+              clientOperationId: clientOpId,
+              guardId: guardId,
+              activityType: activityType,
+              notes: notes,
+              beforePhotoUrl: beforeUrl,
+              afterPhotoUrl: afterUrl,
+            );
+          },
+      onCloudDecideExtraActivity: (activityId, approve, note) =>
+          rpc.decideExtraActivity(
+            activityId: activityId,
+            approve: approve,
+            note: note,
+          ),
+      onCloudReopenComplaint: (complaintId, reason) =>
+          rpc.reopenComplaint(complaintId: complaintId, reason: reason),
+      onCloudAddVehicle: (houseId, plateNumber, vehicleType, label) =>
+          rpc.addVehicle(
+            houseId: houseId,
+            plateNumber: plateNumber,
+            vehicleType: vehicleType,
+            label: label,
+          ),
+      onCloudRemoveVehicle: (vehicleId) =>
+          rpc.removeVehicle(vehicleId: vehicleId),
+      onCloudRegisterTenant:
+          (houseId, tenantName, tenantPhone, leaseEndDateWib, tenantEmail) =>
+              rpc.registerTenant(
+                houseId: houseId,
+                tenantName: tenantName,
+                tenantPhone: tenantPhone,
+                leaseEndDateWib: leaseEndDateWib,
+                tenantEmail: tenantEmail,
+              ),
+      onCloudUpdateHouseStatus:
+          (houseId, status, vacantFeeMode, heirProcess, agreementNote) =>
+              rpc.updateHouseStatus(
+                houseId: houseId,
+                status: status.name,
+                vacantFeeMode: vacantFeeMode?.name,
+                heirProcess: heirProcess,
+                agreementNote: agreementNote,
+              ),
+      onCloudMergeHouses: (childHouseId, targetHouseId) => rpc.mergeHouses(
+        childHouseId: childHouseId,
+        targetHouseId: targetHouseId,
+      ),
+      onCloudImportHouses: (rows) => rpc.importHouses(rows),
+      onCloudRecordPayrollPaid: (guardId, month, slip) => rpc.recordPayrollPaid(
+        guardId: guardId,
+        month: DateTime(month.year, month.month),
+        netPayIdr: slip.netPayIdr,
+        baseSalaryIdr: slip.proratedBaseIdr,
+        scheduledShifts: slip.scheduledShifts,
+        attendedShifts: slip.attendedShifts,
+        bonusIdr: slip.bonusIdr,
+        patrolDeductionIdr: slip.patrolDeductionAppliedIdr,
+        cashAdvanceDeductionIdr: slip.cashAdvanceDeductionIdr,
+      ),
+      onCloudRequestCashAdvance: (guardId, amountIdr, reason) =>
+          rpc.requestCashAdvance(
+            guardId: guardId,
+            amountIdr: amountIdr,
+            reason: reason,
+          ),
+      onCloudApproveCashAdvance: (cashAdvanceId) =>
+          rpc.approveCashAdvance(cashAdvanceId: cashAdvanceId),
+      onCloudRequestLeaveOrSwap: (guardId, assignmentId, requestType, reason) =>
+          rpc.requestLeaveOrSwap(
+            guardId: guardId,
+            assignmentId: assignmentId,
+            requestType: requestType,
+            reason: reason,
+          ),
+      onCloudClaimShiftOffer: (offerId, guardId) =>
+          rpc.claimShiftOffer(offerId: offerId, guardId: guardId),
+      onCloudApproveShiftOffer: (offerId) =>
+          rpc.approveShiftOffer(offerId: offerId),
+      onCloudSubmitGuardRatings: (month, ratings) => rpc.submitGuardRatings(
+        month: DateTime(month.year, month.month),
+        ratings: ratings,
+      ),
+      onCloudUpdateCoordinatorRating: (guardId, month, stars) =>
+          rpc.updateCoordinatorRating(
+            guardId: guardId,
+            month: DateTime(month.year, month.month),
+            stars: stars,
+          ),
+      onCloudLockMonthlyGuardRatings: (month) =>
+          rpc.lockMonthlyGuardRatings(month: DateTime(month.year, month.month)),
+      onCloudRecordCashPayment: (houseId, month) => rpc.recordCashPayment(
+        houseId: houseId,
+        month: DateTime(month.year, month.month),
+      ),
+      onCloudRecordOtherIncome:
+          (bankAccountId, category, amountIdr, description) =>
+              rpc.recordOtherIncome(
+                bankAccountId: bankAccountId,
+                category: category,
+                amountIdr: amountIdr,
+                description: description,
+              ),
+      onCloudCreateAccountTransfer:
+          (fromAccountId, toAccountId, amountIdr, note) =>
+              rpc.createAccountTransfer(
+                fromAccountId: fromAccountId,
+                toAccountId: toAccountId,
+                amountIdr: amountIdr,
+                note: note,
+              ),
+      onCloudApproveSecondExpense: (txId) =>
+          rpc.approveSecondExpense(txId: txId),
+      onCloudSubmitReconciliation:
+          (accountId, statementBalanceIdr, varianceNote) =>
+              rpc.submitReconciliation(
+                accountId: accountId,
+                statementBalanceIdr: statementBalanceIdr,
+                varianceNote: varianceNote,
+              ),
+      onCloudMarkReconciliationAudited: (recId) =>
+          rpc.markReconciliationAudited(recId: recId),
+      onCloudCloseMonthlyBook: (month, notes) => rpc.closeMonthlyBook(
+        month: DateTime(month.year, month.month),
+        notes: notes,
+      ),
+      onCloudMarkReportAudited: (reportId) =>
+          rpc.markReportAudited(reportId: reportId),
+      onCloudSubmitPaymentDispute: (paymentId, reason) =>
+          rpc.submitPaymentDispute(paymentId: paymentId, reason: reason),
+      onCloudSubmitPatrolDispute:
+          (roundId, guardId, reasonCategory, explanation) =>
+              rpc.submitPatrolDispute(
+                roundId: roundId,
+                guardId: guardId,
+                reasonCategory: reasonCategory,
+                explanation: explanation,
+              ),
+      onCloudDecidePatrolDispute: (disputeId, accept, decisionNote) =>
+          rpc.decidePatrolDispute(
+            disputeId: disputeId,
+            accept: accept,
+            decisionNote: decisionNote,
+          ),
+      onCloudCreateAdHocFee:
+          (
+            name,
+            monthlyAmountIdr,
+            startMonth,
+            installmentMonths,
+            targetStatuses,
+          ) => rpc.createAdHocFee(
+            name: name,
+            monthlyAmountIdr: monthlyAmountIdr,
+            startMonth: DateTime(startMonth.year, startMonth.month),
+            installmentMonths: installmentMonths,
+            targetStatuses: targetStatuses,
+          ),
+      onCloudUpdateComplexConfig: (entries) => rpc.updateComplexConfig(entries),
+      onCloudLockInitialSetup: () => rpc.lockInitialSetup(),
+      onCloudInitiateHandover:
+          (
+            toOfficerName,
+            positionLabel,
+            verifiedBalanceIdr,
+            varianceNote,
+            toUserId,
+          ) => rpc.initiateCommitteeHandover(
+            toOfficerName: toOfficerName,
+            positionLabel: positionLabel,
+            verifiedBalanceIdr: verifiedBalanceIdr,
+            varianceNote: varianceNote,
+            toUserId: toUserId,
+          ),
+      onCloudCompleteHandover: (handoverId) =>
+          rpc.completeCommitteeHandover(handoverId: handoverId),
+      onCloudUpdateNotificationPrefs: (whatsappReminder) =>
+          rpc.updateNotificationPreferences(whatsappReminder: whatsappReminder),
+      onCloudMarkAnnouncementRead: (announcementId) =>
+          rpc.markAnnouncementRead(announcementId: announcementId),
+      onCloudAcknowledgeSchedule: (assignmentId) =>
+          rpc.acknowledgeScheduleChange(assignmentId: assignmentId),
+      onCloudSubmitFeedback: (rating, category, message) =>
+          rpc.submitAppFeedback(
+            rating: rating,
+            category: category,
+            message: message,
+          ),
+      onCloudAllowGuestVisit: (visitId) =>
+          rpc.allowGuestVisit(visitId: visitId),
+      onCloudMarkPackagePickedUp: (packageId, pickerName) =>
+          rpc.markPackagePickedUp(packageId: packageId, pickerName: pickerName),
+      onCloudCreateLogbookEntry: (guardId, notes, inventorySummary) =>
+          rpc.createLogbookEntry(
+            guardId: guardId,
+            notes: notes,
+            inventorySummary: inventorySummary,
+          ),
+      onCloudRecordPaperFallback: (roundId, note) =>
+          rpc.recordPaperLogbookFallback(roundId: roundId, note: note),
+      onCloudMarkEntrustedChecked: (houseId, note, photoBytes) async {
+        String? photoUrl;
+        if (photoBytes != null &&
+            photoBytes.isNotEmpty &&
+            cloudAuth?.storageService != null) {
+          final up = await cloudAuth!.storageService.uploadJpeg(
+            bucket: StorageBuckets.patrolPhotos,
+            complexId: complexId,
+            objectName:
+                'house_watch/${DateTime.now().millisecondsSinceEpoch}.jpg',
+            bytes: photoBytes,
+          );
+          if (up.isFailure) return AppFailure<String>(up.errorOrNull!);
+          photoUrl = up.valueOrNull;
+        }
+        return rpc.markEntrustedChecked(
+          houseId: houseId,
+          note: note,
+          photoUrl: photoUrl,
         );
       },
       onCloudWriteFailure: _handleCloudWriteFailure,
@@ -986,6 +1400,7 @@ class AppSession extends ChangeNotifier {
     }
     final res = await rpc.switchActiveComplex(complexId);
     if (res.isSuccess) {
+      _sessionEpoch++;
       _activeCloudComplexId = complexId;
       await refreshCloudMemberships();
       if (!_repository.isDemoMode) {
@@ -999,11 +1414,16 @@ class AppSession extends ChangeNotifier {
     String? fcmToken,
     bool preserveNotices = false,
   }) async {
+    _sessionEpoch++;
     final auth = cloudAuth;
     _realtimeDebounceTimer?.cancel();
     _offlineRetryTimer?.cancel();
     await _liveEventsSubscription?.cancel();
     _liveEventsSubscription = null;
+    auth?.storageService.clearCache();
+    await _repository.syncQueue.clear();
+    await BiometricUnlockService.instance.clearAll();
+    await auth?.dataGateway.photoBlobStore.clear();
     _cloudMemberships = const <RemoteComplexMembership>[];
     _activeCloudComplexId = null;
     activeJoinCode = null;
@@ -1032,7 +1452,9 @@ class AppSession extends ChangeNotifier {
       }
     }
     if (!_repository.isDemoMode) {
-      _repository = SupabaseSnapshotHydrator.createAwaitingAuthRepository();
+      _repository = SupabaseSnapshotHydrator.createAwaitingAuthRepository(
+        offlineQueueStorage: const SharedPrefsOfflineQueueStorage(),
+      );
       _initialRoute = AppRoute.login;
     }
     notifyListeners();
@@ -1068,6 +1490,7 @@ class AppSession extends ChangeNotifier {
     }
     unawaited(_authSubscription?.cancel());
     unawaited(_liveEventsSubscription?.cancel());
+    unawaited(cloudAuth?.pushService.dispose());
     super.dispose();
   }
 }

@@ -477,5 +477,8 @@
   "payBatchOcrAmount": "OCR: {amount}",
   "payBatchOcrUnread": "Amount not read · enter manually",
   "payBatchRemove": "Remove receipt",
-  "payDuplicatesSkipped": "{count} duplicate photos skipped automatically."
+  "payDuplicatesSkipped": "{count} duplicate photos skipped automatically.",
+  "unsyncedQueueLogoutTitle": "Unsynced offline data",
+  "unsyncedQueueLogoutBody": "There are still {count} offline items not yet synced to the server. If you sign out or switch accounts now, those items will be deleted from this device.",
+  "unsyncedQueueLogoutConfirm": "Sign out anyway"
 }

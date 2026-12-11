@@ -364,7 +364,7 @@ class _ComplaintListViewState extends State<ComplaintListView> {
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
-                                'Dilaporkan ${WibDateTime.formatDayMonthYear(c.createdAtWib)} · Foto before ${c.hasAfterPhoto ? '+ after' : 'tersedia'}',
+                                'Dilaporkan ${WibDateTime.formatDayMonthYear(c.createdAtWib)} · ${c.hasBeforePhoto ? (c.hasAfterPhoto ? 'Foto before + after' : 'Foto before tersedia') : (c.hasAfterPhoto ? 'Foto after tersedia' : 'Tanpa foto')}',
                                 style: TextStyle(
                                   fontSize: 14,
                                   color: AppColors.textSecondary,
@@ -441,14 +441,28 @@ class EmergencyActiveView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     StatusPill(
-                      label: context.l10n.sirenActiveBadge,
-                      tone: SemanticTone.warning,
+                      label: alert?.status == EmergencyStatus.failed
+                          ? 'Gagal kirim ke server'
+                          : alert?.status == EmergencyStatus.sending
+                          ? 'Mengirim sinyal...'
+                          : context.l10n.sirenActiveBadge,
+                      tone: alert?.status == EmergencyStatus.failed
+                          ? SemanticTone.danger
+                          : SemanticTone.warning,
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      alert != null
-                          ? '${alert.respondingGuardName ?? 'Satpam jaga'} sedang menuju Rumah ${alert.houseLabel}'
-                          : 'Satpam terdekat menuju rumah Anda',
+                      switch (alert?.status) {
+                        EmergencyStatus.sending =>
+                          'Mengirim sinyal darurat Rumah ${alert!.houseLabel}...',
+                        EmergencyStatus.sent =>
+                          'Sinyal darurat terkirim ke pos satpam & pengurus',
+                        EmergencyStatus.failed =>
+                          'Gagal mengirim sinyal otomatis — hubungi langsung di bawah',
+                        EmergencyStatus.guardResponding =>
+                          '${alert!.respondingGuardName ?? 'Satpam jaga'} sedang menuju Rumah ${alert.houseLabel}',
+                        _ => 'Satpam terdekat menuju rumah Anda',
+                      },
                       style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
@@ -457,7 +471,14 @@ class EmergencyActiveView extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Lokasi rumah dan nama sudah dikirim otomatis ke HP pos satpam dan pengurus.',
+                      switch (alert?.status) {
+                        EmergencyStatus.failed =>
+                          'Koneksi terganggu. Segera ketuk tombol Telepon atau WhatsApp di bawah untuk menghubungi petugas.',
+                        EmergencyStatus.sending =>
+                          'Menghubungi pos satpam dan pengurus komplek...',
+                        _ =>
+                          'Lokasi rumah dan nama sudah dikirim otomatis ke HP pos satpam dan pengurus.',
+                      },
                       style: TextStyle(
                         fontSize: 14,
                         color: AppColors.dangerOnCardMuted,

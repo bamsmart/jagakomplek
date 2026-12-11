@@ -1,4 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:jaga_komplek/data/services/share_service_stub.dart'
+    if (dart.library.js_interop) 'package:jaga_komplek/data/services/share_service_web.dart'
+    as web_share;
 
 /// Shares invite links and PINs through the Android share sheet (WhatsApp is
 /// the usual pick). Where sharing is unavailable (web, tests) the text is
@@ -23,5 +27,43 @@ abstract final class ShareService {
     }
     await Clipboard.setData(ClipboardData(text: text));
     return false;
+  }
+
+  static Future<bool> shareBytes({
+    required Uint8List bytes,
+    required String fileName,
+    required String mimeType,
+    required String subject,
+  }) async {
+    if (kIsWeb) {
+      return web_share.downloadBytesOnWeb(
+        bytes: bytes,
+        fileName: fileName,
+        mimeType: mimeType,
+      );
+    }
+    try {
+      final opened = await _channel.invokeMethod<bool>(
+        'shareBytes',
+        <String, Object?>{
+          'bytes': bytes,
+          'fileName': fileName,
+          'mimeType': mimeType,
+          'subject': subject,
+        },
+      );
+      if (opened ?? false) return true;
+    } on Exception {
+      // Fallback
+    }
+    return false;
+  }
+
+  /// Picks a local file (e.g. `.xlsx`) as raw bytes on Web/PWA.
+  static Future<Uint8List?> pickFileBytes({required String accept}) async {
+    if (kIsWeb) {
+      return web_share.pickFileBytesOnWeb(accept: accept);
+    }
+    return null;
   }
 }

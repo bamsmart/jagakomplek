@@ -15,13 +15,13 @@ Disalin dari artifact proyek pada 7 Des 2026.
 Catatan: file `.dc.html` adalah format kanvas desain Claude. Bisa dibuka di browser untuk
 melihat markup dan teksnya, tapi tampilan lengkapnya paling pas dilihat di link artifact di atas.
 
-Dokumen rencana kerja:
+Dokumen rencana kerja & status teknis:
 
-- `tasklist.txt` : peta jalan Tahap 0-11.
-- `tasklist-prioritas.txt` : hasil audit (P0-P3).
-- `tasklist-golive-supabase-firebase.md` : langkah dari mode demo ke aplikasi nyata
-  (Supabase, login Firebase Auth, notifikasi FCM, foto, CI/CD, Play Store), lengkap
-  dengan urutan, estimasi, tugas yang butuh Bams, dan kriteria selesai.
+- `tasklist.md` : daftar tugas teknis tunggal, temuan audit, edge case, dan matriks cakupan use case.
+- `status-sinkron-server.md` : inventaris aksi `KomplekRepository` & UI yang sudah tersimpan di server vs masih lokal.
+- `tasklist-golive-supabase-firebase.md` : langkah provisioning, Firebase Auth/FCM, CI/CD, uji pilot, & Play Store.
 - `panduan-tahap0-akun.md` : panduan menyiapkan akun server bersama.
-- `panduan-uji-hp-fisik.md` : skenario uji onboarding di HP sungguhan (buat komplek,
-  undangan, HP pos, satpam, kesiapan, warga), termasuk kasus tepi per use case.
+- `panduan-uji-hp-fisik.md` : skenario uji onboarding di HP sungguhan (buat komplek, undangan, HP pos, satpam, kesiapan, warga), termasuk kasus tepi per use case.
+- `skenario-uat-dan-golive.md` : skenario test & UAT end-to-end (Pengurus, Warga, Satpam), panduan reset database (`scripts/reset_testing.sh`), uji portrait/landscape/PWA, dan checklist Go-Live.
+- `upgrade-flutter.md` : panduan rencana upgrade ke Flutter 3.50+.
+- `kebijakan-privasi-dan-hapus-akun.md` : draf kebijakan privasi, Google Play Data Safety, & hapus akun.

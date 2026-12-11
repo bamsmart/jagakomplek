@@ -1,0 +1,88 @@
+# Skenario Test, UAT, dan Checklist Go-Live — Jaga Komplek
+
+Dokumen ini menjadi panduan **User Acceptance Testing (UAT)** end-to-end hingga **Go-Live** untuk aplikasi Jaga Komplek (Android & Web/PWA).
+
+---
+
+## 1. Persiapan & Reset Environment Uji
+
+Sebelum memulai siklus UAT baru, reset database agar tidak ada sisa data uji sebelumnya:
+
+```bash
+# 1. Reset Supabase lokal + isi data contoh (Komplek Melati Asri)
+./scripts/reset_testing.sh
+
+# 2. Reset Supabase lokal TANPA seed (untuk uji onboarding Komplek Baru dari nol)
+./scripts/reset_testing.sh --clean
+
+# 3. (Opsional) Bersihkan cache build Flutter sekalian
+./scripts/reset_testing.sh --with-flutter
+
+# 4. Reset database staging/UAT remote (HANYA untuk DB non-produksi!)
+DATABASE_URL="postgresql://..." ./scripts/reset_testing.sh --remote --confirm-remote
+```
+
+> **Peringatan:** Jangan pernah menjalankan `--remote --confirm-remote` ke database produksi.
+
+---
+
+## 2. Skenario UAT End-to-End
+
+### A. Alur Pengurus (Ketua, Bendahara, Koordinator Keamanan)
+
+| ID | Skenario | Langkah Uji | Hasil yang Diharapkan | Status |
+|---|---|---|---|---|
+| UAT-P01 | Buat Komplek Baru (Dari Nol) | Buka app -> Pilih **Buat Komplek Baru** -> Isi nama komplek, alamat, blok/nomor rumah, rekening kas, dan tarif iuran -> Simpan | Komplek terbentuk, kode gabung & QR aktif, `is_setup_locked` bisa dikunci saat siap | [ ] |
+| UAT-P02 | Approval Warga Baru | Warga daftar -> Pengurus buka **Warga & Tagihan** -> Tab **Pendaftaran** -> Setujui / Tolak dengan alasan | Status warga berubah; jika ditolak, alasan tampil di layar warga | [ ] |
+| UAT-P03 | Verifikasi Bukti Transfer | Warga kirim bukti -> Bendahara buka **Pusat Tindakan** -> **Terima** atau **Tolak** (dengan alasan) | Jika diterima: tagihan jadi **Lunas**, saldo kas bertambah. Jika ditolak: tagihan kembali **Belum bayar** | [ ] |
+| UAT-P04 | Manajemen Kas & Tutup Buku | Catat pemasukan lain -> Catat pengeluaran (uji approval bendahara/ketua) -> Transfer antar rekening -> Tutup buku bulanan | Saldo kas akurat, mutasi tercatat di server, log audit terisi | [ ] |
+| UAT-P05 | Manajemen Satpam & Jadwal | Tambah satpam -> Atur gaji & mode HP (Pribadi / HP Pos) -> Generate PIN baru -> Atur jadwal shift | PIN baru tampil di dialog, jadwal shift tersinkron ke layar satpam | [ ] |
+| UAT-P06 | Analitik Satpam & Keputusan Sanggah | Buka **Analitik Satpam** -> Filter per satpam (`FilterChip`) -> Ubah mode `Plan / Real / Bandingkan` -> Buka rincian harian -> Putuskan sanggahan ronde & aktivitas tambahan | `FilterChip` terpilih teksnya putih/kontras, rincian harian tidak terpotong, keputusan tersimpan | [ ] |
+
+### B. Alur Warga
+
+| ID | Skenario | Langkah Uji | Hasil yang Diharapkan | Status |
+|---|---|---|---|---|
+| UAT-W01 | Gabung Komplek & Onboarding | Masukkan kode komplek / scan QR -> Isi nomor rumah & data diri -> Tunggu persetujuan pengurus | Status menunggu tampil jelas; setelah disetujui langsung masuk Beranda Warga | [ ] |
+| UAT-W02 | Bayar Iuran Pertama Kali | Buka **Tagihan** -> Pilih bulan **Belum bayar** -> Tap **Bayar sekarang** -> Unggah bukti transfer -> Tap **Kirim bukti** | Tagihan berubah menjadi **Menunggu** (`pendingVerification`) | [ ] |
+| UAT-W03 | Cegah Kirim Ulang Saat "Menunggu" | Buka bulan yang berstatus **Menunggu** di **Tagihan** -> Cek tombol aksi bawah | Tombol **Bayar sekarang** tidak muncul; tidak bisa mengirim ulang untuk bulan yang sama | [ ] |
+| UAT-W04 | Batas Maksimal 3x Perbaikan & Dialog Konfirmasi | Bendahara menolak bukti (ke-1, ke-2, ke-3) -> Warga kirim ulang perbaikan | Muncul **dialog konfirmasi** (`Konfirmasi Perbaikan Bukti (ke-X/3)`); setelah 3x ditolak, pengiriman ke-4 diblokir UI & server (`REVISION_LIMIT_REACHED`) dengan pesan hubungi pengurus | [ ] |
+| UAT-W05 | Sanggah Penolakan | Pada riwayat pembayaran berstatus **Ditolak**, tap **Sanggah** -> Isi alasan -> Kirim | Sanggahan tercatat dan muncul di antrean pengurus | [ ] |
+| UAT-W06 | Kendaraan, Keluhan, Tamu & Rumah Kosong | Tambah/hapus kendaraan -> Kirim keluhan berfoto -> Lapor tamu/rumah kosong -> Cek setelah refresh/login ulang | Semua data tersinkron ke server Supabase dan tetap ada setelah reload | [ ] |
+| UAT-W07 | Ganti Tema & Bahasa | Buka **Profil** -> Ganti tema (*Kawung*, *Buku Kas*, *Papan Pos*) dan bahasa (*Indonesia*, *Jawa*, *Sunda*, *Betawi*, *English*) | Semua teks tombol, chip, dan ikon tetap kontras dan terbaca | [ ] |
+
+### C. Alur Satpam
+
+| ID | Skenario | Langkah Uji | Hasil yang Diharapkan | Status |
+|---|---|---|---|---|
+| UAT-S01 | Masuk Shift (HP Pos & HP Pribadi) | Pilih satpam -> Masukkan PIN 6 digit -> Ambil selfie -> Validasi GPS pos | Shift aktif, check-in tercatat di server | [ ] |
+| UAT-S02 | Patroli & Mode Offline | Matikan internet -> Ambil foto titik patroli -> Nyalakan internet -> Tunggu/tap sinkron | Antrean offline (`SyncQueue`) naik saat offline dan otomatis tersinkron ke server saat online | [ ] |
+| UAT-S03 | Sanggah Ronde & Aktivitas Tambahan | Ajukan sanggah ronde terlewat -> Ajukan aktivitas tambahan -> Akhiri shift dengan dialog konfirmasi | Data masuk ke antrean koordinator untuk persetujuan | [ ] |
+
+---
+
+## 3. Skenario Uji Tampilan, Orientasi & PWA
+
+| ID | Aspek Uji | Cara Uji | Kriteria Lulus | Status |
+|---|---|---|---|---|
+| UAT-UI01 | Mode Portrait & Landscape (HP) | Putar layar HP (portrait `390x844` & landscape `844x390`) pada halaman Tagihan, Bayar, Profil, Analitik Satpam, serta saat membuka `AlertDialog` & `BottomSheet` dengan keyboard aktif | Tidak ada `RenderFlex overflow`, teks tidak terpotong, dialog bisa di-scroll | [ ] |
+| UAT-UI02 | PWA Offline-Font (`--no-web-resources-cdn`) | Build web dengan `flutter build web --release --no-web-resources-cdn` dan buka di Chrome/Safari mobile | Semua teks tombol (`OutlinedButton`, `TextButton`, `FilledButton`, `FilterChip`, `ChoiceChip`, `SegmentedButton`) tampil jelas tanpa teks kosong | [ ] |
+| UAT-UI03 | Kontras State Terpilih | Cek seluruh chip terpilih, tab aktif, tombol navigasi bawah, dan kartu KPI di 3 tema | Teks terpilih selalu kontras (`onPrimary` di latar `primary`) | [ ] |
+
+---
+
+## 4. Checklist Go-Live
+
+1. **Kualitas Kode & Pengujian Otomatis**
+   - [ ] `dart format --output=none --set-exit-if-changed .` lulus (0 perubahan).
+   - [ ] `flutter analyze` lulus (`No issues found!`).
+   - [ ] `flutter test` seluruh unit & widget test lulus.
+   - [ ] CI GitHub Actions (`Secret Scan`, `Verify Supabase Migrations`, `pgTAP Tests` `01`–`12`, `Type-check Edge Functions`, `Format, Analyze, Test & Build`) hijau semua.
+2. **Database & Backend (Supabase)**
+   - [ ] Seluruh migrasi `0001`–`0048` sudah ter-apply di project Supabase produksi (`supabase db push`).
+   - [ ] Edge Functions (`firebase-exchange`, `send-push`, `delete-account`, dll.) ter-deploy dan secret terkonfigurasi.
+   - [ ] Realtime publication (`0030`) aktif dan RLS sudah diverifikasi.
+3. **Aplikasi Client (Android & PWA)**
+   - [ ] Release Android App Bundle (`flutter build appbundle --flavor prod`) bebas flag demo/trial dan diuji di HP fisik.
+   - [ ] Release PWA ter-deploy ke Cloudflare Pages tanpa error konsol dan lulus smoke test login + bayar + patroli.
+   - [ ] Backup database sebelum rilis tersedia dan prosedur rollback siap.

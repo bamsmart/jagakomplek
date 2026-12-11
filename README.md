@@ -10,7 +10,9 @@ Patroli satpam terpantau, iuran tercatat, warga tenang
 
 | File | Isi |
 | --- | --- |
-| [`docs/tasklist.txt`](docs/tasklist.txt) | Task list eksekusi Tahap 0–11, dari rancangan sampai aplikasi dipakai warga |
+| [`docs/tasklist.md`](docs/tasklist.md) | Daftar tugas teknis, temuan audit, edge case, & matriks cakupan use case |
+| [`docs/status-sinkron-server.md`](docs/status-sinkron-server.md) | Status sinkronisasi aksi aplikasi ke server Supabase (Cloud vs Lokal) |
+| [`docs/tasklist-golive-supabase-firebase.md`](docs/tasklist-golive-supabase-firebase.md) | Langkah provisioning akun, Supabase/Firebase, CI/CD, pilot, & Play Store |
 | [`docs/desain/screens/`](docs/desain/screens/) | 98 layar desain UI: `P..` web admin pengurus, `S..` aplikasi satpam, `W..` aplikasi warga |
 | [`docs/desain/canvas.json`](docs/desain/canvas.json) | Susunan kanvas desain |
 | [`docs/rancangan/Rancangan-Aplikasi-Komplek.md`](docs/rancangan/Rancangan-Aplikasi-Komplek.md) | Salinan dokumen rancangan (sama dengan isi README ini per 8 Des 2026) |

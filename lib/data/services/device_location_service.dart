@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:jaga_komplek/core/utils/sensitive_redactor.dart';
 
 /// One GPS reading used to stamp a patrol photo.
 @immutable
@@ -92,7 +93,8 @@ class GeolocatorLocationService implements DeviceLocationService {
         isPluginUnavailable: true,
       );
     } catch (e) {
-      debugPrint('GPS error: $e');
+      final safe = SensitiveRedactor.redact('$e', singleLine: true);
+      debugPrint('GPS error: $safe');
       throw const LocationException(
         code: 'GPS_ERROR',
         message:
