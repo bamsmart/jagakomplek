@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
@@ -454,6 +457,16 @@ class HouseProfileView extends StatelessWidget {
       config: repository.config,
     );
 
+    final ownHouse = repository.ownHouse;
+    final pendingHouse = ownHouse == null
+        ? repository.ownPendingHouseRequest
+        : null;
+    final needsHouseSetup =
+        user.hasCommitteeRole && ownHouse == null && !repository.isDemoMode;
+    final houseVehicles = repository.vehicles
+        .where((v) => v.houseId == house.id)
+        .toList();
+
     return WargaShell(
       nav: nav,
       title: context.l10n.profileMoreTitle,
@@ -462,242 +475,22 @@ class HouseProfileView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            if (user.hasCommitteeRole) ...<Widget>[
-              MyHouseCard(repository: repository),
-              const SizedBox(height: 12),
-            ],
             AppSurfaceCard(
+              key: const ValueKey<String>('profile_header_card'),
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          'Rumah ${house.displayLabel}',
-                          style: AppTypography.title(
-                            22,
-                            weight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      StatusPill(
-                        label: 'Kode unik ${house.uniqueCodeFormatted}',
-                        tone: SemanticTone.success,
-                        icon: Icons.verified_outlined,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${house.gang} · ${house.residentNames.join(', ')}',
-                    style: TextStyle(
-                      fontSize: 14,
-                      height: 1.4,
-                      color: AppColors.textSecondary,
+              child: needsHouseSetup
+                  ? _buildUnassignedCommitteeHeader(
+                      context,
+                      user: user,
+                      pending: pendingHouse,
+                    )
+                  : _buildProfileHouseHeader(
+                      context,
+                      user: user,
+                      house: house,
+                      activenessPoints: activeness.totalPoints,
+                      houseVehicles: houseVehicles,
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'WhatsApp: ${AppInputValidators.formatIndonesianPhone(user.phone)}',
-                    style: AppTypography.mono(color: AppColors.textPrimary),
-                  ),
-                  const SizedBox(height: 14),
-                  Material(
-                    key: const ValueKey<String>('profile_activeness_pill'),
-                    color: AppColors.tertiarySoft,
-                    borderRadius: BorderRadius.circular(AppSpacing.pill),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(AppSpacing.pill),
-                      onTap: () => nav.push(AppRoute.wargaKeaktifan),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 13,
-                        ),
-                        child: Row(
-                          children: <Widget>[
-                            Icon(
-                              Icons.workspace_premium_outlined,
-                              size: 18,
-                              color: AppColors.tertiary,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                'Skor Warga Aktif: ${activeness.totalPoints} / 45 poin',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.tertiary,
-                                ),
-                              ),
-                            ),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              size: 20,
-                              color: AppColors.tertiary,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: repository.vehicles
-                        .where((v) => v.houseId == house.id)
-                        .map(
-                          (v) => Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceSubtle,
-                              borderRadius: BorderRadius.circular(
-                                AppSpacing.pill,
-                              ),
-                            ),
-                            child: Text(
-                              '${v.plateNormalized} · ${v.label}',
-                              style: AppTypography.mono(
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                  const SizedBox(height: 14),
-                  Divider(height: 1, color: AppColors.border),
-                  const SizedBox(height: 14),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.primary,
-                      backgroundColor: AppColors.surface,
-                      side: BorderSide(color: AppColors.border, width: 1.2),
-                      minimumSize: const Size.fromHeight(46),
-                      shape: const StadiumBorder(),
-                      textStyle: AppButtonStyles.buttonText(fontSize: 14),
-                    ),
-                    onPressed: () {
-                      final formKey = GlobalKey<FormState>();
-                      final plateCtrl = TextEditingController();
-                      final labelCtrl = TextEditingController();
-                      showDialog<void>(
-                        context: context,
-                        builder: (ctx) => DisposeOnUnmount(
-                          notifiers: <ChangeNotifier>[plateCtrl, labelCtrl],
-                          child: StatefulBuilder(
-                            builder: (ctx, setModalState) {
-                              final canSave =
-                                  AppInputValidators.validateLicensePlate(
-                                        plateCtrl.text,
-                                      ) ==
-                                      null &&
-                                  AppInputValidators.validateRequiredText(
-                                        labelCtrl.text,
-                                        fieldName: 'Jenis & warna kendaraan',
-                                        minLength: 2,
-                                      ) ==
-                                      null;
-                              return AlertDialog(
-                                scrollable: true,
-                                title: Text(ctx.l10n.dialogAddVehicleTitle),
-                                content: Form(
-                                  key: formKey,
-                                  autovalidateMode:
-                                      AutovalidateMode.onUserInteraction,
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: <Widget>[
-                                      TextFormField(
-                                        controller: plateCtrl,
-                                        inputFormatters:
-                                            AppInputFormatters.plate,
-                                        textCapitalization:
-                                            TextCapitalization.characters,
-                                        onChanged: (_) => setModalState(() {}),
-                                        validator: AppInputValidators
-                                            .validateLicensePlate,
-                                        decoration: InputDecoration(
-                                          labelText: ctx.l10n.fieldLicensePlate,
-                                          hintText: ctx.l10n.hintLicensePlate,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      TextFormField(
-                                        controller: labelCtrl,
-                                        inputFormatters:
-                                            AppInputFormatters.shortText,
-                                        onChanged: (_) => setModalState(() {}),
-                                        validator: (v) =>
-                                            AppInputValidators.validateRequiredText(
-                                              v,
-                                              fieldName:
-                                                  ctx.l10n.fieldVehicleTypeNote,
-                                              minLength: 2,
-                                            ),
-                                        decoration: InputDecoration(
-                                          labelText:
-                                              ctx.l10n.fieldVehicleTypeNote,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                actions: <Widget>[
-                                  TextButton(
-                                    onPressed: () => Navigator.of(ctx).pop(),
-                                    child: const Text('Batal'),
-                                  ),
-                                  FilledButton(
-                                    onPressed: canSave
-                                        ? () {
-                                            if (!formKey.currentState!
-                                                .validate()) {
-                                              return;
-                                            }
-                                            final res = repository.addVehicle(
-                                              plate: plateCtrl.text,
-                                              vehicleType: 'Kendaraan',
-                                              label: labelCtrl.text,
-                                            );
-                                            Navigator.of(ctx).pop();
-                                            ScaffoldMessenger.of(
-                                              context,
-                                            ).showSnackBar(
-                                              SnackBar(
-                                                content: Text(
-                                                  res.isFailure
-                                                      ? res.errorOrNull!.message
-                                                      : 'Kendaraan ditambahkan.',
-                                                ),
-                                              ),
-                                            );
-                                          }
-                                        : null,
-                                    child: const Text('Simpan'),
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.directions_car_outlined, size: 18),
-                    label: const Text('Tambah kendaraan'),
-                  ),
-                ],
-              ),
             ),
             const SizedBox(height: 12),
             if (user.hasCommitteeRole) ...<Widget>[
@@ -758,6 +551,13 @@ class HouseProfileView extends StatelessWidget {
                     icon: Icons.person_add_outlined,
                     label: context.l10n.menuRegisterTenant,
                     onTap: () => nav.push(AppRoute.wargaSewa),
+                  ),
+                  Divider(height: 1, color: AppColors.border),
+                  _MenuRow(
+                    key: const ValueKey<String>('profile_titip_rumah_row'),
+                    icon: Icons.home_work_outlined,
+                    label: 'Titip rumah (rumah kosong)',
+                    onTap: () => nav.push(AppRoute.wargaTitipRumah),
                   ),
                   Divider(height: 1, color: AppColors.border),
                   _MenuRow(
@@ -844,7 +644,10 @@ class HouseProfileView extends StatelessWidget {
                     context: context,
                     builder: (dCtx) => AlertDialog(
                       scrollable: true,
-                      title: Text(dCtx.l10n.unsyncedQueueLogoutTitle),
+                      title: AppDialogTitle(
+                        title: dCtx.l10n.unsyncedQueueLogoutTitle,
+                        closeResult: false,
+                      ),
                       content: Text(
                         dCtx.l10n.unsyncedQueueLogoutBody(unsyncedCount),
                       ),
@@ -899,7 +702,10 @@ class HouseProfileView extends StatelessWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
-        title: Text(dialogContext.l10n.dialogDeleteAccountTitle),
+        title: AppDialogTitle(
+          title: dialogContext.l10n.dialogDeleteAccountTitle,
+          closeResult: false,
+        ),
         content: const Text(
           'Nama, nomor telepon, email, dan token notifikasi Anda akan dihapus dari akun ini. '
           'Catatan iuran & pembukuan kas komplek tetap disimpan secara anonim untuk transparansi audit warga.',
@@ -928,6 +734,372 @@ class HouseProfileView extends StatelessWidget {
     }
     await session!.signOutCloud();
     nav.go(AppRoute.login);
+  }
+
+  Widget _buildUnassignedCommitteeHeader(
+    BuildContext context, {
+    required UserAccount user,
+    required ResidentRegistrationRequest? pending,
+  }) {
+    final title = pending != null
+        ? 'Rumah ${pending.houseLabel} menunggu persetujuan'
+        : 'Rumah Anda belum tercatat';
+    final subtitle = pending != null
+        ? 'Pengurus lain perlu menyetujui rumah Anda di menu Pendaftaran warga. Masih bisa diubah sebelum disetujui.'
+        : 'Pengurus juga warga dan ikut bayar iuran. Isi blok dan nomor rumah Anda supaya tagihan dan profil rumah muncul.';
+    final buttonLabel = pending != null
+        ? 'Ubah pengajuan rumah'
+        : 'Isi rumah saya';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(title, style: AppTypography.title(20, weight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        _CompactEditPill(
+          key: const ValueKey<String>('my_house_edit_btn'),
+          label: buttonLabel,
+          onTap: () => unawaited(showMyHouseSheet(context, repository)),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          subtitle,
+          style: TextStyle(
+            fontSize: 14,
+            height: 1.4,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        if (user.phone.trim().isNotEmpty) ...<Widget>[
+          const SizedBox(height: 6),
+          Text(
+            'WhatsApp: ${AppInputValidators.formatIndonesianPhone(user.phone)}',
+            style: AppTypography.mono(color: AppColors.textPrimary),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildProfileHouseHeader(
+    BuildContext context, {
+    required UserAccount user,
+    required House house,
+    required int activenessPoints,
+    required List<VehicleInfo> houseVehicles,
+  }) {
+    final l10n = context.l10n;
+    final metaParts = <String>[
+      house.status.label,
+      if (house.gang.trim().isNotEmpty && house.gang.trim() != '-')
+        house.gang.trim(),
+      if (house.residentNames.isNotEmpty)
+        house.residentNames.length == 2
+            ? '${house.residentNames[0]} & ${house.residentNames[1]}'
+            : house.residentNames.join(', ')
+      else if (user.fullName.trim().isNotEmpty)
+        user.fullName.trim(),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                'Rumah ${house.displayLabel}',
+                style: AppTypography.title(22, weight: FontWeight.w700),
+              ),
+            ),
+            const SizedBox(width: 8),
+            StatusPill(
+              label: 'Kode unik ${house.uniqueCodeFormatted}',
+              tone: SemanticTone.success,
+              icon: Icons.verified_outlined,
+            ),
+          ],
+        ),
+        if (user.hasCommitteeRole) ...<Widget>[
+          const SizedBox(height: 8),
+          _CompactEditPill(
+            key: const ValueKey<String>('my_house_edit_btn'),
+            label: l10n.editShortLabel,
+            onTap: () => unawaited(showMyHouseSheet(context, repository)),
+          ),
+        ],
+        const SizedBox(height: 8),
+        Text(
+          metaParts.join(' · '),
+          style: TextStyle(
+            fontSize: 14,
+            height: 1.4,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'WhatsApp: ${AppInputValidators.formatIndonesianPhone(user.phone)}',
+          style: AppTypography.mono(color: AppColors.textPrimary),
+        ),
+        const SizedBox(height: 14),
+        Material(
+          key: const ValueKey<String>('profile_activeness_pill'),
+          color: AppColors.tertiarySoft,
+          borderRadius: BorderRadius.circular(AppSpacing.pill),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppSpacing.pill),
+            onTap: () => nav.push(AppRoute.wargaKeaktifan),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    Icons.workspace_premium_outlined,
+                    size: 18,
+                    color: AppColors.tertiary,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Skor Warga Aktif: $activenessPoints / 45 poin',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.tertiary,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: AppColors.tertiary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Divider(height: 1, color: AppColors.border),
+        const SizedBox(height: 14),
+        Text(
+          l10n.registeredVehiclesCount(houseVehicles.length),
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: <Widget>[
+            for (final v in houseVehicles)
+              _VehiclePillChip(
+                vehicle: v,
+                onTap: () => _confirmRemoveVehicle(context, v),
+              ),
+            _DashedAddPillButton(
+              key: const ValueKey<String>('add_vehicle_btn'),
+              label: l10n.addShortLabel,
+              onTap: () => _openAddVehicleDialog(context),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  void _openAddVehicleDialog(BuildContext context) {
+    final formKey = GlobalKey<FormState>();
+    final plateCtrl = TextEditingController();
+    final modelCtrl = TextEditingController();
+    var selectedType = 'Mobil';
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => DisposeOnUnmount(
+        notifiers: <ChangeNotifier>[plateCtrl, modelCtrl],
+        child: StatefulBuilder(
+          builder: (ctx, setModalState) {
+            final l10n = ctx.l10n;
+            final canSave =
+                AppInputValidators.validateLicensePlate(plateCtrl.text) ==
+                    null &&
+                AppInputValidators.validateRequiredText(
+                      modelCtrl.text,
+                      fieldName: l10n.fieldVehicleBrandModel,
+                      minLength: 2,
+                    ) ==
+                    null;
+            return AlertDialog(
+              scrollable: true,
+              title: AppDialogTitle(title: l10n.dialogAddVehicleTitle),
+              content: Form(
+                key: formKey,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      l10n.fieldVehicleType,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: <Widget>[
+                        ChoiceChip(
+                          key: const ValueKey<String>(
+                            'vehicle_type_mobil_chip',
+                          ),
+                          avatar: const Icon(
+                            Icons.directions_car_outlined,
+                            size: 18,
+                          ),
+                          label: Text(l10n.vehicleTypeCar),
+                          selected: selectedType == 'Mobil',
+                          onSelected: (_) =>
+                              setModalState(() => selectedType = 'Mobil'),
+                        ),
+                        ChoiceChip(
+                          key: const ValueKey<String>(
+                            'vehicle_type_motor_chip',
+                          ),
+                          avatar: const Icon(
+                            Icons.two_wheeler_outlined,
+                            size: 18,
+                          ),
+                          label: Text(l10n.vehicleTypeMotorcycle),
+                          selected: selectedType == 'Motor',
+                          onSelected: (_) =>
+                              setModalState(() => selectedType = 'Motor'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      key: const ValueKey<String>('vehicle_plate_field'),
+                      controller: plateCtrl,
+                      inputFormatters: AppInputFormatters.plate,
+                      textCapitalization: TextCapitalization.characters,
+                      onChanged: (_) => setModalState(() {}),
+                      validator: AppInputValidators.validateLicensePlate,
+                      decoration: InputDecoration(
+                        labelText: l10n.fieldLicensePlate,
+                        hintText: l10n.hintLicensePlate,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextFormField(
+                      key: const ValueKey<String>('vehicle_model_field'),
+                      controller: modelCtrl,
+                      inputFormatters: AppInputFormatters.shortText,
+                      textCapitalization: TextCapitalization.words,
+                      onChanged: (_) => setModalState(() {}),
+                      validator: (v) => AppInputValidators.validateRequiredText(
+                        v,
+                        fieldName: l10n.fieldVehicleBrandModel,
+                        minLength: 2,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: l10n.fieldVehicleBrandModel,
+                        hintText: l10n.hintVehicleBrandModel,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: Text(l10n.cancel),
+                ),
+                FilledButton(
+                  key: const ValueKey<String>('vehicle_save_btn'),
+                  onPressed: canSave
+                      ? () {
+                          if (!formKey.currentState!.validate()) {
+                            return;
+                          }
+                          final res = repository.addVehicle(
+                            plate: plateCtrl.text,
+                            vehicleType: selectedType,
+                            label: modelCtrl.text,
+                          );
+                          Navigator.of(ctx).pop();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                res.isFailure
+                                    ? res.errorOrNull!.message
+                                    : 'Kendaraan ditambahkan.',
+                              ),
+                            ),
+                          );
+                        }
+                      : null,
+                  child: Text(l10n.saveShortLabel),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmRemoveVehicle(
+    BuildContext context,
+    VehicleInfo vehicle,
+  ) async {
+    final l10n = context.l10n;
+    final modelText = vehicle.label.trim().isNotEmpty
+        ? vehicle.label.trim()
+        : vehicle.vehicleType;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dCtx) => AlertDialog(
+        scrollable: true,
+        title: AppDialogTitle(
+          title: dCtx.l10n.dialogRemoveVehicleTitle,
+          closeResult: false,
+        ),
+        content: Text(
+          dCtx.l10n.dialogRemoveVehicleBody(vehicle.plateNormalized, modelText),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dCtx).pop(false),
+            child: Text(dCtx.l10n.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey<String>('vehicle_remove_confirm_btn'),
+            style: AppButtonStyles.destructiveFilled(),
+            onPressed: () => Navigator.of(dCtx).pop(true),
+            child: Text(dCtx.l10n.deleteShortLabel),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final res = repository.removeVehicle(vehicle.id);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          res.isFailure ? res.errorOrNull!.message : l10n.vehicleRemovedSuccess,
+        ),
+      ),
+    );
   }
 }
 
@@ -1006,6 +1178,7 @@ class _CloudComplexSwitcherCard extends StatelessWidget {
 /// One row of the "Lainnya" menu: square icon plate, label, chevron.
 class _MenuRow extends StatelessWidget {
   const _MenuRow({
+    super.key,
     required this.icon,
     required this.label,
     required this.onTap,
@@ -1043,4 +1216,210 @@ class _MenuRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Compact pill button for inline "Ubah" / edit actions inside the profile card.
+class _CompactEditPill extends StatelessWidget {
+  const _CompactEditPill({
+    super.key,
+    required this.label,
+    required this.onTap,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(AppSpacing.pill);
+    return Material(
+      color: AppColors.surfaceSubtle,
+      borderRadius: radius,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(Icons.edit_rounded, size: 15, color: AppColors.primary),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Registered vehicle pill chip showing vehicle type icon (car/motorcycle),
+/// normalized plate, and brand/model.
+class _VehiclePillChip extends StatelessWidget {
+  const _VehiclePillChip({required this.vehicle, required this.onTap});
+
+  final VehicleInfo vehicle;
+  final VoidCallback onTap;
+
+  IconData _iconForType(String type) {
+    final normalized = type.trim().toLowerCase();
+    if (normalized.contains('motor') || normalized.contains('sepeda')) {
+      return Icons.two_wheeler_outlined;
+    }
+    return Icons.directions_car_outlined;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(AppSpacing.pill);
+    final model = vehicle.label.trim();
+    final text = model.isNotEmpty
+        ? '${vehicle.plateNormalized} · $model'
+        : vehicle.plateNormalized;
+    return Material(
+      key: ValueKey<String>('vehicle_chip_${vehicle.plateNormalized}'),
+      color: AppColors.surfaceSubtle,
+      borderRadius: radius,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                _iconForType(vehicle.vehicleType),
+                size: 17,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  text,
+                  style: AppTypography.mono(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dashed outline pill button (`+ Tambah`) aligned inline with vehicle chips.
+class _DashedAddPillButton extends StatelessWidget {
+  const _DashedAddPillButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = AppSpacing.pill;
+    final borderRadius = BorderRadius.circular(radius);
+    return CustomPaint(
+      painter: _DashedPillPainter(
+        color: AppColors.primary,
+        radius: radius,
+        strokeWidth: 1.3,
+        dashWidth: 4.5,
+        dashGap: 3.5,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: borderRadius,
+        child: InkWell(
+          borderRadius: borderRadius,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(Icons.add_rounded, size: 17, color: AppColors.primary),
+                const SizedBox(width: 4),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedPillPainter extends CustomPainter {
+  const _DashedPillPainter({
+    required this.color,
+    required this.radius,
+    required this.strokeWidth,
+    required this.dashWidth,
+    required this.dashGap,
+  });
+
+  final Color color;
+  final double radius;
+  final double strokeWidth;
+  final double dashWidth;
+  final double dashGap;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final halfStroke = strokeWidth / 2;
+    final clampedRadius = math.min(
+      radius,
+      math.min(size.width, size.height) / 2,
+    );
+    final rrect = RRect.fromRectAndRadius(
+      rect.deflate(halfStroke),
+      Radius.circular(clampedRadius),
+    );
+    final path = Path()..addRRect(rrect);
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+
+    for (final metric in path.computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        final next = math.min(distance + dashWidth, metric.length);
+        canvas.drawPath(metric.extractPath(distance, next), paint);
+        distance = next + dashGap;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedPillPainter oldDelegate) =>
+      oldDelegate.color != color ||
+      oldDelegate.radius != radius ||
+      oldDelegate.strokeWidth != strokeWidth ||
+      oldDelegate.dashWidth != dashWidth ||
+      oldDelegate.dashGap != dashGap;
 }

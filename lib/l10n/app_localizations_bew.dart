@@ -1640,4 +1640,100 @@ class AppLocalizationsBew extends AppLocalizations {
 
   @override
   String get unsyncedQueueLogoutConfirm => 'Tetep keluar';
+
+  @override
+  String get fieldHouseWatchSelectHouse => 'Pilih rumah';
+
+  @override
+  String get fieldHouseWatchEmergencyContactOptional =>
+      'Kontak darurat (kalo ade)';
+
+  @override
+  String get hintHouseWatchEmergencyContact =>
+      'Conto: 0812xxxx atawa sodare di blok sebelah';
+
+  @override
+  String get fieldHouseWatchNotesOptional => 'Catetan buat satpam (kalo ade)';
+
+  @override
+  String get hintHouseWatchNotes =>
+      'Conto: lampu teras nyala otomatis, kunci dititipin ke sodare';
+
+  @override
+  String get fieldGuardPinOptional =>
+      'PIN 6 angka (opsional — kosongin aje buat diacak otomatis)';
+
+  @override
+  String get hintGuardPinExample => 'Conto: 739204';
+
+  @override
+  String get fieldGuardNewPinSixDigits => 'PIN baru 6 angka';
+
+  @override
+  String get adminAddGuardTitle => 'Tambah satpam';
+
+  @override
+  String get adminPosQrTitle => 'Bikin QR HP Pos';
+
+  @override
+  String get adminPublishScheduleTitle => 'Terbitin jadwal shift';
+
+  @override
+  String get cancelRegistrationBtn => 'Batalin pendaftaran';
+
+  @override
+  String get cancelRegistrationConfirmTitle => 'Batalin pendaftaran rumah?';
+
+  @override
+  String get cancelRegistrationConfirmBody =>
+      'Pengajuan rumah lu bakal dibatalin biar bisa daftar di komplek laen atawa mulai ulang.';
+
+  @override
+  String get cancelRegistrationConfirmAction => 'Iye, batalin';
+
+  @override
+  String get cancellingRegistrationLabel => 'Ngebatalin...';
+
+  @override
+  String get editShortLabel => 'Ubah';
+
+  @override
+  String get addShortLabel => 'Tambah';
+
+  @override
+  String registeredVehiclesCount(int count) {
+    return 'Kendaraan kedaftar ($count)';
+  }
+
+  @override
+  String get fieldVehicleType => 'Jenis kendaraan';
+
+  @override
+  String get vehicleTypeCar => 'Mobil';
+
+  @override
+  String get vehicleTypeMotorcycle => 'Motor';
+
+  @override
+  String get fieldVehicleBrandModel => 'Merek / model';
+
+  @override
+  String get hintVehicleBrandModel => 'Conto: Avanza, Beat';
+
+  @override
+  String get dialogRemoveVehicleTitle => 'Hapus kendaraan?';
+
+  @override
+  String dialogRemoveVehicleBody(String plate, String model) {
+    return 'Hapus $plate ($model) dari daftar kendaraan rumah lu?';
+  }
+
+  @override
+  String get vehicleRemovedSuccess => 'Kendaraan udeh dihapus.';
+
+  @override
+  String get saveShortLabel => 'Simpen';
+
+  @override
+  String get deleteShortLabel => 'Hapus';
 }

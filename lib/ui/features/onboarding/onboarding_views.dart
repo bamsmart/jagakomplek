@@ -245,22 +245,23 @@ class _CreateComplexViewState extends State<CreateComplexView> {
     final (title, subtitle) = switch (_step) {
       0 => (
         'Data komplek',
-        'Anda menjadi Ketua komplek ini. Nama dan WhatsApp Anda dipakai '
-            'pengurus lain dan warga untuk menghubungi.',
+        'Anda otomatis jadi Ketua. Cukup isi 3 kolom di bawah — tenang, '
+            'semuanya bisa diubah lagi nanti.',
       ),
       1 => (
         'Rumah Anda',
-        'Pengurus juga warga dan ikut bayar iuran. Rumah ini jadi rumah '
-            'pertama di komplek.',
+        'Pengurus juga ikut tercatat sebagai warga. Contoh pengisian: '
+            'Blok B, Nomor 7.',
       ),
       2 => (
         'Rekening untuk iuran',
-        'Warga mentransfer iuran ke rekening ini. Rekening lain bisa '
-            'ditambah nanti.',
+        'Warga akan transfer iuran ke rekening ini. Bisa pakai rekening '
+            'bendahara dulu dan bisa ditambah nanti.',
       ),
       _ => (
         'Item iuran (IPL)',
-        'Iuran bulanan tiap rumah. Isi 0 untuk item yang tidak dipungut.',
+        'Contoh sudah diisi Rp100.000 supaya cepat. Ganti sesuai komplek '
+            'Anda, atau isi 0 kalau tidak dipungut.',
       ),
     };
     return PopScope(

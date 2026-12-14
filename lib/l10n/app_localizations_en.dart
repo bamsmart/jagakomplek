@@ -1636,4 +1636,100 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unsyncedQueueLogoutConfirm => 'Sign out anyway';
+
+  @override
+  String get fieldHouseWatchSelectHouse => 'Choose house';
+
+  @override
+  String get fieldHouseWatchEmergencyContactOptional =>
+      'Emergency contact (optional)';
+
+  @override
+  String get hintHouseWatchEmergencyContact =>
+      'Example: 0812xxxx or relative in the next block';
+
+  @override
+  String get fieldHouseWatchNotesOptional => 'Notes for guard (optional)';
+
+  @override
+  String get hintHouseWatchNotes =>
+      'Example: porch light turns on automatically, key left with relative';
+
+  @override
+  String get fieldGuardPinOptional =>
+      '6-digit PIN (optional — leave blank to auto-generate)';
+
+  @override
+  String get hintGuardPinExample => 'Example: 739204';
+
+  @override
+  String get fieldGuardNewPinSixDigits => 'New 6-digit PIN';
+
+  @override
+  String get adminAddGuardTitle => 'Add guard';
+
+  @override
+  String get adminPosQrTitle => 'Create post phone QR';
+
+  @override
+  String get adminPublishScheduleTitle => 'Publish shift schedule';
+
+  @override
+  String get cancelRegistrationBtn => 'Cancel registration';
+
+  @override
+  String get cancelRegistrationConfirmTitle => 'Cancel house registration?';
+
+  @override
+  String get cancelRegistrationConfirmBody =>
+      'Your house registration request will be cancelled so you can register at another complex or start over.';
+
+  @override
+  String get cancelRegistrationConfirmAction => 'Yes, cancel';
+
+  @override
+  String get cancellingRegistrationLabel => 'Cancelling...';
+
+  @override
+  String get editShortLabel => 'Edit';
+
+  @override
+  String get addShortLabel => 'Add';
+
+  @override
+  String registeredVehiclesCount(int count) {
+    return 'Registered vehicles ($count)';
+  }
+
+  @override
+  String get fieldVehicleType => 'Vehicle type';
+
+  @override
+  String get vehicleTypeCar => 'Car';
+
+  @override
+  String get vehicleTypeMotorcycle => 'Motorcycle';
+
+  @override
+  String get fieldVehicleBrandModel => 'Brand / model';
+
+  @override
+  String get hintVehicleBrandModel => 'Example: Avanza, Beat';
+
+  @override
+  String get dialogRemoveVehicleTitle => 'Remove vehicle?';
+
+  @override
+  String dialogRemoveVehicleBody(String plate, String model) {
+    return 'Remove $plate ($model) from your household vehicles?';
+  }
+
+  @override
+  String get vehicleRemovedSuccess => 'Vehicle removed.';
+
+  @override
+  String get saveShortLabel => 'Save';
+
+  @override
+  String get deleteShortLabel => 'Delete';
 }

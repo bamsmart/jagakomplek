@@ -72,7 +72,7 @@ class _AdminFinanceReportsSectionState
                 parsedAmount > repo.config.expenseDualApprovalThresholdIdr;
 
             return AlertDialog(
-              title: Text(ctx.l10n.dialogRecordExpenseTitle),
+              title: AppDialogTitle(title: ctx.l10n.dialogRecordExpenseTitle),
               content: SingleChildScrollView(
                 child: Form(
                   key: formKey,
@@ -268,7 +268,7 @@ class _AdminFinanceReportsSectionState
         child: StatefulBuilder(
           builder: (ctx, setModalState) => AlertDialog(
             scrollable: true,
-            title: Text(ctx.l10n.dialogRecordOtherIncomeTitle),
+            title: AppDialogTitle(title: ctx.l10n.dialogRecordOtherIncomeTitle),
             content: Form(
               key: formKey,
               autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -396,7 +396,7 @@ class _AdminFinanceReportsSectionState
         child: StatefulBuilder(
           builder: (ctx, setModalState) => AlertDialog(
             scrollable: true,
-            title: Text(ctx.l10n.dialogAccountTransferTitle),
+            title: AppDialogTitle(title: ctx.l10n.dialogAccountTransferTitle),
             content: Form(
               key: formKey,
               autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -523,7 +523,7 @@ class _AdminFinanceReportsSectionState
         notifiers: <ChangeNotifier>[balCtrl, noteCtrl],
         child: StatefulBuilder(
           builder: (ctx, setModalState) => AlertDialog(
-            title: Text(ctx.l10n.dialogReconcileBalanceTitle),
+            title: AppDialogTitle(title: ctx.l10n.dialogReconcileBalanceTitle),
             content: SingleChildScrollView(
               child: Form(
                 key: formKey,
@@ -676,7 +676,7 @@ class _AdminFinanceReportsSectionState
     );
     final canAuditCheck =
         user.committeePositions.contains(CommitteePosition.pemeriksaKas) ||
-        user.committeePositions.contains(CommitteePosition.ketua);
+        user.canManageCommitteeFeatures;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -2989,6 +2989,180 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Tetap keluar'**
   String get unsyncedQueueLogoutConfirm;
+
+  /// No description provided for @fieldHouseWatchSelectHouse.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih rumah'**
+  String get fieldHouseWatchSelectHouse;
+
+  /// No description provided for @fieldHouseWatchEmergencyContactOptional.
+  ///
+  /// In id, this message translates to:
+  /// **'Kontak darurat (opsional)'**
+  String get fieldHouseWatchEmergencyContactOptional;
+
+  /// No description provided for @hintHouseWatchEmergencyContact.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: 0812xxxx atau keluarga di blok sebelah'**
+  String get hintHouseWatchEmergencyContact;
+
+  /// No description provided for @fieldHouseWatchNotesOptional.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan untuk satpam (opsional)'**
+  String get fieldHouseWatchNotesOptional;
+
+  /// No description provided for @hintHouseWatchNotes.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: lampu teras otomatis nyala, kunci dititip kerabat'**
+  String get hintHouseWatchNotes;
+
+  /// No description provided for @fieldGuardPinOptional.
+  ///
+  /// In id, this message translates to:
+  /// **'PIN 6 angka (opsional — kosongkan untuk acak otomatis)'**
+  String get fieldGuardPinOptional;
+
+  /// No description provided for @hintGuardPinExample.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: 739204'**
+  String get hintGuardPinExample;
+
+  /// No description provided for @fieldGuardNewPinSixDigits.
+  ///
+  /// In id, this message translates to:
+  /// **'PIN baru 6 angka'**
+  String get fieldGuardNewPinSixDigits;
+
+  /// No description provided for @adminAddGuardTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Tambah satpam'**
+  String get adminAddGuardTitle;
+
+  /// No description provided for @adminPosQrTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Buat QR HP Pos'**
+  String get adminPosQrTitle;
+
+  /// No description provided for @adminPublishScheduleTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Terbitkan jadwal shift'**
+  String get adminPublishScheduleTitle;
+
+  /// No description provided for @cancelRegistrationBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Batalkan pendaftaran'**
+  String get cancelRegistrationBtn;
+
+  /// No description provided for @cancelRegistrationConfirmTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Batalkan pendaftaran rumah?'**
+  String get cancelRegistrationConfirmTitle;
+
+  /// No description provided for @cancelRegistrationConfirmBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengajuan rumah Anda akan dibatalkan sehingga Anda dapat mendaftar di komplek lain atau memulai ulang.'**
+  String get cancelRegistrationConfirmBody;
+
+  /// No description provided for @cancelRegistrationConfirmAction.
+  ///
+  /// In id, this message translates to:
+  /// **'Ya, batalkan'**
+  String get cancelRegistrationConfirmAction;
+
+  /// No description provided for @cancellingRegistrationLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Membatalkan...'**
+  String get cancellingRegistrationLabel;
+
+  /// No description provided for @editShortLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Ubah'**
+  String get editShortLabel;
+
+  /// No description provided for @addShortLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Tambah'**
+  String get addShortLabel;
+
+  /// No description provided for @registeredVehiclesCount.
+  ///
+  /// In id, this message translates to:
+  /// **'Kendaraan terdaftar ({count})'**
+  String registeredVehiclesCount(int count);
+
+  /// No description provided for @fieldVehicleType.
+  ///
+  /// In id, this message translates to:
+  /// **'Jenis kendaraan'**
+  String get fieldVehicleType;
+
+  /// No description provided for @vehicleTypeCar.
+  ///
+  /// In id, this message translates to:
+  /// **'Mobil'**
+  String get vehicleTypeCar;
+
+  /// No description provided for @vehicleTypeMotorcycle.
+  ///
+  /// In id, this message translates to:
+  /// **'Motor'**
+  String get vehicleTypeMotorcycle;
+
+  /// No description provided for @fieldVehicleBrandModel.
+  ///
+  /// In id, this message translates to:
+  /// **'Merek / model'**
+  String get fieldVehicleBrandModel;
+
+  /// No description provided for @hintVehicleBrandModel.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Avanza, Beat'**
+  String get hintVehicleBrandModel;
+
+  /// No description provided for @dialogRemoveVehicleTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus kendaraan?'**
+  String get dialogRemoveVehicleTitle;
+
+  /// No description provided for @dialogRemoveVehicleBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus {plate} ({model}) dari daftar kendaraan rumah Anda?'**
+  String dialogRemoveVehicleBody(String plate, String model);
+
+  /// No description provided for @vehicleRemovedSuccess.
+  ///
+  /// In id, this message translates to:
+  /// **'Kendaraan dihapus.'**
+  String get vehicleRemovedSuccess;
+
+  /// No description provided for @saveShortLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan'**
+  String get saveShortLabel;
+
+  /// No description provided for @deleteShortLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus'**
+  String get deleteShortLabel;
 }
 
 class _AppLocalizationsDelegate

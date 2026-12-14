@@ -79,7 +79,7 @@ class _AdminComplaintsAnnouncementsSectionState
         child: StatefulBuilder(
           builder: (ctx, setModalState) => AlertDialog(
             scrollable: true,
-            title: Text(ctx.l10n.dialogAssignToGuardTitle),
+            title: AppDialogTitle(title: ctx.l10n.dialogAssignToGuardTitle),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
@@ -151,7 +151,9 @@ class _AdminComplaintsAnnouncementsSectionState
         notifiers: <ChangeNotifier>[noteCtrl],
         child: StatefulBuilder(
           builder: (ctx, setModalState) => AlertDialog(
-            title: Text('Selesaikan keluhan (${c.visibleHouseLabel})'),
+            title: AppDialogTitle(
+              title: 'Selesaikan keluhan (${c.visibleHouseLabel})',
+            ),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -1366,7 +1368,7 @@ class _AdminSystemAndSetupSectionState
               ),
               const SizedBox(height: 6),
               Text(
-                'Hanya tersedia untuk Ketua dan Bendahara sebagai cadangan portabel lintas layanan.',
+                'Tersedia untuk seluruh pengurus eksekutif sebagai cadangan portabel lintas layanan.',
                 style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 10),

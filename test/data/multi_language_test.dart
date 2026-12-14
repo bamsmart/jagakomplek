@@ -161,15 +161,19 @@ void main() {
         nav.push(AppRoute.wargaProfil);
         await tester.pumpAndSettle();
 
-        final jvOption = find.byKey(
-          const ValueKey<String>('language_option_jv'),
+        final langDropdown = find.byKey(
+          const ValueKey<String>('language_dropdown'),
         );
         await tester.scrollUntilVisible(
-          jvOption,
+          langDropdown,
           300,
           scrollable: find.byType(Scrollable).first,
         );
-        await tester.tap(jvOption);
+        await tester.tap(langDropdown);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey<String>('language_option_jv')).last,
+        );
         await tester.pumpAndSettle();
 
         expect(AppLocaleController.instance.language, AppLanguage.jv);
@@ -177,15 +181,16 @@ void main() {
         expect(find.text('Liyane'), findsOneWidget);
 
         // Switch to Sundanese and verify live update.
-        final suOption = find.byKey(
-          const ValueKey<String>('language_option_su'),
-        );
         await tester.scrollUntilVisible(
-          suOption,
+          langDropdown,
           200,
           scrollable: find.byType(Scrollable).first,
         );
-        await tester.tap(suOption);
+        await tester.tap(langDropdown);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey<String>('language_option_su')).last,
+        );
         await tester.pumpAndSettle();
 
         expect(AppLocaleController.instance.language, AppLanguage.su);

@@ -131,7 +131,9 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
         notifiers: <ChangeNotifier>[noteCtrl],
         child: StatefulBuilder(
           builder: (ctx, setModalState) => AlertDialog(
-            title: Text('Tolak bukti Rumah ${payment.houseLabel}?'),
+            title: AppDialogTitle(
+              title: 'Tolak bukti Rumah ${payment.houseLabel}?',
+            ),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -389,9 +391,16 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                         p.proofCheckVerdict == 'not_receipt') ...<Widget>[
                       const SizedBox(height: 8),
                       const StatusPill(
-                        label: 'Diduga bukan struk',
+                        label: 'Perkiraan aplikasi: diduga bukan struk',
                         tone: SemanticTone.danger,
                         icon: Icons.warning_amber_rounded,
+                      ),
+                    ] else if (p.proofCheckVerdict == 'likely') ...<Widget>[
+                      const SizedBox(height: 8),
+                      const StatusPill(
+                        label: 'Perkiraan aplikasi (belum terverifikasi bank)',
+                        tone: SemanticTone.neutral,
+                        icon: Icons.info_outline_rounded,
                       ),
                     ],
                     if (p.suspiciousReason != null ||
@@ -729,6 +738,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
       ),
       'Jadwal & patroli' => AdminGuardsAndPatrolSection(
         repository: widget.repository,
+        nav: widget.nav,
       ),
       'Keuangan & laporan' => AdminFinanceReportsSection(
         repository: widget.repository,

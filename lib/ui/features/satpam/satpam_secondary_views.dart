@@ -40,7 +40,9 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
         child: StatefulBuilder(
           builder: (ctx, setModalState) => AlertDialog(
             scrollable: true,
-            title: Text('Sanggah ronde ${round.window.roundNumber}'),
+            title: AppDialogTitle(
+              title: 'Sanggah ronde ${round.window.roundNumber}',
+            ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -349,7 +351,9 @@ class EntrustedHousesView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final entries = repository.entrustedHouses;
+    final entries = repository.entrustedHouses
+        .where((e) => e.status == HouseWatchStatus.active)
+        .toList();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -373,6 +377,14 @@ class EntrustedHousesView extends StatelessWidget {
                 icon: Icons.visibility_off_outlined,
               ),
               const SizedBox(height: 12),
+              if (entries.isEmpty)
+                const AppSurfaceCard(
+                  padding: EdgeInsets.all(18),
+                  child: Text(
+                    'Tidak ada rumah kosong yang sedang dititipkan saat ini.',
+                    style: TextStyle(fontSize: 14),
+                  ),
+                ),
               for (final e in entries)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -394,7 +406,7 @@ class EntrustedHousesView extends StatelessWidget {
                             const SizedBox(width: 8),
                             StatusPill(
                               label: e.lastCheckedAtWib != null
-                                  ? 'Dicek ${WibDateTime.formatClock(e.lastCheckedAtWib!)}'
+                                  ? 'Dicek ${e.checkCount > 0 ? '${e.checkCount}x · ' : ''}${WibDateTime.formatClock(e.lastCheckedAtWib!)}'
                                   : 'Belum dicek shift ini',
                               tone: e.lastCheckedAtWib != null
                                   ? SemanticTone.success
@@ -407,6 +419,14 @@ class EntrustedHousesView extends StatelessWidget {
                           'Titip: ${WibDateTime.formatDayMonthYear(e.startDateWib)} – ${WibDateTime.formatDayMonthYear(e.endDateWib)}',
                           style: const TextStyle(fontSize: 14),
                         ),
+                        if (e.emergencyContact.isNotEmpty)
+                          Text(
+                            'Kontak darurat: ${e.emergencyContact}',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
                         if (e.notes != null)
                           Text(
                             e.notes!,
@@ -416,11 +436,15 @@ class EntrustedHousesView extends StatelessWidget {
                             ),
                           ),
                         if (e.lastCheckPhotoBytes != null ||
+                            (e.lastCheckPhotoUrl != null &&
+                                e.lastCheckPhotoUrl!.isNotEmpty) ||
                             e.lastCheckedAtWib != null) ...<Widget>[
                           const SizedBox(height: 8),
                           AppPhotoThumbnail(
                             height: 96,
                             imageBytes: e.lastCheckPhotoBytes,
+                            storageBucket: StorageBuckets.patrolPhotos,
+                            storagePath: e.lastCheckPhotoUrl,
                             label: 'Foto cek Rumah ${e.houseLabel}',
                             subtitle: e.lastCheckedAtWib != null
                                 ? 'Dicek ${WibDateTime.formatClock(e.lastCheckedAtWib!)} WIB · ${e.lastCheckedByGuardName ?? 'Satpam'}'
@@ -436,6 +460,8 @@ class EntrustedHousesView extends StatelessWidget {
                                       ? 'Dicek ${WibDateTime.formatDayMonthYear(e.lastCheckedAtWib!)} ${WibDateTime.formatClock(e.lastCheckedAtWib!)} WIB · ${e.lastCheckedByGuardName ?? 'Satpam'}'
                                       : null,
                                   imageBytes: e.lastCheckPhotoBytes,
+                                  storageBucket: StorageBuckets.patrolPhotos,
+                                  storagePath: e.lastCheckPhotoUrl,
                                   badgeLabel: 'Aman',
                                 ),
                               ],
@@ -470,7 +496,7 @@ class EntrustedHousesView extends StatelessWidget {
         notifiers: <ChangeNotifier>[noteCtrl],
         child: StatefulBuilder(
           builder: (ctx, setModalState) => AlertDialog(
-            title: Text('Cek Rumah ${e.houseLabel}'),
+            title: AppDialogTitle(title: 'Cek Rumah ${e.houseLabel}'),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -567,7 +593,9 @@ class GuardComplaintTasksView extends StatelessWidget {
         notifiers: <ChangeNotifier>[notesCtrl],
         child: StatefulBuilder(
           builder: (ctx, setModalState) => AlertDialog(
-            title: Text('Selesaikan tugas (${c.visibleHouseLabel})'),
+            title: AppDialogTitle(
+              title: 'Selesaikan tugas (${c.visibleHouseLabel})',
+            ),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -982,7 +1010,10 @@ class GuardScheduleAndOffersView extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         scrollable: true,
-        title: Text(ctx.l10n.dialogNotYouCheckInTitle),
+        title: AppDialogTitle(
+          title: ctx.l10n.dialogNotYouCheckInTitle,
+          closeResult: false,
+        ),
         content: const Text(
           'Shift aktif ini akan langsung dihentikan, PIN Anda dikunci otomatis agar tidak bisa dipakai di HP pos, dan Koordinator Keamanan segera diberi peringatan darurat.',
         ),

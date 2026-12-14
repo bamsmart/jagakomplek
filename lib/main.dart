@@ -27,12 +27,14 @@ import 'package:jaga_komplek/ui/features/onboarding/session_loading_view.dart';
 import 'package:jaga_komplek/ui/features/onboarding/start_choice_view.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/complex_setup_view.dart';
+import 'package:jaga_komplek/ui/features/pengurus/guard_management_pages.dart';
 import 'package:jaga_komplek/ui/features/satpam/satpam_secondary_views.dart';
 import 'package:jaga_komplek/ui/features/satpam/satpam_views.dart';
 import 'package:jaga_komplek/ui/features/warga/bills_and_payment_views.dart';
 import 'package:jaga_komplek/ui/features/warga/complaints_and_emergency_views.dart';
 import 'package:jaga_komplek/ui/features/warga/info_rating_profile_views.dart';
 import 'package:jaga_komplek/ui/features/warga/kas_and_status_views.dart';
+import 'package:jaga_komplek/ui/features/warga/titip_rumah_views.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_home_view.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_secondary_views.dart';
@@ -440,6 +442,20 @@ class _JagaKomplekAppState extends State<JagaKomplekApp>
   }
 }
 
+/// Clamps system text scaling to `[0.9, 1.35]` using a concrete linear scaler
+/// instead of [MediaQuery.withClampedTextScaling] (`_ClampedTextScaler`).
+///
+/// Material `showDatePicker` calls `MediaQuery.textScalerOf(context).clamp(...)`
+/// with a small `maxScaleFactor`; wrapping a `_ClampedTextScaler` with a lower
+/// bound of `0.9` throws `'maxScale > minScale'` on devices whose system font
+/// scale is `<= 0.9`. Returning `TextScaler.linear(...)` keeps every downstream
+/// `.clamp(...)` safe.
+TextScaler clampAppTextScaler(TextScaler scaler) {
+  final effective = scaler.scale(14.0) / 14.0;
+  final clamped = effective.clamp(0.9, 1.35).toDouble();
+  return clamped == 1.0 ? TextScaler.noScaling : TextScaler.linear(clamped);
+}
+
 /// The app for one complex (`AppRoute` + `KomplekRepository`).
 class _ComplexApp extends StatefulWidget {
   const _ComplexApp({
@@ -560,29 +576,33 @@ class _ComplexAppState extends State<_ComplexApp> {
       theme: _theme,
       // Default system bar style + tap-outside keyboard dismiss + bounded text
       // scaling so lansia large-font settings stay legible without clipping.
-      builder: (context, child) => MediaQuery.withClampedTextScaling(
-        minScaleFactor: 0.9,
-        maxScaleFactor: 1.35,
-        child: AnnotatedRegion<SystemUiOverlayStyle>(
-          value: AppSystemBars.overlayStyle(),
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-            child: _CloudResilienceHost(
-              session: widget.session,
-              repository: widget.repository,
-              scaffoldMessengerKey: _scaffoldMessengerKey,
-              navigatorKey: _routerDelegate.navigatorKey,
-              demoBanner: widget.demoBannerBuilder?.call(
-                context,
-                widget.repository,
-                widget.navController,
+      builder: (context, child) {
+        final mediaQuery = MediaQuery.of(context);
+        return MediaQuery(
+          data: mediaQuery.copyWith(
+            textScaler: clampAppTextScaler(mediaQuery.textScaler),
+          ),
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: AppSystemBars.overlayStyle(),
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+              child: _CloudResilienceHost(
+                session: widget.session,
+                repository: widget.repository,
+                scaffoldMessengerKey: _scaffoldMessengerKey,
+                navigatorKey: _routerDelegate.navigatorKey,
+                demoBanner: widget.demoBannerBuilder?.call(
+                  context,
+                  widget.repository,
+                  widget.navController,
+                ),
+                child: child ?? const SizedBox.shrink(),
               ),
-              child: child ?? const SizedBox.shrink(),
             ),
           ),
-        ),
-      ),
+        );
+      },
       routerDelegate: _routerDelegate,
       routeInformationParser: _routeInformationParser,
     );
@@ -1122,7 +1142,7 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
             color: AppColors.dangerBorder,
             size: 32,
           ),
-          title: Text(s.exitAppTitle),
+          title: AppDialogTitle(title: s.exitAppTitle, closeResult: false),
           content: Text(s.exitAppMessage),
           actions: <Widget>[
             TextButton(
@@ -1229,6 +1249,10 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
         nav: nav,
       ),
       '/warga/profil' => HouseProfileView(repository: repository, nav: nav),
+      '/warga/titip-rumah' => WargaTitipRumahView(
+        repository: repository,
+        nav: nav,
+      ),
       '/warga/saran' => AppFeedbackView(repository: repository, nav: nav),
       '/warga/pasang' => InstallAppGuideView(nav: nav),
       '/warga/komunitas' => WargaCommunityHubView(
@@ -1276,6 +1300,18 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
       '/satpam/pos' => GateOperationsView(repository: repository, nav: nav),
       '/pengurus' => AdminDashboardView(repository: repository, nav: nav),
       '/pengurus/persiapan' => ComplexSetupView(
+        repository: repository,
+        nav: nav,
+      ),
+      '/pengurus/satpam/tambah' => AdminAddGuardView(
+        repository: repository,
+        nav: nav,
+      ),
+      '/pengurus/satpam/qr-pos' => AdminPosQrView(
+        repository: repository,
+        nav: nav,
+      ),
+      '/pengurus/satpam/terbitkan-jadwal' => AdminPublishScheduleView(
         repository: repository,
         nav: nav,
       ),

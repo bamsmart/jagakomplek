@@ -353,15 +353,20 @@ void main() {
           reason: 'Biaya sekolah anak',
         );
         expect(validKasbon.isSuccess, isTrue);
-        // Koordinator Keamanan cannot approve cash advances (Bendahara/Ketua only).
+        // Pemeriksa Kas stays read-only and cannot approve cash advances.
+        final auditor = repo.demoAccounts.firstWhere((u) => u.isAuditorOnly);
+        repo.switchDemoAccount(auditor, mode: AppMode.pengurus);
         expect(
           repo.approveCashAdvance(validKasbon.valueOrNull!.id).isFailure,
           isTrue,
         );
-        final bendahara = repo.demoAccounts.firstWhere(
-          (u) => u.committeePositions.contains(CommitteePosition.bendahara),
+        // Executive committee (including Koordinator Keamanan) CAN approve.
+        final koord = repo.demoAccounts.firstWhere(
+          (u) => u.committeePositions.contains(
+            CommitteePosition.koordinatorKeamanan,
+          ),
         );
-        repo.switchDemoAccount(bendahara, mode: AppMode.pengurus);
+        repo.switchDemoAccount(koord, mode: AppMode.pengurus);
         expect(
           repo.approveCashAdvance(validKasbon.valueOrNull!.id).isSuccess,
           isTrue,
@@ -405,21 +410,25 @@ void main() {
     );
 
     test(
-      'Task 6.10 FeatureFlags default false in pilot & JSON export enforces Ketua/Bendahara',
+      'Task 6.10 FeatureFlags default false in pilot & JSON export enforces executive committee',
       () {
         final repo = KomplekRepository.createPilotDemo();
         expect(repo.config.featureFlags.hasAnyCommunityModuleEnabled, isFalse);
 
-        // Yusuf (Koordinator Keamanan) cannot export JSON snapshot
+        // Pemeriksa Kas stays read-only and cannot export JSON snapshot
+        final auditor = repo.demoAccounts.firstWhere((u) => u.isAuditorOnly);
+        repo.switchDemoAccount(auditor, mode: AppMode.pengurus);
+        expect(repo.exportComplexSnapshotJson().isFailure, isTrue);
+
+        // Koordinator Keamanan & Bendahara CAN export JSON snapshot and toggle Task 6.10 flags
         final yusuf = repo.demoAccounts.firstWhere(
           (u) => u.committeePositions.contains(
             CommitteePosition.koordinatorKeamanan,
           ),
         );
         repo.switchDemoAccount(yusuf, mode: AppMode.pengurus);
-        expect(repo.exportComplexSnapshotJson().isFailure, isTrue);
+        expect(repo.exportComplexSnapshotJson().isSuccess, isTrue);
 
-        // Bendahara CAN export JSON snapshot and toggle Task 6.10 flags
         final rina = repo.demoAccounts.firstWhere(
           (u) => u.committeePositions.contains(CommitteePosition.bendahara),
         );

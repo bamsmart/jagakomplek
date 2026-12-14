@@ -50,8 +50,10 @@ void main() {
       ),
     );
 
+    await tester.tap(find.byKey(const ValueKey<String>('theme_dropdown')));
+    await tester.pumpAndSettle();
     await tester.tap(
-      find.byKey(const ValueKey<String>('theme_option_papan_pos')),
+      find.byKey(const ValueKey<String>('theme_option_papan_pos')).last,
     );
     await tester.pumpAndSettle();
     expect(AppThemeController.instance.variant, AppThemeVariant.papanPos);

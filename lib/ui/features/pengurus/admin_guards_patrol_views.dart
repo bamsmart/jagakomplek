@@ -15,14 +15,21 @@ import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_analytics_view.dart';
+import 'package:jaga_komplek/ui/features/pengurus/guard_management_pages.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
+import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// P09-Jadwal-shift + P10-Monitoring-patroli + P11-Detail-patroli + P12..P14 + P27.
 class AdminGuardsAndPatrolSection extends StatefulWidget {
-  const AdminGuardsAndPatrolSection({super.key, required this.repository});
+  const AdminGuardsAndPatrolSection({
+    super.key,
+    required this.repository,
+    this.nav,
+  });
 
   final KomplekRepository repository;
+  final AppNavigationController? nav;
 
   @override
   State<AdminGuardsAndPatrolSection> createState() =>
@@ -76,12 +83,12 @@ class _AdminGuardsAndPatrolSectionState
 
   Future<void> _newPin(BuildContext context, GuardProfile g) async {
     final messenger = ScaffoldMessenger.of(context);
-    final res = await resetGuardPinEverywhere(
+    final res = await showSetGuardPinDialog(
+      context,
       repository: widget.repository,
-      session: AppSessionScope.maybeOf(context),
-      guardId: g.id,
+      guard: g,
     );
-    if (!context.mounted) return;
+    if (!context.mounted || res == null) return;
     if (res.isFailure) {
       messenger.showSnackBar(SnackBar(content: Text(res.errorOrNull!.message)));
       return;
@@ -90,7 +97,7 @@ class _AdminGuardsAndPatrolSectionState
       context: context,
       builder: (ctx) => AlertDialog(
         scrollable: true,
-        title: Text('PIN baru ${g.fullName}'),
+        title: AppDialogTitle(title: 'PIN baru ${g.fullName}'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
@@ -258,8 +265,7 @@ class _AdminGuardsAndPatrolSectionState
           const SizedBox(height: 12),
           if (!hasAny)
             Text(
-              'Jadwal belum diterbitkan. Tambah satpam lalu ketuk Buat & '
-              'terbitkan jadwal di bawah.',
+              'Jadwal belum diterbitkan. Buka halaman Terbitkan Jadwal untuk membuat jadwal shift.',
               key: const ValueKey<String>('schedule_empty_text'),
               style: TextStyle(fontSize: 14, color: AppColors.warningText),
             )
@@ -508,7 +514,52 @@ class _AdminGuardsAndPatrolSectionState
         ] else if (_subTab == 'Jadwal') ...<Widget>[
           _weekScheduleCard(repo),
           const SizedBox(height: 12),
-          GuardScheduleCard(repository: repo),
+          if (repo.currentUser.canManageGuards)
+            AppSurfaceCard(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  const Text(
+                    'Atur & terbitkan jadwal shift',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Susun urutan satpam, pilih tanggal mulai berlaku, dan terbitkan jadwal di halaman khusus.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  AppPrimaryButton(
+                    key: const ValueKey<String>('open_publish_schedule_page_btn'),
+                    label: 'Terbitkan jadwal',
+                    icon: Icons.calendar_month_rounded,
+                    onPressed: () {
+                      final nav = widget.nav;
+                      if (nav != null) {
+                        nav.push(AppRoute.pengurusTerbitkanJadwal);
+                        return;
+                      }
+                      unawaited(
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => AdminPublishScheduleView(
+                              repository: repo,
+                              nav: AppNavigationController(
+                                initialRoute: AppRoute.pengurusTerbitkanJadwal,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
           const SizedBox(height: 12),
           if (_showLocalOnlyTools) ...<Widget>[
             const Text(
@@ -605,17 +656,65 @@ class _AdminGuardsAndPatrolSectionState
                   ),
                 ),
               ),
-              if (repo.currentUser.canManageGuards)
+            ],
+          ),
+          if (repo.currentUser.canManageGuards) ...<Widget>[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
                 OutlinedButton.icon(
                   key: const ValueKey<String>('admin_add_guard_btn'),
-                  onPressed: () => unawaited(
-                    showGuardSetupSheet(context, repo, addGuardOnly: true),
-                  ),
+                  onPressed: () {
+                    final nav = widget.nav;
+                    if (nav != null) {
+                      nav.push(AppRoute.pengurusTambahSatpam);
+                      return;
+                    }
+                    unawaited(
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => AdminAddGuardView(
+                            repository: repo,
+                            nav: AppNavigationController(
+                              initialRoute: AppRoute.pengurusTambahSatpam,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                   icon: const Icon(Icons.person_add_outlined, size: 16),
                   label: const Text('Tambah satpam'),
                 ),
-            ],
-          ),
+                OutlinedButton.icon(
+                  key: const ValueKey<String>('admin_pos_qr_btn'),
+                  onPressed: () {
+                    final nav = widget.nav;
+                    if (nav != null) {
+                      nav.push(AppRoute.pengurusQrHpPos);
+                      return;
+                    }
+                    unawaited(
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => AdminPosQrView(
+                            repository: repo,
+                            nav: AppNavigationController(
+                              initialRoute: AppRoute.pengurusQrHpPos,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.qr_code_2_rounded, size: 16),
+                  label: const Text('Buat QR HP Pos'),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 6),
           Text(
             'Catatan internal pengurus: potongan ronde terlewat dibatasi maks ${repo.config.missedRoundDeductionCapPercent}% gaji pokok.',
@@ -728,7 +827,7 @@ class _AdminGuardsAndPatrolSectionState
                                       ),
                                       onPressed: () =>
                                           unawaited(_newPin(context, g)),
-                                      child: const Text('PIN baru'),
+                                      child: const Text('Atur PIN'),
                                     ),
                                 ],
                               ),

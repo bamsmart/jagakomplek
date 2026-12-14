@@ -1195,14 +1195,14 @@ class KomplekRepository extends ChangeNotifier {
         houseId: 'house_A12',
         plateNormalized: 'B4128XYZ',
         vehicleType: 'Mobil',
-        label: 'Avanza Silver',
+        label: 'Avanza',
       ),
       VehicleInfo(
         id: 'veh_2',
         houseId: 'house_A12',
         plateNormalized: 'B6092JKT',
         vehicleType: 'Motor',
-        label: 'Beat Putih',
+        label: 'Beat',
       ),
     ];
 
@@ -1613,8 +1613,22 @@ class KomplekRepository extends ChangeNotifier {
   _onCloudUpdateCoordinatorRating;
   Future<AppResult<void>> Function(BillingMonth month)?
   _onCloudLockMonthlyGuardRatings;
-  Future<AppResult<String>> Function(String houseId, BillingMonth month)?
+  Future<AppResult<String>> Function(
+    String houseId,
+    BillingMonth month, {
+    int? amountIdr,
+    DateTime? paidAtDate,
+    String? receiverLabel,
+    String? notes,
+    String? clientOperationId,
+  })?
   _onCloudRecordCashPayment;
+  Future<AppResult<void>> Function(
+    String paymentId,
+    String reason,
+    String clientOperationId,
+  )?
+  _onCloudReverseCashPayment;
   Future<AppResult<String>> Function(
     String bankAccountId,
     String category,
@@ -1705,6 +1719,17 @@ class KomplekRepository extends ChangeNotifier {
     Uint8List? photoBytes,
   )?
   _onCloudMarkEntrustedChecked;
+  Future<AppResult<String>> Function(
+    String clientOperationId,
+    String houseId,
+    DateTime startDateWib,
+    DateTime endDateWib,
+    String notes,
+    String emergencyContact,
+  )?
+  _onCloudSubmitHouseWatch;
+  Future<AppResult<void>> Function(String watchId, String newStatus)?
+  _onCloudCancelHouseWatch;
   void Function(AppException error)? _onCloudWriteFailure;
   int _remoteHydrationEpoch = 0;
   final Map<String, Future<String>> _pendingBlobWrites =
@@ -1857,8 +1882,22 @@ class KomplekRepository extends ChangeNotifier {
     onCloudUpdateCoordinatorRating,
     Future<AppResult<void>> Function(BillingMonth month)?
     onCloudLockMonthlyGuardRatings,
-    Future<AppResult<String>> Function(String houseId, BillingMonth month)?
+    Future<AppResult<String>> Function(
+      String houseId,
+      BillingMonth month, {
+      int? amountIdr,
+      DateTime? paidAtDate,
+      String? receiverLabel,
+      String? notes,
+      String? clientOperationId,
+    })?
     onCloudRecordCashPayment,
+    Future<AppResult<void>> Function(
+      String paymentId,
+      String reason,
+      String clientOperationId,
+    )?
+    onCloudReverseCashPayment,
     Future<AppResult<String>> Function(
       String bankAccountId,
       String category,
@@ -1950,6 +1989,17 @@ class KomplekRepository extends ChangeNotifier {
       Uint8List? photoBytes,
     )?
     onCloudMarkEntrustedChecked,
+    Future<AppResult<String>> Function(
+      String clientOperationId,
+      String houseId,
+      DateTime startDateWib,
+      DateTime endDateWib,
+      String notes,
+      String emergencyContact,
+    )?
+    onCloudSubmitHouseWatch,
+    Future<AppResult<void>> Function(String watchId, String newStatus)?
+    onCloudCancelHouseWatch,
     void Function(AppException error)? onCloudWriteFailure,
     String? boundGuardId,
     String? activeGuardId,
@@ -1986,6 +2036,7 @@ class KomplekRepository extends ChangeNotifier {
     _onCloudUpdateCoordinatorRating = onCloudUpdateCoordinatorRating;
     _onCloudLockMonthlyGuardRatings = onCloudLockMonthlyGuardRatings;
     _onCloudRecordCashPayment = onCloudRecordCashPayment;
+    _onCloudReverseCashPayment = onCloudReverseCashPayment;
     _onCloudRecordOtherIncome = onCloudRecordOtherIncome;
     _onCloudCreateAccountTransfer = onCloudCreateAccountTransfer;
     _onCloudApproveSecondExpense = onCloudApproveSecondExpense;
@@ -2010,6 +2061,8 @@ class KomplekRepository extends ChangeNotifier {
     _onCloudCreateLogbookEntry = onCloudCreateLogbookEntry;
     _onCloudRecordPaperFallback = onCloudRecordPaperFallback;
     _onCloudMarkEntrustedChecked = onCloudMarkEntrustedChecked;
+    _onCloudSubmitHouseWatch = onCloudSubmitHouseWatch;
+    _onCloudCancelHouseWatch = onCloudCancelHouseWatch;
     _onCloudWriteFailure = onCloudWriteFailure;
     if (boundGuardId != null) _boundGuardId = boundGuardId;
     if (activeGuardId != null) _activeGuardId = activeGuardId;
@@ -2106,6 +2159,9 @@ class KomplekRepository extends ChangeNotifier {
     _registrationRequests
       ..clear()
       ..addAll(fresh._registrationRequests);
+    _entrustedHouses
+      ..clear()
+      ..addAll(fresh._entrustedHouses);
     activeEmergencyAlert = fresh.activeEmergencyAlert;
     if (fresh._boundGuardId != null) {
       _boundGuardId = fresh._boundGuardId;
@@ -2114,6 +2170,174 @@ class KomplekRepository extends ChangeNotifier {
       _activeGuardId = fresh._activeGuardId;
     }
     _overlayPendingOfflinePatrolPhotos();
+    notifyListeners();
+  }
+
+  /// Applies an incremental [SnapshotSlice] update IN-PLACE (`TA-02`),
+  /// updating only the collections belonging to the changed slice without
+  /// replacing the repository instance or disrupting open screens/forms.
+  void applySlicePatch({
+    ComplexConfig? config,
+    List<UserAccount>? demoAccounts,
+    List<ComplexInvite>? invites,
+    ComplexReadiness? serverReadiness,
+    bool updateServerReadiness = false,
+    List<House>? houses,
+    List<BankAccount>? bankAccounts,
+    List<FeeComponent>? feeComponents,
+    List<BillItem>? bills,
+    List<PaymentSubmission>? payments,
+    List<GuardProfile>? guards,
+    List<ShiftConfig>? shiftConfigs,
+    List<ShiftAssignment>? shiftAssignments,
+    List<ShiftAttendance>? attendances,
+    String? openAttendanceGuardId,
+    bool updateActiveGuardFromAttendance = false,
+    List<ShiftOffer>? shiftOffers,
+    List<Checkpoint>? checkpoints,
+    List<PatrolRound>? patrolRounds,
+    List<ExtraActivitySubmission>? extraActivities,
+    List<PointLedgerEntry>? pointLedger,
+    Set<String>? lockedRatingMonths,
+    List<TransactionEntry>? transactions,
+    List<Complaint>? complaints,
+    List<Announcement>? announcements,
+    List<ComplexLink>? links,
+    List<ResidentRegistrationRequest>? registrationRequests,
+    List<EntrustedHouseEntry>? entrustedHouses,
+    EmergencyAlert? activeEmergencyAlert,
+    bool updateEmergency = false,
+  }) {
+    if (config != null) _config = config;
+    if (demoAccounts != null) {
+      _demoAccounts
+        ..clear()
+        ..addAll(demoAccounts);
+    }
+    if (invites != null) {
+      _invites
+        ..clear()
+        ..addAll(invites);
+    }
+    if (updateServerReadiness) {
+      _serverReadiness = serverReadiness;
+    }
+    if (houses != null) {
+      _houses
+        ..clear()
+        ..addAll(houses);
+    }
+    if (bankAccounts != null) {
+      _bankAccounts
+        ..clear()
+        ..addAll(bankAccounts);
+    }
+    if (feeComponents != null) {
+      _feeComponents
+        ..clear()
+        ..addAll(feeComponents);
+    }
+    if (bills != null) {
+      _bills = List<BillItem>.of(bills);
+    }
+    if (payments != null) {
+      _payments
+        ..clear()
+        ..addAll(payments);
+    }
+    if (guards != null) {
+      _guards
+        ..clear()
+        ..addAll(guards);
+    }
+    if (shiftConfigs != null && shiftConfigs.isNotEmpty) {
+      _shiftConfigs
+        ..clear()
+        ..addAll(shiftConfigs);
+    }
+    if (shiftAssignments != null) {
+      _shiftAssignments
+        ..clear()
+        ..addAll(shiftAssignments);
+    }
+    if (attendances != null) {
+      _attendances
+        ..clear()
+        ..addAll(attendances);
+    }
+    if (updateActiveGuardFromAttendance) {
+      if (_isGuardPostDevice) {
+        _activeGuardId = openAttendanceGuardId;
+      } else if (_boundGuardId != null) {
+        _activeGuardId = openAttendanceGuardId == _boundGuardId
+            ? openAttendanceGuardId
+            : null;
+      }
+    }
+    if (shiftOffers != null) {
+      _shiftOffers
+        ..clear()
+        ..addAll(shiftOffers);
+    }
+    if (checkpoints != null) {
+      _checkpoints
+        ..clear()
+        ..addAll(checkpoints);
+    }
+    if (patrolRounds != null) {
+      _patrolRounds
+        ..clear()
+        ..addAll(patrolRounds);
+      _overlayPendingOfflinePatrolPhotos();
+    }
+    if (extraActivities != null) {
+      _extraActivities
+        ..clear()
+        ..addAll(extraActivities);
+    }
+    if (pointLedger != null) {
+      _pointLedger
+        ..clear()
+        ..addAll(pointLedger);
+    }
+    if (lockedRatingMonths != null) {
+      _lockedRatingMonths
+        ..clear()
+        ..addAll(lockedRatingMonths);
+    }
+    if (transactions != null) {
+      _transactions
+        ..clear()
+        ..addAll(transactions);
+    }
+    if (complaints != null) {
+      _complaints
+        ..clear()
+        ..addAll(complaints);
+    }
+    if (announcements != null) {
+      _announcements
+        ..clear()
+        ..addAll(announcements);
+    }
+    if (links != null) {
+      _links
+        ..clear()
+        ..addAll(links);
+    }
+    if (registrationRequests != null) {
+      _registrationRequests
+        ..clear()
+        ..addAll(registrationRequests);
+    }
+    if (entrustedHouses != null) {
+      _entrustedHouses
+        ..clear()
+        ..addAll(entrustedHouses);
+    }
+    if (updateEmergency) {
+      this.activeEmergencyAlert = activeEmergencyAlert;
+    }
     notifyListeners();
   }
 
@@ -2657,7 +2881,7 @@ class KomplekRepository extends ChangeNotifier {
     }
     final labelError = AppInputValidators.validateRequiredText(
       label,
-      fieldName: 'Jenis & warna kendaraan',
+      fieldName: 'Merek / model kendaraan',
       minLength: 2,
     );
     if (labelError != null) {
@@ -3884,6 +4108,11 @@ class KomplekRepository extends ChangeNotifier {
   AppResult<PaymentSubmission> recordCashPaymentByCommittee({
     required String houseId,
     required BillingMonth month,
+    int? amountIdr,
+    DateTime? paidAtWib,
+    String? receiverLabel,
+    String? notes,
+    String? clientOperationId,
   }) {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
@@ -3909,7 +4138,29 @@ class KomplekRepository extends ChangeNotifier {
         ),
       );
     }
-    final total = unpaid.fold<int>(0, (s, b) => s + b.remainingIdr);
+    final remainingDue = unpaid.fold<int>(0, (s, b) => s + b.remainingIdr);
+    final cashAmount = amountIdr ?? remainingDue;
+    if (cashAmount <= 0) {
+      return _fail(
+        'INVALID_AMOUNT',
+        'Nominal pembayaran tunai harus lebih dari Rp0.',
+      );
+    }
+    final todayWib = DateTime(nowWib.year, nowWib.month, nowWib.day);
+    final effectivePaidDate = paidAtWib == null
+        ? nowWib
+        : DateTime(paidAtWib.year, paidAtWib.month, paidAtWib.day, 12);
+    if (DateTime(
+      effectivePaidDate.year,
+      effectivePaidDate.month,
+      effectivePaidDate.day,
+    ).isAfter(todayWib)) {
+      return _fail(
+        'INVALID_DATE',
+        'Tanggal terima bayar tunai tidak boleh di masa depan.',
+      );
+    }
+
     BankAccount? cashAcc;
     for (final a in _bankAccounts) {
       if (a.isCashRegister) {
@@ -3924,46 +4175,76 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
 
+    final cleanReceiver = (receiverLabel ?? '').trim().isEmpty
+        ? _currentUser.fullName
+        : receiverLabel!.trim();
+    final cleanNotes = (notes ?? '').trim();
+    final opId = clientOperationId ?? _generateOperationUuid();
+    final status = cashAmount < remainingDue
+        ? PaymentStatus.underpaid
+        : PaymentStatus.approved;
+
     final submission = PaymentSubmission(
       id: 'cash_${DateTime.now().microsecondsSinceEpoch}',
       complexId: _config.complexId,
       houseId: house.id,
       houseLabel: house.displayLabel,
       submittedByUserId: _currentUser.id,
-      submittedByName: '${_currentUser.fullName} (Tunai)',
+      submittedByName: '$cleanReceiver (Tunai)',
       bankAccountId: cashAcc.id,
       months: <BillingMonth>[month],
-      baseAmountIdr: total,
+      baseAmountIdr: cashAmount,
       uniqueCodeIdr: 0,
-      totalTransferIdr: total,
-      submittedAtWib: nowWib,
-      status: PaymentStatus.approved,
+      totalTransferIdr: cashAmount,
+      submittedAtWib: effectivePaidDate,
+      status: status,
       verifiedByUserId: _currentUser.id,
-      verifiedByName: _currentUser.fullName,
+      verifiedByName: cleanReceiver,
       verifiedAtWib: nowWib,
       receiptNumber:
-          'KWT-TUNAI-${month.year}${month.month.toString().padLeft(2, '0')}-${house.displayLabel}',
+          'TUNAI-${month.year}${month.month.toString().padLeft(2, '0')}-${house.displayLabel}-${DateTime.now().millisecondsSinceEpoch % 10000}',
+      note: cleanNotes.isEmpty ? null : cleanNotes,
     );
     _payments.insert(0, submission);
 
-    final alloc = billingEngine.allocateMultiMonthPayment(
-      house: house,
-      allBills: _bills,
-      receivedTransferIdr: total,
-      explicitMonthsOrder: <BillingMonth>[month],
-    );
-    _bills = alloc.updatedBills;
+    // Allocate cash amount directly across unpaid bills for that month (no unique code stripping).
+    var remainingToAlloc = cashAmount;
+    final updatedBills = <BillItem>[];
+    for (final b in _bills) {
+      if (b.houseId == house.id &&
+          b.month == month &&
+          b.status != BillStatus.paid &&
+          b.status != BillStatus.exempt) {
+        final needed = b.remainingIdr;
+        final alloc = remainingToAlloc >= needed
+            ? needed
+            : (remainingToAlloc > 0 ? remainingToAlloc : 0);
+        remainingToAlloc -= alloc;
+        final nextPaid = b.paidAmountIdr + alloc;
+        updatedBills.add(
+          b.copyWith(
+            paidAmountIdr: nextPaid,
+            status: nextPaid >= b.amountIdr ? BillStatus.paid : BillStatus.unpaid,
+          ),
+        );
+      } else {
+        updatedBills.add(b);
+      }
+    }
+    _bills = updatedBills;
 
-    final hIdx = _houses.indexWhere((h) => h.id == house.id);
-    if (hIdx != -1) {
-      _houses[hIdx] = _houses[hIdx].copyWith(
-        creditBalanceIdr: alloc.remainingCreditBalanceIdr,
-      );
+    if (remainingToAlloc > 0) {
+      final hIdx = _houses.indexWhere((h) => h.id == house.id);
+      if (hIdx != -1) {
+        _houses[hIdx] = _houses[hIdx].copyWith(
+          creditBalanceIdr: _houses[hIdx].creditBalanceIdr + remainingToAlloc,
+        );
+      }
     }
 
     final accIdx = _bankAccounts.indexWhere((a) => a.id == cashAcc!.id);
     _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
-      balanceIdr: _bankAccounts[accIdx].balanceIdr + total,
+      balanceIdr: _bankAccounts[accIdx].balanceIdr + cashAmount,
     );
     _transactions.insert(
       0,
@@ -3973,9 +4254,11 @@ class KomplekRepository extends ChangeNotifier {
         bankAccountId: cashAcc.id,
         type: TransactionType.income,
         category: 'Iuran tunai',
-        amountIdr: total,
-        txDateWib: nowWib,
-        description: 'Bayar tunai ${house.displayLabel} (${month.shortLabel})',
+        amountIdr: cashAmount,
+        txDateWib: effectivePaidDate,
+        description:
+            'Bayar tunai ${house.displayLabel} (${month.shortLabel}) · $cleanReceiver'
+            '${cleanNotes.isEmpty ? '' : ' · $cleanNotes'}',
         inputByUserId: _currentUser.id,
         inputByName: _currentUser.fullName,
       ),
@@ -3983,8 +4266,9 @@ class KomplekRepository extends ChangeNotifier {
     _appendAudit(
       module: 'payments',
       action: 'Catat bayar tunai ${house.displayLabel} (${month.shortLabel})',
-      oldValue: 'Belum bayar',
-      newValue: 'Lunas (${RupiahFormatter.format(total)})',
+      oldValue: 'Sisa tagihan ${RupiahFormatter.format(remainingDue)}',
+      newValue:
+          '${status == PaymentStatus.underpaid ? 'Kurang bayar' : 'Lunas'} (${RupiahFormatter.format(cashAmount)})',
     );
     notifyListeners();
 
@@ -3992,18 +4276,191 @@ class KomplekRepository extends ChangeNotifier {
     if (cloudFn != null && !isDemoMode) {
       final epoch = _remoteHydrationEpoch;
       unawaited(
-        cloudFn(houseId, month).then((res) {
+        cloudFn(
+          houseId,
+          month,
+          amountIdr: cashAmount,
+          paidAtDate: effectivePaidDate,
+          receiverLabel: cleanReceiver,
+          notes: cleanNotes.isEmpty ? null : cleanNotes,
+          clientOperationId: opId,
+        ).then((res) {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
               _payments.removeWhere((p) => p.id == submission.id);
               notifyListeners();
             }
             _reportCloudWriteFailure(res.errorOrNull!);
+          } else if (res.valueOrNull != null &&
+              res.valueOrNull!.trim().isNotEmpty &&
+              _remoteHydrationEpoch == epoch) {
+            final idx = _payments.indexWhere((p) => p.id == submission.id);
+            if (idx != -1) {
+              _payments[idx] = PaymentSubmission(
+                id: res.valueOrNull!.trim(),
+                complexId: submission.complexId,
+                houseId: submission.houseId,
+                houseLabel: submission.houseLabel,
+                submittedByUserId: submission.submittedByUserId,
+                submittedByName: submission.submittedByName,
+                bankAccountId: submission.bankAccountId,
+                months: submission.months,
+                baseAmountIdr: submission.baseAmountIdr,
+                uniqueCodeIdr: submission.uniqueCodeIdr,
+                totalTransferIdr: submission.totalTransferIdr,
+                submittedAtWib: submission.submittedAtWib,
+                status: submission.status,
+                verifiedByUserId: submission.verifiedByUserId,
+                verifiedByName: submission.verifiedByName,
+                verifiedAtWib: submission.verifiedAtWib,
+                receiptNumber: submission.receiptNumber,
+                note: submission.note,
+              );
+              notifyListeners();
+            }
           }
         }),
       );
     }
     return AppSuccess(submission);
+  }
+
+  AppResult<PaymentSubmission> reverseCashPaymentByCommittee({
+    required String paymentId,
+    required String reason,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+
+    final cleanReason = reason.trim();
+    if (cleanReason.length < 3) {
+      return _fail(
+        'REASON_REQUIRED',
+        'Isi alasan pembatalan minimal 3 huruf.',
+      );
+    }
+
+    final idx = _payments.indexWhere((p) => p.id == paymentId);
+    if (idx == -1) {
+      return _fail('PAYMENT_NOT_FOUND', 'Data pembayaran tidak ditemukan.');
+    }
+    final pay = _payments[idx];
+    final isCash =
+        (pay.receiptNumber ?? '').startsWith('TUNAI-') ||
+        (pay.receiptNumber ?? '').startsWith('KWT-TUNAI-') ||
+        pay.submittedByName.contains('(Tunai)');
+    if (!isCash) {
+      return _fail(
+        'NOT_CASH_PAYMENT',
+        'Hanya pencatatan bayar tunai yang dapat dibatalkan lewat menu ini.',
+      );
+    }
+    if (pay.status == PaymentStatus.reversed) {
+      return _fail(
+        'ALREADY_REVERSED',
+        'Pencatatan bayar tunai ini sudah dibatalkan sebelumnya.',
+      );
+    }
+    final recordedAt = pay.verifiedAtWib ?? pay.submittedAtWib;
+    if (nowWib.difference(recordedAt) > const Duration(hours: 24)) {
+      return _fail(
+        'REVERSAL_WINDOW_EXPIRED',
+        'Pembatalan pencatatan tunai hanya bisa dilakukan dalam 24 jam setelah dicatat.',
+      );
+    }
+
+    // Reverse bill allocations for the payment's months (newest/highest paid first).
+    var toRestore = pay.totalTransferIdr;
+    final hIdx = _houses.indexWhere((h) => h.id == pay.houseId);
+    if (hIdx != -1 && _houses[hIdx].creditBalanceIdr > 0) {
+      final monthTotal = _bills
+          .where((b) => b.houseId == pay.houseId && pay.months.contains(b.month))
+          .fold<int>(0, (s, b) => s + b.paidAmountIdr);
+      if (toRestore > monthTotal) {
+        final surplusUsed = toRestore - monthTotal;
+        final deduct = surplusUsed.clamp(0, _houses[hIdx].creditBalanceIdr);
+        _houses[hIdx] = _houses[hIdx].copyWith(
+          creditBalanceIdr: _houses[hIdx].creditBalanceIdr - deduct,
+        );
+        toRestore -= deduct;
+      }
+    }
+
+    final nextBills = <BillItem>[];
+    for (final b in _bills) {
+      if (b.houseId == pay.houseId &&
+          pay.months.contains(b.month) &&
+          b.paidAmountIdr > 0 &&
+          toRestore > 0) {
+        final deduct = toRestore >= b.paidAmountIdr
+            ? b.paidAmountIdr
+            : toRestore;
+        toRestore -= deduct;
+        final nextPaid = b.paidAmountIdr - deduct;
+        nextBills.add(
+          b.copyWith(
+            paidAmountIdr: nextPaid,
+            status: nextPaid >= b.amountIdr ? BillStatus.paid : BillStatus.unpaid,
+          ),
+        );
+      } else {
+        nextBills.add(b);
+      }
+    }
+    _bills = nextBills;
+
+    final accIdx = _bankAccounts.indexWhere((a) => a.id == pay.bankAccountId);
+    if (accIdx != -1) {
+      _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
+        balanceIdr: _bankAccounts[accIdx].balanceIdr - pay.totalTransferIdr,
+      );
+    }
+
+    final reversed = pay.copyWith(
+      status: PaymentStatus.reversed,
+      rejectionReason: cleanReason,
+      verifiedByUserId: _currentUser.id,
+      verifiedByName: _currentUser.fullName,
+      verifiedAtWib: nowWib,
+    );
+    _payments[idx] = reversed;
+
+    _transactions.insert(
+      0,
+      TransactionEntry(
+        id: 'tx_rev_${DateTime.now().microsecondsSinceEpoch}',
+        complexId: _config.complexId,
+        bankAccountId: pay.bankAccountId,
+        type: TransactionType.expense,
+        category: 'Pembatalan Iuran Tunai',
+        amountIdr: pay.totalTransferIdr,
+        txDateWib: nowWib,
+        description:
+            'Pembatalan bayar tunai ${pay.houseLabel} · $cleanReason',
+        inputByUserId: _currentUser.id,
+        inputByName: _currentUser.fullName,
+      ),
+    );
+    _appendAudit(
+      module: 'payments',
+      action: 'Batalkan bayar tunai ${pay.houseLabel}',
+      oldValue: '${pay.status.name} (${RupiahFormatter.format(pay.totalTransferIdr)})',
+      newValue: 'Dibatalkan ($cleanReason)',
+    );
+    notifyListeners();
+
+    final cloudFn = _onCloudReverseCashPayment;
+    if (cloudFn != null && !isDemoMode) {
+      final opId = _generateOperationUuid();
+      unawaited(
+        cloudFn(paymentId, cleanReason, opId).then((res) {
+          if (res.isFailure) {
+            _reportCloudWriteFailure(res.errorOrNull!);
+          }
+        }),
+      );
+    }
+    return AppSuccess(reversed);
   }
 
   /// Reads a Rupiah amount from one CSV cell, ignoring cents: `1.250.000,00`,
@@ -4757,12 +5214,12 @@ class KomplekRepository extends ChangeNotifier {
     if (!_currentUser.committeePositions.contains(
           CommitteePosition.pemeriksaKas,
         ) &&
-        !_currentUser.committeePositions.contains(CommitteePosition.ketua)) {
+        !_currentUser.canManageCommitteeFeatures) {
       return const AppFailure(
         AppException(
           code: 'AUDITOR_REQUIRED',
           message:
-              'Hanya Pemeriksa Kas atau Ketua yang dapat menandai pemeriksaan.',
+              'Hanya Pemeriksa Kas atau Pengurus yang dapat menandai pemeriksaan.',
         ),
       );
     }
@@ -4865,11 +5322,12 @@ class KomplekRepository extends ChangeNotifier {
     if (!_currentUser.committeePositions.contains(
           CommitteePosition.pemeriksaKas,
         ) &&
-        !_currentUser.committeePositions.contains(CommitteePosition.ketua)) {
+        !_currentUser.canManageCommitteeFeatures) {
       return const AppFailure(
         AppException(
           code: 'AUDITOR_REQUIRED',
-          message: 'Hanya Pemeriksa Kas yang dapat menandai laporan.',
+          message:
+              'Hanya Pemeriksa Kas atau Pengurus yang dapat menandai laporan.',
         ),
       );
     }
@@ -5927,6 +6385,243 @@ class KomplekRepository extends ChangeNotifier {
     return AppSuccess(guard);
   }
 
+  List<EntrustedHouseEntry> get activeEntrustedHouses {
+    final today = DateTime(nowWib.year, nowWib.month, nowWib.day);
+    final list = _entrustedHouses
+        .where(
+          (e) =>
+              e.status == HouseWatchStatus.active &&
+              !DateTime(
+                e.endDateWib.year,
+                e.endDateWib.month,
+                e.endDateWib.day,
+              ).isBefore(today),
+        )
+        .toList();
+    list.sort((a, b) => a.startDateWib.compareTo(b.startDateWib));
+    return list;
+  }
+
+  List<EntrustedHouseEntry> entrustedHousesForHouse(String houseId) {
+    final list = _entrustedHouses.where((e) => e.houseId == houseId).toList();
+    list.sort((a, b) => b.startDateWib.compareTo(a.startDateWib));
+    return list;
+  }
+
+  AppResult<EntrustedHouseEntry> submitEntrustedHouse({
+    required String houseId,
+    required DateTime startDateWib,
+    required DateTime endDateWib,
+    String notes = '',
+    String emergencyContact = '',
+  }) {
+    final house = _houseById(houseId);
+    if (house == null) {
+      return _fail('HOUSE_NOT_FOUND', 'Data rumah tidak ditemukan.');
+    }
+    final isOwnHouse = _currentUser.houseIds.contains(houseId);
+    if (!_currentUser.canManageCommitteeFeatures && !isOwnHouse) {
+      return _fail(
+        'FORBIDDEN',
+        'Anda hanya dapat menitipkan rumah yang Anda huni atau melalui pengurus.',
+      );
+    }
+    final startDate = DateTime(
+      startDateWib.year,
+      startDateWib.month,
+      startDateWib.day,
+    );
+    final endDate = DateTime(endDateWib.year, endDateWib.month, endDateWib.day);
+    final today = DateTime(nowWib.year, nowWib.month, nowWib.day);
+    if (endDate.isBefore(startDate)) {
+      return _fail(
+        'INVALID_DATES',
+        'Tanggal kembali harus sama atau setelah tanggal berangkat.',
+      );
+    }
+    if (endDate.isBefore(today)) {
+      return _fail(
+        'INVALID_DATES',
+        'Tanggal kembali tidak boleh sudah lewat.',
+      );
+    }
+    if (endDate.difference(startDate).inDays > 180) {
+      return _fail(
+        'DURATION_TOO_LONG',
+        'Durasi titip rumah maksimal 180 hari per laporan.',
+      );
+    }
+    final hasOverlap = _entrustedHouses.any((e) {
+      if (e.houseId != houseId || e.status != HouseWatchStatus.active) {
+        return false;
+      }
+      final existingStart = DateTime(
+        e.startDateWib.year,
+        e.startDateWib.month,
+        e.startDateWib.day,
+      );
+      final existingEnd = DateTime(
+        e.endDateWib.year,
+        e.endDateWib.month,
+        e.endDateWib.day,
+      );
+      return !existingStart.isAfter(endDate) && !existingEnd.isBefore(startDate);
+    });
+    if (hasOverlap) {
+      return _fail(
+        'WATCH_OVERLAP',
+        'Sudah ada titip rumah aktif untuk rumah ini pada tanggal tersebut.',
+      );
+    }
+
+    final cleanNotes = AppInputValidators.sanitizeText(
+      notes,
+      maxLength: AppTextLimits.note,
+    );
+    final cleanContact = AppInputValidators.sanitizeText(
+      emergencyContact,
+      maxLength: 60,
+    );
+    final tempId =
+        'watch_${DateTime.now().microsecondsSinceEpoch}_${KomplekOnboarding._idCounter++}';
+    final entry = EntrustedHouseEntry(
+      id: tempId,
+      houseId: houseId,
+      houseLabel: house.displayLabel,
+      ownerName: house.residentNames.isNotEmpty
+          ? house.residentNames.join(', ')
+          : _currentUser.fullName,
+      startDateWib: WibDateTime.wib(startDate.year, startDate.month, startDate.day),
+      endDateWib: WibDateTime.wib(endDate.year, endDate.month, endDate.day),
+      emergencyContact: cleanContact,
+      submittedByUserId: _currentUser.id,
+      notes: cleanNotes.isEmpty ? null : cleanNotes,
+    );
+    _entrustedHouses.insert(0, entry);
+    _appendAudit(
+      module: 'house_watches',
+      action: 'Titip rumah ${house.displayLabel}',
+      oldValue: '-',
+      newValue:
+          '${WibDateTime.formatDayMonthYear(startDate)} s.d. ${WibDateTime.formatDayMonthYear(endDate)}',
+    );
+    notifyListeners();
+
+    final cloudFn = _onCloudSubmitHouseWatch;
+    if (cloudFn != null && !isDemoMode) {
+      final epoch = _remoteHydrationEpoch;
+      final clientOpId = _generateOperationUuid();
+      unawaited(
+        cloudFn(
+          clientOpId,
+          houseId,
+          entry.startDateWib,
+          entry.endDateWib,
+          cleanNotes,
+          cleanContact,
+        ).then((res) {
+          if (_remoteHydrationEpoch != epoch) return;
+          if (res.isFailure) {
+            _entrustedHouses.removeWhere((e) => e.id == tempId);
+            notifyListeners();
+            _reportCloudWriteFailure(res.errorOrNull!);
+          } else {
+            final serverId = res.valueOrNull;
+            if (serverId != null && serverId.isNotEmpty) {
+              final idx = _entrustedHouses.indexWhere((e) => e.id == tempId);
+              if (idx != -1) {
+                final cur = _entrustedHouses[idx];
+                _entrustedHouses[idx] = EntrustedHouseEntry(
+                  id: serverId,
+                  houseId: cur.houseId,
+                  houseLabel: cur.houseLabel,
+                  ownerName: cur.ownerName,
+                  startDateWib: cur.startDateWib,
+                  endDateWib: cur.endDateWib,
+                  status: cur.status,
+                  emergencyContact: cur.emergencyContact,
+                  submittedByUserId: cur.submittedByUserId,
+                  lastCheckedAtWib: cur.lastCheckedAtWib,
+                  lastCheckedByGuardName: cur.lastCheckedByGuardName,
+                  notes: cur.notes,
+                  lastCheckPhotoBytes: cur.lastCheckPhotoBytes,
+                  lastCheckPhotoUrl: cur.lastCheckPhotoUrl,
+                  checkCount: cur.checkCount,
+                  completedAtWib: cur.completedAtWib,
+                );
+                notifyListeners();
+              }
+            }
+          }
+        }),
+      );
+    }
+    return AppSuccess(entry);
+  }
+
+  AppResult<EntrustedHouseEntry> updateEntrustedHouseStatus({
+    required String watchId,
+    required HouseWatchStatus newStatus,
+  }) {
+    if (newStatus != HouseWatchStatus.completed &&
+        newStatus != HouseWatchStatus.cancelled) {
+      return _fail(
+        'INVALID_STATUS',
+        'Status akhir titip rumah hanya selesai atau dibatalkan.',
+      );
+    }
+    final idx = _entrustedHouses.indexWhere((e) => e.id == watchId);
+    if (idx == -1) {
+      return _fail('NOT_FOUND', 'Data titip rumah tidak ditemukan.');
+    }
+    final prev = _entrustedHouses[idx];
+    final isOwn =
+        prev.submittedByUserId == _currentUser.id ||
+        _currentUser.houseIds.contains(prev.houseId);
+    if (!_currentUser.canManageCommitteeFeatures && !isOwn) {
+      return _fail(
+        'FORBIDDEN',
+        'Anda tidak berhak mengubah status titip rumah ini.',
+      );
+    }
+    if (prev.status != HouseWatchStatus.active) {
+      return AppSuccess(prev);
+    }
+    final updated = prev.copyWith(
+      status: newStatus,
+      completedAtWib: newStatus == HouseWatchStatus.completed ? nowWib : null,
+    );
+    _entrustedHouses[idx] = updated;
+    _appendAudit(
+      module: 'house_watches',
+      action: newStatus == HouseWatchStatus.completed
+          ? 'Selesaikan titip rumah ${prev.houseLabel}'
+          : 'Batalkan titip rumah ${prev.houseLabel}',
+      oldValue: prev.status.label,
+      newValue: newStatus.label,
+    );
+    notifyListeners();
+
+    final cloudFn = _onCloudCancelHouseWatch;
+    if (cloudFn != null && !isDemoMode) {
+      final epoch = _remoteHydrationEpoch;
+      unawaited(
+        cloudFn(watchId, newStatus.serverValue).then((res) {
+          if (_remoteHydrationEpoch != epoch) return;
+          if (res.isFailure) {
+            final restoreIdx = _entrustedHouses.indexWhere((e) => e.id == watchId);
+            if (restoreIdx != -1) {
+              _entrustedHouses[restoreIdx] = prev;
+              notifyListeners();
+            }
+            _reportCloudWriteFailure(res.errorOrNull!);
+          }
+        }),
+      );
+    }
+    return AppSuccess(updated);
+  }
+
   void markEntrustedHouseChecked({
     required String entryId,
     required String guardName,
@@ -5943,6 +6638,7 @@ class KomplekRepository extends ChangeNotifier {
       lastCheckedAtWib: nowWib,
       lastCheckedByGuardName: guardName,
       lastCheckPhotoBytes: photoBytes,
+      checkCount: prevEntry.checkCount + 1,
       notes: cleanNotes != null && cleanNotes.isNotEmpty ? cleanNotes : null,
     );
     notifyListeners();
@@ -6988,14 +7684,12 @@ class KomplekRepository extends ChangeNotifier {
   }
 
   AppResult<String> exportComplexSnapshotJson() {
-    final allowed =
-        _currentUser.committeePositions.contains(CommitteePosition.ketua) ||
-        _currentUser.committeePositions.contains(CommitteePosition.bendahara);
+    final allowed = _currentUser.canManageCommitteeFeatures;
     if (!allowed) {
       return const AppFailure(
         AppException(
           code: 'UNAUTHORIZED',
-          message: 'Ekspor & pulihkan data hanya untuk Ketua atau Bendahara.',
+          message: 'Ekspor & pulihkan data hanya untuk pengurus eksekutif.',
         ),
       );
     }

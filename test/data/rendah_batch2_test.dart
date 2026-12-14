@@ -350,14 +350,26 @@ void main() {
         expect(
           AppRouteGuard.canAccess(
             AppRoute.pengurusPersiapan,
+            user: sekretaris,
+            isDemoMode: false,
+          ),
+          isTrue,
+        );
+        expect(
+          AppRouteGuard.canAccess(
+            AppRoute.pengurusPersiapan,
             user: bendahara,
             isDemoMode: false,
           ),
           isTrue,
         );
         expect(
-          AppRouteGuard.canAccessPayroll(sekretaris, isDemoMode: false),
+          AppRouteGuard.canAccessPayroll(auditor, isDemoMode: false),
           isFalse,
+        );
+        expect(
+          AppRouteGuard.canAccessPayroll(sekretaris, isDemoMode: false),
+          isTrue,
         );
         expect(
           AppRouteGuard.canAccessPayroll(bendahara, isDemoMode: false),

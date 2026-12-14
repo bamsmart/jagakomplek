@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
 import 'package:flutter/widgets.dart';
@@ -15,6 +16,7 @@ import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_snapshot_hydrator.dart';
 import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
+import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -30,6 +32,11 @@ class AppSession extends ChangeNotifier {
     SupabaseRpcGateway? rpcGatewayOverride,
     Future<AppResult<RemoteComplexSnapshot>> Function(String complexId)?
     fetchSnapshotOverride,
+    Future<AppResult<RemoteComplexSlice>> Function(
+      String complexId,
+      SnapshotSlice slice,
+    )?
+    fetchSliceOverride,
     Stream<ComplexLiveEvent> Function(String complexId)?
     subscribeLiveEventsOverride,
     Future<AppResult<void>> Function(String complexId, OfflineSyncItem item)?
@@ -38,14 +45,18 @@ class AppSession extends ChangeNotifier {
     ConnectivityMonitor? connectivityMonitor,
     LocalSnapshotCache? snapshotCache,
     this.realtimeDebounceDuration = const Duration(milliseconds: 600),
+    this.realtimeJitterMax = const Duration(seconds: 2),
+    Random? jitterRandom,
   }) : environment = environment ?? BackendEnvironment.fromDartDefines(),
        _rpcGatewayOverride = rpcGatewayOverride,
        _fetchSnapshotOverride = fetchSnapshotOverride,
+       _fetchSliceOverride = fetchSliceOverride,
        _subscribeLiveEventsOverride = subscribeLiveEventsOverride,
        _flushOfflineItemOverride = flushOfflineItemOverride,
        _photoBlobStoreOverride = photoBlobStoreOverride,
        _connectivityMonitor = connectivityMonitor,
-       _snapshotCache = snapshotCache ?? const LocalSnapshotCache() {
+       _snapshotCache = snapshotCache ?? const LocalSnapshotCache(),
+       _jitterRandom = jitterRandom ?? Random() {
     if (cloudAuth != null && !_repository.isDemoMode) {
       _authSubscription = cloudAuth!.authStateChanges.listen(
         _onFirebaseAuthChanged,
@@ -116,6 +127,11 @@ class AppSession extends ChangeNotifier {
   final SupabaseRpcGateway? _rpcGatewayOverride;
   final Future<AppResult<RemoteComplexSnapshot>> Function(String complexId)?
   _fetchSnapshotOverride;
+  final Future<AppResult<RemoteComplexSlice>> Function(
+    String complexId,
+    SnapshotSlice slice,
+  )?
+  _fetchSliceOverride;
   final Stream<ComplexLiveEvent> Function(String complexId)?
   _subscribeLiveEventsOverride;
   final Future<AppResult<void>> Function(
@@ -126,6 +142,8 @@ class AppSession extends ChangeNotifier {
   final OfflinePhotoBlobStore? _photoBlobStoreOverride;
   final LocalSnapshotCache _snapshotCache;
   final Duration realtimeDebounceDuration;
+  final Duration realtimeJitterMax;
+  final Random _jitterRandom;
 
   ConnectivityMonitor? _connectivityMonitor;
   bool _ownsConnectivityMonitor = false;
@@ -151,9 +169,12 @@ class AppSession extends ChangeNotifier {
   /// A change arrived (or a screen was opened) while a load was running:
   /// load once more when it finishes, so the newest data is never skipped.
   bool _refreshQueued = false;
+  final Set<SnapshotSlice> _pendingRealtimeSlices = <SnapshotSlice>{};
+  bool _needsFullRefresh = false;
 
   /// When the last full load from the server finished.
   DateTime? _lastHydratedAtUtc;
+  DateTime? _lastServerSyncUtc;
   bool _isUsingCachedOfflineSnapshot = false;
   DateTime? _cachedSnapshotSavedAtUtc;
   String? _posRevokedReason;
@@ -177,6 +198,10 @@ class AppSession extends ChangeNotifier {
   /// Tahap 5.4: the rejected registration being corrected ("Ajukan ulang"),
   /// so the house form opens prefilled and resubmits in the same complex.
   RemoteMyRegistration? rejectedRegistration;
+
+  /// KA-01: latest pending or rejected registration hydrated from
+  /// `get_my_session_profile` when the user has no approved complex yet.
+  RemoteMyRegistration? pendingOrRejectedRegistration;
 
   /// Code from an opened `/pos/KODE` link (QR on the committee phone, scanned
   /// with the post phone's camera). Prefills the pairing card (Tahap 3.1).
@@ -355,6 +380,9 @@ class AppSession extends ChangeNotifier {
         _repository.config.complexId ==
             '00000000-0000-0000-0000-000000000000') {
       unawaited(hydrateActiveCloudComplex(inPlaceIfSameComplex: true));
+    } else if (_lastServerSyncUtc != null &&
+        (_fetchSliceOverride != null || cloudAuth != null)) {
+      unawaited(syncDeltaSinceLastSync());
     }
   }
 
@@ -429,6 +457,9 @@ class AppSession extends ChangeNotifier {
           _cloudMemberships.isNotEmpty || _activeCloudComplexId != null;
       _cloudMemberships = const <RemoteComplexMembership>[];
       _activeCloudComplexId = null;
+      _pendingRealtimeSlices.clear();
+      _needsFullRefresh = false;
+      _lastServerSyncUtc = null;
       _isUsingCachedOfflineSnapshot = false;
       _cachedSnapshotSavedAtUtc = null;
       if (!_repository.isDemoMode) {
@@ -640,10 +671,31 @@ class AppSession extends ChangeNotifier {
         _isUsingCachedOfflineSnapshot = false;
         final emptyRepo =
             SupabaseSnapshotHydrator.createAwaitingAuthRepository();
+        if (profile.hasPendingOrRejectedRegistration) {
+          if (profile.registrationJoinCode.isNotEmpty) {
+            activeJoinCode = profile.registrationJoinCode;
+          }
+          pendingOrRejectedRegistration = RemoteMyRegistration(
+            requestId: profile.registrationRequestId ?? '',
+            status: profile.registrationStatus == 'rejected'
+                ? RemoteRegistrationStatus.rejected
+                : RemoteRegistrationStatus.pending,
+            block: profile.registrationBlock ?? '',
+            number: profile.registrationNumber ?? '',
+            memberType: profile.registrationMemberType ?? 'owner',
+            houseRented: profile.registrationHouseStatus == 'rented',
+            rejectionNote: profile.registrationRejectionNote,
+            ownerConflict: profile.registrationOwnerConflict,
+            complexName: profile.registrationComplexName,
+            joinCode: profile.registrationJoinCode,
+          );
+        } else {
+          pendingOrRejectedRegistration = null;
+        }
         // No complex yet: go where the person asked to go before signing in,
-        // or to the invite they opened, else to "Baru pertama kali?" where
-        // they choose "Buat komplek baru" or "Gabung".
-        // A deep link into a complex screen means nothing without a complex.
+        // or to the invite they opened; if the account has a pending or rejected
+        // registration, return them to `wargaMenunggu` so they can track status,
+        // read rejection notes, resubmit, or cancel.
         final asked = _consumePostLoginIntent();
         final intent =
             asked == AppRoute.createComplex || asked == AppRoute.joinInvite
@@ -655,10 +707,13 @@ class AppSession extends ChangeNotifier {
               intent ??
               (pendingInviteCode != null
                   ? AppRoute.joinInvite
+                  : profile.hasPendingOrRejectedRegistration
+                  ? AppRoute.wargaMenunggu
                   : AppRoute.startChoice),
         );
         return AppSuccess<KomplekRepository>(emptyRepo);
       }
+      pendingOrRejectedRegistration = null;
 
       final complexId = profile.complexId!;
       _activeCloudComplexId = complexId;
@@ -730,6 +785,7 @@ class AppSession extends ChangeNotifier {
         unawaited(flushOfflineQueueWithBackoff());
       }
       _lastHydratedAtUtc = DateTime.now().toUtc();
+      _lastServerSyncUtc = _lastHydratedAtUtc;
       return AppSuccess<KomplekRepository>(_repository);
     } finally {
       _hydratingSnapshot = false;
@@ -738,6 +794,64 @@ class AppSession extends ChangeNotifier {
         _scheduleRealtimeRefresh();
       }
     }
+  }
+
+  /// Syncs only tables/slices changed since [_lastServerSyncUtc] (`0066` / TA-02),
+  /// avoiding a ~25-query full hydration after brief disconnects or resume.
+  Future<AppResult<void>> syncDeltaSinceLastSync() async {
+    if (_disposed) return const AppSuccess<void>(null);
+    final rpc = effectiveRpcGateway;
+    final complexId = _repository.config.complexId;
+    final canFetchSlice = _fetchSliceOverride != null || cloudAuth != null;
+    final since = _lastServerSyncUtc;
+    if (rpc == null ||
+        !canFetchSlice ||
+        since == null ||
+        complexId.isEmpty ||
+        complexId == '00000000-0000-0000-0000-000000000000') {
+      final full = await hydrateActiveCloudComplex(
+        preserveRoute: true,
+        inPlaceIfSameComplex: true,
+      );
+      return full.isSuccess
+          ? const AppSuccess<void>(null)
+          : AppFailure<void>(full.errorOrNull!);
+    }
+
+    final epoch = _sessionEpoch;
+    final deltaRes = await rpc.getChangesSince(since);
+    if (_disposed || epoch != _sessionEpoch) {
+      return const AppSuccess<void>(null);
+    }
+    if (deltaRes.isFailure) {
+      final err = deltaRes.errorOrNull!;
+      if (err.code == 'POS_REVOKED') {
+        await handlePosDeviceRevoked(err.message);
+        return AppFailure<void>(err);
+      }
+      // Fall back to full hydration if server hasn't deployed 0066 yet.
+      final full = await hydrateActiveCloudComplex(
+        preserveRoute: true,
+        inPlaceIfSameComplex: true,
+      );
+      return full.isSuccess
+          ? const AppSuccess<void>(null)
+          : AppFailure<void>(full.errorOrNull!);
+    }
+
+    final delta = deltaRes.valueOrNull!;
+    _lastServerSyncUtc = delta.serverTimeUtc;
+    _lastHydratedAtUtc = DateTime.now().toUtc();
+    final slices = delta.changedSlices
+        .map(SupabaseDataGateway.sliceFromServerName)
+        .whereType<SnapshotSlice>()
+        .toSet();
+    if (slices.isEmpty) {
+      _connectivityMonitor?.reportNetworkSuccess();
+      return const AppSuccess<void>(null);
+    }
+    await _fetchAndApplySlices(complexId: complexId, slices: slices, epoch: epoch);
+    return const AppSuccess<void>(null);
   }
 
   /// Loads the newest data from the server when a screen is opened or the
@@ -760,6 +874,12 @@ class AppSession extends ChangeNotifier {
     if (last != null && DateTime.now().toUtc().difference(last) < minInterval) {
       return;
     }
+    if (_lastServerSyncUtc != null &&
+        (_fetchSliceOverride != null || cloudAuth != null)) {
+      unawaited(syncDeltaSinceLastSync());
+      return;
+    }
+    _needsFullRefresh = true;
     _scheduleRealtimeRefresh();
   }
 
@@ -886,12 +1006,7 @@ class AppSession extends ChangeNotifier {
       return;
     }
     if (realtimeDebounceDuration == Duration.zero) {
-      unawaited(
-        hydrateActiveCloudComplex(
-          preserveRoute: true,
-          inPlaceIfSameComplex: true,
-        ),
-      );
+      unawaited(_flushPendingRealtimeRefresh());
       return;
     }
     var delay = realtimeDebounceDuration;
@@ -901,15 +1016,100 @@ class AppSession extends ChangeNotifier {
       final untilGap = realtimeMinRefreshGap - sinceLast;
       if (untilGap > delay) delay = untilGap;
     }
+    if (!urgent && realtimeJitterMax > Duration.zero) {
+      delay += Duration(
+        milliseconds: _jitterRandom.nextInt(realtimeJitterMax.inMilliseconds + 1),
+      );
+    }
     _realtimeDebounceTimer = Timer(delay, () {
       if (_disposed) return;
-      unawaited(
-        hydrateActiveCloudComplex(
-          preserveRoute: true,
-          inPlaceIfSameComplex: true,
-        ),
-      );
+      unawaited(_flushPendingRealtimeRefresh());
     });
+  }
+
+  Future<void> _flushPendingRealtimeRefresh() async {
+    if (_disposed) return;
+    if (_hydratingSnapshot) {
+      _refreshQueued = true;
+      return;
+    }
+    final complexId = _repository.config.complexId;
+    final canFetchSlices = _fetchSliceOverride != null || cloudAuth != null;
+    if (_needsFullRefresh ||
+        !canFetchSlices ||
+        complexId.isEmpty ||
+        complexId == '00000000-0000-0000-0000-000000000000' ||
+        _pendingRealtimeSlices.length >= SnapshotSlice.values.length) {
+      _needsFullRefresh = false;
+      _pendingRealtimeSlices.clear();
+      await hydrateActiveCloudComplex(
+        preserveRoute: true,
+        inPlaceIfSameComplex: true,
+      );
+      return;
+    }
+    final slices = _pendingRealtimeSlices.toSet();
+    _pendingRealtimeSlices.clear();
+    if (slices.isEmpty) {
+      await hydrateActiveCloudComplex(
+        preserveRoute: true,
+        inPlaceIfSameComplex: true,
+      );
+      return;
+    }
+    await _fetchAndApplySlices(
+      complexId: complexId,
+      slices: slices,
+      epoch: _sessionEpoch,
+    );
+  }
+
+  Future<void> _fetchAndApplySlices({
+    required String complexId,
+    required Set<SnapshotSlice> slices,
+    required int epoch,
+  }) async {
+    final override = _fetchSliceOverride;
+    final gateway = cloudAuth?.dataGateway;
+    if (override == null && gateway == null) return;
+    final results = await Future.wait<AppResult<RemoteComplexSlice>>(<
+      Future<AppResult<RemoteComplexSlice>>
+    >[
+      for (final s in slices)
+        override != null
+            ? override(complexId, s)
+            : gateway!.fetchComplexSlice(complexId: complexId, slice: s),
+    ]);
+    if (_disposed ||
+        epoch != _sessionEpoch ||
+        _repository.config.complexId != complexId) {
+      return;
+    }
+    var appliedAny = false;
+    for (final res in results) {
+      if (res.isFailure) {
+        final err = res.errorOrNull!;
+        if (err.code == 'POS_REVOKED') {
+          await handlePosDeviceRevoked(err.message);
+          return;
+        }
+        if (OfflineSyncQueue.isNetworkErrorCode(err.code)) {
+          _connectivityMonitor?.reportNetworkFailure();
+        }
+        continue;
+      }
+      SupabaseSnapshotHydrator.applySliceToRepository(
+        _repository,
+        res.valueOrNull!,
+      );
+      appliedAny = true;
+    }
+    if (appliedAny) {
+      _connectivityMonitor?.reportNetworkSuccess();
+      _lastHydratedAtUtc = DateTime.now().toUtc();
+      _lastServerSyncUtc = _lastHydratedAtUtc;
+      notifyListeners();
+    }
   }
 
   void _wireCloudHooksForRepository(KomplekRepository repo) {
@@ -1237,10 +1437,30 @@ class AppSession extends ChangeNotifier {
           ),
       onCloudLockMonthlyGuardRatings: (month) =>
           rpc.lockMonthlyGuardRatings(month: DateTime(month.year, month.month)),
-      onCloudRecordCashPayment: (houseId, month) => rpc.recordCashPayment(
-        houseId: houseId,
-        month: DateTime(month.year, month.month),
-      ),
+      onCloudRecordCashPayment:
+          (
+            houseId,
+            month, {
+            amountIdr,
+            paidAtDate,
+            receiverLabel,
+            notes,
+            clientOperationId,
+          }) => rpc.recordCashPayment(
+            houseId: houseId,
+            month: DateTime(month.year, month.month),
+            amountIdr: amountIdr,
+            paidAtDate: paidAtDate,
+            receiverLabel: receiverLabel,
+            notes: notes,
+            clientOperationId: clientOperationId,
+          ),
+      onCloudReverseCashPayment: (paymentId, reason, clientOperationId) =>
+          rpc.reverseCashPayment(
+            paymentId: paymentId,
+            reason: reason,
+            clientOperationId: clientOperationId,
+          ),
       onCloudRecordOtherIncome:
           (bankAccountId, category, amountIdr, description) =>
               rpc.recordOtherIncome(
@@ -1367,23 +1587,61 @@ class AppSession extends ChangeNotifier {
           photoUrl: photoUrl,
         );
       },
+      onCloudSubmitHouseWatch:
+          (
+            clientOperationId,
+            houseId,
+            startDateWib,
+            endDateWib,
+            notes,
+            emergencyContact,
+          ) => rpc.submitHouseWatch(
+            houseId: houseId,
+            startDateWib: startDateWib,
+            endDateWib: endDateWib,
+            notes: notes,
+            emergencyContact: emergencyContact,
+            clientOperationId: clientOperationId,
+          ),
+      onCloudCancelHouseWatch: (watchId, newStatus) =>
+          rpc.cancelHouseWatch(watchId: watchId, newStatus: newStatus),
       onCloudWriteFailure: _handleCloudWriteFailure,
     );
 
-    final subFn =
-        _subscribeLiveEventsOverride ??
-        cloudAuth?.dataGateway.subscribeComplexLiveEvents;
+    final primaryRoleCode = switch (repo.currentUser.primaryRole) {
+      AppRole.satpam => 'satpam',
+      AppRole.adminSistem => 'admin_sistem',
+      AppRole.warga => 'warga',
+    };
+    final liveStream = _subscribeLiveEventsOverride != null
+        ? _subscribeLiveEventsOverride(complexId)
+        : cloudAuth?.dataGateway.subscribeComplexLiveEvents(
+            complexId,
+            primaryRole: primaryRoleCode,
+            isCommittee: repo.currentUser.hasCommitteeRole,
+            isPosDevice: repo.isGuardPostDevice,
+          );
     unawaited(_liveEventsSubscription?.cancel());
     _liveEventsSubscription = null;
-    if (subFn != null) {
-      _liveEventsSubscription = subFn(complexId).listen((event) {
+    if (liveStream != null) {
+      _liveEventsSubscription = liveStream.listen((event) {
+        final urgent =
+            event.kind == ComplexLiveEventKind.emergencyChanged ||
+            event.kind == ComplexLiveEventKind.activeGuardChanged;
+        final slice = SupabaseDataGateway.sliceForTable(
+          event.table,
+          fallbackKind: event.kind,
+        );
+        final canFetchSlices =
+            _fetchSliceOverride != null || cloudAuth != null;
+        if (slice != null && canFetchSlices) {
+          _pendingRealtimeSlices.add(slice);
+        } else {
+          _needsFullRefresh = true;
+        }
         // Emergencies and guard changes must reach every phone at once;
         // routine data changes are batched (see realtimeMinRefreshGap).
-        _scheduleRealtimeRefresh(
-          urgent:
-              event.kind == ComplexLiveEventKind.emergencyChanged ||
-              event.kind == ComplexLiveEventKind.activeGuardChanged,
-        );
+        _scheduleRealtimeRefresh(urgent: urgent);
       });
     }
   }
@@ -1426,6 +1684,9 @@ class AppSession extends ChangeNotifier {
     await auth?.dataGateway.photoBlobStore.clear();
     _cloudMemberships = const <RemoteComplexMembership>[];
     _activeCloudComplexId = null;
+    _pendingRealtimeSlices.clear();
+    _needsFullRefresh = false;
+    _lastServerSyncUtc = null;
     activeJoinCode = null;
     rejectedRegistration = null;
     // The next person on this phone must not inherit a screen or an invite

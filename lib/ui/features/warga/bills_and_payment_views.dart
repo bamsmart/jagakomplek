@@ -1100,9 +1100,10 @@ class _PayDuesViewState extends State<PayDuesView> {
         builder: (ctx) => AlertDialog(
           scrollable: true,
           icon: Icon(Icons.warning_amber_rounded, color: AppColors.warningText),
-          title: Text(
-            l10n.payOverpayTitle,
+          title: AppDialogTitle(
+            title: l10n.payOverpayTitle,
             style: AppTypography.title(18, weight: FontWeight.w700),
+            closeResult: false,
           ),
           content: Text(
             l10n.payOverpayBody(
@@ -1156,9 +1157,10 @@ class _PayDuesViewState extends State<PayDuesView> {
         builder: (ctx) => AlertDialog(
           scrollable: true,
           icon: Icon(Icons.edit_note_rounded, color: AppColors.warningText),
-          title: Text(
-            'Konfirmasi Perbaikan Bukti ($revisionNo/3)',
+          title: AppDialogTitle(
+            title: 'Konfirmasi Perbaikan Bukti ($revisionNo/3)',
             style: AppTypography.title(18, weight: FontWeight.w700),
+            closeResult: false,
           ),
           content: Text(
             'Ini adalah pengiriman perbaikan ke-$revisionNo dari maksimal 3x kesempatan untuk bulan $monthsLabel.\n\n'

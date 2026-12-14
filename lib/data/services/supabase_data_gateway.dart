@@ -66,6 +66,8 @@ class RemoteComplexSnapshot {
     this.cashAdvances = const <Map<String, dynamic>>[],
     this.payslips = const <Map<String, dynamic>>[],
     this.ratings = const <Map<String, dynamic>>[],
+    this.houseWatches = const <Map<String, dynamic>>[],
+    this.houseWatchChecks = const <Map<String, dynamic>>[],
     this.committeeMembers = const <Map<String, dynamic>>[],
     this.invites = const <Map<String, dynamic>>[],
     this.readiness = const <String, dynamic>{},
@@ -107,6 +109,8 @@ class RemoteComplexSnapshot {
   final List<Map<String, dynamic>> cashAdvances;
   final List<Map<String, dynamic>> payslips;
   final List<Map<String, dynamic>> ratings;
+  final List<Map<String, dynamic>> houseWatches;
+  final List<Map<String, dynamic>> houseWatchChecks;
 
   /// Rows of `list_committee_members` (0018): who holds which position.
   final List<Map<String, dynamic>> committeeMembers;
@@ -126,15 +130,109 @@ class RemoteComplexSnapshot {
   final List<Map<String, dynamic>> accountBalances;
 }
 
+/// Logical snapshot slices for incremental Realtime & delta sync (`TA-02`).
+enum SnapshotSlice {
+  attendance,
+  emergency,
+  paymentsAndBills,
+  finance,
+  patrol,
+  residents,
+  schedule,
+  governance,
+  houseWatch,
+  community,
+}
+
+/// Partial table bundle fetched when only one [SnapshotSlice] changes.
+@immutable
+class RemoteComplexSlice {
+  const RemoteComplexSlice({
+    required this.slice,
+    required this.complexId,
+    this.attendances,
+    this.emergencyAlerts,
+    this.payments,
+    this.bills,
+    this.bankAccounts,
+    this.accountBalances,
+    this.transactions,
+    this.openingBalances,
+    this.feeComponents,
+    this.feeRates,
+    this.patrolRounds,
+    this.patrolPhotos,
+    this.extraActivities,
+    this.pointLedger,
+    this.houses,
+    this.houseMembers,
+    this.users,
+    this.registrationRequests,
+    this.shifts,
+    this.shiftAssignments,
+    this.shiftOffers,
+    this.guards,
+    this.guardRates,
+    this.checkpoints,
+    this.configurations,
+    this.committeeMembers,
+    this.invites,
+    this.readiness,
+    this.houseWatches,
+    this.houseWatchChecks,
+    this.announcements,
+    this.complaints,
+    this.complaintHistory,
+    this.links,
+  });
+
+  final SnapshotSlice slice;
+  final String complexId;
+  final List<Map<String, dynamic>>? attendances;
+  final List<Map<String, dynamic>>? emergencyAlerts;
+  final List<Map<String, dynamic>>? payments;
+  final List<Map<String, dynamic>>? bills;
+  final List<Map<String, dynamic>>? bankAccounts;
+  final List<Map<String, dynamic>>? accountBalances;
+  final List<Map<String, dynamic>>? transactions;
+  final List<Map<String, dynamic>>? openingBalances;
+  final List<Map<String, dynamic>>? feeComponents;
+  final List<Map<String, dynamic>>? feeRates;
+  final List<Map<String, dynamic>>? patrolRounds;
+  final List<Map<String, dynamic>>? patrolPhotos;
+  final List<Map<String, dynamic>>? extraActivities;
+  final List<Map<String, dynamic>>? pointLedger;
+  final List<Map<String, dynamic>>? houses;
+  final List<Map<String, dynamic>>? houseMembers;
+  final List<Map<String, dynamic>>? users;
+  final List<Map<String, dynamic>>? registrationRequests;
+  final List<Map<String, dynamic>>? shifts;
+  final List<Map<String, dynamic>>? shiftAssignments;
+  final List<Map<String, dynamic>>? shiftOffers;
+  final List<Map<String, dynamic>>? guards;
+  final List<Map<String, dynamic>>? guardRates;
+  final List<Map<String, dynamic>>? checkpoints;
+  final Map<String, dynamic>? configurations;
+  final List<Map<String, dynamic>>? committeeMembers;
+  final List<Map<String, dynamic>>? invites;
+  final Map<String, dynamic>? readiness;
+  final List<Map<String, dynamic>>? houseWatches;
+  final List<Map<String, dynamic>>? houseWatchChecks;
+  final List<Map<String, dynamic>>? announcements;
+  final List<Map<String, dynamic>>? complaints;
+  final List<Map<String, dynamic>>? complaintHistory;
+  final List<Map<String, dynamic>>? links;
+}
+
 /// Scoped Realtime event types strictly limited to the 3 free-tier-safe tables
-/// (`attendance`, `emergency_alerts`, `payments` — F4.8).
+/// (`attendance`, `emergency_alerts`, `payments` — F4.8) plus [liveDataTables].
 enum ComplexLiveEventKind {
   activeGuardChanged,
   emergencyChanged,
   paymentChanged,
 
   /// Any other complex table changed (bills, houses, accounts, ...): the
-  /// app reloads so every screen shows what the server holds.
+  /// app refreshes the mapped [SnapshotSlice] (or full snapshot when unknown).
   dataChanged,
 }
 
@@ -144,11 +242,13 @@ class ComplexLiveEvent {
     required this.kind,
     required this.complexId,
     required this.record,
+    this.table,
   });
 
   final ComplexLiveEventKind kind;
   final String complexId;
   final Map<String, dynamic> record;
+  final String? table;
 }
 
 /// Concrete Supabase PostgREST, Paging, Scoped Realtime, and Offline Flush
@@ -376,6 +476,20 @@ class SupabaseDataGateway {
           ascending: false,
           limit: 500,
         ),
+        _selectListOptional(
+          'house_watches',
+          complexId: complexId,
+          orderBy: 'start_date',
+          ascending: false,
+          limit: 200,
+        ),
+        _selectListOptional(
+          'house_watch_checks',
+          complexId: complexId,
+          orderBy: 'checked_at',
+          ascending: false,
+          limit: 300,
+        ),
       ]);
 
       final configMap = <String, dynamic>{};
@@ -423,6 +537,8 @@ class SupabaseDataGateway {
         cashAdvances: results[32],
         payslips: results[33],
         ratings: results[34],
+        houseWatches: results[35],
+        houseWatchChecks: results[36],
         readiness: await _rpcMapOptional('get_complex_readiness'),
         myOnboarding: await _rpcMapOptional('get_my_onboarding_state'),
         accountBalances: await _rpcListOptional('get_account_balances'),
@@ -495,13 +611,414 @@ class SupabaseDataGateway {
     'configurations',
     'committee_terms',
     'complex_invites',
+    'house_watches',
+    'house_watch_checks',
   ];
 
-  /// Subscribes one multiplexed Realtime channel scoped to `complex_id`:
-  /// active guard, emergency alerts, payments, and every other complex table
-  /// in [liveDataTables], so a change on another phone shows here at once
-  /// (`F4.8`).
-  Stream<ComplexLiveEvent> subscribeComplexLiveEvents(String complexId) {
+  /// Maps a Realtime table name (or [ComplexLiveEventKind]) to its
+  /// [SnapshotSlice] so a single row change only re-fetches its own slice
+  /// (`TA-02`).
+  static SnapshotSlice? sliceForTable(
+    String? table, {
+    ComplexLiveEventKind? fallbackKind,
+  }) {
+    switch (table) {
+      case 'attendance':
+        return SnapshotSlice.attendance;
+      case 'emergency_alerts':
+        return SnapshotSlice.emergency;
+      case 'payments':
+      case 'bills':
+        return SnapshotSlice.paymentsAndBills;
+      case 'transactions':
+      case 'bank_accounts':
+      case 'opening_balances':
+      case 'fee_components':
+      case 'fee_rates':
+        return SnapshotSlice.finance;
+      case 'patrol_rounds':
+      case 'patrol_photos':
+      case 'extra_activities':
+      case 'point_ledger':
+        return SnapshotSlice.patrol;
+      case 'houses':
+      case 'house_members':
+      case 'users':
+      case 'registration_requests':
+        return SnapshotSlice.residents;
+      case 'shifts':
+      case 'shift_assignments':
+      case 'shift_offers':
+        return SnapshotSlice.schedule;
+      case 'guards':
+      case 'guard_rates':
+      case 'checkpoints':
+      case 'configurations':
+      case 'committee_terms':
+      case 'complex_invites':
+        return SnapshotSlice.governance;
+      case 'house_watches':
+      case 'house_watch_checks':
+        return SnapshotSlice.houseWatch;
+      case 'announcements':
+      case 'complaints':
+      case 'complaint_history':
+      case 'links':
+        return SnapshotSlice.community;
+    }
+    return switch (fallbackKind) {
+      ComplexLiveEventKind.activeGuardChanged => SnapshotSlice.attendance,
+      ComplexLiveEventKind.emergencyChanged => SnapshotSlice.emergency,
+      ComplexLiveEventKind.paymentChanged => SnapshotSlice.paymentsAndBills,
+      ComplexLiveEventKind.dataChanged || null => null,
+    };
+  }
+
+  /// Parses a slice identifier returned by `get_changes_since` (`0066`).
+  static SnapshotSlice? sliceFromServerName(String name) {
+    for (final s in SnapshotSlice.values) {
+      if (s.name == name) return s;
+    }
+    return null;
+  }
+
+  /// Returns the subset of [liveDataTables] relevant to the user's role so
+  /// residents never waste Realtime quota on guard/committee-only tables
+  /// (`TA-02`).
+  static List<String> liveTablesForRole({
+    required String primaryRole,
+    required bool isCommittee,
+    required bool isPosDevice,
+  }) {
+    if (isCommittee) return liveDataTables;
+    if (isPosDevice || primaryRole == 'satpam') {
+      return const <String>[
+        'houses',
+        'users',
+        'announcements',
+        'complaints',
+        'guards',
+        'shifts',
+        'shift_assignments',
+        'shift_offers',
+        'patrol_rounds',
+        'checkpoints',
+        'links',
+        'configurations',
+        'house_watches',
+        'house_watch_checks',
+      ];
+    }
+    return const <String>[
+      'houses',
+      'house_members',
+      'users',
+      'bank_accounts',
+      'fee_components',
+      'fee_rates',
+      'bills',
+      'announcements',
+      'complaints',
+      'guards',
+      'shifts',
+      'shift_assignments',
+      'links',
+      'configurations',
+      'house_watches',
+      'house_watch_checks',
+    ];
+  }
+
+  /// Fetches ONLY the tables belonging to [slice] (`TA-02`), e.g. 1 query for
+  /// `SnapshotSlice.attendance` or `SnapshotSlice.emergency`.
+  Future<AppResult<RemoteComplexSlice>> fetchComplexSlice({
+    required String complexId,
+    required SnapshotSlice slice,
+  }) {
+    return _guard(() async {
+      switch (slice) {
+        case SnapshotSlice.attendance:
+          final rows = await _selectListOptional(
+            'attendance',
+            complexId: complexId,
+            orderBy: 'login_at',
+            ascending: false,
+            limit: 1000,
+          );
+          return RemoteComplexSlice(
+            slice: slice,
+            complexId: complexId,
+            attendances: rows,
+          );
+        case SnapshotSlice.emergency:
+          final rows = await _selectListOptional(
+            'emergency_alerts',
+            complexId: complexId,
+            orderBy: 'created_at',
+            ascending: false,
+            limit: 50,
+          );
+          return RemoteComplexSlice(
+            slice: slice,
+            complexId: complexId,
+            emergencyAlerts: rows,
+          );
+        case SnapshotSlice.paymentsAndBills:
+          final results = await Future.wait<List<Map<String, dynamic>>>(<
+            Future<List<Map<String, dynamic>>>
+          >[
+            _selectListOptional(
+              'payments',
+              complexId: complexId,
+              orderBy: 'created_at',
+              ascending: false,
+              limit: 500,
+            ),
+            _selectAllBillsOptional(complexId: complexId),
+            _selectList(
+              'bank_accounts',
+              complexId: complexId,
+              orderBy: 'bank_name',
+            ),
+            _rpcListOptional('get_account_balances'),
+          ]);
+          return RemoteComplexSlice(
+            slice: slice,
+            complexId: complexId,
+            payments: results[0],
+            bills: results[1],
+            bankAccounts: results[2],
+            accountBalances: results[3],
+          );
+        case SnapshotSlice.finance:
+          final results = await Future.wait<List<Map<String, dynamic>>>(<
+            Future<List<Map<String, dynamic>>>
+          >[
+            _selectListOptional(
+              'transactions',
+              complexId: complexId,
+              orderBy: 'tx_date',
+              ascending: false,
+              limit: 500,
+            ),
+            _selectList(
+              'bank_accounts',
+              complexId: complexId,
+              orderBy: 'bank_name',
+            ),
+            _selectListOptional('opening_balances', complexId: complexId),
+            _selectList('fee_components', complexId: complexId, orderBy: 'name'),
+            _selectListOptional('fee_rates', complexId: complexId),
+            _rpcListOptional('get_account_balances'),
+          ]);
+          return RemoteComplexSlice(
+            slice: slice,
+            complexId: complexId,
+            transactions: results[0],
+            bankAccounts: results[1],
+            openingBalances: results[2],
+            feeComponents: results[3],
+            feeRates: results[4],
+            accountBalances: results[5],
+          );
+        case SnapshotSlice.patrol:
+          final results = await Future.wait<List<Map<String, dynamic>>>(<
+            Future<List<Map<String, dynamic>>>
+          >[
+            _selectListOptional(
+              'patrol_rounds',
+              complexId: complexId,
+              orderBy: 'window_start',
+              ascending: false,
+              limit: 1000,
+            ),
+            _selectListOptional(
+              'patrol_photos',
+              complexId: complexId,
+              orderBy: 'client_captured_at',
+              ascending: false,
+              limit: 1000,
+            ),
+            _selectListOptional(
+              'extra_activities',
+              complexId: complexId,
+              orderBy: 'created_at',
+              ascending: false,
+              limit: 200,
+            ),
+            _selectListOptional(
+              'point_ledger',
+              complexId: complexId,
+              orderBy: 'created_at',
+              ascending: false,
+              limit: 500,
+            ),
+          ]);
+          return RemoteComplexSlice(
+            slice: slice,
+            complexId: complexId,
+            patrolRounds: results[0],
+            patrolPhotos: results[1],
+            extraActivities: results[2],
+            pointLedger: results[3],
+          );
+        case SnapshotSlice.residents:
+          final results = await Future.wait<List<Map<String, dynamic>>>(<
+            Future<List<Map<String, dynamic>>>
+          >[
+            _selectList('houses', complexId: complexId, orderBy: 'block'),
+            _selectListOptional('house_members', complexId: complexId),
+            _selectListOptional('users', complexId: complexId),
+            _selectListOptional(
+              'registration_requests',
+              complexId: complexId,
+              orderBy: 'created_at',
+              ascending: false,
+            ),
+          ]);
+          return RemoteComplexSlice(
+            slice: slice,
+            complexId: complexId,
+            houses: results[0],
+            houseMembers: results[1],
+            users: results[2],
+            registrationRequests: results[3],
+          );
+        case SnapshotSlice.schedule:
+          final results = await Future.wait<List<Map<String, dynamic>>>(<
+            Future<List<Map<String, dynamic>>>
+          >[
+            _selectListOptional('shifts', complexId: complexId),
+            _selectListOptional(
+              'shift_assignments',
+              complexId: complexId,
+              orderBy: 'shift_date',
+              ascending: false,
+              limit: 1000,
+            ),
+            _selectListOptional(
+              'shift_offers',
+              complexId: complexId,
+              orderBy: 'created_at',
+              ascending: false,
+              limit: 100,
+            ),
+          ]);
+          return RemoteComplexSlice(
+            slice: slice,
+            complexId: complexId,
+            shifts: results[0],
+            shiftAssignments: results[1],
+            shiftOffers: results[2],
+          );
+        case SnapshotSlice.governance:
+          final results = await Future.wait<List<Map<String, dynamic>>>(<
+            Future<List<Map<String, dynamic>>>
+          >[
+            _selectList('guards', complexId: complexId),
+            _selectListOptional(
+              'guard_rates',
+              complexId: complexId,
+              orderBy: 'effective_month',
+            ),
+            _selectList('checkpoints', complexId: complexId, orderBy: 'sort_order'),
+            _selectListOptional('configurations', complexId: complexId),
+            _selectListOptional('users', complexId: complexId),
+            _rpcListOptional('list_committee_members'),
+            _rpcListOptional('list_invites'),
+          ]);
+          final cfgMap = <String, dynamic>{};
+          for (final row in results[3]) {
+            final k = row['config_key'];
+            if (k is String && k.isNotEmpty) cfgMap[k] = row['config_value'];
+          }
+          return RemoteComplexSlice(
+            slice: slice,
+            complexId: complexId,
+            guards: results[0],
+            guardRates: results[1],
+            checkpoints: results[2],
+            configurations: cfgMap,
+            users: results[4],
+            committeeMembers: results[5],
+            invites: results[6],
+            readiness: await _rpcMapOptional('get_complex_readiness'),
+          );
+        case SnapshotSlice.houseWatch:
+          final results = await Future.wait<List<Map<String, dynamic>>>(<
+            Future<List<Map<String, dynamic>>>
+          >[
+            _selectListOptional(
+              'house_watches',
+              complexId: complexId,
+              orderBy: 'start_date',
+              ascending: false,
+              limit: 200,
+            ),
+            _selectListOptional(
+              'house_watch_checks',
+              complexId: complexId,
+              orderBy: 'checked_at',
+              ascending: false,
+              limit: 300,
+            ),
+          ]);
+          return RemoteComplexSlice(
+            slice: slice,
+            complexId: complexId,
+            houseWatches: results[0],
+            houseWatchChecks: results[1],
+          );
+        case SnapshotSlice.community:
+          final results = await Future.wait<List<Map<String, dynamic>>>(<
+            Future<List<Map<String, dynamic>>>
+          >[
+            _selectListOptional(
+              'announcements',
+              complexId: complexId,
+              orderBy: 'published_at',
+              ascending: false,
+              limit: 30,
+            ),
+            _selectListOptional(
+              'complaints',
+              complexId: complexId,
+              orderBy: 'created_at',
+              ascending: false,
+              limit: 200,
+            ),
+            _selectListOptional(
+              'complaint_history',
+              complexId: complexId,
+              orderBy: 'changed_at',
+              limit: 500,
+            ),
+            _selectListOptional(
+              'links',
+              complexId: complexId,
+              orderBy: 'sort_order',
+            ),
+          ]);
+          return RemoteComplexSlice(
+            slice: slice,
+            complexId: complexId,
+            announcements: results[0],
+            complaints: results[1],
+            complaintHistory: results[2],
+            links: results[3],
+          );
+      }
+    });
+  }
+
+  /// Subscribes one multiplexed Realtime channel scoped to `complex_id` and
+  /// filtered by user role (`TA-02`).
+  Stream<ComplexLiveEvent> subscribeComplexLiveEvents(
+    String complexId, {
+    String primaryRole = 'warga',
+    bool isCommittee = true,
+    bool isPosDevice = false,
+  }) {
     final previousChannel = _activeChannel;
     final previousController = _activeLiveController;
     _activeChannel = null;
@@ -531,6 +1048,7 @@ class SupabaseDataGateway {
                 kind: ComplexLiveEventKind.activeGuardChanged,
                 complexId: complexId,
                 record: payload.newRecord,
+                table: 'attendance',
               ),
             );
           }
@@ -552,12 +1070,14 @@ class SupabaseDataGateway {
                 kind: ComplexLiveEventKind.emergencyChanged,
                 complexId: complexId,
                 record: payload.newRecord,
+                table: 'emergency_alerts',
               ),
             );
           }
         },
-      )
-      ..onPostgresChanges(
+      );
+    if (isCommittee || (!isPosDevice && primaryRole != 'satpam')) {
+      channel.onPostgresChanges(
         event: PostgresChangeEvent.all,
         schema: 'public',
         table: 'payments',
@@ -573,12 +1093,19 @@ class SupabaseDataGateway {
                 kind: ComplexLiveEventKind.paymentChanged,
                 complexId: complexId,
                 record: payload.newRecord,
+                table: 'payments',
               ),
             );
           }
         },
       );
-    for (final table in liveDataTables) {
+    }
+    final roleTables = liveTablesForRole(
+      primaryRole: primaryRole,
+      isCommittee: isCommittee,
+      isPosDevice: isPosDevice,
+    );
+    for (final table in roleTables) {
       channel.onPostgresChanges(
         event: PostgresChangeEvent.all,
         schema: 'public',
@@ -595,6 +1122,7 @@ class SupabaseDataGateway {
                 kind: ComplexLiveEventKind.dataChanged,
                 complexId: complexId,
                 record: payload.newRecord,
+                table: table,
               ),
             );
           }

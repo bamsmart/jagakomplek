@@ -751,7 +751,10 @@ class _ShiftEndCardState extends State<_ShiftEndCard> {
       context: context,
       builder: (ctx) => AlertDialog(
         scrollable: true,
-        title: Text(ctx.l10n.guardEndShiftConfirmTitle),
+        title: AppDialogTitle(
+          title: ctx.l10n.guardEndShiftConfirmTitle,
+          closeResult: false,
+        ),
         content: Text(
           earlyBy != null && earlyBy.inMinutes > 15
               ? 'Shift masih ${earlyBy.inHours} jam ${earlyBy.inMinutes % 60} '

@@ -558,6 +558,28 @@ class PatrolDispute {
   }
 }
 
+enum HouseWatchStatus {
+  active,
+  completed,
+  cancelled;
+
+  static HouseWatchStatus fromServer(String? raw) {
+    return switch (raw?.trim().toLowerCase()) {
+      'completed' => HouseWatchStatus.completed,
+      'cancelled' => HouseWatchStatus.cancelled,
+      _ => HouseWatchStatus.active,
+    };
+  }
+
+  String get serverValue => name;
+
+  String get label => switch (this) {
+    HouseWatchStatus.active => 'Aktif dititipkan',
+    HouseWatchStatus.completed => 'Sudah pulang',
+    HouseWatchStatus.cancelled => 'Dibatalkan',
+  };
+}
+
 @immutable
 class EntrustedHouseEntry {
   const EntrustedHouseEntry({
@@ -567,10 +589,16 @@ class EntrustedHouseEntry {
     required this.ownerName,
     required this.startDateWib,
     required this.endDateWib,
+    this.status = HouseWatchStatus.active,
+    this.emergencyContact = '',
+    this.submittedByUserId,
     this.lastCheckedAtWib,
     this.lastCheckedByGuardName,
     this.notes,
     this.lastCheckPhotoBytes,
+    this.lastCheckPhotoUrl,
+    this.checkCount = 0,
+    this.completedAtWib,
   });
 
   final String id;
@@ -579,16 +607,40 @@ class EntrustedHouseEntry {
   final String ownerName;
   final DateTime startDateWib;
   final DateTime endDateWib;
+  final HouseWatchStatus status;
+  final String emergencyContact;
+  final String? submittedByUserId;
   final DateTime? lastCheckedAtWib;
   final String? lastCheckedByGuardName;
   final String? notes;
   final Uint8List? lastCheckPhotoBytes;
+  final String? lastCheckPhotoUrl;
+  final int checkCount;
+  final DateTime? completedAtWib;
+
+  bool isActiveOn(DateTime dateWib) {
+    if (status != HouseWatchStatus.active) return false;
+    final d = DateTime(dateWib.year, dateWib.month, dateWib.day);
+    final start = DateTime(
+      startDateWib.year,
+      startDateWib.month,
+      startDateWib.day,
+    );
+    final end = DateTime(endDateWib.year, endDateWib.month, endDateWib.day);
+    return !d.isBefore(start) && !d.isAfter(end);
+  }
 
   EntrustedHouseEntry copyWith({
+    HouseWatchStatus? status,
+    String? emergencyContact,
+    String? submittedByUserId,
     DateTime? lastCheckedAtWib,
     String? lastCheckedByGuardName,
     String? notes,
     Uint8List? lastCheckPhotoBytes,
+    String? lastCheckPhotoUrl,
+    int? checkCount,
+    DateTime? completedAtWib,
   }) {
     return EntrustedHouseEntry(
       id: id,
@@ -597,11 +649,17 @@ class EntrustedHouseEntry {
       ownerName: ownerName,
       startDateWib: startDateWib,
       endDateWib: endDateWib,
+      status: status ?? this.status,
+      emergencyContact: emergencyContact ?? this.emergencyContact,
+      submittedByUserId: submittedByUserId ?? this.submittedByUserId,
       lastCheckedAtWib: lastCheckedAtWib ?? this.lastCheckedAtWib,
       lastCheckedByGuardName:
           lastCheckedByGuardName ?? this.lastCheckedByGuardName,
       notes: notes ?? this.notes,
       lastCheckPhotoBytes: lastCheckPhotoBytes ?? this.lastCheckPhotoBytes,
+      lastCheckPhotoUrl: lastCheckPhotoUrl ?? this.lastCheckPhotoUrl,
+      checkCount: checkCount ?? this.checkCount,
+      completedAtWib: completedAtWib ?? this.completedAtWib,
     );
   }
 }

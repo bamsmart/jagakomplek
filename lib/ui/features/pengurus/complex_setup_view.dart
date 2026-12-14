@@ -9,20 +9,21 @@ import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
-import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
-enum _SetupStage { ready, pengurus, shift, satpam }
+enum _SetupStage { ready, pengurus, shift, satpam, posQr, publishSchedule }
 
-/// Right after "Buat komplek": says the complex is ready, then walks the
-/// ketua through three steps in order: invite at least one pengurus, set the
-/// guard shifts (how many and their hours), and add the active guards, which
-/// publishes the first schedule. Until a schedule exists the residents' home
-/// hides the guard information. Reopened from the readiness card.
+/// Super-simple guided setup after "Buat komplek": walks the coordinator one
+/// clear task at a time:
+/// 1. Invite at least one committee member
+/// 2. Pick guard shift hours (2 or 3 shifts)
+/// 3. Add active guards (Tambah satpam only)
+/// 4. Pair guard post phone QR (Buat QR HP Pos only, optional)
+/// 5. Publish the first guard schedule (Terbitkan jadwal on its own step/page)
 class ComplexSetupView extends StatefulWidget {
   const ComplexSetupView({
     super.key,
@@ -50,8 +51,6 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
   @override
   void initState() {
     super.initState();
-    // Reopened after the first run (schedule exists, or the ketua's invite
-    // step is behind them): go straight to the first step still useful.
     final r = _repo.readiness;
     if (_repo.hasGuardSchedule ||
         r.isDone(ReadinessItem.jadwalShift) ||
@@ -68,8 +67,7 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
         : List<int>.of(ShiftConfig.defaultStartsFor(3));
   }
 
-  bool get _isKetua =>
-      _repo.currentUser.committeePositions.contains(CommitteePosition.ketua);
+  bool get _isKetua => _repo.currentUser.canManageCommitteeFeatures;
 
   /// At least one pengurus has joined, or a link for one is out.
   bool get _hasInvitedCommittee {
@@ -86,6 +84,8 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
     if (_isKetua) _SetupStage.pengurus,
     _SetupStage.shift,
     _SetupStage.satpam,
+    _SetupStage.posQr,
+    _SetupStage.publishSchedule,
   ];
 
   void _goTo(_SetupStage stage) {
@@ -216,6 +216,8 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
                     _SetupStage.pengurus => _pengurusStage(),
                     _SetupStage.shift => _shiftStage(),
                     _SetupStage.satpam => _satpamStage(),
+                    _SetupStage.posQr => _posQrStage(),
+                    _SetupStage.publishSchedule => _publishScheduleStage(),
                   },
                   if (_error != null) ...<Widget>[
                     const SizedBox(height: 12),
@@ -243,8 +245,11 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
     final i = steps.indexOf(_stage);
     final label = switch (_stage) {
       _SetupStage.pengurus => 'Undang pengurus',
-      _SetupStage.shift => 'Jadwal shift satpam',
-      _ => 'Satpam aktif',
+      _SetupStage.shift => 'Jam shift satpam',
+      _SetupStage.satpam => 'Tambah satpam',
+      _SetupStage.posQr => 'QR HP Pos (opsional)',
+      _SetupStage.publishSchedule => 'Terbitkan jadwal',
+      _SetupStage.ready => '',
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -297,12 +302,37 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
     ],
   );
 
+  Widget _simpleGuideBox(String text) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: AppColors.primarySoft,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: AppColors.border),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Icon(Icons.lightbulb_outline_rounded, size: 18, color: AppColors.primary),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.4,
+              color: AppColors.textPrimary,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
   List<Widget> _readyStage() {
     final house = _repo.currentHouse;
     final bank = _repo.bankAccounts
         .where((a) => a.isActive && !a.isCashRegister)
         .firstOrNull;
-    // Only items actually billed this month (an item set to Rp0 is skipped).
     final month = BillingMonth.fromWib(_repo.nowWib);
     final fees = _repo.feeComponents
         .where((f) => (f.rateForMonth(month) ?? 0) > 0)
@@ -323,9 +353,8 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
             const SizedBox(height: 12),
             _title(
               'Komplek ${_repo.config.complexName} sudah siap',
-              'Data dasar tersimpan dan tagihan bulan ini sudah terbit. '
-                  'Lanjutkan beberapa langkah lagi supaya pengurus lain dan '
-                  'satpam bisa ikut memakai aplikasi.',
+              'Data dasar sudah tersimpan! Sekarang tinggal langkah singkat untuk '
+                  'ajak pengurus, atur shift, tambah satpam, dan terbitkan jadwal.',
             ),
             if (house.id != 'house_unassigned')
               _SummaryRow(
@@ -346,7 +375,7 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
             const SizedBox(height: 18),
             AppPrimaryButton(
               key: const ValueKey<String>('setup_continue_btn'),
-              label: 'Lanjutkan',
+              label: 'Mulai atur sekarang',
               icon: Icons.arrow_forward_rounded,
               onPressed: () => _goTo(_steps.first),
             ),
@@ -371,10 +400,16 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             _title(
-              'Undang minimal 1 pengurus',
-              'Pilih jabatan, buat link, lalu kirim lewat WhatsApp. Yang '
-                  'menerima masuk dengan Google dan mendaftarkan rumahnya.',
+              'Undang 1 pengurus dulu',
+              'Supaya ada pengurus lain yang membantu cek pembayaran dan kas.',
             ),
+            _simpleGuideBox(
+              'Cara mudah:\n'
+              '1. Pilih jabatan (misal Bendahara).\n'
+              '2. Ketuk tombol Buat link.\n'
+              '3. Kirim link lewat WhatsApp ke orangnya.',
+            ),
+            const SizedBox(height: 14),
             InviteCommitteePanel(_repo, showTitle: false),
           ],
         ),
@@ -382,14 +417,14 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
       const SizedBox(height: 14),
       if (!ok)
         Text(
-          'Buat minimal 1 link undangan pengurus untuk lanjut.',
+          'Ketuk "Buat link" di atas untuk lanjut ke langkah berikutnya.',
           key: const ValueKey<String>('setup_pengurus_hint'),
           style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
         ),
       const SizedBox(height: 8),
       AppPrimaryButton(
         key: const ValueKey<String>('setup_next_btn'),
-        label: 'Lanjut ke jadwal shift',
+        label: 'Lanjut ke jam shift',
         icon: Icons.arrow_forward_rounded,
         onPressed: ok ? () => _goTo(_SetupStage.shift) : null,
       ),
@@ -406,10 +441,14 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             _title(
-              'Berapa shift satpam per hari?',
-              'Pilih jumlah shift lalu jam mulainya. Tiap shift selesai saat '
-                  'shift berikutnya mulai, jadi pos terjaga 24 jam.',
+              'Pilih jam jaga satpam',
+              'Cukup pilih 2 shift atau 3 shift sehari. Jam selesai otomatis mengikuti shift berikutnya.',
             ),
+            _simpleGuideBox(
+              'Bingung pilih mana? Kalau satpam ada 2 orang pilih 2 shift (12 jam). '
+              'Kalau ada 3 orang pilih 3 shift (8 jam).',
+            ),
+            const SizedBox(height: 14),
             Wrap(
               spacing: 8,
               children: <Widget>[
@@ -511,25 +550,97 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             _title(
-              'Daftarkan satpam yang aktif',
-              'Cukup nama. Pilih HP pos bersama (tanpa akun Google) atau HP '
-                  'pribadi satpam (masuk dengan Google lewat link).',
+              'Tambah nama satpam',
+              'Halaman ini khusus untuk mencatat nama satpam. Gaji dan PIN boleh dikosongkan dulu (otomatis dibuatkan).',
             ),
-            GuardSetupPanel(_repo, showTitle: false, showSchedule: false),
+            GuardSetupPanel(_repo, showTitle: false),
           ],
         ),
       ),
       const SizedBox(height: 14),
       Text(
         guards == 0
-            ? 'Belum ada satpam. Info satpam di beranda warga tetap '
-                  'tersembunyi sampai jadwal terbit.'
-            : '$guards satpam aktif. Jadwal bergilir dibuat dari shift yang '
-                  'tadi diatur.',
+            ? 'Tambah minimal 1 nama satpam di atas untuk lanjut.'
+            : '$guards satpam sudah tercatat. Ketuk Lanjut kalau semua satpam sudah masuk.',
         key: const ValueKey<String>('setup_satpam_hint'),
         style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
       ),
       const SizedBox(height: 10),
+      AppPrimaryButton(
+        key: const ValueKey<String>('setup_satpam_next_btn'),
+        label: 'Lanjut ke QR HP Pos',
+        icon: Icons.arrow_forward_rounded,
+        onPressed: _busy || guards == 0
+            ? null
+            : () => _goTo(_SetupStage.posQr),
+      ),
+      const SizedBox(height: 8),
+      TextButton(
+        key: const ValueKey<String>('setup_skip_btn'),
+        onPressed: _busy ? null : _finish,
+        child: const Text('Lewati dulu, atur satpam nanti'),
+      ),
+    ];
+  }
+
+  List<Widget> _posQrStage() {
+    return <Widget>[
+      AppSurfaceCard(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            _title(
+              'Buat QR HP Pos (Opsional)',
+              'Kalau di pos ada 1 HP bersama, buat QR lalu pindai di HP pos tersebut.',
+            ),
+            _simpleGuideBox(
+              'Kalau semua satpam pakai HP masing-masing (tidak pakai HP bersama di pos), '
+              'langsung ketuk "Lanjut terbitkan jadwal".',
+            ),
+            const SizedBox(height: 14),
+            PosDeviceQrPanel(_repo, showTitle: false),
+          ],
+        ),
+      ),
+      const SizedBox(height: 14),
+      AppPrimaryButton(
+        key: const ValueKey<String>('setup_pos_next_btn'),
+        label: 'Lanjut ke terbitkan jadwal',
+        icon: Icons.arrow_forward_rounded,
+        onPressed: () => _goTo(_SetupStage.publishSchedule),
+      ),
+    ];
+  }
+
+  List<Widget> _publishScheduleStage() {
+    final guards = _activeGuards;
+    return <Widget>[
+      AppSurfaceCard(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            _title(
+              'Terbitkan jadwal jaga',
+              'Satu ketukan lagi! Jadwal bergilir otomatis dibuat adil untuk seluruh satpam aktif.',
+            ),
+            _SummaryRow(
+              icon: Icons.people_outline_rounded,
+              text: '$guards satpam aktif siap dijadwalkan',
+            ),
+            _SummaryRow(
+              icon: Icons.schedule_rounded,
+              text: '${_starts.length} shift per hari',
+            ),
+            const SizedBox(height: 14),
+            _simpleGuideBox(
+              'Setelah diterbitkan, satpam bisa langsung masuk shift dan warga bisa melihat siapa yang jaga hari ini.',
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 14),
       AppPrimaryButton(
         key: const ValueKey<String>('setup_finish_btn'),
         label: _busy ? 'Menerbitkan jadwal...' : 'Terbitkan jadwal & selesai',
@@ -539,10 +650,19 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
             : () => unawaited(_publishAndFinish()),
       ),
       const SizedBox(height: 8),
+      AppSecondaryButton(
+        key: const ValueKey<String>('setup_detail_schedule_btn'),
+        label: 'Atur urutan & tanggal mulai dulu',
+        icon: Icons.tune_rounded,
+        onPressed: _busy
+            ? null
+            : () => widget.nav.push(AppRoute.pengurusTerbitkanJadwal),
+      ),
+      const SizedBox(height: 8),
       TextButton(
-        key: const ValueKey<String>('setup_skip_btn'),
+        key: const ValueKey<String>('setup_schedule_skip_btn'),
         onPressed: _busy ? null : _finish,
-        child: const Text('Lewati dulu, atur satpam nanti'),
+        child: const Text('Lewati dulu, terbitkan nanti'),
       ),
     ];
   }

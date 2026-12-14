@@ -39,7 +39,9 @@ class PaymentHistoryView extends StatelessWidget {
         notifiers: <ChangeNotifier>[controller],
         child: AlertDialog(
           scrollable: true,
-          title: Text('Sanggah penolakan (${payment.houseLabel})'),
+          title: AppDialogTitle(
+            title: 'Sanggah penolakan (${payment.houseLabel})',
+          ),
           content: TextField(
             controller: controller,
             inputFormatters: AppInputFormatters.note,
@@ -1083,26 +1085,43 @@ class WargaCommunityHubView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final flags = repository.config.featureFlags;
-    final enabledModules = <(String, String)>[
+    final enabledModules = <(String, String, VoidCallback?)>[
       if (flags.kegiatanVoting)
-        ('Kegiatan & Voting Warga', 'Ikut voting agenda komplek'),
+        ('Kegiatan & Voting Warga', 'Ikut voting agenda komplek', null),
       if (flags.lombaGang)
-        ('Lomba Kebersihan Gang', 'Skor antar gang Melati, Mawar, Kenanga'),
+        (
+          'Lomba Kebersihan Gang',
+          'Skor antar gang Melati, Mawar, Kenanga',
+          null,
+        ),
       if (flags.tolongMenolong)
-        ('Tolong-Menolong Warga', 'Bantu tetangga dalam keadaan mendesak'),
+        (
+          'Tolong-Menolong Warga',
+          'Bantu tetangga dalam keadaan mendesak',
+          null,
+        ),
       if (flags.pinjamBarang)
-        ('Pinjam Barang Komplek', 'Inventaris tenda, kursi, & peralatan'),
+        (
+          'Pinjam Barang Komplek',
+          'Inventaris tenda, kursi, & peralatan',
+          null,
+        ),
       if (flags.usahaWarga)
-        ('Direktori Usaha Warga', 'UMKM dan jasa tetangga sekitar'),
+        ('Direktori Usaha Warga', 'UMKM dan jasa tetangga sekitar', null),
       if (flags.rondaWarga)
-        ('Jadwal Ronda Warga', 'Koordinasi ronda akhir pekan'),
+        ('Jadwal Ronda Warga', 'Koordinasi ronda akhir pekan', null),
       if (flags.titipRumah)
         (
           'Lapor Titip Rumah Kosong',
           'Beritahu satpam saat mudik atau bepergian',
+          () => nav.push(AppRoute.wargaTitipRumah),
         ),
       if (flags.kabarWarga)
-        ('Kabar Duka & Bahagia', 'Informasi warga sakit, lahiran, dan duka'),
+        (
+          'Kabar Duka & Bahagia',
+          'Informasi warga sakit, lahiran, dan duka',
+          null,
+        ),
     ];
 
     return WargaShell(
@@ -1147,6 +1166,10 @@ class WargaCommunityHubView extends StatelessWidget {
                         style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
                       subtitle: Text(mod.$2),
+                      trailing: mod.$3 != null
+                          ? const Icon(Icons.chevron_right_rounded)
+                          : null,
+                      onTap: mod.$3,
                     ),
                   );
                 },

@@ -73,20 +73,30 @@ void main() {
       expect(again.errorOrNull!.code, 'INVITE_USED');
     });
 
-    test('hanya ketua yang bisa membuat undangan pengurus', () {
-      final repo = KomplekRepository.createPilotDemo();
-      final rina = repo.demoAccounts.firstWhere(
-        (u) => u.committeePositions.contains(CommitteePosition.bendahara),
-      );
-      repo.switchDemoAccount(rina, mode: AppMode.pengurus);
-      expect(
-        repo
-            .createCommitteeInvite(CommitteePosition.sekretaris)
-            .errorOrNull!
-            .code,
-        'FORBIDDEN',
-      );
-    });
+    test(
+      'semua pengurus eksekutif bisa mengundang pengurus; pemeriksa kas ditolak',
+      () {
+        final repo = KomplekRepository.createPilotDemo();
+        final rina = repo.demoAccounts.firstWhere(
+          (u) => u.committeePositions.contains(CommitteePosition.bendahara),
+        );
+        repo.switchDemoAccount(rina, mode: AppMode.pengurus);
+        expect(
+          repo.createCommitteeInvite(CommitteePosition.sekretaris).isSuccess,
+          isTrue,
+        );
+
+        final auditor = repo.demoAccounts.firstWhere((u) => u.isAuditorOnly);
+        repo.switchDemoAccount(auditor, mode: AppMode.pengurus);
+        expect(
+          repo
+              .createCommitteeInvite(CommitteePosition.sekretaris)
+              .errorOrNull!
+              .code,
+          'FORBIDDEN',
+        );
+      },
+    );
 
     test('link kedaluwarsa setelah 7 hari', () {
       var now = WibDateTime.wib(2027, 1, 15, 9);
@@ -510,7 +520,7 @@ void main() {
       await tester.tap(saveShift);
       await tester.pumpAndSettle();
 
-      // Satpam aktif lalu jadwal terbit.
+      // Tambah satpam (khusus tambah satpam) -> QR HP Pos (terpisah) -> Terbitkan jadwal (terpisah).
       await tester.enterText(
         find.byKey(const ValueKey<String>('guard_quick_name_field')),
         'Slamet Riyadi',
@@ -523,6 +533,20 @@ void main() {
         find.byKey(const ValueKey<String>('guard_new_pin_text')),
         findsOneWidget,
       );
+      final toPosQr = find.byKey(
+        const ValueKey<String>('setup_satpam_next_btn'),
+      );
+      await tester.ensureVisible(toPosQr);
+      await tester.tap(toPosQr);
+      await tester.pumpAndSettle();
+
+      final toPublish = find.byKey(
+        const ValueKey<String>('setup_pos_next_btn'),
+      );
+      await tester.ensureVisible(toPublish);
+      await tester.tap(toPublish);
+      await tester.pumpAndSettle();
+
       final finish = find.byKey(const ValueKey<String>('setup_finish_btn'));
       await tester.ensureVisible(finish);
       await tester.tap(finish);

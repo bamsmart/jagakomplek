@@ -111,7 +111,7 @@ Future<void> showDuesPeriodDialog(
       return StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
           scrollable: true,
-          title: Text(ctx.l10n.dialogDuesPeriodTitle),
+          title: AppDialogTitle(title: ctx.l10n.dialogDuesPeriodTitle),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -218,7 +218,7 @@ Future<void> showRateChangeDialog(
         child: StatefulBuilder(
           builder: (ctx, setState) => AlertDialog(
             scrollable: true,
-            title: Text('Ubah tarif ${comp.name}'),
+            title: AppDialogTitle(title: 'Ubah tarif ${comp.name}'),
             content: Form(
               key: formKey,
               autovalidateMode: AutovalidateMode.onUserInteraction,

@@ -161,7 +161,8 @@ void main() {
       findsNothing,
     );
     expect(repo.ownHouse?.displayLabel, 'A-12');
-    expect(find.text('Rumah saya: A-12'), findsOneWidget);
+    expect(find.text('Rumah A-12'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('my_house_edit_btn')), findsOneWidget);
   });
 
   test('fungsi server yang belum terpasang memberi pesan jelas', () {
@@ -202,17 +203,20 @@ void main() {
     expect(missing, isEmpty, reason: 'RPC tanpa migrasi: $missing');
   });
 
-  test('tabel yang didengar aplikasi terdaftar di Realtime (0030)', () {
-    final sql = File(
-      'supabase/migrations/0030_realtime_complex_tables.sql',
-    ).readAsStringSync();
+  test('tabel yang didengar aplikasi terdaftar di Realtime', () {
+    final migrations = Directory('supabase/migrations')
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.sql'))
+        .map((f) => f.readAsStringSync())
+        .join('\n');
     for (final t in <String>[
       ...SupabaseDataGateway.liveDataTables,
       'attendance',
       'emergency_alerts',
       'payments',
     ]) {
-      expect(sql, contains("'$t'"), reason: '$t belum didaftarkan');
+      expect(migrations, contains("'$t'"), reason: '$t belum didaftarkan');
     }
   });
 }

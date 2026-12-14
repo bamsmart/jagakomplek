@@ -431,3 +431,42 @@ class AppRoundBackButton extends StatelessWidget {
     );
   }
 }
+
+/// Standard dialog header with a crisp `(X)` close icon button on the top-right.
+class AppDialogTitle extends StatelessWidget {
+  const AppDialogTitle({
+    super.key,
+    required this.title,
+    this.style,
+    this.onClose,
+    this.closeResult,
+  });
+
+  final String title;
+  final TextStyle? style;
+  final VoidCallback? onClose;
+  final Object? closeResult;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(title, style: style),
+          ),
+        ),
+        const SizedBox(width: 4),
+        IconButton(
+          key: const ValueKey<String>('dialog_close_btn'),
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+          onPressed: onClose ?? () => Navigator.of(context).pop(closeResult),
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.close_rounded),
+        ),
+      ],
+    );
+  }
+}

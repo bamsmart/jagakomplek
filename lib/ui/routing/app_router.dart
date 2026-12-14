@@ -47,6 +47,7 @@ class AppRoute {
   static const AppRoute wargaRating = AppRoute._('/warga/rating');
   static const AppRoute wargaKeaktifan = AppRoute._('/warga/keaktifan');
   static const AppRoute wargaProfil = AppRoute._('/warga/profil');
+  static const AppRoute wargaTitipRumah = AppRoute._('/warga/titip-rumah');
   static const AppRoute wargaSaran = AppRoute._('/warga/saran');
   static const AppRoute wargaPasang = AppRoute._('/warga/pasang');
   static const AppRoute wargaKomunitas = AppRoute._('/warga/komunitas');
@@ -78,6 +79,13 @@ class AppRoute {
   /// Right after the complex is made: "Komplek siap", then invite at least
   /// one pengurus, set the guard shifts, and add the active guards.
   static const AppRoute pengurusPersiapan = AppRoute._('/pengurus/persiapan');
+  static const AppRoute pengurusTambahSatpam = AppRoute._(
+    '/pengurus/satpam/tambah',
+  );
+  static const AppRoute pengurusQrHpPos = AppRoute._('/pengurus/satpam/qr-pos');
+  static const AppRoute pengurusTerbitkanJadwal = AppRoute._(
+    '/pengurus/satpam/terbitkan-jadwal',
+  );
   static const AppRoute pengurusAudit = AppRoute._('/pengurus/audit');
 
   final String path;
@@ -114,6 +122,7 @@ class AppRoute {
     wargaRating,
     wargaKeaktifan,
     wargaProfil,
+    wargaTitipRumah,
     wargaSaran,
     wargaPasang,
     wargaKomunitas,
@@ -134,6 +143,9 @@ class AppRoute {
     satpamPos,
     pengurusDashboard,
     pengurusPersiapan,
+    pengurusTambahSatpam,
+    pengurusQrHpPos,
+    pengurusTerbitkanJadwal,
     pengurusAudit,
   ];
 
@@ -181,6 +193,7 @@ class AppNavigationController extends ChangeNotifier {
       '/warga/riwayat-bayar' => 1,
       '/warga/lapor' || '/warga/keluhan' || '/warga/keluhan/detail' => 2,
       '/warga/profil' ||
+      '/warga/titip-rumah' ||
       '/warga/sewa' ||
       '/warga/notifikasi' ||
       '/warga/keaktifan' ||
@@ -417,9 +430,11 @@ final class AppRouteGuard {
   }) {
     if (isDemoMode) return true;
     final path = route.path;
-    if (route == AppRoute.pengurusPersiapan) {
-      return !user.isAuditorOnly &&
-          (user.canVerifyPayments || user.canManageGuards);
+    if (route == AppRoute.pengurusPersiapan ||
+        route == AppRoute.pengurusTambahSatpam ||
+        route == AppRoute.pengurusQrHpPos ||
+        route == AppRoute.pengurusTerbitkanJadwal) {
+      return user.canManageCommitteeFeatures;
     }
     if (path.startsWith('/pengurus')) {
       return user.hasCommitteeRole;
@@ -430,9 +445,10 @@ final class AppRouteGuard {
     return true;
   }
 
-  /// Hanya ketua & bendahara yang berhak mengakses layar gaji/kasbon satpam.
+  /// Seluruh pengurus eksekutif berhak mengakses layar gaji/kasbon satpam
+  /// (Pemeriksa Kas tetap baca-saja).
   static bool canAccessPayroll(UserAccount user, {required bool isDemoMode}) {
     if (isDemoMode) return true;
-    return user.canVerifyPayments;
+    return user.canManageCommitteeFeatures;
   }
 }

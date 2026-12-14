@@ -239,9 +239,23 @@ extension KomplekOnboarding on KomplekRepository {
     '999999',
     '123456',
     '654321',
+    '012345',
+    '543210',
     '121212',
+    '112233',
     '123123',
   };
+
+  static String? validateCustomGuardPin(String rawPin) {
+    final pin = rawPin.trim();
+    if (!RegExp(r'^[0-9]{6}$').hasMatch(pin)) {
+      return 'PIN satpam harus terdiri dari tepat 6 angka.';
+    }
+    if (weakPins.contains(pin)) {
+      return 'PIN terlalu mudah ditebak (misalnya 123456 atau angka kembar). Pilih 6 angka lain.';
+    }
+    return null;
+  }
 
   static String generatePin() {
     while (true) {
@@ -402,12 +416,10 @@ extension KomplekOnboarding on KomplekRepository {
     required String bankAccountId,
     required int amountIdr,
   }) {
-    if (!_currentUser.committeePositions.any(
-      (p) => p == CommitteePosition.ketua || p == CommitteePosition.bendahara,
-    )) {
+    if (!_currentUser.canManageCommitteeFeatures) {
       return KomplekRepository._fail(
         'FORBIDDEN',
-        'Hanya ketua atau bendahara yang bisa mengisi saldo awal.',
+        'Hanya pengurus eksekutif yang bisa mengisi saldo awal.',
       );
     }
     if (amountIdr < 0) {
@@ -491,10 +503,10 @@ extension KomplekOnboarding on KomplekRepository {
   /// Tahap 6.3: the resident code after `rotate_join_code` (production) or a
   /// fresh one (demo). Only the ketua may rotate it.
   AppResult<String> rotateJoinCodeLocally({String? newCode}) {
-    if (!_currentUser.committeePositions.contains(CommitteePosition.ketua)) {
+    if (!_currentUser.canManageCommitteeFeatures) {
       return KomplekRepository._fail(
         'FORBIDDEN',
-        'Hanya ketua yang bisa mengganti kode komplek.',
+        'Hanya pengurus eksekutif yang bisa mengganti kode komplek.',
       );
     }
     final old = _joinCode;
@@ -537,10 +549,10 @@ extension KomplekOnboarding on KomplekRepository {
   // ---------------------------------------------------------------------------
 
   AppResult<ComplexInvite> createCommitteeInvite(CommitteePosition position) {
-    if (!_currentUser.committeePositions.contains(CommitteePosition.ketua)) {
+    if (!_currentUser.canManageCommitteeFeatures) {
       return KomplekRepository._fail(
         'FORBIDDEN',
-        'Hanya ketua yang bisa mengundang pengurus.',
+        'Hanya pengurus eksekutif yang bisa mengundang pengurus.',
       );
     }
     final invite = ComplexInvite(
@@ -820,12 +832,25 @@ extension KomplekOnboarding on KomplekRepository {
     String phone = '',
     GuardPhoneMode phoneMode = GuardPhoneMode.postShared,
     GuardType guardType = GuardType.permanent,
+    String? initialPin,
   }) {
     if (!_currentUser.canManageGuards) {
       return KomplekRepository._fail(
         'FORBIDDEN',
-        'Hanya ketua atau koordinator keamanan yang bisa menambah satpam.',
+        'Hanya pengurus eksekutif yang bisa menambah satpam.',
       );
+    }
+    final trimmedCustomPin = initialPin?.trim();
+    if (trimmedCustomPin != null && trimmedCustomPin.isNotEmpty) {
+      final pinErr = KomplekOnboarding.validateCustomGuardPin(trimmedCustomPin);
+      if (pinErr != null) {
+        return KomplekRepository._fail(
+          KomplekOnboarding.weakPins.contains(trimmedCustomPin)
+              ? 'WEAK_PIN'
+              : 'INVALID_PIN',
+          pinErr,
+        );
+      }
     }
     final nameError = AppInputValidators.validateFullName(
       fullName,
@@ -926,14 +951,18 @@ extension KomplekOnboarding on KomplekRepository {
       return AppSuccess(GuardEnrollment(guard: guard, invite: invite));
     }
 
-    final pin = generatePin();
+    final hasCustomPin =
+        trimmedCustomPin != null && trimmedCustomPin.isNotEmpty;
+    final pin = hasCustomPin ? trimmedCustomPin : generatePin();
     pinAuthService.registerGuardPin(guardId: id, initialPin: pin);
     _appendAudit(
       module: 'guards',
       action: 'Tambah satpam $cleanName (HP pos)',
       oldValue: '-',
       // The PIN itself is never written to the audit log.
-      newValue: 'PIN awal dibuat otomatis',
+      newValue: hasCustomPin
+          ? 'PIN awal diatur pengurus'
+          : 'PIN awal dibuat otomatis',
     );
     _notify();
     return AppSuccess(GuardEnrollment(guard: guard, initialPin: pin));
@@ -1235,25 +1264,44 @@ extension KomplekOnboarding on KomplekRepository {
     return AppSuccess(cp);
   }
 
-  /// New random PIN for a guard who forgot theirs (also unlocks).
-  AppResult<String> regenerateGuardPin(String guardId) {
+  /// Sets a custom 6-digit PIN or generates a random safe PIN for a guard
+  /// (also clears PIN lockouts).
+  AppResult<String> regenerateGuardPin(
+    String guardId, {
+    String? customPin,
+  }) {
     if (!_currentUser.canManageGuards) {
       return KomplekRepository._fail(
         'FORBIDDEN',
-        'Hanya ketua atau koordinator keamanan yang bisa membuat PIN baru.',
+        'Hanya pengurus eksekutif yang bisa mengatur PIN satpam.',
       );
     }
     final guard = _guardById(guardId);
     if (guard == null) {
       return KomplekRepository._fail('NOT_FOUND', 'Satpam tidak ditemukan.');
     }
-    final pin = generatePin();
+    final trimmedPin = customPin?.trim();
+    final hasCustom = trimmedPin != null && trimmedPin.isNotEmpty;
+    if (hasCustom) {
+      final pinErr = KomplekOnboarding.validateCustomGuardPin(trimmedPin);
+      if (pinErr != null) {
+        return KomplekRepository._fail(
+          KomplekOnboarding.weakPins.contains(trimmedPin)
+              ? 'WEAK_PIN'
+              : 'INVALID_PIN',
+          pinErr,
+        );
+      }
+    }
+    final pin = hasCustom ? trimmedPin : generatePin();
     pinAuthService.resetPinByCoordinator(guardId: guardId, newPin: pin);
     _appendAudit(
       module: 'guards',
-      action: 'Buat PIN baru untuk ${guard.fullName}',
+      action: hasCustom
+          ? 'Atur PIN satpam ${guard.fullName}'
+          : 'Buat PIN baru untuk ${guard.fullName}',
       oldValue: 'PIN lama',
-      newValue: 'PIN baru dibuat otomatis',
+      newValue: hasCustom ? 'PIN diatur pengurus' : 'PIN baru dibuat otomatis',
     );
     _notify();
     return AppSuccess(pin);

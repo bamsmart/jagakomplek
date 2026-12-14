@@ -85,14 +85,14 @@ void main() {
       expect(reqRes.isSuccess, isTrue);
       final advId = reqRes.valueOrNull!.id;
 
-      // Switch to non-verifier committee member (e.g. koordinatorKeamanan)
+      // Switch to non-executive committee member (Pemeriksa Kas)
       final nonVerifier = repo.demoAccounts.firstWhere(
         (u) => u.committeePositions.isNotEmpty && !u.canVerifyPayments,
       );
       repo.switchDemoAccount(nonVerifier, mode: AppMode.pengurus);
       final denied = repo.approveCashAdvance(advId);
       expect(denied.isFailure, isTrue);
-      expect(denied.errorOrNull?.code, 'FORBIDDEN');
+      expect(denied.errorOrNull?.code, anyOf('FORBIDDEN', 'AUDITOR_READ_ONLY'));
 
       // Switch to bendahara -> approval succeeds
       final bendahara = repo.demoAccounts.firstWhere(

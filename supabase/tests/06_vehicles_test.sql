@@ -2,7 +2,7 @@
 -- pgTAP regression tests for migration 0041 (add_vehicle, remove_vehicle).
 
 BEGIN;
-SELECT plan(6);
+SELECT plan(7);
 
 CREATE OR REPLACE FUNCTION pg_temp.as_user(p_sub TEXT)
 RETURNS VOID
@@ -39,8 +39,15 @@ INSERT INTO house_members (complex_id, house_id, user_id, member_type) VALUES
 SELECT pg_temp.as_user('v06_warga1');
 SELECT add_vehicle('60000000-0000-0000-0000-000000000001', 'b 1234 abc', 'Motor', 'Honda Beat Hitam') AS veh_id \gset
 SELECT isnt(:'veh_id'::UUID, NULL, 'warga 1 dapat menambahkan kendaraan');
+RESET ROLE;
+SELECT is(
+  (SELECT new_value #>> '{}' FROM audit_logs WHERE target_table = 'vehicles' AND target_id = :'veh_id'::UUID),
+  'Honda Beat Hitam',
+  'audit_logs.new_value tersimpan sebagai JSONB yang valid'
+);
 
 -- 2. Duplicate normalized plate is rejected
+SELECT pg_temp.as_user('v06_warga1');
 SELECT throws_ok(
   $$SELECT add_vehicle('60000000-0000-0000-0000-000000000001', 'B1234ABC', 'Motor', 'Beat Duplikat')$$,
   'P0001', NULL,

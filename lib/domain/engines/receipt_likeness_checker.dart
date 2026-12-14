@@ -13,9 +13,10 @@ enum ReceiptVerdict {
   notReceipt;
 
   String get label => switch (this) {
-    ReceiptVerdict.likelyReceipt => 'Bukti Transfer Sesuai',
-    ReceiptVerdict.unknown => 'Perlu Konfirmasi',
-    ReceiptVerdict.notReceipt => 'Bukan Bukti Transfer',
+    ReceiptVerdict.likelyReceipt =>
+      'Perkiraan aplikasi: sesuai struk (belum terverifikasi bank)',
+    ReceiptVerdict.unknown => 'Perkiraan aplikasi: perlu konfirmasi',
+    ReceiptVerdict.notReceipt => 'Perkiraan aplikasi: bukan bukti transfer',
   };
 
   /// Snake-case wire value matching Postgres `payments.proof_check_verdict`

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
+import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/indonesian_banks.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
@@ -53,11 +54,10 @@ class ComplexReadinessCard extends StatelessWidget {
   /// schedule yet.
   static bool showSetupButton(KomplekRepository repository) {
     final user = repository.currentUser;
-    if (user.isAuditorOnly) return false;
+    if (!user.canManageCommitteeFeatures) return false;
     final r = repository.readiness;
-    final isKetua = user.committeePositions.contains(CommitteePosition.ketua);
-    return (isKetua && !r.isDone(ReadinessItem.pengurusBergabung)) ||
-        (user.canManageGuards && !r.isDone(ReadinessItem.jadwalShift));
+    return !r.isDone(ReadinessItem.pengurusBergabung) ||
+        !r.isDone(ReadinessItem.jadwalShift);
   }
 
   @override
@@ -185,58 +185,39 @@ class ComplexReadinessCard extends StatelessWidget {
 
   (String, VoidCallback)? _actionFor(BuildContext context, ReadinessItem item) {
     final user = repository.currentUser;
-    if (user.isAuditorOnly) return null;
-    final isKetua = user.committeePositions.contains(CommitteePosition.ketua);
-    final canFinance = user.committeePositions.any(
-      (p) => p == CommitteePosition.ketua || p == CommitteePosition.bendahara,
-    );
+    if (!user.canManageCommitteeFeatures) return null;
     final done = repository.readiness.isDone(item);
     return switch (item) {
-      ReadinessItem.pengurusBergabung =>
-        isKetua
-            ? (
-                done ? 'Lihat' : 'Kirim link',
-                () => showInviteCommitteeSheet(context, repository),
-              )
-            : null,
-      // Shift count and hours live in the Persiapan komplek page.
-      ReadinessItem.jadwalShift =>
-        user.canManageGuards
-            ? (
-                done ? 'Ubah' : 'Atur',
-                () => nav.push(AppRoute.pengurusPersiapan),
-              )
-            : null,
-      ReadinessItem.satpamTerdaftar ||
+      ReadinessItem.pengurusBergabung => (
+        done ? 'Lihat' : 'Kirim link',
+        () => showInviteCommitteeSheet(context, repository),
+      ),
+      // Jadwal shift diterbitkan dari halaman Terbitkan Jadwal terpisah.
+      ReadinessItem.jadwalShift => (
+        done ? 'Ubah' : 'Atur',
+        () => nav.push(AppRoute.pengurusTerbitkanJadwal),
+      ),
+      ReadinessItem.satpamTerdaftar => (
+        done ? 'Lihat' : 'Tambah',
+        () => nav.push(AppRoute.pengurusTambahSatpam),
+      ),
       ReadinessItem.hpSatpamAktif ||
-      ReadinessItem.masukShiftPertama =>
-        user.canManageGuards
-            ? (
-                done ? 'Lihat' : 'Atur',
-                () => showGuardSetupSheet(context, repository),
-              )
-            : null,
-      ReadinessItem.titikPatroli =>
-        user.canManageGuards
-            ? (
-                done ? 'Lihat' : 'Atur',
-                () => showCheckpointSheet(context, repository),
-              )
-            : null,
-      ReadinessItem.rekening =>
-        canFinance
-            ? (
-                done ? 'Ubah' : 'Isi',
-                () => showBankAccountSheet(context, repository),
-              )
-            : null,
-      ReadinessItem.saldoAwal =>
-        canFinance
-            ? (
-                done ? 'Ubah' : 'Isi',
-                () => showOpeningBalanceSheet(context, repository),
-              )
-            : null,
+      ReadinessItem.masukShiftPertama => (
+        done ? 'Lihat' : 'Buat QR',
+        () => nav.push(AppRoute.pengurusQrHpPos),
+      ),
+      ReadinessItem.titikPatroli => (
+        done ? 'Lihat' : 'Atur',
+        () => showCheckpointSheet(context, repository),
+      ),
+      ReadinessItem.rekening => (
+        done ? 'Ubah' : 'Isi',
+        () => showBankAccountSheet(context, repository),
+      ),
+      ReadinessItem.saldoAwal => (
+        done ? 'Ubah' : 'Isi',
+        () => showOpeningBalanceSheet(context, repository),
+      ),
       ReadinessItem.linkWarga => (
         'Bagikan',
         () => showInviteResidentsSheet(context, repository),
@@ -802,23 +783,24 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
   }
 }
 
-/// Langkah 3: make this phone the post phone, then add guards by name.
+/// Sheet helper for adding guards (Add Guard only — QR HP Pos & schedule
+/// publishing live on their own dedicated pages).
 Future<void> showGuardSetupSheet(
   BuildContext context,
-  KomplekRepository repository, {
-  bool addGuardOnly = false,
-}) {
+  KomplekRepository repository,
+) {
   return _showSheet(
     context,
-    (_) => addGuardOnly
-        ? GuardSetupPanel(
-            repository,
-            title: 'Tambah satpam',
-            showSchedule: false,
-            showPosPairing: false,
-          )
-        : GuardSetupPanel(repository),
+    (_) => GuardSetupPanel(repository, title: 'Tambah satpam'),
   );
+}
+
+/// Sheet helper for pairing HP Pos via QR code.
+Future<void> showPosQrSheet(
+  BuildContext context,
+  KomplekRepository repository,
+) {
+  return _showSheet(context, (_) => PosDeviceQrPanel(repository));
 }
 
 /// Default pay for an extra shift of a permanent guard (stand-in duty).
@@ -867,7 +849,7 @@ Future<void> showGuardRateDialog(
           final isPermanent = guard.guardType == GuardType.permanent;
           return AlertDialog(
             scrollable: true,
-            title: Text('Gaji ${guard.fullName}'),
+            title: AppDialogTitle(title: 'Gaji ${guard.fullName}'),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -982,53 +964,26 @@ Future<void> showGuardRateDialog(
   );
 }
 
-/// Post phone pairing, the shift schedule, and adding guards by name. Used in
-/// the "HP pos & satpam" sheet and in the "Persiapan komplek" page, where the
-/// page publishes the schedule itself ([showSchedule] false).
-class GuardSetupPanel extends StatefulWidget {
-  const GuardSetupPanel(
+/// Dedicated panel for pairing or enabling the shared guard post phone (HP Pos).
+/// Separated from [GuardSetupPanel] (Tambah satpam) and [GuardScheduleCard].
+class PosDeviceQrPanel extends StatefulWidget {
+  const PosDeviceQrPanel(
     this.repository, {
     super.key,
     this.showTitle = true,
-    this.showSchedule = true,
-    this.showPosPairing = true,
-    this.title,
   });
 
   final KomplekRepository repository;
   final bool showTitle;
-  final bool showSchedule;
-
-  /// The post phone switch / QR pairing card.
-  final bool showPosPairing;
-
-  /// Replaces the default "HP pos & satpam" title.
-  final String? title;
 
   @override
-  State<GuardSetupPanel> createState() => _GuardSetupPanelState();
+  State<PosDeviceQrPanel> createState() => _PosDeviceQrPanelState();
 }
 
-class _GuardSetupPanelState extends State<GuardSetupPanel> {
-  final TextEditingController _name = TextEditingController();
-  final TextEditingController _phone = TextEditingController();
-  final TextEditingController _pay = TextEditingController();
-  GuardPhoneMode _mode = GuardPhoneMode.postShared;
-  GuardType _type = GuardType.permanent;
-  bool _scheduleStale = false;
-  String? _scheduleMessage;
-  GuardEnrollment? _last;
+class _PosDeviceQrPanelState extends State<PosDeviceQrPanel> {
   RemotePosPairingCode? _posPairingCode;
   bool _busy = false;
   String? _error;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _phone.dispose();
-    _pay.dispose();
-    super.dispose();
-  }
 
   Future<void> _generatePosQrCode() async {
     if (_busy) return;
@@ -1053,6 +1008,158 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
     }
   }
 
+  @override
+  Widget build(BuildContext context) {
+    final repo = widget.repository;
+    final isCloudMode =
+        !repo.isDemoMode && AppSessionScope.maybeOf(context)?.cloudAuth != null;
+    final pairing = _posPairingCode;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (widget.showTitle)
+          const _SheetTitle(
+            'Buat QR HP Pos',
+            'Pasangkan satu HP khusus di pos satpam supaya satpam bisa masuk shift tanpa akun Google.',
+          ),
+        if (!isCloudMode)
+          AppSurfaceCard(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            child: SwitchListTile(
+              key: const ValueKey<String>('post_device_switch'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text(
+                'Jadikan HP ini HP pos',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(
+                repo.isGuardPostDevice
+                    ? 'Aktif. Taruh HP ini di pos satpam.'
+                    : 'Nyalakan di HP yang akan ditaruh di pos.',
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+              ),
+              value: repo.isGuardPostDevice,
+              onChanged: (v) {
+                final res = repo.setGuardPostDevice(v);
+                setState(() => _error = res.errorOrNull?.message);
+              },
+            ),
+          )
+        else
+          AppSurfaceCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                const Text(
+                  'Pasangkan HP pos lewat QR',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Buat kode sekali pakai (berlaku 10 menit). Pindai QR-nya dengan kamera HP pos, atau ketik kodenya di layar Masuk shift HP pos. HP pos tidak perlu akun Google.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                AppPrimaryButton(
+                  key: const ValueKey<String>('generate_pos_qr_btn'),
+                  label: _busy
+                      ? 'Membuat kode QR...'
+                      : 'Buat kode QR HP pos (10 mnt)',
+                  icon: Icons.qr_code_2_rounded,
+                  onPressed: _busy ? null : _generatePosQrCode,
+                ),
+                if (pairing != null) ...<Widget>[
+                  const SizedBox(height: 12),
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: QrImageView(
+                        key: const ValueKey<String>('pos_pairing_qr'),
+                        data: OnboardingLinks.posPairing(pairing.code),
+                        size: 168,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: SelectableText(
+                      pairing.code,
+                      key: const ValueKey<String>('pos_pairing_code_text'),
+                      style: AppTypography.mono(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        if (_error != null) ...<Widget>[
+          const SizedBox(height: 10),
+          Text(_error!, style: TextStyle(color: AppColors.dangerText)),
+        ],
+      ],
+    );
+  }
+}
+
+/// Adding guards by name (and viewing/managing registered guards).
+/// Dedicated purely to Tambah Satpam — QR HP Pos lives in [PosDeviceQrPanel]
+/// and schedule publishing lives in [GuardScheduleCard] on separate pages.
+class GuardSetupPanel extends StatefulWidget {
+  const GuardSetupPanel(
+    this.repository, {
+    super.key,
+    this.showTitle = true,
+    this.title,
+    this.onOpenPublishSchedule,
+  });
+
+  final KomplekRepository repository;
+  final bool showTitle;
+
+  /// Replaces the default "Tambah satpam" title.
+  final String? title;
+
+  /// Optional callback to open the separate schedule publishing page when a
+  /// new guard still needs to be included in the schedule.
+  final VoidCallback? onOpenPublishSchedule;
+
+  @override
+  State<GuardSetupPanel> createState() => _GuardSetupPanelState();
+}
+
+class _GuardSetupPanelState extends State<GuardSetupPanel> {
+  final TextEditingController _name = TextEditingController();
+  final TextEditingController _phone = TextEditingController();
+  final TextEditingController _pay = TextEditingController();
+  final TextEditingController _pin = TextEditingController();
+  GuardPhoneMode _mode = GuardPhoneMode.postShared;
+  GuardType _type = GuardType.permanent;
+  bool _scheduleStale = false;
+  GuardEnrollment? _last;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    _pay.dispose();
+    _pin.dispose();
+    super.dispose();
+  }
+
   Future<void> _add() async {
     if (_busy) return;
     final nameError = AppInputValidators.validateFullName(
@@ -1066,6 +1173,16 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
             fieldName: 'Nomor WhatsApp',
           )
         : null;
+    final customPin = _mode == GuardPhoneMode.postShared
+        ? _pin.text.trim()
+        : '';
+    if (customPin.isNotEmpty) {
+      final pinError = KomplekOnboarding.validateCustomGuardPin(customPin);
+      if (pinError != null) {
+        setState(() => _error = pinError);
+        return;
+      }
+    }
     if (nameError != null || phoneError != null) {
       setState(() => _error = nameError ?? phoneError);
       return;
@@ -1084,6 +1201,7 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
               ? 'personal'
               : 'post_shared',
           guardType: _type.name,
+          initialPin: customPin.isEmpty ? null : customPin,
         );
         if (!mounted) return;
         if (remoteRes.isFailure) {
@@ -1128,7 +1246,6 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
         setState(() {
           _error = rateError;
           _scheduleStale = _needsSchedule(added.guardId);
-          _scheduleMessage = null;
           _last = GuardEnrollment(
             guard: serverGuard,
             initialPin: added.initialPin,
@@ -1148,6 +1265,7 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
           _name.clear();
           _phone.clear();
           _pay.clear();
+          _pin.clear();
         });
         return;
       } finally {
@@ -1162,6 +1280,7 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
       phone: _phone.text,
       phoneMode: _mode,
       guardType: _type,
+      initialPin: customPin.isEmpty ? null : customPin,
     );
     final rates = _ratesFromForm();
     if (res.isSuccess && rates != null) {
@@ -1176,10 +1295,10 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
       _last = res.valueOrNull ?? _last;
       if (res.isSuccess) {
         _scheduleStale = _needsSchedule(res.valueOrNull!.guard.id);
-        _scheduleMessage = null;
         _name.clear();
         _phone.clear();
         _pay.clear();
+        _pin.clear();
       }
     });
   }
@@ -1204,63 +1323,14 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
     );
   }
 
-  /// Rebuilds the schedule so the guard just added gets shifts.
-  Future<void> _addToSchedule() async {
-    if (_busy) return;
-    setState(() {
-      _busy = true;
-      _scheduleMessage = null;
-    });
-    final months = scheduleMonthsFor(widget.repository.nowWib);
-    try {
-      final res = await publishGuardSchedule(
-        repository: widget.repository,
-        session: AppSessionScope.maybeOf(context),
-        months: months,
-      );
-      if (!mounted) return;
-      setState(() {
-        if (res.isFailure) {
-          _scheduleMessage = res.errorOrNull!.message;
-        } else {
-          _scheduleStale = false;
-          _scheduleMessage =
-              'Jadwal ${months.map((m) => m.fullName).join(' dan ')} dibuat '
-              'ulang (${res.valueOrNull} shift).';
-        }
-      });
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   Future<void> _newPin(GuardProfile g) async {
     if (_busy) return;
-    final cloudAuth = AppSessionScope.maybeOf(context)?.cloudAuth;
-    if (!widget.repository.isDemoMode && cloudAuth != null) {
-      setState(() {
-        _busy = true;
-        _error = null;
-      });
-      try {
-        final remoteRes = await cloudAuth.rpcGateway.resetGuardPin(g.id);
-        if (!mounted) return;
-        if (remoteRes.isFailure) {
-          setState(() => _error = remoteRes.errorOrNull!.message);
-          return;
-        }
-        setState(() {
-          _last = GuardEnrollment(guard: g, initialPin: remoteRes.valueOrNull);
-        });
-        return;
-      } finally {
-        if (mounted) {
-          setState(() => _busy = false);
-        }
-      }
-    }
-
-    final res = widget.repository.regenerateGuardPin(g.id);
+    final res = await showSetGuardPinDialog(
+      context,
+      repository: widget.repository,
+      guard: g,
+    );
+    if (!mounted || res == null) return;
     setState(() {
       _error = res.errorOrNull?.message;
       if (res.isSuccess) {
@@ -1283,107 +1353,14 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
     final repo = widget.repository;
     final guards = repo.guards.where((g) => g.isActive).toList();
     final last = _last;
-    final isCloudMode =
-        !repo.isDemoMode && AppSessionScope.maybeOf(context)?.cloudAuth != null;
-    final pairing = _posPairingCode;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         if (widget.showTitle)
           _SheetTitle(
-            widget.title ?? 'HP pos & satpam',
-            'Satu HP di pos dipakai bergantian. Satpam memilih namanya, memasukkan PIN, lalu selfie. Satpam tidak perlu punya HP sendiri.',
+            widget.title ?? 'Tambah satpam',
+            'Masukkan nama satpam yang aktif bertugas. Jika belum ada PIN, PIN 6 angka dibuat otomatis.',
           ),
-        // Production: a post phone is paired with the QR below (its own
-        // anonymous session); this switch only marks the local demo phone.
-        if (!isCloudMode && widget.showPosPairing)
-          AppSurfaceCard(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-            child: SwitchListTile(
-              key: const ValueKey<String>('post_device_switch'),
-              contentPadding: EdgeInsets.zero,
-              title: const Text(
-                'Jadikan HP ini HP pos',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: Text(
-                repo.isGuardPostDevice
-                    ? 'Aktif. Taruh HP ini di pos satpam.'
-                    : 'Nyalakan di HP yang akan ditaruh di pos.',
-                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-              ),
-              value: repo.isGuardPostDevice,
-              onChanged: (v) {
-                final res = repo.setGuardPostDevice(v);
-                setState(() => _error = res.errorOrNull?.message);
-              },
-            ),
-          ),
-        if (isCloudMode && widget.showPosPairing) ...<Widget>[
-          AppSurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                const Text(
-                  'Pasangkan HP pos lewat QR',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Buat kode sekali pakai (berlaku 10 menit). Pindai QR-nya dengan kamera HP pos, atau ketik kodenya di layar Masuk shift HP pos. HP pos tidak perlu akun Google.',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                AppSecondaryButton(
-                  key: const ValueKey<String>('generate_pos_qr_btn'),
-                  label: _busy
-                      ? 'Membuat kode QR...'
-                      : 'Buat kode QR HP pos (10 mnt)',
-                  icon: Icons.qr_code_2_rounded,
-                  onPressed: _busy ? null : _generatePosQrCode,
-                ),
-                if (pairing != null) ...<Widget>[
-                  const SizedBox(height: 12),
-                  Center(
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: QrImageView(
-                        key: const ValueKey<String>('pos_pairing_qr'),
-                        data: OnboardingLinks.posPairing(pairing.code),
-                        size: 168,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Center(
-                    child: SelectableText(
-                      pairing.code,
-                      key: const ValueKey<String>('pos_pairing_code_text'),
-                      style: AppTypography.mono(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-        if (widget.showSchedule) ...<Widget>[
-          const SizedBox(height: 16),
-          GuardScheduleCard(repository: repo),
-        ],
-        const SizedBox(height: 16),
         TextField(
           key: const ValueKey<String>('guard_quick_name_field'),
           controller: _name,
@@ -1447,7 +1424,24 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
             ),
           ],
         ),
-        if (_mode == GuardPhoneMode.personal) ...<Widget>[
+        if (_mode == GuardPhoneMode.postShared) ...<Widget>[
+          const SizedBox(height: 10),
+          TextField(
+            key: const ValueKey<String>('guard_quick_pin_field'),
+            controller: _pin,
+            keyboardType: TextInputType.number,
+            maxLength: 6,
+            inputFormatters: <TextInputFormatter>[
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(6),
+            ],
+            decoration: InputDecoration(
+              labelText: context.l10n.fieldGuardPinOptional,
+              hintText: context.l10n.hintGuardPinExample,
+              counterText: '',
+            ),
+          ),
+        ] else ...<Widget>[
           const SizedBox(height: 10),
           TextField(
             key: const ValueKey<String>('guard_quick_phone_field'),
@@ -1528,44 +1522,32 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
             ),
           ],
         ],
-        if (_scheduleStale || _scheduleMessage != null) ...<Widget>[
+        if (_scheduleStale) ...<Widget>[
           const SizedBox(height: 14),
           AppSurfaceCard(
             key: const ValueKey<String>('guard_schedule_stale_card'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                if (_scheduleStale) ...<Widget>[
-                  const Text(
-                    'Satpam baru belum punya jadwal',
-                    style: TextStyle(fontWeight: FontWeight.w700),
+                const Text(
+                  'Satpam baru belum masuk jadwal',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Setelah selesai menambah satpam, terbitkan ulang jadwal di halaman Terbitkan Jadwal supaya satpam baru ikut bergilir.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.textSecondary,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Tanpa jadwal dia belum bisa masuk shift. Buat ulang jadwal '
-                    'supaya dia ikut bergilir. Shift yang sudah dimulai tidak '
-                    'diubah, tetapi pengganti yang pernah ditunjuk ikut diatur ulang.',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
+                ),
+                if (widget.onOpenPublishSchedule != null) ...<Widget>[
                   const SizedBox(height: 8),
                   AppSecondaryButton(
                     key: const ValueKey<String>('guard_add_to_schedule_btn'),
-                    label: _busy ? 'Membuat jadwal...' : 'Masukkan ke jadwal',
+                    label: 'Buka halaman Terbitkan Jadwal',
                     icon: Icons.calendar_month_rounded,
-                    onPressed: _busy ? null : () => unawaited(_addToSchedule()),
-                  ),
-                ],
-                if (_scheduleMessage != null) ...<Widget>[
-                  const SizedBox(height: 6),
-                  Text(
-                    _scheduleMessage!,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: AppColors.textPrimary,
-                    ),
+                    onPressed: widget.onOpenPublishSchedule,
                   ),
                 ],
               ],
@@ -1606,7 +1588,7 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
                     TextButton(
                       key: ValueKey<String>('guard_new_pin_btn_${g.id}'),
                       onPressed: () => _newPin(g),
-                      child: const Text('PIN baru'),
+                      child: const Text('Atur PIN'),
                     ),
                 ],
               ),
@@ -1615,6 +1597,128 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
       ],
     );
   }
+}
+
+/// Dialog for any executive committee member to either set a custom 6-digit PIN
+/// or auto-generate a safe random PIN for a guard.
+Future<AppResult<String>?> showSetGuardPinDialog(
+  BuildContext context, {
+  required KomplekRepository repository,
+  required GuardProfile guard,
+}) {
+  final pinCtrl = TextEditingController();
+  final session = AppSessionScope.maybeOf(context);
+  var busy = false;
+  String? errorMsg;
+
+  return showDialog<AppResult<String>>(
+    context: context,
+    builder: (ctx) => DisposeOnUnmount(
+      notifiers: <ChangeNotifier>[pinCtrl],
+      child: StatefulBuilder(
+        builder: (ctx, setModalState) {
+          Future<void> submit({required bool random}) async {
+            if (busy) return;
+            String? chosenPin;
+            if (!random) {
+              chosenPin = pinCtrl.text.trim();
+              final err = KomplekOnboarding.validateCustomGuardPin(chosenPin);
+              if (err != null) {
+                setModalState(() => errorMsg = err);
+                return;
+              }
+            }
+            setModalState(() {
+              busy = true;
+              errorMsg = null;
+            });
+            final res = await resetGuardPinEverywhere(
+              repository: repository,
+              session: session,
+              guardId: guard.id,
+              newPin: chosenPin,
+            );
+            if (!ctx.mounted) return;
+            if (res.isFailure) {
+              setModalState(() {
+                busy = false;
+                errorMsg = res.errorOrNull!.message;
+              });
+              return;
+            }
+            Navigator.of(ctx).pop(res);
+          }
+
+          return AlertDialog(
+            scrollable: true,
+            title: AppDialogTitle(title: 'Atur PIN ${guard.fullName}'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  'Masukkan 6 angka pilihan pengurus, atau buat PIN acak otomatis. PIN lama tidak berlaku lagi dan status terkunci akan dibuka.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const ValueKey<String>('guard_custom_pin_field'),
+                  controller: pinCtrl,
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
+                  inputFormatters: <TextInputFormatter>[
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(6),
+                  ],
+                  decoration: InputDecoration(
+                    labelText: ctx.l10n.fieldGuardNewPinSixDigits,
+                    hintText: ctx.l10n.hintGuardPinExample,
+                    counterText: '',
+                  ),
+                  onChanged: (_) {
+                    if (errorMsg != null) {
+                      setModalState(() => errorMsg = null);
+                    }
+                  },
+                ),
+                if (errorMsg != null) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Text(
+                    errorMsg!,
+                    key: const ValueKey<String>('guard_custom_pin_error'),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.dangerText,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: busy ? null : () => Navigator.of(ctx).pop(),
+                child: const Text('Batal'),
+              ),
+              OutlinedButton(
+                key: const ValueKey<String>('guard_random_pin_btn'),
+                onPressed: busy ? null : () => unawaited(submit(random: true)),
+                child: const Text('Buat acak'),
+              ),
+              FilledButton(
+                key: const ValueKey<String>('guard_save_custom_pin_btn'),
+                onPressed: busy ? null : () => unawaited(submit(random: false)),
+                child: Text(busy ? 'Menyimpan...' : 'Simpan PIN'),
+              ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
 }
 
 /// Langkah 4: one link (and a QR poster) for every resident.
@@ -1658,7 +1762,10 @@ class _InviteResidentsSheetState extends State<_InviteResidentsSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         scrollable: true,
-        title: Text(ctx.l10n.rotateCodeDialogTitle),
+        title: AppDialogTitle(
+          title: ctx.l10n.rotateCodeDialogTitle,
+          closeResult: false,
+        ),
         content: const Text(
           'Link dan poster QR lama langsung tidak berlaku. Pendaftaran yang sudah masuk tetap ada. Bagikan link baru ke grup WhatsApp warga.',
         ),
@@ -1732,9 +1839,7 @@ class _InviteResidentsSheetState extends State<_InviteResidentsSheet> {
           icon: Icons.send_rounded,
           onPressed: () => unawaited(_shareAndMark(context)),
         ),
-        if (repository.currentUser.committeePositions.contains(
-          CommitteePosition.ketua,
-        )) ...<Widget>[
+        if (repository.currentUser.canManageCommitteeFeatures) ...<Widget>[
           const SizedBox(height: 4),
           TextButton.icon(
             key: const ValueKey<String>('rotate_code_btn'),
@@ -1802,14 +1907,20 @@ class _GuardScheduleCardState extends State<GuardScheduleCard> {
 
   Future<void> _pickStartDate() async {
     final today = _todayWib;
-    final initial = _effectiveStartDate.isBefore(today)
-        ? today
-        : _effectiveStartDate;
+    final first = DateTime(today.year, today.month, today.day);
+    final last = DateTime(today.year + 1, today.month, today.day);
+    var initial = DateTime(
+      _effectiveStartDate.year,
+      _effectiveStartDate.month,
+      _effectiveStartDate.day,
+    );
+    if (initial.isBefore(first)) initial = first;
+    if (initial.isAfter(last)) initial = last;
     final picked = await showDatePicker(
       context: context,
-      initialDate: DateTime(initial.year, initial.month, initial.day),
-      firstDate: DateTime(today.year, today.month, today.day),
-      lastDate: DateTime(today.year + 1, today.month, today.day),
+      initialDate: initial,
+      firstDate: first,
+      lastDate: last,
       helpText: 'Pilih tanggal mulai berlaku',
     );
     if (picked == null || !mounted) return;
@@ -2510,7 +2621,7 @@ class _OpeningBalanceSheetState extends State<_OpeningBalanceSheet> {
 
   Future<void> _save() async {
     final accountId = _accountId;
-    final amount = int.tryParse(_amount.text.replaceAll(RegExp('[^0-9]'), ''));
+    final amount = RupiahFormatter.tryParseDigits(_amount.text);
     if (accountId == null) {
       setState(() => _error = 'Tambah rekening dulu.');
       return;
@@ -2600,12 +2711,12 @@ class _OpeningBalanceSheetState extends State<_OpeningBalanceSheet> {
             key: const ValueKey<String>('opening_amount_field'),
             controller: _amount,
             keyboardType: TextInputType.number,
-            inputFormatters: <TextInputFormatter>[
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(13),
+            inputFormatters: const <TextInputFormatter>[
+              RupiahInputFormatter(),
             ],
             decoration: InputDecoration(
               labelText: context.l10n.fieldOpeningAmount,
+              prefixText: 'Rp ',
               hintText: context.l10n.hintOpeningAmount,
             ),
           ),
@@ -2804,10 +2915,7 @@ class PhoneChangeRequestsCard extends StatefulWidget {
 
   /// Whether the current user may review number changes at all.
   static bool canReview(KomplekRepository repository) =>
-      repository.currentUser.committeePositions.any(
-        (p) =>
-            p == CommitteePosition.ketua || p == CommitteePosition.sekretaris,
-      );
+      repository.currentUser.canManageCommitteeFeatures;
 
   @override
   State<PhoneChangeRequestsCard> createState() =>

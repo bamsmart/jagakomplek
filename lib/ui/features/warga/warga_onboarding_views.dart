@@ -487,6 +487,7 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
 
   RemoteOnboardingState? _state;
   bool _checking = false;
+  bool _cancelling = false;
   bool _movedOn = false;
   String? _error;
   Timer? _poll;
@@ -504,7 +505,15 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _rpc == null) return;
+      if (!mounted) return;
+      final session = AppSessionScope.maybeOf(context);
+      final seeded = session?.pendingOrRejectedRegistration;
+      if (_state == null && seeded != null) {
+        setState(() {
+          _state = RemoteOnboardingState(registration: seeded);
+        });
+      }
+      if (_rpc == null) return;
       unawaited(_check());
       _poll = Timer.periodic(_pollEvery, (_) => unawaited(_check()));
     });
@@ -575,7 +584,10 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
         scrollable: true,
         key: const ValueKey<String>('registration_rejected_dialog'),
         icon: Icon(Icons.block_outlined, color: AppColors.dangerText),
-        title: Text(ctx.l10n.dialogRegistrationRejectedTitle),
+        title: AppDialogTitle(
+          title: ctx.l10n.dialogRegistrationRejectedTitle,
+          closeResult: false,
+        ),
         content: Text(
           'Pengurus menolak pendaftaran rumah ${reg.houseLabel}.\n\n'
           'Alasan: ${note == null || note.isEmpty ? '-' : note}',
@@ -627,10 +639,64 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
     widget.nav.push(AppRoute.wargaDaftar);
   }
 
+  Future<void> _cancelRegistration(RemoteMyRegistration reg) async {
+    final rpc = _rpc;
+    if (rpc == null || _cancelling || reg.requestId.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        key: const ValueKey<String>('registration_cancel_dialog'),
+        title: AppDialogTitle(
+          title: ctx.l10n.cancelRegistrationConfirmTitle,
+          closeResult: false,
+        ),
+        content: Text(
+          ctx.l10n.cancelRegistrationConfirmBody,
+          style: const TextStyle(fontSize: 15, height: 1.4),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(ctx.l10n.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey<String>('registration_cancel_confirm_btn'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(ctx.l10n.cancelRegistrationConfirmAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _cancelling = true;
+      _error = null;
+    });
+    final res = await rpc.cancelMyRegistration(registrationId: reg.requestId);
+    if (!mounted) return;
+    if (res.isFailure) {
+      setState(() {
+        _cancelling = false;
+        _error = res.errorOrNull!.message;
+      });
+      return;
+    }
+    _poll?.cancel();
+    final session = AppSessionScope.maybeOf(context);
+    session?.pendingOrRejectedRegistration = null;
+    session?.rejectedRegistration = null;
+    session?.activeJoinCode = null;
+    setState(() => _cancelling = false);
+    widget.nav.go(AppRoute.startChoice);
+  }
+
   @override
   Widget build(BuildContext context) {
     final isCloud = _rpc != null;
-    final remote = _state?.registration;
+    final session = AppSessionScope.maybeOf(context);
+    final remote =
+        _state?.registration ?? session?.pendingOrRejectedRegistration;
     final latest = widget.repository.registrationRequests.isNotEmpty
         ? widget.repository.registrationRequests.first
         : null;
@@ -638,8 +704,12 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
     final ketua = widget.repository.demoAccounts
         .where((u) => u.committeePositions.contains(CommitteePosition.ketua))
         .firstOrNull;
+    final complexSuffix =
+        remote?.complexName != null && remote!.complexName!.trim().isNotEmpty
+        ? ' · ${remote.complexName!.trim()}'
+        : '';
     final title = remote != null
-        ? 'Rumah ${remote.houseLabel}'
+        ? 'Rumah ${remote.houseLabel}$complexSuffix'
         : latest != null
         ? '${latest.fullName} · Rumah ${latest.houseLabel}'
         : 'Pendaftaran rumah terkirim';
@@ -760,6 +830,21 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
                               ? null
                               : () => unawaited(_check(manual: true)),
                         ),
+                      if (isCloud &&
+                          remote != null &&
+                          remote.requestId.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 8),
+                        AppSecondaryButton(
+                          key: const ValueKey<String>('registration_cancel_btn'),
+                          label: _cancelling
+                              ? context.l10n.cancellingRegistrationLabel
+                              : context.l10n.cancelRegistrationBtn,
+                          icon: Icons.close_rounded,
+                          onPressed: _cancelling
+                              ? null
+                              : () => unawaited(_cancelRegistration(remote)),
+                        ),
+                      ],
                     ],
                     if (_error != null) ...<Widget>[
                       const SizedBox(height: 10),

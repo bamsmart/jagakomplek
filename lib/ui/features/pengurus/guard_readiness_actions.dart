@@ -169,14 +169,22 @@ Future<AppResult<void>> endGuardShiftEverywhere({
   return const AppSuccess<void>(null);
 }
 
-/// Makes a new 6-digit PIN for a post-phone guard (on the server in
-/// production). Returns the PIN to hand over in person.
+/// Sets a custom 6-digit PIN or generates a new random 6-digit PIN for a
+/// post-phone guard (on the server in production). Returns the PIN to hand
+/// over in person.
 Future<AppResult<String>> resetGuardPinEverywhere({
   required KomplekRepository repository,
   required AppSession? session,
   required String guardId,
+  String? newPin,
 }) async {
+  final cleanPin = newPin?.trim();
+  final effectivePin = (cleanPin != null && cleanPin.isNotEmpty)
+      ? cleanPin
+      : null;
   final rpc = _rpcFor(repository, session);
-  if (rpc != null) return rpc.resetGuardPin(guardId);
-  return repository.regenerateGuardPin(guardId);
+  if (rpc != null) {
+    return rpc.resetGuardPin(guardId, newPin: effectivePin);
+  }
+  return repository.regenerateGuardPin(guardId, customPin: effectivePin);
 }

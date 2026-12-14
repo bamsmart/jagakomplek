@@ -131,14 +131,9 @@ class UserAccount {
   bool get isAuditorOnly =>
       committeePositions.length == 1 &&
       committeePositions.first == CommitteePosition.pemeriksaKas;
-  bool get canVerifyPayments =>
-      !isAuditorOnly &&
-      (committeePositions.contains(CommitteePosition.bendahara) ||
-          committeePositions.contains(CommitteePosition.ketua));
-  bool get canManageGuards =>
-      !isAuditorOnly &&
-      (committeePositions.contains(CommitteePosition.koordinatorKeamanan) ||
-          committeePositions.contains(CommitteePosition.ketua));
+  bool get canManageCommitteeFeatures => hasCommitteeRole && !isAuditorOnly;
+  bool get canVerifyPayments => canManageCommitteeFeatures;
+  bool get canManageGuards => canManageCommitteeFeatures;
 
   UserAccount copyWith({
     String? fullName,

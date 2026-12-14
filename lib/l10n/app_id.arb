@@ -771,5 +771,45 @@
   "@unsyncedQueueLogoutBody": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "unsyncedQueueLogoutConfirm": "Tetap keluar"
+  "unsyncedQueueLogoutConfirm": "Tetap keluar",
+  "fieldHouseWatchSelectHouse": "Pilih rumah",
+  "fieldHouseWatchEmergencyContactOptional": "Kontak darurat (opsional)",
+  "hintHouseWatchEmergencyContact": "Contoh: 0812xxxx atau keluarga di blok sebelah",
+  "fieldHouseWatchNotesOptional": "Catatan untuk satpam (opsional)",
+  "hintHouseWatchNotes": "Contoh: lampu teras otomatis nyala, kunci dititip kerabat",
+  "fieldGuardPinOptional": "PIN 6 angka (opsional — kosongkan untuk acak otomatis)",
+  "hintGuardPinExample": "Contoh: 739204",
+  "fieldGuardNewPinSixDigits": "PIN baru 6 angka",
+  "adminAddGuardTitle": "Tambah satpam",
+  "adminPosQrTitle": "Buat QR HP Pos",
+  "adminPublishScheduleTitle": "Terbitkan jadwal shift",
+  "cancelRegistrationBtn": "Batalkan pendaftaran",
+  "cancelRegistrationConfirmTitle": "Batalkan pendaftaran rumah?",
+  "cancelRegistrationConfirmBody": "Pengajuan rumah Anda akan dibatalkan sehingga Anda dapat mendaftar di komplek lain atau memulai ulang.",
+  "cancelRegistrationConfirmAction": "Ya, batalkan",
+  "cancellingRegistrationLabel": "Membatalkan...",
+  "editShortLabel": "Ubah",
+  "addShortLabel": "Tambah",
+  "registeredVehiclesCount": "Kendaraan terdaftar ({count})",
+  "@registeredVehiclesCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "fieldVehicleType": "Jenis kendaraan",
+  "vehicleTypeCar": "Mobil",
+  "vehicleTypeMotorcycle": "Motor",
+  "fieldVehicleBrandModel": "Merek / model",
+  "hintVehicleBrandModel": "Contoh: Avanza, Beat",
+  "dialogRemoveVehicleTitle": "Hapus kendaraan?",
+  "dialogRemoveVehicleBody": "Hapus {plate} ({model}) dari daftar kendaraan rumah Anda?",
+  "@dialogRemoveVehicleBody": {
+    "placeholders": {
+      "plate": { "type": "String" },
+      "model": { "type": "String" }
+    }
+  },
+  "vehicleRemovedSuccess": "Kendaraan dihapus.",
+  "saveShortLabel": "Simpan",
+  "deleteShortLabel": "Hapus"
 }

@@ -6,7 +6,7 @@ import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 
-/// Full settings card allowing users to switch live between:
+/// Compact dropdown settings card allowing users to switch live between:
 /// - **ID** (Bahasa Indonesia)
 /// - **EN** (English)
 /// - **JV** (Basa Jawa)
@@ -23,7 +23,6 @@ class LanguagePickerCard extends StatelessWidget {
     final s = AppStrings.current;
     return AppSurfaceCard(
       key: const ValueKey<String>('language_picker_card'),
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -32,130 +31,137 @@ class LanguagePickerCard extends StatelessWidget {
             subtitle: s.languageSectionSubtitle,
           ),
           const SizedBox(height: 10),
-          for (final lang in AppLanguage.values)
-            _LanguageOptionTile(
-              language: lang,
-              selected: controller.language == lang,
-              onTap: () {
-                unawaited(HapticFeedback.selectionClick());
-                unawaited(controller.select(lang));
-                final messenger = ScaffoldMessenger.maybeOf(context);
-                if (messenger != null) {
-                  messenger
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(
-                      SnackBar(
-                        behavior: SnackBarBehavior.floating,
-                        content: Text(
-                          AppStrings.forLanguage(
-                            lang,
-                          ).languageChangedToast(lang),
-                        ),
-                        duration: const Duration(seconds: 2),
-                      ),
-                    );
-                }
-              },
+          DropdownButtonFormField<AppLanguage>(
+            key: const ValueKey<String>('language_dropdown'),
+            initialValue: controller.language,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: s.languageSectionTitle,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
             ),
+            selectedItemBuilder: (context) => AppLanguage.values
+                .map(
+                  (lang) => Row(
+                    children: <Widget>[
+                      _LanguageBadge(
+                        badge: lang.shortBadge,
+                        selected: true,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          lang.nativeName,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+                .toList(growable: false),
+            items: AppLanguage.values
+                .map(
+                  (lang) => DropdownMenuItem<AppLanguage>(
+                    key: ValueKey<String>('language_option_${lang.code}'),
+                    value: lang,
+                    child: ColoredBox(
+                      color: Colors.transparent,
+                      child: Row(
+                        children: <Widget>[
+                          _LanguageBadge(
+                            badge: lang.shortBadge,
+                            selected: controller.language == lang,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  lang.nativeName,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  '${lang.flavorSubtitle} · “${lang.sampleGreeting}”',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+                .toList(growable: false),
+            onChanged: (lang) {
+              if (lang == null || lang == controller.language) return;
+              unawaited(HapticFeedback.selectionClick());
+              unawaited(controller.select(lang));
+              final messenger = ScaffoldMessenger.maybeOf(context);
+              if (messenger != null) {
+                messenger
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    SnackBar(
+                      behavior: SnackBarBehavior.floating,
+                      content: Text(
+                        AppStrings.forLanguage(lang).languageChangedToast(lang),
+                      ),
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
+              }
+            },
+          ),
         ],
       ),
     );
   }
 }
 
-class _LanguageOptionTile extends StatelessWidget {
-  const _LanguageOptionTile({
-    required this.language,
-    required this.selected,
-    required this.onTap,
-  });
+class _LanguageBadge extends StatelessWidget {
+  const _LanguageBadge({required this.badge, required this.selected});
 
-  final AppLanguage language;
+  final String badge;
   final bool selected;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Semantics(
-        selected: selected,
-        button: true,
-        label: '${language.nativeName} (${language.shortBadge})',
-        child: InkWell(
-          key: ValueKey<String>('language_option_${language.code}'),
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
-          child: Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: selected ? AppColors.primarySoft : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
-              border: Border.all(
-                color: selected ? AppColors.primary : AppColors.border,
-                width: selected ? 2 : 1,
-              ),
-            ),
-            child: Row(
-              children: <Widget>[
-                Container(
-                  width: 44,
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? AppColors.primary
-                        : AppColors.surfaceSubtle,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: selected ? AppColors.primary : AppColors.border,
-                    ),
-                  ),
-                  child: Text(
-                    language.shortBadge,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.6,
-                      color: selected ? Colors.white : AppColors.textPrimary,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        language.nativeName,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${language.flavorSubtitle} · “${language.sampleGreeting}”',
-                        style: TextStyle(
-                          fontSize: 14,
-                          height: 1.35,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Icon(
-                  selected
-                      ? Icons.radio_button_checked_rounded
-                      : Icons.radio_button_off_rounded,
-                  color: selected ? AppColors.primary : AppColors.textMuted,
-                ),
-              ],
-            ),
-          ),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: selected ? AppColors.primary : AppColors.surfaceSubtle,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: selected ? AppColors.primary : AppColors.border,
+        ),
+      ),
+      child: Text(
+        badge,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.4,
+          color: selected ? Colors.white : AppColors.textPrimary,
         ),
       ),
     );

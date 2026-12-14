@@ -1,6 +1,6 @@
 # Rancangan Aplikasi Komplek Perumahan
 
-Dec 8, 2026 · @Bams · diperbarui 10 Des 2026 sesuai kondisi aplikasi (PR 19)
+Dec 8, 2026 · @Bams · diperbarui 14 Des 2026 (pemisahan layar setup satpam/QR/jadwal, pedoman UI/UX, kesetaraan pengurus eksekutif, PIN satpam custom, & Titip Rumah)
 
 ## Ringkasan
 
@@ -27,29 +27,22 @@ Modul utama:
 
 ## Peran pengguna
 
-Ada tiga peran: warga, satpam, dan pengurus. Pengurus punya jabatan, dan tiap jabatan punya hak akses sendiri.
+Ada tiga peran: warga, satpam, dan pengurus (ditambah peran warga **Pemeriksa Kas** untuk audit). Pengurus eksekutif kini memiliki **hak akses setara untuk mengatur seluruh fitur pengurus**, sementara jabatan tetap tercatat untuk kejelasan tanggung jawab harian.
 
-| Peran | Pakai | Bisa melakukan |
+| Peran / Jabatan | Pakai | Bisa melakukan |
 | --- | --- | --- |
-| Warga (pemilik / penyewa) | Aplikasi mobile | Lihat tagihan dan kalender bayar rumahnya, upload bukti transfer, lihat status bayar semua rumah, lihat laporan keuangan, kirim keluhan, lihat satpam yang bertugas, buka CCTV dan link komplek |
-| Satpam | Aplikasi mobile | Login awal shift, patroli dengan foto, terima reminder, lapor aktivitas tambahan, ajukan tukar shift, lihat poin dan slip gajinya sendiri |
-| Pengurus | Web admin (dan aplikasi) | Mengelola data, menyetujui, dan mengatur konfigurasi sesuai jabatannya |
+| Warga (pemilik / penyewa) | Aplikasi mobile / PWA | Lihat tagihan dan kalender bayar rumahnya, upload bukti transfer, lapor **Titip Rumah** miliknya sendiri, lihat status bayar semua rumah, lihat laporan keuangan, kirim keluhan, lihat satpam yang bertugas, buka CCTV dan link komplek |
+| Satpam | Aplikasi mobile | Login awal shift, patroli dengan foto, cek daftar **Titip Rumah** aktif beserta foto patroli, terima reminder, lapor aktivitas tambahan, ajukan tukar shift, lihat poin dan slip gajinya sendiri |
+| Pengurus eksekutif (**Ketua, Bendahara, Koordinator Keamanan, Sekretaris**) | Aplikasi & web admin | **Akses penuh & setara ke semua fitur pengurus**: mengelola data warga/rumah, iuran, rekening, verifikasi transfer, pengeluaran, satpam & atur PIN custom, buat QR HP pos, jadwal shift & gaji/kasbon, keluhan, titip rumah, serta pengaturan komplek |
+| **Pemeriksa Kas** (2 warga non-pengurus) | Aplikasi & web admin (audit) | **Tetap baca-saja (read-only)** ke seluruh transaksi, bukti, dan audit log serta memberi tanda sudah diperiksa / persetujuan pencairan audit; tidak dapat mengubah data atau menyetujui operasional |
 
-Jabatan pengurus (default, bisa diubah di konfigurasi):
-
-| Jabatan | Tanggung jawab |
-| --- | --- |
-| Ketua | Melihat semua modul, menangani keluhan, mengelola akun pengurus dan jabatan |
-| Bendahara | Memantau semua pembayaran (verifikasi dilakukan pengurus pemilik rekening tujuan), mencatat pengeluaran, laporan keuangan, iuran tambahan |
-| Koordinator keamanan | Satpam, jadwal shift, tukar shift, patroli mencurigakan, aktivitas tambahan dan poin, gaji pokok |
-
-Aturan persetujuan: cukup **satu pengurus** dengan jabatan yang sesuai yang menyetujui, dan aplikasi selalu mencatat **siapa dan kapan** menyetujui. Pengecualian yang butuh pengurus kedua: perubahan gaji pokok satpam dan pengeluaran di atas batas nominal tertentu.
+Aturan persetujuan: cukup **satu pengurus eksekutif** yang menyetujui, dan aplikasi selalu mencatat **siapa dan kapan** menyetujui. Pengecualian yang butuh pengurus kedua: perubahan gaji pokok satpam dan pengeluaran di atas batas nominal tertentu. Aturan anti-benturan kepentingan tetap berlaku: pengurus tidak bisa menyetujui pembayaran rumahnya sendiri, pengeluaran yang ia input, maupun keluhan/urusannya sendiri.
 
 ### Pengurus juga warga
 
 Pengurus memakai aplikasi dan membayar iuran seperti warga lain; jabatannya hanya peran tambahan pada akun warganya.
 
-- **Satu akun, dua mode.** Di halaman profil ada pilihan **Mode warga** dan **Mode pengurus**. Mode warga sama persis dengan warga lain; mode pengurus membuka web admin sesuai jabatannya.
+- **Satu akun, dua mode.** Di halaman profil ada pilihan **Mode warga** dan **Mode pengurus**. Mode warga sama persis dengan warga lain; mode pengurus membuka layar/panel pengurus (setara untuk seluruh pengurus eksekutif; baca-saja & audit untuk Pemeriksa Kas).
 - **Tetap ditagih iuran** sesuai status rumahnya. Tidak ada potongan atau pembebasan iuran karena jabatan.
 - **Bayar ke rekening pengurus lain (jika ada).** Bila komplek memakai lebih dari satu rekening, pengurus pemegang rekening mentransfer iuran rumahnya ke rekening pengurus lain (misalnya Rina ke Mandiri Hendra), supaya pengurus lain yang memverifikasi lewat mutasinya sendiri. Bila hanya ada satu rekening, pembayaran rumah pemegang rekening tetap diverifikasi pengurus lain lewat screenshot mutasi.
 - **Tidak memverifikasi urusan sendiri:** pembayaran rumahnya, pengeluaran yang ia input, kasbon atau gaji keluarganya, maupun keluhan dari rumahnya selalu disetujui pengurus lain.
@@ -247,13 +240,13 @@ Aturan yang dicek di aplikasi dan di server (`set_shift_configs`):
 
 - Semua shift harus **bersambung dan menutup 24 jam**: tiap shift mulai di jam berbeda dan selesai tepat saat shift lain mulai. Jam yang tumpang tindih atau berlubang ditolak, walaupun totalnya 24 jam.
 - Jam berupa angka bulat 0 sampai 23. Shift malam yang melewati tengah malam diperbolehkan.
-- Hanya ketua atau koordinator keamanan yang bisa mengubah shift.
+- Setiap pengurus eksekutif (`ketua`, `bendahara`, `koordinator keamanan`, `sekretaris`) dapat mengubah shift; **pemeriksa kas** tetap baca-saja.
 - Shift yang tidak dipakai lagi **dinonaktifkan, bukan dihapus**, supaya riwayat absensi lama tetap utuh. Jadwal ke depan untuk shift itu yang belum ada absensinya ikut dihapus.
 
 Jadwal:
 
-- Begitu ada satpam aktif, jadwal bergilir dibuat dari shift yang diatur, lalu diterbitkan dengan satu ketukan **Terbitkan jadwal & selesai**. Titik patroli tidak lagi wajib sebelum jadwal terbit; titik patroli tetap ada sebagai item di kartu Kesiapan komplek.
-- Koordinator keamanan bisa menyusun ulang jadwal bulanan (siapa jaga shift apa, tanggal berapa). Shift yang sudah lewat atau sudah ada absensinya tidak diubah.
+- Penerbitan jadwal dilakukan di **halaman Terbitkan Jadwal Shift tersendiri** (terpisah dari halaman Tambah Satpam dan halaman Buat QR HP Pos), dengan satu ketukan **Terbitkan jadwal & selesai**. Titik patroli tidak lagi wajib sebelum jadwal terbit; titik patroli tetap ada sebagai item di kartu Kesiapan komplek.
+- Pengurus eksekutif dapat menyusun ulang jadwal bulanan (siapa jaga shift apa, tanggal berapa). Shift yang sudah lewat atau sudah ada absensinya tidak diubah.
 - Warga melihat di beranda aplikasi: **satpam yang bertugas sekarang**, dengan foto, nama, dan tombol telepon. **Selama jadwal satpam belum terbit, kartu satpam bertugas dan tombol rating satpam disembunyikan** dari beranda warga, supaya warga tidak melihat info kosong. Kartu tamu tetap tampil.
 - Satpam yang mencoba masuk shift sebelum jadwal terbit mendapat pesan "Jadwal satpam belum diterbitkan".
 
@@ -374,9 +367,9 @@ Prinsip: **satu sumber data**. Jadwal (siapa seharusnya jaga) dan kehadiran (sia
 
 Dua cara didukung dan bisa jalan bersamaan. **HP pos adalah bawaan**, HP pribadi adalah pilihan per satpam:
 
-- **HP pos bersama (bawaan)**: pengurus masuk sekali di HP pos lalu menyalakan **Jadikan HP ini HP pos**. Setelah itu pengurus cukup menambahkan **nama** tiap satpam; PIN 6 angka dibuat otomatis (acak, tidak pernah 123456 atau angka berurutan) dan ditampilkan sekali untuk diberikan ke satpam. Saat ganti shift, satpam memilih namanya, memasukkan PIN, lalu selfie. Selfie inilah bukti siapa yang jaga, dan fotonya tampil di beranda warga. Satpam tidak perlu punya HP atau nomor WhatsApp sendiri. Di akhir shift akun otomatis keluar.
-- **HP pribadi (pilihan)**: pengurus mengirim link undangan ke WhatsApp satpam. Satpam pasang aplikasi, membuka link, lalu membuat PIN sendiri. HP itu terikat ke satpam tersebut, jadi tidak perlu memilih nama setiap kali. Kelebihannya: pengingat patroli dan tawaran tukar shift langsung masuk ke HP satpam, termasuk saat libur. Tetap wajib selfie saat masuk shift dan GPS harus di area komplek, supaya tidak bisa absen dari rumah. Satu satpam hanya aktif di satu HP pribadi; pindah HP lewat link baru dari pengurus.
-- Kalau satpam lupa PIN, pengurus mengetuk **PIN baru** di daftar satpam; PIN lama langsung tidak berlaku dan kunci 5 kali salah ikut terbuka.
+- **HP pos bersama (bawaan)**: pengurus membuka halaman **Buat QR HP Pos** (terpisah dari halaman Tambah Satpam) lalu memindai QR / menyalakan **Jadikan HP ini HP pos** di HP pos. Di halaman khusus **Tambah Satpam**, pengurus cukup mengisi nama dan memilih mode HP pos: pengurus bisa **menentukan PIN 6 angka secara manual (custom)** atau membiarkannya kosong agar dibuat acak otomatis oleh sistem (PIN lemah/berurutan ditolak). Saat ganti shift, satpam memilih namanya, memasukkan PIN, lalu selfie. Selfie inilah bukti siapa yang jaga, dan fotonya tampil di beranda warga. Satpam tidak perlu punya HP atau nomor WhatsApp sendiri. Di akhir shift akun otomatis keluar.
+- **HP pribadi (pilihan)**: pengurus mengirim link undangan ke WhatsApp satpam dari halaman **Tambah Satpam**. Satpam pasang aplikasi, membuka link, lalu membuat PIN sendiri. HP itu terikat ke satpam tersebut, jadi tidak perlu memilih nama setiap kali. Kelebihannya: pengingat patroli dan tawaran tukar shift langsung masuk ke HP satpam, termasuk saat libur. Tetap wajib selfie saat masuk shift dan GPS harus di area komplek, supaya tidak bisa absen dari rumah. Satu satpam hanya aktif di satu HP pribadi; pindah HP lewat link baru dari pengurus.
+- **Atur PIN satpam oleh pengurus**: kalau satpam lupa atau pengurus ingin mengganti PIN satpam, pengurus eksekutif (ketua, bendahara, koordinator keamanan, sekretaris) mengetuk **Atur PIN** di daftar satpam lalu memilih **masukkan PIN 6 angka baru secara manual** atau **Buat acak**; PIN lama langsung tidak berlaku dan kunci 5 kali salah ikut terbuka.
 
 ### Tanpa paket data (offline)
 
@@ -755,10 +748,10 @@ Tujuh fitur ini membuat warga saling kenal, saling menjaga, dan saling membantu.
 
 ### Titip rumah saat bepergian
 
-- Warga melapor tanggal pergi dan pulang, misalnya saat mudik.
-- Selama periode itu, rumah tersebut masuk daftar **rumah titipan** di aplikasi satpam: satpam memfoto bagian depan rumah sekali per shift sebagai bagian dari patroli.
-- Pemilik menerima ringkasan foto setiap hari, dan bisa menandai pulang lebih awal.
-- **Keamanan:** daftar rumah yang kosong hanya terlihat oleh satpam yang bertugas dan pengurus, tidak pernah oleh warga lain, supaya tidak menjadi incaran.
+- Warga melapor tanggal pergi dan pulang dari menu **Titip Rumah** (beserta kontak darurat dan catatan opsional untuk satpam, misalnya lampu teras atau titipan kunci), misalnya saat mudik atau dinas luar kota.
+- Selama periode itu, rumah tersebut masuk daftar **Rumah Titipan** di aplikasi satpam: satpam memfoto bagian depan rumah saat patroli beserta catatan pengecekan (`house_watch_checks`).
+- Pemilik rumah melihat riwayat jumlah cek, jam terakhir dicek satpam, serta foto pengecekan, dan bisa menekan **Sudah pulang** lebih awal atau **Batalkan**. Pengurus eksekutif juga dapat memantau, menambah, maupun menandai selesai/batal di tab **Titip rumah** pada panel pengurus.
+- **Keamanan & privasi (RLS ketat):** data rumah yang sedang ditinggal (`house_watches`) hanya dapat dilihat oleh akun penghuni rumah tersebut, satpam bertugas, dan pengurus—**tidak pernah terlihat oleh tetangga / warga lain**, supaya rumah kosong tidak menjadi sasaran kejahatan.
 
 ### Kabar warga
 
@@ -801,13 +794,32 @@ Ukuran sukses: warga dan satpam bisa memakai fitur utama tanpa diajari, dan seti
 ### Prinsip
 
 - **Satu layar, satu tugas utama.** Tombol utama besar di bawah layar, mudah dijangkau jempol. Beranda bersifat pribadi: hanya urusan dan manfaat warga itu sendiri; data seluruh komplek (status bayar semua rumah, laporan) ada di menu dalam.
+- **Setup Wizard super-mudah ("foolproof").** Wizard awal dirancang agar pengguna paling awam sekalipun bisa menyelesaikannya tanpa bantuan: satu pertanyaan/langkah per layar, nilai bawaan terisi otomatis, contoh pengisian eksplisit, bahasa sehari-hari bebas istilah teknis, dan tidak mencampur beberapa tugas sekaligus di satu layar.
+- **Input nominal wajib Rupiah Formatter.** Seluruh kolom input jumlah uang (`amount`) diaudit dan wajib memakai `RupiahFormatter` (pemisah ribuan otomatis tanpa desimal membingungkan, tersimpan sebagai bilangan bulat rupiah).
+- **Pilihan ringkas dengan Dropdown.** Pilihan **Bahasa** (`id`, `en`, `jv`, `su`, `bew`) dan pilihan **Desain / Tema tampilan** cukup menggunakan komponen **Dropdown** agar tidak memakan banyak tempat di layar Profil/Pengaturan.
+- **Semua dialog wajib tombol tutup ikon `(X)`.** Setiap dialog/modal wajib menyediakan ikon close **`(X)`** (`Icons.close`) di pojok kanan atas sehingga pengguna selalu bisa menutup dengan satu ketukan yang konsisten.
+- **Halaman setup satpam terpisah & rapi.** Layar **Tambah Satpam** hanya berisi tambah data satpam; pembuatan **QR HP Pos** dipisahkan ke halaman tersendiri; dan **Terbitkan Jadwal Shift** berada di halaman terpisah (tidak dijadikan satu page).
 - **Bahasa sehari-hari**, bukan istilah teknis: "Sudah bayar", "Belum bayar", "Menunggu dicek".
-- **Huruf besar dan kontras tinggi**, nyaman untuk lansia; mengikuti ukuran huruf HP.
+- **Huruf besar dan kontras tinggi**, nyaman untuk lansia (minimal 14 px); mengikuti ukuran huruf HP.
 - **Status tidak hanya warna**: selalu warna + ikon + tulisan, supaya jelas juga bagi yang buta warna.
 - **Menu bawah maksimal 4 item** per peran.
 - **Pesan error yang menjelaskan apa yang harus dilakukan**, misalnya "Tidak ada sinyal. Foto tersimpan dan akan terkirim otomatis."
 - **Penanda offline** yang selalu terlihat di aplikasi satpam, dengan jumlah foto yang masih antre.
 - **Konfirmasi hanya untuk tindakan penting** (bayar, setujui, tolak), tidak di setiap langkah.
+
+### Ringkasan Keputusan Desain & Fitur (14 Des 2026)
+
+1. **Audit input nominal (`amount`):** semua input nominal uang di aplikasi wajib menggunakan `RupiahFormatter`.
+2. **Pilihan bahasa memakai Dropdown:** pemilih bahasa memakai dropdown ringkas agar hemat ruang.
+3. **Pilihan desain/tema memakai Dropdown:** pemilih desain/tema tampilan juga memakai dropdown ringkas agar tidak memenuhi halaman.
+4. **Ikon `(X)` di semua dialog:** seluruh dialog/modal wajib menampilkan tombol tutup ikon `(X)`.
+5. **Setup Wizard super-mudah:** disederhanakan maksimal agar pengguna paling awam sekalipun mudah menyelesaikan setup dari awal sampai selesai.
+6. **Tambah Satpam khusus tambah satpam saja:** halaman tambah satpam tidak dicampur dengan QR HP pos maupun penerbitan jadwal.
+7. **Buat QR HP Pos dipisahkan:** fitur generate/pairing QR HP pos berada di halaman tersendiri.
+8. **Terbitkan Jadwal di halaman terpisah:** penerbitan dan pengaturan jadwal shift berdiri di halaman khusus, tidak menjadi satu page dengan tambah satpam atau QR HP pos.
+9. **PIN satpam bisa di-set pengurus:** pengurus eksekutif dapat mengisi PIN 6 angka custom saat menambah atau mengatur ulang PIN satpam (atau memilih acak otomatis).
+10. **Titip Rumah:** fitur pelaporan rumah ditinggal bepergian lengkap dengan kontak darurat, catatan, cek & foto patroli satpam, tombol "Sudah pulang" / "Batalkan", pengelolaan pengurus, dan RLS privat per rumah.
+11. **Semua pengurus eksekutif setara:** Ketua, Bendahara, Koordinator Keamanan, dan Sekretaris dapat mengatur seluruh fitur pengurus (anti-benturan kepentingan tetap dijaga); **Pemeriksa Kas** tetap baca-saja & audit.
 
 ### Beranda per peran
 
@@ -1451,9 +1463,9 @@ Begitu komplek dibuat, muncul kartu **Komplek [nama] sudah siap** berisi ringkas
 
 | Langkah | Yang dilakukan | Syarat lanjut |
 | --- | --- | --- |
-| 1. Undang pengurus | Pilih jabatan (bendahara, koordinator keamanan, sekretaris, pemeriksa kas), buat link, kirim lewat WhatsApp. Penerima membuka link, melihat nama komplek dan jabatannya, menerima atau menolak, masuk dengan Google, lalu mengisi nomor WA serta blok dan nomor rumahnya. Link sekali pakai, berlaku 7 hari, bisa dibatalkan | Minimal 1 link pengurus dibuat atau 1 pengurus sudah bergabung. Langkah ini hanya untuk ketua |
+| 1. Undang pengurus | Pilih jabatan (ketua, bendahara, koordinator keamanan, sekretaris, pemeriksa kas), buat link, kirim lewat WhatsApp. Penerima membuka link, melihat nama komplek dan jabatannya, menerima atau menolak, masuk dengan Google, lalu mengisi nomor WA serta blok dan nomor rumahnya. Link sekali pakai, berlaku 7 hari, bisa dibatalkan | Minimal 1 link pengurus dibuat atau 1 pengurus sudah bergabung |
 | 2. Jadwal shift satpam | Pilih 2 atau 3 shift, lalu jam mulai tiap shift. Jam selesai mengikuti shift berikutnya | Jam harus bersambung dan menutup 24 jam |
-| 3. Satpam aktif | Tambah satpam cukup dengan nama. Pilih **HP pos bersama** (tanpa akun Google, PIN 6 angka dibuat otomatis) atau **HP pribadi** satpam (link undangan, wajib masuk dengan Google). Lalu **Terbitkan jadwal & selesai** | Minimal 1 satpam aktif untuk menerbitkan jadwal. Bisa dilewati; info satpam di beranda warga tetap tersembunyi sampai jadwal terbit |
+| 3. Tambah Satpam, QR HP Pos, & Terbitkan Jadwal (dipisah per halaman) | **(a) Halaman Tambah Satpam:** hanya isi nama satpam + pilih HP pos bersama (bisa set **PIN 6 angka custom** atau acak otomatis) atau HP pribadi (link undangan). **(b) Halaman Buat QR HP Pos:** terpisah khusus untuk pairing HP pos. **(c) Halaman Terbitkan Jadwal Shift:** halaman tersendiri khusus menyusun & mengetuk **Terbitkan jadwal & selesai** | Minimal 1 satpam aktif untuk menerbitkan jadwal. Bisa dilewati; info satpam di beranda warga tetap tersembunyi sampai jadwal terbit |
 
 Persiapan komplek bisa dibuka lagi dari kartu Kesiapan komplek (tombol **Lanjutkan persiapan**, atau baris Jadwal shift). Saat dibuka lagi, langsung ke langkah shift bila undangan pengurus sudah beres atau yang membuka bukan ketua. Setelah itu pengurus mana pun bisa **Bagikan** link warga dan poster QR untuk grup WhatsApp dan papan pos.
 
@@ -1489,7 +1501,8 @@ Kalau link warga tersebar ke orang yang tidak berhak, ketua bisa menekan **Ganti
 
 ### Supaya benar-benar mudah
 
-- Setiap langkah punya nilai bawaan yang sudah terisi; pengurus cukup mengecek dan menekan tombol.
+- **Dirancang untuk pengguna paling awam sekalipun:** setiap langkah wizard memakai satu fokus jelas, nilai bawaan terisi otomatis, contoh pengisian eksplisit, bahasa sehari-hari bebas istilah teknis, dan tidak mencampur Tambah Satpam, Buat QR HP Pos, serta Terbitkan Jadwal di satu halaman.
+- Semua input nominal uang (`amount`) memakai `RupiahFormatter`, pilihan Bahasa dan Desain memakai **Dropdown** ringkas, dan setiap dialog dilengkapi tombol tutup ikon `(X)`.
 - Semua link bisa dibuka dengan menempelkan pesan WhatsApp utuh atau mengetik kodenya saja (tanpa huruf yang mirip seperti 0/O dan 1/I).
 - Data contoh pilot hanya ada di versi uji coba (demo) untuk mencoba aplikasi. Versi rilis tidak pernah menampilkannya; CI menjalankan tes khusus dengan `DEMO_MODE=false` untuk memastikan tidak ada kebocoran mode uji coba.
 - Setelah warga diundang, beranda pengurus mengingatkan langkah peluncuran: jadwalkan hari pendaftaran bersama dan tunjuk duta gang.

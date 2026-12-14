@@ -257,6 +257,43 @@ class WargaHomeView extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
+            if (repository
+                .entrustedHousesForHouse(house.id)
+                .any((e) => e.isActiveOn(repository.nowWib))) ...<Widget>[
+              AppPressable(
+                key: const ValueKey<String>('home_titip_rumah_card'),
+                onTap: () => nav.push(AppRoute.wargaTitipRumah),
+                child: AppSurfaceCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      Icon(
+                        Icons.home_work_outlined,
+                        color: AppColors.primary,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Rumah ${house.displayLabel} sedang dititipkan ke satpam',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: AppColors.textMuted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
             // Until the committee publishes a guard schedule there is no
             // guard on duty to show: only a waiting guest stays visible.
             if (!hasGuardSchedule && guestCard != null)

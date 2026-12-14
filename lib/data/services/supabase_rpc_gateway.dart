@@ -123,15 +123,56 @@ final class SupabaseErrorMapper {
     ),
     ('INVALID_SETUP_ITEM', 'Item ini wajib dan tidak bisa dilewati.'),
     // Alur warga (0021).
+    ('REGISTRATION_PENDING', 'Pendaftaran Anda masih menunggu persetujuan pengurus.'),
     (
-      'REGISTRATION_PENDING',
-      'Pendaftaran Anda masih menunggu persetujuan pengurus.',
+      'OTHER_REGISTRATION_PENDING',
+      'Anda masih memiliki pendaftaran menunggu di komplek lain. Batalkan pendaftaran tersebut terlebih dahulu.',
+    ),
+    (
+      'CANNOT_CANCEL',
+      'Pendaftaran yang sudah diproses tidak bisa dibatalkan.',
     ),
     (
       'REJECT_REASON_REQUIRED',
       'Tulis alasan penolakan supaya warga tahu yang harus diperbaiki.',
     ),
     ('INVALID_REGISTRATION', 'Periksa lagi nama, peran, dan status rumah.'),
+    (
+      'NOTHING_TO_PAY',
+      'Semua tagihan pada bulan tersebut sudah lunas atau dibatalkan. Anda dapat menolak bukti ini atau menyimpannya sebagai saldo rumah.',
+    ),
+    (
+      'HAS_PENDING_BILLS',
+      'Masih ada tagihan aktif pada bulan tersebut; gunakan verifikasi pembayaran normal.',
+    ),
+    ('INVALID_PROOF_URL', 'Format path bukti transfer tidak valid.'),
+    (
+      'INVALID_PROOF_PATH',
+      'Path bukti transfer harus berada di folder komplek dan rumah Anda.',
+    ),
+    (
+      'PROOF_NOT_FOUND',
+      'Foto bukti transfer belum ditemukan di server. Coba unggah ulang.',
+    ),
+    (
+      'PROOF_OWNER_MISMATCH',
+      'Bukti transfer ini tercatat milik akun lain.',
+    ),
+    (
+      'REVERSAL_WINDOW_EXPIRED',
+      'Pembatalan pencatatan tunai hanya bisa dilakukan dalam 24 jam setelah dicatat.',
+    ),
+    (
+      'CREDIT_ALREADY_USED',
+      'Sebagian saldo kredit dari pembayaran tunai ini sudah terpakai untuk tagihan lain.',
+    ),
+    ('REASON_REQUIRED', 'Isi alasan pembatalan minimal 3 huruf.'),
+    (
+      'NOT_CASH_PAYMENT',
+      'Hanya pencatatan bayar tunai yang dapat dibatalkan lewat menu ini.',
+    ),
+    ('ALREADY_REVERSED', 'Pencatatan bayar tunai ini sudah dibatalkan sebelumnya.'),
+    ('NO_UNPAID_BILLS', 'Tidak ada tagihan belum lunas untuk bulan ini.'),
   ];
 
   static AppException map(Object error) {
@@ -1258,6 +1299,18 @@ class SupabaseRpcGateway {
     });
   }
 
+  /// KA-01: cancels a pending or rejected resident registration so the user
+  /// can join or create a different complex cleanly.
+  Future<AppResult<void>> cancelMyRegistration({
+    required String registrationId,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('cancel_my_registration', <String, dynamic>{
+        'p_registration_id': registrationId,
+      });
+    });
+  }
+
   /// Tahap 5.6: returns true when a new WhatsApp number was sent to the
   /// committee for approval instead of being saved right away.
   Future<AppResult<bool>> updateMyProfile({
@@ -1321,13 +1374,16 @@ class SupabaseRpcGateway {
     String phone = '',
     String phoneMode = 'post_shared',
     String guardType = 'permanent',
+    String? initialPin,
   }) {
     return _guard(() async {
+      final cleanPin = initialPin?.trim();
       final res = await _transport.callRpc('add_guard_quick', <String, dynamic>{
         'p_full_name': fullName,
         'p_phone': phone,
         'p_phone_mode': phoneMode,
         'p_guard_type': guardType,
+        if (cleanPin != null && cleanPin.isNotEmpty) 'p_initial_pin': cleanPin,
       });
       return RemoteAddedGuard.fromJson(res);
     });
@@ -1357,10 +1413,15 @@ class SupabaseRpcGateway {
     });
   }
 
-  Future<AppResult<String>> resetGuardPin(String guardId) {
+  Future<AppResult<String>> resetGuardPin(
+    String guardId, {
+    String? newPin,
+  }) {
     return _guard(() async {
+      final cleanPin = newPin?.trim();
       final res = await _transport.callRpc('reset_guard_pin', <String, dynamic>{
         'p_guard_id': guardId,
+        if (cleanPin != null && cleanPin.isNotEmpty) 'p_new_pin': cleanPin,
       });
       final value = res['value'] ?? res['new_pin'];
       if (value is! String || value.isEmpty) {
@@ -1471,6 +1532,36 @@ class SupabaseRpcGateway {
         },
       );
       return RemotePaymentVerificationResult.fromJson(res);
+    });
+  }
+
+  Future<AppResult<RemotePaymentVerificationResult>>
+  creditOverpaymentWithoutBill({
+    required String paymentId,
+    String? clientOperationId,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'credit_overpayment_without_bill',
+        <String, dynamic>{
+          'p_payment_id': paymentId,
+          if (clientOperationId != null && clientOperationId.trim().isNotEmpty)
+            'p_client_operation_id': clientOperationId.trim(),
+        },
+      );
+      if (res['success'] is bool) {
+        final success = res['success'] as bool;
+        final credit = (res['credit_amount_idr'] as num?)?.toInt() ?? 0;
+        final receipt = res['receipt_number'] as String? ?? '';
+        return RemotePaymentVerificationResult(
+          success: success,
+          message:
+              'Transfer Rp$credit disimpan sebagai saldo rumah (${receipt.isEmpty ? 'kuitansi diterbitkan' : receipt}).',
+        );
+      }
+      throw const FormatException(
+        'Format respon credit_overpayment_without_bill tidak valid',
+      );
     });
   }
 
@@ -2166,21 +2257,57 @@ class SupabaseRpcGateway {
     });
   }
 
-  /// Records a cash payment by committee (`0044`).
+  /// Records a cash payment by committee (`0044`/`0064`).
   Future<AppResult<String>> recordCashPayment({
     required String houseId,
     required DateTime month,
+    int? amountIdr,
+    DateTime? paidAtDate,
+    String? receiverLabel,
+    String? notes,
+    String? clientOperationId,
   }) {
+    final opId = clientOperationId ?? _newUuidV4();
     return _guard(() async {
       final monthIso =
           '${month.year.toString().padLeft(4, '0')}-'
           '${month.month.toString().padLeft(2, '0')}-01';
+      final paidIso = paidAtDate == null
+          ? null
+          : '${paidAtDate.year.toString().padLeft(4, '0')}-'
+                '${paidAtDate.month.toString().padLeft(2, '0')}-'
+                '${paidAtDate.day.toString().padLeft(2, '0')}';
       final res = await _transport.callRpc(
         'record_cash_payment',
-        <String, dynamic>{'p_house_id': houseId, 'p_month': monthIso},
+        <String, dynamic>{
+          'p_house_id': houseId,
+          'p_month': monthIso,
+          'p_amount_idr': ?amountIdr,
+          'p_paid_at_date': ?paidIso,
+          if (receiverLabel != null && receiverLabel.trim().isNotEmpty)
+            'p_receiver_label': receiverLabel.trim(),
+          if (notes != null && notes.trim().isNotEmpty) 'p_notes': notes.trim(),
+          'p_client_operation_id': opId,
+        },
       );
       final val = res['value'];
       return val is String ? val : '';
+    });
+  }
+
+  /// Reverses a cash payment within 24 hours (`0064`).
+  Future<AppResult<void>> reverseCashPayment({
+    required String paymentId,
+    required String reason,
+    String? clientOperationId,
+  }) {
+    final opId = clientOperationId ?? _newUuidV4();
+    return _guard(() async {
+      await _transport.callRpc('reverse_cash_payment', <String, dynamic>{
+        'p_payment_id': paymentId,
+        'p_reason': reason.trim(),
+        'p_client_operation_id': opId,
+      });
     });
   }
 
@@ -2521,7 +2648,50 @@ class SupabaseRpcGateway {
     });
   }
 
-  /// Marks an entrusted house as checked (`0046`).
+  /// Submits a house-watch notice ("Titip Rumah", migration `0058`).
+  Future<AppResult<String>> submitHouseWatch({
+    required String houseId,
+    required DateTime startDateWib,
+    required DateTime endDateWib,
+    String notes = '',
+    String emergencyContact = '',
+    String? clientOperationId,
+  }) {
+    String formatDateOnly(DateTime d) =>
+        '${d.year.toString().padLeft(4, '0')}-'
+        '${d.month.toString().padLeft(2, '0')}-'
+        '${d.day.toString().padLeft(2, '0')}';
+
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'submit_house_watch',
+        <String, dynamic>{
+          'p_house_id': houseId,
+          'p_start_date': formatDateOnly(startDateWib),
+          'p_end_date': formatDateOnly(endDateWib),
+          'p_notes': notes,
+          'p_emergency_contact': emergencyContact,
+          'p_client_operation_id': ?clientOperationId,
+        },
+      );
+      return _idFrom(res, 'submit_house_watch');
+    });
+  }
+
+  /// Marks an active house watch completed ("Sudah pulang") or cancelled (`0058`).
+  Future<AppResult<void>> cancelHouseWatch({
+    required String watchId,
+    String newStatus = 'cancelled',
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('cancel_house_watch', <String, dynamic>{
+        'p_watch_id': watchId,
+        'p_new_status': newStatus,
+      });
+    });
+  }
+
+  /// Marks an entrusted house as checked (`0046` / `0058`).
   Future<AppResult<String>> markEntrustedChecked({
     required String houseId,
     required String note,
@@ -2538,6 +2708,17 @@ class SupabaseRpcGateway {
       );
       final val = res['value'];
       return val is String ? val : '';
+    });
+  }
+
+  /// Queries changed tables & slices since [sinceUtc] (`0066` / TA-02).
+  Future<AppResult<RemoteDeltaSummary>> getChangesSince(DateTime sinceUtc) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'get_changes_since',
+        <String, dynamic>{'p_since': sinceUtc.toUtc().toIso8601String()},
+      );
+      return RemoteDeltaSummary.fromJson(res);
     });
   }
 
@@ -2579,6 +2760,35 @@ class RemoteComplexMembership {
   final String complexId;
   final String complexName;
   final bool isActiveChoice;
+}
+
+@immutable
+class RemoteDeltaSummary {
+  const RemoteDeltaSummary({
+    required this.serverTimeUtc,
+    required this.changedTables,
+    required this.changedSlices,
+  });
+
+  factory RemoteDeltaSummary.fromJson(Map<String, dynamic> json) {
+    final rawTime = json['server_time'] as String?;
+    final parsed = rawTime == null ? null : DateTime.tryParse(rawTime)?.toUtc();
+    final rawTables = json['changed_tables'];
+    final rawSlices = json['changed_slices'];
+    return RemoteDeltaSummary(
+      serverTimeUtc: parsed ?? DateTime.now().toUtc(),
+      changedTables: rawTables is List
+          ? rawTables.whereType<String>().toSet()
+          : const <String>{},
+      changedSlices: rawSlices is List
+          ? rawSlices.whereType<String>().toSet()
+          : const <String>{},
+    );
+  }
+
+  final DateTime serverTimeUtc;
+  final Set<String> changedTables;
+  final Set<String> changedSlices;
 }
 
 @immutable
@@ -2678,14 +2888,45 @@ class RemoteSessionProfile {
     this.houseIds = const <String>[],
     this.committeeRoles = const <String>[],
     this.guardId,
+    this.registrationStatus = 'none',
+    this.registrationRequestId,
+    this.registrationComplexId,
+    this.registrationComplexName,
+    this.registrationJoinCode = '',
+    this.registrationBlock,
+    this.registrationNumber,
+    this.registrationMemberType,
+    this.registrationHouseStatus,
+    this.registrationRejectionNote,
+    this.registrationOwnerConflict = false,
   });
 
   factory RemoteSessionProfile.fromJson(Map<String, dynamic> json) {
     final hasActive = json['has_active_complex'] == true;
+    final regStatus =
+        (json['registration_status'] as String?) ??
+        (hasActive ? 'approved' : 'none');
     if (!hasActive) {
       return RemoteSessionProfile(
         hasActiveComplex: false,
         isPosDevice: json['is_pos_device'] == true,
+        fullName: (json['full_name'] as String?) ?? 'Warga',
+        phone: (json['phone'] as String?) ?? '',
+        email: json['email'] as String?,
+        registrationStatus: regStatus,
+        registrationRequestId: json['registration_request_id'] as String?,
+        registrationComplexId: json['registration_complex_id'] as String?,
+        registrationComplexName: json['registration_complex_name'] as String?,
+        registrationJoinCode:
+            (json['registration_join_code'] as String?) ?? '',
+        registrationBlock: json['registration_block'] as String?,
+        registrationNumber: json['registration_number'] as String?,
+        registrationMemberType: json['registration_member_type'] as String?,
+        registrationHouseStatus: json['registration_house_status'] as String?,
+        registrationRejectionNote:
+            json['registration_rejection_note'] as String?,
+        registrationOwnerConflict:
+            json['registration_owner_conflict'] == true,
       );
     }
     final rawHouses = json['house_ids'];
@@ -2712,6 +2953,7 @@ class RemoteSessionProfile {
           ? rawRoles.whereType<String>().toList()
           : const <String>[],
       guardId: json['guard_id'] as String?,
+      registrationStatus: regStatus,
     );
   }
 
@@ -2732,6 +2974,20 @@ class RemoteSessionProfile {
   final List<String> houseIds;
   final List<String> committeeRoles;
   final String? guardId;
+  final String registrationStatus;
+  final String? registrationRequestId;
+  final String? registrationComplexId;
+  final String? registrationComplexName;
+  final String registrationJoinCode;
+  final String? registrationBlock;
+  final String? registrationNumber;
+  final String? registrationMemberType;
+  final String? registrationHouseStatus;
+  final String? registrationRejectionNote;
+  final bool registrationOwnerConflict;
+
+  bool get hasPendingOrRejectedRegistration =>
+      registrationStatus == 'pending' || registrationStatus == 'rejected';
 }
 
 @immutable
@@ -3023,7 +3279,7 @@ class RemoteSubmittedRegistration {
   final bool ownerConflict;
 }
 
-enum RemoteRegistrationStatus { pending, approved, rejected }
+enum RemoteRegistrationStatus { pending, approved, rejected, cancelled }
 
 /// The signed-in user's own registration, from `get_my_onboarding_state`.
 @immutable
@@ -3037,6 +3293,8 @@ class RemoteMyRegistration {
     this.houseRented = false,
     this.rejectionNote,
     this.ownerConflict = false,
+    this.complexName,
+    this.joinCode,
   });
 
   factory RemoteMyRegistration.fromJson(Map<String, dynamic> json) {
@@ -3045,6 +3303,7 @@ class RemoteMyRegistration {
       status: switch (json['status']) {
         'approved' => RemoteRegistrationStatus.approved,
         'rejected' => RemoteRegistrationStatus.rejected,
+        'cancelled' => RemoteRegistrationStatus.cancelled,
         _ => RemoteRegistrationStatus.pending,
       },
       block: (json['block'] as String?) ?? '',
@@ -3053,6 +3312,8 @@ class RemoteMyRegistration {
       houseRented: json['house_status'] == 'rented',
       rejectionNote: json['rejection_note'] as String?,
       ownerConflict: json['owner_conflict'] == true,
+      complexName: json['complex_name'] as String?,
+      joinCode: json['join_code'] as String?,
     );
   }
 
@@ -3064,6 +3325,8 @@ class RemoteMyRegistration {
   final bool houseRented;
   final String? rejectionNote;
   final bool ownerConflict;
+  final String? complexName;
+  final String? joinCode;
 
   String get houseLabel => '$block-$number';
 }

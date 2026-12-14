@@ -308,7 +308,13 @@ void main() {
           );
         }
 
-        await Future<void>.delayed(const Duration(milliseconds: 90));
+        final deadline = DateTime.now().add(const Duration(milliseconds: 500));
+        while (session.repository.activeEmergencyAlert == null &&
+            DateTime.now().isBefore(deadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+        // Extra settle window to prove the 3 burst events didn't trigger >1 fetch.
+        await Future<void>.delayed(const Duration(milliseconds: 60));
 
         // Debounced to 1 extra fetch AND exact same KomplekRepository instance!
         expect(fetchCount, 2);

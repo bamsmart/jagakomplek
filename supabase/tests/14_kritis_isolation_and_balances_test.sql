@@ -57,13 +57,13 @@ SELECT is((SELECT count(*) FROM users WHERE complex_id = :'cx'), 0::bigint, 'K-0
 SELECT is((SELECT count(*) FROM registration_requests WHERE id = '14000000-0000-0000-0000-000000000201'), 1::bigint, 'K-01: pendaftar menunggu tetap bisa lihat pengajuannya sendiri');
 RESET ROLE;
 
--- K-01: Rejecting registration deactivates user and blocks access.
+-- K-01 / KA-01: Rejecting registration keeps user isolated from complex tables while allowing rejection note visibility.
 SELECT pg_temp.as_user('t14_ketua');
 SELECT approve_registration('14000000-0000-0000-0000-000000000201', FALSE, 'Data tidak valid');
 RESET ROLE;
 
 SELECT pg_temp.as_user('t14_pending');
-SELECT is((SELECT count(*) FROM registration_requests WHERE id = '14000000-0000-0000-0000-000000000201'), 0::bigint, 'K-01: pendaftar yang ditolak tidak punya akses lagi');
+SELECT is((SELECT count(*) FROM users WHERE complex_id = :'cx'), 0::bigint, 'KA-01: pendaftar yang ditolak tetap terisolasi dari users komplek');
 RESET ROLE;
 
 -- K-07: get_account_balances returns exact sum (100000 + 500000 = 600000).
