@@ -44,7 +44,7 @@ jobs:
             exit 0
           fi
           supabase link --project-ref "$SUPABASE_PROJECT_REF"
-          supabase db push --dry-run
+          supabase db push --remote --dry-run
           # CLI baru meminta konfirmasi; tanpa --yes migrasi tidak pernah
           # terpasang (0027 gagal 10 Des 2026) dan aplikasi memanggil RPC
           # yang belum ada di server. Disetujui Bams, 11 Des 2026.
