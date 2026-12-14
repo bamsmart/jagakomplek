@@ -540,5 +540,19 @@
   "caCancelled": "Usulan dibolaykeun.",
   "caDemoOnly": "Dina mode demo, pangeureunan sareng mundur henteu dijalankeun.",
   "caLoadFailed": "Daptar pangurus teu acan tiasa dimuat.",
-  "caRetry": "Cobian deui"
+  "caRetry": "Cobian deui",
+  "hwResultSafe": "Aman",
+  "hwResultIssue": "Aya nu aneh",
+  "hwIssueNoteLabel": "Naon nu aneh?",
+  "hwIssueNoteHint": "Conto: panto gigir muka",
+  "hwIssueNoteTooShort": "Serat naon nu aneh, sahenteuna 5 hurup.",
+  "hwPhotoOptional": "Poto kaayaan bumi (tiasa dilangkungan)",
+  "hwSaveCheck": "Simpen cek",
+  "hwSavedSafe": "Bumi {house} kacatet aman.",
+  "hwSavedIssue": "Kaayaan aneh di bumi {house} kacatet. Pangeusi sareng pangurus parantos dibéjaan.",
+  "hwContactTitle": "Kontak darurat",
+  "hwContactBody": "Hubungi {contact} upami peryogi pangeusi.",
+  "hwContactEmpty": "Pangeusi teu ngantunkeun kontak darurat. Hubungi pangurus.",
+  "hwContactFailed": "Kontak darurat teu acan tiasa dibuka. Hubungi pangurus.",
+  "hwLastIssue": "Kaayaan aneh pamungkas: {note}"
 }

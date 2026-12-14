@@ -537,7 +537,10 @@ class SupabaseDataGateway {
         cashAdvances: results[32],
         payslips: results[33],
         ratings: results[34],
-        houseWatches: results[35],
+        houseWatches: mergeHouseWatchRows(
+          results[35],
+          await _rpcListOptional('list_active_house_watches'),
+        ),
         houseWatchChecks: results[36],
         readiness: await _rpcMapOptional('get_complex_readiness'),
         myOnboarding: await _rpcMapOptional('get_my_onboarding_state'),
@@ -764,24 +767,24 @@ class SupabaseDataGateway {
             emergencyAlerts: rows,
           );
         case SnapshotSlice.paymentsAndBills:
-          final results = await Future.wait<List<Map<String, dynamic>>>(<
-            Future<List<Map<String, dynamic>>>
-          >[
-            _selectListOptional(
-              'payments',
-              complexId: complexId,
-              orderBy: 'created_at',
-              ascending: false,
-              limit: 500,
-            ),
-            _selectAllBillsOptional(complexId: complexId),
-            _selectList(
-              'bank_accounts',
-              complexId: complexId,
-              orderBy: 'bank_name',
-            ),
-            _rpcListOptional('get_account_balances'),
-          ]);
+          final results = await Future.wait<List<Map<String, dynamic>>>(
+            <Future<List<Map<String, dynamic>>>>[
+              _selectListOptional(
+                'payments',
+                complexId: complexId,
+                orderBy: 'created_at',
+                ascending: false,
+                limit: 500,
+              ),
+              _selectAllBillsOptional(complexId: complexId),
+              _selectList(
+                'bank_accounts',
+                complexId: complexId,
+                orderBy: 'bank_name',
+              ),
+              _rpcListOptional('get_account_balances'),
+            ],
+          );
           return RemoteComplexSlice(
             slice: slice,
             complexId: complexId,
@@ -791,26 +794,30 @@ class SupabaseDataGateway {
             accountBalances: results[3],
           );
         case SnapshotSlice.finance:
-          final results = await Future.wait<List<Map<String, dynamic>>>(<
-            Future<List<Map<String, dynamic>>>
-          >[
-            _selectListOptional(
-              'transactions',
-              complexId: complexId,
-              orderBy: 'tx_date',
-              ascending: false,
-              limit: 500,
-            ),
-            _selectList(
-              'bank_accounts',
-              complexId: complexId,
-              orderBy: 'bank_name',
-            ),
-            _selectListOptional('opening_balances', complexId: complexId),
-            _selectList('fee_components', complexId: complexId, orderBy: 'name'),
-            _selectListOptional('fee_rates', complexId: complexId),
-            _rpcListOptional('get_account_balances'),
-          ]);
+          final results = await Future.wait<List<Map<String, dynamic>>>(
+            <Future<List<Map<String, dynamic>>>>[
+              _selectListOptional(
+                'transactions',
+                complexId: complexId,
+                orderBy: 'tx_date',
+                ascending: false,
+                limit: 500,
+              ),
+              _selectList(
+                'bank_accounts',
+                complexId: complexId,
+                orderBy: 'bank_name',
+              ),
+              _selectListOptional('opening_balances', complexId: complexId),
+              _selectList(
+                'fee_components',
+                complexId: complexId,
+                orderBy: 'name',
+              ),
+              _selectListOptional('fee_rates', complexId: complexId),
+              _rpcListOptional('get_account_balances'),
+            ],
+          );
           return RemoteComplexSlice(
             slice: slice,
             complexId: complexId,
@@ -822,38 +829,38 @@ class SupabaseDataGateway {
             accountBalances: results[5],
           );
         case SnapshotSlice.patrol:
-          final results = await Future.wait<List<Map<String, dynamic>>>(<
-            Future<List<Map<String, dynamic>>>
-          >[
-            _selectListOptional(
-              'patrol_rounds',
-              complexId: complexId,
-              orderBy: 'window_start',
-              ascending: false,
-              limit: 1000,
-            ),
-            _selectListOptional(
-              'patrol_photos',
-              complexId: complexId,
-              orderBy: 'client_captured_at',
-              ascending: false,
-              limit: 1000,
-            ),
-            _selectListOptional(
-              'extra_activities',
-              complexId: complexId,
-              orderBy: 'created_at',
-              ascending: false,
-              limit: 200,
-            ),
-            _selectListOptional(
-              'point_ledger',
-              complexId: complexId,
-              orderBy: 'created_at',
-              ascending: false,
-              limit: 500,
-            ),
-          ]);
+          final results = await Future.wait<List<Map<String, dynamic>>>(
+            <Future<List<Map<String, dynamic>>>>[
+              _selectListOptional(
+                'patrol_rounds',
+                complexId: complexId,
+                orderBy: 'window_start',
+                ascending: false,
+                limit: 1000,
+              ),
+              _selectListOptional(
+                'patrol_photos',
+                complexId: complexId,
+                orderBy: 'client_captured_at',
+                ascending: false,
+                limit: 1000,
+              ),
+              _selectListOptional(
+                'extra_activities',
+                complexId: complexId,
+                orderBy: 'created_at',
+                ascending: false,
+                limit: 200,
+              ),
+              _selectListOptional(
+                'point_ledger',
+                complexId: complexId,
+                orderBy: 'created_at',
+                ascending: false,
+                limit: 500,
+              ),
+            ],
+          );
           return RemoteComplexSlice(
             slice: slice,
             complexId: complexId,
@@ -863,19 +870,19 @@ class SupabaseDataGateway {
             pointLedger: results[3],
           );
         case SnapshotSlice.residents:
-          final results = await Future.wait<List<Map<String, dynamic>>>(<
-            Future<List<Map<String, dynamic>>>
-          >[
-            _selectList('houses', complexId: complexId, orderBy: 'block'),
-            _selectListOptional('house_members', complexId: complexId),
-            _selectListOptional('users', complexId: complexId),
-            _selectListOptional(
-              'registration_requests',
-              complexId: complexId,
-              orderBy: 'created_at',
-              ascending: false,
-            ),
-          ]);
+          final results = await Future.wait<List<Map<String, dynamic>>>(
+            <Future<List<Map<String, dynamic>>>>[
+              _selectList('houses', complexId: complexId, orderBy: 'block'),
+              _selectListOptional('house_members', complexId: complexId),
+              _selectListOptional('users', complexId: complexId),
+              _selectListOptional(
+                'registration_requests',
+                complexId: complexId,
+                orderBy: 'created_at',
+                ascending: false,
+              ),
+            ],
+          );
           return RemoteComplexSlice(
             slice: slice,
             complexId: complexId,
@@ -885,25 +892,25 @@ class SupabaseDataGateway {
             registrationRequests: results[3],
           );
         case SnapshotSlice.schedule:
-          final results = await Future.wait<List<Map<String, dynamic>>>(<
-            Future<List<Map<String, dynamic>>>
-          >[
-            _selectListOptional('shifts', complexId: complexId),
-            _selectListOptional(
-              'shift_assignments',
-              complexId: complexId,
-              orderBy: 'shift_date',
-              ascending: false,
-              limit: 1000,
-            ),
-            _selectListOptional(
-              'shift_offers',
-              complexId: complexId,
-              orderBy: 'created_at',
-              ascending: false,
-              limit: 100,
-            ),
-          ]);
+          final results = await Future.wait<List<Map<String, dynamic>>>(
+            <Future<List<Map<String, dynamic>>>>[
+              _selectListOptional('shifts', complexId: complexId),
+              _selectListOptional(
+                'shift_assignments',
+                complexId: complexId,
+                orderBy: 'shift_date',
+                ascending: false,
+                limit: 1000,
+              ),
+              _selectListOptional(
+                'shift_offers',
+                complexId: complexId,
+                orderBy: 'created_at',
+                ascending: false,
+                limit: 100,
+              ),
+            ],
+          );
           return RemoteComplexSlice(
             slice: slice,
             complexId: complexId,
@@ -912,21 +919,25 @@ class SupabaseDataGateway {
             shiftOffers: results[2],
           );
         case SnapshotSlice.governance:
-          final results = await Future.wait<List<Map<String, dynamic>>>(<
-            Future<List<Map<String, dynamic>>>
-          >[
-            _selectList('guards', complexId: complexId),
-            _selectListOptional(
-              'guard_rates',
-              complexId: complexId,
-              orderBy: 'effective_month',
-            ),
-            _selectList('checkpoints', complexId: complexId, orderBy: 'sort_order'),
-            _selectListOptional('configurations', complexId: complexId),
-            _selectListOptional('users', complexId: complexId),
-            _rpcListOptional('list_committee_members'),
-            _rpcListOptional('list_invites'),
-          ]);
+          final results = await Future.wait<List<Map<String, dynamic>>>(
+            <Future<List<Map<String, dynamic>>>>[
+              _selectList('guards', complexId: complexId),
+              _selectListOptional(
+                'guard_rates',
+                complexId: complexId,
+                orderBy: 'effective_month',
+              ),
+              _selectList(
+                'checkpoints',
+                complexId: complexId,
+                orderBy: 'sort_order',
+              ),
+              _selectListOptional('configurations', complexId: complexId),
+              _selectListOptional('users', complexId: complexId),
+              _rpcListOptional('list_committee_members'),
+              _rpcListOptional('list_invites'),
+            ],
+          );
           final cfgMap = <String, dynamic>{};
           for (final row in results[3]) {
             final k = row['config_key'];
@@ -945,60 +956,63 @@ class SupabaseDataGateway {
             readiness: await _rpcMapOptional('get_complex_readiness'),
           );
         case SnapshotSlice.houseWatch:
-          final results = await Future.wait<List<Map<String, dynamic>>>(<
-            Future<List<Map<String, dynamic>>>
-          >[
-            _selectListOptional(
-              'house_watches',
-              complexId: complexId,
-              orderBy: 'start_date',
-              ascending: false,
-              limit: 200,
-            ),
-            _selectListOptional(
-              'house_watch_checks',
-              complexId: complexId,
-              orderBy: 'checked_at',
-              ascending: false,
-              limit: 300,
-            ),
-          ]);
+          final results = await Future.wait<List<Map<String, dynamic>>>(
+            <Future<List<Map<String, dynamic>>>>[
+              _selectListOptional(
+                'house_watches',
+                complexId: complexId,
+                orderBy: 'start_date',
+                ascending: false,
+                limit: 200,
+              ),
+              _selectListOptional(
+                'house_watch_checks',
+                complexId: complexId,
+                orderBy: 'checked_at',
+                ascending: false,
+                limit: 300,
+              ),
+            ],
+          );
           return RemoteComplexSlice(
             slice: slice,
             complexId: complexId,
-            houseWatches: results[0],
+            houseWatches: mergeHouseWatchRows(
+              results[0],
+              await _rpcListOptional('list_active_house_watches'),
+            ),
             houseWatchChecks: results[1],
           );
         case SnapshotSlice.community:
-          final results = await Future.wait<List<Map<String, dynamic>>>(<
-            Future<List<Map<String, dynamic>>>
-          >[
-            _selectListOptional(
-              'announcements',
-              complexId: complexId,
-              orderBy: 'published_at',
-              ascending: false,
-              limit: 30,
-            ),
-            _selectListOptional(
-              'complaints',
-              complexId: complexId,
-              orderBy: 'created_at',
-              ascending: false,
-              limit: 200,
-            ),
-            _selectListOptional(
-              'complaint_history',
-              complexId: complexId,
-              orderBy: 'changed_at',
-              limit: 500,
-            ),
-            _selectListOptional(
-              'links',
-              complexId: complexId,
-              orderBy: 'sort_order',
-            ),
-          ]);
+          final results = await Future.wait<List<Map<String, dynamic>>>(
+            <Future<List<Map<String, dynamic>>>>[
+              _selectListOptional(
+                'announcements',
+                complexId: complexId,
+                orderBy: 'published_at',
+                ascending: false,
+                limit: 30,
+              ),
+              _selectListOptional(
+                'complaints',
+                complexId: complexId,
+                orderBy: 'created_at',
+                ascending: false,
+                limit: 200,
+              ),
+              _selectListOptional(
+                'complaint_history',
+                complexId: complexId,
+                orderBy: 'changed_at',
+                limit: 500,
+              ),
+              _selectListOptional(
+                'links',
+                complexId: complexId,
+                orderBy: 'sort_order',
+              ),
+            ],
+          );
           return RemoteComplexSlice(
             slice: slice,
             complexId: complexId,
@@ -1468,6 +1482,26 @@ class SupabaseDataGateway {
     }
 
     return const AppSuccess<void>(null);
+  }
+
+  /// Satpam tidak membaca tabel `house_watches` langsung (`0070`, F-10); daftar
+  /// titipan hari ini datang dari `list_active_house_watches` tanpa kontak
+  /// darurat. Baris tabel (penghuni/pengurus) menang kalau id-nya sama.
+  @visibleForTesting
+  static List<Map<String, dynamic>> mergeHouseWatchRows(
+    List<Map<String, dynamic>> tableRows,
+    List<Map<String, dynamic>> activeRows,
+  ) {
+    if (activeRows.isEmpty) return tableRows;
+    final seen = <String>{
+      for (final r in tableRows)
+        if (r['id'] is String) r['id'] as String,
+    };
+    return <Map<String, dynamic>>[
+      ...tableRows,
+      for (final r in activeRows)
+        if (r['id'] is String && !seen.contains(r['id'])) r,
+    ];
   }
 
   /// Calls a list-returning RPC; a missing function (older server) or a

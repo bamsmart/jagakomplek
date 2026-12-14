@@ -540,5 +540,19 @@
   "caCancelled": "Proposal cancelled.",
   "caDemoOnly": "In demo mode, removing and stepping down are not run.",
   "caLoadFailed": "The committee list could not be loaded.",
-  "caRetry": "Try again"
+  "caRetry": "Try again",
+  "hwResultSafe": "Safe",
+  "hwResultIssue": "Something's wrong",
+  "hwIssueNoteLabel": "What looks wrong?",
+  "hwIssueNoteHint": "Example: side door is open",
+  "hwIssueNoteTooShort": "Describe what looks wrong, at least 5 characters.",
+  "hwPhotoOptional": "Photo of the house (optional)",
+  "hwSaveCheck": "Save check",
+  "hwSavedSafe": "House {house} recorded as safe.",
+  "hwSavedIssue": "The issue at house {house} is recorded. The residents and committee have been told.",
+  "hwContactTitle": "Emergency contact",
+  "hwContactBody": "Call {contact} if you need the residents.",
+  "hwContactEmpty": "The residents left no emergency contact. Call the committee.",
+  "hwContactFailed": "The emergency contact could not be opened. Call the committee.",
+  "hwLastIssue": "Last issue: {note}"
 }

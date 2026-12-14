@@ -919,6 +919,8 @@ final class SupabaseSnapshotHydrator {
           lastCheckPhotoUrl: _nonEmpty(latestCheck?['photo_url']),
           checkCount: watchChecks.length,
           completedAtWib: _parseTimestampWib(row['completed_at']),
+          lastCheckSuspicious: latestCheck?['result'] == 'kejanggalan',
+          lastCheckNote: _nonEmpty(latestCheck?['note']),
         ),
       );
     }
@@ -1938,6 +1940,8 @@ final class SupabaseSnapshotHydrator {
           lastCheckPhotoUrl: _nonEmpty(latestCheck?['photo_url']),
           checkCount: watchChecks.length,
           completedAtWib: _parseTimestampWib(row['completed_at']),
+          lastCheckSuspicious: latestCheck?['result'] == 'kejanggalan',
+          lastCheckNote: _nonEmpty(latestCheck?['note']),
         ),
       );
     }

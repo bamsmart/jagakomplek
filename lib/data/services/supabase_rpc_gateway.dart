@@ -208,6 +208,26 @@ final class SupabaseErrorMapper {
       'Pencatatan bayar tunai ini sudah dibatalkan sebelumnya.',
     ),
     ('NO_UNPAID_BILLS', 'Tidak ada tagihan belum lunas untuk bulan ini.'),
+    // Titip rumah (F-10, 0070).
+    (
+      'WATCH_OVERLAP',
+      'Rumah ini sudah dititipkan pada tanggal yang sama. Cek daftar titipan Anda.',
+    ),
+    (
+      'DURATION_TOO_LONG',
+      'Titip rumah paling lama 60 hari. Kirim titipan baru untuk sisa harinya.',
+    ),
+    ('NO_ACTIVE_WATCH', 'Rumah ini tidak sedang dititipkan hari ini.'),
+    ('NOTE_REQUIRED', 'Tulis apa yang janggal, minimal 5 huruf.'),
+    (
+      'NOT_ON_DUTY',
+      'Cek rumah titipan hanya bisa dicatat saat Anda sedang bertugas.',
+    ),
+    (
+      'CONTACT_LOCKED',
+      'Kontak darurat terbuka setelah Anda menandai ada kejanggalan.',
+    ),
+    ('INVALID_RESULT', 'Pilih hasil cek: aman atau ada kejanggalan.'),
   ];
 
   static AppException map(Object error) {
@@ -2792,15 +2812,31 @@ class SupabaseRpcGateway {
     required String houseId,
     required String note,
     String? photoUrl,
+    bool suspicious = false,
+    String? clientOperationId,
   }) {
     return _guard(() async {
+      final res = await _transport
+          .callRpc('mark_entrusted_checked', <String, dynamic>{
+            'p_house_id': houseId,
+            'p_note': note,
+            'p_photo_url': ?photoUrl,
+            'p_result': suspicious ? 'kejanggalan' : 'aman',
+            'p_client_operation_id': ?clientOperationId,
+          });
+      final val = res['value'];
+      return val is String ? val : '';
+    });
+  }
+
+  /// Emergency contact of a house watch (`0070`). For a guard on duty it only
+  /// opens after that house was marked "ada kejanggalan"; every guard read is
+  /// written to the audit log.
+  Future<AppResult<String>> getHouseWatchContact({required String watchId}) {
+    return _guard(() async {
       final res = await _transport.callRpc(
-        'mark_entrusted_checked',
-        <String, dynamic>{
-          'p_house_id': houseId,
-          'p_note': note,
-          'p_photo_url': ?photoUrl,
-        },
+        'get_house_watch_contact',
+        <String, dynamic>{'p_watch_id': watchId},
       );
       final val = res['value'];
       return val is String ? val : '';

@@ -1717,6 +1717,8 @@ class KomplekRepository extends ChangeNotifier {
     String houseId,
     String note,
     Uint8List? photoBytes,
+    bool suspicious,
+    String clientOperationId,
   )?
   _onCloudMarkEntrustedChecked;
   Future<AppResult<String>> Function(
@@ -1987,6 +1989,8 @@ class KomplekRepository extends ChangeNotifier {
       String houseId,
       String note,
       Uint8List? photoBytes,
+      bool suspicious,
+      String clientOperationId,
     )?
     onCloudMarkEntrustedChecked,
     Future<AppResult<String>> Function(
@@ -6452,10 +6456,13 @@ class KomplekRepository extends ChangeNotifier {
     if (endDate.isBefore(today)) {
       return _fail('INVALID_DATES', 'Tanggal kembali tidak boleh sudah lewat.');
     }
-    if (endDate.difference(startDate).inDays > 180) {
+    if (startDate.isBefore(today.subtract(const Duration(days: 1)))) {
+      return _fail('INVALID_DATES', 'Tanggal berangkat paling awal kemarin.');
+    }
+    if (endDate.difference(startDate).inDays > maxHouseWatchDays) {
       return _fail(
         'DURATION_TOO_LONG',
-        'Durasi titip rumah maksimal 180 hari per laporan.',
+        'Titip rumah paling lama $maxHouseWatchDays hari. Kirim titipan baru untuk sisa harinya.',
       );
     }
     final hasOverlap = _entrustedHouses.any((e) {
@@ -6636,43 +6643,73 @@ class KomplekRepository extends ChangeNotifier {
     return AppSuccess(updated);
   }
 
-  void markEntrustedHouseChecked({
+  /// Catat cek rumah titipan oleh satpam (F-10). [suspicious] = "ada
+  /// kejanggalan" dan wajib dengan catatan minimal 5 huruf. Future selesai
+  /// setelah server menyimpan (atau langsung di mode demo), supaya layar bisa
+  /// membuka kontak darurat sesudah kejanggalan tercatat.
+  Future<AppResult<String>> markEntrustedHouseChecked({
     required String entryId,
     required String guardName,
     Uint8List? photoBytes,
     String? notes,
-  }) {
+    bool suspicious = false,
+  }) async {
     final idx = _entrustedHouses.indexWhere((e) => e.id == entryId);
-    if (idx == -1) return;
+    if (idx == -1) {
+      return _fail('NOT_FOUND', 'Data titip rumah tidak ditemukan.');
+    }
     final cleanNotes = notes == null
-        ? null
+        ? ''
         : AppInputValidators.sanitizeText(notes, maxLength: AppTextLimits.note);
+    if (suspicious && cleanNotes.length < 5) {
+      return _fail('NOTE_REQUIRED', 'Tulis apa yang janggal, minimal 5 huruf.');
+    }
     final prevEntry = _entrustedHouses[idx];
+    final last = prevEntry.lastCheckedAtWib;
+    final isRepeatSafe =
+        !suspicious &&
+        last != null &&
+        nowWib.difference(last) < houseWatchRecheckInterval;
     _entrustedHouses[idx] = prevEntry.copyWith(
       lastCheckedAtWib: nowWib,
       lastCheckedByGuardName: guardName,
       lastCheckPhotoBytes: photoBytes,
-      checkCount: prevEntry.checkCount + 1,
-      notes: cleanNotes != null && cleanNotes.isNotEmpty ? cleanNotes : null,
+      checkCount: isRepeatSafe
+          ? prevEntry.checkCount
+          : prevEntry.checkCount + 1,
+      lastCheckSuspicious: suspicious,
+      lastCheckNote: cleanNotes,
     );
     notifyListeners();
 
     final cloudFn = _onCloudMarkEntrustedChecked;
-    if (cloudFn != null && !isDemoMode) {
-      final epoch = _remoteHydrationEpoch;
-      unawaited(
-        cloudFn(prevEntry.houseId, cleanNotes ?? '', photoBytes).then((res) {
-          if (res.isFailure) {
-            if (_remoteHydrationEpoch == epoch) {
-              _entrustedHouses[idx] = prevEntry;
-              notifyListeners();
-            }
-            _reportCloudWriteFailure(res.errorOrNull!);
-          }
-        }),
-      );
+    if (cloudFn == null || isDemoMode) {
+      return AppSuccess<String>(prevEntry.id);
     }
+    final epoch = _remoteHydrationEpoch;
+    final res = await cloudFn(
+      prevEntry.houseId,
+      cleanNotes,
+      photoBytes,
+      suspicious,
+      _generateOperationUuid(),
+    );
+    if (res.isFailure) {
+      if (_remoteHydrationEpoch == epoch) {
+        final now = _entrustedHouses.indexWhere((e) => e.id == entryId);
+        if (now != -1) _entrustedHouses[now] = prevEntry;
+        notifyListeners();
+      }
+      _reportCloudWriteFailure(res.errorOrNull!);
+    }
+    return res;
   }
+
+  /// Cek "aman" berulang dalam selang ini tidak menambah hitungan (`0070`).
+  static const Duration houseWatchRecheckInterval = Duration(minutes: 30);
+
+  /// Lama maksimal satu titipan rumah (`0070`).
+  static const int maxHouseWatchDays = 60;
 
   // ---------------------------------------------------------------------------
   // Complaints, Emergency, Announcements, Gate, Config, Feedback, Setup

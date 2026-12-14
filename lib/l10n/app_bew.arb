@@ -540,5 +540,19 @@
   "caCancelled": "Usulan dibatalin.",
   "caDemoOnly": "Di mode demo, pemberentian ama mundur kagak dijalanin.",
   "caLoadFailed": "Daftar pengurus belon bisa dimuat.",
-  "caRetry": "Coba lagi"
+  "caRetry": "Coba lagi",
+  "hwResultSafe": "Aman",
+  "hwResultIssue": "Ada yang aneh",
+  "hwIssueNoteLabel": "Apa yang aneh?",
+  "hwIssueNoteHint": "Contoh: pintu samping kebuka",
+  "hwIssueNoteTooShort": "Tulis apa yang aneh, paling sedikit 5 huruf.",
+  "hwPhotoOptional": "Foto kondisi rumah (boleh dilewatin)",
+  "hwSaveCheck": "Simpen cek",
+  "hwSavedSafe": "Rumah {house} kecatet aman.",
+  "hwSavedIssue": "Yang aneh di rumah {house} kecatet. Penghuni ama pengurus udeh dikabarin.",
+  "hwContactTitle": "Kontak darurat",
+  "hwContactBody": "Hubungin {contact} kalo perlu penghuni.",
+  "hwContactEmpty": "Penghuni kagak ninggalin kontak darurat. Hubungin pengurus.",
+  "hwContactFailed": "Kontak darurat belon bisa dibuka. Hubungin pengurus.",
+  "hwLastIssue": "Yang aneh terakhir: {note}"
 }

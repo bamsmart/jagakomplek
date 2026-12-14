@@ -599,6 +599,8 @@ class EntrustedHouseEntry {
     this.lastCheckPhotoUrl,
     this.checkCount = 0,
     this.completedAtWib,
+    this.lastCheckSuspicious = false,
+    this.lastCheckNote,
   });
 
   final String id;
@@ -617,6 +619,12 @@ class EntrustedHouseEntry {
   final String? lastCheckPhotoUrl;
   final int checkCount;
   final DateTime? completedAtWib;
+
+  /// Cek terakhir ditandai "ada kejanggalan" oleh satpam (`0070`).
+  final bool lastCheckSuspicious;
+
+  /// Catatan satpam pada cek terakhir; terpisah dari [notes] milik penghuni.
+  final String? lastCheckNote;
 
   bool isActiveOn(DateTime dateWib) {
     if (status != HouseWatchStatus.active) return false;
@@ -641,6 +649,8 @@ class EntrustedHouseEntry {
     String? lastCheckPhotoUrl,
     int? checkCount,
     DateTime? completedAtWib,
+    bool? lastCheckSuspicious,
+    String? lastCheckNote,
   }) {
     return EntrustedHouseEntry(
       id: id,
@@ -660,6 +670,8 @@ class EntrustedHouseEntry {
       lastCheckPhotoUrl: lastCheckPhotoUrl ?? this.lastCheckPhotoUrl,
       checkCount: checkCount ?? this.checkCount,
       completedAtWib: completedAtWib ?? this.completedAtWib,
+      lastCheckSuspicious: lastCheckSuspicious ?? this.lastCheckSuspicious,
+      lastCheckNote: lastCheckNote ?? this.lastCheckNote,
     );
   }
 }

@@ -1842,4 +1842,56 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String get caRetry => 'Cobian deui';
+
+  @override
+  String get hwResultSafe => 'Aman';
+
+  @override
+  String get hwResultIssue => 'Aya nu aneh';
+
+  @override
+  String get hwIssueNoteLabel => 'Naon nu aneh?';
+
+  @override
+  String get hwIssueNoteHint => 'Conto: panto gigir muka';
+
+  @override
+  String get hwIssueNoteTooShort => 'Serat naon nu aneh, sahenteuna 5 hurup.';
+
+  @override
+  String get hwPhotoOptional => 'Poto kaayaan bumi (tiasa dilangkungan)';
+
+  @override
+  String get hwSaveCheck => 'Simpen cek';
+
+  @override
+  String hwSavedSafe(String house) {
+    return 'Bumi $house kacatet aman.';
+  }
+
+  @override
+  String hwSavedIssue(String house) {
+    return 'Kaayaan aneh di bumi $house kacatet. Pangeusi sareng pangurus parantos dibéjaan.';
+  }
+
+  @override
+  String get hwContactTitle => 'Kontak darurat';
+
+  @override
+  String hwContactBody(String contact) {
+    return 'Hubungi $contact upami peryogi pangeusi.';
+  }
+
+  @override
+  String get hwContactEmpty =>
+      'Pangeusi teu ngantunkeun kontak darurat. Hubungi pangurus.';
+
+  @override
+  String get hwContactFailed =>
+      'Kontak darurat teu acan tiasa dibuka. Hubungi pangurus.';
+
+  @override
+  String hwLastIssue(String note) {
+    return 'Kaayaan aneh pamungkas: $note';
+  }
 }

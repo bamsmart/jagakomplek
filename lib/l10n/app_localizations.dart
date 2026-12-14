@@ -3349,6 +3349,90 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Coba lagi'**
   String get caRetry;
+
+  /// No description provided for @hwResultSafe.
+  ///
+  /// In id, this message translates to:
+  /// **'Aman'**
+  String get hwResultSafe;
+
+  /// No description provided for @hwResultIssue.
+  ///
+  /// In id, this message translates to:
+  /// **'Ada kejanggalan'**
+  String get hwResultIssue;
+
+  /// No description provided for @hwIssueNoteLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Apa yang janggal?'**
+  String get hwIssueNoteLabel;
+
+  /// No description provided for @hwIssueNoteHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: pintu samping terbuka'**
+  String get hwIssueNoteHint;
+
+  /// No description provided for @hwIssueNoteTooShort.
+  ///
+  /// In id, this message translates to:
+  /// **'Tulis apa yang janggal, minimal 5 huruf.'**
+  String get hwIssueNoteTooShort;
+
+  /// No description provided for @hwPhotoOptional.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto kondisi rumah (boleh dilewati)'**
+  String get hwPhotoOptional;
+
+  /// No description provided for @hwSaveCheck.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan cek'**
+  String get hwSaveCheck;
+
+  /// No description provided for @hwSavedSafe.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah {house} tercatat aman.'**
+  String hwSavedSafe(String house);
+
+  /// No description provided for @hwSavedIssue.
+  ///
+  /// In id, this message translates to:
+  /// **'Kejanggalan di rumah {house} tercatat. Penghuni dan pengurus sudah dikabari.'**
+  String hwSavedIssue(String house);
+
+  /// No description provided for @hwContactTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Kontak darurat'**
+  String get hwContactTitle;
+
+  /// No description provided for @hwContactBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Hubungi {contact} kalau perlu bantuan penghuni.'**
+  String hwContactBody(String contact);
+
+  /// No description provided for @hwContactEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Penghuni tidak meninggalkan kontak darurat. Hubungi pengurus.'**
+  String get hwContactEmpty;
+
+  /// No description provided for @hwContactFailed.
+  ///
+  /// In id, this message translates to:
+  /// **'Kontak darurat belum bisa dibuka. Hubungi pengurus.'**
+  String get hwContactFailed;
+
+  /// No description provided for @hwLastIssue.
+  ///
+  /// In id, this message translates to:
+  /// **'Kejanggalan terakhir: {note}'**
+  String hwLastIssue(String note);
 }
 
 class _AppLocalizationsDelegate

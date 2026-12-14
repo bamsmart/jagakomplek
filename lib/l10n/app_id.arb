@@ -851,5 +851,31 @@
   "caCancelled": "Usulan dibatalkan.",
   "caDemoOnly": "Di mode demo, pemberhentian dan mundur tidak dijalankan.",
   "caLoadFailed": "Daftar pengurus belum bisa dimuat.",
-  "caRetry": "Coba lagi"
+  "caRetry": "Coba lagi",
+  "hwResultSafe": "Aman",
+  "hwResultIssue": "Ada kejanggalan",
+  "hwIssueNoteLabel": "Apa yang janggal?",
+  "hwIssueNoteHint": "Contoh: pintu samping terbuka",
+  "hwIssueNoteTooShort": "Tulis apa yang janggal, minimal 5 huruf.",
+  "hwPhotoOptional": "Foto kondisi rumah (boleh dilewati)",
+  "hwSaveCheck": "Simpan cek",
+  "hwSavedSafe": "Rumah {house} tercatat aman.",
+  "@hwSavedSafe": {
+    "placeholders": { "house": { "type": "String" } }
+  },
+  "hwSavedIssue": "Kejanggalan di rumah {house} tercatat. Penghuni dan pengurus sudah dikabari.",
+  "@hwSavedIssue": {
+    "placeholders": { "house": { "type": "String" } }
+  },
+  "hwContactTitle": "Kontak darurat",
+  "hwContactBody": "Hubungi {contact} kalau perlu bantuan penghuni.",
+  "@hwContactBody": {
+    "placeholders": { "contact": { "type": "String" } }
+  },
+  "hwContactEmpty": "Penghuni tidak meninggalkan kontak darurat. Hubungi pengurus.",
+  "hwContactFailed": "Kontak darurat belum bisa dibuka. Hubungi pengurus.",
+  "hwLastIssue": "Kejanggalan terakhir: {note}",
+  "@hwLastIssue": {
+    "placeholders": { "note": { "type": "String" } }
+  }
 }

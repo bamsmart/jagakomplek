@@ -540,5 +540,19 @@
   "caCancelled": "Usulan dibatalake.",
   "caDemoOnly": "Ing mode demo, pemberhentian lan mundur ora dilakokake.",
   "caLoadFailed": "Dhaptar pengurus durung bisa dimuat.",
-  "caRetry": "Coba maneh"
+  "caRetry": "Coba maneh",
+  "hwResultSafe": "Aman",
+  "hwResultIssue": "Ana sing aneh",
+  "hwIssueNoteLabel": "Apa sing aneh?",
+  "hwIssueNoteHint": "Contone: lawang samping kebukak",
+  "hwIssueNoteTooShort": "Tulisen apa sing aneh, paling sithik 5 huruf.",
+  "hwPhotoOptional": "Foto kahanan omah (oleh dilewati)",
+  "hwSaveCheck": "Simpen cek",
+  "hwSavedSafe": "Omah {house} kacathet aman.",
+  "hwSavedIssue": "Kahanan aneh ing omah {house} kacathet. Sing manggon lan pengurus wis dikabari.",
+  "hwContactTitle": "Kontak darurat",
+  "hwContactBody": "Hubungi {contact} yen butuh sing manggon.",
+  "hwContactEmpty": "Sing manggon ora ninggal kontak darurat. Hubungi pengurus.",
+  "hwContactFailed": "Kontak darurat durung bisa dibukak. Hubungi pengurus.",
+  "hwLastIssue": "Kahanan aneh pungkasan: {note}"
 }

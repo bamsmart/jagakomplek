@@ -1836,4 +1836,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get caRetry => 'Try again';
+
+  @override
+  String get hwResultSafe => 'Safe';
+
+  @override
+  String get hwResultIssue => 'Something\'s wrong';
+
+  @override
+  String get hwIssueNoteLabel => 'What looks wrong?';
+
+  @override
+  String get hwIssueNoteHint => 'Example: side door is open';
+
+  @override
+  String get hwIssueNoteTooShort =>
+      'Describe what looks wrong, at least 5 characters.';
+
+  @override
+  String get hwPhotoOptional => 'Photo of the house (optional)';
+
+  @override
+  String get hwSaveCheck => 'Save check';
+
+  @override
+  String hwSavedSafe(String house) {
+    return 'House $house recorded as safe.';
+  }
+
+  @override
+  String hwSavedIssue(String house) {
+    return 'The issue at house $house is recorded. The residents and committee have been told.';
+  }
+
+  @override
+  String get hwContactTitle => 'Emergency contact';
+
+  @override
+  String hwContactBody(String contact) {
+    return 'Call $contact if you need the residents.';
+  }
+
+  @override
+  String get hwContactEmpty =>
+      'The residents left no emergency contact. Call the committee.';
+
+  @override
+  String get hwContactFailed =>
+      'The emergency contact could not be opened. Call the committee.';
+
+  @override
+  String hwLastIssue(String note) {
+    return 'Last issue: $note';
+  }
 }

@@ -49,7 +49,7 @@ void main() {
         initialPin: '12345',
       );
       expect(shortPin.isFailure, isTrue);
-      expect(shortPin.errorOrNull!.code, 'INVALID_PIN');
+      expect(shortPin.errorOrNull!.code, 'INVALID_PIN_FORMAT');
 
       final ok = repo.addGuardQuick(
         fullName: 'Slamet Custom',
@@ -166,7 +166,7 @@ void main() {
 
   group('Fitur 2: Titip Rumah (rumah ditinggal)', () {
     test(
-      'warga lapor, cegah overlap & >180 hari, satpam cek, lalu tandai pulang',
+      'warga lapor, cegah overlap & >60 hari, satpam cek, lalu tandai pulang',
       () {
         final repo = KomplekRepository.createPilotDemo();
         final ownHouse = repo.currentHouse;
@@ -182,7 +182,7 @@ void main() {
         expect(foreign.isFailure, isTrue);
         expect(foreign.errorOrNull!.code, 'FORBIDDEN');
 
-        // Reject duration > 180 days.
+        // Reject duration > 60 days (F-10).
         final tooLong = repo.submitEntrustedHouse(
           houseId: ownHouse.id,
           startDateWib: today,
@@ -305,76 +305,88 @@ void main() {
     });
   });
 
-  group('Fitur 3: Semua pengurus eksekutif setara; Pemeriksa Kas baca-saja', () {
-    const executiveRoles = <CommitteePosition>[
-      CommitteePosition.ketua,
-      CommitteePosition.bendahara,
-      CommitteePosition.koordinatorKeamanan,
-      CommitteePosition.sekretaris,
-    ];
+  group(
+    'Fitur 3: Semua pengurus eksekutif setara; Pemeriksa Kas baca-saja',
+    () {
+      const executiveRoles = <CommitteePosition>[
+        CommitteePosition.ketua,
+        CommitteePosition.bendahara,
+        CommitteePosition.koordinatorKeamanan,
+        CommitteePosition.sekretaris,
+      ];
 
-    for (final role in executiveRoles) {
-      test('${role.label} dapat mengelola seluruh fitur pengurus', () {
-        final repo = _makeExecutiveRepo(role);
+      for (final role in executiveRoles) {
+        test('${role.label} dapat mengelola seluruh fitur pengurus', () {
+          final repo = _makeExecutiveRepo(role);
+          final u = repo.currentUser;
+
+          expect(u.canManageCommitteeFeatures, isTrue);
+          expect(u.canVerifyPayments, isTrue);
+          expect(u.canManageGuards, isTrue);
+          expect(
+            AppRouteGuard.canAccess(
+              AppRoute.pengurusPersiapan,
+              user: u,
+              isDemoMode: false,
+            ),
+            isTrue,
+          );
+          expect(AppRouteGuard.canAccessPayroll(u, isDemoMode: false), isTrue);
+          expect(
+            repo.createCommitteeInvite(CommitteePosition.sekretaris).isSuccess,
+            isTrue,
+          );
+          expect(repo.rotateJoinCodeLocally().isSuccess, isTrue);
+          expect(repo.exportComplexSnapshotJson().isSuccess, isTrue);
+          expect(
+            repo
+                .regenerateGuardPin(repo.guards.first.id, customPin: '629174')
+                .isSuccess,
+            isTrue,
+          );
+        });
+      }
+
+      test('Pemeriksa Kas tetap baca-saja namun dapat menandai audit', () {
+        final repo = _makeExecutiveRepo(CommitteePosition.pemeriksaKas);
         final u = repo.currentUser;
 
-        expect(u.canManageCommitteeFeatures, isTrue);
-        expect(u.canVerifyPayments, isTrue);
-        expect(u.canManageGuards, isTrue);
+        expect(u.isAuditorOnly, isTrue);
+        expect(u.canManageCommitteeFeatures, isFalse);
+        expect(u.canVerifyPayments, isFalse);
+        expect(u.canManageGuards, isFalse);
         expect(
           AppRouteGuard.canAccess(
             AppRoute.pengurusPersiapan,
             user: u,
             isDemoMode: false,
           ),
+          isFalse,
+        );
+        expect(AppRouteGuard.canAccessPayroll(u, isDemoMode: false), isFalse);
+        expect(
+          repo.createCommitteeInvite(CommitteePosition.bendahara).isFailure,
           isTrue,
         );
-        expect(AppRouteGuard.canAccessPayroll(u, isDemoMode: false), isTrue);
+        expect(repo.rotateJoinCodeLocally().isFailure, isTrue);
+        expect(repo.exportComplexSnapshotJson().isFailure, isTrue);
         expect(
-          repo.createCommitteeInvite(CommitteePosition.sekretaris).isSuccess,
+          repo
+              .regenerateGuardPin(repo.guards.first.id, customPin: '629174')
+              .isFailure,
           isTrue,
         );
-        expect(repo.rotateJoinCodeLocally().isSuccess, isTrue);
-        expect(repo.exportComplexSnapshotJson().isSuccess, isTrue);
         expect(
-          repo.regenerateGuardPin(repo.guards.first.id, customPin: '629174').isSuccess,
+          repo.markReportAudited(repo.publishedReports.first.id).isSuccess,
+          isTrue,
+        );
+        expect(
+          repo
+              .markReconciliationAudited(repo.reconciliations.first.id)
+              .isSuccess,
           isTrue,
         );
       });
-    }
-
-    test('Pemeriksa Kas tetap baca-saja namun dapat menandai audit', () {
-      final repo = _makeExecutiveRepo(CommitteePosition.pemeriksaKas);
-      final u = repo.currentUser;
-
-      expect(u.isAuditorOnly, isTrue);
-      expect(u.canManageCommitteeFeatures, isFalse);
-      expect(u.canVerifyPayments, isFalse);
-      expect(u.canManageGuards, isFalse);
-      expect(
-        AppRouteGuard.canAccess(
-          AppRoute.pengurusPersiapan,
-          user: u,
-          isDemoMode: false,
-        ),
-        isFalse,
-      );
-      expect(AppRouteGuard.canAccessPayroll(u, isDemoMode: false), isFalse);
-      expect(
-        repo.createCommitteeInvite(CommitteePosition.bendahara).isFailure,
-        isTrue,
-      );
-      expect(repo.rotateJoinCodeLocally().isFailure, isTrue);
-      expect(repo.exportComplexSnapshotJson().isFailure, isTrue);
-      expect(
-        repo.regenerateGuardPin(repo.guards.first.id, customPin: '629174').isFailure,
-        isTrue,
-      );
-      expect(repo.markReportAudited(repo.publishedReports.first.id).isSuccess, isTrue);
-      expect(
-        repo.markReconciliationAudited(repo.reconciliations.first.id).isSuccess,
-        isTrue,
-      );
-    });
-  });
+    },
+  );
 }

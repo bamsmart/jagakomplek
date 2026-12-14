@@ -1843,4 +1843,56 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get caRetry => 'Coba lagi';
+
+  @override
+  String get hwResultSafe => 'Aman';
+
+  @override
+  String get hwResultIssue => 'Ada kejanggalan';
+
+  @override
+  String get hwIssueNoteLabel => 'Apa yang janggal?';
+
+  @override
+  String get hwIssueNoteHint => 'Contoh: pintu samping terbuka';
+
+  @override
+  String get hwIssueNoteTooShort => 'Tulis apa yang janggal, minimal 5 huruf.';
+
+  @override
+  String get hwPhotoOptional => 'Foto kondisi rumah (boleh dilewati)';
+
+  @override
+  String get hwSaveCheck => 'Simpan cek';
+
+  @override
+  String hwSavedSafe(String house) {
+    return 'Rumah $house tercatat aman.';
+  }
+
+  @override
+  String hwSavedIssue(String house) {
+    return 'Kejanggalan di rumah $house tercatat. Penghuni dan pengurus sudah dikabari.';
+  }
+
+  @override
+  String get hwContactTitle => 'Kontak darurat';
+
+  @override
+  String hwContactBody(String contact) {
+    return 'Hubungi $contact kalau perlu bantuan penghuni.';
+  }
+
+  @override
+  String get hwContactEmpty =>
+      'Penghuni tidak meninggalkan kontak darurat. Hubungi pengurus.';
+
+  @override
+  String get hwContactFailed =>
+      'Kontak darurat belum bisa dibuka. Hubungi pengurus.';
+
+  @override
+  String hwLastIssue(String note) {
+    return 'Kejanggalan terakhir: $note';
+  }
 }

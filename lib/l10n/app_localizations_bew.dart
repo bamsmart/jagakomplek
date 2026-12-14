@@ -1840,4 +1840,57 @@ class AppLocalizationsBew extends AppLocalizations {
 
   @override
   String get caRetry => 'Coba lagi';
+
+  @override
+  String get hwResultSafe => 'Aman';
+
+  @override
+  String get hwResultIssue => 'Ada yang aneh';
+
+  @override
+  String get hwIssueNoteLabel => 'Apa yang aneh?';
+
+  @override
+  String get hwIssueNoteHint => 'Contoh: pintu samping kebuka';
+
+  @override
+  String get hwIssueNoteTooShort =>
+      'Tulis apa yang aneh, paling sedikit 5 huruf.';
+
+  @override
+  String get hwPhotoOptional => 'Foto kondisi rumah (boleh dilewatin)';
+
+  @override
+  String get hwSaveCheck => 'Simpen cek';
+
+  @override
+  String hwSavedSafe(String house) {
+    return 'Rumah $house kecatet aman.';
+  }
+
+  @override
+  String hwSavedIssue(String house) {
+    return 'Yang aneh di rumah $house kecatet. Penghuni ama pengurus udeh dikabarin.';
+  }
+
+  @override
+  String get hwContactTitle => 'Kontak darurat';
+
+  @override
+  String hwContactBody(String contact) {
+    return 'Hubungin $contact kalo perlu penghuni.';
+  }
+
+  @override
+  String get hwContactEmpty =>
+      'Penghuni kagak ninggalin kontak darurat. Hubungin pengurus.';
+
+  @override
+  String get hwContactFailed =>
+      'Kontak darurat belon bisa dibuka. Hubungin pengurus.';
+
+  @override
+  String hwLastIssue(String note) {
+    return 'Yang aneh terakhir: $note';
+  }
 }

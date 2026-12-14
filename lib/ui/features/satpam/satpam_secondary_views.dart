@@ -18,6 +18,7 @@ import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
+import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// S04-Riwayat-patroli + S15-Sanggah-potongan + S19-Foto-ditolak info.
 class PatrolHistoryAndDisputeView extends StatelessWidget {
@@ -419,12 +420,23 @@ class EntrustedHousesView extends StatelessWidget {
                           'Titip: ${WibDateTime.formatDayMonthYear(e.startDateWib)} – ${WibDateTime.formatDayMonthYear(e.endDateWib)}',
                           style: const TextStyle(fontSize: 14),
                         ),
-                        if (e.emergencyContact.isNotEmpty)
+                        if (e.emergencyContact.isNotEmpty &&
+                            repository.currentUser.hasCommitteeRole)
                           Text(
                             'Kontak darurat: ${e.emergencyContact}',
                             style: TextStyle(
                               fontSize: 14,
                               color: AppColors.textSecondary,
+                            ),
+                          ),
+                        if (e.lastCheckSuspicious &&
+                            (e.lastCheckNote ?? '').isNotEmpty)
+                          Text(
+                            context.l10n.hwLastIssue(e.lastCheckNote!),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.dangerText,
                             ),
                           ),
                         if (e.notes != null)
@@ -455,14 +467,19 @@ class EntrustedHousesView extends StatelessWidget {
                               items: <PhotoGalleryItem>[
                                 PhotoGalleryItem(
                                   title: 'Pengecekan Rumah ${e.houseLabel}',
-                                  subtitle: e.notes ?? 'Kondisi rumah aman',
+                                  subtitle:
+                                      e.lastCheckNote ??
+                                      e.notes ??
+                                      'Kondisi rumah aman',
                                   metaLine: e.lastCheckedAtWib != null
                                       ? 'Dicek ${WibDateTime.formatDayMonthYear(e.lastCheckedAtWib!)} ${WibDateTime.formatClock(e.lastCheckedAtWib!)} WIB · ${e.lastCheckedByGuardName ?? 'Satpam'}'
                                       : null,
                                   imageBytes: e.lastCheckPhotoBytes,
                                   storageBucket: StorageBuckets.patrolPhotos,
                                   storagePath: e.lastCheckPhotoUrl,
-                                  badgeLabel: 'Aman',
+                                  badgeLabel: e.lastCheckSuspicious
+                                      ? context.l10n.hwResultIssue
+                                      : context.l10n.hwResultSafe,
                                 ),
                               ],
                             ),
@@ -472,7 +489,7 @@ class EntrustedHousesView extends StatelessWidget {
                         AppPrimaryButton(
                           height: 44,
                           icon: Icons.camera_alt_outlined,
-                          label: 'Foto & catat sudah dicek',
+                          label: 'Catat cek rumah',
                           onPressed: () =>
                               _openEntrustedCheckDialog(context, e),
                         ),
@@ -488,8 +505,11 @@ class EntrustedHousesView extends StatelessWidget {
   }
 
   void _openEntrustedCheckDialog(BuildContext context, EntrustedHouseEntry e) {
-    final noteCtrl = TextEditingController(text: e.notes ?? '');
+    final noteCtrl = TextEditingController();
     Uint8List? checkPhotoBytes;
+    var suspicious = false;
+    String? noteError;
+    var saving = false;
     showDialog<void>(
       context: context,
       builder: (ctx) => DisposeOnUnmount(
@@ -502,14 +522,39 @@ class EntrustedHousesView extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      ChoiceChip(
+                        key: ValueKey<String>('entrusted_safe_${e.id}'),
+                        label: Text(ctx.l10n.hwResultSafe),
+                        avatar: const Icon(Icons.verified_outlined, size: 18),
+                        selected: !suspicious,
+                        onSelected: (_) => setModalState(() {
+                          suspicious = false;
+                          noteError = null;
+                        }),
+                      ),
+                      ChoiceChip(
+                        key: ValueKey<String>('entrusted_issue_${e.id}'),
+                        label: Text(ctx.l10n.hwResultIssue),
+                        avatar: const Icon(
+                          Icons.report_problem_outlined,
+                          size: 18,
+                        ),
+                        selected: suspicious,
+                        onSelected: (_) =>
+                            setModalState(() => suspicious = true),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
                   AppPhotoPickerCard(
-                    title: 'Foto kondisi rumah',
-                    subtitle:
-                        'Ambil foto pagar / lampu teras sebagai bukti cek.',
+                    title: ctx.l10n.hwPhotoOptional,
                     mediaOcrService: repository.mediaOcrService,
                     isDemoMode: repository.isDemoMode,
                     photoBytes: checkPhotoBytes,
-                    requiredPhoto: true,
                     allowGallery: false,
                     cameraButtonKey: ValueKey<String>(
                       'entrusted_photo_btn_${e.id}',
@@ -520,12 +565,18 @@ class EntrustedHousesView extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   TextField(
+                    key: ValueKey<String>('entrusted_note_${e.id}'),
                     controller: noteCtrl,
                     inputFormatters: AppInputFormatters.note,
                     maxLines: 2,
                     decoration: InputDecoration(
-                      labelText: ctx.l10n.fieldConditionNote,
-                      hintText: ctx.l10n.hintHouseConditionExample,
+                      labelText: suspicious
+                          ? ctx.l10n.hwIssueNoteLabel
+                          : ctx.l10n.fieldConditionNote,
+                      hintText: suspicious
+                          ? ctx.l10n.hwIssueNoteHint
+                          : ctx.l10n.hintHouseConditionExample,
+                      errorText: noteError,
                     ),
                   ),
                 ],
@@ -534,36 +585,95 @@ class EntrustedHousesView extends StatelessWidget {
             actions: <Widget>[
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('Batal'),
+                child: Text(ctx.l10n.cancel),
               ),
               FilledButton(
-                onPressed: () {
-                  if (checkPhotoBytes == null) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Ambil foto kondisi rumah terlebih dahulu.',
-                        ),
-                      ),
-                    );
-                    return;
-                  }
-                  repository.markEntrustedHouseChecked(
-                    entryId: e.id,
-                    guardName: repository.currentGuard?.fullName ?? 'Satpam',
-                    photoBytes: checkPhotoBytes,
-                    notes: noteCtrl.text,
-                  );
-                  Navigator.of(ctx).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Pengecekan & foto Rumah ${e.houseLabel} tersimpan.',
-                      ),
-                    ),
-                  );
-                },
-                child: const Text('Simpan pengecekan'),
+                key: ValueKey<String>('entrusted_save_${e.id}'),
+                onPressed: saving
+                    ? null
+                    : () async {
+                        final note = noteCtrl.text.trim();
+                        if (suspicious && note.length < 5) {
+                          setModalState(
+                            () => noteError = ctx.l10n.hwIssueNoteTooShort,
+                          );
+                          return;
+                        }
+                        setModalState(() => saving = true);
+                        final messenger = ScaffoldMessenger.of(context);
+                        final l10n = context.l10n;
+                        final gateway = AppSessionScope.maybeOf(
+                          context,
+                        )?.effectiveRpcGateway;
+                        final res = await repository.markEntrustedHouseChecked(
+                          entryId: e.id,
+                          guardName:
+                              repository.currentGuard?.fullName ?? 'Satpam',
+                          photoBytes: checkPhotoBytes,
+                          notes: note,
+                          suspicious: suspicious,
+                        );
+                        if (ctx.mounted) Navigator.of(ctx).pop();
+                        if (res.isFailure) {
+                          messenger
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              SnackBar(content: Text(res.errorOrNull!.message)),
+                            );
+                          return;
+                        }
+                        messenger
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                suspicious
+                                    ? l10n.hwSavedIssue(e.houseLabel)
+                                    : l10n.hwSavedSafe(e.houseLabel),
+                              ),
+                            ),
+                          );
+                        if (!suspicious || !context.mounted) return;
+                        String contactText;
+                        if (repository.isDemoMode || gateway == null) {
+                          contactText = e.emergencyContact.isEmpty
+                              ? l10n.hwContactEmpty
+                              : l10n.hwContactBody(e.emergencyContact);
+                        } else {
+                          final contact = await gateway.getHouseWatchContact(
+                            watchId: e.id,
+                          );
+                          final value = contact.valueOrNull ?? '';
+                          contactText = contact.isFailure
+                              ? l10n.hwContactFailed
+                              : value.isEmpty
+                              ? l10n.hwContactEmpty
+                              : l10n.hwContactBody(value);
+                        }
+                        if (!context.mounted) return;
+                        await showDialog<void>(
+                          context: context,
+                          builder: (dctx) => AlertDialog(
+                            title: AppDialogTitle(
+                              title: dctx.l10n.hwContactTitle,
+                            ),
+                            content: Text(
+                              contactText,
+                              key: const ValueKey<String>(
+                                'entrusted_contact_text',
+                              ),
+                              style: const TextStyle(fontSize: 16),
+                            ),
+                            actions: <Widget>[
+                              TextButton(
+                                onPressed: () => Navigator.of(dctx).pop(),
+                                child: Text(dctx.l10n.close),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                child: Text(ctx.l10n.hwSaveCheck),
               ),
             ],
           ),

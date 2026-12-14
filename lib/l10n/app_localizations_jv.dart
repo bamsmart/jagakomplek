@@ -1843,4 +1843,57 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get caRetry => 'Coba maneh';
+
+  @override
+  String get hwResultSafe => 'Aman';
+
+  @override
+  String get hwResultIssue => 'Ana sing aneh';
+
+  @override
+  String get hwIssueNoteLabel => 'Apa sing aneh?';
+
+  @override
+  String get hwIssueNoteHint => 'Contone: lawang samping kebukak';
+
+  @override
+  String get hwIssueNoteTooShort =>
+      'Tulisen apa sing aneh, paling sithik 5 huruf.';
+
+  @override
+  String get hwPhotoOptional => 'Foto kahanan omah (oleh dilewati)';
+
+  @override
+  String get hwSaveCheck => 'Simpen cek';
+
+  @override
+  String hwSavedSafe(String house) {
+    return 'Omah $house kacathet aman.';
+  }
+
+  @override
+  String hwSavedIssue(String house) {
+    return 'Kahanan aneh ing omah $house kacathet. Sing manggon lan pengurus wis dikabari.';
+  }
+
+  @override
+  String get hwContactTitle => 'Kontak darurat';
+
+  @override
+  String hwContactBody(String contact) {
+    return 'Hubungi $contact yen butuh sing manggon.';
+  }
+
+  @override
+  String get hwContactEmpty =>
+      'Sing manggon ora ninggal kontak darurat. Hubungi pengurus.';
+
+  @override
+  String get hwContactFailed =>
+      'Kontak darurat durung bisa dibukak. Hubungi pengurus.';
+
+  @override
+  String hwLastIssue(String note) {
+    return 'Kahanan aneh pungkasan: $note';
+  }
 }

@@ -516,6 +516,17 @@ ALTER TABLE house_watch_checks
 
 **Tes:** pgTAP isolasi (warga rumah lain tidak bisa baca), tumpang tindih ditolak, satpam tanpa shift aktif ditolak, idempotensi cek, transisi status oleh job. Widget test alur warga dan satpam.
 
+> **Status (14 Des 2026, branch `feat/f11-akses-pengurus`): sebagian besar selesai.** `0058` sudah membuat tabel `house_watches`, kirim/batal titipan, layar warga dan satpam. `0070_f10_house_watch_hardening.sql` melengkapi:
+> - Satpam tidak lagi membaca tabel `house_watches`. Daftar titipan hari ini datang dari `list_active_house_watches()`, hanya untuk HP Pos aktif atau satpam yang sedang absen masuk, tanpa kontak darurat.
+> - `get_house_watch_contact()` membuka kontak untuk satpam hanya setelah satpam menandai "ada kejanggalan" dalam 12 jam terakhir, dan dicatat di audit log.
+> - `mark_entrusted_checked` menerima hasil `aman`/`kejanggalan` (kejanggalan wajib catatan), menolak rumah tanpa titipan aktif (`NO_ACTIVE_WATCH`) dan satpam yang tidak bertugas (`NOT_ON_DUTY`), idempoten lewat `p_client_operation_id`, cek aman ulang dalam 30 menit tidak menambah baris, kejanggalan langsung dikabarkan ke penghuni dan pengurus.
+> - `submit_house_watch`: maks 60 hari, berangkat paling awal kemarin (layar memang membolehkan kemarin), kunci per rumah supaya dua anggota rumah tidak lolos bersamaan (pengganti `EXCLUDE`, tanpa butuh `btree_gist`).
+> - `app.job_house_watch_daily()` jam 06.00 WIB: ringkasan cek semalam ke penghuni, peringatan ke koordinator untuk rumah yang belum dicek, titipan lewat tanggal pulang diselesaikan dan penghuni disapa "selamat datang kembali".
+> - Aplikasi: dialog satpam punya pilihan Aman / Ada kejanggalan, foto boleh dilewati, kontak darurat muncul setelah kejanggalan.
+> - Tes: pgTAP `32_f10_house_watch_test.sql` (26 cek), `test/domain/f10_house_watch_test.dart`.
+>
+> Belum dikerjakan: status `scheduled` terpisah (titipan yang belum mulai tetap `active`, tapi satpam hanya melihat yang berlaku hari ini), `checks_per_night`, ubah titipan (`update_house_watch`), hapus foto otomatis 30 hari, urutan menurut rute patroli, dan antrean offline untuk cek satpam.
+
 ### F-11 — Semua pengurus bisa mengatur semua fitur pengurus
 
 > **Status (14 Des 2026, branch `feat/f11-akses-pengurus`): selesai dengan mode `full` saja.**

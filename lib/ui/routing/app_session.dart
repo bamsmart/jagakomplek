@@ -850,7 +850,11 @@ class AppSession extends ChangeNotifier {
       _connectivityMonitor?.reportNetworkSuccess();
       return const AppSuccess<void>(null);
     }
-    await _fetchAndApplySlices(complexId: complexId, slices: slices, epoch: epoch);
+    await _fetchAndApplySlices(
+      complexId: complexId,
+      slices: slices,
+      epoch: epoch,
+    );
     return const AppSuccess<void>(null);
   }
 
@@ -1018,7 +1022,9 @@ class AppSession extends ChangeNotifier {
     }
     if (!urgent && realtimeJitterMax > Duration.zero) {
       delay += Duration(
-        milliseconds: _jitterRandom.nextInt(realtimeJitterMax.inMilliseconds + 1),
+        milliseconds: _jitterRandom.nextInt(
+          realtimeJitterMax.inMilliseconds + 1,
+        ),
       );
     }
     _realtimeDebounceTimer = Timer(delay, () {
@@ -1072,14 +1078,14 @@ class AppSession extends ChangeNotifier {
     final override = _fetchSliceOverride;
     final gateway = cloudAuth?.dataGateway;
     if (override == null && gateway == null) return;
-    final results = await Future.wait<AppResult<RemoteComplexSlice>>(<
-      Future<AppResult<RemoteComplexSlice>>
-    >[
-      for (final s in slices)
-        override != null
-            ? override(complexId, s)
-            : gateway!.fetchComplexSlice(complexId: complexId, slice: s),
-    ]);
+    final results = await Future.wait<AppResult<RemoteComplexSlice>>(
+      <Future<AppResult<RemoteComplexSlice>>>[
+        for (final s in slices)
+          override != null
+              ? override(complexId, s)
+              : gateway!.fetchComplexSlice(complexId: complexId, slice: s),
+      ],
+    );
     if (_disposed ||
         epoch != _sessionEpoch ||
         _repository.config.complexId != complexId) {
@@ -1566,27 +1572,30 @@ class AppSession extends ChangeNotifier {
           ),
       onCloudRecordPaperFallback: (roundId, note) =>
           rpc.recordPaperLogbookFallback(roundId: roundId, note: note),
-      onCloudMarkEntrustedChecked: (houseId, note, photoBytes) async {
-        String? photoUrl;
-        if (photoBytes != null &&
-            photoBytes.isNotEmpty &&
-            cloudAuth?.storageService != null) {
-          final up = await cloudAuth!.storageService.uploadJpeg(
-            bucket: StorageBuckets.patrolPhotos,
-            complexId: complexId,
-            objectName:
-                'house_watch/${DateTime.now().millisecondsSinceEpoch}.jpg',
-            bytes: photoBytes,
-          );
-          if (up.isFailure) return AppFailure<String>(up.errorOrNull!);
-          photoUrl = up.valueOrNull;
-        }
-        return rpc.markEntrustedChecked(
-          houseId: houseId,
-          note: note,
-          photoUrl: photoUrl,
-        );
-      },
+      onCloudMarkEntrustedChecked:
+          (houseId, note, photoBytes, suspicious, clientOperationId) async {
+            String? photoUrl;
+            if (photoBytes != null &&
+                photoBytes.isNotEmpty &&
+                cloudAuth?.storageService != null) {
+              final up = await cloudAuth!.storageService.uploadJpeg(
+                bucket: StorageBuckets.patrolPhotos,
+                complexId: complexId,
+                objectName:
+                    'house_watch/${DateTime.now().millisecondsSinceEpoch}.jpg',
+                bytes: photoBytes,
+              );
+              if (up.isFailure) return AppFailure<String>(up.errorOrNull!);
+              photoUrl = up.valueOrNull;
+            }
+            return rpc.markEntrustedChecked(
+              houseId: houseId,
+              note: note,
+              photoUrl: photoUrl,
+              suspicious: suspicious,
+              clientOperationId: clientOperationId,
+            );
+          },
       onCloudSubmitHouseWatch:
           (
             clientOperationId,
@@ -1632,8 +1641,7 @@ class AppSession extends ChangeNotifier {
           event.table,
           fallbackKind: event.kind,
         );
-        final canFetchSlices =
-            _fetchSliceOverride != null || cloudAuth != null;
+        final canFetchSlices = _fetchSliceOverride != null || cloudAuth != null;
         if (slice != null && canFetchSlices) {
           _pendingRealtimeSlices.add(slice);
         } else {

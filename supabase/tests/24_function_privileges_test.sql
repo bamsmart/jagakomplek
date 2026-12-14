@@ -130,6 +130,8 @@ SELECT is(
         'cancel_house_watch',
         'import_houses',
         'mark_entrusted_checked',
+        'get_house_watch_contact',
+        'list_active_house_watches',
         'merge_houses',
         'register_tenant',
         'remove_vehicle',

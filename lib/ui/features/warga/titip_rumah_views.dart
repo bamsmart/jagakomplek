@@ -396,7 +396,7 @@ Future<void> showTitipRumahFormSheet(
                               firstDate: today.subtract(
                                 const Duration(days: 1),
                               ),
-                              lastDate: today.add(const Duration(days: 180)),
+                              lastDate: today.add(const Duration(days: 365)),
                             );
                             if (picked != null) {
                               setModalState(() {
@@ -427,7 +427,11 @@ Future<void> showTitipRumahFormSheet(
                                   ? startDate
                                   : endDate,
                               firstDate: startDate,
-                              lastDate: startDate.add(const Duration(days: 180)),
+                              lastDate: startDate.add(
+                                const Duration(
+                                  days: KomplekRepository.maxHouseWatchDays,
+                                ),
+                              ),
                             );
                             if (picked != null) {
                               setModalState(() {
@@ -486,7 +490,9 @@ Future<void> showTitipRumahFormSheet(
                         emergencyContact: contactCtrl.text,
                       );
                       if (res.isFailure) {
-                        setModalState(() => errorMsg = res.errorOrNull!.message);
+                        setModalState(
+                          () => errorMsg = res.errorOrNull!.message,
+                        );
                         return;
                       }
                       Navigator.of(ctx).pop();
