@@ -27,29 +27,58 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Jalan manual (workflow_dispatch) tidak melewati CI, jadi tes pgTAP
+      # dijalankan di sini dulu. Jalur otomatis sudah lolos CI yang sama.
+      - name: Tes pgTAP sebelum push (jalan manual)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-16 postgresql-16-pgtap
+          tool/sql_test/run.sh
+
+      # Versi CLI dipatok lewat variabel repo SUPABASE_CLI_VERSION
+      # (mis. 2.x.y). Selama variabel belum diisi masih memakai latest.
       - uses: supabase/setup-cli@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          version: latest
+          version: ${{ vars.SUPABASE_CLI_VERSION || 'latest' }}
 
       - name: Link & Push Migrations
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          TARGET_ENV: ${{ github.event_name == 'workflow_dispatch' && inputs.environment || 'staging' }}
         run: |
+          set -o pipefail
+          mkdir -p deploy-report
           if [ -z "$SUPABASE_PROJECT_REF" ]; then
             echo "SUPABASE_PROJECT_REF secret belum diatur; melewati deploy Supabase."
             exit 0
           fi
+          supabase --version | tee deploy-report/cli-version.txt
           supabase link --project-ref "$SUPABASE_PROJECT_REF"
-          supabase db push --remote --dry-run
+          supabase db push --remote --dry-run 2>&1 | tee deploy-report/db-push-dry-run.txt
+          # Production: simpan skema sebelum migrasi (data dicadangkan oleh
+          # backup harian Supabase, tidak diunggah sebagai artefak).
+          if [ "$TARGET_ENV" = "production" ]; then
+            supabase db dump --linked -f deploy-report/schema-before.sql
+          fi
           # CLI baru meminta konfirmasi; tanpa --yes migrasi tidak pernah
           # terpasang (0027 gagal 10 Des 2026) dan aplikasi memanggil RPC
           # yang belum ada di server. Disetujui Bams, 11 Des 2026.
           supabase db push --remote --yes
           supabase functions deploy firebase-set-claims send-push quota-check archive-photos --project-ref "$SUPABASE_PROJECT_REF" --yes
+
+      - name: Simpan laporan dry-run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-deploy-report-${{ github.run_id }}
+          path: deploy-report/
+          retention-days: 14
+          if-no-files-found: ignore
 
   deploy-pwa-cloudflare:
     name: Build & Deploy Web PWA (Cloudflare Workers)

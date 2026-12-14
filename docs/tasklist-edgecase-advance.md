@@ -290,6 +290,8 @@ Tandai fungsi helper `STABLE`.
 
 **Perbaikan:** patok versi CLI; tambah langkah lint migrasi (`supabase db lint`) dan pgTAP sebelum push; production hanya lewat `workflow_dispatch` dengan reviewer wajib; simpan hasil dry-run sebagai artefak; cadangan (`pg_dump` skema+data) sebelum push ke production.
 
+> **Status (14 Des 2026, branch `feat/f11-akses-pengurus`): sebagian.** `deploy.yml`: versi CLI dibaca dari variabel repo `SUPABASE_CLI_VERSION` (masih `latest` sampai variabel diisi); jalan manual menjalankan pgTAP dulu; hasil dry-run dan versi CLI disimpan sebagai artefak 14 hari; production menyimpan dump skema sebelum push. Production memang hanya lewat `workflow_dispatch`. Perlu Bams di pengaturan GitHub: isi `SUPABASE_CLI_VERSION` dan pasang reviewer wajib di environment `production`. Belum: `supabase db lint` dan dump data (data mengandalkan backup harian Supabase, tidak diunggah ke GitHub karena berisi data warga).
+
 ---
 
 ### TA-08 — Terbitkan ulang jadwal menghapus pengganti
