@@ -2208,7 +2208,14 @@ class KomplekRepository extends ChangeNotifier {
     EmergencyAlert? activeEmergencyAlert,
     bool updateEmergency = false,
   }) {
-    if (config != null) _config = config;
+    if (config != null) {
+      _config = config;
+      if (_currentUser.auditorCanManage != config.auditorCanManage) {
+        _currentUser = _currentUser.copyWith(
+          auditorCanManage: config.auditorCanManage,
+        );
+      }
+    }
     if (demoAccounts != null) {
       _demoAccounts
         ..clear()
@@ -2538,7 +2545,7 @@ class KomplekRepository extends ChangeNotifier {
   }
 
   AppResult<void> _requireActiveCommitteeWriter() {
-    if (_currentUser.isAuditorOnly) {
+    if (_currentUser.isReadOnlyCommittee) {
       return const AppFailure(
         AppException(
           code: 'AUDITOR_READ_ONLY',
@@ -2584,7 +2591,7 @@ class KomplekRepository extends ChangeNotifier {
   void _notify() => notifyListeners();
 
   void switchDemoAccount(UserAccount user, {AppMode? mode}) {
-    _currentUser = user;
+    _currentUser = user.copyWith(auditorCanManage: _config.auditorCanManage);
     _activeGuardId = null;
     _activeMode = mode ?? AppMode.warga;
     notifyListeners();
@@ -4224,7 +4231,9 @@ class KomplekRepository extends ChangeNotifier {
         updatedBills.add(
           b.copyWith(
             paidAmountIdr: nextPaid,
-            status: nextPaid >= b.amountIdr ? BillStatus.paid : BillStatus.unpaid,
+            status: nextPaid >= b.amountIdr
+                ? BillStatus.paid
+                : BillStatus.unpaid,
           ),
         );
       } else {
@@ -4334,10 +4343,7 @@ class KomplekRepository extends ChangeNotifier {
 
     final cleanReason = reason.trim();
     if (cleanReason.length < 3) {
-      return _fail(
-        'REASON_REQUIRED',
-        'Isi alasan pembatalan minimal 3 huruf.',
-      );
+      return _fail('REASON_REQUIRED', 'Isi alasan pembatalan minimal 3 huruf.');
     }
 
     final idx = _payments.indexWhere((p) => p.id == paymentId);
@@ -4374,7 +4380,9 @@ class KomplekRepository extends ChangeNotifier {
     final hIdx = _houses.indexWhere((h) => h.id == pay.houseId);
     if (hIdx != -1 && _houses[hIdx].creditBalanceIdr > 0) {
       final monthTotal = _bills
-          .where((b) => b.houseId == pay.houseId && pay.months.contains(b.month))
+          .where(
+            (b) => b.houseId == pay.houseId && pay.months.contains(b.month),
+          )
           .fold<int>(0, (s, b) => s + b.paidAmountIdr);
       if (toRestore > monthTotal) {
         final surplusUsed = toRestore - monthTotal;
@@ -4400,7 +4408,9 @@ class KomplekRepository extends ChangeNotifier {
         nextBills.add(
           b.copyWith(
             paidAmountIdr: nextPaid,
-            status: nextPaid >= b.amountIdr ? BillStatus.paid : BillStatus.unpaid,
+            status: nextPaid >= b.amountIdr
+                ? BillStatus.paid
+                : BillStatus.unpaid,
           ),
         );
       } else {
@@ -4435,8 +4445,7 @@ class KomplekRepository extends ChangeNotifier {
         category: 'Pembatalan Iuran Tunai',
         amountIdr: pay.totalTransferIdr,
         txDateWib: nowWib,
-        description:
-            'Pembatalan bayar tunai ${pay.houseLabel} · $cleanReason',
+        description: 'Pembatalan bayar tunai ${pay.houseLabel} · $cleanReason',
         inputByUserId: _currentUser.id,
         inputByName: _currentUser.fullName,
       ),
@@ -4444,7 +4453,8 @@ class KomplekRepository extends ChangeNotifier {
     _appendAudit(
       module: 'payments',
       action: 'Batalkan bayar tunai ${pay.houseLabel}',
-      oldValue: '${pay.status.name} (${RupiahFormatter.format(pay.totalTransferIdr)})',
+      oldValue:
+          '${pay.status.name} (${RupiahFormatter.format(pay.totalTransferIdr)})',
       newValue: 'Dibatalkan ($cleanReason)',
     );
     notifyListeners();
@@ -6440,10 +6450,7 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
     if (endDate.isBefore(today)) {
-      return _fail(
-        'INVALID_DATES',
-        'Tanggal kembali tidak boleh sudah lewat.',
-      );
+      return _fail('INVALID_DATES', 'Tanggal kembali tidak boleh sudah lewat.');
     }
     if (endDate.difference(startDate).inDays > 180) {
       return _fail(
@@ -6465,7 +6472,8 @@ class KomplekRepository extends ChangeNotifier {
         e.endDateWib.month,
         e.endDateWib.day,
       );
-      return !existingStart.isAfter(endDate) && !existingEnd.isBefore(startDate);
+      return !existingStart.isAfter(endDate) &&
+          !existingEnd.isBefore(startDate);
     });
     if (hasOverlap) {
       return _fail(
@@ -6491,7 +6499,11 @@ class KomplekRepository extends ChangeNotifier {
       ownerName: house.residentNames.isNotEmpty
           ? house.residentNames.join(', ')
           : _currentUser.fullName,
-      startDateWib: WibDateTime.wib(startDate.year, startDate.month, startDate.day),
+      startDateWib: WibDateTime.wib(
+        startDate.year,
+        startDate.month,
+        startDate.day,
+      ),
       endDateWib: WibDateTime.wib(endDate.year, endDate.month, endDate.day),
       emergencyContact: cleanContact,
       submittedByUserId: _currentUser.id,
@@ -6609,7 +6621,9 @@ class KomplekRepository extends ChangeNotifier {
         cloudFn(watchId, newStatus.serverValue).then((res) {
           if (_remoteHydrationEpoch != epoch) return;
           if (res.isFailure) {
-            final restoreIdx = _entrustedHouses.indexWhere((e) => e.id == watchId);
+            final restoreIdx = _entrustedHouses.indexWhere(
+              (e) => e.id == watchId,
+            );
             if (restoreIdx != -1) {
               _entrustedHouses[restoreIdx] = prev;
               notifyListeners();

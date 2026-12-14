@@ -168,7 +168,7 @@ class ComplexReadinessCard extends StatelessWidget {
                     readiness: readiness,
                     action: _actionFor(context, item),
                     onSkip:
-                        repository.currentUser.isAuditorOnly ||
+                        repository.currentUser.isReadOnlyCommittee ||
                             readiness.isSettled(item)
                         ? null
                         : () => unawaited(
@@ -201,8 +201,7 @@ class ComplexReadinessCard extends StatelessWidget {
         done ? 'Lihat' : 'Tambah',
         () => nav.push(AppRoute.pengurusTambahSatpam),
       ),
-      ReadinessItem.hpSatpamAktif ||
-      ReadinessItem.masukShiftPertama => (
+      ReadinessItem.hpSatpamAktif || ReadinessItem.masukShiftPertama => (
         done ? 'Lihat' : 'Buat QR',
         () => nav.push(AppRoute.pengurusQrHpPos),
       ),
@@ -967,11 +966,7 @@ Future<void> showGuardRateDialog(
 /// Dedicated panel for pairing or enabling the shared guard post phone (HP Pos).
 /// Separated from [GuardSetupPanel] (Tambah satpam) and [GuardScheduleCard].
 class PosDeviceQrPanel extends StatefulWidget {
-  const PosDeviceQrPanel(
-    this.repository, {
-    super.key,
-    this.showTitle = true,
-  });
+  const PosDeviceQrPanel(this.repository, {super.key, this.showTitle = true});
 
   final KomplekRepository repository;
   final bool showTitle;
@@ -2711,9 +2706,7 @@ class _OpeningBalanceSheetState extends State<_OpeningBalanceSheet> {
             key: const ValueKey<String>('opening_amount_field'),
             controller: _amount,
             keyboardType: TextInputType.number,
-            inputFormatters: const <TextInputFormatter>[
-              RupiahInputFormatter(),
-            ],
+            inputFormatters: const <TextInputFormatter>[RupiahInputFormatter()],
             decoration: InputDecoration(
               labelText: context.l10n.fieldOpeningAmount,
               prefixText: 'Rp ',

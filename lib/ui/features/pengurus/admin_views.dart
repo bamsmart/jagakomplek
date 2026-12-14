@@ -692,7 +692,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
   @override
   Widget build(BuildContext context) {
     final user = widget.repository.currentUser;
-    final isAuditor = user.isAuditorOnly;
+    final isAuditor = user.isReadOnlyCommittee;
     final period = BillingMonth.fromWib(widget.repository.nowWib);
     final progress = widget.repository.collectionProgressForMonth(period);
     final pendingPayments =

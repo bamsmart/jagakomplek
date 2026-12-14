@@ -82,6 +82,7 @@ class UserAccount {
     this.committeePositions = const <CommitteePosition>[],
     this.isApproved = true,
     this.whatsappReminderEnabled = true,
+    this.auditorCanManage = false,
   });
 
   factory UserAccount.fromJson(Map<String, dynamic> json) {
@@ -111,6 +112,7 @@ class UserAccount {
           isApproved: json['isApproved'] as bool? ?? true,
           whatsappReminderEnabled:
               json['whatsappReminderEnabled'] as bool? ?? true,
+          auditorCanManage: json['auditorCanManage'] as bool? ?? false,
         ),
       _ => throw const FormatException('Payload UserAccount tidak valid'),
     };
@@ -127,11 +129,23 @@ class UserAccount {
   final bool isApproved;
   final bool whatsappReminderEnabled;
 
+  /// F-11: mirrors [ComplexConfig.auditorCanManage] for the active complex.
+  final bool auditorCanManage;
+
   bool get hasCommitteeRole => committeePositions.isNotEmpty;
   bool get isAuditorOnly =>
       committeePositions.length == 1 &&
       committeePositions.first == CommitteePosition.pemeriksaKas;
-  bool get canManageCommitteeFeatures => hasCommitteeRole && !isAuditorOnly;
+
+  /// True when this account may only read pengurus data: Pemeriksa Kas while
+  /// the complex has not enabled "pemeriksa kas ikut mengatur".
+  bool get isReadOnlyCommittee => isAuditorOnly && !auditorCanManage;
+
+  /// F-11: every pengurus (ketua, bendahara, koordinator keamanan, sekretaris)
+  /// can manage every pengurus feature. Pemeriksa Kas joins them only when the
+  /// complex turned on [auditorCanManage].
+  bool get canManageCommitteeFeatures =>
+      hasCommitteeRole && !isReadOnlyCommittee;
   bool get canVerifyPayments => canManageCommitteeFeatures;
   bool get canManageGuards => canManageCommitteeFeatures;
 
@@ -143,6 +157,7 @@ class UserAccount {
     List<CommitteePosition>? committeePositions,
     bool? isApproved,
     bool? whatsappReminderEnabled,
+    bool? auditorCanManage,
   }) {
     return UserAccount(
       id: id,
@@ -156,6 +171,7 @@ class UserAccount {
       isApproved: isApproved ?? this.isApproved,
       whatsappReminderEnabled:
           whatsappReminderEnabled ?? this.whatsappReminderEnabled,
+      auditorCanManage: auditorCanManage ?? this.auditorCanManage,
     );
   }
 
@@ -170,6 +186,7 @@ class UserAccount {
     'committeePositions': committeePositions.map((p) => p.name).toList(),
     'isApproved': isApproved,
     'whatsappReminderEnabled': whatsappReminderEnabled,
+    'auditorCanManage': auditorCanManage,
   };
 }
 

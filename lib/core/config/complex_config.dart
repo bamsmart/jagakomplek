@@ -132,6 +132,7 @@ class ComplexConfig {
     this.minCitizenVotesForWeightedRating = 5,
     this.citizenWinnerCooldownMonths = 3,
     this.featureFlags = const FeatureFlags(),
+    this.auditorCanManage = false,
   });
 
   factory ComplexConfig.fromJson(Map<String, dynamic> json) {
@@ -169,6 +170,7 @@ class ComplexConfig {
       featureFlags: json['featureFlags'] is Map<String, dynamic>
           ? FeatureFlags.fromJson(json['featureFlags'] as Map<String, dynamic>)
           : const FeatureFlags(),
+      auditorCanManage: json['auditorCanManage'] as bool? ?? false,
     );
   }
 
@@ -198,6 +200,11 @@ class ComplexConfig {
   final int citizenWinnerCooldownMonths;
   final FeatureFlags featureFlags;
 
+  /// F-11: when true, Pemeriksa Kas may manage committee features like the
+  /// other pengurus. Default false (read only). Stored server-side under the
+  /// reserved configuration key `auditor_can_manage`.
+  final bool auditorCanManage;
+
   ComplexConfig copyWith({
     String? complexName,
     int? patrolIntervalHours,
@@ -219,6 +226,7 @@ class ComplexConfig {
     int? minCitizenVotesForWeightedRating,
     int? citizenWinnerCooldownMonths,
     FeatureFlags? featureFlags,
+    bool? auditorCanManage,
   }) {
     return ComplexConfig(
       complexId: complexId,
@@ -257,6 +265,7 @@ class ComplexConfig {
       citizenWinnerCooldownMonths:
           citizenWinnerCooldownMonths ?? this.citizenWinnerCooldownMonths,
       featureFlags: featureFlags ?? this.featureFlags,
+      auditorCanManage: auditorCanManage ?? this.auditorCanManage,
     );
   }
 
@@ -282,5 +291,6 @@ class ComplexConfig {
     'minCitizenVotesForWeightedRating': minCitizenVotesForWeightedRating,
     'citizenWinnerCooldownMonths': citizenWinnerCooldownMonths,
     'featureFlags': featureFlags.toJson(),
+    'auditorCanManage': auditorCanManage,
   };
 }

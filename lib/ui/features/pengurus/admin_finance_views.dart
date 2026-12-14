@@ -654,7 +654,7 @@ class _AdminFinanceReportsSectionState
   Widget build(BuildContext context) {
     final repo = widget.repository;
     final user = repo.currentUser;
-    final isAuditor = user.isAuditorOnly;
+    final isAuditor = user.isReadOnlyCommittee;
     final currentMonth = BillingMonth.fromWib(repo.nowWib);
     final futurePaidBillsIdr = repo.bills
         .where(

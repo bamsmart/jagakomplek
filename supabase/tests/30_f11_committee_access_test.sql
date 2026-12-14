@@ -182,12 +182,12 @@ RESET ROLE;
 SELECT pg_temp.as_user('t30_sekre');
 SELECT throws_ok(
   format('SELECT public.approve_committee_removal(%L::uuid)', :'rq_sekre'),
-  'P0001', 'SELF_APPROVAL',
+  'P0001', 'TARGET_CANNOT_DECIDE',
   '20. Pengurus yang diusulkan tidak bisa menyetujui'
 );
 SELECT throws_ok(
   format('SELECT public.cancel_committee_removal(%L::uuid)', :'rq_sekre'),
-  'P0001', 'SELF_APPROVAL',
+  'P0001', 'TARGET_CANNOT_DECIDE',
   '21. Pengurus yang diusulkan tidak bisa membatalkan'
 );
 RESET ROLE;

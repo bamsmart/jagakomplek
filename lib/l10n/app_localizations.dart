@@ -3163,6 +3163,192 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Hapus'**
   String get deleteShortLabel;
+
+  /// No description provided for @caTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Akses pengurus'**
+  String get caTitle;
+
+  /// No description provided for @caInfo.
+  ///
+  /// In id, this message translates to:
+  /// **'Semua pengurus bisa mengatur semua fitur. Pengeluaran besar tetap perlu persetujuan pengurus kedua, dan tidak ada yang menyetujui pembayaran rumahnya sendiri.'**
+  String get caInfo;
+
+  /// No description provided for @caCanManage.
+  ///
+  /// In id, this message translates to:
+  /// **'Bisa mengatur semua fitur'**
+  String get caCanManage;
+
+  /// No description provided for @caReadOnly.
+  ///
+  /// In id, this message translates to:
+  /// **'Baca saja'**
+  String get caReadOnly;
+
+  /// No description provided for @caYou.
+  ///
+  /// In id, this message translates to:
+  /// **'Anda'**
+  String get caYou;
+
+  /// No description provided for @caAuditorToggle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pemeriksa kas ikut mengatur'**
+  String get caAuditorToggle;
+
+  /// No description provided for @caAuditorToggleHelp.
+  ///
+  /// In id, this message translates to:
+  /// **'Kalau mati, pemeriksa kas hanya bisa melihat dan menandai pemeriksaan laporan.'**
+  String get caAuditorToggleHelp;
+
+  /// No description provided for @caAuditorOn.
+  ///
+  /// In id, this message translates to:
+  /// **'Pemeriksa kas sekarang bisa mengatur semua fitur.'**
+  String get caAuditorOn;
+
+  /// No description provided for @caAuditorOff.
+  ///
+  /// In id, this message translates to:
+  /// **'Pemeriksa kas kembali baca saja.'**
+  String get caAuditorOff;
+
+  /// No description provided for @caRemoveAction.
+  ///
+  /// In id, this message translates to:
+  /// **'Berhentikan'**
+  String get caRemoveAction;
+
+  /// No description provided for @caRemoveTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Berhentikan {name}?'**
+  String caRemoveTitle(String name);
+
+  /// No description provided for @caRemoveBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Usulan ini perlu disetujui pengurus lain dalam 7 hari. Setelah disetujui, akses pengurus {name} langsung berhenti.'**
+  String caRemoveBody(String name);
+
+  /// No description provided for @caReasonLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Alasan'**
+  String get caReasonLabel;
+
+  /// No description provided for @caReasonHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: tidak aktif tiga bulan'**
+  String get caReasonHint;
+
+  /// No description provided for @caReasonTooShort.
+  ///
+  /// In id, this message translates to:
+  /// **'Tulis alasan minimal 5 huruf.'**
+  String get caReasonTooShort;
+
+  /// No description provided for @caSendProposal.
+  ///
+  /// In id, this message translates to:
+  /// **'Kirim usulan'**
+  String get caSendProposal;
+
+  /// No description provided for @caProposalSent.
+  ///
+  /// In id, this message translates to:
+  /// **'Usulan dikirim. Menunggu persetujuan pengurus lain.'**
+  String get caProposalSent;
+
+  /// No description provided for @caResignAction.
+  ///
+  /// In id, this message translates to:
+  /// **'Mundur dari pengurus'**
+  String get caResignAction;
+
+  /// No description provided for @caResignTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Mundur dari pengurus?'**
+  String get caResignTitle;
+
+  /// No description provided for @caResignBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Akses pengurus Anda berhenti hari ini. Data yang sudah Anda catat tetap tersimpan.'**
+  String get caResignBody;
+
+  /// No description provided for @caResignConfirm.
+  ///
+  /// In id, this message translates to:
+  /// **'Ya, mundur'**
+  String get caResignConfirm;
+
+  /// No description provided for @caResignDone.
+  ///
+  /// In id, this message translates to:
+  /// **'Anda sudah mundur dari pengurus.'**
+  String get caResignDone;
+
+  /// No description provided for @caPendingTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Usulan menunggu persetujuan'**
+  String get caPendingTitle;
+
+  /// No description provided for @caPendingItem.
+  ///
+  /// In id, this message translates to:
+  /// **'{requester} mengusulkan memberhentikan {target}: {reason}'**
+  String caPendingItem(String requester, String target, String reason);
+
+  /// No description provided for @caApprove.
+  ///
+  /// In id, this message translates to:
+  /// **'Setujui'**
+  String get caApprove;
+
+  /// No description provided for @caCancelProposal.
+  ///
+  /// In id, this message translates to:
+  /// **'Batalkan'**
+  String get caCancelProposal;
+
+  /// No description provided for @caApproved.
+  ///
+  /// In id, this message translates to:
+  /// **'Pemberhentian disetujui.'**
+  String get caApproved;
+
+  /// No description provided for @caCancelled.
+  ///
+  /// In id, this message translates to:
+  /// **'Usulan dibatalkan.'**
+  String get caCancelled;
+
+  /// No description provided for @caDemoOnly.
+  ///
+  /// In id, this message translates to:
+  /// **'Di mode demo, pemberhentian dan mundur tidak dijalankan.'**
+  String get caDemoOnly;
+
+  /// No description provided for @caLoadFailed.
+  ///
+  /// In id, this message translates to:
+  /// **'Daftar pengurus belum bisa dimuat.'**
+  String get caLoadFailed;
+
+  /// No description provided for @caRetry.
+  ///
+  /// In id, this message translates to:
+  /// **'Coba lagi'**
+  String get caRetry;
 }
 
 class _AppLocalizationsDelegate

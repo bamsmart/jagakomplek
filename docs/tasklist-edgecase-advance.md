@@ -510,6 +510,18 @@ ALTER TABLE house_watch_checks
 
 ### F-11 — Semua pengurus bisa mengatur semua fitur pengurus
 
+> **Status (14 Des 2026, branch `feat/f11-akses-pengurus`): selesai dengan mode `full` saja.**
+> `0058` sudah menyamakan hak ketua, bendahara, koordinator keamanan, dan sekretaris. `0068` melengkapi:
+> daftar jabatan pengelola dipusatkan di `app.executive_role_codes`; sakelar "Pemeriksa kas ikut mengatur"
+> (`set_auditor_can_manage`, kunci `auditor_can_manage` tidak bisa diubah lewat `update_complex_config`);
+> `register_post_device` dan fungsi lain yang masih memakai daftar jabatan sempit kini lewat helper pusat;
+> usulan memberhentikan pengurus lain butuh persetujuan pengurus kedua dalam 7 hari; mundur ditolak bila
+> tidak ada pengurus pengelola lain; serah terima tidak bisa dikonfirmasi sendiri bila ada pengurus lain.
+> Aplikasi: kartu "Akses pengurus" menggantikan kartu "Struktur pengurus & Pemeriksa Kas (P23)".
+> Tes: pgTAP `30_f11_committee_access_test.sql` (30 asersi), `test/ui/f11_committee_access_card_test.dart`.
+> Belum dibuat: mode `by_position` (butir 1, 2, 4, 6). Tidak dibutuhkan selama semua pengurus memang boleh
+> mengatur semua fitur; buat bila ada komplek besar yang minta pembagian tugas.
+
 **Kondisi sekarang:** `has_committee_role` (`0055:12`) dengan daftar jabatan dipakai di 83 fungsi terbaru. Kombinasi yang paling sering: `['ketua','bendahara']` (22 fungsi), `['ketua','koordinator_keamanan']` (21). Di Dart ada 65 rujukan gerbang peran, misalnya `canVerifyPayments` dan `canManageGuards` (`lib/domain/models/user_role.dart:134`, `:138`), tersebar di `app_router`, `warga_onboarding_views`, `complex_setup_view`, `admin_onboarding_views`, `admin_guards_patrol_views`, `admin_finance_views`, `komplek_repository(_onboarding)`, `billing_engine`. Jabatan: ketua, bendahara, koordinatorKeamanan, sekretaris, pemeriksaKas.
 
 **Rancangan:**

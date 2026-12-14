@@ -17,6 +17,7 @@ import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
+import 'package:jaga_komplek/ui/features/pengurus/committee_access_card.dart';
 import 'package:jaga_komplek/ui/features/pengurus/excel_house_importer.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
@@ -228,7 +229,7 @@ class _AdminComplaintsAnnouncementsSectionState
   @override
   Widget build(BuildContext context) {
     final repo = widget.repository;
-    final isAuditor = repo.currentUser.isAuditorOnly;
+    final isAuditor = repo.currentUser.isReadOnlyCommittee;
     final filteredComplaints = repo.complaints.where((c) {
       if (_statusFilter == null) return true;
       return c.status == _statusFilter;
@@ -596,62 +597,12 @@ class _AdminGovernanceSettingsSectionState
     final repo = widget.repository;
     final cfg = repo.config;
     final flags = cfg.featureFlags;
-    final isAuditor = repo.currentUser.isAuditorOnly;
-    final committeeUsers = repo.demoAccounts
-        .where((u) => u.hasCommitteeRole)
-        .toList();
+    final isAuditor = repo.currentUser.isReadOnlyCommittee;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        AppSurfaceCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              const Text(
-                'Struktur pengurus & Pemeriksa Kas (P23)',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 8),
-              for (final u in committeeUsers)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              u.fullName,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              u.committeePositions
-                                  .map((p) => p.label)
-                                  .join(', '),
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      StatusPill(
-                        label: u.isAuditorOnly ? 'Baca saja' : 'Aktif',
-                        tone: u.isAuditorOnly
-                            ? SemanticTone.neutral
-                            : SemanticTone.success,
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
+        CommitteeAccessCard(repository: repo),
         const SizedBox(height: 12),
         const LanguagePickerCard(),
         const SizedBox(height: 12),
@@ -1013,7 +964,7 @@ class _AdminSystemAndSetupSectionState
   @override
   Widget build(BuildContext context) {
     final repo = widget.repository;
-    final isAuditor = repo.currentUser.isAuditorOnly;
+    final isAuditor = repo.currentUser.isReadOnlyCommittee;
     final metrics = _liveMetrics;
 
     // F5.7: Dynamic 30-day rolling photo capacity calculator (~70 KB/photo).

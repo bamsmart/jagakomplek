@@ -1142,7 +1142,7 @@ BEGIN
     RAISE EXCEPTION 'SAME_OFFICER' USING HINT = 'Persetujuan harus dari pengurus lain, bukan yang mengusulkan.';
   END IF;
   IF v_req.target_user_id = v_user_id THEN
-    RAISE EXCEPTION 'SELF_APPROVAL' USING HINT = 'Pengurus yang diusulkan tidak bisa menyetujui usulannya sendiri.';
+    RAISE EXCEPTION 'TARGET_CANNOT_DECIDE' USING HINT = 'Pengurus yang diusulkan tidak bisa menyetujui usulannya sendiri.';
   END IF;
 
   SELECT full_name INTO v_target_name FROM public.users WHERE id = v_req.target_user_id;
@@ -1207,7 +1207,7 @@ BEGIN
   END IF;
   -- Yang diusulkan tidak boleh menolak usulannya sendiri; pengusul atau pengurus lain boleh.
   IF v_req.target_user_id = v_user_id THEN
-    RAISE EXCEPTION 'SELF_APPROVAL' USING HINT = 'Usulan ini harus diputuskan pengurus lain.';
+    RAISE EXCEPTION 'TARGET_CANNOT_DECIDE' USING HINT = 'Usulan ini harus diputuskan pengurus lain.';
   END IF;
 
   UPDATE public.committee_removal_requests

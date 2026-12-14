@@ -6,6 +6,7 @@ import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:jaga_komplek/core/utils/sensitive_redactor.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
+import 'package:jaga_komplek/domain/models/committee_access.dart';
 import 'package:jaga_komplek/domain/models/guard_analytics_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
@@ -71,6 +72,35 @@ final class SupabaseErrorMapper {
       'Pendaftaran rumah Anda sendiri harus disetujui pengurus lain.',
     ),
     ('ALREADY_MEMBER', 'Anda sudah memegang jabatan ini di komplek tersebut.'),
+    // Akses pengurus (F-11, 0068).
+    (
+      'TARGET_CANNOT_DECIDE',
+      'Usulan tentang Anda sendiri harus diputuskan pengurus lain.',
+    ),
+    ('SAME_OFFICER', 'Persetujuan ini harus dari pengurus lain.'),
+    (
+      'USE_RESIGN',
+      'Untuk berhenti sendiri, pakai tombol Mundur dari pengurus.',
+    ),
+    ('INVALID_REASON', 'Tulis alasan 5 sampai 300 huruf.'),
+    ('NOT_COMMITTEE', 'Orang ini sudah bukan pengurus aktif.'),
+    (
+      'REMOVAL_PENDING',
+      'Sudah ada usulan untuk pengurus ini yang menunggu persetujuan.',
+    ),
+    (
+      'REQUEST_EXPIRED',
+      'Usulan sudah lewat 7 hari. Buat usulan baru kalau masih perlu.',
+    ),
+    ('ALREADY_DECIDED', 'Usulan ini sudah diputuskan.'),
+    (
+      'LAST_COMMITTEE',
+      'Anda pengurus terakhir yang bisa mengatur. Undang pengurus lain dulu sebelum mundur.',
+    ),
+    (
+      'RESERVED_CONFIG_KEY',
+      'Pengaturan ini diubah lewat kartu Akses pengurus.',
+    ),
     (
       'GUARD_ALREADY_LINKED',
       'Data satpam ini sudah terhubung ke akun Google lain. Hubungi koordinator keamanan.',
@@ -123,15 +153,15 @@ final class SupabaseErrorMapper {
     ),
     ('INVALID_SETUP_ITEM', 'Item ini wajib dan tidak bisa dilewati.'),
     // Alur warga (0021).
-    ('REGISTRATION_PENDING', 'Pendaftaran Anda masih menunggu persetujuan pengurus.'),
+    (
+      'REGISTRATION_PENDING',
+      'Pendaftaran Anda masih menunggu persetujuan pengurus.',
+    ),
     (
       'OTHER_REGISTRATION_PENDING',
       'Anda masih memiliki pendaftaran menunggu di komplek lain. Batalkan pendaftaran tersebut terlebih dahulu.',
     ),
-    (
-      'CANNOT_CANCEL',
-      'Pendaftaran yang sudah diproses tidak bisa dibatalkan.',
-    ),
+    ('CANNOT_CANCEL', 'Pendaftaran yang sudah diproses tidak bisa dibatalkan.'),
     (
       'REJECT_REASON_REQUIRED',
       'Tulis alasan penolakan supaya warga tahu yang harus diperbaiki.',
@@ -154,10 +184,7 @@ final class SupabaseErrorMapper {
       'PROOF_NOT_FOUND',
       'Foto bukti transfer belum ditemukan di server. Coba unggah ulang.',
     ),
-    (
-      'PROOF_OWNER_MISMATCH',
-      'Bukti transfer ini tercatat milik akun lain.',
-    ),
+    ('PROOF_OWNER_MISMATCH', 'Bukti transfer ini tercatat milik akun lain.'),
     (
       'REVERSAL_WINDOW_EXPIRED',
       'Pembatalan pencatatan tunai hanya bisa dilakukan dalam 24 jam setelah dicatat.',
@@ -171,7 +198,10 @@ final class SupabaseErrorMapper {
       'NOT_CASH_PAYMENT',
       'Hanya pencatatan bayar tunai yang dapat dibatalkan lewat menu ini.',
     ),
-    ('ALREADY_REVERSED', 'Pencatatan bayar tunai ini sudah dibatalkan sebelumnya.'),
+    (
+      'ALREADY_REVERSED',
+      'Pencatatan bayar tunai ini sudah dibatalkan sebelumnya.',
+    ),
     ('NO_UNPAID_BILLS', 'Tidak ada tagihan belum lunas untuk bulan ini.'),
   ];
 
@@ -926,6 +956,72 @@ class SupabaseRpcGateway {
     });
   }
 
+  // ---------------------------------------------------------------------------
+  // F-11: akses pengurus (0068)
+  // ---------------------------------------------------------------------------
+
+  /// Turns "pemeriksa kas ikut mengatur" on or off. Returns the stored value.
+  Future<AppResult<bool>> setAuditorCanManage(bool enabled) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'set_auditor_can_manage',
+        <String, dynamic>{'p_enabled': enabled},
+      );
+      return res['value'] == true;
+    });
+  }
+
+  /// Proposes stopping another pengurus' access. A second pengurus approves.
+  Future<AppResult<String>> requestCommitteeRemoval({
+    required String targetUserId,
+    required String reason,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'request_committee_removal',
+        <String, dynamic>{'p_target_user_id': targetUserId, 'p_reason': reason},
+      );
+      return (res['value'] as String?) ?? '';
+    });
+  }
+
+  Future<AppResult<void>> approveCommitteeRemoval(String requestId) {
+    return _guard(() async {
+      await _transport.callRpc('approve_committee_removal', <String, dynamic>{
+        'p_request_id': requestId,
+      });
+    });
+  }
+
+  Future<AppResult<void>> cancelCommitteeRemoval(String requestId) {
+    return _guard(() async {
+      await _transport.callRpc('cancel_committee_removal', <String, dynamic>{
+        'p_request_id': requestId,
+      });
+    });
+  }
+
+  /// Ends the caller's own pengurus terms today. Refused when no other
+  /// pengurus who can manage would be left.
+  Future<AppResult<void>> resignFromCommittee({String? reason}) {
+    return _guard(() async {
+      await _transport.callRpc('resign_from_committee', <String, dynamic>{
+        'p_reason': reason,
+      });
+    });
+  }
+
+  Future<AppResult<List<CommitteeRemovalRequest>>>
+  listCommitteeRemovalRequests() {
+    return _guard(() async {
+      final rows = await _transport.callRpcList(
+        'list_committee_removal_requests',
+        const <String, dynamic>{},
+      );
+      return rows.map(CommitteeRemovalRequest.fromJson).toList();
+    });
+  }
+
   /// Tahap 2.5: a new committee member must link a house in the complex
   /// (decision 4). The house is approved by another committee member.
   Future<AppResult<RemoteAcceptedCommitteeInvite>> acceptCommitteeInviteV2({
@@ -1413,10 +1509,7 @@ class SupabaseRpcGateway {
     });
   }
 
-  Future<AppResult<String>> resetGuardPin(
-    String guardId, {
-    String? newPin,
-  }) {
+  Future<AppResult<String>> resetGuardPin(String guardId, {String? newPin}) {
     return _guard(() async {
       final cleanPin = newPin?.trim();
       final res = await _transport.callRpc('reset_guard_pin', <String, dynamic>{
@@ -2663,17 +2756,15 @@ class SupabaseRpcGateway {
         '${d.day.toString().padLeft(2, '0')}';
 
     return _guard(() async {
-      final res = await _transport.callRpc(
-        'submit_house_watch',
-        <String, dynamic>{
-          'p_house_id': houseId,
-          'p_start_date': formatDateOnly(startDateWib),
-          'p_end_date': formatDateOnly(endDateWib),
-          'p_notes': notes,
-          'p_emergency_contact': emergencyContact,
-          'p_client_operation_id': ?clientOperationId,
-        },
-      );
+      final res = await _transport
+          .callRpc('submit_house_watch', <String, dynamic>{
+            'p_house_id': houseId,
+            'p_start_date': formatDateOnly(startDateWib),
+            'p_end_date': formatDateOnly(endDateWib),
+            'p_notes': notes,
+            'p_emergency_contact': emergencyContact,
+            'p_client_operation_id': ?clientOperationId,
+          });
       return _idFrom(res, 'submit_house_watch');
     });
   }
@@ -2917,16 +3008,14 @@ class RemoteSessionProfile {
         registrationRequestId: json['registration_request_id'] as String?,
         registrationComplexId: json['registration_complex_id'] as String?,
         registrationComplexName: json['registration_complex_name'] as String?,
-        registrationJoinCode:
-            (json['registration_join_code'] as String?) ?? '',
+        registrationJoinCode: (json['registration_join_code'] as String?) ?? '',
         registrationBlock: json['registration_block'] as String?,
         registrationNumber: json['registration_number'] as String?,
         registrationMemberType: json['registration_member_type'] as String?,
         registrationHouseStatus: json['registration_house_status'] as String?,
         registrationRejectionNote:
             json['registration_rejection_note'] as String?,
-        registrationOwnerConflict:
-            json['registration_owner_conflict'] == true,
+        registrationOwnerConflict: json['registration_owner_conflict'] == true,
       );
     }
     final rawHouses = json['house_ids'];
@@ -3223,6 +3312,8 @@ class RemoteCommitteeMember {
     required this.roleCodes,
     this.hasHouse = false,
     this.housePending = false,
+    this.isMe = false,
+    this.canManage = true,
   });
 
   factory RemoteCommitteeMember.fromJson(Map<String, dynamic> json) {
@@ -3242,6 +3333,14 @@ class RemoteCommitteeMember {
           : const <String>[],
       hasHouse: json['has_house'] == true,
       housePending: json['house_pending'] == true,
+      isMe: json['is_me'] == true,
+      // Older servers (before 0068) send no flag: treat every pengurus except
+      // a lone Pemeriksa Kas as able to manage.
+      canManage: json['can_manage'] is bool
+          ? json['can_manage'] as bool
+          : !(roles is List &&
+                roles.length == 1 &&
+                roles.first == 'pemeriksa_kas'),
     );
   }
 
@@ -3251,6 +3350,23 @@ class RemoteCommitteeMember {
   final List<String> roleCodes;
   final bool hasHouse;
   final bool housePending;
+
+  /// F-11 (0068): this row is the signed-in user.
+  final bool isMe;
+
+  /// F-11 (0068): this person may manage every pengurus feature.
+  final bool canManage;
+
+  CommitteeAccessMember toAccessMember() => CommitteeAccessMember(
+    userId: userId,
+    fullName: fullName,
+    positions: roleCodes
+        .map(CommitteePosition.fromServerCode)
+        .whereType<CommitteePosition>()
+        .toList(),
+    canManage: canManage,
+    isMe: isMe,
+  );
 }
 
 /// Result of `submit_registration_v2` / `resubmit_registration` (0021).

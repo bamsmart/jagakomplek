@@ -811,5 +811,45 @@
   },
   "vehicleRemovedSuccess": "Kendaraan dihapus.",
   "saveShortLabel": "Simpan",
-  "deleteShortLabel": "Hapus"
+  "deleteShortLabel": "Hapus",
+  "caTitle": "Akses pengurus",
+  "caInfo": "Semua pengurus bisa mengatur semua fitur. Pengeluaran besar tetap perlu persetujuan pengurus kedua, dan tidak ada yang menyetujui pembayaran rumahnya sendiri.",
+  "caCanManage": "Bisa mengatur semua fitur",
+  "caReadOnly": "Baca saja",
+  "caYou": "Anda",
+  "caAuditorToggle": "Pemeriksa kas ikut mengatur",
+  "caAuditorToggleHelp": "Kalau mati, pemeriksa kas hanya bisa melihat dan menandai pemeriksaan laporan.",
+  "caAuditorOn": "Pemeriksa kas sekarang bisa mengatur semua fitur.",
+  "caAuditorOff": "Pemeriksa kas kembali baca saja.",
+  "caRemoveAction": "Berhentikan",
+  "caRemoveTitle": "Berhentikan {name}?",
+  "@caRemoveTitle": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "caRemoveBody": "Usulan ini perlu disetujui pengurus lain dalam 7 hari. Setelah disetujui, akses pengurus {name} langsung berhenti.",
+  "@caRemoveBody": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "caReasonLabel": "Alasan",
+  "caReasonHint": "Contoh: tidak aktif tiga bulan",
+  "caReasonTooShort": "Tulis alasan minimal 5 huruf.",
+  "caSendProposal": "Kirim usulan",
+  "caProposalSent": "Usulan dikirim. Menunggu persetujuan pengurus lain.",
+  "caResignAction": "Mundur dari pengurus",
+  "caResignTitle": "Mundur dari pengurus?",
+  "caResignBody": "Akses pengurus Anda berhenti hari ini. Data yang sudah Anda catat tetap tersimpan.",
+  "caResignConfirm": "Ya, mundur",
+  "caResignDone": "Anda sudah mundur dari pengurus.",
+  "caPendingTitle": "Usulan menunggu persetujuan",
+  "caPendingItem": "{requester} mengusulkan memberhentikan {target}: {reason}",
+  "@caPendingItem": {
+    "placeholders": { "requester": { "type": "String" }, "target": { "type": "String" }, "reason": { "type": "String" } }
+  },
+  "caApprove": "Setujui",
+  "caCancelProposal": "Batalkan",
+  "caApproved": "Pemberhentian disetujui.",
+  "caCancelled": "Usulan dibatalkan.",
+  "caDemoOnly": "Di mode demo, pemberhentian dan mundur tidak dijalankan.",
+  "caLoadFailed": "Daftar pengurus belum bisa dimuat.",
+  "caRetry": "Coba lagi"
 }

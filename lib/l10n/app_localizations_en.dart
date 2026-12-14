@@ -1732,4 +1732,108 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteShortLabel => 'Delete';
+
+  @override
+  String get caTitle => 'Committee access';
+
+  @override
+  String get caInfo =>
+      'Every committee member can manage every feature. Large expenses still need a second member\'s approval, and nobody approves their own house\'s payment.';
+
+  @override
+  String get caCanManage => 'Can manage everything';
+
+  @override
+  String get caReadOnly => 'Read only';
+
+  @override
+  String get caYou => 'You';
+
+  @override
+  String get caAuditorToggle => 'Cash auditor can manage too';
+
+  @override
+  String get caAuditorToggleHelp =>
+      'When off, the cash auditor can only view and mark report checks.';
+
+  @override
+  String get caAuditorOn => 'The cash auditor can now manage every feature.';
+
+  @override
+  String get caAuditorOff => 'The cash auditor is read only again.';
+
+  @override
+  String get caRemoveAction => 'Remove';
+
+  @override
+  String caRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String caRemoveBody(String name) {
+    return 'Another committee member has 7 days to approve this. Once approved, $name\'s committee access stops right away.';
+  }
+
+  @override
+  String get caReasonLabel => 'Reason';
+
+  @override
+  String get caReasonHint => 'Example: inactive for three months';
+
+  @override
+  String get caReasonTooShort => 'Write a reason of at least 5 characters.';
+
+  @override
+  String get caSendProposal => 'Send proposal';
+
+  @override
+  String get caProposalSent =>
+      'Proposal sent. Waiting for another member\'s approval.';
+
+  @override
+  String get caResignAction => 'Step down';
+
+  @override
+  String get caResignTitle => 'Step down from the committee?';
+
+  @override
+  String get caResignBody =>
+      'Your committee access ends today. Everything you recorded stays saved.';
+
+  @override
+  String get caResignConfirm => 'Yes, step down';
+
+  @override
+  String get caResignDone => 'You have stepped down from the committee.';
+
+  @override
+  String get caPendingTitle => 'Proposals waiting for approval';
+
+  @override
+  String caPendingItem(String requester, String target, String reason) {
+    return '$requester proposes removing $target: $reason';
+  }
+
+  @override
+  String get caApprove => 'Approve';
+
+  @override
+  String get caCancelProposal => 'Cancel';
+
+  @override
+  String get caApproved => 'Removal approved.';
+
+  @override
+  String get caCancelled => 'Proposal cancelled.';
+
+  @override
+  String get caDemoOnly =>
+      'In demo mode, removing and stepping down are not run.';
+
+  @override
+  String get caLoadFailed => 'The committee list could not be loaded.';
+
+  @override
+  String get caRetry => 'Try again';
 }

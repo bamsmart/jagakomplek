@@ -113,7 +113,7 @@ final class FinanceAndPayrollEngine {
     required TransactionEntry expense,
     required UserAccount approver,
   }) {
-    if (!approver.hasCommitteeRole || approver.isAuditorOnly) {
+    if (!approver.hasCommitteeRole || approver.isReadOnlyCommittee) {
       return const AppFailure(
         AppException(
           code: 'UNAUTHORIZED_APPROVER',

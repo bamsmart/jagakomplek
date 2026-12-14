@@ -1736,4 +1736,108 @@ class AppLocalizationsBew extends AppLocalizations {
 
   @override
   String get deleteShortLabel => 'Hapus';
+
+  @override
+  String get caTitle => 'Akses pengurus';
+
+  @override
+  String get caInfo =>
+      'Semua pengurus bisa ngatur semua fitur. Pengeluaran gede tetep kudu disetujuin pengurus laen, dan kagak ada yang nyetujuin bayaran rumahnye sendiri.';
+
+  @override
+  String get caCanManage => 'Bisa ngatur semua fitur';
+
+  @override
+  String get caReadOnly => 'Baca doang';
+
+  @override
+  String get caYou => 'Situ';
+
+  @override
+  String get caAuditorToggle => 'Pemeriksa kas ikut ngatur';
+
+  @override
+  String get caAuditorToggleHelp =>
+      'Kalo mati, pemeriksa kas cuman bisa ngeliat ama nandain pemeriksaan laporan.';
+
+  @override
+  String get caAuditorOn => 'Pemeriksa kas sekarang bisa ngatur semua fitur.';
+
+  @override
+  String get caAuditorOff => 'Pemeriksa kas balik baca doang.';
+
+  @override
+  String get caRemoveAction => 'Berentiin';
+
+  @override
+  String caRemoveTitle(String name) {
+    return 'Berentiin $name?';
+  }
+
+  @override
+  String caRemoveBody(String name) {
+    return 'Usulan ini kudu disetujuin pengurus laen dalem 7 hari. Abis disetujuin, akses pengurus $name langsung berenti.';
+  }
+
+  @override
+  String get caReasonLabel => 'Alesan';
+
+  @override
+  String get caReasonHint => 'Contoh: kagak aktif tiga bulan';
+
+  @override
+  String get caReasonTooShort => 'Tulis alesan paling sedikit 5 huruf.';
+
+  @override
+  String get caSendProposal => 'Kirim usulan';
+
+  @override
+  String get caProposalSent =>
+      'Usulan dikirim. Nungguin persetujuan pengurus laen.';
+
+  @override
+  String get caResignAction => 'Mundur dari pengurus';
+
+  @override
+  String get caResignTitle => 'Mundur dari pengurus?';
+
+  @override
+  String get caResignBody =>
+      'Akses pengurus situ berenti hari ini. Data yang udeh situ catet tetep kesimpen.';
+
+  @override
+  String get caResignConfirm => 'Iye, mundur';
+
+  @override
+  String get caResignDone => 'Situ udeh mundur dari pengurus.';
+
+  @override
+  String get caPendingTitle => 'Usulan nungguin persetujuan';
+
+  @override
+  String caPendingItem(String requester, String target, String reason) {
+    return '$requester ngusulin berentiin $target: $reason';
+  }
+
+  @override
+  String get caApprove => 'Setujuin';
+
+  @override
+  String get caCancelProposal => 'Batalin';
+
+  @override
+  String get caApproved => 'Pemberentian disetujuin.';
+
+  @override
+  String get caCancelled => 'Usulan dibatalin.';
+
+  @override
+  String get caDemoOnly =>
+      'Di mode demo, pemberentian ama mundur kagak dijalanin.';
+
+  @override
+  String get caLoadFailed => 'Daftar pengurus belon bisa dimuat.';
+
+  @override
+  String get caRetry => 'Coba lagi';
 }

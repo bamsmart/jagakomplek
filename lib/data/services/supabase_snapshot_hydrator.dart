@@ -860,6 +860,7 @@ final class SupabaseSnapshotHydrator {
           .toList(),
       isApproved: profile.isApproved,
       whatsappReminderEnabled: profile.whatsappReminderEnabled,
+      auditorCanManage: snapshot.configurations['auditor_can_manage'] == true,
     );
 
     final checksByWatchId = <String, List<Map<String, dynamic>>>{};
@@ -1278,7 +1279,8 @@ final class SupabaseSnapshotHydrator {
             : _mapGuards(
                 complexId: complexId,
                 guardRows: slice.guards!,
-                guardRateRows: slice.guardRates ?? const <Map<String, dynamic>>[],
+                guardRateRows:
+                    slice.guardRates ?? const <Map<String, dynamic>>[],
                 userById: userById,
                 pinAuth: repo.pinAuthService,
                 nowWib: nowWib,
@@ -1348,7 +1350,8 @@ final class SupabaseSnapshotHydrator {
       case SnapshotSlice.community:
         final community = _mapCommunity(
           complexId: complexId,
-          announcementRows: slice.announcements ?? const <Map<String, dynamic>>[],
+          announcementRows:
+              slice.announcements ?? const <Map<String, dynamic>>[],
           complaintRows: slice.complaints ?? const <Map<String, dynamic>>[],
           historyRows: slice.complaintHistory ?? const <Map<String, dynamic>>[],
           linkRows: slice.links ?? const <Map<String, dynamic>>[],
@@ -1559,8 +1562,7 @@ final class SupabaseSnapshotHydrator {
       final phone = ((uRow?['phone'] as String?) ?? '').trim();
       final salary = latestSalaryByGuard[gId];
       final lockedUntil = _parseTimestampUtc(row['pin_locked_until']);
-      final failedAttempts =
-          (row['failed_pin_attempts'] as num?)?.toInt() ?? 0;
+      final failedAttempts = (row['failed_pin_attempts'] as num?)?.toInt() ?? 0;
       if ((lockedUntil != null &&
               lockedUntil.isAfter(DateTime.now().toUtc())) ||
           failedAttempts >= PinAuthService.maxFailedAttempts) {
@@ -1729,8 +1731,7 @@ final class SupabaseSnapshotHydrator {
             guardId: row['guard_id'] as String,
             window: PatrolWindow(
               roundNumber: (row['round_number'] as num?)?.toInt() ?? 1,
-              windowStartWib:
-                  _parseTimestampWib(row['window_start']) ?? nowWib,
+              windowStartWib: _parseTimestampWib(row['window_start']) ?? nowWib,
               windowEndWib: _parseTimestampWib(row['window_end']) ?? nowWib,
               toleranceEndWib:
                   _parseTimestampWib(row['tolerance_end']) ?? nowWib,
@@ -1760,8 +1761,7 @@ final class SupabaseSnapshotHydrator {
               pointsAwarded: (row['points_awarded'] as num?)?.toInt() ?? 5,
               notes: (row['notes'] as String?) ?? '',
               hasBeforeAndAfterPhotos:
-                  (beforePath ?? '').isNotEmpty &&
-                  (afterPath ?? '').isNotEmpty,
+                  (beforePath ?? '').isNotEmpty && (afterPath ?? '').isNotEmpty,
               beforePhotoPath: beforePath,
               afterPhotoPath: afterPath,
               status: _parseApprovalStatus(row['status'] as String?),
@@ -2056,11 +2056,7 @@ final class SupabaseSnapshotHydrator {
             targetValue: (row['target_value'] as String?) ?? '',
           ),
     ];
-    return (
-      announcements: announcements,
-      complaints: complaints,
-      links: links,
-    );
+    return (announcements: announcements, complaints: complaints, links: links);
   }
 
   static ComplexConfig _mapComplexConfig({
@@ -2082,6 +2078,8 @@ final class SupabaseSnapshotHydrator {
     if (rawFlags is Map) {
       merged['featureFlags'] = Map<String, dynamic>.from(rawFlags);
     }
+    // F-11: reserved key, written only by set_auditor_can_manage.
+    merged['auditorCanManage'] = configurations['auditor_can_manage'] == true;
     return ComplexConfig.fromJson(merged);
   }
 
