@@ -1889,4 +1889,68 @@ class AppLocalizationsEn extends AppLocalizations {
   String hwLastIssue(String note) {
     return 'Last issue: $note';
   }
+
+  @override
+  String get pdTitle => 'Paired post phones';
+
+  @override
+  String get pdLimitNote => 'Up to 5 active post phones per complex.';
+
+  @override
+  String get pdEmpty => 'No post phone is paired yet.';
+
+  @override
+  String get pdActive => 'Active';
+
+  @override
+  String get pdRevoked => 'Revoked';
+
+  @override
+  String pdLastSeen(String when) {
+    return 'Last active $when';
+  }
+
+  @override
+  String pdPairedBy(String name) {
+    return 'Paired by $name';
+  }
+
+  @override
+  String get pdRename => 'Rename';
+
+  @override
+  String get pdRevoke => 'Revoke';
+
+  @override
+  String pdRevokeTitle(String label) {
+    return 'Revoke $label?';
+  }
+
+  @override
+  String get pdRevokeBody =>
+      'This phone leaves post mode right away. To use it again, pair it with a new QR code.';
+
+  @override
+  String get pdRenameLabel => 'Post phone name';
+
+  @override
+  String get pdRenameHint => 'Example: North Gate Post';
+
+  @override
+  String get pdLabelInvalid => 'Use 2 to 40 characters for the name.';
+
+  @override
+  String get pdSave => 'Save';
+
+  @override
+  String get pdRenamed => 'Post phone name saved.';
+
+  @override
+  String get pdRevokedDone => 'Post phone revoked.';
+
+  @override
+  String get pdDemoOnly => 'The post phone list is not available in demo mode.';
+
+  @override
+  String get pdLoadFailed => 'The post phone list could not be loaded.';
 }

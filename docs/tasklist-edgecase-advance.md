@@ -387,6 +387,8 @@ Belum: saldo awal kas di `admin_onboarding_views.dart:2599` memakai `FilteringTe
 2. Sheet "Tambah satpam" hanya berisi: nama, nomor HP, gaji per shift (`RupiahField`), pilihan PIN (acak atau atur sendiri, F-09), tombol "Simpan". Memakai RPC atomik TA-03.
 3. Setelah simpan: layar hasil dengan PIN (sekali tampil, bisa salin/bagikan) dan tombol "Tambah satpam lain" atau "Selesai".
 
+> **Status (14 Des 2026, branch `feat/f11-akses-pengurus`): sebagian besar selesai.** Halaman "Tambah satpam" (`AdminAddGuardView`) sudah terpisah dari QR HP Pos dan jadwal. Daftar satpam dengan tombol Gaji/Atur PIN kini disembunyikan di halaman ini (`GuardSetupPanel(showGuardList: false)`); daftar itu tetap ada di tab Satpam. PIN bisa acak atau diatur sendiri (F-09). Belum: RPC atomik TA-03, layar hasil "Tambah satpam lain / Selesai", dan sheet lama `showGuardSetupSheet` masih menampilkan daftar.
+
 ### D-07 — Halaman QR HP Pos terpisah
 
 **Bukti:** tabel `pos_devices` (`0007:46`: id, complex_id, device_id, firebase_anon_sub UNIQUE, label, paired_by, paired_at, is_active, last_seen_at) dan RPC `revoke_pos_device` beserta metode gateway `revokePosDevice` (`supabase_rpc_gateway.dart:1637`) sudah ada, tapi tidak ada UI daftar perangkat maupun tombol cabut. `last_seen_at` hanya diperbarui saat pairing (`0008:534`, `0057:381`). Kalau HP Pos hilang, pengurus tidak bisa mencabutnya dari aplikasi.
@@ -400,6 +402,8 @@ Belum: saldo awal kas di `admin_onboarding_views.dart:2599` memakai `FilteringTe
 
 **Kasus batas:** QR discan dua perangkat bersamaan; HP Pos dipasang ulang setelah dicabut; pengurus mencabut perangkat yang sedang dipakai check-in (antrean offline harus ditolak dengan pesan jelas, bukan hilang diam-diam).
 
+> **Status (14 Des 2026, branch `feat/f11-akses-pengurus`): selesai untuk inti.** Halaman QR HP Pos sudah terpisah (route `pengurusPosQr`, dibuat sebelumnya). `0071_d07_pos_device_management.sql` menambah `list_pos_devices()` (semua pengurus), `rename_pos_device()` (pengurus inti, 2 sampai 40 huruf, dicatat di audit log), `touch_pos_device()` (tulis paling sering sekali per 10 menit, menolak HP yang dicabut dengan `POS_REVOKED`), batas 5 HP Pos aktif (`POS_LIMIT`, dengan kunci per komplek supaya dua scan bersamaan tidak lolos), dan pemasangan ulang membersihkan `revoked_at`. QR memang sudah sekali pakai dengan masa berlaku 10 menit. Aplikasi: kartu `PosDeviceListCard` di halaman QR (status, dipasang oleh, terakhir aktif, Ganti nama, Cabut), heartbeat dari HP Pos setiap kali layar dibuka (maks sekali per 10 menit), dan HP yang dicabut langsung keluar. Tes: pgTAP `33_d07_pos_devices_test.sql` (13 cek), `test/ui/d07_pos_device_list_test.dart`. Belum: pengatur waktu 15 menit saat aplikasi diam terbuka, dan pesan khusus untuk antrean offline yang ditolak setelah dicabut (sekarang memakai pesan `POS_REVOKED` umum).
+
 ### D-08 — Terbitkan jadwal di halaman terpisah
 
 **Bukti:** `GuardScheduleCard` (`admin_onboarding_views.dart:1760`) menempel di panel satpam; penerbitan lewat `publishGuardSchedule` (`guard_readiness_actions.dart:41`). Sub-tab jadwal (`admin_guards_patrol_views.dart:508`) dipilih lewat string.
@@ -408,6 +412,8 @@ Belum: saldo awal kas di `admin_onboarding_views.dart:2599` memakai `FilteringTe
 1. Route `/pengurus/jadwal/terbitkan` dengan alur: pilih periode → pratinjau kalender (siapa jaga kapan) → peringatan (slot kosong, satpam tanpa PIN, satpam jaga dua shift berturut) → ringkasan dampak TA-08 → tombol "Terbitkan".
 2. Sub-tab memakai enum, bukan string.
 3. Setelah terbit: notifikasi ke satpam, kartu jadwal usang hilang.
+
+> **Status (14 Des 2026, branch `feat/f11-akses-pengurus`): sebagian.** Halaman terpisah `AdminPublishScheduleView` (route `pengurusTerbitkanJadwal`) sudah ada, dan sub-tab Satpam & Patroli kini memakai enum `_GuardSubTab`. Belum: pratinjau kalender, peringatan slot kosong/satpam tanpa PIN/jaga dua shift berturut, dan ringkasan dampak TA-08.
 
 ---
 

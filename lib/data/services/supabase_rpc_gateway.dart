@@ -228,6 +228,13 @@ final class SupabaseErrorMapper {
       'Kontak darurat terbuka setelah Anda menandai ada kejanggalan.',
     ),
     ('INVALID_RESULT', 'Pilih hasil cek: aman atau ada kejanggalan.'),
+    // HP Pos (D-07, 0071).
+    (
+      'POS_LIMIT',
+      'Sudah ada 5 HP Pos aktif. Cabut HP Pos yang tidak dipakai dulu.',
+    ),
+    ('INVALID_LABEL', 'Nama HP Pos 2 sampai 40 huruf.'),
+    ('POS_NOT_FOUND', 'HP Pos ini tidak ditemukan. Muat ulang daftarnya.'),
   ];
 
   static AppException map(Object error) {
@@ -608,6 +615,41 @@ class RemoteCreatedComplex {
 
   /// The ketua's own house (`create_complex_v2`, migration 0017).
   final String? founderHouseId;
+}
+
+/// Satu HP Pos di halaman HP Pos (D-07, `0071`).
+@immutable
+class RemotePosDevice {
+  const RemotePosDevice({
+    required this.id,
+    required this.label,
+    required this.isActive,
+    this.pairedByName,
+    this.pairedAtUtc,
+    this.lastSeenAtUtc,
+  });
+
+  factory RemotePosDevice.fromJson(Map<String, dynamic> json) {
+    DateTime? ts(Object? v) =>
+        v is String ? DateTime.tryParse(v)?.toUtc() : null;
+    return RemotePosDevice(
+      id: json['id'] as String? ?? '',
+      label: (json['label'] as String?)?.trim().isNotEmpty == true
+          ? (json['label'] as String).trim()
+          : 'HP Pos',
+      isActive: json['is_active'] == true,
+      pairedByName: json['paired_by_name'] as String?,
+      pairedAtUtc: ts(json['paired_at']),
+      lastSeenAtUtc: ts(json['last_seen_at']),
+    );
+  }
+
+  final String id;
+  final String label;
+  final bool isActive;
+  final String? pairedByName;
+  final DateTime? pairedAtUtc;
+  final DateTime? lastSeenAtUtc;
 }
 
 @immutable
@@ -1839,6 +1881,37 @@ class SupabaseRpcGateway {
         <String, dynamic>{'p_join_code': joinCode.trim().toUpperCase()},
       );
       return RemoteComplexDirectoryEntry.fromJson(res);
+    });
+  }
+
+  /// HP Pos komplek untuk halaman HP Pos (D-07, `0071`).
+  Future<AppResult<List<RemotePosDevice>>> listPosDevices() {
+    return _guard(() async {
+      final rows = await _transport.callRpcList(
+        'list_pos_devices',
+        const <String, dynamic>{},
+      );
+      return rows.map(RemotePosDevice.fromJson).toList();
+    });
+  }
+
+  /// Ganti nama HP Pos (D-07, `0071`).
+  Future<AppResult<void>> renamePosDevice({
+    required String posDeviceId,
+    required String label,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('rename_pos_device', <String, dynamic>{
+        'p_pos_device_id': posDeviceId,
+        'p_label': label,
+      });
+    });
+  }
+
+  /// Heartbeat HP Pos; server menulis paling sering sekali per 10 menit.
+  Future<AppResult<void>> touchPosDevice() {
+    return _guard(() async {
+      await _transport.callRpc('touch_pos_device', const <String, dynamic>{});
     });
   }
 

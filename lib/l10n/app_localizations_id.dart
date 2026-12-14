@@ -1895,4 +1895,68 @@ class AppLocalizationsId extends AppLocalizations {
   String hwLastIssue(String note) {
     return 'Kejanggalan terakhir: $note';
   }
+
+  @override
+  String get pdTitle => 'HP Pos terpasang';
+
+  @override
+  String get pdLimitNote => 'Maksimal 5 HP Pos aktif per komplek.';
+
+  @override
+  String get pdEmpty => 'Belum ada HP Pos terpasang.';
+
+  @override
+  String get pdActive => 'Aktif';
+
+  @override
+  String get pdRevoked => 'Dicabut';
+
+  @override
+  String pdLastSeen(String when) {
+    return 'Terakhir aktif $when';
+  }
+
+  @override
+  String pdPairedBy(String name) {
+    return 'Dipasang oleh $name';
+  }
+
+  @override
+  String get pdRename => 'Ganti nama';
+
+  @override
+  String get pdRevoke => 'Cabut';
+
+  @override
+  String pdRevokeTitle(String label) {
+    return 'Cabut $label?';
+  }
+
+  @override
+  String get pdRevokeBody =>
+      'HP ini langsung keluar dari mode Pos. Untuk memakainya lagi, pasang ulang dengan QR baru.';
+
+  @override
+  String get pdRenameLabel => 'Nama HP Pos';
+
+  @override
+  String get pdRenameHint => 'Contoh: Pos Gerbang Utara';
+
+  @override
+  String get pdLabelInvalid => 'Nama HP Pos 2 sampai 40 huruf.';
+
+  @override
+  String get pdSave => 'Simpan';
+
+  @override
+  String get pdRenamed => 'Nama HP Pos disimpan.';
+
+  @override
+  String get pdRevokedDone => 'HP Pos dicabut.';
+
+  @override
+  String get pdDemoOnly => 'Di mode demo, daftar HP Pos tidak tersedia.';
+
+  @override
+  String get pdLoadFailed => 'Daftar HP Pos belum bisa dimuat.';
 }

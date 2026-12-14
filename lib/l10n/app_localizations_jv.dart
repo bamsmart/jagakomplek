@@ -1896,4 +1896,68 @@ class AppLocalizationsJv extends AppLocalizations {
   String hwLastIssue(String note) {
     return 'Kahanan aneh pungkasan: $note';
   }
+
+  @override
+  String get pdTitle => 'HP Pos sing kepasang';
+
+  @override
+  String get pdLimitNote => 'Paling akeh 5 HP Pos aktif saben komplek.';
+
+  @override
+  String get pdEmpty => 'Durung ana HP Pos sing kepasang.';
+
+  @override
+  String get pdActive => 'Aktif';
+
+  @override
+  String get pdRevoked => 'Dicabut';
+
+  @override
+  String pdLastSeen(String when) {
+    return 'Pungkasan aktif $when';
+  }
+
+  @override
+  String pdPairedBy(String name) {
+    return 'Dipasang dening $name';
+  }
+
+  @override
+  String get pdRename => 'Ganti jeneng';
+
+  @override
+  String get pdRevoke => 'Cabut';
+
+  @override
+  String pdRevokeTitle(String label) {
+    return 'Cabut $label?';
+  }
+
+  @override
+  String get pdRevokeBody =>
+      'HP iki langsung metu saka mode Pos. Yen arep dienggo maneh, pasang ulang nganggo QR anyar.';
+
+  @override
+  String get pdRenameLabel => 'Jeneng HP Pos';
+
+  @override
+  String get pdRenameHint => 'Contone: Pos Gerbang Lor';
+
+  @override
+  String get pdLabelInvalid => 'Jeneng HP Pos 2 nganti 40 huruf.';
+
+  @override
+  String get pdSave => 'Simpen';
+
+  @override
+  String get pdRenamed => 'Jeneng HP Pos disimpen.';
+
+  @override
+  String get pdRevokedDone => 'HP Pos dicabut.';
+
+  @override
+  String get pdDemoOnly => 'Ing mode demo, dhaptar HP Pos ora ana.';
+
+  @override
+  String get pdLoadFailed => 'Dhaptar HP Pos durung bisa dimuat.';
 }

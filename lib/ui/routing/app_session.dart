@@ -874,6 +874,7 @@ class AppSession extends ChangeNotifier {
         complexId == '00000000-0000-0000-0000-000000000000') {
       return;
     }
+    _touchPosDeviceThrottled();
     final last = _lastHydratedAtUtc;
     if (last != null && DateTime.now().toUtc().difference(last) < minInterval) {
       return;
@@ -885,6 +886,29 @@ class AppSession extends ChangeNotifier {
     }
     _needsFullRefresh = true;
     _scheduleRealtimeRefresh();
+  }
+
+  DateTime? _lastPosTouchUtc;
+
+  /// D-07: HP Pos sends "masih hidup" at most once per 10 minutes, so pengurus
+  /// see "Terakhir aktif" on the HP Pos list. A revoked device signs out.
+  void _touchPosDeviceThrottled() {
+    if (!_repository.isGuardPostDevice) return;
+    final gateway = effectiveRpcGateway;
+    if (gateway == null) return;
+    final now = DateTime.now().toUtc();
+    final last = _lastPosTouchUtc;
+    if (last != null && now.difference(last) < const Duration(minutes: 10)) {
+      return;
+    }
+    _lastPosTouchUtc = now;
+    unawaited(() async {
+      final res = await gateway.touchPosDevice();
+      final err = res.errorOrNull;
+      if (err != null && err.code == 'POS_REVOKED' && !_disposed) {
+        await handlePosDeviceRevoked(err.message);
+      }
+    }());
   }
 
   AppRoute _resolveRouteForProfile(

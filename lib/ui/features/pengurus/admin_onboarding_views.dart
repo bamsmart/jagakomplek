@@ -1118,10 +1118,15 @@ class GuardSetupPanel extends StatefulWidget {
     this.showTitle = true,
     this.title,
     this.onOpenPublishSchedule,
+    this.showGuardList = true,
   });
 
   final KomplekRepository repository;
   final bool showTitle;
+
+  /// D-06: the "Tambah satpam" page shows only the add form; the list with
+  /// Gaji / Atur PIN lives on the Satpam tab.
+  final bool showGuardList;
 
   /// Replaces the default "Tambah satpam" title.
   final String? title;
@@ -1552,7 +1557,7 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
             ),
           ),
         ],
-        if (guards.isNotEmpty) ...<Widget>[
+        if (widget.showGuardList && guards.isNotEmpty) ...<Widget>[
           const SizedBox(height: 16),
           Text(
             'Satpam terdaftar (${guards.length})',

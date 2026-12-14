@@ -3433,6 +3433,120 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Kejanggalan terakhir: {note}'**
   String hwLastIssue(String note);
+
+  /// No description provided for @pdTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'HP Pos terpasang'**
+  String get pdTitle;
+
+  /// No description provided for @pdLimitNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Maksimal 5 HP Pos aktif per komplek.'**
+  String get pdLimitNote;
+
+  /// No description provided for @pdEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada HP Pos terpasang.'**
+  String get pdEmpty;
+
+  /// No description provided for @pdActive.
+  ///
+  /// In id, this message translates to:
+  /// **'Aktif'**
+  String get pdActive;
+
+  /// No description provided for @pdRevoked.
+  ///
+  /// In id, this message translates to:
+  /// **'Dicabut'**
+  String get pdRevoked;
+
+  /// No description provided for @pdLastSeen.
+  ///
+  /// In id, this message translates to:
+  /// **'Terakhir aktif {when}'**
+  String pdLastSeen(String when);
+
+  /// No description provided for @pdPairedBy.
+  ///
+  /// In id, this message translates to:
+  /// **'Dipasang oleh {name}'**
+  String pdPairedBy(String name);
+
+  /// No description provided for @pdRename.
+  ///
+  /// In id, this message translates to:
+  /// **'Ganti nama'**
+  String get pdRename;
+
+  /// No description provided for @pdRevoke.
+  ///
+  /// In id, this message translates to:
+  /// **'Cabut'**
+  String get pdRevoke;
+
+  /// No description provided for @pdRevokeTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Cabut {label}?'**
+  String pdRevokeTitle(String label);
+
+  /// No description provided for @pdRevokeBody.
+  ///
+  /// In id, this message translates to:
+  /// **'HP ini langsung keluar dari mode Pos. Untuk memakainya lagi, pasang ulang dengan QR baru.'**
+  String get pdRevokeBody;
+
+  /// No description provided for @pdRenameLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama HP Pos'**
+  String get pdRenameLabel;
+
+  /// No description provided for @pdRenameHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Pos Gerbang Utara'**
+  String get pdRenameHint;
+
+  /// No description provided for @pdLabelInvalid.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama HP Pos 2 sampai 40 huruf.'**
+  String get pdLabelInvalid;
+
+  /// No description provided for @pdSave.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan'**
+  String get pdSave;
+
+  /// No description provided for @pdRenamed.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama HP Pos disimpan.'**
+  String get pdRenamed;
+
+  /// No description provided for @pdRevokedDone.
+  ///
+  /// In id, this message translates to:
+  /// **'HP Pos dicabut.'**
+  String get pdRevokedDone;
+
+  /// No description provided for @pdDemoOnly.
+  ///
+  /// In id, this message translates to:
+  /// **'Di mode demo, daftar HP Pos tidak tersedia.'**
+  String get pdDemoOnly;
+
+  /// No description provided for @pdLoadFailed.
+  ///
+  /// In id, this message translates to:
+  /// **'Daftar HP Pos belum bisa dimuat.'**
+  String get pdLoadFailed;
 }
 
 class _AppLocalizationsDelegate

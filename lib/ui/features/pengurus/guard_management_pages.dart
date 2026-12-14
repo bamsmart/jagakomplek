@@ -5,6 +5,7 @@ import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
+import 'package:jaga_komplek/ui/features/pengurus/pos_device_list_card.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
 /// Dedicated page for **Tambah Satpam** only (no QR HP Pos, no schedule publishing).
@@ -44,6 +45,7 @@ class AdminAddGuardView extends StatelessWidget {
                   child: GuardSetupPanel(
                     repository,
                     showTitle: false,
+                    showGuardList: false,
                     onOpenPublishSchedule: () =>
                         nav.push(AppRoute.pengurusTerbitkanJadwal),
                   ),
@@ -122,6 +124,8 @@ class AdminPosQrView extends StatelessWidget {
                   padding: const EdgeInsets.all(18),
                   child: PosDeviceQrPanel(repository, showTitle: false),
                 ),
+                const SizedBox(height: 12),
+                PosDeviceListCard(repository: repository),
               ],
             ),
           ),

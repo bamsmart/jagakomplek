@@ -38,7 +38,7 @@ class AdminGuardsAndPatrolSection extends StatefulWidget {
 
 class _AdminGuardsAndPatrolSectionState
     extends State<AdminGuardsAndPatrolSection> {
-  String _subTab = 'Patroli';
+  _GuardSubTab _subTab = _GuardSubTab.patroli;
 
   Future<void> _changeGuardPhoto(BuildContext context, GuardProfile g) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -296,22 +296,22 @@ class _AdminGuardsAndPatrolSectionState
           spacing: 8,
           runSpacing: 8,
           children:
-              <String>[
-                'Patroli',
-                'Jadwal',
-                'Satpam & Slip gaji',
-                'Analitik',
-                if (_showLocalOnlyTools) 'Penilaian',
+              <_GuardSubTab>[
+                _GuardSubTab.patroli,
+                _GuardSubTab.jadwal,
+                _GuardSubTab.satpam,
+                _GuardSubTab.analitik,
+                if (_showLocalOnlyTools) _GuardSubTab.penilaian,
               ].map((t) {
                 return ChoiceChip(
-                  label: Text(t),
+                  label: Text(t.label),
                   selected: _subTab == t,
                   onSelected: (_) => setState(() => _subTab = t),
                 );
               }).toList(),
         ),
         const SizedBox(height: 12),
-        if (_subTab == 'Patroli') ...<Widget>[
+        if (_subTab == _GuardSubTab.patroli) ...<Widget>[
           const Text(
             'Monitoring patroli gang & sanggahan (P10 / P11)',
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
@@ -511,7 +511,7 @@ class _AdminGuardsAndPatrolSectionState
                 ),
               ),
             ),
-        ] else if (_subTab == 'Jadwal') ...<Widget>[
+        ] else if (_subTab == _GuardSubTab.jadwal) ...<Widget>[
           _weekScheduleCard(repo),
           const SizedBox(height: 12),
           if (repo.currentUser.canManageGuards)
@@ -534,7 +534,9 @@ class _AdminGuardsAndPatrolSectionState
                   ),
                   const SizedBox(height: 10),
                   AppPrimaryButton(
-                    key: const ValueKey<String>('open_publish_schedule_page_btn'),
+                    key: const ValueKey<String>(
+                      'open_publish_schedule_page_btn',
+                    ),
                     label: 'Terbitkan jadwal',
                     icon: Icons.calendar_month_rounded,
                     onPressed: () {
@@ -644,7 +646,7 @@ class _AdminGuardsAndPatrolSectionState
                 ),
               ),
           ],
-        ] else if (_subTab == 'Satpam & Slip gaji') ...<Widget>[
+        ] else if (_subTab == _GuardSubTab.satpam) ...<Widget>[
           Row(
             children: <Widget>[
               Expanded(
@@ -867,7 +869,7 @@ class _AdminGuardsAndPatrolSectionState
                 },
               ),
             ),
-        ] else if (_subTab == 'Penilaian') ...<Widget>[
+        ] else if (_subTab == _GuardSubTab.penilaian) ...<Widget>[
           Row(
             children: <Widget>[
               const Expanded(
@@ -1011,7 +1013,7 @@ class _AdminGuardsAndPatrolSectionState
                 ),
               ),
             ),
-        ] else if (_subTab == 'Analitik') ...<Widget>[
+        ] else if (_subTab == _GuardSubTab.analitik) ...<Widget>[
           GuardAnalyticsView(repository: repo),
         ],
       ],
@@ -1021,3 +1023,16 @@ class _AdminGuardsAndPatrolSectionState
 
 String _fmtShifts(double v) =>
     v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+
+/// D-08: sub-tab Satpam & Patroli memakai enum, bukan string.
+enum _GuardSubTab {
+  patroli('Patroli'),
+  jadwal('Jadwal'),
+  satpam('Satpam & Slip gaji'),
+  analitik('Analitik'),
+  penilaian('Penilaian');
+
+  const _GuardSubTab(this.label);
+
+  final String label;
+}

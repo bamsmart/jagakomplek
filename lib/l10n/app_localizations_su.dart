@@ -1894,4 +1894,68 @@ class AppLocalizationsSu extends AppLocalizations {
   String hwLastIssue(String note) {
     return 'Kaayaan aneh pamungkas: $note';
   }
+
+  @override
+  String get pdTitle => 'HP Pos nu kapasang';
+
+  @override
+  String get pdLimitNote => 'Pangseueurna 5 HP Pos aktif per komplek.';
+
+  @override
+  String get pdEmpty => 'Teu acan aya HP Pos nu kapasang.';
+
+  @override
+  String get pdActive => 'Aktif';
+
+  @override
+  String get pdRevoked => 'Dicabut';
+
+  @override
+  String pdLastSeen(String when) {
+    return 'Pamungkas aktif $when';
+  }
+
+  @override
+  String pdPairedBy(String name) {
+    return 'Dipasang ku $name';
+  }
+
+  @override
+  String get pdRename => 'Ganti nami';
+
+  @override
+  String get pdRevoke => 'Cabut';
+
+  @override
+  String pdRevokeTitle(String label) {
+    return 'Cabut $label?';
+  }
+
+  @override
+  String get pdRevokeBody =>
+      'HP ieu langsung kaluar tina mode Pos. Upami bade dianggo deui, pasang deui ku QR énggal.';
+
+  @override
+  String get pdRenameLabel => 'Nami HP Pos';
+
+  @override
+  String get pdRenameHint => 'Conto: Pos Gerbang Kalér';
+
+  @override
+  String get pdLabelInvalid => 'Nami HP Pos 2 dugi ka 40 hurup.';
+
+  @override
+  String get pdSave => 'Simpen';
+
+  @override
+  String get pdRenamed => 'Nami HP Pos disimpen.';
+
+  @override
+  String get pdRevokedDone => 'HP Pos dicabut.';
+
+  @override
+  String get pdDemoOnly => 'Dina mode demo, daptar HP Pos teu aya.';
+
+  @override
+  String get pdLoadFailed => 'Daptar HP Pos teu acan tiasa dimuat.';
 }
