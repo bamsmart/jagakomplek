@@ -280,6 +280,8 @@ Tandai fungsi helper `STABLE`.
 
 **Catatan biaya:** Sentry versi gratis ada batasnya; jangan aktifkan paket berbayar tanpa izin Bams.
 
+> **Status (14 Des 2026, branch `feat/f11-akses-pengurus`): sebagian.** Ternyata sudah ada sebelumnya: tabel `client_errors` (`0007`), RPC `log_client_error` dengan batas 20 per jam (`0009`), `ClientErrorReporter` yang memasang `FlutterError.onError` dan `PlatformDispatcher.onError` dengan `SensitiveRedactor`, dan pemetaan kode error di `SupabaseErrorMapper`. Ditambah: `0074_ta06_client_errors_cleanup.sql` menghapus log lebih dari 30 hari (03.15 WIB bila pg_cron ada); tes pgTAP `36` (3 cek). Belum: Crashlytics Android (butuh konfigurasi native dan paket baru) dan halaman "Kesehatan aplikasi".
+
 ---
 
 ### TA-07 — Pipeline deploy
