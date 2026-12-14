@@ -22,13 +22,14 @@ SELECT throws_ok(
   'T-22: anonymous user cannot create complex'
 );
 
--- 3. T-22: lookup_complex_server enforces rate limit after 20 calls
+-- 3. T-22: lookup_complex_server enforces a rate limit. Since TA-04 (0073)
+-- wrong codes are limited sooner: 10 per hour per caller.
 SELECT set_config('request.jwt.claims', '{"sub":"rate-limit-uid","role":"authenticated"}', true);
 DO $$
 DECLARE
   i INTEGER;
 BEGIN
-  FOR i IN 1..20 LOOP
+  FOR i IN 1..10 LOOP
     PERFORM public.lookup_complex_server('NOPE00');
   END LOOP;
 END $$;
@@ -37,7 +38,7 @@ SELECT throws_ok(
   $$SELECT public.lookup_complex_server('NOPE00')$$,
   'P0001',
   'RATE_LIMITED',
-  'T-22: lookup_complex_server rate-limits after 20 requests'
+  'T-22/TA-04: lookup_complex_server rate-limits wrong codes'
 );
 
 -- 4. S-06: patrol_photos has archive_failed_at & archive_error columns

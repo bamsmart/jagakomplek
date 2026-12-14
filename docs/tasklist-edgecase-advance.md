@@ -254,6 +254,8 @@ Tandai fungsi helper `STABLE`.
 3. Tambah batas global per kode undangan (misalnya 200 per jam per `join_code` yang tidak ditemukan) untuk menahan enumerasi.
 4. Panjang `join_code` minimal 8 karakter tanpa huruf mirip (0/O, 1/I).
 
+> **Status (14 Des 2026, branch `feat/f11-akses-pengurus`): sebagian besar selesai.** `0073_ta04_rate_limit_cleanup_and_ip.sql`: `app.client_ip()` memakai `cf-connecting-ip` atau entri paling kanan `x-forwarded-for`; `lookup_complex_server` dibatasi per akun dan per IP sekaligus (akun anonim baru tidak lagi berarti kuota baru), kode salah dibatasi 10 per jam per pemanggil; `app.job_cleanup_rate_limits()` menghapus baris lebih dari 1 hari, dijadwalkan 03.00 WIB bila pg_cron ada. Tes: pgTAP `35_ta04_rate_limit_test.sql` (7 cek), tes 20 disesuaikan. Catatan: perlu dicek di gateway Supabase produksi bahwa entri paling kanan memang IP klien. Belum: kode komplek 8 karakter (huruf mirip memang sudah tidak dipakai; mengganti panjang kode lama butuh keputusan Bams).
+
 ---
 
 ### TA-05 — Form nyata terisi data demo
