@@ -300,6 +300,8 @@ Tandai fungsi helper `STABLE`.
 
 **Perbaikan:** saat terbit ulang, pertahankan tukar shift dan pengganti untuk tanggal yang slotnya tidak berubah. Tampilkan ringkasan sebelum menerbitkan: "3 tukar shift tetap, 1 batal karena slotnya dihapus". Kirim notifikasi ke satpam yang terdampak.
 
+> **Status (14 Des 2026, branch `feat/f11-akses-pengurus`): sebagian besar selesai.** `0075_ta08_keep_swaps_on_republish.sql`: kolom `shift_assignments.planned_guard_id` diisi trigger setiap kali satpam slot diganti di luar penerbitan (tukar shift, ambil tawaran, tunjuk pengganti). `publish_shift_schedule` kini mempertahankan pengganti bila rencana slot tidak berubah dan penggantinya masih aktif; bila rencana berubah, pengganti batal dan dihitung. Hasil RPC menambah `kept_overrides` dan `cancelled_overrides` (juga di log audit). Tes: pgTAP `37_ta08_keep_swaps_test.sql` (9 cek). Belum: ringkasan sebelum menerbitkan di layar dan notifikasi khusus ke satpam yang penggantinya batal (saat ini satpam melihat jadwal berubah lewat tanda belum dikonfirmasi).
+
 ---
 
 ## 4. Sedang lanjutan
