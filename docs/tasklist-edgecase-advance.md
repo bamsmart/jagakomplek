@@ -237,6 +237,8 @@ Tandai fungsi helper `STABLE`.
 
 **Tes:** pgTAP panggil dua kali dengan `client_operation_id` sama → satu baris.
 
+> **Status (14 Des 2026, branch `feat/f11-akses-pengurus`): selesai.** `0072_ta03_add_guard_atomic.sql` menambah `add_guard()`: satpam dan gajinya dalam satu transaksi (gaji ditolak = satpam batal), kunci operasi di kolom `guards.creation_op_id` (kirim ulang mengembalikan satpam yang sama tanpa PIN), nama + nomor HP yang sama dengan satpam aktif ditolak `GUARD_EXISTS`. Halaman Tambah satpam memakai RPC ini dan menyimpan kuncinya sampai berhasil. Tes: pgTAP `34_ta03_add_guard_test.sql` (8 cek). Belum: tawaran membuka data satpam yang sudah ada saat `GUARD_EXISTS` (sekarang hanya pesan).
+
 ---
 
 ### TA-04 — Rate limit: pembersihan dan IP palsu

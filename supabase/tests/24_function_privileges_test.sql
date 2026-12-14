@@ -166,6 +166,7 @@ SELECT is(
         'verify_payment_idempotent',
         -- Guards / POS / Patrol / Shifts / Payroll / Gate / Residents
         'acknowledge_schedule_change',
+        'add_guard',
         'add_guard_quick',
         'allow_guest_visit',
         'approve_cash_advance',

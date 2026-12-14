@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/idempotency_key.dart';
 import 'package:jaga_komplek/core/utils/indonesian_banks.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
@@ -1147,6 +1148,7 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
   GuardPhoneMode _mode = GuardPhoneMode.postShared;
   GuardType _type = GuardType.permanent;
   bool _scheduleStale = false;
+  String? _pendingAddOpId;
   GuardEnrollment? _last;
   bool _busy = false;
   String? _error;
@@ -1197,7 +1199,11 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
         _error = null;
       });
       try {
-        final remoteRes = await cloudAuth.rpcGateway.addGuardQuick(
+        final rates = _ratesFromForm();
+        // TA-03: one call adds the guard and the pay together. The key stays
+        // until it succeeds, so a retry after a lost reply never adds twice.
+        final opId = _pendingAddOpId ??= IdempotencyKeyGenerator.next('grd');
+        final remoteRes = await cloudAuth.rpcGateway.addGuard(
           fullName: _name.text.trim(),
           phone: _phone.text.trim(),
           phoneMode: _mode == GuardPhoneMode.personal
@@ -1205,26 +1211,17 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
               : 'post_shared',
           guardType: _type.name,
           initialPin: customPin.isEmpty ? null : customPin,
+          baseSalaryIdr: rates?.base,
+          reserveShiftRateIdr: rates?.reserve,
+          clientOperationId: opId,
         );
         if (!mounted) return;
         if (remoteRes.isFailure) {
           setState(() => _error = remoteRes.errorOrNull!.message);
           return;
         }
+        _pendingAddOpId = null;
         final added = remoteRes.valueOrNull!;
-        final rates = _ratesFromForm();
-        String? rateError;
-        if (rates != null) {
-          final rateRes = await cloudAuth.rpcGateway.setGuardRate(
-            guardId: added.guardId,
-            baseSalaryIdr: rates.base,
-            reserveShiftRateIdr: rates.reserve,
-          );
-          rateError = rateRes.isFailure
-              ? 'Satpam tersimpan, tetapi gajinya belum: '
-                    '${rateRes.errorOrNull!.message} Atur lagi lewat tombol Gaji.'
-              : null;
-        }
         // Reload from the server (Tahap 3.2): the guard keeps the server id,
         // so the PIN shown here is the one the post phone checks, and a
         // refresh never shows the same guard twice.
@@ -1247,7 +1244,11 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
           return;
         }
         setState(() {
-          _error = rateError;
+          // A resend of an add that already went through brings no PIN back.
+          _error = added.initialPin == null && added.inviteCode == null
+              ? 'Satpam ini sudah tersimpan tadi. PIN hanya tampil sekali; '
+                    'buat PIN baru lewat tombol Atur PIN di tab Satpam.'
+              : null;
           _scheduleStale = _needsSchedule(added.guardId);
           _last = GuardEnrollment(
             guard: serverGuard,

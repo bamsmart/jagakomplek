@@ -235,6 +235,10 @@ final class SupabaseErrorMapper {
     ),
     ('INVALID_LABEL', 'Nama HP Pos 2 sampai 40 huruf.'),
     ('POS_NOT_FOUND', 'HP Pos ini tidak ditemukan. Muat ulang daftarnya.'),
+    (
+      'GUARD_EXISTS',
+      'Satpam dengan nama dan nomor HP ini sudah terdaftar. Lihat daftar satpam.',
+    ),
   ];
 
   static AppException map(Object error) {
@@ -1547,6 +1551,34 @@ class SupabaseRpcGateway {
         'p_phone_mode': phoneMode,
         'p_guard_type': guardType,
         if (cleanPin != null && cleanPin.isNotEmpty) 'p_initial_pin': cleanPin,
+      });
+      return RemoteAddedGuard.fromJson(res);
+    });
+  }
+
+  /// TA-03: tambah satpam dan gajinya dalam satu transaksi. Kunci operasi
+  /// yang sama mengembalikan satpam yang sama (tanpa PIN).
+  Future<AppResult<RemoteAddedGuard>> addGuard({
+    required String fullName,
+    String phone = '',
+    String phoneMode = 'post_shared',
+    String guardType = 'permanent',
+    String? initialPin,
+    int? baseSalaryIdr,
+    int? reserveShiftRateIdr,
+    required String clientOperationId,
+  }) {
+    return _guard(() async {
+      final cleanPin = initialPin?.trim();
+      final res = await _transport.callRpc('add_guard', <String, dynamic>{
+        'p_full_name': fullName,
+        'p_phone': phone,
+        'p_phone_mode': phoneMode,
+        'p_guard_type': guardType,
+        if (cleanPin != null && cleanPin.isNotEmpty) 'p_initial_pin': cleanPin,
+        'p_base_salary_idr': ?baseSalaryIdr,
+        'p_reserve_shift_rate_idr': ?reserveShiftRateIdr,
+        'p_client_operation_id': clientOperationId,
       });
       return RemoteAddedGuard.fromJson(res);
     });
