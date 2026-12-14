@@ -107,7 +107,7 @@ SELECT throws_ok(
 -- 3. Sekretaris can add guard with custom 6-digit PIN
 SELECT guard_id AS g_custom, initial_pin AS pin_custom
 FROM public.add_guard_quick('Pak Slamet Custom', '0812333446', 'post_shared', 'permanent', '739204') \gset
-SELECT is(:'pin_custom', '739204', '3. Sekretaris can set custom 6-digit PIN when adding guard');
+SELECT is(:'pin_custom'::text, '739204'::text, '3. Sekretaris can set custom 6-digit PIN when adding guard');
 
 -- 4. Guard PIN omitted -> auto-generated safe 6-digit PIN
 SELECT guard_id AS g_auto, initial_pin AS pin_auto
@@ -140,8 +140,12 @@ SELECT
 FROM public.shifts s
 WHERE s.complex_id = :'cx'::uuid AND s.code = 'pagi';
 
+-- HP Pos yang sudah dipasangkan (sesi Firebase anonim) untuk absensi satpam.
+INSERT INTO public.pos_devices (complex_id, firebase_anon_sub, label, paired_by)
+VALUES (:'cx'::uuid, 't22_pos', 'HP Pos T22', :'uid_ketua'::uuid);
+
 -- 5. guard_check_in succeeds with committee-set custom PIN 739204
-SELECT pg_temp.as_user('t22_ketua');
+SELECT pg_temp.as_user('t22_pos');
 SELECT is(
   (
     public.guard_check_in(

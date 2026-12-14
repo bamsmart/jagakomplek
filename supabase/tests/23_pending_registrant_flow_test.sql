@@ -8,7 +8,7 @@
 -- 4) Approval restores access & emits registration_approved notification for registered push token.
 
 BEGIN;
-SELECT plan(17);
+SELECT plan(16);
 
 CREATE OR REPLACE FUNCTION pg_temp.as_user(p_sub TEXT)
 RETURNS VOID

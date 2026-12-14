@@ -26,6 +26,12 @@ RESET ROLE;
 INSERT INTO users (id, complex_id, auth_uid, full_name, phone, primary_role, is_approved)
 VALUES ('29000000-0000-0000-0000-000000000101', :'cx', 't29_satpam', 'Satpam Delta', '08127770002', 'satpam', TRUE);
 
+-- create_complex (versi singkat) tidak membuat rumah & rekening; siapkan manual.
+SELECT id AS ketua_uid FROM users WHERE auth_uid = 't29_ketua' \gset
+INSERT INTO houses (complex_id, block, number, gang, unique_code, status)
+VALUES (:'cx', 'D', '1', 'Gang 1', 101, 'occupied');
+INSERT INTO bank_accounts (complex_id, holder_user_id, bank_name, account_number_masked, holder_name, holder_role_label)
+VALUES (:'cx', :'ketua_uid', 'BCA', '****0002', 'Ketua D', 'Ketua');
 SELECT id AS house_id FROM houses WHERE complex_id = :'cx' LIMIT 1 \gset
 SELECT id AS bank_id FROM bank_accounts WHERE complex_id = :'cx' LIMIT 1 \gset
 SELECT id AS ketua_uid FROM users WHERE auth_uid = 't29_ketua' \gset

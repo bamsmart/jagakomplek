@@ -56,6 +56,8 @@ SELECT (submit_payment_idempotent(
   150000, 15, 150015
 )->>'payment_id')::uuid AS p1 \gset
 RESET ROLE;
+-- Panggilan internal (service role/job) tanpa sesi pengguna.
+SELECT set_config('request.jwt.claims', '{}', TRUE);
 
 SELECT ok(
   (SELECT success FROM verify_payment_atomic(:'p1', :'ketua_uid', FALSE, 'Kurang jelas #1')),
@@ -76,6 +78,8 @@ SELECT (submit_payment_idempotent(
   150000, 15, 150015
 )->>'payment_id')::uuid AS p2 \gset
 RESET ROLE;
+-- Panggilan internal (service role/job) tanpa sesi pengguna.
+SELECT set_config('request.jwt.claims', '{}', TRUE);
 SELECT verify_payment_atomic(:'p2', :'ketua_uid', FALSE, 'Kurang jelas #2');
 
 SELECT pg_temp.as_user('t12_warga');
@@ -85,6 +89,8 @@ SELECT (submit_payment_idempotent(
   150000, 15, 150015
 )->>'payment_id')::uuid AS p3 \gset
 RESET ROLE;
+-- Panggilan internal (service role/job) tanpa sesi pengguna.
+SELECT set_config('request.jwt.claims', '{}', TRUE);
 SELECT verify_payment_atomic(:'p3', :'ketua_uid', FALSE, 'Kurang jelas #3');
 
 -- 4th submission on 2026-12-01 must throw REVISION_LIMIT_REACHED.
@@ -105,6 +111,8 @@ SELECT (submit_payment_idempotent(
   1, 0, 1
 )->>'payment_id')::uuid AS p_under \gset
 RESET ROLE;
+-- Panggilan internal (service role/job) tanpa sesi pengguna.
+SELECT set_config('request.jwt.claims', '{}', TRUE);
 
 SELECT is(
   (SELECT success FROM verify_payment_atomic(:'p_under', '12000000-0000-0000-0000-000000000101', TRUE)),

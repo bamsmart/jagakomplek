@@ -35,7 +35,7 @@ GRANT EXECUTE ON FUNCTION pg_temp.as_anon() TO PUBLIC;
 -- 1. No unapproved function in `public` is executable by `anon`.
 SELECT is(
   COALESCE((
-    SELECT array_agg(DISTINCT p.proname ORDER BY p.proname)
+    SELECT array_agg(DISTINCT p.proname::text ORDER BY p.proname::text)
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
@@ -59,7 +59,7 @@ SELECT is(
 -- 2. No unapproved function in `public` is executable by `authenticated`.
 SELECT is(
   COALESCE((
-    SELECT array_agg(DISTINCT p.proname ORDER BY p.proname)
+    SELECT array_agg(DISTINCT p.proname::text ORDER BY p.proname::text)
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
@@ -207,7 +207,7 @@ SELECT is(
 -- 3. Internal functions must remain uncallable by `authenticated` and `anon`.
 SELECT is(
   COALESCE((
-    SELECT array_agg(DISTINCT p.proname ORDER BY p.proname)
+    SELECT array_agg(DISTINCT p.proname::text ORDER BY p.proname::text)
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
@@ -251,7 +251,7 @@ SELECT is(
 -- 4. Private `app.*_impl` functions are closed to `anon` and `authenticated`.
 SELECT is(
   COALESCE((
-    SELECT array_agg(DISTINCT p.proname ORDER BY p.proname)
+    SELECT array_agg(DISTINCT p.proname::text ORDER BY p.proname::text)
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'app'

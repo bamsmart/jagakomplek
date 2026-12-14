@@ -87,6 +87,12 @@ SELECT pg_temp.as_user('t28_ketua_b');
 SELECT complex_id AS cx_b FROM create_complex('Komplek Beta', 'Ketua B', '08128880002', 100000, 50000) \gset
 RESET ROLE;
 
+-- create_complex (versi singkat) tidak membuat rumah & rekening; siapkan manual.
+SELECT id AS ketua_a_uid FROM users WHERE auth_uid = 't28_ketua_a' \gset
+INSERT INTO houses (complex_id, block, number, gang, unique_code, status)
+VALUES (:'cx_a', 'A', '1', 'Gang 1', 101, 'occupied');
+INSERT INTO bank_accounts (complex_id, holder_user_id, bank_name, account_number_masked, holder_name, holder_role_label)
+VALUES (:'cx_a', :'ketua_a_uid', 'BCA', '****0001', 'Ketua A', 'Ketua');
 SELECT id AS house_a FROM houses WHERE complex_id = :'cx_a' LIMIT 1 \gset
 SELECT id AS comp_a FROM fee_components WHERE complex_id = :'cx_a' LIMIT 1 \gset
 SELECT id AS bank_a FROM bank_accounts WHERE complex_id = :'cx_a' LIMIT 1 \gset

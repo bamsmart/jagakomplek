@@ -3,7 +3,7 @@
 -- and verify client_hint does not suppress server-side duplicate-hash / OCR flags.
 
 BEGIN;
-SELECT plan(9);
+SELECT plan(8);
 
 CREATE OR REPLACE FUNCTION pg_temp.as_user(p_sub TEXT)
 RETURNS VOID
