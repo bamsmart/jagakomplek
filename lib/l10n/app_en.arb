@@ -573,5 +573,11 @@
   "pdRenamed": "Post phone name saved.",
   "pdRevokedDone": "Post phone revoked.",
   "pdDemoOnly": "The post phone list is not available in demo mode.",
-  "pdLoadFailed": "The post phone list could not be loaded."
+  "pdLoadFailed": "The post phone list could not be loaded.",
+  "cwDraftRestored": "Your earlier answers have been restored.",
+  "cwStartOver": "Start over",
+  "cashAmountReceivedLabel": "Amount received",
+  "cashReceiverLabel": "Money received by",
+  "cashNotesOptionalLabel": "Note (optional)",
+  "voidReasonLabel": "Reason for cancelling"
 }

@@ -573,5 +573,11 @@
   "pdRenamed": "Jeneng HP Pos disimpen.",
   "pdRevokedDone": "HP Pos dicabut.",
   "pdDemoOnly": "Ing mode demo, dhaptar HP Pos ora ana.",
-  "pdLoadFailed": "Dhaptar HP Pos durung bisa dimuat."
+  "pdLoadFailed": "Dhaptar HP Pos durung bisa dimuat.",
+  "cwDraftRestored": "Isian sampeyan sing mau wis dibalekake.",
+  "cwStartOver": "Wiwiti saka awal",
+  "cashAmountReceivedLabel": "Nominal sing ditampa",
+  "cashReceiverLabel": "Sing nampa dhuwit",
+  "cashNotesOptionalLabel": "Cathetan (opsional)",
+  "voidReasonLabel": "Alesan mbatalake"
 }

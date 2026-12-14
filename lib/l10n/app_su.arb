@@ -573,5 +573,11 @@
   "pdRenamed": "Nami HP Pos disimpen.",
   "pdRevokedDone": "HP Pos dicabut.",
   "pdDemoOnly": "Dina mode demo, daptar HP Pos teu aya.",
-  "pdLoadFailed": "Daptar HP Pos teu acan tiasa dimuat."
+  "pdLoadFailed": "Daptar HP Pos teu acan tiasa dimuat.",
+  "cwDraftRestored": "Eusian anjeun anu tadi parantos dipulihkeun.",
+  "cwStartOver": "Mimitian ti awal",
+  "cashAmountReceivedLabel": "Nominal anu ditampi",
+  "cashReceiverLabel": "Anu nampi artos",
+  "cashNotesOptionalLabel": "Catetan (opsional)",
+  "voidReasonLabel": "Alesan ngabatalkeun"
 }

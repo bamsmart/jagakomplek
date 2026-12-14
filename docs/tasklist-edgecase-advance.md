@@ -331,6 +331,8 @@ Belum: saldo awal kas di `admin_onboarding_views.dart:2599` memakai `FilteringTe
 
 **Kasus batas:** tempel teks "Rp 1.500.000,00", angka nol di depan, nilai kosong, nilai melebihi batas.
 
+> **Status (14 Des 2026, branch `feat/f11-akses-pengurus`): selesai.** Semua isian nominal memakai `RupiahInputFormatter`, termasuk saldo awal kas (`opening_amount_field`, dijaga `test/ui/design_requirements_test.dart`). `digitsOnly` yang tersisa hanya untuk PIN 6 angka. Belum: satu widget `RupiahField` bersama dan tes pemindai per label.
+
 ### D-02 — Pilihan bahasa pakai dropdown
 
 **Bukti:** `LanguagePickerCard` (`lib/ui/core/widgets/language_picker.dart`) menampilkan 5 kotak besar. Dipakai di `info_rating_profile_views.dart:822`, `admin_governance_setup_views.dart:654`, `satpam_views.dart:704`.
@@ -339,11 +341,15 @@ Belum: saldo awal kas di `admin_onboarding_views.dart:2599` memakai `FilteringTe
 
 **Kriteria:** tinggi kontrol maksimal satu baris (56 dp); bisa dipakai dengan pembaca layar.
 
+> **Status (14 Des 2026): selesai.** Kartu pengaturan memakai `DropdownButtonFormField`. Pemilih bahasa di layar masuk dan splash kini satu tombol kecil "ID ▾" yang membuka menu (bukan lima chip).
+
 ### D-03 — Pilihan tampilan pakai dropdown
 
 **Bukti:** `ThemePickerCard` (`theme_picker.dart`, 3 kotak) di `info_rating_profile_views.dart:824`, `admin_governance_setup_views.dart:656`, `satpam_views.dart:706`. Disimpan di SharedPreferences (`app_theme_controller.dart:41`).
 
 **Perbaikan:** satu baris "Tampilan: Kawung ▾" dengan dropdown berisi nama tema + titik warna kecil sebagai pratinjau. Letakkan bersebelahan dengan dropdown bahasa dalam satu kartu "Tampilan & bahasa".
+
+> **Status (14 Des 2026): selesai.** `ThemePickerCard` sudah dropdown (dijaga `design_requirements_test.dart`).
 
 ### D-04 — Semua dialog punya ikon X untuk menutup
 
@@ -354,6 +360,8 @@ Belum: saldo awal kas di `admin_onboarding_views.dart:2599` memakai `FilteringTe
 2. Dialog yang sengaja tidak bisa ditutup (`barrierDismissible: false` di `payment_proof_viewer.dart:57` dan `warga_onboarding_views.dart:573`): tetap tampilkan X, tetapi X meminta konfirmasi kalau ada data yang belum disimpan.
 3. Ganti semua pemanggilan langsung ke helper ini.
 4. Tes pemindai: `showDialog(` atau `showModalBottomSheet(` di luar file helper = gagal.
+
+> **Status (14 Des 2026): selesai untuk dialog.** Semua `AlertDialog` memakai `AppDialogTitle` dengan ikon X, dijaga tes pemindai di `design_requirements_test.dart`. Tidak ada lagi `showModalBottomSheet` di luar helper. Belum: X yang meminta konfirmasi saat ada isian belum tersimpan.
 
 ### D-05 — Setup wizard yang paling mudah
 
@@ -377,6 +385,8 @@ Belum: saldo awal kas di `admin_onboarding_views.dart:2599` memakai `FilteringTe
 **Kasus batas:** keluar di tengah lalu masuk dengan akun lain (draf tidak boleh bocor); mode offline; layar kecil 320 dp; huruf besar.
 
 **Kriteria penerimaan:** uji dengan 3 orang awam: komplek jadi dalam ≤ 3 menit tanpa bantuan; widget test seluruh alur dengan draf dipulihkan.
+
+> **Status (14 Des 2026): sebagian.** Wizard 4 langkah dengan bilah kemajuan, tombol Kembali, validasi di tempat, dan kunci idempoten sudah ada. Ditambah: isian disimpan sebagai draf di HP per akun (`CreateComplexDraftStore`, kedaluwarsa 14 hari), dipulihkan saat dibuka lagi dengan pilihan "Mulai dari awal", kunci idempoten ikut tersimpan supaya komplek tidak dibuat dua kali, draf dihapus setelah komplek jadi. Tes: `test/onboarding/d05_create_complex_draft_test.dart`. Belum: satu pertanyaan per layar, satpam pertama dan kode undangan di wizard, dan uji dengan 3 orang awam.
 
 ### D-06 — "Tambah satpam" hanya berisi tambah satpam
 

@@ -121,21 +121,37 @@ void main() {
         expect(find.text('Patroli Satpam Terpantau Real-Time'), findsOneWidget);
         expect(find.text('Lanjut'), findsOneWidget);
 
+        await tester.tap(
+          find.byKey(const ValueKey<String>('compact_language_chip_bar')),
+        );
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey<String>('lang_chip_en')));
         await tester.pumpAndSettle();
         expect(find.text('Real-Time Security Patrol Tracking'), findsOneWidget);
         expect(find.text('Next'), findsOneWidget);
 
+        await tester.tap(
+          find.byKey(const ValueKey<String>('compact_language_chip_bar')),
+        );
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey<String>('lang_chip_jv')));
         await tester.pumpAndSettle();
         expect(find.text('Patroli Satpam Kepantau Langsung'), findsOneWidget);
         expect(find.text('Terusake'), findsOneWidget);
 
+        await tester.tap(
+          find.byKey(const ValueKey<String>('compact_language_chip_bar')),
+        );
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey<String>('lang_chip_su')));
         await tester.pumpAndSettle();
         expect(find.text('Patroli Satpam Kapantau Langsung'), findsOneWidget);
         expect(find.text('Lajeng'), findsOneWidget);
 
+        await tester.tap(
+          find.byKey(const ValueKey<String>('compact_language_chip_bar')),
+        );
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey<String>('lang_chip_bew')));
         await tester.pumpAndSettle();
         expect(find.text('Patroli Satpam Ketauan Langsung'), findsOneWidget);

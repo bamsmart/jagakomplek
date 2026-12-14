@@ -1957,4 +1957,22 @@ class AppLocalizationsBew extends AppLocalizations {
 
   @override
   String get pdLoadFailed => 'Daftar HP Pos belon bisa dimuat.';
+
+  @override
+  String get cwDraftRestored => 'Isian lu yang tadi udeh dibalikin.';
+
+  @override
+  String get cwStartOver => 'Mulai dari awal';
+
+  @override
+  String get cashAmountReceivedLabel => 'Nominal yang diterima';
+
+  @override
+  String get cashReceiverLabel => 'Yang nerima duit';
+
+  @override
+  String get cashNotesOptionalLabel => 'Catetan (opsional)';
+
+  @override
+  String get voidReasonLabel => 'Alesan batalin';
 }

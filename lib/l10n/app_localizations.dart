@@ -3547,6 +3547,42 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Daftar HP Pos belum bisa dimuat.'**
   String get pdLoadFailed;
+
+  /// No description provided for @cwDraftRestored.
+  ///
+  /// In id, this message translates to:
+  /// **'Isian Anda yang tadi sudah dipulihkan.'**
+  String get cwDraftRestored;
+
+  /// No description provided for @cwStartOver.
+  ///
+  /// In id, this message translates to:
+  /// **'Mulai dari awal'**
+  String get cwStartOver;
+
+  /// No description provided for @cashAmountReceivedLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Nominal diterima'**
+  String get cashAmountReceivedLabel;
+
+  /// No description provided for @cashReceiverLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Penerima uang'**
+  String get cashReceiverLabel;
+
+  /// No description provided for @cashNotesOptionalLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan (opsional)'**
+  String get cashNotesOptionalLabel;
+
+  /// No description provided for @voidReasonLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Alasan pembatalan'**
+  String get voidReasonLabel;
 }
 
 class _AppLocalizationsDelegate

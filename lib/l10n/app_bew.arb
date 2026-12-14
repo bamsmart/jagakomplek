@@ -573,5 +573,11 @@
   "pdRenamed": "Nama HP Pos disimpen.",
   "pdRevokedDone": "HP Pos dicabut.",
   "pdDemoOnly": "Di mode demo, daftar HP Pos kagak ada.",
-  "pdLoadFailed": "Daftar HP Pos belon bisa dimuat."
+  "pdLoadFailed": "Daftar HP Pos belon bisa dimuat.",
+  "cwDraftRestored": "Isian lu yang tadi udeh dibalikin.",
+  "cwStartOver": "Mulai dari awal",
+  "cashAmountReceivedLabel": "Nominal yang diterima",
+  "cashReceiverLabel": "Yang nerima duit",
+  "cashNotesOptionalLabel": "Catetan (opsional)",
+  "voidReasonLabel": "Alesan batalin"
 }

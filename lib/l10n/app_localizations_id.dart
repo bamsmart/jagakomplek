@@ -1959,4 +1959,22 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pdLoadFailed => 'Daftar HP Pos belum bisa dimuat.';
+
+  @override
+  String get cwDraftRestored => 'Isian Anda yang tadi sudah dipulihkan.';
+
+  @override
+  String get cwStartOver => 'Mulai dari awal';
+
+  @override
+  String get cashAmountReceivedLabel => 'Nominal diterima';
+
+  @override
+  String get cashReceiverLabel => 'Penerima uang';
+
+  @override
+  String get cashNotesOptionalLabel => 'Catatan (opsional)';
+
+  @override
+  String get voidReasonLabel => 'Alasan pembatalan';
 }

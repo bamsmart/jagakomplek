@@ -10,6 +10,7 @@ import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/create_complex_draft_store.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
@@ -34,10 +35,14 @@ class CreateComplexView extends StatefulWidget {
     super.key,
     required this.repository,
     required this.nav,
+    this.draftStore,
   });
 
   final KomplekRepository repository;
   final AppNavigationController nav;
+
+  /// D-05: where the half-filled answers are kept. Injected in tests.
+  final CreateComplexDraftStore? draftStore;
 
   @override
   State<CreateComplexView> createState() => _CreateComplexViewState();
@@ -57,7 +62,12 @@ class _CreateComplexViewState extends State<CreateComplexView> {
 
   /// One key per form: a resend after a lost response returns the same
   /// complex instead of creating a second one.
-  final String _clientOperationId = IdempotencyKeyGenerator.next('cx');
+  /// Kept in the draft (D-05), so it survives closing the app.
+  String _clientOperationId = IdempotencyKeyGenerator.next('cx');
+  late final CreateComplexDraftStore _drafts =
+      widget.draftStore ?? CreateComplexDraftStore();
+  bool _draftChecked = false;
+  bool _draftRestored = false;
   final TextEditingController _securityFee = TextEditingController(
     text: RupiahFormatter.formatDigits(100000),
   );
@@ -74,6 +84,92 @@ class _CreateComplexViewState extends State<CreateComplexView> {
   int _step = 0;
   static const int _stepCount = 4;
 
+  String get _accountKey =>
+      AppSessionScope.maybeOf(context)?.cloudAuth?.currentFirebaseUser?.uid ??
+      'local';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_draftChecked) return;
+    _draftChecked = true;
+    unawaited(_restoreDraft());
+  }
+
+  Future<void> _restoreDraft() async {
+    final d = await _drafts.load(_accountKey);
+    if (d == null || !mounted) return;
+    String str(String k) => d[k] is String ? d[k]! as String : '';
+    setState(() {
+      _complexName.text = str('complexName');
+      _founderName.text = str('founderName');
+      _block.text = str('block');
+      _number.text = str('number');
+      _phone.text = str('phone');
+      _bankName.text = str('bankName');
+      _bankNumber.text = str('bankNumber');
+      _bankHolder.text = str('bankHolder');
+      if (str('securityFee').isNotEmpty) _securityFee.text = str('securityFee');
+      if (str('cleaningFee').isNotEmpty) _cleaningFee.text = str('cleaningFee');
+      _houseRented = d['houseRented'] == true;
+      final months = d['duesMonths'];
+      if (months is int && const <int>[3, 6, 12].contains(months)) {
+        _duesMonths = months;
+      }
+      final step = d['step'];
+      if (step is int) _step = step.clamp(0, _stepCount - 1);
+      if (str('opId').isNotEmpty) _clientOperationId = str('opId');
+      _draftRestored = true;
+    });
+  }
+
+  void _saveDraft() {
+    unawaited(
+      _drafts.save(_accountKey, <String, Object?>{
+        'complexName': _complexName.text,
+        'founderName': _founderName.text,
+        'block': _block.text,
+        'number': _number.text,
+        'phone': _phone.text,
+        'bankName': _bankName.text,
+        'bankNumber': _bankNumber.text,
+        'bankHolder': _bankHolder.text,
+        'securityFee': _securityFee.text,
+        'cleaningFee': _cleaningFee.text,
+        'houseRented': _houseRented,
+        'duesMonths': _duesMonths,
+        'step': _step,
+        'opId': _clientOperationId,
+      }),
+    );
+  }
+
+  void _startOver() {
+    unawaited(_drafts.clear(_accountKey));
+    setState(() {
+      for (final c in <TextEditingController>[
+        _complexName,
+        _founderName,
+        _block,
+        _number,
+        _phone,
+        _bankName,
+        _bankNumber,
+        _bankHolder,
+      ]) {
+        c.clear();
+      }
+      _securityFee.text = RupiahFormatter.formatDigits(100000);
+      _cleaningFee.text = RupiahFormatter.formatDigits(100000);
+      _houseRented = false;
+      _duesMonths = 12;
+      _step = 0;
+      _error = null;
+      _clientOperationId = IdempotencyKeyGenerator.next('cx');
+      _draftRestored = false;
+    });
+  }
+
   void _goNext() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     HapticFeedback.selectionClick();
@@ -81,6 +177,7 @@ class _CreateComplexViewState extends State<CreateComplexView> {
       _error = null;
       _step++;
     });
+    _saveDraft();
   }
 
   void _goBack() {
@@ -89,6 +186,7 @@ class _CreateComplexViewState extends State<CreateComplexView> {
         _error = null;
         _step--;
       });
+      _saveDraft();
       return;
     }
     if (!widget.nav.pop()) widget.nav.go(AppRoute.startChoice);
@@ -185,6 +283,7 @@ class _CreateComplexViewState extends State<CreateComplexView> {
         await session.refreshCloudMemberships();
         final hydrated = await session.hydrateActiveCloudComplex();
         if (!mounted) return;
+        if (hydrated.isSuccess) unawaited(_drafts.clear(_accountKey));
         if (hydrated.isFailure) {
           setState(
             () => _error =
@@ -236,6 +335,7 @@ class _CreateComplexViewState extends State<CreateComplexView> {
       });
       return;
     }
+    unawaited(_drafts.clear(_accountKey));
     session.openComplex(repo, initialRoute: AppRoute.pengurusPersiapan);
   }
 
@@ -285,6 +385,28 @@ class _CreateComplexViewState extends State<CreateComplexView> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   _WizardProgress(step: _step, total: _stepCount, label: title),
+                  if (_draftRestored) ...<Widget>[
+                    const SizedBox(height: 10),
+                    Row(
+                      key: const ValueKey<String>('create_draft_restored'),
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            l10n.cwDraftRestored,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          key: const ValueKey<String>('create_start_over'),
+                          onPressed: _startOver,
+                          child: Text(l10n.cwStartOver),
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   AppSurfaceCard(
                     padding: const EdgeInsets.all(18),

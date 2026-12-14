@@ -1953,4 +1953,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pdLoadFailed => 'The post phone list could not be loaded.';
+
+  @override
+  String get cwDraftRestored => 'Your earlier answers have been restored.';
+
+  @override
+  String get cwStartOver => 'Start over';
+
+  @override
+  String get cashAmountReceivedLabel => 'Amount received';
+
+  @override
+  String get cashReceiverLabel => 'Money received by';
+
+  @override
+  String get cashNotesOptionalLabel => 'Note (optional)';
+
+  @override
+  String get voidReasonLabel => 'Reason for cancelling';
 }

@@ -905,5 +905,11 @@
   "pdRenamed": "Nama HP Pos disimpan.",
   "pdRevokedDone": "HP Pos dicabut.",
   "pdDemoOnly": "Di mode demo, daftar HP Pos tidak tersedia.",
-  "pdLoadFailed": "Daftar HP Pos belum bisa dimuat."
+  "pdLoadFailed": "Daftar HP Pos belum bisa dimuat.",
+  "cwDraftRestored": "Isian Anda yang tadi sudah dipulihkan.",
+  "cwStartOver": "Mulai dari awal",
+  "cashAmountReceivedLabel": "Nominal diterima",
+  "cashReceiverLabel": "Penerima uang",
+  "cashNotesOptionalLabel": "Catatan (opsional)",
+  "voidReasonLabel": "Alasan pembatalan"
 }

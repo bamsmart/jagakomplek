@@ -1960,4 +1960,22 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get pdLoadFailed => 'Dhaptar HP Pos durung bisa dimuat.';
+
+  @override
+  String get cwDraftRestored => 'Isian sampeyan sing mau wis dibalekake.';
+
+  @override
+  String get cwStartOver => 'Wiwiti saka awal';
+
+  @override
+  String get cashAmountReceivedLabel => 'Nominal sing ditampa';
+
+  @override
+  String get cashReceiverLabel => 'Sing nampa dhuwit';
+
+  @override
+  String get cashNotesOptionalLabel => 'Cathetan (opsional)';
+
+  @override
+  String get voidReasonLabel => 'Alesan mbatalake';
 }

@@ -1958,4 +1958,22 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String get pdLoadFailed => 'Daptar HP Pos teu acan tiasa dimuat.';
+
+  @override
+  String get cwDraftRestored => 'Eusian anjeun anu tadi parantos dipulihkeun.';
+
+  @override
+  String get cwStartOver => 'Mimitian ti awal';
+
+  @override
+  String get cashAmountReceivedLabel => 'Nominal anu ditampi';
+
+  @override
+  String get cashReceiverLabel => 'Anu nampi artos';
+
+  @override
+  String get cashNotesOptionalLabel => 'Catetan (opsional)';
+
+  @override
+  String get voidReasonLabel => 'Alesan ngabatalkeun';
 }

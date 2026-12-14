@@ -511,7 +511,7 @@ class _AdminHousesResidentsSectionState
                     ],
                     onChanged: (_) => setDialogState(() => dialogError = null),
                     decoration: InputDecoration(
-                      labelText: 'Nominal diterima',
+                      labelText: context.l10n.cashAmountReceivedLabel,
                       prefixText: 'Rp ',
                       helperText: unpaidDue > 0
                           ? 'Sisa tagihan ${month.shortLabel}: ${RupiahFormatter.format(unpaidDue, withSpace: true)}'
@@ -541,8 +541,8 @@ class _AdminHousesResidentsSectionState
                     controller: receiverCtrl,
                     inputFormatters: AppInputFormatters.personName,
                     onChanged: (_) => setDialogState(() => dialogError = null),
-                    decoration: const InputDecoration(
-                      labelText: 'Penerima uang',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.cashReceiverLabel,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -551,8 +551,8 @@ class _AdminHousesResidentsSectionState
                     controller: notesCtrl,
                     maxLines: 2,
                     inputFormatters: AppInputFormatters.note,
-                    decoration: const InputDecoration(
-                      labelText: 'Catatan (opsional)',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.cashNotesOptionalLabel,
                     ),
                   ),
                   if (dialogError != null) ...<Widget>[
@@ -610,10 +610,7 @@ class _AdminHousesResidentsSectionState
     if (recorded == true && sheetContext.mounted) {
       Navigator.of(sheetContext).pop();
       if (hostContext.mounted) {
-        _showMessage(
-          hostContext,
-          'Bayar tunai ${house.displayLabel} dicatat.',
-        );
+        _showMessage(hostContext, 'Bayar tunai ${house.displayLabel} dicatat.');
       }
     }
   }
@@ -656,8 +653,8 @@ class _AdminHousesResidentsSectionState
                     maxLines: 2,
                     inputFormatters: AppInputFormatters.note,
                     onChanged: (_) => setDialogState(() => dialogError = null),
-                    decoration: const InputDecoration(
-                      labelText: 'Alasan pembatalan',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.voidReasonLabel,
                       helperText: 'Minimal 3 karakter untuk jejak audit.',
                     ),
                   ),
@@ -782,19 +779,17 @@ class _AdminHousesResidentsSectionState
             tone: SemanticTone.warning,
             icon: Icons.visibility_off_outlined,
           ),
-          if (widget.repository.currentUser.canManageCommitteeFeatures) ...<
-            Widget
-          >[
+          if (widget
+              .repository
+              .currentUser
+              .canManageCommitteeFeatures) ...<Widget>[
             const SizedBox(height: 10),
             AppPrimaryButton(
               key: const ValueKey<String>('admin_add_titip_rumah_btn'),
               icon: Icons.home_work_outlined,
               label: 'Catat titip rumah',
               onPressed: () => unawaited(
-                showTitipRumahFormSheet(
-                  context,
-                  repository: widget.repository,
-                ),
+                showTitipRumahFormSheet(context, repository: widget.repository),
               ),
             ),
           ],
@@ -1238,9 +1233,7 @@ class _AdminDuesAndMutationsSectionState
         child: StatefulBuilder(
           builder: (ctx, setModalState) => AlertDialog(
             scrollable: true,
-            title: AppDialogTitle(
-              title: ctx.l10n.dialogCreateSpecialDuesTitle,
-            ),
+            title: AppDialogTitle(title: ctx.l10n.dialogCreateSpecialDuesTitle),
             content: Form(
               key: formKey,
               autovalidateMode: AutovalidateMode.onUserInteraction,
