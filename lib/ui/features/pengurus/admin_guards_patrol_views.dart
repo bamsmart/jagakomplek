@@ -26,10 +26,12 @@ class AdminGuardsAndPatrolSection extends StatefulWidget {
     super.key,
     required this.repository,
     this.nav,
+    this.initialSubTab,
   });
 
   final KomplekRepository repository;
   final AppNavigationController? nav;
+  final String? initialSubTab;
 
   @override
   State<AdminGuardsAndPatrolSection> createState() =>
@@ -38,7 +40,36 @@ class AdminGuardsAndPatrolSection extends StatefulWidget {
 
 class _AdminGuardsAndPatrolSectionState
     extends State<AdminGuardsAndPatrolSection> {
-  _GuardSubTab _subTab = _GuardSubTab.patroli;
+  late _GuardSubTab _subTab;
+
+  @override
+  void initState() {
+    super.initState();
+    _subTab = _parseSubTab(widget.initialSubTab ?? widget.nav?.adminGuardSubTab);
+  }
+
+  @override
+  void didUpdateWidget(AdminGuardsAndPatrolSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final requested = widget.initialSubTab ?? widget.nav?.adminGuardSubTab;
+    if (requested != null) {
+      final parsed = _parseSubTab(requested);
+      if (parsed != _subTab) {
+        setState(() => _subTab = parsed);
+      }
+    }
+  }
+
+  static _GuardSubTab _parseSubTab(String? raw) {
+    return switch (raw) {
+      'satpam' => _GuardSubTab.satpam,
+      'jadwal' => _GuardSubTab.jadwal,
+      'patroli' => _GuardSubTab.patroli,
+      'analitik' => _GuardSubTab.analitik,
+      'penilaian' => _GuardSubTab.penilaian,
+      _ => _GuardSubTab.patroli,
+    };
+  }
 
   Future<void> _changeGuardPhoto(BuildContext context, GuardProfile g) async {
     final messenger = ScaffoldMessenger.of(context);

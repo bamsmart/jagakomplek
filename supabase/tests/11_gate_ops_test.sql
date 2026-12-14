@@ -38,6 +38,12 @@ INSERT INTO guest_visits (id, complex_id, target_house_id, guest_name, purpose, 
 INSERT INTO packages (id, complex_id, house_id, recipient_name, pickup_code, arrival_photo_url, received_by_guard_id) VALUES
   ('11000000-0000-0000-0000-000000000301', :'cx', '11000000-0000-0000-0000-000000000001', 'Warga F1', '1234', 'cx/pkg.jpg', '11000000-0000-0000-0000-000000000150');
 
+-- Sejak 0070 cek rumah hanya untuk rumah yang sedang dititipkan.
+INSERT INTO house_watches (complex_id, house_id, submitted_by, start_date, end_date)
+SELECT :'cx', '11000000-0000-0000-0000-000000000001', u.id,
+       (NOW() AT TIME ZONE 'Asia/Jakarta')::date, (NOW() AT TIME ZONE 'Asia/Jakarta')::date + 2
+FROM users u WHERE u.auth_uid = 'o11_ketua';
+
 SELECT pg_temp.as_user('o11_ketua');
 
 SELECT lives_ok(

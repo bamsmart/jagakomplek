@@ -178,11 +178,13 @@ class AppNavigationController extends ChangeNotifier {
   final List<AppRoute> _stack;
   final List<String> _adminSectionStack = <String>[defaultAdminSection];
   String? _selectedPatrolCheckpointId;
+  String? _adminGuardSubTab;
 
   List<AppRoute> get stack => List<AppRoute>.unmodifiable(_stack);
   AppRoute get currentRoute => _stack.last;
   String get currentAdminSection => _adminSectionStack.last;
   String? get selectedPatrolCheckpointId => _selectedPatrolCheckpointId;
+  String? get adminGuardSubTab => _adminGuardSubTab;
 
   /// Top-level Warga tab index (max 4 bottom nav items per UX rules).
   int get wargaTabIndex {
@@ -338,10 +340,12 @@ class AppNavigationController extends ChangeNotifier {
 
   /// Tracks Pengurus dashboard section history so Back navigates through
   /// visited sections before prompting to exit on the Home section.
-  void selectAdminSection(String section) {
+  void selectAdminSection(String section, {String? subTab}) {
+    _adminGuardSubTab = subTab;
     if (section == defaultAdminSection) {
       if (_adminSectionStack.length == 1 &&
           _adminSectionStack.first == defaultAdminSection) {
+        if (subTab != null) notifyListeners();
         return;
       }
       _adminSectionStack
@@ -350,7 +354,10 @@ class AppNavigationController extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    if (_adminSectionStack.last == section) return;
+    if (_adminSectionStack.last == section) {
+      notifyListeners();
+      return;
+    }
     _adminSectionStack.remove(section);
     _adminSectionStack.add(section);
     notifyListeners();

@@ -739,6 +739,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
       'Jadwal & patroli' => AdminGuardsAndPatrolSection(
         repository: widget.repository,
         nav: widget.nav,
+        initialSubTab: widget.nav.adminGuardSubTab,
       ),
       'Keuangan & laporan' => AdminFinanceReportsSection(
         repository: widget.repository,

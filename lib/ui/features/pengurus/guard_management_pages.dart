@@ -191,7 +191,7 @@ class AdminPublishScheduleView extends StatelessWidget {
                               'publish_schedule_edit_shift_btn',
                             ),
                             onPressed: () =>
-                                nav.push(AppRoute.pengurusPersiapan),
+                                showShiftSetupSheet(context, repository),
                             child: const Text('Ubah jam shift'),
                           ),
                         ],

@@ -196,11 +196,15 @@ class ComplexReadinessCard extends StatelessWidget {
       // Jadwal shift diterbitkan dari halaman Terbitkan Jadwal terpisah.
       ReadinessItem.jadwalShift => (
         done ? 'Ubah' : 'Atur',
-        () => nav.push(AppRoute.pengurusTerbitkanJadwal),
+        done
+            ? () => nav.push(AppRoute.pengurusTerbitkanJadwal)
+            : () => showShiftSetupSheet(context, repository),
       ),
       ReadinessItem.satpamTerdaftar => (
         done ? 'Lihat' : 'Tambah',
-        () => nav.push(AppRoute.pengurusTambahSatpam),
+        done
+            ? () => nav.selectAdminSection('Jadwal & patroli', subTab: 'satpam')
+            : () => nav.push(AppRoute.pengurusTambahSatpam),
       ),
       ReadinessItem.hpSatpamAktif || ReadinessItem.masukShiftPertama => (
         done ? 'Lihat' : 'Buat QR',
@@ -265,53 +269,60 @@ class _ReadinessRow extends StatelessWidget {
     final isSkipped = readiness.isSkipped(item);
     return Padding(
       key: ValueKey<String>('readiness_row_${item.name}'),
-      padding: const EdgeInsets.only(top: 10),
-      child: Row(
-        children: <Widget>[
-          Icon(
-            isDone
-                ? Icons.check_circle_rounded
-                : isSkipped
-                ? Icons.remove_circle_outline_rounded
-                : Icons.radio_button_unchecked,
-            size: 22,
-            color: isDone ? AppColors.successText : AppColors.textMuted,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  item.title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
+      padding: const EdgeInsets.only(top: 6),
+      child: InkWell(
+        onTap: action?.$2,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+          child: Row(
+            children: <Widget>[
+              Icon(
+                isDone
+                    ? Icons.check_circle_rounded
+                    : isSkipped
+                    ? Icons.remove_circle_outline_rounded
+                    : Icons.radio_button_unchecked,
+                size: 22,
+                color: isDone ? AppColors.successText : AppColors.textMuted,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      item.title,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      isSkipped ? 'Dilewati. ${item.hint}' : item.hint,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  isSkipped ? 'Dilewati. ${item.hint}' : item.hint,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: AppColors.textSecondary,
-                  ),
+              ),
+              if (onSkip != null)
+                TextButton(
+                  key: ValueKey<String>('readiness_skip_${item.name}'),
+                  onPressed: onSkip,
+                  child: const Text('Lewati'),
                 ),
-              ],
-            ),
+              if (action != null)
+                TextButton(
+                  key: ValueKey<String>('readiness_open_${item.name}'),
+                  onPressed: action!.$2,
+                  child: Text(action!.$1),
+                ),
+            ],
           ),
-          if (onSkip != null)
-            TextButton(
-              key: ValueKey<String>('readiness_skip_${item.name}'),
-              onPressed: onSkip,
-              child: const Text('Lewati'),
-            ),
-          if (action != null)
-            TextButton(
-              key: ValueKey<String>('readiness_open_${item.name}'),
-              onPressed: action!.$2,
-              child: Text(action!.$1),
-            ),
-        ],
+        ),
       ),
     );
   }
@@ -3088,6 +3099,198 @@ class _PhoneChangeRequestsCardState extends State<PhoneChangeRequestsCard> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Modal sheet for configuring guard shifts (number of shifts & start hours).
+Future<void> showShiftSetupSheet(
+  BuildContext context,
+  KomplekRepository repository,
+) {
+  return _showSheet(
+    context,
+    (_) => _ShiftSetupSheet(repository),
+  );
+}
+
+class _ShiftSetupSheet extends StatefulWidget {
+  const _ShiftSetupSheet(this.repository);
+
+  final KomplekRepository repository;
+
+  @override
+  State<_ShiftSetupSheet> createState() => _ShiftSetupSheetState();
+}
+
+class _ShiftSetupSheetState extends State<_ShiftSetupSheet> {
+  late List<int> _starts;
+  bool _busy = false;
+  String? _error;
+
+  KomplekRepository get _repo => widget.repository;
+
+  @override
+  void initState() {
+    super.initState();
+    final current = List<ShiftConfig>.of(_repo.shiftConfigs)
+      ..sort((a, b) => a.code.index.compareTo(b.code.index));
+    _starts =
+        (current.length == 2 || current.length == 3) &&
+            ShiftConfig.validatePlan(current) == null
+        ? current.map((s) => s.startHour).toList()
+        : List<int>.of(ShiftConfig.defaultStartsFor(3));
+  }
+
+  static String _hour(int h) => '${h.toString().padLeft(2, '0')}.00';
+
+  Future<void> _save() async {
+    if (_busy) return;
+    final plan = ShiftConfig.planFromStarts(_starts);
+    final invalid = ShiftConfig.validatePlan(plan);
+    if (invalid != null) {
+      setState(() => _error = invalid);
+      return;
+    }
+    final session = AppSessionScope.maybeOf(context);
+    final rpc = _repo.isDemoMode ? null : session?.effectiveRpcGateway;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      if (rpc == null) {
+        final res = _repo.setShiftConfigsLocally(plan);
+        if (res.isFailure) {
+          setState(() => _error = res.errorOrNull!.message);
+          return;
+        }
+      } else {
+        final res = await rpc.setShiftConfigs(plan);
+        if (!mounted) return;
+        if (res.isFailure) {
+          setState(() => _error = res.errorOrNull!.message);
+          return;
+        }
+        await session!.hydrateActiveCloudComplex(
+          preserveRoute: true,
+          inPlaceIfSameComplex: true,
+        );
+        if (!mounted) return;
+      }
+      if (mounted) {
+        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Pengaturan shift tersimpan.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final plan = ShiftConfig.planFromStarts(_starts);
+    final invalid = ShiftConfig.validatePlan(plan);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        const _SheetTitle(
+          'Pengaturan shift',
+          'Atur jumlah shift dan jam mulai tiap shift. Jam selesai mengikuti shift berikutnya.',
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 8,
+          children: <Widget>[
+            for (final n in const <int>[2, 3])
+              ChoiceChip(
+                key: ValueKey<String>('shift_setup_count_$n'),
+                label: Text('$n shift (${24 ~/ n} jam)'),
+                selected: _starts.length == n,
+                onSelected: (_) => setState(() {
+                  _error = null;
+                  _starts = List<int>.of(ShiftConfig.defaultStartsFor(n));
+                }),
+              ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        for (var i = 0; i < plan.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              children: <Widget>[
+                SizedBox(
+                  width: 64,
+                  child: Text(
+                    plan[i].label,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Text(
+                  'mulai',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                DropdownButton<int>(
+                  key: ValueKey<String>('shift_setup_start_$i'),
+                  value: _starts[i],
+                  items: <DropdownMenuItem<int>>[
+                    for (var h = 0; h < 24; h++)
+                      DropdownMenuItem<int>(
+                        value: h,
+                        child: Text(_hour(h)),
+                      ),
+                  ],
+                  onChanged: (h) {
+                    if (h == null) return;
+                    setState(() {
+                      _error = null;
+                      _starts[i] = h;
+                    });
+                  },
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'sampai ${_hour(plan[i].endHour)} '
+                    '(${plan[i].durationHours} jam)',
+                    key: ValueKey<String>('shift_setup_end_$i'),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (invalid != null || _error != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              _error ?? invalid!,
+              style: TextStyle(fontSize: 14, color: AppColors.warningText),
+            ),
+          ),
+        const SizedBox(height: 14),
+        AppPrimaryButton(
+          key: const ValueKey<String>('shift_setup_save_btn'),
+          label: _busy ? 'Menyimpan shift...' : 'Simpan pengaturan shift',
+          icon: Icons.check_rounded,
+          onPressed: _busy || invalid != null ? null : () => unawaited(_save()),
+        ),
+      ],
     );
   }
 }
