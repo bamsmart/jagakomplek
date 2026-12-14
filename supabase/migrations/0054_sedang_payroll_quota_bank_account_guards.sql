@@ -71,7 +71,7 @@ BEGIN
   FROM public.payslips
   WHERE guard_id = p_guard_id AND period_month = v_month AND complex_id = v_complex_id;
 
-  IF FOUND AND v_existing.paid_transaction_id IS NOT NULL THEN
+  IF v_existing.id IS NOT NULL AND v_existing.paid_transaction_id IS NOT NULL THEN
     RAISE EXCEPTION 'ALREADY_PAID: Gaji satpam bulan ini sudah dicatat dibayar.';
   END IF;
 
@@ -107,7 +107,7 @@ BEGIN
     RETURNING id INTO v_tx_id;
   END IF;
 
-  IF FOUND THEN
+  IF v_existing.id IS NOT NULL THEN
     UPDATE public.payslips
     SET is_locked = TRUE,
         paid_transaction_id = v_tx_id,
