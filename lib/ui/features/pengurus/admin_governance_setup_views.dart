@@ -570,8 +570,8 @@ class AdminGovernanceSettingsSection extends StatefulWidget {
 
 class _AdminGovernanceSettingsSectionState
     extends State<AdminGovernanceSettingsSection> {
-  final _toNameCtrl = TextEditingController(
-    text: 'Bapak Hendra / Pengurus Baru',
+  late final _toNameCtrl = TextEditingController(
+    text: widget.repository.isDemoMode ? 'Bapak Hendra / Pengurus Baru' : '',
   );
   final _varianceNoteCtrl = TextEditingController(text: 'Tidak ada selisih');
   String _position = 'Bendahara';
@@ -914,8 +914,10 @@ class _AdminSystemAndSetupSectionState
   static const int _supabaseStorageFreeMb = 1024;
   static const int _googleDriveFreeMb = 15 * 1024;
 
-  final _csvSetupCtrl = TextEditingController(
-    text: 'A,15,Gang Melati\nB,10,Gang Kenanga\nC,11,Gang Mawar',
+  late final _csvSetupCtrl = TextEditingController(
+    text: widget.repository.isDemoMode
+        ? 'A,15,Gang Melati\nB,10,Gang Kenanga\nC,11,Gang Mawar'
+        : '',
   );
   List<ImportedHouseRow>? _pendingExcelRows;
   String? _exportedPreview;

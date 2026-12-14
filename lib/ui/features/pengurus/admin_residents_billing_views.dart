@@ -1209,8 +1209,11 @@ class AdminDuesAndMutationsSection extends StatefulWidget {
 
 class _AdminDuesAndMutationsSectionState
     extends State<AdminDuesAndMutationsSection> {
-  final TextEditingController _csvCtrl = TextEditingController(
-    text: '200012;TRSF CR BUDI SANTOSO A12\n200007;TRSF CR YONO A07',
+  // TA-05: contoh mutasi hanya di mode demo; komplek nyata mulai kosong.
+  late final TextEditingController _csvCtrl = TextEditingController(
+    text: widget.repository.isDemoMode
+        ? '200012;TRSF CR BUDI SANTOSO A12\n200007;TRSF CR YONO A07'
+        : '',
   );
 
   @override
@@ -1221,9 +1224,12 @@ class _AdminDuesAndMutationsSectionState
 
   void _openAdHocDialog(BuildContext context) {
     final formKey = GlobalKey<FormState>();
-    final nameCtrl = TextEditingController(text: 'Perbaikan Jalan Gang');
+    final demo = widget.repository.isDemoMode;
+    final nameCtrl = TextEditingController(
+      text: demo ? 'Perbaikan Jalan Gang' : '',
+    );
     final amtCtrl = TextEditingController(
-      text: RupiahFormatter.formatDigits(50000),
+      text: demo ? RupiahFormatter.formatDigits(50000) : '',
     );
     int months = 3;
     showDialog<void>(
@@ -1250,6 +1256,7 @@ class _AdminDuesAndMutationsSectionState
                     ),
                     decoration: InputDecoration(
                       labelText: ctx.l10n.fieldDuesName,
+                      hintText: ctx.l10n.hintSpecialDuesName,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -1354,6 +1361,7 @@ class _AdminDuesAndMutationsSectionState
                 maxLines: 3,
                 decoration: InputDecoration(
                   labelText: context.l10n.fieldPasteBankCsv,
+                  hintText: context.l10n.hintBankCsvExample,
                 ),
               ),
               const SizedBox(height: 10),

@@ -1976,4 +1976,10 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String get voidReasonLabel => 'Alesan ngabatalkeun';
+
+  @override
+  String get hintBankCsvExample => 'Conto: 200012;TRSF CR BUDI A12';
+
+  @override
+  String get hintSpecialDuesName => 'Conto: Ngalereskeun jalan gang';
 }

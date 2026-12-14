@@ -579,5 +579,7 @@
   "cashAmountReceivedLabel": "Nominal yang diterima",
   "cashReceiverLabel": "Yang nerima duit",
   "cashNotesOptionalLabel": "Catetan (opsional)",
-  "voidReasonLabel": "Alesan batalin"
+  "voidReasonLabel": "Alesan batalin",
+  "hintBankCsvExample": "Contoh: 200012;TRSF CR BUDI A12",
+  "hintSpecialDuesName": "Contoh: Benerin jalan gang"
 }

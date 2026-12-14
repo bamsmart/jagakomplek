@@ -579,5 +579,7 @@
   "cashAmountReceivedLabel": "Nominal sing ditampa",
   "cashReceiverLabel": "Sing nampa dhuwit",
   "cashNotesOptionalLabel": "Cathetan (opsional)",
-  "voidReasonLabel": "Alesan mbatalake"
+  "voidReasonLabel": "Alesan mbatalake",
+  "hintBankCsvExample": "Contone: 200012;TRSF CR BUDI A12",
+  "hintSpecialDuesName": "Contone: Ndandani dalan gang"
 }

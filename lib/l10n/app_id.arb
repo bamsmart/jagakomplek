@@ -911,5 +911,7 @@
   "cashAmountReceivedLabel": "Nominal diterima",
   "cashReceiverLabel": "Penerima uang",
   "cashNotesOptionalLabel": "Catatan (opsional)",
-  "voidReasonLabel": "Alasan pembatalan"
+  "voidReasonLabel": "Alasan pembatalan",
+  "hintBankCsvExample": "Contoh: 200012;TRSF CR BUDI A12",
+  "hintSpecialDuesName": "Contoh: Perbaikan jalan gang"
 }

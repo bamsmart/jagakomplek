@@ -579,5 +579,7 @@
   "cashAmountReceivedLabel": "Amount received",
   "cashReceiverLabel": "Money received by",
   "cashNotesOptionalLabel": "Note (optional)",
-  "voidReasonLabel": "Reason for cancelling"
+  "voidReasonLabel": "Reason for cancelling",
+  "hintBankCsvExample": "Example: 200012;TRSF CR BUDI A12",
+  "hintSpecialDuesName": "Example: Alley road repair"
 }

@@ -1977,4 +1977,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get voidReasonLabel => 'Alasan pembatalan';
+
+  @override
+  String get hintBankCsvExample => 'Contoh: 200012;TRSF CR BUDI A12';
+
+  @override
+  String get hintSpecialDuesName => 'Contoh: Perbaikan jalan gang';
 }

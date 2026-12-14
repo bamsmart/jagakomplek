@@ -579,5 +579,7 @@
   "cashAmountReceivedLabel": "Nominal anu ditampi",
   "cashReceiverLabel": "Anu nampi artos",
   "cashNotesOptionalLabel": "Catetan (opsional)",
-  "voidReasonLabel": "Alesan ngabatalkeun"
+  "voidReasonLabel": "Alesan ngabatalkeun",
+  "hintBankCsvExample": "Conto: 200012;TRSF CR BUDI A12",
+  "hintSpecialDuesName": "Conto: Ngalereskeun jalan gang"
 }

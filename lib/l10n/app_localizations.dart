@@ -3583,6 +3583,18 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Alasan pembatalan'**
   String get voidReasonLabel;
+
+  /// No description provided for @hintBankCsvExample.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: 200012;TRSF CR BUDI A12'**
+  String get hintBankCsvExample;
+
+  /// No description provided for @hintSpecialDuesName.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Perbaikan jalan gang'**
+  String get hintSpecialDuesName;
 }
 
 class _AppLocalizationsDelegate

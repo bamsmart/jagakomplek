@@ -1545,8 +1545,10 @@ class GuardCashAdvanceView extends StatefulWidget {
 
 class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  final TextEditingController _amountCtrl = TextEditingController(
-    text: RupiahFormatter.formatDigits(500000),
+  late final TextEditingController _amountCtrl = TextEditingController(
+    text: widget.repository.isDemoMode
+        ? RupiahFormatter.formatDigits(500000)
+        : '',
   );
   final TextEditingController _reasonCtrl = TextEditingController();
 

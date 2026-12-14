@@ -1978,4 +1978,10 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get voidReasonLabel => 'Alesan mbatalake';
+
+  @override
+  String get hintBankCsvExample => 'Contone: 200012;TRSF CR BUDI A12';
+
+  @override
+  String get hintSpecialDuesName => 'Contone: Ndandani dalan gang';
 }

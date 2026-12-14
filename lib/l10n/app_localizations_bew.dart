@@ -1975,4 +1975,10 @@ class AppLocalizationsBew extends AppLocalizations {
 
   @override
   String get voidReasonLabel => 'Alesan batalin';
+
+  @override
+  String get hintBankCsvExample => 'Contoh: 200012;TRSF CR BUDI A12';
+
+  @override
+  String get hintSpecialDuesName => 'Contoh: Benerin jalan gang';
 }

@@ -264,6 +264,8 @@ Tandai fungsi helper `STABLE`.
 
 **Perbaikan:** dalam mode cloud, semua field kosong dengan `hintText` contoh. Data contoh hanya di mode demo (`isDemoMode`). Tambah tes yang memindai `lib/ui` untuk literal angka/nama demo di `TextEditingController(text: ...)`.
 
+> **Status (14 Des 2026, branch `feat/f11-akses-pengurus`): selesai.** Form iuran tambahan, mutasi bank, impor rumah, serah terima jabatan, dan kasbon satpam hanya terisi contoh di mode demo; di komplek nyata kosong dengan `hintText` contoh. Tes pemindai `test/ui/ta05_no_demo_prefill_test.dart` menolak `TextEditingController(text: ...)` berisi literal tanpa penjaga `isDemoMode` (kecuali default wajar yang didaftar).
+
 ---
 
 ### TA-06 — Tidak ada pelaporan crash dan error

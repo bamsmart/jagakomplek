@@ -1971,4 +1971,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voidReasonLabel => 'Reason for cancelling';
+
+  @override
+  String get hintBankCsvExample => 'Example: 200012;TRSF CR BUDI A12';
+
+  @override
+  String get hintSpecialDuesName => 'Example: Alley road repair';
 }
