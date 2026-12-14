@@ -476,6 +476,63 @@ void main() {
       expect(next.text, old.text);
     });
 
+    test(
+      'SA-05: Backspace tepat di belakang titik menghapus digit di depannya',
+      () {
+        const formatter = RupiahInputFormatter();
+        const old = TextEditingValue(
+          text: '1.250.000',
+          selection: TextSelection.collapsed(offset: 2),
+        );
+        final next = formatter.formatEditUpdate(
+          old,
+          const TextEditingValue(
+            text: '1250.000',
+            selection: TextSelection.collapsed(offset: 1),
+          ),
+        );
+        expect(next.text, '250.000');
+        expect(next.selection.extentOffset, 0);
+      },
+    );
+
+    test('SA-05: Backspace di tengah angka menjaga kursor', () {
+      const formatter = RupiahInputFormatter();
+      const old = TextEditingValue(
+        text: '1.250.000',
+        selection: TextSelection.collapsed(offset: 6),
+      );
+      final next = formatter.formatEditUpdate(
+        old,
+        const TextEditingValue(
+          text: '1.25.000',
+          selection: TextSelection.collapsed(offset: 5),
+        ),
+      );
+      expect(next.text, '125.000');
+      expect(next.selection.extentOffset, 3);
+    });
+
+    test(
+      'SA-05: Delete tepat di depan titik menghapus digit di belakangnya',
+      () {
+        const formatter = RupiahInputFormatter();
+        const old = TextEditingValue(
+          text: '1.250.000',
+          selection: TextSelection.collapsed(offset: 1),
+        );
+        final next = formatter.formatEditUpdate(
+          old,
+          const TextEditingValue(
+            text: '1250.000',
+            selection: TextSelection.collapsed(offset: 1),
+          ),
+        );
+        expect(next.text, '150.000');
+        expect(next.selection.extentOffset, 1);
+      },
+    );
+
     test('daftar dari repository tidak bisa diubah dari luar', () {
       final repo = KomplekRepository.createPilotDemo();
       expect(() => repo.houses.clear(), throwsUnsupportedError);

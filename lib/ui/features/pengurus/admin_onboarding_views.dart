@@ -1349,8 +1349,9 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
       'Jangan dibagikan ke orang lain.';
 
   String _linkMessage(GuardEnrollment e) =>
-      'Pak ${e.guard.fullName}, pasang aplikasi Jaga Komplek lalu buka link ini '
-      'untuk membuat PIN sendiri: ${e.invite!.link} (berlaku 7 hari).';
+      'Halo ${e.guard.fullName}, ini tautan masuk Jaga Komplek untuk Anda. '
+      'Pasang aplikasinya lalu buka tautan ini untuk membuat PIN sendiri: '
+      '${e.invite!.link} (berlaku 7 hari).';
 
   @override
   Widget build(BuildContext context) {

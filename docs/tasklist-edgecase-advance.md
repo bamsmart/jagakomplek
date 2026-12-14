@@ -309,20 +309,32 @@ Tandai fungsi helper `STABLE`.
 ### SA-01 — Teks UI literal
 199 pemakaian `Text('...')` di `lib/ui` belum lewat l10n (dibanding 444 yang sudah). Pindahkan ke `.arb`, tambah lint kustom atau tes pemindai yang gagal jika ada `Text('` literal baru di `lib/ui`.
 
+> **Status (14 Des 2026, branch `feat/f11-akses-pengurus`): sebagian.** Tes `test/ui/sa01_text_literal_ratchet_test.dart` gagal bila jumlah `Text('...')` di `lib/ui` melewati 199, dan `multi_language_test` kini lolos penuh (label kas dan batal bayar sudah lewat l10n). Belum: memindahkan 199 teks lama ke `.arb`.
+
 ### SA-02 — Ukuran huruf besar
 Tidak ada penanganan `textScaler`. Uji semua layar utama di skala 1,3 dan 2,0; hilangkan tinggi tetap pada tombol dan kartu; batasi skala maksimum di area padat (`MediaQuery.withClampedTextScaling(maxScaleFactor: 1.6)`). Pengguna utama banyak yang lansia.
+
+> **Status (14 Des 2026, branch `feat/f11-akses-pengurus`): sebagian.** Ternyata sudah ada: `clampAppTextScaler` di `main.dart` membatasi skala huruf 0,9 sampai 1,35 untuk seluruh aplikasi. Belum: uji tiap layar utama di skala besar dan menghapus tinggi tetap.
 
 ### SA-03 — `intl: any`
 Patok versi `intl` sesuai Flutter 3.38 agar build tidak berubah sendiri.
 
+> **Status (14 Des 2026, branch `feat/f11-akses-pengurus`): selesai.** `intl: ^0.20.2`, sama dengan versi yang dipatok `flutter_localizations`; `pubspec.lock` tidak berubah.
+
 ### SA-04 — Sapaan "Pak"
 `_linkMessage` di panel satpam menulis "Pak". Ganti netral: "Halo {nama}, ini tautan masuk Jaga Komplek untuk Anda."
+
+> **Status (14 Des 2026, branch `feat/f11-akses-pengurus`): selesai.** Pesan tautan satpam dan judul buat PIN tidak lagi memakai "Pak".
 
 ### SA-05 — Formatter rupiah dan backspace
 Menghapus tepat di belakang titik pemisah ribuan tidak terlihat berefek. Perbaiki `RupiahInputFormatter`: kalau karakter yang dihapus adalah pemisah, hapus juga digit di depannya, dan jaga posisi kursor. Tambah unit test.
 
+> **Status (14 Des 2026, branch `feat/f11-akses-pengurus`): selesai.** Backspace tepat di belakang titik menghapus digit di depannya, Delete tepat di depan titik menghapus digit di belakangnya, kursor tetap di tempat. 3 tes baru di `edge_case_guards_test.dart`.
+
 ### SA-06 — Tes regresi hak akses fungsi
 pgTAP `function_privileges.test.sql`: ambil semua fungsi di schema `public` yang bisa dieksekusi `authenticated` dan `anon` (`has_function_privilege`), bandingkan dengan allowlist tertulis. Fungsi baru tanpa entri allowlist = tes gagal. Kunci KA-02.
+
+> **Status (14 Des 2026, branch `feat/f11-akses-pengurus`): selesai.** Sudah ada sebagai `supabase/tests/24_function_privileges_test.sql`; setiap RPC baru di branch ini (F-09 sampai TA-08) ditambahkan ke allowlist.
 
 ---
 

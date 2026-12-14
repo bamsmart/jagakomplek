@@ -1462,7 +1462,9 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       ),
       const SizedBox(height: 10),
       Text(
-        'Halo ${guardName ?? 'Pak Satpam'}, buat PIN 6 angka',
+        guardName == null
+            ? 'Halo, buat PIN 6 angka'
+            : 'Halo $guardName, buat PIN 6 angka',
         style: TextStyle(
           fontFamily: AppTypography.displayFont,
           fontSize: 18,
