@@ -213,6 +213,11 @@ KomplekRepository _buildNewComplex({
 
 /// Self-serve start: create a complex, invite committee members, set up the
 /// post phone and guards, and let residents register their own house.
+/// F-09: two guards never share a PIN, because on the post phone a guard
+/// picks their name and then types the PIN.
+const String _pinInUseMessage =
+    'PIN ini sudah dipakai satpam lain di komplek ini. Pilih 6 angka lain.';
+
 extension KomplekOnboarding on KomplekRepository {
   static final Random _random = Random.secure();
   static int _idCounter = 0;
@@ -246,13 +251,42 @@ extension KomplekOnboarding on KomplekRepository {
     '123123',
   };
 
-  static String? validateCustomGuardPin(String rawPin) {
+  /// F-09: same rules as `app.is_weak_pin` (0069): angka kembar, urut naik
+  /// atau turun, pola berulang (121212, 123123), daftar [weakPins], dan 6
+  /// angka terakhir nomor HP satpam itu sendiri.
+  static bool isWeakPin(String rawPin, {String? phone}) {
+    final pin = rawPin.trim();
+    if (!RegExp(r'^[0-9]{6}$').hasMatch(pin)) return true;
+    if (weakPins.contains(pin) ||
+        const <String>{'332211', '102030', '010203'}.contains(pin)) {
+      return true;
+    }
+    final d = pin.codeUnits.map((c) => c - 48).toList();
+    var up = true;
+    var down = true;
+    for (var i = 1; i < 6; i++) {
+      if (d[i] != d[i - 1] + 1) up = false;
+      if (d[i] != d[i - 1] - 1) down = false;
+    }
+    if (up || down) return true;
+    if (pin == pin.substring(0, 2) * 3 || pin == pin.substring(0, 3) * 2) {
+      return true;
+    }
+    final phoneDigits = (phone ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+    if (phoneDigits.length >= 6 &&
+        pin == phoneDigits.substring(phoneDigits.length - 6)) {
+      return true;
+    }
+    return false;
+  }
+
+  static String? validateCustomGuardPin(String rawPin, {String? phone}) {
     final pin = rawPin.trim();
     if (!RegExp(r'^[0-9]{6}$').hasMatch(pin)) {
       return 'PIN satpam harus terdiri dari tepat 6 angka.';
     }
-    if (weakPins.contains(pin)) {
-      return 'PIN terlalu mudah ditebak (misalnya 123456 atau angka kembar). Pilih 6 angka lain.';
+    if (isWeakPin(pin, phone: phone)) {
+      return 'PIN terlalu mudah ditebak (misalnya 123456, 121212, angka kembar, atau 6 angka terakhir nomor HP satpam). Pilih 6 angka lain.';
     }
     return null;
   }
@@ -260,7 +294,7 @@ extension KomplekOnboarding on KomplekRepository {
   static String generatePin() {
     while (true) {
       final pin = _random.nextInt(1000000).toString().padLeft(6, '0');
-      if (!weakPins.contains(pin)) return pin;
+      if (!isWeakPin(pin)) return pin;
     }
   }
 
@@ -842,14 +876,23 @@ extension KomplekOnboarding on KomplekRepository {
     }
     final trimmedCustomPin = initialPin?.trim();
     if (trimmedCustomPin != null && trimmedCustomPin.isNotEmpty) {
-      final pinErr = KomplekOnboarding.validateCustomGuardPin(trimmedCustomPin);
+      final pinErr = KomplekOnboarding.validateCustomGuardPin(
+        trimmedCustomPin,
+        phone: phone,
+      );
       if (pinErr != null) {
         return KomplekRepository._fail(
-          KomplekOnboarding.weakPins.contains(trimmedCustomPin)
+          RegExp(r'^[0-9]{6}$').hasMatch(trimmedCustomPin)
               ? 'WEAK_PIN'
-              : 'INVALID_PIN',
+              : 'INVALID_PIN_FORMAT',
           pinErr,
         );
+      }
+      if (pinAuthService.isPinUsedByOtherGuard(
+        trimmedCustomPin,
+        activeGuardIds: _guards.where((g) => g.isActive).map((g) => g.id),
+      )) {
+        return KomplekRepository._fail('PIN_IN_USE', _pinInUseMessage);
       }
     }
     final nameError = AppInputValidators.validateFullName(
@@ -1266,10 +1309,7 @@ extension KomplekOnboarding on KomplekRepository {
 
   /// Sets a custom 6-digit PIN or generates a random safe PIN for a guard
   /// (also clears PIN lockouts).
-  AppResult<String> regenerateGuardPin(
-    String guardId, {
-    String? customPin,
-  }) {
+  AppResult<String> regenerateGuardPin(String guardId, {String? customPin}) {
     if (!_currentUser.canManageGuards) {
       return KomplekRepository._fail(
         'FORBIDDEN',
@@ -1283,14 +1323,24 @@ extension KomplekOnboarding on KomplekRepository {
     final trimmedPin = customPin?.trim();
     final hasCustom = trimmedPin != null && trimmedPin.isNotEmpty;
     if (hasCustom) {
-      final pinErr = KomplekOnboarding.validateCustomGuardPin(trimmedPin);
+      final pinErr = KomplekOnboarding.validateCustomGuardPin(
+        trimmedPin,
+        phone: guard.phone,
+      );
       if (pinErr != null) {
         return KomplekRepository._fail(
-          KomplekOnboarding.weakPins.contains(trimmedPin)
+          RegExp(r'^[0-9]{6}$').hasMatch(trimmedPin)
               ? 'WEAK_PIN'
-              : 'INVALID_PIN',
+              : 'INVALID_PIN_FORMAT',
           pinErr,
         );
+      }
+      if (pinAuthService.isPinUsedByOtherGuard(
+        trimmedPin,
+        excludeGuardId: guardId,
+        activeGuardIds: _guards.where((g) => g.isActive).map((g) => g.id),
+      )) {
+        return KomplekRepository._fail('PIN_IN_USE', _pinInUseMessage);
       }
     }
     final pin = hasCustom ? trimmedPin : generatePin();
@@ -1320,7 +1370,7 @@ extension KomplekOnboarding on KomplekRepository {
     if (pinError != null) {
       return KomplekRepository._fail('INVALID_PIN_FORMAT', pinError);
     }
-    if (weakPins.contains(newPin)) {
+    if (isWeakPin(newPin)) {
       return KomplekRepository._fail(
         'WEAK_PIN',
         'PIN terlalu mudah ditebak. Pakai 6 angka yang tidak berurutan.',

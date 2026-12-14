@@ -415,6 +415,14 @@ Belum: saldo awal kas di `admin_onboarding_views.dart:2599` memakai `FilteringTe
 
 ### F-09 — PIN satpam bisa diatur pengurus
 
+> **Status (14 Des 2026): selesai.** `0058` sudah memungkinkan pengurus mengatur PIN sendiri saat tambah satpam dan di "Atur PIN".
+> `0069` melengkapi: `app.is_weak_pin` (angka kembar, urut naik/turun, pola berulang, 6 angka terakhir HP satpam),
+> PIN tidak boleh sama dengan satpam aktif lain (`PIN_IN_USE`), batas 10 kali atur/reset per jam, PIN tidak masuk log.
+> Aturan yang sama di Dart (`KomplekOnboarding.isWeakPin`) supaya pesan muncul sebelum kirim.
+> Tes: pgTAP `31_f09_guard_pin_rules_test.sql` (16 asersi), `test/domain/f09_guard_pin_rules_test.dart`.
+> Belum: kolom PIN bertopeng + ulangi (form sekarang satu kolom terbuka, karena pengurus memang harus memberi tahu PIN ke satpam),
+> `change_my_guard_pin` untuk satpam (opsional di rancangan).
+
 **Kondisi sekarang:** `reset_guard_pin` (`0008:723`) hanya membuat PIN acak (`app.generate_safe_pin`, `0006:42`, sudah ada daftar PIN lemah), hanya untuk ketua dan koordinator keamanan, bcrypt biaya default, tercatat di log audit. Check-in memakai `app._guard_check_in_impl` (`0052:13`) dengan penguncian bertahap.
 
 **Rancangan:**

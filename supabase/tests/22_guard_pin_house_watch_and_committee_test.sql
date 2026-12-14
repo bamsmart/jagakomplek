@@ -100,7 +100,7 @@ SELECT throws_ok(
 SELECT throws_ok(
   $q$SELECT * FROM public.add_guard_quick('Pak Guard Short', '0812333445', 'post_shared', 'permanent', '12345')$q$,
   'P0001',
-  'INVALID_PIN',
+  'INVALID_PIN_FORMAT',
   '2. add_guard_quick rejects non-6-digit PIN'
 );
 

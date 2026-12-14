@@ -1172,7 +1172,10 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
         ? _pin.text.trim()
         : '';
     if (customPin.isNotEmpty) {
-      final pinError = KomplekOnboarding.validateCustomGuardPin(customPin);
+      final pinError = KomplekOnboarding.validateCustomGuardPin(
+        customPin,
+        phone: _phone.text,
+      );
       if (pinError != null) {
         setState(() => _error = pinError);
         return;
@@ -1617,7 +1620,10 @@ Future<AppResult<String>?> showSetGuardPinDialog(
             String? chosenPin;
             if (!random) {
               chosenPin = pinCtrl.text.trim();
-              final err = KomplekOnboarding.validateCustomGuardPin(chosenPin);
+              final err = KomplekOnboarding.validateCustomGuardPin(
+                chosenPin,
+                phone: guard.phone,
+              );
               if (err != null) {
                 setModalState(() => errorMsg = err);
                 return;

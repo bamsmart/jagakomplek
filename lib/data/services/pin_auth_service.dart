@@ -348,6 +348,22 @@ class PinAuthService {
   }
 
   /// Coordinator resets & unlocks PIN immediately.
+  /// F-09: true when another guard on this device already uses [pin]. Used
+  /// so two guards never share a PIN on the shared post phone.
+  bool isPinUsedByOtherGuard(
+    String pin, {
+    String? excludeGuardId,
+    Iterable<String>? activeGuardIds,
+  }) {
+    final allowed = activeGuardIds?.toSet();
+    for (final record in _records.values) {
+      if (record.guardId == excludeGuardId) continue;
+      if (allowed != null && !allowed.contains(record.guardId)) continue;
+      if (record.pinSha256 == _hashForDevice(record.guardId, pin)) return true;
+    }
+    return false;
+  }
+
   void resetPinByCoordinator({
     required String guardId,
     required String newPin,

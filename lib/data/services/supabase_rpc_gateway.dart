@@ -72,6 +72,11 @@ final class SupabaseErrorMapper {
       'Pendaftaran rumah Anda sendiri harus disetujui pengurus lain.',
     ),
     ('ALREADY_MEMBER', 'Anda sudah memegang jabatan ini di komplek tersebut.'),
+    // PIN satpam (F-09, 0069).
+    (
+      'PIN_IN_USE',
+      'PIN ini sudah dipakai satpam lain di komplek ini. Pilih 6 angka lain.',
+    ),
     // Akses pengurus (F-11, 0068).
     (
       'TARGET_CANNOT_DECIDE',
