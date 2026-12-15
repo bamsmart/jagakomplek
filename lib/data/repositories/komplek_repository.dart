@@ -8324,7 +8324,10 @@ class KomplekRepository extends ChangeNotifier {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
     if (!_currentUser.canManageGuards) {
-      return _fail('FORBIDDEN', 'Hanya pengurus yang bisa mengubah data satpam.');
+      return _fail(
+        'FORBIDDEN',
+        'Hanya pengurus yang bisa mengubah data satpam.',
+      );
     }
     final index = _guards.indexWhere((g) => g.id == guardId);
     if (index < 0) {
@@ -8337,7 +8340,8 @@ class KomplekRepository extends ChangeNotifier {
     if (nameError != null) {
       return _fail('INVALID_GUARD', nameError);
     }
-    final phoneError = phoneMode == GuardPhoneMode.personal && phone.trim().isNotEmpty
+    final phoneError =
+        phoneMode == GuardPhoneMode.personal && phone.trim().isNotEmpty
         ? AppInputValidators.validateIndonesianPhone(
             phone,
             fieldName: 'Nomor HP satpam',
@@ -8362,9 +8366,13 @@ class KomplekRepository extends ChangeNotifier {
               g.id != guardId &&
               g.isActive &&
               g.phone.isNotEmpty &&
-              AppInputValidators.normalizeIndonesianPhone(g.phone) == cleanPhone,
+              AppInputValidators.normalizeIndonesianPhone(g.phone) ==
+                  cleanPhone,
         )) {
-      return _fail('DUPLICATE_PHONE', 'Nomor HP ini sudah dipakai satpam lain.');
+      return _fail(
+        'DUPLICATE_PHONE',
+        'Nomor HP ini sudah dipakai satpam lain.',
+      );
     }
     final parts = cleanName.split(' ').where((p) => p.isNotEmpty).toList();
     final initials = parts.length >= 2
@@ -8424,7 +8432,10 @@ class KomplekRepository extends ChangeNotifier {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
     if (!_currentUser.canManageGuards) {
-      return _fail('FORBIDDEN', 'Hanya pengurus yang bisa menonaktifkan satpam.');
+      return _fail(
+        'FORBIDDEN',
+        'Hanya pengurus yang bisa menonaktifkan satpam.',
+      );
     }
     final index = _guards.indexWhere((g) => g.id == guardId);
     if (index < 0) {
@@ -8432,12 +8443,12 @@ class KomplekRepository extends ChangeNotifier {
     }
     final old = _guards[index];
     if (!old.isActive) {
-      return _fail('ALREADY_INACTIVE', 'Satpam ${old.fullName} sudah nonaktif.');
+      return _fail(
+        'ALREADY_INACTIVE',
+        'Satpam ${old.fullName} sudah nonaktif.',
+      );
     }
-    final updated = old.copyWith(
-      isActive: false,
-      endDateWib: nowWib,
-    );
+    final updated = old.copyWith(isActive: false, endDateWib: nowWib);
     _guards[index] = updated;
     _appendAudit(
       module: 'guards',
@@ -8454,17 +8465,17 @@ class KomplekRepository extends ChangeNotifier {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
     if (!_currentUser.canManageGuards) {
-      return _fail('FORBIDDEN', 'Hanya pengurus yang bisa mengaktifkan satpam.');
+      return _fail(
+        'FORBIDDEN',
+        'Hanya pengurus yang bisa mengaktifkan satpam.',
+      );
     }
     final index = _guards.indexWhere((g) => g.id == guardId);
     if (index < 0) {
       return _fail('GUARD_NOT_FOUND', 'Data satpam tidak ditemukan.');
     }
     final old = _guards[index];
-    final updated = old.copyWith(
-      isActive: true,
-      clearEndDateWib: true,
-    );
+    final updated = old.copyWith(isActive: true, clearEndDateWib: true);
     _guards[index] = updated;
     _appendAudit(
       module: 'guards',

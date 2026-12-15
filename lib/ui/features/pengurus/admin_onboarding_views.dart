@@ -802,11 +802,7 @@ Future<void> showGuardSetupSheet(
 ) {
   return _showSheet(
     context,
-    (_) => GuardSetupPanel(
-      repository,
-      title: 'Tambah satpam',
-      isSheet: true,
-    ),
+    (_) => GuardSetupPanel(repository, title: 'Tambah satpam', isSheet: true),
   );
 }
 
@@ -990,11 +986,11 @@ Future<void> showEditGuardDialog(
   final payController = TextEditingController(
     text: guard.guardType == GuardType.permanent
         ? (guard.baseSalaryIdr > 0
-            ? RupiahFormatter.formatDigits(guard.baseSalaryIdr)
-            : '')
+              ? RupiahFormatter.formatDigits(guard.baseSalaryIdr)
+              : '')
         : (guard.reserveShiftRateIdr > 0
-            ? RupiahFormatter.formatDigits(guard.reserveShiftRateIdr)
-            : ''),
+              ? RupiahFormatter.formatDigits(guard.reserveShiftRateIdr)
+              : ''),
   );
   GuardType type = guard.guardType;
   GuardPhoneMode mode = guard.phoneMode;
@@ -1005,7 +1001,11 @@ Future<void> showEditGuardDialog(
   return showDialog<void>(
     context: context,
     builder: (ctx) => DisposeOnUnmount(
-      notifiers: <ChangeNotifier>[nameController, phoneController, payController],
+      notifiers: <ChangeNotifier>[
+        nameController,
+        phoneController,
+        payController,
+      ],
       child: StatefulBuilder(
         builder: (ctx, setDialogState) {
           return AlertDialog(
@@ -1030,13 +1030,15 @@ Future<void> showEditGuardDialog(
                       key: const ValueKey<String>('edit_guard_type_permanent'),
                       label: const Text('Tetap'),
                       selected: type == GuardType.permanent,
-                      onSelected: (_) => setDialogState(() => type = GuardType.permanent),
+                      onSelected: (_) =>
+                          setDialogState(() => type = GuardType.permanent),
                     ),
                     ChoiceChip(
                       key: const ValueKey<String>('edit_guard_type_reserve'),
                       label: const Text('Cadangan'),
                       selected: type == GuardType.reserve,
-                      onSelected: (_) => setDialogState(() => type = GuardType.reserve),
+                      onSelected: (_) =>
+                          setDialogState(() => type = GuardType.reserve),
                     ),
                   ],
                 ),
@@ -1058,7 +1060,10 @@ Future<void> showEditGuardDialog(
                 const SizedBox(height: 10),
                 Text(
                   'Satpam masuk shift lewat',
-                  style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Wrap(
@@ -1068,8 +1073,9 @@ Future<void> showEditGuardDialog(
                       key: const ValueKey<String>('edit_guard_mode_post'),
                       label: const Text('Pakai HP pos'),
                       selected: mode == GuardPhoneMode.postShared,
-                      onSelected: (_) =>
-                          setDialogState(() => mode = GuardPhoneMode.postShared),
+                      onSelected: (_) => setDialogState(
+                        () => mode = GuardPhoneMode.postShared,
+                      ),
                     ),
                     ChoiceChip(
                       key: const ValueKey<String>('edit_guard_mode_personal'),
@@ -1087,7 +1093,9 @@ Future<void> showEditGuardDialog(
                     controller: phoneController,
                     keyboardType: TextInputType.phone,
                     inputFormatters: AppInputFormatters.phone,
-                    decoration: const InputDecoration(labelText: 'Nomor WhatsApp'),
+                    decoration: const InputDecoration(
+                      labelText: 'Nomor WhatsApp',
+                    ),
                   ),
                 ],
                 if (error != null) ...<Widget>[
@@ -1113,9 +1121,15 @@ Future<void> showEditGuardDialog(
                 onPressed: saving
                     ? null
                     : () async {
-                        final pay = RupiahFormatter.tryParseDigits(payController.text) ?? 0;
+                        final pay =
+                            RupiahFormatter.tryParseDigits(
+                              payController.text,
+                            ) ??
+                            0;
                         final basePay = type == GuardType.permanent ? pay : 0;
-                        final reservePay = type == GuardType.reserve ? pay : defaultExtraShiftRateIdr;
+                        final reservePay = type == GuardType.reserve
+                            ? pay
+                            : defaultExtraShiftRateIdr;
 
                         setDialogState(() {
                           saving = true;
@@ -1189,7 +1203,9 @@ Future<void> showDeleteOrDeactivateGuardDialog(
           if (!hasSchedule)
             TextButton(
               key: const ValueKey<String>('confirm_delete_guard_btn'),
-              style: TextButton.styleFrom(foregroundColor: AppColors.dangerText),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.dangerText,
+              ),
               onPressed: () => Navigator.of(ctx).pop('delete'),
               child: const Text('Hapus Permanen'),
             ),
@@ -1640,9 +1656,7 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
           _pin.clear();
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Satpam $addedName berhasil ditambahkan.'),
-          ),
+          SnackBar(content: Text('Satpam $addedName berhasil ditambahkan.')),
         );
         if (widget.isSheet && mounted) {
           Navigator.of(context).pop(true);
@@ -1684,9 +1698,7 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
     });
     if (res.isSuccess) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Satpam $addedName berhasil ditambahkan.'),
-        ),
+        SnackBar(content: Text('Satpam $addedName berhasil ditambahkan.')),
       );
       if (widget.isSheet && mounted) {
         Navigator.of(context).pop(true);
@@ -1956,8 +1968,12 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
               contentPadding: EdgeInsets.zero,
               dense: true,
               leading: CircleAvatar(
-                backgroundColor: g.isActive ? AppColors.iconPlate : AppColors.surfaceSubtle,
-                foregroundColor: g.isActive ? AppColors.iconPlateInk : AppColors.textSecondary,
+                backgroundColor: g.isActive
+                    ? AppColors.iconPlate
+                    : AppColors.surfaceSubtle,
+                foregroundColor: g.isActive
+                    ? AppColors.iconPlateInk
+                    : AppColors.textSecondary,
                 child: Text(g.initials),
               ),
               title: Wrap(
@@ -1993,14 +2009,18 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
                       foregroundColor: AppColors.dangerText,
                     ),
                     onPressed: () => unawaited(
-                      showDeleteOrDeactivateGuardDialog(context, widget.repository, g),
+                      showDeleteOrDeactivateGuardDialog(
+                        context,
+                        widget.repository,
+                        g,
+                      ),
                     ),
                     child: Text(
                       !g.isActive
                           ? 'Kelola'
                           : (widget.repository.hasActiveGuardSchedule(g.id)
-                              ? 'Nonaktifkan'
-                              : 'Hapus'),
+                                ? 'Nonaktifkan'
+                                : 'Hapus'),
                     ),
                   ),
                   TextButton(
@@ -3518,10 +3538,7 @@ Future<void> showShiftSetupSheet(
   BuildContext context,
   KomplekRepository repository,
 ) {
-  return _showSheet(
-    context,
-    (_) => _ShiftSetupSheet(repository),
-  );
+  return _showSheet(context, (_) => _ShiftSetupSheet(repository));
 }
 
 class _ShiftSetupSheet extends StatefulWidget {
@@ -3657,10 +3674,7 @@ class _ShiftSetupSheetState extends State<_ShiftSetupSheet> {
                   value: _starts[i],
                   items: <DropdownMenuItem<int>>[
                     for (var h = 0; h < 24; h++)
-                      DropdownMenuItem<int>(
-                        value: h,
-                        child: Text(_hour(h)),
-                      ),
+                      DropdownMenuItem<int>(value: h, child: Text(_hour(h))),
                   ],
                   onChanged: (h) {
                     if (h == null) return;

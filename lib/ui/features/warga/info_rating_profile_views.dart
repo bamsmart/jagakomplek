@@ -1220,11 +1220,7 @@ class _MenuRow extends StatelessWidget {
 
 /// Compact pill button for inline "Ubah" / edit actions inside the profile card.
 class _CompactEditPill extends StatelessWidget {
-  const _CompactEditPill({
-    super.key,
-    required this.label,
-    required this.onTap,
-  });
+  const _CompactEditPill({super.key, required this.label, required this.onTap});
 
   final String label;
   final VoidCallback onTap;

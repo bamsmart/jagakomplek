@@ -312,7 +312,11 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Icon(Icons.lightbulb_outline_rounded, size: 18, color: AppColors.primary),
+        Icon(
+          Icons.lightbulb_outline_rounded,
+          size: 18,
+          color: AppColors.primary,
+        ),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -570,9 +574,7 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
         key: const ValueKey<String>('setup_satpam_next_btn'),
         label: 'Lanjut ke QR HP Pos',
         icon: Icons.arrow_forward_rounded,
-        onPressed: _busy || guards == 0
-            ? null
-            : () => _goTo(_SetupStage.posQr),
+        onPressed: _busy || guards == 0 ? null : () => _goTo(_SetupStage.posQr),
       ),
       const SizedBox(height: 8),
       TextButton(

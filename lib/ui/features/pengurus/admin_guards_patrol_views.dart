@@ -45,7 +45,9 @@ class _AdminGuardsAndPatrolSectionState
   @override
   void initState() {
     super.initState();
-    _subTab = _parseSubTab(widget.initialSubTab ?? widget.nav?.adminGuardSubTab);
+    _subTab = _parseSubTab(
+      widget.initialSubTab ?? widget.nav?.adminGuardSubTab,
+    );
   }
 
   @override
@@ -841,7 +843,9 @@ class _AdminGuardsAndPatrolSectionState
                                 spacing: 8,
                                 runSpacing: 4,
                                 children: <Widget>[
-                                  if (repo.currentUser.canManageGuards) ...<Widget>[
+                                  if (repo
+                                      .currentUser
+                                      .canManageGuards) ...<Widget>[
                                     OutlinedButton(
                                       key: ValueKey<String>(
                                         'admin_guard_edit_btn_${g.id}',
@@ -869,8 +873,8 @@ class _AdminGuardsAndPatrolSectionState
                                         !g.isActive
                                             ? 'Kelola'
                                             : (repo.hasActiveGuardSchedule(g.id)
-                                                ? 'Nonaktifkan'
-                                                : 'Hapus'),
+                                                  ? 'Nonaktifkan'
+                                                  : 'Hapus'),
                                       ),
                                     ),
                                   ],

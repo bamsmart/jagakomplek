@@ -1101,11 +1101,7 @@ class WargaCommunityHubView extends StatelessWidget {
           null,
         ),
       if (flags.pinjamBarang)
-        (
-          'Pinjam Barang Komplek',
-          'Inventaris tenda, kursi, & peralatan',
-          null,
-        ),
+        ('Pinjam Barang Komplek', 'Inventaris tenda, kursi, & peralatan', null),
       if (flags.usahaWarga)
         ('Direktori Usaha Warga', 'UMKM dan jasa tetangga sekitar', null),
       if (flags.rondaWarga)

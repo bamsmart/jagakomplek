@@ -162,7 +162,10 @@ void main() {
     );
     expect(repo.ownHouse?.displayLabel, 'A-12');
     expect(find.text('Rumah A-12'), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('my_house_edit_btn')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('my_house_edit_btn')),
+      findsOneWidget,
+    );
   });
 
   test('fungsi server yang belum terpasang memberi pesan jelas', () {

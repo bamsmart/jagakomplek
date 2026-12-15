@@ -30,7 +30,9 @@ void main() {
       );
 
       expect(res.isSuccess, isTrue);
-      final updated = repository.guards.firstWhere((g) => g.id == initialGuard.id);
+      final updated = repository.guards.firstWhere(
+        (g) => g.id == initialGuard.id,
+      );
       expect(updated.fullName, equals(newName));
       expect(updated.phone, equals('081234567890'));
       expect(updated.phoneMode, equals(GuardPhoneMode.personal));

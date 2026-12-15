@@ -270,10 +270,7 @@ class WargaHomeView extends StatelessWidget {
                   ),
                   child: Row(
                     children: <Widget>[
-                      Icon(
-                        Icons.home_work_outlined,
-                        color: AppColors.primary,
-                      ),
+                      Icon(Icons.home_work_outlined, color: AppColors.primary),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(

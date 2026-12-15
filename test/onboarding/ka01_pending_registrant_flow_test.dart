@@ -77,8 +77,10 @@ void main() {
         expect(snapshotCalled, isFalse);
         expect(session.initialRoute, AppRoute.wargaMenunggu);
         expect(session.activeJoinCode, 'MAWAR123');
-        expect(session.pendingOrRejectedRegistration?.status,
-            RemoteRegistrationStatus.pending);
+        expect(
+          session.pendingOrRejectedRegistration?.status,
+          RemoteRegistrationStatus.pending,
+        );
       },
     );
 
@@ -191,9 +193,7 @@ void main() {
         expect(find.byIcon(Icons.close), findsWidgets);
 
         await tester.tap(
-          find.byKey(
-            const ValueKey<String>('registration_cancel_confirm_btn'),
-          ),
+          find.byKey(const ValueKey<String>('registration_cancel_confirm_btn')),
         );
         await tester.pumpAndSettle();
 

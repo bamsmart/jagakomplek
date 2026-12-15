@@ -64,57 +64,60 @@ void main() {
   });
 
   group('TA-02: Incremental Realtime & Delta Sync', () {
-    test('sliceForTable & sliceFromServerName memetakan tabel ke slice tepat', () {
-      expect(
-        SupabaseDataGateway.sliceForTable('attendance'),
-        SnapshotSlice.attendance,
-      );
-      expect(
-        SupabaseDataGateway.sliceForTable('emergency_alerts'),
-        SnapshotSlice.emergency,
-      );
-      expect(
-        SupabaseDataGateway.sliceForTable('payments'),
-        SnapshotSlice.paymentsAndBills,
-      );
-      expect(
-        SupabaseDataGateway.sliceForTable('bills'),
-        SnapshotSlice.paymentsAndBills,
-      );
-      expect(
-        SupabaseDataGateway.sliceForTable('transactions'),
-        SnapshotSlice.finance,
-      );
-      expect(
-        SupabaseDataGateway.sliceForTable('patrol_rounds'),
-        SnapshotSlice.patrol,
-      );
-      expect(
-        SupabaseDataGateway.sliceForTable('houses'),
-        SnapshotSlice.residents,
-      );
-      expect(
-        SupabaseDataGateway.sliceForTable('shift_assignments'),
-        SnapshotSlice.schedule,
-      );
-      expect(
-        SupabaseDataGateway.sliceForTable('guards'),
-        SnapshotSlice.governance,
-      );
-      expect(
-        SupabaseDataGateway.sliceForTable('house_watches'),
-        SnapshotSlice.houseWatch,
-      );
-      expect(
-        SupabaseDataGateway.sliceForTable('announcements'),
-        SnapshotSlice.community,
-      );
-      expect(SupabaseDataGateway.sliceForTable('unknown_table'), isNull);
-      expect(
-        SupabaseDataGateway.sliceFromServerName('houseWatch'),
-        SnapshotSlice.houseWatch,
-      );
-    });
+    test(
+      'sliceForTable & sliceFromServerName memetakan tabel ke slice tepat',
+      () {
+        expect(
+          SupabaseDataGateway.sliceForTable('attendance'),
+          SnapshotSlice.attendance,
+        );
+        expect(
+          SupabaseDataGateway.sliceForTable('emergency_alerts'),
+          SnapshotSlice.emergency,
+        );
+        expect(
+          SupabaseDataGateway.sliceForTable('payments'),
+          SnapshotSlice.paymentsAndBills,
+        );
+        expect(
+          SupabaseDataGateway.sliceForTable('bills'),
+          SnapshotSlice.paymentsAndBills,
+        );
+        expect(
+          SupabaseDataGateway.sliceForTable('transactions'),
+          SnapshotSlice.finance,
+        );
+        expect(
+          SupabaseDataGateway.sliceForTable('patrol_rounds'),
+          SnapshotSlice.patrol,
+        );
+        expect(
+          SupabaseDataGateway.sliceForTable('houses'),
+          SnapshotSlice.residents,
+        );
+        expect(
+          SupabaseDataGateway.sliceForTable('shift_assignments'),
+          SnapshotSlice.schedule,
+        );
+        expect(
+          SupabaseDataGateway.sliceForTable('guards'),
+          SnapshotSlice.governance,
+        );
+        expect(
+          SupabaseDataGateway.sliceForTable('house_watches'),
+          SnapshotSlice.houseWatch,
+        );
+        expect(
+          SupabaseDataGateway.sliceForTable('announcements'),
+          SnapshotSlice.community,
+        );
+        expect(SupabaseDataGateway.sliceForTable('unknown_table'), isNull);
+        expect(
+          SupabaseDataGateway.sliceFromServerName('houseWatch'),
+          SnapshotSlice.houseWatch,
+        );
+      },
+    );
 
     test('liveTablesForRole membatasi tabel sesuai peran pengguna', () {
       final wargaTables = SupabaseDataGateway.liveTablesForRole(
@@ -312,7 +315,10 @@ void main() {
           SnapshotSlice.attendance,
           SnapshotSlice.emergency,
         ]);
-        expect(repoRef.activeEmergencyAlert?.incidentType, EmergencyType.kebakaran);
+        expect(
+          repoRef.activeEmergencyAlert?.incidentType,
+          EmergencyType.kebakaran,
+        );
         expect(repoRef.activeEmergencyAlert?.houseLabel, 'A-01');
 
         await liveCtrl.close();
@@ -342,11 +348,12 @@ void main() {
             };
 
         var changedSlicesResponse = <String>['houseWatch'];
-        transport.handlers['get_changes_since'] = (_) async => <String, dynamic>{
-          'server_time': '2026-12-14T12:00:00Z',
-          'changed_tables': const <String>['house_watches'],
-          'changed_slices': changedSlicesResponse,
-        };
+        transport.handlers['get_changes_since'] = (_) async =>
+            <String, dynamic>{
+              'server_time': '2026-12-14T12:00:00Z',
+              'changed_tables': const <String>['house_watches'],
+              'changed_slices': changedSlicesResponse,
+            };
 
         var fullFetchCount = 0;
         final fetchedSlices = <SnapshotSlice>[];
@@ -429,71 +436,75 @@ void main() {
       },
     );
 
-    test('non-urgent Realtime event memakai jitter acak dalam batas 0..realtimeJitterMax', () async {
-      const complexId = 'cccccccc-1111-2222-3333-444444444444';
-      final transport = _StubRpcTransport();
-      transport.handlers['get_my_session_profile'] = (_) async =>
-          <String, dynamic>{
-            'has_active_complex': true,
-            'complex_id': complexId,
-            'complex_name': 'Komplek Melati',
-            'join_code': 'MELATI',
-            'user_id': 'u_warga',
-            'full_name': 'Bu Sari',
-            'phone': '081233334444',
-            'primary_role': 'warga',
-            'is_approved': true,
-            'house_ids': const <String>['h_a01'],
-            'committee_roles': const <String>[],
-          };
+    test(
+      'non-urgent Realtime event memakai jitter acak dalam batas 0..realtimeJitterMax',
+      () async {
+        const complexId = 'cccccccc-1111-2222-3333-444444444444';
+        final transport = _StubRpcTransport();
+        transport.handlers['get_my_session_profile'] = (_) async =>
+            <String, dynamic>{
+              'has_active_complex': true,
+              'complex_id': complexId,
+              'complex_name': 'Komplek Melati',
+              'join_code': 'MELATI',
+              'user_id': 'u_warga',
+              'full_name': 'Bu Sari',
+              'phone': '081233334444',
+              'primary_role': 'warga',
+              'is_approved': true,
+              'house_ids': const <String>['h_a01'],
+              'committee_roles': const <String>[],
+            };
 
-      final liveCtrl = StreamController<ComplexLiveEvent>.broadcast();
-      final fetchedSlices = <SnapshotSlice>[];
-      final session = AppSession(
-        SupabaseSnapshotHydrator.createAwaitingAuthRepository(),
-        rpcGatewayOverride: SupabaseRpcGateway(transport),
-        fetchSnapshotOverride: (id) async => AppSuccess<RemoteComplexSnapshot>(
-          RemoteComplexSnapshot(
-            complexId: id,
-            houses: const <Map<String, dynamic>>[],
-            registrationRequests: const <Map<String, dynamic>>[],
-            bankAccounts: const <Map<String, dynamic>>[],
-            feeComponents: const <Map<String, dynamic>>[],
-            guards: const <Map<String, dynamic>>[],
-            checkpoints: const <Map<String, dynamic>>[],
-            announcements: const <Map<String, dynamic>>[],
-            complaints: const <Map<String, dynamic>>[],
-            configurations: const <String, dynamic>{},
+        final liveCtrl = StreamController<ComplexLiveEvent>.broadcast();
+        final fetchedSlices = <SnapshotSlice>[];
+        final session = AppSession(
+          SupabaseSnapshotHydrator.createAwaitingAuthRepository(),
+          rpcGatewayOverride: SupabaseRpcGateway(transport),
+          fetchSnapshotOverride: (id) async =>
+              AppSuccess<RemoteComplexSnapshot>(
+                RemoteComplexSnapshot(
+                  complexId: id,
+                  houses: const <Map<String, dynamic>>[],
+                  registrationRequests: const <Map<String, dynamic>>[],
+                  bankAccounts: const <Map<String, dynamic>>[],
+                  feeComponents: const <Map<String, dynamic>>[],
+                  guards: const <Map<String, dynamic>>[],
+                  checkpoints: const <Map<String, dynamic>>[],
+                  announcements: const <Map<String, dynamic>>[],
+                  complaints: const <Map<String, dynamic>>[],
+                  configurations: const <String, dynamic>{},
+                ),
+              ),
+          fetchSliceOverride: (id, slice) async {
+            fetchedSlices.add(slice);
+            return AppSuccess<RemoteComplexSlice>(
+              RemoteComplexSlice(slice: slice, complexId: id),
+            );
+          },
+          subscribeLiveEventsOverride: (_) => liveCtrl.stream,
+          realtimeDebounceDuration: const Duration(milliseconds: 20),
+          realtimeJitterMax: const Duration(milliseconds: 60),
+          jitterRandom: _FixedRandom(60),
+        );
+
+        await session.hydrateActiveCloudComplex();
+        liveCtrl.add(
+          const ComplexLiveEvent(
+            kind: ComplexLiveEventKind.dataChanged,
+            complexId: complexId,
+            table: 'announcements',
+            record: <String, dynamic>{'id': 'ann_1'},
           ),
-        ),
-        fetchSliceOverride: (id, slice) async {
-          fetchedSlices.add(slice);
-          return AppSuccess<RemoteComplexSlice>(
-            RemoteComplexSlice(slice: slice, complexId: id),
-          );
-        },
-        subscribeLiveEventsOverride: (_) => liveCtrl.stream,
-        realtimeDebounceDuration: const Duration(milliseconds: 20),
-        realtimeJitterMax: const Duration(milliseconds: 60),
-        jitterRandom: _FixedRandom(60),
-      );
+        );
 
-      await session.hydrateActiveCloudComplex();
-      liveCtrl.add(
-        const ComplexLiveEvent(
-          kind: ComplexLiveEventKind.dataChanged,
-          complexId: complexId,
-          table: 'announcements',
-          record: <String, dynamic>{'id': 'ann_1'},
-        ),
-      );
+        // Should not fire immediately (minRefreshGap or jitter holds it back).
+        await Future<void>.delayed(const Duration(milliseconds: 40));
+        expect(fetchedSlices, isEmpty);
 
-      // Should not fire immediately (minRefreshGap or jitter holds it back).
-      await Future<void>.delayed(const Duration(milliseconds: 40));
-      expect(fetchedSlices, isEmpty);
-
-      await liveCtrl.close();
-      session.dispose();
-    });
+        await liveCtrl.close();
+        session.dispose();
+      },
+    );
   });
 }

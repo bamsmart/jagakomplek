@@ -835,7 +835,9 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
                           remote.requestId.isNotEmpty) ...<Widget>[
                         const SizedBox(height: 8),
                         AppSecondaryButton(
-                          key: const ValueKey<String>('registration_cancel_btn'),
+                          key: const ValueKey<String>(
+                            'registration_cancel_btn',
+                          ),
                           label: _cancelling
                               ? context.l10n.cancellingRegistrationLabel
                               : context.l10n.cancelRegistrationBtn,

@@ -103,10 +103,7 @@ void main() {
         find.byKey(const ValueKey<String>('dialog_close_btn')),
         findsOneWidget,
       );
-      expect(
-        find.text('Catat Rp 150.000 dari Rumah A-12'),
-        findsOneWidget,
-      );
+      expect(find.text('Catat Rp 150.000 dari Rumah A-12'), findsOneWidget);
 
       // Tutup dialog lewat ikon (X): tetap tidak ada RPC.
       await tester.tap(find.byKey(const ValueKey<String>('dialog_close_btn')));
@@ -125,10 +122,7 @@ void main() {
       await tester.enterText(amountField, '100000');
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Catat Rp 100.000 dari Rumah A-12'),
-        findsOneWidget,
-      );
+      expect(find.text('Catat Rp 100.000 dari Rumah A-12'), findsOneWidget);
       expect(recordCalls, isEmpty);
 
       await tester.enterText(
