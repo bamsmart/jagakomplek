@@ -83,6 +83,39 @@ class GuardProfile {
   final Uint8List? photoBytes;
   final String? photoUrl;
 
+  GuardProfile copyWith({
+    String? fullName,
+    String? initials,
+    String? phone,
+    GuardType? guardType,
+    GuardPhoneMode? phoneMode,
+    int? baseSalaryIdr,
+    int? reserveShiftRateIdr,
+    DateTime? endDateWib,
+    bool clearEndDateWib = false,
+    bool? isActive,
+    Uint8List? photoBytes,
+    bool clearPhotoBytes = false,
+    String? photoUrl,
+    bool clearPhotoUrl = false,
+  }) => GuardProfile(
+    id: id,
+    complexId: complexId,
+    userId: userId,
+    fullName: fullName ?? this.fullName,
+    initials: initials ?? this.initials,
+    phone: phone ?? this.phone,
+    guardType: guardType ?? this.guardType,
+    phoneMode: phoneMode ?? this.phoneMode,
+    baseSalaryIdr: baseSalaryIdr ?? this.baseSalaryIdr,
+    reserveShiftRateIdr: reserveShiftRateIdr ?? this.reserveShiftRateIdr,
+    joinDateWib: joinDateWib,
+    endDateWib: clearEndDateWib ? null : (endDateWib ?? this.endDateWib),
+    isActive: isActive ?? this.isActive,
+    photoBytes: clearPhotoBytes ? null : (photoBytes ?? this.photoBytes),
+    photoUrl: clearPhotoUrl ? null : (photoUrl ?? this.photoUrl),
+  );
+
   /// Same guard with a new monthly salary and reserve per-shift rate.
   GuardProfile withRates({
     required int baseSalaryIdr,

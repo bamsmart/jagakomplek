@@ -8299,6 +8299,183 @@ class KomplekRepository extends ChangeNotifier {
     return AppSuccess(updated);
   }
 
+  /// Checks if a guard has any active/published schedule or attendance.
+  bool hasActiveGuardSchedule(String guardId) {
+    final now = nowWib;
+    final hasPublishedAssignment = _shiftAssignments.any(
+      (a) => a.guardId == guardId && a.isPublished && a.endWib.isAfter(now),
+    );
+    if (hasPublishedAssignment) return true;
+    final hasAttendance = _attendances.any((a) => a.guardId == guardId);
+    if (hasAttendance) return true;
+    return false;
+  }
+
+  /// Updates an existing guard's profile info (name, phone, phoneMode, guardType, rates).
+  AppResult<GuardProfile> updateGuardProfile({
+    required String guardId,
+    required String fullName,
+    required String phone,
+    required GuardPhoneMode phoneMode,
+    required GuardType guardType,
+    int? baseSalaryIdr,
+    int? reserveShiftRateIdr,
+  }) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    if (!_currentUser.canManageGuards) {
+      return _fail('FORBIDDEN', 'Hanya pengurus yang bisa mengubah data satpam.');
+    }
+    final index = _guards.indexWhere((g) => g.id == guardId);
+    if (index < 0) {
+      return _fail('GUARD_NOT_FOUND', 'Data satpam tidak ditemukan.');
+    }
+    final nameError = AppInputValidators.validateFullName(
+      fullName,
+      fieldName: 'Nama satpam',
+    );
+    if (nameError != null) {
+      return _fail('INVALID_GUARD', nameError);
+    }
+    final phoneError = phoneMode == GuardPhoneMode.personal && phone.trim().isNotEmpty
+        ? AppInputValidators.validateIndonesianPhone(
+            phone,
+            fieldName: 'Nomor HP satpam',
+            required: false,
+          )
+        : null;
+    if (phoneError != null) {
+      return _fail('INVALID_PHONE', phoneError);
+    }
+    final cleanName = AppInputValidators.sanitizeText(
+      fullName,
+      maxLength: AppTextLimits.personName,
+    );
+    final old = _guards[index];
+    final cleanPhone = phone.trim().isEmpty
+        ? ''
+        : AppInputValidators.normalizeIndonesianPhone(phone);
+    if (cleanPhone.isNotEmpty &&
+        cleanPhone != AppInputValidators.normalizeIndonesianPhone(old.phone) &&
+        _guards.any(
+          (g) =>
+              g.id != guardId &&
+              g.isActive &&
+              g.phone.isNotEmpty &&
+              AppInputValidators.normalizeIndonesianPhone(g.phone) == cleanPhone,
+        )) {
+      return _fail('DUPLICATE_PHONE', 'Nomor HP ini sudah dipakai satpam lain.');
+    }
+    final parts = cleanName.split(' ').where((p) => p.isNotEmpty).toList();
+    final initials = parts.length >= 2
+        ? '${parts[0][0]}${parts[1][0]}'.toUpperCase()
+        : cleanName.substring(0, cleanName.length >= 2 ? 2 : 1).toUpperCase();
+    final updated = old.copyWith(
+      fullName: cleanName,
+      initials: initials,
+      phone: cleanPhone,
+      guardType: guardType,
+      phoneMode: phoneMode,
+      baseSalaryIdr: baseSalaryIdr ?? old.baseSalaryIdr,
+      reserveShiftRateIdr: reserveShiftRateIdr ?? old.reserveShiftRateIdr,
+    );
+    _guards[index] = updated;
+    _appendAudit(
+      module: 'guards',
+      action: 'Ubah satpam $cleanName',
+      oldValue: '${old.fullName} (${old.guardType.name})',
+      newValue: '$cleanName (${guardType.name})',
+    );
+    notifyListeners();
+    return AppSuccess(updated);
+  }
+
+  /// Deletes a guard profile permanently if they have no active schedule.
+  AppResult<void> deleteGuard(String guardId) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    if (!_currentUser.canManageGuards) {
+      return _fail('FORBIDDEN', 'Hanya pengurus yang bisa menghapus satpam.');
+    }
+    final index = _guards.indexWhere((g) => g.id == guardId);
+    if (index < 0) {
+      return _fail('GUARD_NOT_FOUND', 'Data satpam tidak ditemukan.');
+    }
+    final g = _guards[index];
+    if (hasActiveGuardSchedule(guardId)) {
+      return _fail(
+        'ACTIVE_SCHEDULE',
+        'Satpam ${g.fullName} memiliki jadwal aktif atau riwayat tugas. Nonaktifkan satpam jika sudah tidak bekerja.',
+      );
+    }
+    _guards.removeAt(index);
+    _appendAudit(
+      module: 'guards',
+      action: 'Hapus satpam ${g.fullName}',
+      oldValue: g.fullName,
+      newValue: 'Dihapus',
+    );
+    notifyListeners();
+    return const AppSuccess(null);
+  }
+
+  /// Deactivates a guard profile ("sudah tidak bekerja").
+  AppResult<GuardProfile> deactivateGuard(String guardId) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    if (!_currentUser.canManageGuards) {
+      return _fail('FORBIDDEN', 'Hanya pengurus yang bisa menonaktifkan satpam.');
+    }
+    final index = _guards.indexWhere((g) => g.id == guardId);
+    if (index < 0) {
+      return _fail('GUARD_NOT_FOUND', 'Data satpam tidak ditemukan.');
+    }
+    final old = _guards[index];
+    if (!old.isActive) {
+      return _fail('ALREADY_INACTIVE', 'Satpam ${old.fullName} sudah nonaktif.');
+    }
+    final updated = old.copyWith(
+      isActive: false,
+      endDateWib: nowWib,
+    );
+    _guards[index] = updated;
+    _appendAudit(
+      module: 'guards',
+      action: 'Nonaktifkan satpam ${old.fullName}',
+      oldValue: 'Aktif',
+      newValue: 'Nonaktif',
+    );
+    notifyListeners();
+    return AppSuccess(updated);
+  }
+
+  /// Reactivates an inactive guard profile.
+  AppResult<GuardProfile> reactivateGuard(String guardId) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    if (!_currentUser.canManageGuards) {
+      return _fail('FORBIDDEN', 'Hanya pengurus yang bisa mengaktifkan satpam.');
+    }
+    final index = _guards.indexWhere((g) => g.id == guardId);
+    if (index < 0) {
+      return _fail('GUARD_NOT_FOUND', 'Data satpam tidak ditemukan.');
+    }
+    final old = _guards[index];
+    final updated = old.copyWith(
+      isActive: true,
+      clearEndDateWib: true,
+    );
+    _guards[index] = updated;
+    _appendAudit(
+      module: 'guards',
+      action: 'Aktifkan kembali satpam ${old.fullName}',
+      oldValue: 'Nonaktif',
+      newValue: 'Aktif',
+    );
+    notifyListeners();
+    return AppSuccess(updated);
+  }
+
   /// Why [slot] cannot be given to another guard now, or null when it can.
   String? shiftReassignBlocker(ShiftAssignment slot) {
     if (!nowWib.isBefore(slot.endWib)) {

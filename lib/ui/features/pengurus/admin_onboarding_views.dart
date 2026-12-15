@@ -802,7 +802,11 @@ Future<void> showGuardSetupSheet(
 ) {
   return _showSheet(
     context,
-    (_) => GuardSetupPanel(repository, title: 'Tambah satpam'),
+    (_) => GuardSetupPanel(
+      repository,
+      title: 'Tambah satpam',
+      isSheet: true,
+    ),
   );
 }
 
@@ -975,6 +979,354 @@ Future<void> showGuardRateDialog(
   );
 }
 
+/// Edit satpam profile info (fullName, phone, phoneMode, guardType, salary rates).
+Future<void> showEditGuardDialog(
+  BuildContext context,
+  KomplekRepository repository,
+  GuardProfile guard,
+) {
+  final nameController = TextEditingController(text: guard.fullName);
+  final phoneController = TextEditingController(text: guard.phone);
+  final payController = TextEditingController(
+    text: guard.guardType == GuardType.permanent
+        ? (guard.baseSalaryIdr > 0
+            ? RupiahFormatter.formatDigits(guard.baseSalaryIdr)
+            : '')
+        : (guard.reserveShiftRateIdr > 0
+            ? RupiahFormatter.formatDigits(guard.reserveShiftRateIdr)
+            : ''),
+  );
+  GuardType type = guard.guardType;
+  GuardPhoneMode mode = guard.phoneMode;
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  var saving = false;
+  String? error;
+
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => DisposeOnUnmount(
+      notifiers: <ChangeNotifier>[nameController, phoneController, payController],
+      child: StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          return AlertDialog(
+            scrollable: true,
+            title: AppDialogTitle(title: 'Ubah satpam: ${guard.fullName}'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                TextField(
+                  key: const ValueKey<String>('edit_guard_name_field'),
+                  controller: nameController,
+                  textCapitalization: TextCapitalization.words,
+                  inputFormatters: AppInputFormatters.personName,
+                  decoration: const InputDecoration(labelText: 'Nama satpam'),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  children: <Widget>[
+                    ChoiceChip(
+                      key: const ValueKey<String>('edit_guard_type_permanent'),
+                      label: const Text('Tetap'),
+                      selected: type == GuardType.permanent,
+                      onSelected: (_) => setDialogState(() => type = GuardType.permanent),
+                    ),
+                    ChoiceChip(
+                      key: const ValueKey<String>('edit_guard_type_reserve'),
+                      label: const Text('Cadangan'),
+                      selected: type == GuardType.reserve,
+                      onSelected: (_) => setDialogState(() => type = GuardType.reserve),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  key: const ValueKey<String>('edit_guard_pay_field'),
+                  controller: payController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: const <TextInputFormatter>[
+                    RupiahInputFormatter(),
+                  ],
+                  decoration: InputDecoration(
+                    labelText: type == GuardType.permanent
+                        ? 'Gaji pokok per bulan'
+                        : 'Upah per shift',
+                    prefixText: 'Rp ',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Satpam masuk shift lewat',
+                  style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 8,
+                  children: <Widget>[
+                    ChoiceChip(
+                      key: const ValueKey<String>('edit_guard_mode_post'),
+                      label: const Text('Pakai HP pos'),
+                      selected: mode == GuardPhoneMode.postShared,
+                      onSelected: (_) =>
+                          setDialogState(() => mode = GuardPhoneMode.postShared),
+                    ),
+                    ChoiceChip(
+                      key: const ValueKey<String>('edit_guard_mode_personal'),
+                      label: const Text('HP pribadi satpam'),
+                      selected: mode == GuardPhoneMode.personal,
+                      onSelected: (_) =>
+                          setDialogState(() => mode = GuardPhoneMode.personal),
+                    ),
+                  ],
+                ),
+                if (mode == GuardPhoneMode.personal) ...<Widget>[
+                  const SizedBox(height: 10),
+                  TextField(
+                    key: const ValueKey<String>('edit_guard_phone_field'),
+                    controller: phoneController,
+                    keyboardType: TextInputType.phone,
+                    inputFormatters: AppInputFormatters.phone,
+                    decoration: const InputDecoration(labelText: 'Nomor WhatsApp'),
+                  ),
+                ],
+                if (error != null) ...<Widget>[
+                  const SizedBox(height: 10),
+                  Text(
+                    error!,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.dangerText,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: saving ? null : () => Navigator.of(ctx).pop(),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                key: const ValueKey<String>('edit_guard_save_btn'),
+                onPressed: saving
+                    ? null
+                    : () async {
+                        final pay = RupiahFormatter.tryParseDigits(payController.text) ?? 0;
+                        final basePay = type == GuardType.permanent ? pay : 0;
+                        final reservePay = type == GuardType.reserve ? pay : defaultExtraShiftRateIdr;
+
+                        setDialogState(() {
+                          saving = true;
+                          error = null;
+                        });
+
+                        final res = repository.updateGuardProfile(
+                          guardId: guard.id,
+                          fullName: nameController.text,
+                          phone: phoneController.text,
+                          phoneMode: mode,
+                          guardType: type,
+                          baseSalaryIdr: basePay,
+                          reserveShiftRateIdr: reservePay,
+                        );
+
+                        if (!ctx.mounted) return;
+                        if (res.isFailure) {
+                          setDialogState(() {
+                            saving = false;
+                            error = res.errorOrNull!.message;
+                          });
+                          return;
+                        }
+
+                        Navigator.of(ctx).pop();
+                        messenger?.showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Data satpam ${nameController.text.trim()} berhasil diperbarui.',
+                            ),
+                          ),
+                        );
+                      },
+                child: Text(saving ? 'Menyimpan...' : 'Simpan'),
+              ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
+}
+
+/// Deletes or deactivates a guard profile with a confirmation dialog.
+Future<void> showDeleteOrDeactivateGuardDialog(
+  BuildContext context,
+  KomplekRepository repository,
+  GuardProfile guard,
+) async {
+  final hasSchedule = repository.hasActiveGuardSchedule(guard.id);
+  final isInactive = !guard.isActive;
+  final messenger = ScaffoldMessenger.maybeOf(context);
+
+  if (isInactive) {
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: AppDialogTitle(title: 'Kelola Satpam ${guard.fullName}'),
+        content: Text(
+          'Satpam ${guard.fullName} saat ini berstatus nonaktif.\n\n'
+          '${hasSchedule ? "Satpam ini memiliki riwayat tugas." : "Anda dapat menghapus data satpam ini secara permanen atau mengaktifkannya kembali."}',
+          style: TextStyle(fontSize: 14, color: AppColors.textPrimary),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop('cancel'),
+            child: const Text('Batal'),
+          ),
+          if (!hasSchedule)
+            TextButton(
+              key: const ValueKey<String>('confirm_delete_guard_btn'),
+              style: TextButton.styleFrom(foregroundColor: AppColors.dangerText),
+              onPressed: () => Navigator.of(ctx).pop('delete'),
+              child: const Text('Hapus Permanen'),
+            ),
+          FilledButton(
+            key: const ValueKey<String>('confirm_reactivate_guard_btn'),
+            onPressed: () => Navigator.of(ctx).pop('reactivate'),
+            child: const Text('Aktifkan Kembali'),
+          ),
+        ],
+      ),
+    );
+
+    if (!context.mounted || choice == null || choice == 'cancel') return;
+    if (choice == 'reactivate') {
+      final res = repository.reactivateGuard(guard.id);
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(
+            res.isFailure
+                ? res.errorOrNull!.message
+                : 'Satpam ${guard.fullName} aktif kembali.',
+          ),
+        ),
+      );
+    } else if (choice == 'delete') {
+      final res = repository.deleteGuard(guard.id);
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(
+            res.isFailure
+                ? res.errorOrNull!.message
+                : 'Satpam ${guard.fullName} berhasil dihapus.',
+          ),
+        ),
+      );
+    }
+    return;
+  }
+
+  if (hasSchedule) {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: const AppDialogTitle(title: 'Nonaktifkan Satpam?'),
+        content: Text(
+          'Satpam ${guard.fullName} memiliki jadwal aktif atau riwayat tugas. '
+          'Satpam tidak dapat dihapus permanen agar riwayat absensi tetap tersimpan, '
+          'tetapi dapat dinonaktifkan sehingga tidak muncul di jadwal baru.',
+          style: TextStyle(fontSize: 14, color: AppColors.textPrimary),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            key: const ValueKey<String>('confirm_deactivate_guard_btn'),
+            style: AppButtonStyles.destructiveFilled(),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Nonaktifkan Satpam'),
+          ),
+        ],
+      ),
+    );
+
+    if (ok != true || !context.mounted) return;
+    final res = repository.deactivateGuard(guard.id);
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(
+          res.isFailure
+              ? res.errorOrNull!.message
+              : 'Satpam ${guard.fullName} berhasil dinonaktifkan.',
+        ),
+      ),
+    );
+  } else {
+    final action = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: AppDialogTitle(title: 'Kelola Satpam ${guard.fullName}'),
+        content: Text(
+          'Satpam ${guard.fullName} belum memiliki jadwal aktif.\n\n'
+          'Pilih aksi:\n'
+          '• Hapus: Menghapus data satpam secara permanen.\n'
+          '• Nonaktifkan: Menonaktifkan satpam tanpa menghapus data.',
+          style: TextStyle(fontSize: 14, color: AppColors.textPrimary),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop('cancel'),
+            child: const Text('Batal'),
+          ),
+          OutlinedButton(
+            key: const ValueKey<String>('confirm_deactivate_guard_btn'),
+            onPressed: () => Navigator.of(ctx).pop('deactivate'),
+            child: const Text('Nonaktifkan'),
+          ),
+          FilledButton(
+            key: const ValueKey<String>('confirm_delete_guard_btn'),
+            style: AppButtonStyles.destructiveFilled(),
+            onPressed: () => Navigator.of(ctx).pop('delete'),
+            child: const Text('Hapus Permanen'),
+          ),
+        ],
+      ),
+    );
+
+    if (!context.mounted || action == null || action == 'cancel') return;
+    if (action == 'delete') {
+      final res = repository.deleteGuard(guard.id);
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(
+            res.isFailure
+                ? res.errorOrNull!.message
+                : 'Satpam ${guard.fullName} berhasil dihapus.',
+          ),
+        ),
+      );
+    } else if (action == 'deactivate') {
+      final res = repository.deactivateGuard(guard.id);
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(
+            res.isFailure
+                ? res.errorOrNull!.message
+                : 'Satpam ${guard.fullName} berhasil dinonaktifkan.',
+          ),
+        ),
+      );
+    }
+  }
+}
+
 /// Dedicated panel for pairing or enabling the shared guard post phone (HP Pos).
 /// Separated from [GuardSetupPanel] (Tambah satpam) and [GuardScheduleCard].
 class PosDeviceQrPanel extends StatefulWidget {
@@ -1131,6 +1483,7 @@ class GuardSetupPanel extends StatefulWidget {
     this.title,
     this.onOpenPublishSchedule,
     this.showGuardList = true,
+    this.isSheet = false,
   });
 
   final KomplekRepository repository;
@@ -1146,6 +1499,9 @@ class GuardSetupPanel extends StatefulWidget {
   /// Optional callback to open the separate schedule publishing page when a
   /// new guard still needs to be included in the schedule.
   final VoidCallback? onOpenPublishSchedule;
+
+  /// If true, pops the dialog / bottom sheet when guard addition succeeds.
+  final bool isSheet;
 
   @override
   State<GuardSetupPanel> createState() => _GuardSetupPanelState();
@@ -1254,6 +1610,7 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
           );
           return;
         }
+        final addedName = serverGuard.fullName;
         setState(() {
           // A resend of an add that already went through brings no PIN back.
           _error = added.initialPin == null && added.inviteCode == null
@@ -1282,6 +1639,14 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
           _pay.clear();
           _pin.clear();
         });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Satpam $addedName berhasil ditambahkan.'),
+          ),
+        );
+        if (widget.isSheet && mounted) {
+          Navigator.of(context).pop(true);
+        }
         return;
       } finally {
         if (mounted) {
@@ -1290,6 +1655,7 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
       }
     }
 
+    final addedName = _name.text.trim();
     final res = widget.repository.addGuardQuick(
       fullName: _name.text,
       phone: _phone.text,
@@ -1316,6 +1682,16 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
         _pin.clear();
       }
     });
+    if (res.isSuccess) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Satpam $addedName berhasil ditambahkan.'),
+        ),
+      );
+      if (widget.isSheet && mounted) {
+        Navigator.of(context).pop(true);
+      }
+    }
   }
 
   /// Salary from the form: monthly for Tetap, per shift for Cadangan. Null
@@ -1367,7 +1743,6 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
   @override
   Widget build(BuildContext context) {
     final repo = widget.repository;
-    final guards = repo.guards.where((g) => g.isActive).toList();
     final last = _last;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1570,29 +1945,64 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
             ),
           ),
         ],
-        if (widget.showGuardList && guards.isNotEmpty) ...<Widget>[
+        if (widget.showGuardList && repo.guards.isNotEmpty) ...<Widget>[
           const SizedBox(height: 16),
           Text(
-            'Satpam terdaftar (${guards.length})',
+            'Satpam terdaftar (${repo.guards.length})',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
-          for (final g in guards)
+          for (final g in repo.guards)
             ListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
               leading: CircleAvatar(
-                backgroundColor: AppColors.iconPlate,
-                foregroundColor: AppColors.iconPlateInk,
+                backgroundColor: g.isActive ? AppColors.iconPlate : AppColors.surfaceSubtle,
+                foregroundColor: g.isActive ? AppColors.iconPlateInk : AppColors.textSecondary,
                 child: Text(g.initials),
               ),
-              title: Text(g.fullName),
+              title: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 6,
+                children: <Widget>[
+                  Text(g.fullName),
+                  if (!g.isActive)
+                    const StatusPill(
+                      label: 'Nonaktif',
+                      tone: SemanticTone.neutral,
+                    ),
+                ],
+              ),
               subtitle: Text(
                 '${guardTypeAndPayLabel(g)} · '
                 '${g.phoneMode == GuardPhoneMode.personal ? 'HP pribadi${g.phone.isEmpty ? '' : ' ${AppInputValidators.formatIndonesianPhone(g.phone)}'}' : 'HP pos'}',
               ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
+              trailing: Wrap(
+                spacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
+                  TextButton(
+                    key: ValueKey<String>('guard_edit_btn_${g.id}'),
+                    onPressed: () => unawaited(
+                      showEditGuardDialog(context, widget.repository, g),
+                    ),
+                    child: const Text('Ubah'),
+                  ),
+                  TextButton(
+                    key: ValueKey<String>('guard_delete_btn_${g.id}'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.dangerText,
+                    ),
+                    onPressed: () => unawaited(
+                      showDeleteOrDeactivateGuardDialog(context, widget.repository, g),
+                    ),
+                    child: Text(
+                      !g.isActive
+                          ? 'Kelola'
+                          : (widget.repository.hasActiveGuardSchedule(g.id)
+                              ? 'Nonaktifkan'
+                              : 'Hapus'),
+                    ),
+                  ),
                   TextButton(
                     key: ValueKey<String>('guard_rate_btn_${g.id}'),
                     onPressed: () => unawaited(

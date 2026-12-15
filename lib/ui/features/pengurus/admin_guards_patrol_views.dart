@@ -841,6 +841,39 @@ class _AdminGuardsAndPatrolSectionState
                                 spacing: 8,
                                 runSpacing: 4,
                                 children: <Widget>[
+                                  if (repo.currentUser.canManageGuards) ...<Widget>[
+                                    OutlinedButton(
+                                      key: ValueKey<String>(
+                                        'admin_guard_edit_btn_${g.id}',
+                                      ),
+                                      onPressed: () => unawaited(
+                                        showEditGuardDialog(context, repo, g),
+                                      ),
+                                      child: const Text('Ubah'),
+                                    ),
+                                    OutlinedButton(
+                                      key: ValueKey<String>(
+                                        'admin_guard_delete_btn_${g.id}',
+                                      ),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: AppColors.dangerText,
+                                      ),
+                                      onPressed: () => unawaited(
+                                        showDeleteOrDeactivateGuardDialog(
+                                          context,
+                                          repo,
+                                          g,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        !g.isActive
+                                            ? 'Kelola'
+                                            : (repo.hasActiveGuardSchedule(g.id)
+                                                ? 'Nonaktifkan'
+                                                : 'Hapus'),
+                                      ),
+                                    ),
+                                  ],
                                   if (repo.currentUser.canManageGuards ||
                                       repo.currentUser.canVerifyPayments)
                                     OutlinedButton(

@@ -130,14 +130,8 @@ BEGIN
           USING HINT = 'File bukti transfer belum ditemukan di penyimpanan server.';
       END IF;
 
-      IF v_storage_obj.owner_id IS NOT NULL
-         AND v_sub IS NOT NULL
-         AND v_storage_obj.owner_id <> v_sub THEN
-        RAISE EXCEPTION 'PROOF_OWNER_MISMATCH'
-          USING HINT = 'File bukti transfer bukan milik akun Anda.';
-      ELSIF v_storage_obj.owner IS NOT NULL
-            AND auth.uid() IS NOT NULL
-            AND v_storage_obj.owner <> auth.uid() THEN
+      IF (v_storage_obj.owner_id IS NOT NULL AND v_sub IS NOT NULL AND v_storage_obj.owner_id <> v_sub)
+         OR (v_storage_obj.owner IS NOT NULL AND v_sub IS NOT NULL AND v_storage_obj.owner <> v_sub) THEN
         RAISE EXCEPTION 'PROOF_OWNER_MISMATCH'
           USING HINT = 'File bukti transfer bukan milik akun Anda.';
       END IF;
