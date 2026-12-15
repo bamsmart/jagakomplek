@@ -190,7 +190,10 @@ void main() {
           find.byKey(const ValueKey<String>('registration_cancel_dialog')),
           findsOneWidget,
         );
-        expect(find.byIcon(Icons.close), findsWidgets);
+        expect(
+          find.byKey(const ValueKey<String>('dialog_close_btn')),
+          findsWidgets,
+        );
 
         await tester.tap(
           find.byKey(const ValueKey<String>('registration_cancel_confirm_btn')),

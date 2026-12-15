@@ -1,6 +1,6 @@
 # Rancangan Aplikasi Komplek Perumahan
 
-Dec 8, 2026 · @Bams · diperbarui 14 Des 2026 (pemisahan layar setup satpam/QR/jadwal, pedoman UI/UX, kesetaraan pengurus eksekutif, PIN satpam custom, & Titip Rumah)
+Dec 8, 2026 · @Bams · diperbarui 15 Des 2026 (fitur ubah/hapus/nonaktifkan satpam dengan dialog konfirmasi & guardrail jadwal aktif, auto-close dialog tambah satpam & toast/snack feedback, serta migrasi Supabase 0063 app.current_sub())
 
 ## Ringkasan
 
@@ -33,7 +33,7 @@ Ada tiga peran: warga, satpam, dan pengurus (ditambah peran warga **Pemeriksa Ka
 | --- | --- | --- |
 | Warga (pemilik / penyewa) | Aplikasi mobile / PWA | Lihat tagihan dan kalender bayar rumahnya, upload bukti transfer, lapor **Titip Rumah** miliknya sendiri, lihat status bayar semua rumah, lihat laporan keuangan, kirim keluhan, lihat satpam yang bertugas, buka CCTV dan link komplek |
 | Satpam | Aplikasi mobile | Login awal shift, patroli dengan foto, cek daftar **Titip Rumah** aktif beserta foto patroli, terima reminder, lapor aktivitas tambahan, ajukan tukar shift, lihat poin dan slip gajinya sendiri |
-| Pengurus eksekutif (**Ketua, Bendahara, Koordinator Keamanan, Sekretaris**) | Aplikasi & web admin | **Akses penuh & setara ke semua fitur pengurus**: mengelola data warga/rumah, iuran, rekening, verifikasi transfer, pengeluaran, satpam & atur PIN custom, buat QR HP pos, jadwal shift & gaji/kasbon, keluhan, titip rumah, serta pengaturan komplek |
+| Pengurus eksekutif (**Ketua, Bendahara, Koordinator Keamanan, Sekretaris**) | Aplikasi & web admin | **Akses penuh & setara ke semua fitur pengurus**: mengelola data warga/rumah, iuran, rekening, verifikasi transfer, pengeluaran, satpam (**tambah, ubah profil/gaji, hapus bila belum terjadwal, nonaktifkan bila sudah bekerja, & atur PIN custom**), buat QR HP pos, jadwal shift & gaji/kasbon, keluhan, titip rumah, serta pengaturan komplek |
 | **Pemeriksa Kas** (2 warga non-pengurus) | Aplikasi & web admin (audit) | **Tetap baca-saja (read-only)** ke seluruh transaksi, bukti, dan audit log serta memberi tanda sudah diperiksa / persetujuan pencairan audit; tidak dapat mengubah data atau menyetujui operasional |
 
 Aturan persetujuan: cukup **satu pengurus eksekutif** yang menyetujui, dan aplikasi selalu mencatat **siapa dan kapan** menyetujui. Pengecualian yang butuh pengurus kedua: perubahan gaji pokok satpam dan pengeluaran di atas batas nominal tertentu. Aturan anti-benturan kepentingan tetap berlaku: pengurus tidak bisa menyetujui pembayaran rumahnya sendiri, pengeluaran yang ia input, maupun keluhan/urusannya sendiri.
@@ -316,8 +316,14 @@ Pengganti bisa satpam tetap yang sedang atau baru selesai jaga, atau satpam cada
 - Kalau perubahan untuk shift dalam 24 jam ke depan belum di-Oke 2 jam sebelum shift, koordinator keamanan mendapat peringatan.
 - Semua perubahan tercatat di riwayat: siapa yang mengubah, kapan, dan dari siapa ke siapa.
 
-**Satpam keluar atau masuk di tengah bulan**
+**Satpam keluar, masuk, atau diubah di tengah bulan**
 
+- **Ubah data satpam:** pengurus eksekutif dapat mengubah profil satpam (nama, jenis tetap/cadangan, gaji pokok/upah per shift, mode HP pos/pribadi, dan nomor WA) kapan saja melalui tombol **Ubah** di layar Satpam.
+- **Hapus vs Nonaktifkan satpam:**
+  - Satpam yang **belum memiliki jadwal aktif atau riwayat tugas** dapat **dihapus secara permanen**.
+  - Satpam yang **sudah memiliki jadwal aktif atau pernah bekerja** tidak dapat dihapus permanen agar riwayat absensi dan slip gaji tetap tersimpan, namun dapat **dinonaktifkan** (`isActive = false`) sehingga tidak muncul di jadwal baru.
+  - Seluruh tindakan hapus dan nonaktifkan dilindungi oleh **dialog konfirmasi wajib**.
+- **Tambah Satpam:** dialog/sheet tambah satpam otomatis ditutup setelah berhasil disimpan dan menampilkan `SnackBar` pemberitahuan.
 - Satpam yang keluar: sisa jadwalnya otomatis dibuka menjadi tawaran untuk satpam cadangan dan satpam tetap lain, dengan alur mencari pengganti yang sama.
 - Satpam baru: mulai masuk jadwal sejak tanggal mulai kerjanya.
 - Gaji pokok keduanya dihitung dari shift masuk dibanding shift terjadwal miliknya sendiri, sehingga pembagi gaji ikut menyesuaikan dan tidak ada yang dirugikan.
@@ -807,7 +813,7 @@ Ukuran sukses: warga dan satpam bisa memakai fitur utama tanpa diajari, dan seti
 - **Penanda offline** yang selalu terlihat di aplikasi satpam, dengan jumlah foto yang masih antre.
 - **Konfirmasi hanya untuk tindakan penting** (bayar, setujui, tolak), tidak di setiap langkah.
 
-### Ringkasan Keputusan Desain & Fitur (14 Des 2026)
+### Ringkasan Keputusan Desain & Fitur (15 Des 2026)
 
 1. **Audit input nominal (`amount`):** semua input nominal uang di aplikasi wajib menggunakan `RupiahFormatter`.
 2. **Pilihan bahasa memakai Dropdown:** pemilih bahasa memakai dropdown ringkas agar hemat ruang.
@@ -820,6 +826,8 @@ Ukuran sukses: warga dan satpam bisa memakai fitur utama tanpa diajari, dan seti
 9. **PIN satpam bisa di-set pengurus:** pengurus eksekutif dapat mengisi PIN 6 angka custom saat menambah atau mengatur ulang PIN satpam (atau memilih acak otomatis).
 10. **Titip Rumah:** fitur pelaporan rumah ditinggal bepergian lengkap dengan kontak darurat, catatan, cek & foto patroli satpam, tombol "Sudah pulang" / "Batalkan", pengelolaan pengurus, dan RLS privat per rumah.
 11. **Semua pengurus eksekutif setara:** Ketua, Bendahara, Koordinator Keamanan, dan Sekretaris dapat mengatur seluruh fitur pengurus (anti-benturan kepentingan tetap dijaga); **Pemeriksa Kas** tetap baca-saja & audit.
+12. **Pengelolaan Satpam Lengkap (Ubah, Hapus, Nonaktifkan):** pengurus eksekutif dapat mengubah profil satpam kapan saja, menghapus satpam yang belum terjadwal secara permanen, atau menonaktifkan satpam yang sudah bekerja agar riwayat tugas tetap aman, dilengkapi dialog konfirmasi wajib.
+13. **Auto-close & Toast/SnackBar Tambah Satpam:** alur penambahan satpam dalam dialog/sheet otomatis menutup dialog dan menampilkan pesan SnackBar pemberitahuan saat berhasil.
 
 ### Beranda per peran
 

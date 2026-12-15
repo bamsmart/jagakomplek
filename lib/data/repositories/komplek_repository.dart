@@ -2170,9 +2170,7 @@ class KomplekRepository extends ChangeNotifier {
     if (fresh._boundGuardId != null) {
       _boundGuardId = fresh._boundGuardId;
     }
-    if (fresh._activeGuardId != null) {
-      _activeGuardId = fresh._activeGuardId;
-    }
+    _activeGuardId = fresh._activeGuardId;
     _overlayPendingOfflinePatrolPhotos();
     notifyListeners();
   }
@@ -2283,6 +2281,8 @@ class KomplekRepository extends ChangeNotifier {
         _activeGuardId = openAttendanceGuardId == _boundGuardId
             ? openAttendanceGuardId
             : null;
+      } else {
+        _activeGuardId = null;
       }
     }
     if (shiftOffers != null) {

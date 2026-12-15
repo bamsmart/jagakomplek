@@ -461,8 +461,7 @@ class HouseProfileView extends StatelessWidget {
     final pendingHouse = ownHouse == null
         ? repository.ownPendingHouseRequest
         : null;
-    final needsHouseSetup =
-        user.hasCommitteeRole && ownHouse == null && !repository.isDemoMode;
+    final needsHouseSetup = user.hasCommitteeRole && ownHouse == null;
     final houseVehicles = repository.vehicles
         .where((v) => v.houseId == house.id)
         .toList();
@@ -820,14 +819,12 @@ class HouseProfileView extends StatelessWidget {
             ),
           ],
         ),
-        if (user.hasCommitteeRole) ...<Widget>[
-          const SizedBox(height: 8),
-          _CompactEditPill(
-            key: const ValueKey<String>('my_house_edit_btn'),
-            label: l10n.editShortLabel,
-            onTap: () => unawaited(showMyHouseSheet(context, repository)),
-          ),
-        ],
+        const SizedBox(height: 8),
+        _CompactEditPill(
+          key: const ValueKey<String>('my_house_edit_btn'),
+          label: l10n.editShortLabel,
+          onTap: () => unawaited(showMyHouseSheet(context, repository)),
+        ),
         const SizedBox(height: 8),
         Text(
           metaParts.join(' · '),

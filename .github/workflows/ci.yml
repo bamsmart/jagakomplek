@@ -106,6 +106,8 @@ jobs:
   verify-flutter:
     name: Format, Analyze, Test & Build
     runs-on: ubuntu-latest
+    env:
+      GRADLE_OPTS: "-Dorg.gradle.internal.http.connectionTimeout=120000 -Dorg.gradle.internal.http.socketTimeout=120000"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

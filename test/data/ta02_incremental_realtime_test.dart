@@ -235,12 +235,12 @@ void main() {
                 RemoteComplexSlice(
                   slice: slice,
                   complexId: id,
-                  attendances: const <Map<String, dynamic>>[
+                  attendances: <Map<String, dynamic>>[
                     <String, dynamic>{
                       'id': 'att_1',
                       'assignment_id': 'asg_1',
                       'guard_id': 'g_1',
-                      'login_at': '2026-12-14T00:00:00Z',
+                      'login_at': DateTime.now().toUtc().toIso8601String(),
                       'selfie_url': 'complex/selfie.jpg',
                     },
                   ],

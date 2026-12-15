@@ -18,7 +18,11 @@ migrate_working_dir/
 !.env.example
 *.jks
 *.keystore
+**/*.jks
+**/*.keystore
 key.properties
+**/key.properties
+.artifacts/
 *firebase-adminsdk*.json
 android/app/google-services.json
 ios/Runner/GoogleService-Info.plist

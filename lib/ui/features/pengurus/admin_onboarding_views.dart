@@ -1020,7 +1020,9 @@ Future<void> showEditGuardDialog(
                   controller: nameController,
                   textCapitalization: TextCapitalization.words,
                   inputFormatters: AppInputFormatters.personName,
-                  decoration: const InputDecoration(labelText: 'Nama satpam'),
+                  decoration: InputDecoration(
+                    labelText: ctx.l10n.fieldGuardName,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 Wrap(
@@ -1093,8 +1095,8 @@ Future<void> showEditGuardDialog(
                     controller: phoneController,
                     keyboardType: TextInputType.phone,
                     inputFormatters: AppInputFormatters.phone,
-                    decoration: const InputDecoration(
-                      labelText: 'Nomor WhatsApp',
+                    decoration: InputDecoration(
+                      labelText: ctx.l10n.fieldGuardWhatsappOptional,
                     ),
                   ),
                 ],

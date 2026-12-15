@@ -17,7 +17,7 @@ void main() {
 
       final repo = KomplekRepository.createPilotDemo();
       final committeeUser = repo.demoAccounts.firstWhere(
-        (u) => u.hasCommitteeRole,
+        (u) => u.houseIds.contains('house_A12'),
       );
       repo.switchDemoAccount(committeeUser, mode: AppMode.warga);
       final nav = AppNavigationController(initialRoute: AppRoute.wargaProfil);

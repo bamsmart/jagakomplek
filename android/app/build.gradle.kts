@@ -62,24 +62,25 @@ android {
 
     signingConfigs {
         if (keystorePropertiesFile.exists()) {
-            create("release") {
-                val storeFilePath = keystoreProperties.getProperty("storeFile")
-                if (!storeFilePath.isNullOrBlank()) {
-                    storeFile = rootProject.file(storeFilePath)
+            val storeFilePath = keystoreProperties.getProperty("storeFile")
+            val resolvedStoreFile = if (!storeFilePath.isNullOrBlank()) rootProject.file(storeFilePath) else null
+            if (resolvedStoreFile != null && resolvedStoreFile.exists()) {
+                create("release") {
+                    storeFile = resolvedStoreFile
+                    storePassword = keystoreProperties.getProperty("storePassword")
+                    keyAlias = keystoreProperties.getProperty("keyAlias")
+                    keyPassword = keystoreProperties.getProperty("keyPassword")
                 }
-                storePassword = keystoreProperties.getProperty("storePassword")
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
             }
         }
     }
 
     buildTypes {
         release {
-            signingConfig = if (keystorePropertiesFile.exists()) {
+            signingConfig = if (signingConfigs.findByName("release") != null) {
                 signingConfigs.getByName("release")
             } else {
-                // Local fallback when key.properties is not present; CI provides key.properties (F9.4).
+                // Local fallback when key.properties or keystore file is not present locally; CI provides key.properties & keystore (F9.4).
                 signingConfigs.getByName("debug")
             }
         }
