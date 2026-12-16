@@ -20,6 +20,7 @@ import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
 import 'package:jaga_komplek/ui/features/pengurus/committee_access_card.dart';
 import 'package:jaga_komplek/ui/features/pengurus/committee_handover_card.dart';
 import 'package:jaga_komplek/ui/features/pengurus/excel_house_importer.dart';
+import 'package:jaga_komplek/ui/features/pengurus/patrol_qr_stickers_view.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// P19-Kelola-keluhan + P21-Kirim-pengumuman.
@@ -581,6 +582,45 @@ class _AdminGovernanceSettingsSectionState
     );
   }
 
+  /// Turning QR on blocks patrol photos without a scan, so ask first and
+  /// offer the stickers page.
+  Future<void> _setQrCheckpoint(BuildContext context, bool on) async {
+    final repo = widget.repository;
+    if (on) {
+      final l10n = context.l10n;
+      final choice = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: AppDialogTitle(title: l10n.qrTurnOnTitle),
+          content: Text(l10n.qrTurnOnBody),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop('stickers'),
+              child: Text(l10n.qrTurnOnSeeStickers),
+            ),
+            FilledButton(
+              key: const ValueKey<String>('qr_turn_on_confirm'),
+              onPressed: () => Navigator.of(ctx).pop('on'),
+              child: Text(l10n.qrTurnOnConfirm),
+            ),
+          ],
+        ),
+      );
+      if (!context.mounted) return;
+      if (choice == 'stickers') {
+        await PatrolQrStickersView.open(context, repo);
+        return;
+      }
+      if (choice != 'on') return;
+    }
+    final res = repo.updateFeatureFlags(
+      repo.config.featureFlags.copyWith(qrCheckpoint: on),
+    );
+    if (res.isFailure && context.mounted) {
+      _showMessage(context, res.errorOrNull!.message, isError: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final repo = widget.repository;
@@ -693,6 +733,26 @@ class _AdminGovernanceSettingsSectionState
                     ? null
                     : (v) =>
                           repo.updateFeatureFlags(flags.copyWith(bukuTamu: v)),
+              ),
+              SwitchListTile(
+                key: const ValueKey<String>('flag_qr_checkpoint'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(context.l10n.flagQrCheckpoint),
+                subtitle: Text(context.l10n.flagQrCheckpointHint),
+                value: flags.qrCheckpoint,
+                onChanged: isAuditor
+                    ? null
+                    : (v) => unawaited(_setQrCheckpoint(context, v)),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const ValueKey<String>('qr_stickers_btn'),
+                  onPressed: () =>
+                      unawaited(PatrolQrStickersView.open(context, repo)),
+                  icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                  label: Text(context.l10n.qrStickersButton),
+                ),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,

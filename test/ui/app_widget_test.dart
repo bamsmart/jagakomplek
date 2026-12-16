@@ -9,9 +9,12 @@ import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
+import 'package:jaga_komplek/l10n/app_localizations.dart';
 import 'package:jaga_komplek/main.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
+import 'package:jaga_komplek/ui/features/pengurus/admin_governance_setup_views.dart';
+import 'package:jaga_komplek/ui/features/satpam/patrol_qr_scan_page.dart';
 import 'package:jaga_komplek/ui/features/warga/kas_and_status_views.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_home_view.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
@@ -1027,6 +1030,162 @@ void main() {
         expect(resolved.hasAfterPhoto, isTrue);
       },
     );
+  });
+
+  group('Pemindai QR patroli', () {
+    Future<KomplekRepository> openPatrolWithQr(WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      addTearDown(() => PatrolQrScanPage.debugCameraOverride = null);
+
+      final repo = KomplekRepository.createPilotDemo(
+        mediaOcrService: _FakeDeviceMediaOcrService(),
+        locationService: const _FakeLocationService(),
+      );
+      final rina = repo.demoAccounts.firstWhere(
+        (u) => u.committeePositions.contains(CommitteePosition.bendahara),
+      );
+      repo.switchDemoAccount(rina, mode: AppMode.pengurus);
+      repo.updateFeatureFlags(
+        repo.config.featureFlags.copyWith(qrCheckpoint: true),
+      );
+      repo.switchDemoAccount(
+        repo.demoAccounts.firstWhere((u) => u.id == 'user_darto'),
+      );
+      repo.syncQueue.setOnline(false);
+      final nav = AppNavigationController(initialRoute: AppRoute.satpamPatroli);
+      await tester.pumpWidget(
+        JagaKomplekApp(repository: repo, navController: nav),
+      );
+      await tester.pumpAndSettle();
+      return repo;
+    }
+
+    testWidgets('satpam scan QR pos dulu, baru tombol foto muncul', (
+      WidgetTester tester,
+    ) async {
+      String? scanned;
+      PatrolQrScanPage.debugCameraOverride = (onCode) => TextButton(
+        key: const ValueKey<String>('fake_camera_scan'),
+        onPressed: () => onCode(scanned!),
+        child: const Text('scan'),
+      );
+      final repo = await openPatrolWithQr(tester);
+      final round = repo.activeRoundFor('guard_darto')!;
+      final minPhotos = repo.config.patrolMinPhotosPerCheckpoint;
+      final target = repo.checkpoints.firstWhere(
+        (cp) =>
+            round.photos.where((p) => p.checkpointId == cp.id).length <
+            minPhotos,
+      );
+      final other = repo.checkpoints.firstWhere((cp) => cp.id != target.id);
+
+      expect(
+        find.byKey(const ValueKey<String>('patrol_shutter_btn')),
+        findsNothing,
+      );
+      final scanBtn = find.byKey(const ValueKey<String>('patrol_scan_qr_btn'));
+      expect(scanBtn, findsOneWidget);
+
+      // Stiker pos lain: layar pindah ke pos itu.
+      scanned = 'jagakomplek:cp:${other.id}:${'ab' * 32}';
+      await tester.ensureVisible(scanBtn);
+      await tester.tap(scanBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('fake_camera_scan')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('QR ${other.name} terbaca'), findsOneWidget);
+
+      final shutter = find.byKey(const ValueKey<String>('patrol_shutter_btn'));
+      expect(shutter, findsOneWidget);
+      await tester.ensureVisible(shutter);
+      await tester.tap(shutter);
+      await tester.pumpAndSettle();
+      final queued = repo.syncQueue.pendingItems.single;
+      expect(queued.payload['checkpointId'], other.id);
+      expect(queued.payload['qrToken'], scanned);
+    });
+
+    testWidgets('kamera bermasalah: satpam bisa ketik kode cadangan', (
+      WidgetTester tester,
+    ) async {
+      PatrolQrScanPage.debugCameraOverride = (_) => const SizedBox();
+      final repo = await openPatrolWithQr(tester);
+      final scanBtn = find.byKey(const ValueKey<String>('patrol_scan_qr_btn'));
+      await tester.ensureVisible(scanBtn);
+      await tester.tap(scanBtn);
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('qr_scan_type_code_btn')),
+      );
+      await tester.pumpAndSettle();
+      final field = find.byKey(const ValueKey<String>('qr_manual_code_field'));
+      await tester.enterText(field, '12');
+      await tester.tap(
+        find.byKey(const ValueKey<String>('qr_manual_code_submit')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('8 huruf atau angka'), findsOneWidget);
+
+      await tester.enterText(field, '3fa9-0c1b');
+      await tester.tap(
+        find.byKey(const ValueKey<String>('qr_manual_code_submit')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('dicatat'), findsOneWidget);
+
+      final shutter = find.byKey(const ValueKey<String>('patrol_shutter_btn'));
+      await tester.ensureVisible(shutter);
+      await tester.tap(shutter);
+      await tester.pumpAndSettle();
+      expect(repo.syncQueue.pendingItems.single.payload['qrToken'], '3FA90C1B');
+    });
+
+    testWidgets('pengurus diminta yakin sebelum mewajibkan QR', (
+      WidgetTester tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final repo = KomplekRepository.createPilotDemo();
+      final rina = repo.demoAccounts.firstWhere(
+        (u) => u.committeePositions.contains(CommitteePosition.bendahara),
+      );
+      repo.switchDemoAccount(rina, mode: AppMode.pengurus);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('id'),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: AdminGovernanceSettingsSection(repository: repo),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final toggle = find.byKey(const ValueKey<String>('flag_qr_checkpoint'));
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(find.text('Wajibkan scan QR?'), findsOneWidget);
+      expect(repo.config.featureFlags.qrCheckpoint, isFalse);
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('qr_turn_on_confirm')),
+      );
+      await tester.pumpAndSettle();
+      expect(repo.config.featureFlags.qrCheckpoint, isTrue);
+
+      final stickers = find.byKey(const ValueKey<String>('qr_stickers_btn'));
+      await tester.ensureVisible(stickers);
+      await tester.tap(stickers);
+      await tester.pumpAndSettle();
+      expect(find.text('QR pos patroli'), findsWidgets);
+      expect(find.textContaining('Kode cadangan:'), findsWidgets);
+    });
   });
 }
 

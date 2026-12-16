@@ -150,6 +150,7 @@ abstract interface class SatpamRepository {
     bool isMockLocation = false,
     int deviceUptimeMs = 500000,
     ImageSignatures? signatures,
+    String? qrToken,
   });
   GuardAttendanceRecap attendanceRecapFor(String guardId, BillingMonth month);
   List<({GuardProfile guard, GuardAttendanceRecap recap})>
@@ -498,6 +499,7 @@ final class _InMemorySatpamRepository implements SatpamRepository {
     bool isMockLocation = false,
     int deviceUptimeMs = 500000,
     ImageSignatures? signatures,
+    String? qrToken,
   }) => _repo.capturePatrolPhoto(
     roundId: roundId,
     checkpoint: checkpoint,
@@ -511,6 +513,7 @@ final class _InMemorySatpamRepository implements SatpamRepository {
     isMockLocation: isMockLocation,
     deviceUptimeMs: deviceUptimeMs,
     signatures: signatures,
+    qrToken: qrToken,
   );
   @override
   GuardAttendanceRecap attendanceRecapFor(String guardId, BillingMonth month) =>

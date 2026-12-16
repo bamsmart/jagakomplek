@@ -1216,5 +1216,45 @@
   "@regAttemptCount": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "regOwnerConflictWarning": "Rumah ini sudah punya pemilik terdaftar, dan pemiliknya sudah diberi tahu. Pastikan dulu orangnya benar. Persetujuan perlu dua pengurus."
+  "regOwnerConflictWarning": "Rumah ini sudah punya pemilik terdaftar, dan pemiliknya sudah diberi tahu. Pastikan dulu orangnya benar. Persetujuan perlu dua pengurus.",
+  "qrScanTitle": "Scan QR pos",
+  "qrScanHint": "Arahkan kamera ke stiker QR di pos. Kalau HP minta izin kamera, pilih Izinkan.",
+  "qrScanTypeCode": "Ketik kode",
+  "qrScanCameraError": "Kamera tidak bisa dibuka. Izinkan kamera di pengaturan HP, atau ketik kode di bawah QR.",
+  "qrManualTitle": "Ketik kode di bawah QR",
+  "qrManualHint": "Contoh: 3FA9-0C1B",
+  "qrManualInvalid": "Kode berisi 8 huruf atau angka, sama seperti di stiker.",
+  "qrManualUse": "Pakai kode",
+  "patrolQrNeeded": "Scan stiker QR di {name} dulu, lalu ambil foto.",
+  "@patrolQrNeeded": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "patrolQrScanButton": "Scan QR pos",
+  "patrolQrReady": "QR {name} terbaca. Silakan ambil foto.",
+  "@patrolQrReady": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "patrolQrCodeReady": "Kode {name} dicatat. Silakan ambil foto.",
+  "@patrolQrCodeReady": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "patrolQrUnknown": "QR tidak dikenali. Coba scan lagi atau ketik kode di bawah QR.",
+  "patrolQrOtherComplex": "QR ini bukan untuk pos di komplek ini.",
+  "patrolQrRescan": "Scan ulang",
+  "flagQrCheckpoint": "Wajib scan QR di pos patroli",
+  "flagQrCheckpointHint": "Satpam scan stiker QR di tiap pos sebelum foto. Tempel stikernya dulu.",
+  "qrStickersButton": "Lihat QR pos untuk dicetak",
+  "qrStickersTitle": "QR pos patroli",
+  "qrStickersIntro": "Cetak atau foto layar tiap QR, lalu tempel di posnya. Kode di bawah QR dipakai kalau kamera satpam tidak bisa membaca stiker.",
+  "qrStickersEmpty": "Belum ada pos patroli. Tambahkan pos dulu.",
+  "qrStickersBackupCode": "Kode cadangan: {code}",
+  "@qrStickersBackupCode": {
+    "placeholders": { "code": { "type": "String" } }
+  },
+  "qrStickersLoadError": "QR pos belum bisa dimuat. Cek internet lalu coba lagi.",
+  "qrStickersDemo": "Ini contoh. QR asli muncul setelah komplek tersambung ke server.",
+  "qrTurnOnTitle": "Wajibkan scan QR?",
+  "qrTurnOnBody": "Setelah dinyalakan, satpam tidak bisa foto patroli di pos tanpa scan QR. Pastikan stiker QR sudah tertempel di semua pos.",
+  "qrTurnOnConfirm": "Nyalakan",
+  "qrTurnOnSeeStickers": "Lihat QR dulu"
 }

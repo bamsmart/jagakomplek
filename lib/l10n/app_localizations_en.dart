@@ -2593,4 +2593,106 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get regOwnerConflictWarning =>
       'This house already has a registered owner, who has been notified. Make sure this person is genuine. Approval needs two committee members.';
+
+  @override
+  String get qrScanTitle => 'Scan the post QR';
+
+  @override
+  String get qrScanHint =>
+      'Point the camera at the QR sticker at the post. If the phone asks for camera access, choose Allow.';
+
+  @override
+  String get qrScanTypeCode => 'Type the code';
+
+  @override
+  String get qrScanCameraError =>
+      'The camera could not open. Allow camera access in the phone settings, or type the code under the QR.';
+
+  @override
+  String get qrManualTitle => 'Type the code under the QR';
+
+  @override
+  String get qrManualHint => 'Example: 3FA9-0C1B';
+
+  @override
+  String get qrManualInvalid =>
+      'The code has 8 letters or numbers, exactly as on the sticker.';
+
+  @override
+  String get qrManualUse => 'Use code';
+
+  @override
+  String patrolQrNeeded(String name) {
+    return 'Scan the QR sticker at $name first, then take the photo.';
+  }
+
+  @override
+  String get patrolQrScanButton => 'Scan post QR';
+
+  @override
+  String patrolQrReady(String name) {
+    return 'QR for $name read. You can take the photo now.';
+  }
+
+  @override
+  String patrolQrCodeReady(String name) {
+    return 'Code for $name saved. You can take the photo now.';
+  }
+
+  @override
+  String get patrolQrUnknown =>
+      'QR not recognised. Scan again or type the code under the QR.';
+
+  @override
+  String get patrolQrOtherComplex =>
+      'This QR is not for a post in this complex.';
+
+  @override
+  String get patrolQrRescan => 'Scan again';
+
+  @override
+  String get flagQrCheckpoint => 'Require QR scan at patrol posts';
+
+  @override
+  String get flagQrCheckpointHint =>
+      'Guards scan the QR sticker at each post before the photo. Put the stickers up first.';
+
+  @override
+  String get qrStickersButton => 'Show post QRs to print';
+
+  @override
+  String get qrStickersTitle => 'Patrol post QRs';
+
+  @override
+  String get qrStickersIntro =>
+      'Print or screenshot each QR and put it up at its post. The code under the QR is for when the guard\'s camera cannot read the sticker.';
+
+  @override
+  String get qrStickersEmpty => 'No patrol posts yet. Add a post first.';
+
+  @override
+  String qrStickersBackupCode(String code) {
+    return 'Backup code: $code';
+  }
+
+  @override
+  String get qrStickersLoadError =>
+      'Post QRs could not load. Check the internet and try again.';
+
+  @override
+  String get qrStickersDemo =>
+      'This is a sample. Real QRs appear once the complex is connected to the server.';
+
+  @override
+  String get qrTurnOnTitle => 'Require QR scan?';
+
+  @override
+  String get qrTurnOnBody =>
+      'Once on, guards cannot take patrol photos at a post without scanning its QR. Make sure every post has its QR sticker.';
+
+  @override
+  String get qrTurnOnConfirm => 'Turn on';
+
+  @override
+  String get qrTurnOnSeeStickers => 'See QRs first';
 }

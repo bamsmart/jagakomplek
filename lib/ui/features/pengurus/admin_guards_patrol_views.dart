@@ -18,6 +18,7 @@ import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_analytics_view.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_management_pages.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
+import 'package:jaga_komplek/ui/features/pengurus/patrol_qr_stickers_view.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
@@ -748,6 +749,14 @@ class _AdminGuardsAndPatrolSectionState
                   icon: const Icon(Icons.qr_code_2_rounded, size: 16),
                   label: const Text('Buat QR HP Pos'),
                 ),
+                if (repo.config.featureFlags.qrCheckpoint)
+                  OutlinedButton.icon(
+                    key: const ValueKey<String>('admin_patrol_qr_btn'),
+                    onPressed: () =>
+                        unawaited(PatrolQrStickersView.open(context, repo)),
+                    icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
+                    label: Text(context.l10n.qrStickersTitle),
+                  ),
               ],
             ),
           ],

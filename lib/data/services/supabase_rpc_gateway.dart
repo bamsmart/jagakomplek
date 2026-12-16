@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
+import 'package:jaga_komplek/core/utils/patrol_qr_code.dart';
 import 'package:jaga_komplek/core/utils/sensitive_redactor.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
@@ -179,7 +180,7 @@ final class SupabaseErrorMapper {
     ('QR_REQUIRED', 'Pindai QR di titik patroli dulu, lalu ambil foto.'),
     (
       'QR_INVALID',
-      'QR ini bukan milik titik patroli yang dipilih. Pindai QR yang tertempel di titik itu.',
+      'QR atau kode ini bukan milik pos yang dipilih. Scan QR yang tertempel di pos itu.',
     ),
     (
       'POS_THROTTLED',
@@ -1327,6 +1328,17 @@ class SupabaseRpcGateway {
         const <String, dynamic>{},
       );
       return rows.map(RemoteCommitteeMember.fromJson).toList();
+    });
+  }
+
+  /// Stiker QR tiap titik patroli untuk dicetak pengurus (0098).
+  Future<AppResult<List<CheckpointQrSticker>>> listCheckpointQrCodes() {
+    return _guard(() async {
+      final rows = await _transport.callRpcList(
+        'list_checkpoint_qr_codes',
+        const <String, dynamic>{},
+      );
+      return rows.map(CheckpointQrSticker.fromJson).toList();
     });
   }
 

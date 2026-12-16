@@ -4588,6 +4588,174 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Rumah ini sudah punya pemilik terdaftar, dan pemiliknya sudah diberi tahu. Pastikan dulu orangnya benar. Persetujuan perlu dua pengurus.'**
   String get regOwnerConflictWarning;
+
+  /// No description provided for @qrScanTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Scan QR pos'**
+  String get qrScanTitle;
+
+  /// No description provided for @qrScanHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Arahkan kamera ke stiker QR di pos. Kalau HP minta izin kamera, pilih Izinkan.'**
+  String get qrScanHint;
+
+  /// No description provided for @qrScanTypeCode.
+  ///
+  /// In id, this message translates to:
+  /// **'Ketik kode'**
+  String get qrScanTypeCode;
+
+  /// No description provided for @qrScanCameraError.
+  ///
+  /// In id, this message translates to:
+  /// **'Kamera tidak bisa dibuka. Izinkan kamera di pengaturan HP, atau ketik kode di bawah QR.'**
+  String get qrScanCameraError;
+
+  /// No description provided for @qrManualTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Ketik kode di bawah QR'**
+  String get qrManualTitle;
+
+  /// No description provided for @qrManualHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: 3FA9-0C1B'**
+  String get qrManualHint;
+
+  /// No description provided for @qrManualInvalid.
+  ///
+  /// In id, this message translates to:
+  /// **'Kode berisi 8 huruf atau angka, sama seperti di stiker.'**
+  String get qrManualInvalid;
+
+  /// No description provided for @qrManualUse.
+  ///
+  /// In id, this message translates to:
+  /// **'Pakai kode'**
+  String get qrManualUse;
+
+  /// No description provided for @patrolQrNeeded.
+  ///
+  /// In id, this message translates to:
+  /// **'Scan stiker QR di {name} dulu, lalu ambil foto.'**
+  String patrolQrNeeded(String name);
+
+  /// No description provided for @patrolQrScanButton.
+  ///
+  /// In id, this message translates to:
+  /// **'Scan QR pos'**
+  String get patrolQrScanButton;
+
+  /// No description provided for @patrolQrReady.
+  ///
+  /// In id, this message translates to:
+  /// **'QR {name} terbaca. Silakan ambil foto.'**
+  String patrolQrReady(String name);
+
+  /// No description provided for @patrolQrCodeReady.
+  ///
+  /// In id, this message translates to:
+  /// **'Kode {name} dicatat. Silakan ambil foto.'**
+  String patrolQrCodeReady(String name);
+
+  /// No description provided for @patrolQrUnknown.
+  ///
+  /// In id, this message translates to:
+  /// **'QR tidak dikenali. Coba scan lagi atau ketik kode di bawah QR.'**
+  String get patrolQrUnknown;
+
+  /// No description provided for @patrolQrOtherComplex.
+  ///
+  /// In id, this message translates to:
+  /// **'QR ini bukan untuk pos di komplek ini.'**
+  String get patrolQrOtherComplex;
+
+  /// No description provided for @patrolQrRescan.
+  ///
+  /// In id, this message translates to:
+  /// **'Scan ulang'**
+  String get patrolQrRescan;
+
+  /// No description provided for @flagQrCheckpoint.
+  ///
+  /// In id, this message translates to:
+  /// **'Wajib scan QR di pos patroli'**
+  String get flagQrCheckpoint;
+
+  /// No description provided for @flagQrCheckpointHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Satpam scan stiker QR di tiap pos sebelum foto. Tempel stikernya dulu.'**
+  String get flagQrCheckpointHint;
+
+  /// No description provided for @qrStickersButton.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat QR pos untuk dicetak'**
+  String get qrStickersButton;
+
+  /// No description provided for @qrStickersTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'QR pos patroli'**
+  String get qrStickersTitle;
+
+  /// No description provided for @qrStickersIntro.
+  ///
+  /// In id, this message translates to:
+  /// **'Cetak atau foto layar tiap QR, lalu tempel di posnya. Kode di bawah QR dipakai kalau kamera satpam tidak bisa membaca stiker.'**
+  String get qrStickersIntro;
+
+  /// No description provided for @qrStickersEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada pos patroli. Tambahkan pos dulu.'**
+  String get qrStickersEmpty;
+
+  /// No description provided for @qrStickersBackupCode.
+  ///
+  /// In id, this message translates to:
+  /// **'Kode cadangan: {code}'**
+  String qrStickersBackupCode(String code);
+
+  /// No description provided for @qrStickersLoadError.
+  ///
+  /// In id, this message translates to:
+  /// **'QR pos belum bisa dimuat. Cek internet lalu coba lagi.'**
+  String get qrStickersLoadError;
+
+  /// No description provided for @qrStickersDemo.
+  ///
+  /// In id, this message translates to:
+  /// **'Ini contoh. QR asli muncul setelah komplek tersambung ke server.'**
+  String get qrStickersDemo;
+
+  /// No description provided for @qrTurnOnTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Wajibkan scan QR?'**
+  String get qrTurnOnTitle;
+
+  /// No description provided for @qrTurnOnBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Setelah dinyalakan, satpam tidak bisa foto patroli di pos tanpa scan QR. Pastikan stiker QR sudah tertempel di semua pos.'**
+  String get qrTurnOnBody;
+
+  /// No description provided for @qrTurnOnConfirm.
+  ///
+  /// In id, this message translates to:
+  /// **'Nyalakan'**
+  String get qrTurnOnConfirm;
+
+  /// No description provided for @qrTurnOnSeeStickers.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat QR dulu'**
+  String get qrTurnOnSeeStickers;
 }
 
 class _AppLocalizationsDelegate

@@ -9,6 +9,7 @@ import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:jaga_komplek/core/utils/clock_integrity.dart';
 import 'package:jaga_komplek/core/utils/image_hasher.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
+import 'package:jaga_komplek/core/utils/patrol_qr_code.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/services/device_location_service.dart';
@@ -5420,7 +5421,31 @@ class KomplekRepository extends ChangeNotifier {
     bool isMockLocation = false,
     int deviceUptimeMs = 500000,
     ImageSignatures? signatures,
+    String? qrToken,
   }) {
+    // Pemindai QR patroli: bila pengurus mewajibkan scan QR, foto di pos
+    // butuh isi QR atau kode cadangan pos itu. Server memeriksa ulang.
+    final qrCode = PatrolQrCode.parse(qrToken);
+    if (_config.featureFlags.qrCheckpoint &&
+        !Checkpoint.isWholeComplexId(checkpoint.id)) {
+      if (qrCode == null) {
+        return const AppFailure(
+          AppException(
+            code: 'QR_REQUIRED',
+            message: 'Scan QR di pos dulu, lalu ambil foto.',
+          ),
+        );
+      }
+      if (!qrCode.isManualCode && qrCode.checkpointId != checkpoint.id) {
+        return const AppFailure(
+          AppException(
+            code: 'QR_INVALID',
+            message:
+                'QR ini milik pos lain. Scan QR yang tertempel di pos ini.',
+          ),
+        );
+      }
+    }
     final roundIdx = _patrolRounds.indexWhere((r) => r.id == roundId);
     if (roundIdx == -1) {
       return const AppFailure(
@@ -5547,6 +5572,9 @@ class KomplekRepository extends ChangeNotifier {
       };
       if (blobRef != null) {
         payload['photoBlobRef'] = blobRef;
+      }
+      if (qrCode != null) {
+        payload['qrToken'] = qrCode.value;
       }
       syncQueue.enqueue(
         OfflineSyncItem(

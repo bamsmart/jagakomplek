@@ -9,6 +9,7 @@ import 'package:jaga_komplek/core/utils/clock_integrity.dart';
 import 'package:jaga_komplek/core/utils/geo_math.dart';
 import 'package:jaga_komplek/core/utils/image_hasher.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
+import 'package:jaga_komplek/core/utils/patrol_qr_code.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
@@ -27,6 +28,7 @@ import 'package:jaga_komplek/ui/core/widgets/push_activation_card.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
+import 'package:jaga_komplek/ui/features/satpam/patrol_qr_scan_page.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
@@ -863,6 +865,68 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
   Uint8List? _lastPhotoBytes;
   String? _selectedCheckpointId;
 
+  /// Pemindai QR patroli: isi QR / kode cadangan yang terakhir dipindai,
+  /// berlaku untuk satu pos selama [_qrValidFor].
+  PatrolQrCode? _qr;
+  String? _qrCheckpointId;
+  DateTime? _qrScannedAt;
+  static const Duration _qrValidFor = Duration(minutes: 15);
+
+  bool _qrRequiredFor(Checkpoint cp) =>
+      widget.repository.config.featureFlags.qrCheckpoint &&
+      !Checkpoint.isWholeComplexId(cp.id);
+
+  /// QR yang masih berlaku untuk [cp], atau null bila perlu scan.
+  PatrolQrCode? _qrFor(Checkpoint cp) {
+    final at = _qrScannedAt;
+    if (_qr == null || _qrCheckpointId != cp.id || at == null) return null;
+    if (DateTime.now().difference(at) > _qrValidFor) return null;
+    return _qr;
+  }
+
+  Future<void> _scanQr(Checkpoint target) async {
+    final l10n = context.l10n;
+    final raw = await PatrolQrScanPage.open(context);
+    if (!mounted || raw == null) return;
+    final parsed = PatrolQrCode.parse(raw);
+    if (parsed == null) {
+      setState(() {
+        _isError = true;
+        _statusMessage = l10n.patrolQrUnknown;
+      });
+      return;
+    }
+    var cp = target;
+    if (!parsed.isManualCode) {
+      Checkpoint? match;
+      for (final c in widget.repository.checkpoints) {
+        if (c.id == parsed.checkpointId) match = c;
+      }
+      if (match == null) {
+        setState(() {
+          _isError = true;
+          _statusMessage = l10n.patrolQrOtherComplex;
+        });
+        return;
+      }
+      cp = match;
+    }
+    unawaited(HapticFeedback.selectionClick());
+    setState(() {
+      _qr = parsed;
+      _qrCheckpointId = cp.id;
+      _qrScannedAt = DateTime.now();
+      if (cp.id != target.id) {
+        _selectedCheckpointId = cp.id;
+        _lastPhotoBytes = null;
+      }
+      _isError = false;
+      _statusMessage = parsed.isManualCode
+          ? l10n.patrolQrCodeReady(cp.name)
+          : l10n.patrolQrReady(cp.name);
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -1102,6 +1166,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
       capturedAtWib: captureTime,
       deviceUptimeMs: clockSnap.monotonicUptimeMs,
       signatures: signatures,
+      qrToken: _qrFor(resolvedCheckpoint)?.value,
     );
 
     setState(() {
@@ -1155,6 +1220,8 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
       photos: gangPhotos,
       checkpoints: checkpoints,
     );
+    final needsQrScan =
+        _qrRequiredFor(targetCheckpoint) && _qrFor(targetCheckpoint) == null;
 
     return Scaffold(
       backgroundColor: AppColors.darkInk,
@@ -1293,15 +1360,47 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                 ),
                 const SizedBox(height: 12),
               ],
-              AppPrimaryButton(
-                key: const ValueKey<String>('patrol_shutter_btn'),
-                height: 64,
-                icon: Icons.camera_alt,
-                label: _isCapturing
-                    ? 'Membuka kamera...'
-                    : 'Ambil foto patroli',
-                onPressed: _isCapturing ? null : _captureFromDeviceCamera,
-              ),
+              if (needsQrScan) ...<Widget>[
+                Text(
+                  context.l10n.patrolQrNeeded(targetCheckpoint.name),
+                  style: const TextStyle(color: Colors.white, fontSize: 15),
+                ),
+                const SizedBox(height: 10),
+                AppPrimaryButton(
+                  key: const ValueKey<String>('patrol_scan_qr_btn'),
+                  height: 64,
+                  icon: Icons.qr_code_scanner_rounded,
+                  label: context.l10n.patrolQrScanButton,
+                  onPressed: _isCapturing
+                      ? null
+                      : () => unawaited(_scanQr(targetCheckpoint)),
+                ),
+              ] else ...<Widget>[
+                AppPrimaryButton(
+                  key: const ValueKey<String>('patrol_shutter_btn'),
+                  height: 64,
+                  icon: Icons.camera_alt,
+                  label: _isCapturing
+                      ? 'Membuka kamera...'
+                      : 'Ambil foto patroli',
+                  onPressed: _isCapturing ? null : _captureFromDeviceCamera,
+                ),
+                if (_qrRequiredFor(targetCheckpoint))
+                  TextButton.icon(
+                    key: const ValueKey<String>('patrol_rescan_qr_btn'),
+                    onPressed: _isCapturing
+                        ? null
+                        : () => unawaited(_scanQr(targetCheckpoint)),
+                    icon: Icon(
+                      Icons.qr_code_scanner_rounded,
+                      color: AppColors.onlineDot,
+                    ),
+                    label: Text(
+                      context.l10n.patrolQrRescan,
+                      style: TextStyle(color: AppColors.onlineDot),
+                    ),
+                  ),
+              ],
               if (gangPhotos.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 18),
                 Row(

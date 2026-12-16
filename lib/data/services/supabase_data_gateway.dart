@@ -1260,6 +1260,7 @@ class SupabaseDataGateway {
             ? rawAssignmentId
             : null,
         roundNumber: (p['roundNumber'] as num?)?.toInt(),
+        qrToken: p['qrToken'] as String?,
       );
       if (rpcRes.isFailure) {
         return AppFailure<void>(rpcRes.errorOrNull!);

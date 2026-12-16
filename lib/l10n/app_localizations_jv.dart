@@ -2599,4 +2599,105 @@ class AppLocalizationsJv extends AppLocalizations {
   @override
   String get regOwnerConflictWarning =>
       'Omah iki wis duwe pemilik kadhaftar, lan pemilike wis dikabari. Priksanen dhisik wonge bener. Persetujuan butuh pengurus loro.';
+
+  @override
+  String get qrScanTitle => 'Scan QR pos';
+
+  @override
+  String get qrScanHint =>
+      'Arahke kamera menyang stiker QR ing pos. Yen HP njaluk idin kamera, pilih Izinkan.';
+
+  @override
+  String get qrScanTypeCode => 'Ketik kode';
+
+  @override
+  String get qrScanCameraError =>
+      'Kamera ora bisa dibukak. Idinke kamera ing setelan HP, utawa ketik kode ing ngisor QR.';
+
+  @override
+  String get qrManualTitle => 'Ketik kode ing ngisor QR';
+
+  @override
+  String get qrManualHint => 'Conto: 3FA9-0C1B';
+
+  @override
+  String get qrManualInvalid =>
+      'Kode isine 8 huruf utawa angka, padha kaya ing stiker.';
+
+  @override
+  String get qrManualUse => 'Nganggo kode';
+
+  @override
+  String patrolQrNeeded(String name) {
+    return 'Scan stiker QR ing $name dhisik, banjur jupuk foto.';
+  }
+
+  @override
+  String get patrolQrScanButton => 'Scan QR pos';
+
+  @override
+  String patrolQrReady(String name) {
+    return 'QR $name kewaca. Mangga jupuk foto.';
+  }
+
+  @override
+  String patrolQrCodeReady(String name) {
+    return 'Kode $name dicathet. Mangga jupuk foto.';
+  }
+
+  @override
+  String get patrolQrUnknown =>
+      'QR ora dikenali. Coba scan maneh utawa ketik kode ing ngisor QR.';
+
+  @override
+  String get patrolQrOtherComplex => 'QR iki dudu kanggo pos ing komplek iki.';
+
+  @override
+  String get patrolQrRescan => 'Scan maneh';
+
+  @override
+  String get flagQrCheckpoint => 'Wajib scan QR ing pos patroli';
+
+  @override
+  String get flagQrCheckpointHint =>
+      'Satpam scan stiker QR ing saben pos sadurunge foto. Tempel stikere dhisik.';
+
+  @override
+  String get qrStickersButton => 'Deleng QR pos kanggo dicetak';
+
+  @override
+  String get qrStickersTitle => 'QR pos patroli';
+
+  @override
+  String get qrStickersIntro =>
+      'Cetak utawa foto layar saben QR, banjur tempel ing pose. Kode ing ngisor QR dienggo yen kamera satpam ora bisa maca stiker.';
+
+  @override
+  String get qrStickersEmpty => 'Durung ana pos patroli. Tambahna pos dhisik.';
+
+  @override
+  String qrStickersBackupCode(String code) {
+    return 'Kode cadangan: $code';
+  }
+
+  @override
+  String get qrStickersLoadError =>
+      'QR pos durung bisa dimuat. Cek internet banjur coba maneh.';
+
+  @override
+  String get qrStickersDemo =>
+      'Iki conto. QR asli metu sawise komplek kasambung menyang server.';
+
+  @override
+  String get qrTurnOnTitle => 'Wajibke scan QR?';
+
+  @override
+  String get qrTurnOnBody =>
+      'Sawise diurupke, satpam ora bisa foto patroli ing pos tanpa scan QR. Pesthekake stiker QR wis ditempel ing kabeh pos.';
+
+  @override
+  String get qrTurnOnConfirm => 'Urupke';
+
+  @override
+  String get qrTurnOnSeeStickers => 'Deleng QR dhisik';
 }
