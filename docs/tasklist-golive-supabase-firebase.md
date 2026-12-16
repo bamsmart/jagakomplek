@@ -405,7 +405,7 @@ Dependensi: F0.9–F0.11. Estimasi: 4–5 hari.
 - [x] **F9.2** Job database: guard migrasi SQL di `.github/workflows/ci.yml` + auto-deploy migrasi ke staging & manual produksi di `.github/workflows/deploy.yml`.
 - [x] **F9.3** Job Edge Functions: `deno check` semua 4 Edge Functions (`firebase-set-claims`, `send-push`, `quota-check`, `archive-photos`) + deploy otomatis di `deploy.yml`.
 - [x] **F9.4** Job Flutter (`ci.yml` & `deploy.yml`): Flutter `stable`, `--dart-define` dari secrets, konfigurasi release signing `android/key.properties` di `android/app/build.gradle.kts`, dan build AAB `--build-number`.
-- [~] **F9.5** `deploy.yml` membangun AAB + APK per-ABI dan mengunggah AAB ke Play **internal testing** (status `draft`) otomatis begitu `PLAY_SERVICE_ACCOUNT_JSON` & keystore upload diisi. Sisa: isi secret (F0.10).
+- [~] **F9.5** Rilis via tag (`release.yml`): `vX.Y.Z-beta.N` → APK ke Firebase App Distribution (`internal-team`), `vX.Y.Z` → AAB ke Play **internal testing**. `deploy.yml` tidak lagi mengunggah ke Play. Sisa: isi secret & upload AAB pertama manual (lihat `docs/panduan-rilis-otomatis.md`).
 - [x] **F9.6** PWA: `flutter build web --release` → Cloudflare Pages deploy job di `.github/workflows/deploy.yml`.
 - [~] **F9.7** Draf lengkap kebijakan privasi, ringkasan Data Safety, & panduan hapus akun tersedia di `docs/kebijakan-privasi-dan-hapus-akun.md` (menunggu publikasi URL & aset Play listing oleh Bams).
 - [~] **F9.8** Target SDK dikunci minimal 36 (syarat Play sejak 31 Agu 2026) dan dicek CI dari APK jadi; edge-to-edge sudah aktif (`system_bars.dart`). Sisa: uji tampilan di HP Android 15/16 nyata.
