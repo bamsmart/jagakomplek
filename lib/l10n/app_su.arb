@@ -697,5 +697,17 @@
   "bankChangeSavedApproved": "Rekening anyar lumaku 24 jam deui. Sadaya warga parantos dibéjaan.",
   "bankChangeApproved": "Disatujuan. Rekening anyar lumaku 24 jam deui sarta sadaya warga dibéjaan.",
   "bankChangeRejected": "Parobahan rekening ditolak.",
-  "bankChangeCancelled": "Parobahan rekening dibatalkeun."
+  "bankChangeCancelled": "Parobahan rekening dibatalkeun.",
+  "posWaitingApprovalTitle": "Ngantosan persetujuan pengurus",
+  "posWaitingApprovalBody": "Pénta pengurus mencét \"Setujui HP ini\" dina layar QR-na.",
+  "posPairingRejected": "Pengurus nolak HP ieu. Pénta QR anyar upami ieu leres HP pos.",
+  "posPairingTimedOut": "Waktos persetujuan béak. Pindai QR anyar ti HP pengurus.",
+  "posQrPrivacyHint": "Ulah némbongkeun QR di payuneun batur.",
+  "posScannedTitle": "Aya HP nu mindai QR ieu",
+  "posScannedBody": "{label}, dipindai jam {time}. Setujui ngan upami HP éta aya di payuneun anjeun.",
+  "posApproveButton": "Setujui HP ieu",
+  "posRejectButton": "Tolak",
+  "posApprovedMessage": "HP pos parantos aktip. Satpam tiasa lebet shift tina HP éta.",
+  "posRejectedMessage": "HP éta ditolak sareng teu tiasa dianggo.",
+  "posQrExpiredMessage": "QR parantos teu laku. Damel QR anyar."
 }

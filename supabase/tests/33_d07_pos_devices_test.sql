@@ -36,6 +36,10 @@ BEGIN
   PERFORM pg_temp.as_sub(p_sub);
   SELECT pos_device_id INTO v_id FROM public.pair_pos_device(v_code, 'fp-' || p_sub, 'HP ' || p_sub);
   RESET ROLE;
+  -- AB-11: HP Pos baru aktif setelah disetujui pengurus.
+  PERFORM pg_temp.as_sub('t33_ketua');
+  PERFORM public.approve_pos_device(v_id);
+  RESET ROLE;
   RETURN v_id;
 END;
 $$;

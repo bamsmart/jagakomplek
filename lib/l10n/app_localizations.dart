@@ -4288,6 +4288,78 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Perubahan rekening dibatalkan.'**
   String get bankChangeCancelled;
+
+  /// No description provided for @posWaitingApprovalTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Menunggu persetujuan pengurus'**
+  String get posWaitingApprovalTitle;
+
+  /// No description provided for @posWaitingApprovalBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Minta pengurus menekan \"Setujui HP ini\" di layar QR-nya.'**
+  String get posWaitingApprovalBody;
+
+  /// No description provided for @posPairingRejected.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengurus menolak HP ini. Minta QR baru bila ini memang HP pos.'**
+  String get posPairingRejected;
+
+  /// No description provided for @posPairingTimedOut.
+  ///
+  /// In id, this message translates to:
+  /// **'Waktu persetujuan habis. Pindai QR baru dari HP pengurus.'**
+  String get posPairingTimedOut;
+
+  /// No description provided for @posQrPrivacyHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Jangan tampilkan QR di depan orang lain.'**
+  String get posQrPrivacyHint;
+
+  /// No description provided for @posScannedTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Ada HP yang memindai QR ini'**
+  String get posScannedTitle;
+
+  /// No description provided for @posScannedBody.
+  ///
+  /// In id, this message translates to:
+  /// **'{label}, dipindai pukul {time}. Setujui hanya bila HP itu ada di depan Anda.'**
+  String posScannedBody(String label, String time);
+
+  /// No description provided for @posApproveButton.
+  ///
+  /// In id, this message translates to:
+  /// **'Setujui HP ini'**
+  String get posApproveButton;
+
+  /// No description provided for @posRejectButton.
+  ///
+  /// In id, this message translates to:
+  /// **'Tolak'**
+  String get posRejectButton;
+
+  /// No description provided for @posApprovedMessage.
+  ///
+  /// In id, this message translates to:
+  /// **'HP pos aktif. Satpam sudah bisa masuk shift dari HP itu.'**
+  String get posApprovedMessage;
+
+  /// No description provided for @posRejectedMessage.
+  ///
+  /// In id, this message translates to:
+  /// **'HP itu ditolak dan tidak bisa dipakai.'**
+  String get posRejectedMessage;
+
+  /// No description provided for @posQrExpiredMessage.
+  ///
+  /// In id, this message translates to:
+  /// **'QR sudah tidak berlaku. Buat QR baru.'**
+  String get posQrExpiredMessage;
 }
 
 class _AppLocalizationsDelegate

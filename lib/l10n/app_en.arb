@@ -697,5 +697,17 @@
   "bankChangeSavedApproved": "The new account takes effect in 24 hours. All residents have been told.",
   "bankChangeApproved": "Approved. The new account takes effect in 24 hours and all residents are told.",
   "bankChangeRejected": "Change rejected.",
-  "bankChangeCancelled": "Change cancelled."
+  "bankChangeCancelled": "Change cancelled.",
+  "posWaitingApprovalTitle": "Waiting for committee approval",
+  "posWaitingApprovalBody": "Ask the committee member to tap \"Approve this phone\" on their QR screen.",
+  "posPairingRejected": "The committee rejected this phone. Ask for a new QR if this is the post phone.",
+  "posPairingTimedOut": "Approval time ran out. Scan a new QR from the committee phone.",
+  "posQrPrivacyHint": "Do not show the QR in front of other people.",
+  "posScannedTitle": "A phone scanned this QR",
+  "posScannedBody": "{label}, scanned at {time}. Approve only if that phone is in front of you.",
+  "posApproveButton": "Approve this phone",
+  "posRejectButton": "Reject",
+  "posApprovedMessage": "The post phone is active. Guards can now start shifts on it.",
+  "posRejectedMessage": "That phone was rejected and cannot be used.",
+  "posQrExpiredMessage": "The QR has expired. Create a new QR."
 }

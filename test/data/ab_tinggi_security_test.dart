@@ -1,0 +1,93 @@
+// Tes aplikasi untuk perbaikan keamanan prioritas tinggi (AB-06..AB-31).
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
+import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
+
+class _FakeRpcTransport implements SupabaseRpcTransport {
+  final Map<String, Future<Map<String, dynamic>> Function(Map<String, dynamic>)>
+  handlers =
+      <String, Future<Map<String, dynamic>> Function(Map<String, dynamic>)>{};
+  final List<({String fn, Map<String, dynamic> params})> calls =
+      <({String fn, Map<String, dynamic> params})>[];
+
+  @override
+  Future<Map<String, dynamic>> callRpc(
+    String functionName,
+    Map<String, dynamic> params,
+  ) async {
+    calls.add((fn: functionName, params: params));
+    final handler = handlers[functionName];
+    if (handler == null) throw StateError('Unhandled RPC: $functionName');
+    return handler(params);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> callRpcList(
+    String functionName,
+    Map<String, dynamic> params,
+  ) async {
+    calls.add((fn: functionName, params: params));
+    throw StateError('Unhandled list RPC: $functionName');
+  }
+}
+
+void main() {
+  group('AB-10 kunci PIN per HP', () {
+    test('HP yang ditahan karena banyak PIN salah mendapat pesan jelas', () {
+      final e = SupabaseErrorMapper.map(
+        'PostgrestException(message: POS_THROTTLED, code: P0001)',
+      );
+      expect(e.code, 'POS_THROTTLED');
+      expect(e.message, contains('PIN salah'));
+    });
+  });
+
+  group('AB-11 HP Pos perlu persetujuan pengurus', () {
+    test('status QR dibaca dari server', () async {
+      final fake = _FakeRpcTransport()
+        ..handlers['pos_pairing_code_status'] = (_) async => <String, dynamic>{
+          'status': 'scanned',
+          'pos_device_id': 'pos-1',
+          'label': 'HP Pos',
+          'scanned_at': '2026-12-16T03:00:00Z',
+        };
+      final res = await SupabaseRpcGateway(fake).posPairingCodeStatus('ABCD');
+      final status = res.valueOrNull!;
+      expect(status.isScanned, isTrue);
+      expect(status.posDeviceId, 'pos-1');
+      expect(status.scannedAtUtc, DateTime.utc(2026, 12, 16, 3));
+      expect(fake.calls.single.params, <String, dynamic>{'p_code': 'ABCD'});
+    });
+
+    test('HP Pos membaca status persetujuannya', () async {
+      final fake = _FakeRpcTransport();
+      fake.handlers['my_pos_pairing_status'] = (_) async => <String, dynamic>{
+        'value': 'approved',
+      };
+      fake.handlers['approve_pos_device'] = (_) async => <String, dynamic>{
+        'ok': true,
+      };
+      final gateway = SupabaseRpcGateway(fake);
+      expect((await gateway.myPosPairingStatus()).valueOrNull, 'approved');
+      expect((await gateway.approvePosDevice('pos-1')).isSuccess, isTrue);
+      expect(fake.calls.last.params, <String, dynamic>{
+        'p_pos_device_id': 'pos-1',
+      });
+    });
+
+    test('pesan error pemasangan mudah dipahami', () {
+      expect(
+        SupabaseErrorMapper.map('Exception: DEVICE_IN_USE').code,
+        'DEVICE_IN_USE',
+      );
+      expect(
+        SupabaseErrorMapper.map('Exception: POS_PAIRING_EXPIRED').code,
+        'POS_PAIRING_EXPIRED',
+      );
+      expect(
+        SupabaseErrorMapper.map('Exception: PAIR_CODE_EXPIRED').message,
+        contains('3 menit'),
+      );
+    });
+  });
+}
