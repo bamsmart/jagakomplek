@@ -64,13 +64,15 @@ abstract final class ShareService {
       );
     }
     try {
-      final opened = await _channel
-          .invokeMethod<bool>('shareBytes', <String, Object?>{
-            'bytes': bytes,
-            'fileName': fileName,
-            'mimeType': mimeType,
-            'subject': subject,
-          });
+      final opened = await _channel.invokeMethod<bool>(
+        'shareBytes',
+        <String, Object?>{
+          'bytes': bytes,
+          'fileName': fileName,
+          'mimeType': mimeType,
+          'subject': subject,
+        },
+      );
       if (opened ?? false) return true;
     } on Exception {
       // Fallback
