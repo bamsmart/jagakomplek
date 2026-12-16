@@ -68,8 +68,9 @@ RESET ROLE;
 
 -- 5-6. Resident submits guard rating, then committee locks month
 SELECT pg_temp.as_user('g08_warga');
+-- AB-22: hanya bulan ini atau bulan lalu yang bisa dinilai.
 SELECT is(
-  submit_guard_ratings(DATE '2026-12-01', '[{"guard_id":"80000000-0000-0000-0000-000000000201","stars":5}]'::jsonb),
+  submit_guard_ratings(date_trunc('month', NOW() AT TIME ZONE 'Asia/Jakarta')::date, '[{"guard_id":"80000000-0000-0000-0000-000000000201","stars":5}]'::jsonb),
   1,
   'warga dapat mengirim rating satpam'
 );
@@ -77,7 +78,7 @@ RESET ROLE;
 
 SELECT pg_temp.as_user('g08_ketua');
 SELECT lives_ok(
-  $$SELECT lock_monthly_guard_ratings(DATE '2026-12-01')$$,
+  $$SELECT lock_monthly_guard_ratings(date_trunc('month', NOW() AT TIME ZONE 'Asia/Jakarta')::date)$$,
   'ketua dapat mengunci penilaian bulanan'
 );
 RESET ROLE;
