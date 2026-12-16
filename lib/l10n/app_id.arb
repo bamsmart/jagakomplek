@@ -109,6 +109,14 @@
   "quickTileRating": "Rating",
   "announcementRead": "Dibaca",
   "announcementNew": "Baru",
+  "announcementSensitiveWarning": "Hati-hati: pengumuman ini berisi link atau nomor. Bayar iuran hanya ke rekening yang tertera di halaman pembayaran aplikasi.",
+  "@announcementSensitiveWarning": {
+    "description": "AB-24: warning under an announcement that contains a link or a long number"
+  },
+  "announcementHeldLabel": "Menunggu persetujuan pengurus lain",
+  "@announcementHeldLabel": {
+    "description": "AB-24: badge on an announcement held for a second committee approval"
+  },
   "emergencyIdleLabel": "DARURAT · tahan {totalSeconds} detik",
   "@emergencyIdleLabel": {
     "placeholders": {

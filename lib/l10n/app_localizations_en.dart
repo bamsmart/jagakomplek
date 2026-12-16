@@ -290,6 +290,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get announcementNew => 'New';
 
   @override
+  String get announcementSensitiveWarning =>
+      'Careful: this notice contains a link or a number. Only pay dues to the account shown on the app\'s payment page.';
+
+  @override
+  String get announcementHeldLabel =>
+      'Waiting for another committee member\'s approval';
+
+  @override
   String emergencyIdleLabel(int totalSeconds) {
     return 'EMERGENCY · hold $totalSeconds sec';
   }

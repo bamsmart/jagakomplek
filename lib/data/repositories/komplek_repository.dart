@@ -1506,7 +1506,7 @@ class KomplekRepository extends ChangeNotifier {
     String? resolutionNote,
   )?
   _onCloudResolveEmergency;
-  Future<AppResult<String>> Function(Announcement announcement)?
+  Future<AppResult<PublishedAnnouncement>> Function(Announcement announcement)?
   _onCloudPublishAnnouncement;
   Future<AppResult<String>> Function(Complaint complaint)?
   _onCloudSubmitComplaint;
@@ -1768,7 +1768,9 @@ class KomplekRepository extends ChangeNotifier {
       String? resolutionNote,
     )?
     onCloudResolveEmergency,
-    Future<AppResult<String>> Function(Announcement announcement)?
+    Future<AppResult<PublishedAnnouncement>> Function(
+      Announcement announcement,
+    )?
     onCloudPublishAnnouncement,
     Future<AppResult<String>> Function(Complaint complaint)?
     onCloudSubmitComplaint,
@@ -7272,6 +7274,9 @@ class KomplekRepository extends ChangeNotifier {
       publishedByName: _currentUser.fullName,
       isImportant: isImportant,
       readHouseIds: <String>{currentHouse.id},
+      hasSensitiveContent: AppInputValidators.hasLinkOrLongNumber(
+        '$title\n$body',
+      ),
     );
     _announcements.insert(0, item);
     _appendAudit(
@@ -7285,11 +7290,12 @@ class KomplekRepository extends ChangeNotifier {
       unawaited(
         cloudPublish(item).then((res) {
           if (res.isSuccess) {
-            final serverId = res.valueOrNull!;
+            final published = res.valueOrNull!;
             final aIdx = _announcements.indexWhere((a) => a.id == item.id);
             if (aIdx != -1) {
               _announcements[aIdx] = _announcements[aIdx].copyWith(
-                id: serverId,
+                id: published.id,
+                isHeld: published.needsApproval,
               );
               notifyListeners();
             }
@@ -8526,6 +8532,18 @@ class KomplekRepository extends ChangeNotifier {
     }
 
     final target = _attendances[targetIdx];
+    // AB-23: hanya absen yang masih berjalan atau selesai < 12 jam lalu.
+    final endedAt = target.logoutAtWib;
+    if (endedAt != null &&
+        nowWib.difference(endedAt) > const Duration(hours: 12)) {
+      return const AppFailure(
+        AppException(
+          code: 'ATTENDANCE_TOO_OLD',
+          message:
+              '"Bukan saya" hanya untuk absen yang masih berjalan atau selesai kurang dari 12 jam lalu. Hubungi koordinator keamanan.',
+        ),
+      );
+    }
     final guard = _guardById(target.guardId);
     final prevActiveGuardId = _activeGuardId;
     final prevPinRecord = pinAuthService.recordFor(target.guardId);

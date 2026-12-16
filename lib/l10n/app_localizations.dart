@@ -614,6 +614,18 @@ abstract class AppLocalizations {
   /// **'Baru'**
   String get announcementNew;
 
+  /// AB-24: warning under an announcement that contains a link or a long number
+  ///
+  /// In id, this message translates to:
+  /// **'Hati-hati: pengumuman ini berisi link atau nomor. Bayar iuran hanya ke rekening yang tertera di halaman pembayaran aplikasi.'**
+  String get announcementSensitiveWarning;
+
+  /// AB-24: badge on an announcement held for a second committee approval
+  ///
+  /// In id, this message translates to:
+  /// **'Menunggu persetujuan pengurus lain'**
+  String get announcementHeldLabel;
+
   /// No description provided for @emergencyIdleLabel.
   ///
   /// In id, this message translates to:

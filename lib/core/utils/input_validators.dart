@@ -58,6 +58,25 @@ final class AppInputValidators {
   static final RegExp _horizontalSpaces = RegExp(r'[ \t]+');
   static final RegExp _manyNewlines = RegExp(r'\n{3,}');
 
+  static final RegExp _linkRegex = RegExp(
+    r'(https?://|www\.|wa\.me/|\b[a-z0-9-]+\.(com|id|net|org|co|ly|me|io|xyz|site|online|info|link|app|biz|top|click|shop|store|cc|gl|to|tk|ml|ga|cf|gq)(/|\b))',
+    caseSensitive: false,
+  );
+  static final RegExp _digitGroupRegex = RegExp(r'[0-9]{3,}(?:[ -][0-9]{3,})*');
+  static final RegExp _nonDigit = RegExp(r'[^0-9]');
+
+  /// AB-24: sama dengan `app.has_sensitive_content` di server. Benar bila teks
+  /// berisi link atau nomor panjang (8 digit atau lebih, mis. rekening atau
+  /// nomor HP). Tanggal `15-12-2026` dan nominal `1.500.000` tidak dihitung.
+  static bool hasLinkOrLongNumber(String? raw) {
+    final text = raw ?? '';
+    if (_linkRegex.hasMatch(text)) return true;
+    for (final m in _digitGroupRegex.allMatches(text)) {
+      if (m.group(0)!.replaceAll(_nonDigit, '').length >= 8) return true;
+    }
+    return false;
+  }
+
   /// Membersihkan teks bebas sebelum disimpan: buang karakter kontrol /
   /// tak terlihat, rapikan spasi ganda, maksimal 1 baris kosong berturut-turut,
   /// trim, lalu potong ke [maxLength] karakter.

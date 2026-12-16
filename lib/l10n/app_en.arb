@@ -85,6 +85,8 @@
   "quickTileRating": "Rating",
   "announcementRead": "Read",
   "announcementNew": "New",
+  "announcementSensitiveWarning": "Careful: this notice contains a link or a number. Only pay dues to the account shown on the app's payment page.",
+  "announcementHeldLabel": "Waiting for another committee member's approval",
   "emergencyIdleLabel": "EMERGENCY · hold {totalSeconds} sec",
   "emergencyTapHint": "Hold for {totalSeconds} seconds without releasing",
   "emergencyHoldingLabel": "Holding emergency... ({remainingSeconds}s)",

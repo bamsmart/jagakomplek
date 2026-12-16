@@ -9,6 +9,7 @@ import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/domain/models/committee_access.dart';
 import 'package:jaga_komplek/domain/models/committee_handover.dart';
+import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/guard_analytics_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
@@ -142,6 +143,18 @@ final class SupabaseErrorMapper {
     ('ALREADY_APPROVED', 'Anda sudah menyetujui usulan ini.'),
     // AB-27 (0106).
     ('PIN_REQUIRED', 'Masukkan PIN satpam dulu untuk melanjutkan.'),
+    // AB-22 (0107).
+    (
+      'INVALID_MONTH',
+      'Penilaian satpam hanya bisa untuk bulan ini atau bulan lalu.',
+    ),
+    ('ALREADY_RATED', 'Rumah Anda sudah mengirim penilaian untuk bulan ini.'),
+    ('RATING_LOCKED', 'Penilaian bulan ini sudah ditutup pengurus.'),
+    // AB-23 (0108).
+    (
+      'ATTENDANCE_TOO_OLD',
+      '"Bukan saya" hanya untuk absen yang masih berjalan atau selesai kurang dari 12 jam lalu. Hubungi koordinator keamanan.',
+    ),
     // AB-19 (0103).
     (
       'DISPUTE_EXISTS',
@@ -2556,7 +2569,8 @@ class SupabaseRpcGateway {
   }
 
   /// Publishes a complex announcement (fires `0009` push outbox trigger).
-  Future<AppResult<String>> publishAnnouncement({
+  /// AB-24: one with a link or long number may wait for a second pengurus.
+  Future<AppResult<PublishedAnnouncement>> publishAnnouncement({
     required String title,
     required String body,
     bool isImportant = false,
@@ -2576,7 +2590,10 @@ class SupabaseRpcGateway {
           'Format respon publish_announcement tidak valid',
         );
       }
-      return id;
+      return PublishedAnnouncement(
+        id: id,
+        needsApproval: res['needs_approval'] == true,
+      );
     });
   }
 

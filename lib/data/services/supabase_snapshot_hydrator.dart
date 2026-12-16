@@ -605,6 +605,8 @@ final class SupabaseSnapshotHydrator {
                     as String?) ??
                 'Pengurus',
             isImportant: row['is_important'] == true,
+            hasSensitiveContent: row['has_sensitive_content'] == true,
+            isHeld: row['is_held'] == true,
           ),
     ];
 
@@ -786,6 +788,10 @@ final class SupabaseSnapshotHydrator {
             final s = (r['stars'] as num?)?.toDouble() ?? 0;
             if (r['is_coordinator_rating'] == true) {
               coordStars = s;
+            } else if (r['is_counted'] == false) {
+              // AB-22: nilai dari rumah yang baru disetujui (< 14 hari)
+              // tersimpan, tetapi tidak dihitung untuk bonus satpam.
+              continue;
             } else if (s > 0) {
               citizenStars.add(s.round().clamp(1, 5));
             }
@@ -1986,6 +1992,8 @@ final class SupabaseSnapshotHydrator {
                     as String?) ??
                 'Pengurus',
             isImportant: row['is_important'] == true,
+            hasSensitiveContent: row['has_sensitive_content'] == true,
+            isHeld: row['is_held'] == true,
           ),
     ];
     final historyByComplaintId = <String, List<ComplaintHistoryItem>>{};
