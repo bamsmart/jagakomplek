@@ -48,6 +48,7 @@ class PaymentHistoryView extends StatelessWidget {
             maxLines: 3,
             decoration: InputDecoration(
               labelText: ctx.l10n.fieldExplainProof,
+              hintMaxLines: 2,
               hintText: ctx.l10n.hintExplainProof,
             ),
           ),
@@ -1041,6 +1042,7 @@ class _AppFeedbackViewState extends State<AppFeedbackView> {
               maxLines: 4,
               decoration: InputDecoration(
                 labelText: context.l10n.fieldDescribeIssueOrFeedback,
+                hintMaxLines: 2,
                 hintText: context.l10n.hintAppFeedbackExample,
               ),
             ),

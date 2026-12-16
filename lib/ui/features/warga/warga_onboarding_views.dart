@@ -11,6 +11,7 @@ import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/push_activation_card.dart';
@@ -210,7 +211,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(context.l10n.registerHouseTitle),
+        title: AppBarTitle(context.l10n.registerHouseTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
@@ -265,6 +266,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                               : null,
                           decoration: InputDecoration(
                             labelText: context.l10n.fieldComplexCode,
+                            hintMaxLines: 2,
                             hintText: context.l10n.hintComplexCode,
                           ),
                         ),
@@ -279,6 +281,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                         validator: AppInputValidators.validateFullName,
                         decoration: InputDecoration(
                           labelText: context.l10n.fieldFullNameKtp,
+                          hintMaxLines: 2,
                           hintText: context.l10n.hintPersonNameExample,
                         ),
                       ),
@@ -296,6 +299,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                             ),
                         decoration: InputDecoration(
                           labelText: context.l10n.fieldActiveWhatsapp,
+                          hintMaxLines: 2,
                           hintText: context.l10n.hintPhoneExample,
                           suffixIcon: ContactPickerIconButton(
                             mediaService: widget.repository.mediaOcrService,
@@ -315,6 +319,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                         validator: (v) => AppInputValidators.validateEmail(v),
                         decoration: InputDecoration(
                           labelText: context.l10n.fieldActiveEmailOptional,
+                          hintMaxLines: 2,
                           hintText: context.l10n.hintEmailExample,
                         ),
                       ),
@@ -717,7 +722,7 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(
+        title: AppBarTitle(
           rejected ? 'Pendaftaran ditolak' : context.l10n.waitingApprovalTitle,
         ),
         // Production: closing means signing out, so a waiting resident never
@@ -1030,7 +1035,7 @@ class _ProfileCompletionViewState extends State<ProfileCompletionView> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: Text(context.l10n.profileCompletionTitle),
+        title: AppBarTitle(context.l10n.profileCompletionTitle),
       ),
       body: MobileResponsiveFrame(
         child: _loading
@@ -1234,6 +1239,7 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
                       ),
                       decoration: InputDecoration(
                         labelText: context.l10n.fieldTenantName,
+                        hintMaxLines: 2,
                         hintText: context.l10n.hintTenantName,
                       ),
                     ),
@@ -1250,6 +1256,7 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
                           ),
                       decoration: InputDecoration(
                         labelText: context.l10n.fieldTenantPhone,
+                        hintMaxLines: 2,
                         hintText: context.l10n.hintPhoneExample,
                         suffixIcon: ContactPickerIconButton(
                           mediaService: widget.repository.mediaOcrService,
@@ -1268,6 +1275,7 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
                       validator: (v) => AppInputValidators.validateEmail(v),
                       decoration: InputDecoration(
                         labelText: context.l10n.fieldTenantEmailOptional,
+                        hintMaxLines: 2,
                         hintText: context.l10n.hintTenantEmail,
                       ),
                     ),

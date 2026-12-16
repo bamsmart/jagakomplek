@@ -19,6 +19,7 @@ import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/firebase_options.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
@@ -1166,7 +1167,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(context.l10n.guardCheckInTitle),
+        title: AppBarTitle(context.l10n.guardCheckInTitle),
         leading: AppRoundBackButton(
           onPressed: () {
             if (!widget.nav.pop()) {
@@ -1255,6 +1256,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                         textCapitalization: TextCapitalization.characters,
                         decoration: InputDecoration(
                           labelText: context.l10n.fieldPosQrCode,
+                          hintMaxLines: 2,
                           hintText: context.l10n.hintInviteCode,
                           prefixIcon: const Icon(Icons.qr_code_scanner_rounded),
                         ),
@@ -1428,6 +1430,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                           fontWeight: FontWeight.w600,
                         ),
                         decoration: InputDecoration(
+                          hintMaxLines: 2,
                           hintText: context.l10n.hintEnterSixDigitPin,
                           hintStyle: TextStyle(
                             fontFamily: AppTheme.fontFamily,
@@ -1737,8 +1740,6 @@ class _GuardNameOption extends StatelessWidget {
               Flexible(
                 child: Text(
                   name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,

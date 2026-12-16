@@ -141,6 +141,7 @@ class _AdminFinanceReportsSectionState
                         decoration: InputDecoration(
                           labelText: ctx.l10n.fieldAmount,
                           prefixText: 'Rp ',
+                          hintMaxLines: 2,
                           hintText: ctx.l10n.hintAmountLarge,
                         ),
                       ),
@@ -158,6 +159,7 @@ class _AdminFinanceReportsSectionState
                             ),
                         decoration: InputDecoration(
                           labelText: ctx.l10n.fieldDescription,
+                          hintMaxLines: 2,
                           hintText: ctx.l10n.hintPortalRepair,
                         ),
                       ),
@@ -328,6 +330,7 @@ class _AdminFinanceReportsSectionState
                     decoration: InputDecoration(
                       labelText: ctx.l10n.fieldAmount,
                       prefixText: 'Rp ',
+                      hintMaxLines: 2,
                       hintText: ctx.l10n.hintAmountMedium,
                     ),
                   ),
@@ -450,6 +453,7 @@ class _AdminFinanceReportsSectionState
                     decoration: InputDecoration(
                       labelText: ctx.l10n.fieldAmount,
                       prefixText: 'Rp ',
+                      hintMaxLines: 2,
                       hintText: ctx.l10n.hintAmountMillion,
                     ),
                   ),

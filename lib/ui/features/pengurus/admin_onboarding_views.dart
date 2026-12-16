@@ -1842,6 +1842,7 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
             ],
             decoration: InputDecoration(
               labelText: context.l10n.fieldGuardPinOptional,
+              hintMaxLines: 2,
               hintText: context.l10n.hintGuardPinExample,
               counterText: '',
             ),
@@ -2126,6 +2127,7 @@ Future<AppResult<String>?> showSetGuardPinDialog(
                   ],
                   decoration: InputDecoration(
                     labelText: ctx.l10n.fieldGuardNewPinSixDigits,
+                    hintMaxLines: 2,
                     hintText: ctx.l10n.hintGuardPinExample,
                     counterText: '',
                   ),
@@ -2589,7 +2591,6 @@ class _GuardScheduleCardState extends State<GuardScheduleCard> {
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
                             ),
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         IconButton(
@@ -2758,6 +2759,7 @@ class _CheckpointSheetState extends State<_CheckpointSheet> {
           inputFormatters: AppInputFormatters.shortText,
           decoration: InputDecoration(
             labelText: context.l10n.fieldCheckpointName,
+            hintMaxLines: 2,
             hintText: context.l10n.hintCheckpointName,
           ),
         ),
@@ -2952,6 +2954,7 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
           controller: _bank,
           decoration: InputDecoration(
             labelText: context.l10n.fieldBankName,
+            hintMaxLines: 2,
             hintText: context.l10n.hintBankName,
           ),
         ),
@@ -3166,6 +3169,7 @@ class _OpeningBalanceSheetState extends State<_OpeningBalanceSheet> {
             decoration: InputDecoration(
               labelText: context.l10n.fieldOpeningAmount,
               prefixText: 'Rp ',
+              hintMaxLines: 2,
               hintText: context.l10n.hintOpeningAmount,
             ),
           ),
@@ -3310,6 +3314,7 @@ class _ComplexInfoSheetState extends State<_ComplexInfoSheet> {
           inputFormatters: AppInputFormatters.shortText,
           decoration: InputDecoration(
             labelText: context.l10n.fieldLinkTitle,
+            hintMaxLines: 2,
             hintText: _isPhone ? 'Contoh: Polsek' : 'Contoh: Grup WA Warga',
           ),
         ),

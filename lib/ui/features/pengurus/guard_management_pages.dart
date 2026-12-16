@@ -3,6 +3,7 @@ import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/pos_device_list_card.dart';
@@ -24,7 +25,7 @@ class AdminAddGuardView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(context.l10n.adminAddGuardTitle),
+        title: AppBarTitle(context.l10n.adminAddGuardTitle),
         leading: AppRoundBackButton(
           onPressed: () {
             if (!nav.pop()) nav.go(AppRoute.pengurusDashboard);
@@ -76,7 +77,7 @@ class AdminPosQrView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(context.l10n.adminPosQrTitle),
+        title: AppBarTitle(context.l10n.adminPosQrTitle),
         leading: AppRoundBackButton(
           onPressed: () {
             if (!nav.pop()) nav.go(AppRoute.pengurusDashboard);
@@ -154,7 +155,7 @@ class AdminPublishScheduleView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(context.l10n.adminPublishScheduleTitle),
+        title: AppBarTitle(context.l10n.adminPublishScheduleTitle),
         leading: AppRoundBackButton(
           onPressed: () {
             if (!nav.pop()) nav.go(AppRoute.pengurusDashboard);

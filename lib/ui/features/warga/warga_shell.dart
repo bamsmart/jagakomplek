@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/platform/system_bars.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
@@ -149,15 +150,17 @@ class WargaShell extends StatelessWidget {
               // Tab pages get a larger title; pushed pages keep 18pt beside
               // the round back button.
               titleSpacing: showBackButton ? null : 20,
-              toolbarHeight: showBackButton ? null : 68,
+              toolbarHeight: adaptiveToolbarHeight(
+                MediaQuery.textScalerOf(context),
+                base: showBackButton ? kToolbarHeight : 68,
+                fontSize: 20,
+              ),
               title: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   Flexible(
-                    child: Text(
+                    child: AppBarTitle(
                       title!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: AppTypography.title(20, weight: FontWeight.w700),
                     ),
                   ),

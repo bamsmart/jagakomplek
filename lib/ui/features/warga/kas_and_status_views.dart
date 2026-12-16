@@ -506,6 +506,7 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
               onChanged: (v) => setState(() => _query = v),
               textCapitalization: TextCapitalization.characters,
               decoration: InputDecoration(
+                hintMaxLines: 2,
                 hintText: context.l10n.hintSearchHouse(me.displayLabel),
                 prefixIcon: const Icon(Icons.search_rounded, size: 20),
                 border: OutlineInputBorder(
@@ -699,8 +700,6 @@ class _HeroStat extends StatelessWidget {
                 ),
                 Text(
                   label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 14,
                     color: AppColors.textOnDarkMuted,
@@ -810,19 +809,26 @@ class _HouseTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppSpacing.r(10)),
         border: isMine ? Border.all(color: AppColors.darkInk, width: 2) : null,
       ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: <Widget>[
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              style: AppTypography.mono(fontWeight: FontWeight.w600, color: fg),
-            ),
+      // Label + icon shrink together on a tiny tile at large text, so the
+      // whole house number stays visible.
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                label,
+                style: AppTypography.mono(
+                  fontWeight: FontWeight.w600,
+                  color: fg,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Icon(icon, size: 15, color: fg),
+            ],
           ),
-          const SizedBox(height: 4),
-          Icon(icon, size: 15, color: fg),
-        ],
+        ),
       ),
     );
   }

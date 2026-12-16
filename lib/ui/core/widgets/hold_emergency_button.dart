@@ -205,7 +205,7 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
                                 : AppStrings.current.emergencyIdleLabel(
                                     totalSeconds,
                                   ),
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 15,

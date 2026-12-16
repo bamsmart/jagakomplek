@@ -12,6 +12,7 @@ import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
@@ -72,6 +73,7 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                   maxLines: 3,
                   decoration: InputDecoration(
                     labelText: ctx.l10n.fieldCoordinatorExplanation,
+                    hintMaxLines: 2,
                     hintText: ctx.l10n.hintRainHelpExample,
                   ),
                 ),
@@ -123,7 +125,7 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(context.l10n.guardMenuPatrolHistory),
+        title: AppBarTitle(context.l10n.guardMenuPatrolHistory),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => nav.pop(),
@@ -359,7 +361,7 @@ class EntrustedHousesView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(context.l10n.guardMenuEntrustedHouses),
+        title: AppBarTitle(context.l10n.guardMenuEntrustedHouses),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => nav.pop(),
@@ -573,6 +575,7 @@ class EntrustedHousesView extends StatelessWidget {
                       labelText: suspicious
                           ? ctx.l10n.hwIssueNoteLabel
                           : ctx.l10n.fieldConditionNote,
+                      hintMaxLines: 2,
                       hintText: suspicious
                           ? ctx.l10n.hwIssueNoteHint
                           : ctx.l10n.hintHouseConditionExample,
@@ -735,6 +738,7 @@ class GuardComplaintTasksView extends StatelessWidget {
                     maxLines: 2,
                     decoration: InputDecoration(
                       labelText: ctx.l10n.fieldResolutionNote,
+                      hintMaxLines: 2,
                       hintText: ctx.l10n.hintLampFixedExample,
                     ),
                   ),
@@ -791,7 +795,7 @@ class GuardComplaintTasksView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(context.l10n.guardMenuComplaints),
+        title: AppBarTitle(context.l10n.guardMenuComplaints),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => nav.pop(),
@@ -961,7 +965,7 @@ class _GuardEmergencyViewState extends State<GuardEmergencyView> {
       appBar: AppBar(
         backgroundColor: AppColors.dangerCard,
         foregroundColor: Colors.white,
-        title: Text(
+        title: AppBarTitle(
           context.l10n.guardMenuEmergency,
           style: const TextStyle(color: Colors.white),
         ),
@@ -1070,6 +1074,7 @@ class _GuardEmergencyViewState extends State<GuardEmergencyView> {
                       maxLines: 3,
                       decoration: InputDecoration(
                         labelText: context.l10n.fieldFieldHandlingNote,
+                        hintMaxLines: 2,
                         hintText: context.l10n.hintAmbulanceCoordExample,
                       ),
                     ),
@@ -1181,7 +1186,7 @@ class GuardScheduleAndOffersView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(context.l10n.guardMenuShiftSchedule),
+        title: AppBarTitle(context.l10n.guardMenuShiftSchedule),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => nav.pop(),
@@ -1420,7 +1425,7 @@ class GuardPointsAndRatingView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(context.l10n.pointsAndRatingTitle),
+        title: AppBarTitle(context.l10n.pointsAndRatingTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => nav.pop(),
@@ -1564,7 +1569,7 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
     final guard = widget.repository.currentGuard;
     if (guard == null) {
       return Scaffold(
-        appBar: AppBar(title: Text(context.l10n.cashAdvanceShortTitle)),
+        appBar: AppBar(title: AppBarTitle(context.l10n.cashAdvanceShortTitle)),
         body: const Center(
           child: Text('Masuk shift dulu untuk melihat kasbon Anda.'),
         ),
@@ -1578,7 +1583,7 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(context.l10n.cashAdvanceTitle),
+        title: AppBarTitle(context.l10n.cashAdvanceTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => widget.nav.pop(),
@@ -1629,6 +1634,7 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
                             decoration: InputDecoration(
                               labelText: context.l10n.fieldCashAdvanceAmount,
                               prefixText: 'Rp ',
+                              hintMaxLines: 2,
                               hintText: context.l10n.hintCashAdvanceAmount,
                             ),
                           ),
@@ -1645,6 +1651,7 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
                                 ),
                             decoration: InputDecoration(
                               labelText: context.l10n.fieldCashAdvancePurpose,
+                              hintMaxLines: 2,
                               hintText: context.l10n.hintCashAdvancePurpose,
                             ),
                           ),
@@ -1747,7 +1754,7 @@ class GuardRulesView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(context.l10n.guardRulesTitle),
+        title: AppBarTitle(context.l10n.guardRulesTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => nav.pop(),

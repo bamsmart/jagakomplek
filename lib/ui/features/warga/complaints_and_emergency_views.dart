@@ -8,6 +8,7 @@ import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
@@ -114,6 +115,7 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
                 ),
                 decoration: InputDecoration(
                   labelText: l10n.fieldDescribeComplaint,
+                  hintMaxLines: 2,
                   hintText: l10n.hintDescribeComplaint,
                   // Label & hint start at the top-left, like a note pad.
                   alignLabelWithHint: true,
@@ -325,8 +327,6 @@ class _ComplaintListViewState extends State<ComplaintListView> {
                               Expanded(
                                 child: Text(
                                   c.locationLabel!,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 14,
                                     color: AppColors.textSecondary,
@@ -416,7 +416,7 @@ class EmergencyActiveView extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppColors.dangerCard,
         foregroundColor: Colors.white,
-        title: const Text(
+        title: const AppBarTitle(
           'Panggilan darurat aktif',
           style: TextStyle(color: Colors.white),
         ),

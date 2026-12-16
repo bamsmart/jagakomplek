@@ -427,6 +427,7 @@ class _RemovalReasonDialogState extends State<_RemovalReasonDialog> {
             maxLines: 2,
             decoration: InputDecoration(
               labelText: l10n.caReasonLabel,
+              hintMaxLines: 2,
               hintText: l10n.caReasonHint,
               errorText: _error,
             ),
