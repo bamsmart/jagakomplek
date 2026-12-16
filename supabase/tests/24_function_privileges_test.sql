@@ -171,6 +171,8 @@ SELECT is(
         'list_finance_approvals',
         'decide_finance_approval',
         'request_payment_revision_reset',
+        'get_contact',
+        'list_contacts',
         'reset_payment_revision_limit',
         'renew_guard_invite',
         'list_guard_link_requests',

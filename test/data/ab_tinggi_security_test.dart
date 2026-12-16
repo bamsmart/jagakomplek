@@ -1,6 +1,7 @@
 // Tes aplikasi untuk perbaikan keamanan prioritas tinggi (AB-06..AB-31).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
+import 'package:jaga_komplek/data/services/supabase_data_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 
@@ -344,6 +345,23 @@ void main() {
         t,
       ).approveRegistration(requestId: 'r1', approve: true);
       expect(res.valueOrNull, 'house-1');
+    });
+  });
+
+  group('AB-12 kontak warga', () {
+    test('nomor hanya terisi untuk kontak yang dikirim server', () {
+      final merged = SupabaseDataGateway.mergeUserContacts(
+        <Map<String, dynamic>>[
+          <String, dynamic>{'id': 'u1', 'full_name': 'Ketua'},
+          <String, dynamic>{'id': 'u2', 'full_name': 'Warga Lain'},
+        ],
+        <Map<String, dynamic>>[
+          <String, dynamic>{'user_id': 'u1', 'phone': '0811', 'email': null},
+        ],
+      );
+      expect(merged[0]['phone'], '0811');
+      expect(merged[1]['phone'], '');
+      expect(merged[1]['full_name'], 'Warga Lain');
     });
   });
 

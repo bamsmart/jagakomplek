@@ -276,9 +276,9 @@ class SupabaseDataGateway {
     'checkpoints':
         'id,complex_id,name,latitude,longitude,radius_meters,sort_order,'
         'is_active',
-    // Hidden: auth_uid.
+    // Hidden: auth_uid. Phone and email come from list_contacts (AB-12).
     'users':
-        'id,complex_id,full_name,phone,email,primary_role,is_approved,'
+        'id,complex_id,full_name,primary_role,is_approved,'
         'is_active,whatsapp_reminder_enabled,last_active_at,created_at',
   };
 
@@ -1538,6 +1538,66 @@ class SupabaseDataGateway {
     return const <String, dynamic>{};
   }
 
+  /// AB-12: phone and email are no longer readable from the `users` table.
+  /// The server returns only the contacts this account may see; everyone
+  /// else keeps an empty phone, so no call button is shown for them.
+  Future<List<Map<String, dynamic>>> _withContacts(
+    List<Map<String, dynamic>> rows,
+    String complexId,
+  ) async {
+    List<Map<String, dynamic>> contacts;
+    try {
+      final raw = await _client.rpc<dynamic>('list_contacts');
+      contacts = raw is List
+          ? raw
+                .whereType<Map<dynamic, dynamic>>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList()
+          : const <Map<String, dynamic>>[];
+    } catch (_) {
+      // Server without list_contacts yet: read the columns directly.
+      try {
+        final raw = await _client
+            .from('users')
+            .select('id,phone,email')
+            .eq('complex_id', complexId);
+        contacts = raw
+            .map(
+              (e) => <String, dynamic>{
+                'user_id': e['id'],
+                'phone': e['phone'],
+                'email': e['email'],
+              },
+            )
+            .toList();
+      } catch (_) {
+        contacts = const <Map<String, dynamic>>[];
+      }
+    }
+    return mergeUserContacts(rows, contacts);
+  }
+
+  /// Puts `phone` and `email` from [contacts] (rows of `list_contacts`) onto
+  /// the matching [users] rows; users without a contact get empty values.
+  @visibleForTesting
+  static List<Map<String, dynamic>> mergeUserContacts(
+    List<Map<String, dynamic>> users,
+    List<Map<String, dynamic>> contacts,
+  ) {
+    final byId = <String, Map<String, dynamic>>{
+      for (final c in contacts)
+        if (c['user_id'] is String) c['user_id'] as String: c,
+    };
+    return <Map<String, dynamic>>[
+      for (final u in users)
+        <String, dynamic>{
+          ...u,
+          'phone': byId[u['id']]?['phone'] ?? '',
+          'email': byId[u['id']]?['email'],
+        },
+    ];
+  }
+
   Future<List<Map<String, dynamic>>> _selectListOptional(
     String table, {
     required String complexId,
@@ -1546,13 +1606,15 @@ class SupabaseDataGateway {
     int? limit,
   }) async {
     try {
-      return await _selectList(
+      final rows = await _selectList(
         table,
         complexId: complexId,
         orderBy: orderBy,
         ascending: ascending,
         limit: limit,
       );
+      if (table == 'users') return await _withContacts(rows, complexId);
+      return rows;
     } catch (err) {
       if (_isSchemaOrPermissionOptionalError(err)) {
         return const <Map<String, dynamic>>[];
