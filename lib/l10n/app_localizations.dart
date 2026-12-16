@@ -4534,6 +4534,42 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Tetap setujui'**
   String get duplicateProofApprove;
+
+  /// No description provided for @payRevisionLimitHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Bukti untuk bulan ini sudah 3 kali ditolak. Minta pengurus membuka lagi supaya bisa kirim ulang.'**
+  String get payRevisionLimitHint;
+
+  /// No description provided for @payRevisionSenders.
+  ///
+  /// In id, this message translates to:
+  /// **'Bukti sebelumnya dikirim oleh {names}.'**
+  String payRevisionSenders(String names);
+
+  /// No description provided for @payRevisionAskReset.
+  ///
+  /// In id, this message translates to:
+  /// **'Minta dibuka'**
+  String get payRevisionAskReset;
+
+  /// No description provided for @payRevisionAskSent.
+  ///
+  /// In id, this message translates to:
+  /// **'Permintaan terkirim. Pengurus akan memeriksa dulu.'**
+  String get payRevisionAskSent;
+
+  /// No description provided for @payRevisionAskPending.
+  ///
+  /// In id, this message translates to:
+  /// **'Permintaan sudah terkirim sebelumnya. Tunggu pengurus ya.'**
+  String get payRevisionAskPending;
+
+  /// No description provided for @payRevisionAskOffline.
+  ///
+  /// In id, this message translates to:
+  /// **'Hubungi bendahara atau ketua untuk membuka batas.'**
+  String get payRevisionAskOffline;
 }
 
 class _AppLocalizationsDelegate

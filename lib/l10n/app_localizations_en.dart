@@ -2555,4 +2555,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get duplicateProofApprove => 'Approve anyway';
+
+  @override
+  String get payRevisionLimitHint =>
+      'Proof for this month was rejected 3 times. Ask the committee to reopen it so you can send again.';
+
+  @override
+  String payRevisionSenders(String names) {
+    return 'Earlier proofs were sent by $names.';
+  }
+
+  @override
+  String get payRevisionAskReset => 'Ask to reopen';
+
+  @override
+  String get payRevisionAskSent =>
+      'Request sent. The committee will check it first.';
+
+  @override
+  String get payRevisionAskPending =>
+      'You already sent a request. Please wait for the committee.';
+
+  @override
+  String get payRevisionAskOffline =>
+      'Contact the treasurer or chair to reopen it.';
 }

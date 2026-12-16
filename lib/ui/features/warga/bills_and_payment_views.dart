@@ -25,6 +25,7 @@ import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
+import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// Shared state for the single Bayar iuran page (`PayDuesView`).
 class PaymentDraftController extends ChangeNotifier {
@@ -1086,6 +1087,47 @@ class _PayDuesViewState extends State<PayDuesView> {
   // Submit
   // ---------------------------------------------------------------------------
 
+  /// AB-08: asks the committee to reopen proof revisions for [months].
+  Future<void> _askRevisionReset(
+    String houseId,
+    List<BillingMonth> months,
+  ) async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final rpc = widget.repository.isDemoMode
+        ? null
+        : AppSessionScope.maybeOf(context)?.effectiveRpcGateway;
+    if (rpc == null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.payRevisionAskOffline)),
+      );
+      return;
+    }
+    var sentNew = false;
+    String? error;
+    for (final m in months) {
+      final res = await rpc.requestPaymentRevisionReset(
+        houseId: houseId,
+        month: DateTime(m.year, m.month),
+      );
+      final ok = res.valueOrNull;
+      if (ok == null) {
+        error = res.errorOrNull?.message;
+        break;
+      }
+      if (ok) sentNew = true;
+    }
+    if (!mounted) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          error ??
+              (sentNew ? l10n.payRevisionAskSent : l10n.payRevisionAskPending),
+        ),
+      ),
+    );
+  }
+
   Future<void> _submit({
     required _PayQuote quote,
     required String bankAccountId,
@@ -1140,19 +1182,21 @@ class _PayDuesViewState extends State<PayDuesView> {
     final repo = widget.repository;
     final house = repo.currentHouse;
     final maxRejectedCount = quote.months.fold<int>(0, (maxVal, m) {
-      final count = repo.rejectedPaymentCountForMonth(house.id, m);
+      final count = repo.rejectedPaymentCountForMonth(
+        house.id,
+        m,
+        submitterId: repo.currentUser.id,
+      );
       return count > maxVal ? count : maxVal;
     });
-    if (maxRejectedCount >= KomplekRepository.maxPaymentRevisions) {
+    if (quote.months.any(
+      (m) => repo.paymentRevisionLimitReached(house.id, m),
+    )) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Batas maksimal 3x perbaikan bukti telah tercapai. Hubungi bendahara atau ketua.',
-          ),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.payRevisionLimitHint)));
       return;
     }
     if (maxRejectedCount > 0) {
@@ -1356,11 +1400,17 @@ class _PayDuesViewState extends State<PayDuesView> {
       valid = false;
     }
     final maxRejectedCount = quote.months.fold<int>(0, (maxVal, m) {
-      final count = repo.rejectedPaymentCountForMonth(house.id, m);
+      final count = repo.rejectedPaymentCountForMonth(
+        house.id,
+        m,
+        submitterId: repo.currentUser.id,
+      );
       return count > maxVal ? count : maxVal;
     });
-    final revisionLimitReached =
-        maxRejectedCount >= KomplekRepository.maxPaymentRevisions;
+    final limitedMonths = quote.months
+        .where((m) => repo.paymentRevisionLimitReached(house.id, m))
+        .toList();
+    final revisionLimitReached = limitedMonths.isNotEmpty;
     if (revisionLimitReached) {
       valid = false;
     }
@@ -1369,8 +1419,7 @@ class _PayDuesViewState extends State<PayDuesView> {
     final minLabel = RupiahFormatter.format(quote.minTransferIdr);
     String? blockingHint;
     if (revisionLimitReached) {
-      blockingHint =
-          'Batas maksimal 3x perbaikan bukti untuk bulan ini telah tercapai. Hubungi bendahara atau ketua.';
+      blockingHint = l10n.payRevisionLimitHint;
     } else if (!hasProof && !amountOk) {
       blockingHint = l10n.payHintNoProofNoAmount(minLabel);
     } else if (!hasProof) {
@@ -1396,6 +1445,19 @@ class _PayDuesViewState extends State<PayDuesView> {
           actionLabel: actionLabel,
           onAction: onAction,
         ));
+    if (revisionLimitReached) {
+      final senders = <String>{
+        for (final m in limitedMonths)
+          ...repo.rejectedPaymentSenders(house.id, m),
+      };
+      warn(
+        senders.isEmpty
+            ? l10n.payRevisionLimitHint
+            : l10n.payRevisionSenders(senders.join(', ')),
+        actionLabel: l10n.payRevisionAskReset,
+        onAction: () => _askRevisionReset(house.id, limitedMonths),
+      );
+    }
     if (valid) {
       final reused = _historicalProofHashes();
       final proofHashes = <String>[

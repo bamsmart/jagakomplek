@@ -3195,6 +3195,44 @@ class SupabaseRpcGateway {
     });
   }
 
+  /// AB-08: a resident asks the committee to re-open proof revisions for
+  /// [month]. Returns true when a new request was sent, false when one is
+  /// already waiting.
+  Future<AppResult<bool>> requestPaymentRevisionReset({
+    required String houseId,
+    required DateTime month,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('request_payment_revision_reset', <String, dynamic>{
+            'p_house_id': houseId,
+            'p_billing_month':
+                '${month.year.toString().padLeft(4, '0')}-'
+                '${month.month.toString().padLeft(2, '0')}-01',
+          });
+      final map = _resultMap(res);
+      return map['requested'] == true && map['already_pending'] != true;
+    });
+  }
+
+  /// AB-08: the committee re-opens proof revisions for [month] directly.
+  Future<AppResult<int>> resetPaymentRevisionLimit({
+    required String houseId,
+    required DateTime month,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('reset_payment_revision_limit', <String, dynamic>{
+            'p_house_id': houseId,
+            'p_billing_month':
+                '${month.year.toString().padLeft(4, '0')}-'
+                '${month.month.toString().padLeft(2, '0')}-01',
+          });
+      final val = res['value'];
+      return val is num ? val.toInt() : 0;
+    });
+  }
+
   static Map<String, dynamic> _resultMap(Map<String, dynamic> res) {
     final value = res['value'];
     if (value is Map) return Map<String, dynamic>.from(value);

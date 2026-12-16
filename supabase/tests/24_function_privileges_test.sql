@@ -170,6 +170,8 @@ SELECT is(
         'list_checkpoint_qr_codes',
         'list_finance_approvals',
         'decide_finance_approval',
+        'request_payment_revision_reset',
+        'reset_payment_revision_limit',
         'renew_guard_invite',
         'list_guard_link_requests',
         'decide_guard_link',

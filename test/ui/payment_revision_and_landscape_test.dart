@@ -76,6 +76,19 @@ void main() {
       );
       expect(fourth.isFailure, isTrue);
       expect(fourth.errorOrNull?.code, 'REVISION_LIMIT_REACHED');
+
+      // AB-08: the limit counts per sender, so other house members are not
+      // locked out by someone else's rejected proofs.
+      expect(
+        repo.rejectedPaymentCountForMonth(
+          house.id,
+          targetMonth,
+          submitterId: 'orang-lain',
+        ),
+        0,
+      );
+      expect(repo.paymentRevisionLimitReached(house.id, targetMonth), isTrue);
+      expect(repo.rejectedPaymentSenders(house.id, targetMonth), isNotEmpty);
     },
   );
 

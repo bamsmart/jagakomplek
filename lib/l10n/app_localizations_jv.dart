@@ -2561,4 +2561,28 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get duplicateProofApprove => 'Tetep setujoni';
+
+  @override
+  String get payRevisionLimitHint =>
+      'Bukti kanggo sasi iki wis ditolak 3 kaping. Nyuwun pengurus mbukak maneh supaya bisa ngirim ulang.';
+
+  @override
+  String payRevisionSenders(String names) {
+    return 'Bukti sadurunge dikirim dening $names.';
+  }
+
+  @override
+  String get payRevisionAskReset => 'Nyuwun dibukak';
+
+  @override
+  String get payRevisionAskSent =>
+      'Panjaluk wis dikirim. Pengurus bakal mriksa dhisik.';
+
+  @override
+  String get payRevisionAskPending =>
+      'Panjaluk wis tau dikirim. Entenana pengurus ya.';
+
+  @override
+  String get payRevisionAskOffline =>
+      'Hubungi bendahara utawa ketua kanggo mbukak watese.';
 }

@@ -738,5 +738,11 @@
   "duplicateProofViewOld": "View older proof",
   "duplicateProofOldTitle": "Older proof · House {house}",
   "duplicateProofReasonLabel": "Why approve anyway",
-  "duplicateProofApprove": "Approve anyway"
+  "duplicateProofApprove": "Approve anyway",
+  "payRevisionLimitHint": "Proof for this month was rejected 3 times. Ask the committee to reopen it so you can send again.",
+  "payRevisionSenders": "Earlier proofs were sent by {names}.",
+  "payRevisionAskReset": "Ask to reopen",
+  "payRevisionAskSent": "Request sent. The committee will check it first.",
+  "payRevisionAskPending": "You already sent a request. Please wait for the committee.",
+  "payRevisionAskOffline": "Contact the treasurer or chair to reopen it."
 }

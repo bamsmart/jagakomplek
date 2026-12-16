@@ -2560,4 +2560,28 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get duplicateProofApprove => 'Tetap setujui';
+
+  @override
+  String get payRevisionLimitHint =>
+      'Bukti untuk bulan ini sudah 3 kali ditolak. Minta pengurus membuka lagi supaya bisa kirim ulang.';
+
+  @override
+  String payRevisionSenders(String names) {
+    return 'Bukti sebelumnya dikirim oleh $names.';
+  }
+
+  @override
+  String get payRevisionAskReset => 'Minta dibuka';
+
+  @override
+  String get payRevisionAskSent =>
+      'Permintaan terkirim. Pengurus akan memeriksa dulu.';
+
+  @override
+  String get payRevisionAskPending =>
+      'Permintaan sudah terkirim sebelumnya. Tunggu pengurus ya.';
+
+  @override
+  String get payRevisionAskOffline =>
+      'Hubungi bendahara atau ketua untuk membuka batas.';
 }

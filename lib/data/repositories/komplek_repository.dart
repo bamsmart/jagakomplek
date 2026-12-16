@@ -2965,16 +2965,51 @@ class KomplekRepository extends ChangeNotifier {
 
   static const int maxPaymentRevisions = 3;
 
-  /// Number of prior rejected payment submissions for [houseId] covering [month].
-  int rejectedPaymentCountForMonth(String houseId, BillingMonth month) {
+  /// AB-08: batas penolakan untuk satu rumah dari semua pengirim.
+  static const int maxHousePaymentRevisions = 6;
+
+  /// Number of prior rejected payment submissions for [houseId] covering
+  /// [month]. With [submitterId], only counts that sender's proofs. Proofs
+  /// the committee has re-opened are not counted.
+  int rejectedPaymentCountForMonth(
+    String houseId,
+    BillingMonth month, {
+    String? submitterId,
+  }) {
     return _payments
         .where(
           (p) =>
               p.houseId == houseId &&
               p.status == PaymentStatus.rejected &&
-              p.months.contains(month),
+              !p.revisionLimitReset &&
+              p.months.contains(month) &&
+              (submitterId == null || p.submittedByUserId == submitterId),
         )
         .length;
+  }
+
+  /// AB-08: true when the current sender (or the house as a whole) has used
+  /// up the proof revisions for [month].
+  bool paymentRevisionLimitReached(String houseId, BillingMonth month) {
+    final me = _currentUser.id;
+    return rejectedPaymentCountForMonth(houseId, month, submitterId: me) >=
+            maxPaymentRevisions ||
+        rejectedPaymentCountForMonth(houseId, month) >=
+            maxHousePaymentRevisions;
+  }
+
+  /// AB-08: names of people whose proofs were rejected for [month].
+  List<String> rejectedPaymentSenders(String houseId, BillingMonth month) {
+    final names = <String>{};
+    for (final p in _payments) {
+      if (p.houseId == houseId &&
+          p.status == PaymentStatus.rejected &&
+          !p.revisionLimitReset &&
+          p.months.contains(month)) {
+        names.add(p.submittedByName);
+      }
+    }
+    return names.toList();
   }
 
   /// Submits a citizen payment proof with OCR check, duplicate proof check,
@@ -3047,7 +3082,7 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
     for (final m in payableMonths) {
-      if (rejectedPaymentCountForMonth(house.id, m) >= maxPaymentRevisions) {
+      if (paymentRevisionLimitReached(house.id, m)) {
         return _fail(
           'REVISION_LIMIT_REACHED',
           'Batas maksimal $maxPaymentRevisions kali perbaikan bukti untuk bulan ${m.shortLabel} telah tercapai. Hubungi bendahara atau ketua.',
@@ -3361,7 +3396,7 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
     for (final m in targetMonths) {
-      if (rejectedPaymentCountForMonth(house.id, m) >= maxPaymentRevisions) {
+      if (paymentRevisionLimitReached(house.id, m)) {
         return _fail(
           'REVISION_LIMIT_REACHED',
           'Batas maksimal $maxPaymentRevisions kali perbaikan bukti untuk bulan ${m.shortLabel} telah tercapai. Hubungi bendahara atau ketua.',

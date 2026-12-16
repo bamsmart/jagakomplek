@@ -188,6 +188,7 @@ class PaymentSubmission {
     this.receiptItems = const <ReceiptProofItem>[],
     this.duplicateReviewNote,
     this.duplicateOfPaymentId,
+    this.revisionLimitReset = false,
   });
 
   final String id;
@@ -236,6 +237,9 @@ class PaymentSubmission {
   /// dengan alasan.
   final String? duplicateReviewNote;
   final String? duplicateOfPaymentId;
+
+  /// AB-08: pengurus sudah membuka batas perbaikan untuk bukti ini.
+  final bool revisionLimitReset;
 
   bool get needsDuplicateReview =>
       status == PaymentStatus.pending &&
@@ -296,6 +300,7 @@ class PaymentSubmission {
       receiptItems: receiptItems ?? this.receiptItems,
       duplicateReviewNote: duplicateReviewNote,
       duplicateOfPaymentId: duplicateOfPaymentId,
+      revisionLimitReset: revisionLimitReset,
     );
   }
 }

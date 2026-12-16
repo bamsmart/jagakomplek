@@ -1198,5 +1198,14 @@
     "placeholders": { "house": { "type": "String" } }
   },
   "duplicateProofReasonLabel": "Alasan tetap disetujui",
-  "duplicateProofApprove": "Tetap setujui"
+  "duplicateProofApprove": "Tetap setujui",
+  "payRevisionLimitHint": "Bukti untuk bulan ini sudah 3 kali ditolak. Minta pengurus membuka lagi supaya bisa kirim ulang.",
+  "payRevisionSenders": "Bukti sebelumnya dikirim oleh {names}.",
+  "@payRevisionSenders": {
+    "placeholders": { "names": { "type": "String" } }
+  },
+  "payRevisionAskReset": "Minta dibuka",
+  "payRevisionAskSent": "Permintaan terkirim. Pengurus akan memeriksa dulu.",
+  "payRevisionAskPending": "Permintaan sudah terkirim sebelumnya. Tunggu pengurus ya.",
+  "payRevisionAskOffline": "Hubungi bendahara atau ketua untuk membuka batas."
 }

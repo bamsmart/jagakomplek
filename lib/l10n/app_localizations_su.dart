@@ -2559,4 +2559,28 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String get duplicateProofApprove => 'Tetep satujuan';
+
+  @override
+  String get payRevisionLimitHint =>
+      'Bukti kanggo bulan ieu parantos ditolak 3 kali. Pénta pangurus muka deui supados tiasa ngirim deui.';
+
+  @override
+  String payRevisionSenders(String names) {
+    return 'Bukti saméméhna dikirim ku $names.';
+  }
+
+  @override
+  String get payRevisionAskReset => 'Pénta dibuka';
+
+  @override
+  String get payRevisionAskSent =>
+      'Paménta parantos dikirim. Pangurus badé mariksa heula.';
+
+  @override
+  String get payRevisionAskPending =>
+      'Paménta parantos dikirim saméméhna. Antosan pangurus nya.';
+
+  @override
+  String get payRevisionAskOffline =>
+      'Hubungi bendahara atanapi ketua pikeun muka watesna.';
 }

@@ -2200,6 +2200,7 @@ final class SupabaseSnapshotHydrator {
       receiptNumber: row['receipt_number'] as String?,
       duplicateReviewNote: _nonEmpty(row['duplicate_review_note']),
       duplicateOfPaymentId: _nonEmpty(row['duplicate_of_payment_id']),
+      revisionLimitReset: row['revision_limit_reset_at'] != null,
     );
   }
 

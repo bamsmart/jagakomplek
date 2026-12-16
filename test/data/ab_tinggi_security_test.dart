@@ -295,6 +295,36 @@ void main() {
       expect(row.unpaidIdr, 150000);
     });
   });
+
+  group('AB-06 batas kiriman bukti bayar', () {
+    test('kode penolakan punya pesan yang mudah dipahami', () {
+      for (final code in <String>[
+        'MONTH_NOT_BILLED',
+        'PROOF_REQUIRED',
+        'TOO_MANY_MONTHS',
+        'AMOUNT_OUT_OF_RANGE',
+        'TOO_MANY_PENDING',
+      ]) {
+        final e = SupabaseErrorMapper.map(Exception(code));
+        expect(e.code, code);
+        expect(e.message, isNot(contains('_')));
+      }
+    });
+  });
+
+  group('AB-07 bukti bayar dipakai ulang', () {
+    test('kode penolakan punya pesan yang mudah dipahami', () {
+      for (final code in <String>[
+        'DUPLICATE_PROOF',
+        'DUPLICATE_BANK_REFERENCE',
+        'DUPLICATE_REVIEW_REQUIRED',
+      ]) {
+        final e = SupabaseErrorMapper.map(Exception(code));
+        expect(e.code, code);
+        expect(e.message, isNot(contains('_')));
+      }
+    });
+  });
 }
 
 class _ListOnly extends _FakeRpcTransport {

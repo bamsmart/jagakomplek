@@ -738,5 +738,11 @@
   "duplicateProofViewOld": "Deleng bukti lawas",
   "duplicateProofOldTitle": "Bukti lawas · Omah {house}",
   "duplicateProofReasonLabel": "Alesan tetep disetujoni",
-  "duplicateProofApprove": "Tetep setujoni"
+  "duplicateProofApprove": "Tetep setujoni",
+  "payRevisionLimitHint": "Bukti kanggo sasi iki wis ditolak 3 kaping. Nyuwun pengurus mbukak maneh supaya bisa ngirim ulang.",
+  "payRevisionSenders": "Bukti sadurunge dikirim dening {names}.",
+  "payRevisionAskReset": "Nyuwun dibukak",
+  "payRevisionAskSent": "Panjaluk wis dikirim. Pengurus bakal mriksa dhisik.",
+  "payRevisionAskPending": "Panjaluk wis tau dikirim. Entenana pengurus ya.",
+  "payRevisionAskOffline": "Hubungi bendahara utawa ketua kanggo mbukak watese."
 }

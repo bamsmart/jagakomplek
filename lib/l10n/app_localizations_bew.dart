@@ -2555,4 +2555,28 @@ class AppLocalizationsBew extends AppLocalizations {
 
   @override
   String get duplicateProofApprove => 'Tetep setujuin';
+
+  @override
+  String get payRevisionLimitHint =>
+      'Bukti buat bulan ini udah 3 kali ditolak. Minta pengurus bukain lagi biar bisa kirim ulang.';
+
+  @override
+  String payRevisionSenders(String names) {
+    return 'Bukti sebelonnya dikirim ama $names.';
+  }
+
+  @override
+  String get payRevisionAskReset => 'Minta dibukain';
+
+  @override
+  String get payRevisionAskSent =>
+      'Permintaan udah kekirim. Pengurus bakal ngecek dulu.';
+
+  @override
+  String get payRevisionAskPending =>
+      'Permintaan udah dikirim dari tadi. Tunggu pengurus ya.';
+
+  @override
+  String get payRevisionAskOffline =>
+      'Hubungin bendahara atau ketua buat bukain batesnya.';
 }

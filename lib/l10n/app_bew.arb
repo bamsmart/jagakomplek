@@ -738,5 +738,11 @@
   "duplicateProofViewOld": "Liat bukti lama",
   "duplicateProofOldTitle": "Bukti lama · Rumah {house}",
   "duplicateProofReasonLabel": "Alesan tetep disetujuin",
-  "duplicateProofApprove": "Tetep setujuin"
+  "duplicateProofApprove": "Tetep setujuin",
+  "payRevisionLimitHint": "Bukti buat bulan ini udah 3 kali ditolak. Minta pengurus bukain lagi biar bisa kirim ulang.",
+  "payRevisionSenders": "Bukti sebelonnya dikirim ama {names}.",
+  "payRevisionAskReset": "Minta dibukain",
+  "payRevisionAskSent": "Permintaan udah kekirim. Pengurus bakal ngecek dulu.",
+  "payRevisionAskPending": "Permintaan udah dikirim dari tadi. Tunggu pengurus ya.",
+  "payRevisionAskOffline": "Hubungin bendahara atau ketua buat bukain batesnya."
 }
