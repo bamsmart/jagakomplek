@@ -4,7 +4,8 @@ title = "Jaga Komplek Gitleaks Configuration"
 useDefault = true
 
 [allowlist]
-description = "Synthetic redaction test fixtures in commit d5525a520df3ed08d679b8c303cb1e4ed0afdb94"
-commits = [
-  "d5525a520df3ed08d679b8c303cb1e4ed0afdb94",
+description = "Fake Firebase UIDs used as fixtures in the Supabase pgTAP tests (e.g. fb_ketua_komplek_A_28chars01). Not credentials."
+regexTarget = "secret"
+regexes = [
+  '''^fb_[a-z]+_(komplek_[A-Z]|pos_device)_28chars?\d+$''',
 ]
