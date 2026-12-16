@@ -13,6 +13,7 @@ Patroli satpam terpantau, iuran tercatat, warga tenang
 | [`docs/tasklist.md`](docs/tasklist.md) | Daftar tugas teknis, temuan audit, edge case, & matriks cakupan use case |
 | [`docs/status-sinkron-server.md`](docs/status-sinkron-server.md) | Status sinkronisasi aksi aplikasi ke server Supabase (Cloud vs Lokal) |
 | [`docs/tasklist-golive-supabase-firebase.md`](docs/tasklist-golive-supabase-firebase.md) | Langkah provisioning akun, Supabase/Firebase, CI/CD, pilot, & Play Store |
+| [`docs/panduan-rilis-otomatis.md`](docs/panduan-rilis-otomatis.md) | Rilis Android via tag: Firebase App Distribution & Google Play internal testing |
 | [`docs/desain/screens/`](docs/desain/screens/) | 98 layar desain UI: `P..` web admin pengurus, `S..` aplikasi satpam, `W..` aplikasi warga |
 | [`docs/desain/canvas.json`](docs/desain/canvas.json) | Susunan kanvas desain |
 | [`docs/rancangan/Rancangan-Aplikasi-Komplek.md`](docs/rancangan/Rancangan-Aplikasi-Komplek.md) | Dokumen rancangan lengkap (selaras dengan isi README ini per 14 Des 2026) |
@@ -40,6 +41,99 @@ Google di HP, SHA-1 dan SHA-256 dari keystore debug (`cd android && ./gradlew
 signingReport`) harus didaftarkan di Firebase.
 
 Di layar Masuk ada dua jalan: data contoh pilot (Komplek Melati Asri) untuk mencoba semua fitur, atau **Buat komplek baru** untuk mencoba alur mulai pakai dari nol. Selama aplikasi belum tersambung ke server, data komplek baru hanya tersimpan di HP itu.
+
+## Rilis Android (Firebase App Distribution & Google Play)
+
+Rilis Android dipicu oleh **tag Git**, bukan oleh push biasa. Workflow-nya
+`.github/workflows/release.yml` ("Rilis Android (tag)"). Langkah setup lengkap
+(keystore, service account, grup tester, upload pertama ke Play) ada di
+[`docs/panduan-rilis-otomatis.md`](docs/panduan-rilis-otomatis.md).
+
+| Tag | Hasil build | Tujuan |
+| --- | --- | --- |
+| `vX.Y.Z-beta.N`, mis. `v1.0.0-beta.1` | APK rilis (flavor `prod`) | Firebase App Distribution, grup tester `internal-team` |
+| `vX.Y.Z`, mis. `v1.0.0` | AAB rilis (flavor `prod`) | Google Play, jalur **Internal testing** |
+
+- **versionName** diambil dari tag tanpa `v` (`1.0.0-beta.1` atau `1.0.0`).
+- **versionCode** = nomor run workflow + `VERSION_CODE_OFFSET` (bawaan 10000), jadi selalu naik dan tidak pernah dobel di Play.
+- `flutter test` dijalankan dulu. Kalau tes gagal, tidak ada yang diunggah.
+- APK/AAB juga disimpan sebagai artifact di halaman run GitHub Actions selama 30 hari.
+- Promosi dari Internal testing ke Closed/Production dilakukan manual di Play Console.
+- Tag dengan pola lain (`v1.2`, `1.2.0`, `v1.2.0-rc1`) langsung gagal dengan pesan jelas.
+
+### Cara merilis
+
+Tag harus dibuat **dan di-push** ke GitHub. Tag yang hanya ada di laptop tidak
+menjalankan apa pun.
+
+```bash
+git checkout main
+git pull
+
+# Beta untuk pengurus/satpam (Firebase App Distribution)
+git tag v1.0.0-beta.1
+git push origin v1.0.0-beta.1
+
+# Versi final ke Google Play internal testing
+git tag v1.0.0
+git push origin v1.0.0
+
+# Cek tag yang sudah ada
+git tag                       # di laptop
+git ls-remote --tags origin   # di GitHub
+```
+
+Pantau hasilnya di tab **Actions → Rilis Android (tag)**. Tag yang salah bisa
+dihapus dengan `git push origin :refs/tags/v1.0.0` lalu `git tag -d v1.0.0`.
+Build yang sudah terunggah ke Firebase atau Play tidak ikut terhapus.
+
+### Di mana menyimpan secret
+
+Proyek ini hanya punya **satu project Supabase, dan itu production**. Di
+GitHub, `staging` dan `production` hanyalah nama tempat menyimpan secret
+(GitHub Environments). Keduanya boleh menunjuk ke Supabase yang sama.
+
+- `deploy.yml` (jalan otomatis setiap push ke main) memakai Environment `staging`.
+- `release.yml` (jalan saat tag di-push) memakai Environment `production`.
+
+Cara paling simpel: simpan semua secret di **Repository secrets**
+(Settings → Secrets and variables → Actions → tab *Secrets* → *Repository
+secrets*). Secret di level repo terbaca oleh semua Environment, jadi cukup
+diisi sekali. Kalau suatu nama secret diisi di Environment juga, nilai
+Environment yang dipakai.
+
+| Secret | Dipakai untuk | Keterangan |
+| --- | --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | beta & final | Keystore upload dalam base64 (`base64 -i upload-keystore.jks \| pbcopy`) |
+| `ANDROID_KEYSTORE_PASSWORD` | beta & final | Password keystore |
+| `ANDROID_KEY_PASSWORD` | beta & final | Password key; boleh kosong bila sama dengan password keystore |
+| `ANDROID_KEY_ALIAS` | beta & final | Alias key, mis. `upload` |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | beta & final | Dari Supabase → Project settings → API |
+| `FIREBASE_PROJECT_ID`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_ANDROID_API_KEY` | beta & final | Dari Firebase → Project settings |
+| `FIREBASE_ANDROID_APP_ID` | beta & final | Format `1:xxxx:android:xxxx`; juga dipakai sebagai App ID App Distribution |
+| `FIREBASE_STORAGE_BUCKET`, `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_SERVICES_JSON_BASE64` | beta & final | Opsional |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | beta → Firebase | Isi lengkap JSON service account dengan role *Firebase App Distribution Admin* |
+| `PLAY_SERVICE_ACCOUNT_JSON` | final → Play | Isi lengkap JSON service account yang diundang di Play Console; boleh JSON yang sama |
+
+Variabel opsional (tab *Variables*): `VERSION_CODE_OFFSET` (bawaan `10000`),
+`FIREBASE_TESTER_GROUPS` (bawaan `internal-team`), `PLAY_RELEASE_STATUS`
+(bawaan `completed`; isi `draft` selama aplikasi masih berstatus draft di Play).
+
+### Langkah "Cek secrets rilis"
+
+Langkah pertama di job build memeriksa semua secret yang wajib untuk jalur tag
+itu (beta butuh `FIREBASE_SERVICE_ACCOUNT_JSON`, final butuh
+`PLAY_SERVICE_ACCOUNT_JSON`, keduanya butuh keystore, Supabase, dan Firebase).
+Kalau ada yang kosong, workflow langsung berhenti sebelum build dan menulis
+pesan seperti:
+
+```
+Secret belum diisi di Environment 'production': FIREBASE_SERVICE_ACCOUNT_JSON
+```
+
+Isi secret yang disebut (di Repository secrets atau Environment `production`),
+lalu jalankan ulang run itu dengan **Re-run jobs**. Tag tidak perlu dibuat ulang.
+Nilai secret tidak pernah ditampilkan di log.
 
 ---
 

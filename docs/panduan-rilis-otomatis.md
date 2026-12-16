@@ -45,9 +45,11 @@ Tag yang salah bisa dihapus: `git push origin :refs/tags/v1.2.0` lalu
 
 ## Setup sekali saja
 
-Semua secret di bawah disimpan di **GitHub → repo jagakomplek → Settings →
-Environments → `production` → Environment secrets** (Environment yang sama
-dengan `deploy.yml`). Kalau Environment `production` diberi *Required
+Semua secret di bawah bisa disimpan di **Repository secrets** (Settings →
+Secrets and variables → Actions), yang terbaca oleh semua Environment, atau di
+**Environments → `production` → Environment secrets**. Proyek ini hanya punya
+satu Supabase (production); `staging` dan `production` di GitHub hanya nama
+tempat menyimpan secret. Kalau Environment `production` diberi *Required
 reviewers*, setiap rilis menunggu persetujuanmu dulu. Itu opsional tapi
 disarankan.
 
