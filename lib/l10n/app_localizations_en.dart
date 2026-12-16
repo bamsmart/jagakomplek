@@ -483,6 +483,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your household already submitted ratings for this period';
 
   @override
+  String guardRatingClosedNotice(String startDay, String endDay, String month) {
+    return 'Rating opens $startDay–$endDay $month';
+  }
+
+  @override
+  String guardRatingOpenUntil(String endDay, String month) {
+    return 'Rating open until $endDay $month';
+  }
+
+  @override
+  String guardRatingOpensButton(String startDay, String month) {
+    return 'Opens on $startDay $month';
+  }
+
+  @override
   String get profileMoreTitle => 'Profile & more';
 
   @override

@@ -67,10 +67,16 @@ SELECT lives_ok(
 RESET ROLE;
 
 -- 5-6. Resident submits guard rating, then committee locks month
+GRANT EXECUTE ON FUNCTION app.ab22_submit_guard_ratings(DATE, JSONB, TIMESTAMPTZ) TO authenticated;
 SELECT pg_temp.as_user('g08_warga');
--- AB-22: hanya bulan ini atau bulan lalu yang bisa dinilai.
+-- AB-22: hanya bulan berjalan, tanggal 20 sampai akhir bulan. Tes memakai
+-- tanggal 25 bulan ini lewat fungsi isi supaya lulus di tanggal berapa pun.
 SELECT is(
-  submit_guard_ratings(date_trunc('month', NOW() AT TIME ZONE 'Asia/Jakarta')::date, '[{"guard_id":"80000000-0000-0000-0000-000000000201","stars":5}]'::jsonb),
+  app.ab22_submit_guard_ratings(
+    date_trunc('month', NOW() AT TIME ZONE 'Asia/Jakarta')::date,
+    '[{"guard_id":"80000000-0000-0000-0000-000000000201","stars":5}]'::jsonb,
+    (date_trunc('month', NOW() AT TIME ZONE 'Asia/Jakarta') + INTERVAL '24 days 10 hours') AT TIME ZONE 'Asia/Jakarta'
+  ),
   1,
   'warga dapat mengirim rating satpam'
 );

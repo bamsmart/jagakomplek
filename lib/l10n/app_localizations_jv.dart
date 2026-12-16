@@ -483,6 +483,21 @@ class AppLocalizationsJv extends AppLocalizations {
       'Omah panjenengan sampun ngirim rating periode iki';
 
   @override
+  String guardRatingClosedNotice(String startDay, String endDay, String month) {
+    return 'Penilaian dibukak tanggal $startDay–$endDay $month';
+  }
+
+  @override
+  String guardRatingOpenUntil(String endDay, String month) {
+    return 'Penilaian dibukak nganti $endDay $month';
+  }
+
+  @override
+  String guardRatingOpensButton(String startDay, String month) {
+    return 'Dibukak tanggal $startDay $month';
+  }
+
+  @override
   String get profileMoreTitle => 'Profil & menu liyane';
 
   @override

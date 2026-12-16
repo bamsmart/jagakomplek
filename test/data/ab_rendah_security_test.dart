@@ -11,7 +11,10 @@ import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_snapshot_hydrator.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
+import 'package:jaga_komplek/main.dart';
 import 'package:jaga_komplek/ui/core/widgets/announcement_safety_note.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _FakeRpcTransport implements SupabaseRpcTransport {
@@ -82,7 +85,104 @@ void main() {
         const PostgrestException(message: 'INVALID_MONTH', code: 'P0001'),
       );
       expect(e.code, 'INVALID_MONTH');
-      expect(e.message, contains('bulan ini atau bulan lalu'));
+      expect(e.message, contains('bulan berjalan'));
+    });
+
+    test('penilaian sebelum tanggal 20 diberi pesan jelas', () {
+      final e = SupabaseErrorMapper.map(
+        const PostgrestException(message: 'RATING_NOT_OPEN', code: 'P0001'),
+      );
+      expect(e.code, 'RATING_NOT_OPEN');
+      expect(e.message, contains('tanggal 20'));
+    });
+
+    for (final (day, open) in <(int, bool)>[(16, false), (25, true)]) {
+      testWidgets(
+        'layar penilaian tanggal $day: ${open ? 'dibuka' : 'ditutup'}',
+        (tester) async {
+          await tester.binding.setSurfaceSize(const Size(390, 844));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          final repo = KomplekRepository.createPilotDemo(
+            clock: () => DateTime(2026, 12, day, 9),
+          );
+          final nav = AppNavigationController(
+            initialRoute: AppRoute.wargaRating,
+          );
+          await tester.pumpWidget(
+            JagaKomplekApp(repository: repo, navController: nav),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          final pill = find.byKey(
+            const ValueKey<String>('guard_rating_window_pill'),
+          );
+          expect(
+            repo.guardsEligibleForRating(repo.guardRatingMonth),
+            isNotEmpty,
+          );
+          expect(pill, findsOneWidget);
+          final button = tester.widget<AppPrimaryButton>(
+            find.byKey(const ValueKey<String>('submit_rating_btn')),
+          );
+          if (open) {
+            expect(
+              find.text('Penilaian dibuka sampai 31 Desember'),
+              findsOneWidget,
+            );
+            expect(button.label, 'Kirim rating satpam');
+          } else {
+            expect(
+              find.text('Penilaian dibuka tanggal 20–31 Desember'),
+              findsOneWidget,
+            );
+            expect(button.label, 'Dibuka tanggal 20 Desember');
+            expect(button.onPressed, isNull);
+            expect(find.byTooltip('5 bintang').hitTestable(), findsWidgets);
+            await tester.tap(find.byTooltip('5 bintang').first);
+            await tester.pump();
+            expect(find.byIcon(Icons.star_rounded), findsNothing);
+          }
+        },
+      );
+    }
+
+    test('penilaian dibuka tanggal 20 sampai akhir bulan berjalan', () {
+      final closed = KomplekRepository.createPilotDemo(
+        clock: () => DateTime(2026, 12, 19, 23, 30),
+      );
+      expect(closed.guardRatingMonth, const BillingMonth(2026, 12));
+      expect(closed.isGuardRatingOpen, isFalse);
+      expect(closed.guardRatingLastDay, 31);
+      final guardId = closed.guards.first.id;
+      final res = closed.submitGuardRatings(
+        starsByGuardId: <String, int>{guardId: 5},
+      );
+      expect(res.errorOrNull!.code, 'RATING_NOT_OPEN');
+      expect(res.errorOrNull!.message, contains('20 sampai 31 Desember'));
+      expect(closed.hasRatedGuardsThisPeriod, isFalse);
+
+      final open = KomplekRepository.createPilotDemo(
+        clock: () => DateTime(2026, 2, 20, 0, 30),
+      );
+      expect(open.isGuardRatingOpen, isTrue);
+      expect(open.guardRatingLastDay, 28);
+      expect(
+        open
+            .submitGuardRatings(
+              starsByGuardId: <String, int>{open.guards.first.id: 4},
+            )
+            .isSuccess,
+        isTrue,
+      );
+      expect(open.hasRatedGuardsThisPeriod, isTrue);
+      expect(
+        open.guardRatings.any(
+          (r) =>
+              r.periodMonth == const BillingMonth(2026, 2) &&
+              r.citizenStars.contains(4),
+        ),
+        isTrue,
+      );
     });
 
     test('penilaian yang sudah ditutup diberi pesan jelas', () {

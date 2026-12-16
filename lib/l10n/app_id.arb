@@ -216,6 +216,28 @@
     }
   },
   "alreadyRatedNotice": "Rumah Anda sudah mengirim penilaian periode ini",
+  "guardRatingClosedNotice": "Penilaian dibuka tanggal {startDay}–{endDay} {month}",
+  "@guardRatingClosedNotice": {
+    "placeholders": {
+      "startDay": { "type": "String" },
+      "endDay": { "type": "String" },
+      "month": { "type": "String" }
+    }
+  },
+  "guardRatingOpenUntil": "Penilaian dibuka sampai {endDay} {month}",
+  "@guardRatingOpenUntil": {
+    "placeholders": {
+      "endDay": { "type": "String" },
+      "month": { "type": "String" }
+    }
+  },
+  "guardRatingOpensButton": "Dibuka tanggal {startDay} {month}",
+  "@guardRatingOpensButton": {
+    "placeholders": {
+      "startDay": { "type": "String" },
+      "month": { "type": "String" }
+    }
+  },
   "profileMoreTitle": "Profil & menu lainnya",
   "switchToAdminMode": "Beralih ke Mode Pengurus",
   "menuCashAndReports": "Kas & laporan keuangan komplek",
