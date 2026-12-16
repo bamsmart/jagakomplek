@@ -383,7 +383,7 @@ SELECT lives_ok(
   '25. Bendahara can generate POS device pairing code'
 );
 SELECT lives_ok(
-  $q$SELECT public.update_complex_config('{"custom_flag_test": true}'::jsonb)$q$,
+  $q$SELECT public.update_complex_config('{"featureFlags": {"bukuTamu": true}}'::jsonb)$q$,
   '26. Bendahara can update complex config'
 );
 RESET ROLE;
