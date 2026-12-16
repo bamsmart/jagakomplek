@@ -148,6 +148,8 @@ SELECT is(
         'list_active_house_watches',
         'list_pos_devices',
         'list_checkpoint_qr_codes',
+        'list_finance_approvals',
+        'decide_finance_approval',
         'renew_guard_invite',
         'list_guard_link_requests',
         'decide_guard_link',

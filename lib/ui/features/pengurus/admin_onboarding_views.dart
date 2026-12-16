@@ -4275,6 +4275,194 @@ class _GuardLinkRequestsCardState extends State<GuardLinkRequestsCard> {
   }
 }
 
+/// AB-26: changes that wait for a second committee member (house merge,
+/// house set to empty, big fee increases). Requests by others get
+/// Setujui/Tolak; your own show that they wait for someone else.
+class FinanceApprovalsCard extends StatefulWidget {
+  const FinanceApprovalsCard({super.key, required this.repository});
+
+  final KomplekRepository repository;
+
+  static bool canReview(KomplekRepository repository) =>
+      repository.currentUser.canManageCommitteeFeatures;
+
+  @override
+  State<FinanceApprovalsCard> createState() => _FinanceApprovalsCardState();
+}
+
+class _FinanceApprovalsCardState extends State<FinanceApprovalsCard> {
+  List<RemoteFinanceApproval> _requests = const <RemoteFinanceApproval>[];
+  final Set<String> _writeoff = <String>{};
+  bool _loaded = false;
+  String? _busyId;
+  String? _error;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loaded) return;
+    _loaded = true;
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    if (!FinanceApprovalsCard.canReview(widget.repository)) return;
+    final rpc = _cloudRpc(context, widget.repository);
+    if (rpc == null) return;
+    final res = await rpc.listFinanceApprovals();
+    if (!mounted) return;
+    final rows = res.valueOrNull;
+    if (rows == null) return;
+    setState(() => _requests = rows);
+  }
+
+  Future<void> _decide(RemoteFinanceApproval r, {required bool approve}) async {
+    final rpc = _cloudRpc(context, widget.repository);
+    if (rpc == null || _busyId != null) return;
+    final l10n = context.l10n;
+    setState(() {
+      _busyId = r.approvalId;
+      _error = null;
+    });
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      final res = await rpc.decideFinanceApproval(
+        approvalId: r.approvalId,
+        approve: approve,
+        writeoffUnpaid: approve && _writeoff.contains(r.approvalId),
+      );
+      if (!mounted) return;
+      if (res.isFailure) {
+        setState(() => _error = res.errorOrNull!.message);
+        unawaited(_load());
+        return;
+      }
+      unawaited(HapticFeedback.mediumImpact());
+      _snack(
+        messenger,
+        approve ? l10n.financeApprovalApproved : l10n.financeApprovalRejected,
+      );
+      setState(
+        () => _requests = _requests
+            .where((x) => x.approvalId != r.approvalId)
+            .toList(),
+      );
+      if (approve) unawaited(_reloadCloud(context));
+    } finally {
+      if (mounted) setState(() => _busyId = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_requests.isEmpty && _error == null) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: AppSurfaceCard(
+        key: const ValueKey<String>('finance_approval_card'),
+        padding: const EdgeInsets.all(16),
+        borderColor: AppColors.warningText,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              l10n.financeApprovalsTitle,
+              style: TextStyle(
+                fontFamily: AppTypography.displayFont,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.financeApprovalsHint,
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            ),
+            for (final r in _requests)
+              Padding(
+                key: ValueKey<String>('finance_approval_row_${r.approvalId}'),
+                padding: const EdgeInsets.only(top: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      r.summary,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      r.canDecide
+                          ? l10n.financeApprovalFrom(r.requestedByName)
+                          : l10n.financeApprovalWaitingOther,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    if (r.canDecide && r.isHouseMerge && r.unpaidIdr > 0)
+                      CheckboxListTile(
+                        key: ValueKey<String>(
+                          'finance_approval_writeoff_${r.approvalId}',
+                        ),
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        value: _writeoff.contains(r.approvalId),
+                        onChanged: (v) => setState(() {
+                          if (v ?? false) {
+                            _writeoff.add(r.approvalId);
+                          } else {
+                            _writeoff.remove(r.approvalId);
+                          }
+                        }),
+                        title: Text(
+                          l10n.financeApprovalWriteoff(
+                            RupiahFormatter.format(r.unpaidIdr),
+                          ),
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                      ),
+                    if (r.canDecide)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: <Widget>[
+                          TextButton(
+                            key: ValueKey<String>(
+                              'finance_approval_reject_${r.approvalId}',
+                            ),
+                            onPressed: _busyId == null
+                                ? () => unawaited(_decide(r, approve: false))
+                                : null,
+                            child: Text(l10n.financeApprovalReject),
+                          ),
+                          const SizedBox(width: 4),
+                          FilledButton(
+                            key: ValueKey<String>(
+                              'finance_approval_approve_${r.approvalId}',
+                            ),
+                            onPressed: _busyId == null
+                                ? () => unawaited(_decide(r, approve: true))
+                                : null,
+                            child: Text(l10n.financeApprovalApprove),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            if (_error != null) ...<Widget>[
+              const SizedBox(height: 10),
+              Text(_error!, style: TextStyle(color: AppColors.dangerText)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class PhoneChangeRequestsCard extends StatefulWidget {
   const PhoneChangeRequestsCard({super.key, required this.repository});
 

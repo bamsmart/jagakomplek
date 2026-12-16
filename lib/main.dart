@@ -15,6 +15,7 @@ import 'package:jaga_komplek/data/services/firebase_supabase_bootstrap.dart';
 import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
 import 'package:jaga_komplek/data/services/push_notification_service.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
+import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_snapshot_hydrator.dart';
 import 'package:jaga_komplek/firebase_options.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
@@ -530,7 +531,9 @@ class _ComplexAppState extends State<_ComplexApp> {
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.dangerCard,
+          backgroundColor: err.code == SupabaseRpcGateway.sentForApprovalCode
+              ? AppColors.primary
+              : AppColors.dangerCard,
           content: Text(
             err.message,
             style: const TextStyle(color: Colors.white),

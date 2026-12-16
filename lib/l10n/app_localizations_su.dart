@@ -2505,4 +2505,37 @@ class AppLocalizationsSu extends AppLocalizations {
   @override
   String get guardLinkNeedsConnection =>
       'Peryogi internét kanggo ngadamel link anyar. Cobian deui upami aya sinyal.';
+
+  @override
+  String get financeApprovalsTitle => 'Peryogi persetujuan pengurus';
+
+  @override
+  String get financeApprovalsHint =>
+      'Robahan ieu nembe lumaku saparantos disatujuan pengurus sanés.';
+
+  @override
+  String financeApprovalFrom(String name) {
+    return 'Diajukeun ku $name';
+  }
+
+  @override
+  String get financeApprovalWaitingOther =>
+      'Ngantosan persetujuan pengurus sanés';
+
+  @override
+  String financeApprovalWriteoff(String amount) {
+    return 'Pupus ogé tagihan lami bumi ieu ($amount)';
+  }
+
+  @override
+  String get financeApprovalApprove => 'Satujuan';
+
+  @override
+  String get financeApprovalReject => 'Tolak';
+
+  @override
+  String get financeApprovalApproved => 'Disatujuan. Robahan parantos lumaku.';
+
+  @override
+  String get financeApprovalRejected => 'Pamundut ditolak.';
 }

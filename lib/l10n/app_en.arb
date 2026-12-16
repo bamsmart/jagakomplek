@@ -723,5 +723,14 @@
   "guardLinkScanHint": "Best to open this link right on the guard's phone, not in a group chat. It lasts 24 hours, and the committee must confirm the phone.",
   "guardShareLinkTo": "Send the link to {name} on WhatsApp",
   "guardLinkMessage": "Hi {name}, here is your Jaga Komplek sign-in link. Install the app and open this link to make your own PIN: {link} (valid for 24 hours).",
-  "guardLinkNeedsConnection": "You need internet to make a new link. Try again when you have signal."
+  "guardLinkNeedsConnection": "You need internet to make a new link. Try again when you have signal.",
+  "financeApprovalsTitle": "Needs committee approval",
+  "financeApprovalsHint": "These changes take effect only after another committee member approves.",
+  "financeApprovalFrom": "Requested by {name}",
+  "financeApprovalWaitingOther": "Waiting for another committee member",
+  "financeApprovalWriteoff": "Also write off this house's old bills ({amount})",
+  "financeApprovalApprove": "Approve",
+  "financeApprovalReject": "Reject",
+  "financeApprovalApproved": "Approved. The change is now in effect.",
+  "financeApprovalRejected": "Request rejected."
 }

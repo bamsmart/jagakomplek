@@ -723,5 +723,14 @@
   "guardLinkScanHint": "Langkung saé link ieu dibuka langsung dina HP satpam, ulah dikirim ngaliwatan grup. Laku 24 jam, sareng pengurus kedah konfirmasi HP-na.",
   "guardShareLinkTo": "Kirim link ka WA {name}",
   "guardLinkMessage": "Halo {name}, ieu tautan lebet Jaga Komplek kanggo anjeun. Pasang aplikasina teras buka tautan ieu kanggo ngadamel PIN nyalira: {link} (laku 24 jam).",
-  "guardLinkNeedsConnection": "Peryogi internét kanggo ngadamel link anyar. Cobian deui upami aya sinyal."
+  "guardLinkNeedsConnection": "Peryogi internét kanggo ngadamel link anyar. Cobian deui upami aya sinyal.",
+  "financeApprovalsTitle": "Peryogi persetujuan pengurus",
+  "financeApprovalsHint": "Robahan ieu nembe lumaku saparantos disatujuan pengurus sanés.",
+  "financeApprovalFrom": "Diajukeun ku {name}",
+  "financeApprovalWaitingOther": "Ngantosan persetujuan pengurus sanés",
+  "financeApprovalWriteoff": "Pupus ogé tagihan lami bumi ieu ({amount})",
+  "financeApprovalApprove": "Satujuan",
+  "financeApprovalReject": "Tolak",
+  "financeApprovalApproved": "Disatujuan. Robahan parantos lumaku.",
+  "financeApprovalRejected": "Pamundut ditolak."
 }
