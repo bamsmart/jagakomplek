@@ -108,9 +108,12 @@ void main() {
 
         expect(find.text('Offline · 0 antre'), findsOneWidget);
 
-        await tester.tap(
-          find.byKey(const ValueKey<String>('satpam_foto_patroli_btn')),
+        final patrolBtn = find.byKey(
+          const ValueKey<String>('satpam_foto_patroli_btn'),
         );
+        await tester.ensureVisible(patrolBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(patrolBtn);
         await tester.pumpAndSettle();
 
         await tester.tap(

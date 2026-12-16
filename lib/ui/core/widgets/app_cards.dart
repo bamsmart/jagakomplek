@@ -163,46 +163,49 @@ class AppPrimaryButton extends StatelessWidget {
     final foregroundColor = this.foregroundColor ?? AppColors.onPrimary;
     return SizedBox(
       width: double.infinity,
-      height: height,
-      child: FilledButton(
-        onPressed: onPressed == null
-            ? null
-            : () {
-                HapticFeedback.lightImpact();
-                onPressed!();
-              },
-        style: FilledButton.styleFrom(
-          backgroundColor: backgroundColor,
-          foregroundColor: foregroundColor,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: height),
+        child: FilledButton(
+          onPressed: onPressed == null
+              ? null
+              : () {
+                  HapticFeedback.lightImpact();
+                  onPressed!();
+                },
+          style: FilledButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            backgroundColor: backgroundColor,
+            foregroundColor: foregroundColor,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+            ),
+            textStyle: TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontFamilyFallback: AppTheme.fontFamilyFallback,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.1,
+            ),
           ),
-          textStyle: TextStyle(
-            fontFamily: AppTheme.fontFamily,
-            fontFamilyFallback: AppTheme.fontFamilyFallback,
-            fontSize: 15,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.1,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (leading != null) ...<Widget>[
+                leading!,
+                const SizedBox(width: 10),
+              ] else if (icon != null) ...<Widget>[
+                Icon(icon, size: 19),
+                const SizedBox(width: 8),
+              ],
+              Flexible(child: Text(label, textAlign: TextAlign.center)),
+              if (trailingIcon != null) ...<Widget>[
+                const SizedBox(width: 8),
+                Icon(trailingIcon, size: 19),
+              ],
+            ],
           ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            if (leading != null) ...<Widget>[
-              leading!,
-              const SizedBox(width: 10),
-            ] else if (icon != null) ...<Widget>[
-              Icon(icon, size: 19),
-              const SizedBox(width: 8),
-            ],
-            Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
-            if (trailingIcon != null) ...<Widget>[
-              const SizedBox(width: 8),
-              Icon(trailingIcon, size: 19),
-            ],
-          ],
         ),
       ),
     );
@@ -227,38 +230,41 @@ class AppSecondaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: height,
-      child: OutlinedButton(
-        onPressed: onPressed == null
-            ? null
-            : () {
-                HapticFeedback.lightImpact();
-                onPressed!();
-              },
-        style: OutlinedButton.styleFrom(
-          backgroundColor: AppColors.surface,
-          foregroundColor: AppColors.textPrimary,
-          side: BorderSide(color: AppColors.inputBorder),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: height),
+        child: OutlinedButton(
+          onPressed: onPressed == null
+              ? null
+              : () {
+                  HapticFeedback.lightImpact();
+                  onPressed!();
+                },
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            backgroundColor: AppColors.surface,
+            foregroundColor: AppColors.textPrimary,
+            side: BorderSide(color: AppColors.inputBorder),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+            ),
+            textStyle: TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontFamilyFallback: AppTheme.fontFamilyFallback,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-          textStyle: TextStyle(
-            fontFamily: AppTheme.fontFamily,
-            fontFamilyFallback: AppTheme.fontFamilyFallback,
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            if (icon != null) ...<Widget>[
-              Icon(icon, size: 19),
-              const SizedBox(width: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (icon != null) ...<Widget>[
+                Icon(icon, size: 19),
+                const SizedBox(width: 8),
+              ],
+              Flexible(child: Text(label, textAlign: TextAlign.center)),
             ],
-            Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
-          ],
+          ),
         ),
       ),
     );
@@ -285,39 +291,42 @@ class AppDangerButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: height,
-      child: OutlinedButton(
-        onPressed: onPressed == null
-            ? null
-            : () {
-                HapticFeedback.lightImpact();
-                onPressed!();
-              },
-        style: OutlinedButton.styleFrom(
-          backgroundColor: AppColors.dangerSurface,
-          foregroundColor: AppColors.dangerText,
-          overlayColor: AppColors.dangerBg,
-          side: BorderSide(color: AppColors.dangerBorderSoft, width: 1.3),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: height),
+        child: OutlinedButton(
+          onPressed: onPressed == null
+              ? null
+              : () {
+                  HapticFeedback.lightImpact();
+                  onPressed!();
+                },
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            backgroundColor: AppColors.dangerSurface,
+            foregroundColor: AppColors.dangerText,
+            overlayColor: AppColors.dangerBg,
+            side: BorderSide(color: AppColors.dangerBorderSoft, width: 1.3),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+            ),
+            textStyle: TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontFamilyFallback: AppTheme.fontFamilyFallback,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-          textStyle: TextStyle(
-            fontFamily: AppTheme.fontFamily,
-            fontFamilyFallback: AppTheme.fontFamilyFallback,
-            fontSize: 15,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            if (icon != null) ...<Widget>[
-              Icon(icon, size: 19, color: AppColors.dangerText),
-              const SizedBox(width: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (icon != null) ...<Widget>[
+                Icon(icon, size: 19, color: AppColors.dangerText),
+                const SizedBox(width: 8),
+              ],
+              Flexible(child: Text(label, textAlign: TextAlign.center)),
             ],
-            Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
-          ],
+          ),
         ),
       ),
     );

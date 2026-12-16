@@ -292,6 +292,7 @@ class _RenameDialogState extends State<_RenameDialog> {
         maxLength: 40,
         decoration: InputDecoration(
           labelText: l10n.pdRenameLabel,
+          hintMaxLines: 2,
           hintText: l10n.pdRenameHint,
           errorText: _error,
         ),

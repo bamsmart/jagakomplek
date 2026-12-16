@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
@@ -104,8 +105,9 @@ void main() {
     final mandiri = repo.bankAccounts.firstWhere(
       (a) => a.accountNumberMasked.endsWith('7730'),
     );
-    // The card shows only the last 4 digits ...
-    expect(find.text('Mandiri ··7730'), findsOneWidget);
+    // The card shows the whole number, grouped for reading ...
+    expect(find.text('Mandiri 1370.0077.30'), findsOneWidget);
+    expect(find.text('Hendra Saputra (Ketua)'), findsOneWidget);
     await tester.tap(
       find.byKey(ValueKey<String>('pay_copy_account_${mandiri.id}')),
     );
@@ -116,6 +118,45 @@ void main() {
     // Copying never changes the selected destination account.
     expect(find.textContaining('Tujuan: BCA'), findsOneWidget);
   });
+
+  testWidgets(
+    'Bank cards show the full number and name on a narrow phone at large text',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.platformDispatcher.textScaleFactorTestValue = 1.35;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final repo = KomplekRepository.createPilotDemo();
+      final nav = AppNavigationController(initialRoute: AppRoute.wargaBayar);
+      await tester.pumpWidget(
+        JagaKomplekApp(repository: repo, navController: nav),
+      );
+      await tester.pumpAndSettle();
+
+      // No RenderFlex overflow, and nothing on the cards is ellipsised.
+      expect(tester.takeException(), isNull);
+      expect(find.text('BCA 0123.4548.21'), findsOneWidget);
+      expect(find.text('Rina Wulandari (Bendahara)'), findsOneWidget);
+      for (final key in <String>['pay_bank_number_', 'pay_months_label']) {
+        for (final e
+            in find
+                .byWidgetPredicate(
+                  (w) =>
+                      w.key is ValueKey<String> &&
+                      (w.key! as ValueKey<String>).value.startsWith(key),
+                )
+                .evaluate()) {
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.descendant(
+              of: find.byWidget(e.widget),
+              matching: find.byType(RichText),
+            ),
+          );
+          expect(paragraph.didExceedMaxLines, isFalse);
+        }
+      }
+    },
+  );
 
   testWidgets('A masked account number shows no copy button', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -393,7 +434,7 @@ void main() {
       const ValueKey<String>('pay_notice_action_btn'),
     );
     await tester.ensureVisible(switchBtn);
-    expect(find.textContaining('7730'), findsWidgets);
+    expect(find.textContaining('1370.0077.30'), findsWidgets);
     await tester.tap(switchBtn);
     await tester.pumpAndSettle();
     expect(switchBtn, findsNothing);

@@ -17,6 +17,7 @@ import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/bank_name_field.dart';
 import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
@@ -372,7 +373,7 @@ class _CreateComplexViewState extends State<CreateComplexView> {
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
-          title: Text(l10n.createComplexTitle),
+          title: AppBarTitle(l10n.createComplexTitle),
           leading: AppRoundBackButton(onPressed: _goBack),
         ),
         body: MobileResponsiveFrame(
@@ -491,6 +492,7 @@ class _CreateComplexViewState extends State<CreateComplexView> {
           (v ?? '').trim().length < 3 ? l10n.valComplexNameMin : null,
       decoration: InputDecoration(
         labelText: l10n.fieldComplexName,
+        hintMaxLines: 2,
         hintText: l10n.hintComplexName,
       ),
     ),
@@ -505,6 +507,7 @@ class _CreateComplexViewState extends State<CreateComplexView> {
           AppInputValidators.validateFullName(v, fieldName: l10n.fieldYourName),
       decoration: InputDecoration(
         labelText: l10n.fieldYourName,
+        hintMaxLines: 2,
         hintText: l10n.hintGoogleAccountName,
       ),
     ),
@@ -520,6 +523,7 @@ class _CreateComplexViewState extends State<CreateComplexView> {
       ),
       decoration: InputDecoration(
         labelText: l10n.fieldActiveWhatsapp,
+        hintMaxLines: 2,
         hintText: l10n.hintPhoneExample,
       ),
     ),
@@ -562,6 +566,7 @@ class _CreateComplexViewState extends State<CreateComplexView> {
           (v ?? '').trim().length < 2 ? 'Isi nama bank, misalnya BCA.' : null,
       decoration: InputDecoration(
         labelText: l10n.fieldBankName,
+        hintMaxLines: 2,
         hintText: l10n.hintBankName,
       ),
     ),
@@ -1142,7 +1147,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(context.l10n.joinByInviteTitle),
+        title: AppBarTitle(context.l10n.joinByInviteTitle),
         leading: AppRoundBackButton(
           onPressed: () {
             if (_stage != _JoinStage.enterCode) {
@@ -1268,6 +1273,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       onSubmitted: (_) => _next(),
       decoration: InputDecoration(
         labelText: context.l10n.fieldInviteLinkOrCode,
+        hintMaxLines: 2,
         hintText: context.l10n.hintInviteCode,
         prefixIcon: const Icon(Icons.link_rounded),
       ),
@@ -1641,6 +1647,7 @@ class AddressFields extends StatelessWidget {
                     (v ?? '').trim().isEmpty ? l10n.valFillBlock : null,
                 decoration: InputDecoration(
                   labelText: l10n.fieldBlock,
+                  hintMaxLines: 2,
                   hintText: l10n.hintBlock,
                 ),
               ),
@@ -1665,6 +1672,7 @@ class AddressFields extends StatelessWidget {
                     : null,
                 decoration: InputDecoration(
                   labelText: l10n.fieldHouseNumber,
+                  hintMaxLines: 2,
                   hintText: l10n.hintHouseNumber,
                 ),
               ),

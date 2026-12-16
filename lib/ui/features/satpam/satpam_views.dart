@@ -17,6 +17,7 @@ import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
@@ -91,7 +92,7 @@ class SatpamHomeView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(l10n.guardPostTitle),
+        title: AppBarTitle(l10n.guardPostTitle),
         actions: <Widget>[
           Padding(
             padding: const EdgeInsets.only(right: 14),
@@ -200,8 +201,6 @@ class SatpamHomeView extends StatelessWidget {
                                 Flexible(
                                   child: Text(
                                     remainingLabel,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
@@ -406,10 +405,13 @@ class SatpamHomeView extends StatelessWidget {
                               checkpointId: nextCheckpoint.id,
                             );
                           },
-                    child: SizedBox(
-                      height: 76,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 76),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 12,
+                        ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: <Widget>[
@@ -443,8 +445,6 @@ class SatpamHomeView extends StatelessWidget {
                                         : l10n.photoCheckpointBtn(
                                             nextCheckpoint.name,
                                           ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 17,
@@ -457,8 +457,6 @@ class SatpamHomeView extends StatelessWidget {
                                     nextCheckpoint == null
                                         ? l10n.askAdminAddCheckpoint
                                         : 'Min. $minPhotos foto · jam dan lokasi otomatis',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       color: AppColors.primaryTint,
                                       fontSize: 14,
@@ -1163,7 +1161,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
       appBar: AppBar(
         backgroundColor: AppColors.darkInk,
         foregroundColor: Colors.white,
-        title: Text(
+        title: AppBarTitle(
           context.l10n.patrolCameraTitle(targetCheckpoint.name),
           style: const TextStyle(color: Colors.white),
         ),
@@ -1453,7 +1451,7 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(context.l10n.extraActivityTitle),
+        title: AppBarTitle(context.l10n.extraActivityTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => widget.nav.pop(),
@@ -1488,6 +1486,7 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
                 maxLines: 3,
                 decoration: InputDecoration(
                   labelText: context.l10n.fieldShortNotes,
+                  hintMaxLines: 2,
                   hintText: context.l10n.hintGateBulbExample,
                 ),
               ),
@@ -1736,7 +1735,7 @@ class _LeaveSwapViewState extends State<LeaveSwapView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(context.l10n.shiftSwapTitle),
+        title: AppBarTitle(context.l10n.shiftSwapTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => widget.nav.pop(),
@@ -1795,6 +1794,7 @@ class _LeaveSwapViewState extends State<LeaveSwapView> {
                   ),
                   decoration: InputDecoration(
                     labelText: context.l10n.fieldRequestReason,
+                    hintMaxLines: 2,
                     hintText: context.l10n.hintFamilyEventExample,
                   ),
                 ),
@@ -1859,7 +1859,7 @@ class PayslipView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(context.l10n.payslipTitle),
+        title: AppBarTitle(context.l10n.payslipTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => nav.pop(),
@@ -2032,7 +2032,7 @@ class _GateOperationsViewState extends State<GateOperationsView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(context.l10n.gateAndLogbookTitle),
+        title: AppBarTitle(context.l10n.gateAndLogbookTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => widget.nav.pop(),
@@ -2150,6 +2150,7 @@ class _GateOperationsViewState extends State<GateOperationsView> {
                 inputFormatters: AppInputFormatters.note,
                 decoration: InputDecoration(
                   labelText: context.l10n.fieldAddLogbookNote,
+                  hintMaxLines: 2,
                   hintText: context.l10n.hintLogbookExample,
                 ),
               ),
@@ -2371,7 +2372,7 @@ class _NoActiveGuardScaffold extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(context.l10n.guardPostTitle),
+        title: AppBarTitle(context.l10n.guardPostTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () {

@@ -9,6 +9,7 @@ import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
@@ -166,6 +167,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                     maxLines: 2,
                     decoration: InputDecoration(
                       labelText: ctx.l10n.fieldAdditionalNoteOptional,
+                      hintMaxLines: 2,
                       hintText: ctx.l10n.hintUniqueCodeShortfall,
                     ),
                   ),
@@ -950,8 +952,6 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                                   ),
                                   Text(
                                     widget.repository.config.complexName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       color: AppColors.textOnDarkMuted,
                                       fontSize: 14,
@@ -1189,8 +1189,6 @@ class _KpiBox extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             subtitle,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 14,
               color: muted,
@@ -1217,7 +1215,7 @@ class AuditLogView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(context.l10n.adminAuditLogTitle),
+        title: AppBarTitle(context.l10n.adminAuditLogTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () {

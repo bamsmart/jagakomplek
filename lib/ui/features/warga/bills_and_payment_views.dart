@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -356,12 +357,17 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: 12,
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 4,
                       crossAxisSpacing: 8,
                       mainAxisSpacing: 8,
-                      // Tinggi tetap agar teks 14 px (P2.3) muat di HP 360 dp.
-                      mainAxisExtent: 100,
+                      // 100 dp fits two 14 px lines (P2.3) on a 360 dp phone;
+                      // grows with the system text size so nothing is cut.
+                      mainAxisExtent: math.max(
+                        100,
+                        MediaQuery.textScalerOf(context).scale(14) * 1.4 * 2 +
+                            66,
+                      ),
                     ),
                     itemBuilder: (context, index) {
                       final m = BillingMonth(_selectedYear, index + 1);
@@ -1630,25 +1636,29 @@ class _PayDuesViewState extends State<PayDuesView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         _sectionLabel(l10n.payMonthsLabel),
-        Row(
-          children: <Widget>[
-            for (final (i, chip) in chips.indexed) ...<Widget>[
-              if (i != 0) const SizedBox(width: 8),
-              Expanded(
-                child: _MonthCountChip(
-                  key: ValueKey<String>('pay_months_${_monthOptions[i]}'),
-                  label: l10n.payMonthsChip(chip.count),
-                  selected: chip.enabled && chip.count == selected,
-                  onTap: chip.enabled
-                      ? () => setState(() {
-                          _draft.monthCount = chip.count;
-                          _autofillAmount();
-                        })
-                      : null,
+        // Equal-height chips that grow together when a label wraps.
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              for (final (i, chip) in chips.indexed) ...<Widget>[
+                if (i != 0) const SizedBox(width: 8),
+                Expanded(
+                  child: _MonthCountChip(
+                    key: ValueKey<String>('pay_months_${_monthOptions[i]}'),
+                    label: l10n.payMonthsChip(chip.count),
+                    selected: chip.enabled && chip.count == selected,
+                    onTap: chip.enabled
+                        ? () => setState(() {
+                            _draft.monthCount = chip.count;
+                            _autofillAmount();
+                          })
+                        : null,
+                  ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
         if (hasDisabled || pendingNote != null) ...<Widget>[
           const SizedBox(height: 6),
@@ -1668,34 +1678,53 @@ class _PayDuesViewState extends State<PayDuesView> {
     );
   }
 
-  /// Destination accounts as side-by-side cards (2 per row).
+  /// Destination accounts as cards: one per row on a phone so the full
+  /// account number and holder name fit, two per row when the screen is
+  /// wide enough for both.
   Widget _bankPicker(List<BankAccount> accounts, BankAccount selectedAcc) {
-    final rows = <List<BankAccount>>[
-      for (var i = 0; i < accounts.length; i += 2)
-        accounts.sublist(i, i + 2 > accounts.length ? accounts.length : i + 2),
-    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         _sectionLabel(context.l10n.payBankLabel),
-        for (final (r, row) in rows.indexed) ...<Widget>[
-          if (r != 0) const SizedBox(height: 8),
-          IntrinsicHeight(
-            child: Row(
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final perRow = accounts.length > 1 && constraints.maxWidth >= 560
+                ? 2
+                : 1;
+            final rows = <List<BankAccount>>[
+              for (var i = 0; i < accounts.length; i += perRow)
+                accounts.sublist(
+                  i,
+                  i + perRow > accounts.length ? accounts.length : i + perRow,
+                ),
+            ];
+            return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                for (final (i, acc) in row.indexed) ...<Widget>[
-                  if (i != 0) const SizedBox(width: 8),
-                  Expanded(child: _bankCard(acc, acc.id == selectedAcc.id)),
-                ],
-                if (row.length == 1 && accounts.length > 1) ...<Widget>[
-                  const SizedBox(width: 8),
-                  const Expanded(child: SizedBox.shrink()),
+                for (final (r, row) in rows.indexed) ...<Widget>[
+                  if (r != 0) const SizedBox(height: 8),
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        for (final (i, acc) in row.indexed) ...<Widget>[
+                          if (i != 0) const SizedBox(width: 8),
+                          Expanded(
+                            child: _bankCard(acc, acc.id == selectedAcc.id),
+                          ),
+                        ],
+                        if (row.length < perRow) ...<Widget>[
+                          const SizedBox(width: 8),
+                          const Expanded(child: SizedBox.shrink()),
+                        ],
+                      ],
+                    ),
+                  ),
                 ],
               ],
-            ),
-          ),
-        ],
+            );
+          },
+        ),
       ],
     );
   }
@@ -1708,9 +1737,13 @@ class _PayDuesViewState extends State<PayDuesView> {
     final canCopy =
         copyDigits.length >= 6 &&
         !RegExp(r'[*xX•·]').hasMatch(acc.accountNumberMasked);
-    final holderShort = acc.holderName.split(' ').length > 1
-        ? '${acc.holderName.split(' ').first} ${acc.holderName.split(' ')[1][0]}.'
-        : acc.holderName;
+    // Show the whole number when it is known, so warga can read it off the
+    // screen; only a masked number falls back to its last four digits.
+    final accountLabel = canCopy
+        ? BankAccountNumber.display(acc.accountNumberMasked)
+        : last4 == null
+        ? acc.accountNumberMasked
+        : '··$last4';
     final radius = BorderRadius.circular(AppSpacing.r(14));
     return AppPressable(
       key: ValueKey<String>('pay_bank_${acc.id}'),
@@ -1747,18 +1780,16 @@ class _PayDuesViewState extends State<PayDuesView> {
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     Text(
-                      last4 == null
-                          ? '${acc.bankName} ${acc.accountNumberMasked}'
-                          : '${acc.bankName} ··$last4',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.title(15, weight: FontWeight.w700),
+                      '${acc.bankName} $accountLabel',
+                      key: ValueKey<String>('pay_bank_number_${acc.id}'),
+                      style: AppTypography.title(
+                        15,
+                        weight: FontWeight.w700,
+                      ).copyWith(fontFeatures: AppTypography.tabular),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '$holderShort (${acc.holderRoleLabel})',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      '${acc.holderName} (${acc.holderRoleLabel})',
                       style: TextStyle(
                         fontSize: 14,
                         color: AppColors.textSecondary,
@@ -1823,15 +1854,16 @@ class _PayDuesViewState extends State<PayDuesView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
             children: <Widget>[
-              Expanded(
-                child: Text(
-                  l10n.payExactNominalLabel,
-                  style: muted.copyWith(fontWeight: FontWeight.w600),
-                ),
+              Text(
+                l10n.payExactNominalLabel,
+                style: muted.copyWith(fontWeight: FontWeight.w600),
               ),
-              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -1844,8 +1876,7 @@ class _PayDuesViewState extends State<PayDuesView> {
                 child: Text(
                   monthsLabel,
                   key: const ValueKey<String>('pay_months_label'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -1899,17 +1930,15 @@ class _PayDuesViewState extends State<PayDuesView> {
             ],
           ),
           const SizedBox(height: 8),
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
+            runSpacing: 2,
             children: <Widget>[
-              Expanded(
-                child: Text(
-                  l10n.payDestination(acc.bankName, acc.holderName),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: muted,
-                ),
+              Text(
+                l10n.payDestination(acc.bankName, acc.holderName),
+                style: muted,
               ),
-              const SizedBox(width: 8),
               Text(
                 l10n.payUniqueCode('${house.uniqueCode}'),
                 style: muted.copyWith(
@@ -1961,6 +1990,7 @@ class _PayDuesViewState extends State<PayDuesView> {
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
               Icon(
                 icon,
@@ -1970,8 +2000,7 @@ class _PayDuesViewState extends State<PayDuesView> {
               const SizedBox(height: 4),
               Text(
                 label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -2040,41 +2069,44 @@ class _PayDuesViewState extends State<PayDuesView> {
             ],
           ),
           const SizedBox(height: 12),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: _sourceTile(
-                  key: const ValueKey<String>('upload_pick_gallery_btn'),
-                  icon: Icons.photo_library_outlined,
-                  label: l10n.payGalleryBtn,
-                  onTap: _isScanning
-                      ? null
-                      : () => _acquireProof(fromCamera: false),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Expanded(
+                  child: _sourceTile(
+                    key: const ValueKey<String>('upload_pick_gallery_btn'),
+                    icon: Icons.photo_library_outlined,
+                    label: l10n.payGalleryBtn,
+                    onTap: _isScanning
+                        ? null
+                        : () => _acquireProof(fromCamera: false),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _sourceTile(
-                  key: const ValueKey<String>('upload_take_photo_btn'),
-                  icon: Icons.photo_camera_outlined,
-                  label: l10n.payCameraBtn,
-                  onTap: _isScanning
-                      ? null
-                      : () => _acquireProof(fromCamera: true),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _sourceTile(
+                    key: const ValueKey<String>('upload_take_photo_btn'),
+                    icon: Icons.photo_camera_outlined,
+                    label: l10n.payCameraBtn,
+                    onTap: _isScanning
+                        ? null
+                        : () => _acquireProof(fromCamera: true),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _sourceTile(
-                  key: const ValueKey<String>('upload_pick_multi_btn'),
-                  icon: Icons.collections_outlined,
-                  label: _isBatch
-                      ? l10n.payManyCount(_draft.batchReceipts.length)
-                      : l10n.payManyBtn,
-                  onTap: _isScanning ? null : _acquireMultipleProofs,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _sourceTile(
+                    key: const ValueKey<String>('upload_pick_multi_btn'),
+                    icon: Icons.collections_outlined,
+                    label: _isBatch
+                        ? l10n.payManyCount(_draft.batchReceipts.length)
+                        : l10n.payManyBtn,
+                    onTap: _isScanning ? null : _acquireMultipleProofs,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           if (_isScanning) ...<Widget>[
             const SizedBox(height: 12),
@@ -2124,16 +2156,17 @@ class _PayDuesViewState extends State<PayDuesView> {
               transferred: transferred,
             ),
             const SizedBox(height: 14),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              spacing: 8,
+              runSpacing: 2,
               children: <Widget>[
-                Expanded(
-                  child: Text(
-                    l10n.payAmountLabel,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
+                Text(
+                  l10n.payAmountLabel,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 Text(
@@ -2192,8 +2225,11 @@ class _PayDuesViewState extends State<PayDuesView> {
             key: const ValueKey<String>('pay_note_field'),
             controller: _noteController,
             inputFormatters: AppInputFormatters.note,
+            minLines: 1,
+            maxLines: 3,
             decoration: InputDecoration(
               isDense: true,
+              hintMaxLines: 3,
               hintText: l10n.payNoteHint,
               filled: true,
               fillColor: AppColors.surfaceSubtle,
@@ -2655,29 +2691,30 @@ class _MonthCountChip extends StatelessWidget {
                   HapticFeedback.selectionClick();
                   onTap!();
                 },
-          child: SizedBox(
-            height: 40,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                if (selected) ...<Widget>[
-                  Icon(Icons.check_rounded, size: 16, color: fg),
-                  const SizedBox(width: 4),
-                ],
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.fade,
-                    softWrap: false,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: fg,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 40),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  if (selected) ...<Widget>[
+                    Icon(Icons.check_rounded, size: 16, color: fg),
+                    const SizedBox(width: 4),
+                  ],
+                  Flexible(
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: fg,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

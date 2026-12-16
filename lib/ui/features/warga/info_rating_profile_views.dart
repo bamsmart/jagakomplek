@@ -383,6 +383,17 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                               }),
                             ),
                             const SizedBox(height: 4),
+                            // Label above the field (not a floating label),
+                            // so a long name wraps instead of being cut off.
+                            Text(
+                              l10n.guardCommentLabel(entry.guard.fullName),
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
                             TextField(
                               key: ValueKey<String>(
                                 'rating_comment_${entry.guard.id}',
@@ -396,12 +407,8 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                               style: const TextStyle(fontSize: 14),
                               decoration: InputDecoration(
                                 isDense: true,
-                                labelText: l10n.guardCommentLabel(
-                                  entry.guard.fullName,
-                                ),
+                                hintMaxLines: 3,
                                 hintText: l10n.guardCommentHint,
-                                floatingLabelBehavior:
-                                    FloatingLabelBehavior.auto,
                                 prefixIcon: const Icon(
                                   Icons.chat_bubble_outline_rounded,
                                   size: 18,
@@ -995,6 +1002,7 @@ class HouseProfileView extends StatelessWidget {
                       validator: AppInputValidators.validateLicensePlate,
                       decoration: InputDecoration(
                         labelText: l10n.fieldLicensePlate,
+                        hintMaxLines: 2,
                         hintText: l10n.hintLicensePlate,
                       ),
                     ),
@@ -1012,6 +1020,7 @@ class HouseProfileView extends StatelessWidget {
                       ),
                       decoration: InputDecoration(
                         labelText: l10n.fieldVehicleBrandModel,
+                        hintMaxLines: 2,
                         hintText: l10n.hintVehicleBrandModel,
                       ),
                     ),

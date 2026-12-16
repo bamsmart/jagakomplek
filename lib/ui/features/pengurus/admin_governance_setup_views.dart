@@ -184,6 +184,7 @@ class _AdminComplaintsAnnouncementsSectionState
                     maxLines: 2,
                     decoration: InputDecoration(
                       labelText: ctx.l10n.fieldResolutionNote,
+                      hintMaxLines: 2,
                       hintText: ctx.l10n.hintFixedNormal,
                     ),
                   ),
@@ -1193,6 +1194,7 @@ class _AdminSystemAndSetupSectionState
                 maxLines: 3,
                 onChanged: (_) => _pendingExcelRows = null,
                 decoration: InputDecoration(
+                  hintMaxLines: 2,
                   hintText: context.l10n.hintCsvHouses,
                 ),
               ),

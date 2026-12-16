@@ -247,6 +247,7 @@ Future<void> showRateChangeDialog(
                     decoration: InputDecoration(
                       labelText: ctx.l10n.fieldNewMonthlyRate,
                       prefixText: 'Rp ',
+                      hintMaxLines: 2,
                       hintText: ctx.l10n.hintNewMonthlyRate,
                     ),
                   ),

@@ -9,6 +9,7 @@ import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
@@ -194,7 +195,7 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
-          title: Text(context.l10n.complexSetupTitle),
+          title: AppBarTitle(context.l10n.complexSetupTitle),
           leading: AppRoundBackButton(
             onPressed: _stage == _SetupStage.ready ? _finish : _back,
           ),

@@ -452,6 +452,7 @@ Future<void> showTitipRumahFormSheet(
                     decoration: InputDecoration(
                       labelText:
                           ctx.l10n.fieldHouseWatchEmergencyContactOptional,
+                      hintMaxLines: 2,
                       hintText: ctx.l10n.hintHouseWatchEmergencyContact,
                     ),
                   ),
@@ -463,6 +464,7 @@ Future<void> showTitipRumahFormSheet(
                     maxLines: 3,
                     decoration: InputDecoration(
                       labelText: ctx.l10n.fieldHouseWatchNotesOptional,
+                      hintMaxLines: 2,
                       hintText: ctx.l10n.hintHouseWatchNotes,
                     ),
                   ),

@@ -1256,6 +1256,7 @@ class _AdminDuesAndMutationsSectionState
                     ),
                     decoration: InputDecoration(
                       labelText: ctx.l10n.fieldDuesName,
+                      hintMaxLines: 2,
                       hintText: ctx.l10n.hintSpecialDuesName,
                     ),
                   ),
@@ -1274,6 +1275,7 @@ class _AdminDuesAndMutationsSectionState
                     decoration: InputDecoration(
                       labelText: ctx.l10n.fieldMonthlyAmountPerHouse,
                       prefixText: 'Rp ',
+                      hintMaxLines: 2,
                       hintText: ctx.l10n.hintSpecialDuesAmount,
                     ),
                   ),
@@ -1361,6 +1363,7 @@ class _AdminDuesAndMutationsSectionState
                 maxLines: 3,
                 decoration: InputDecoration(
                   labelText: context.l10n.fieldPasteBankCsv,
+                  hintMaxLines: 2,
                   hintText: context.l10n.hintBankCsvExample,
                 ),
               ),

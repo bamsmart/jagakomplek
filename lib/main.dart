@@ -17,6 +17,7 @@ import 'package:jaga_komplek/data/services/push_notification_service.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_snapshot_hydrator.dart';
 import 'package:jaga_komplek/firebase_options.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/visible_route_listenable_builder.dart';
@@ -578,26 +579,35 @@ class _ComplexAppState extends State<_ComplexApp> {
       // scaling so lansia large-font settings stay legible without clipping.
       builder: (context, child) {
         final mediaQuery = MediaQuery.of(context);
+        final textScaler = clampAppTextScaler(mediaQuery.textScaler);
+        final theme = Theme.of(context);
         return MediaQuery(
-          data: mediaQuery.copyWith(
-            textScaler: clampAppTextScaler(mediaQuery.textScaler),
-          ),
-          child: AnnotatedRegion<SystemUiOverlayStyle>(
-            value: AppSystemBars.overlayStyle(),
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-              child: _CloudResilienceHost(
-                session: widget.session,
-                repository: widget.repository,
-                scaffoldMessengerKey: _scaffoldMessengerKey,
-                navigatorKey: _routerDelegate.navigatorKey,
-                demoBanner: widget.demoBannerBuilder?.call(
-                  context,
-                  widget.repository,
-                  widget.navController,
+          data: mediaQuery.copyWith(textScaler: textScaler),
+          // Taller app bars at large text so a long title can wrap onto a
+          // second line instead of being cut off.
+          child: Theme(
+            data: theme.copyWith(
+              appBarTheme: theme.appBarTheme.copyWith(
+                toolbarHeight: adaptiveToolbarHeight(textScaler),
+              ),
+            ),
+            child: AnnotatedRegion<SystemUiOverlayStyle>(
+              value: AppSystemBars.overlayStyle(),
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+                child: _CloudResilienceHost(
+                  session: widget.session,
+                  repository: widget.repository,
+                  scaffoldMessengerKey: _scaffoldMessengerKey,
+                  navigatorKey: _routerDelegate.navigatorKey,
+                  demoBanner: widget.demoBannerBuilder?.call(
+                    context,
+                    widget.repository,
+                    widget.navController,
+                  ),
+                  child: child ?? const SizedBox.shrink(),
                 ),
-                child: child ?? const SizedBox.shrink(),
               ),
             ),
           ),

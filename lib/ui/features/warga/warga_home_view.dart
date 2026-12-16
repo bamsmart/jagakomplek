@@ -133,8 +133,6 @@ class WargaHomeView extends StatelessWidget {
                                 Expanded(
                                   child: Text(
                                     '${house.gang} · ${repository.config.complexName}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                     style: Theme.of(
                                       context,
                                     ).textTheme.bodySmall,
@@ -207,38 +205,41 @@ class WargaHomeView extends StatelessWidget {
               onProgressTap: () => nav.push(AppRoute.wargaStatusRumah),
             ),
             const SizedBox(height: 12),
-            Row(
-              children: <Widget>[
-                _QuickTile(
-                  key: const ValueKey<String>('quick_tagihan'),
-                  icon: Icons.receipt_long_outlined,
-                  label: AppStrings.current.quickTileBills,
-                  onTap: () => nav.push(AppRoute.wargaTagihan),
-                ),
-                const SizedBox(width: 8),
-                _QuickTile(
-                  key: const ValueKey<String>('quick_lapor'),
-                  icon: Icons.photo_camera_outlined,
-                  label: AppStrings.current.quickTileReport,
-                  onTap: () => nav.push(AppRoute.wargaLapor),
-                ),
-                const SizedBox(width: 8),
-                _QuickTile(
-                  key: const ValueKey<String>('quick_kas'),
-                  icon: Icons.trending_up_rounded,
-                  label: AppStrings.current.quickTileCash,
-                  onTap: () => nav.push(AppRoute.wargaKas),
-                ),
-                if (hasGuardSchedule) ...<Widget>[
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  _QuickTile(
+                    key: const ValueKey<String>('quick_tagihan'),
+                    icon: Icons.receipt_long_outlined,
+                    label: AppStrings.current.quickTileBills,
+                    onTap: () => nav.push(AppRoute.wargaTagihan),
+                  ),
                   const SizedBox(width: 8),
                   _QuickTile(
-                    key: const ValueKey<String>('quick_rating'),
-                    icon: Icons.star_outline_rounded,
-                    label: AppStrings.current.quickTileRating,
-                    onTap: () => nav.push(AppRoute.wargaRating),
+                    key: const ValueKey<String>('quick_lapor'),
+                    icon: Icons.photo_camera_outlined,
+                    label: AppStrings.current.quickTileReport,
+                    onTap: () => nav.push(AppRoute.wargaLapor),
                   ),
+                  const SizedBox(width: 8),
+                  _QuickTile(
+                    key: const ValueKey<String>('quick_kas'),
+                    icon: Icons.trending_up_rounded,
+                    label: AppStrings.current.quickTileCash,
+                    onTap: () => nav.push(AppRoute.wargaKas),
+                  ),
+                  if (hasGuardSchedule) ...<Widget>[
+                    const SizedBox(width: 8),
+                    _QuickTile(
+                      key: const ValueKey<String>('quick_rating'),
+                      icon: Icons.star_outline_rounded,
+                      label: AppStrings.current.quickTileRating,
+                      onTap: () => nav.push(AppRoute.wargaRating),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
             const SizedBox(height: 12),
             if (repository
@@ -332,8 +333,6 @@ class WargaHomeView extends StatelessWidget {
                           children: <Widget>[
                             Text(
                               latestAnnouncement.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontFamily: AppTypography.displayFont,
                                 fontSize: 15,
@@ -345,8 +344,14 @@ class WargaHomeView extends StatelessWidget {
                             Text(
                               latestAnnouncement.metaLine ??
                                   latestAnnouncement.body,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              // The meta line shows in full; only a body
+                              // preview is capped at two lines.
+                              maxLines: latestAnnouncement.metaLine == null
+                                  ? 2
+                                  : null,
+                              overflow: latestAnnouncement.metaLine == null
+                                  ? TextOverflow.ellipsis
+                                  : TextOverflow.visible,
                               style: TextStyle(
                                 fontSize: 14,
                                 color: AppColors.textSecondary,
@@ -832,8 +837,6 @@ class _CurrentGuardCard extends StatelessWidget {
                           Flexible(
                             child: Text(
                               state.guardPhotoCaption!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
@@ -1006,13 +1009,13 @@ class _QuickTile extends StatelessWidget {
           borderRadius: AppSpacing.r(12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
               Icon(icon, size: 20, color: AppColors.textPrimary),
               const SizedBox(height: 6),
               Text(
                 label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
