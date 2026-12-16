@@ -10,15 +10,16 @@
 // Aman secara bawaan: tanpa env CLEANUP_UPLOADS_DELETE=true fungsi ini hanya
 // menghitung dan mencatat ke `job_runs` (dry run), tidak menghapus apa pun.
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import {
+  createClient,
+  type SupabaseClient,
+} from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { timingSafeEqualStrings } from "../_shared/firebase_admin.ts";
 import { describeBytes, detectImageKind, MAGIC_BYTES_NEEDED } from "../_shared/image_magic.ts";
 
 const MAX_PER_RUN = 200;
 const REMOVE_CHUNK = 50;
 const MAX_SCAN_PER_RUN = 100;
-
-type SupabaseClient = ReturnType<typeof createClient>;
 
 type ScanResult = {
   bucket_id: string;
