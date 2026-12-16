@@ -50,8 +50,13 @@ class _FakeBackend implements CommitteeAccessBackend {
   }
 
   @override
-  Future<AppResult<void>> cancelRemoval(String requestId) async {
-    calls.add('cancel:$requestId');
+  Future<AppResult<void>> cancelRemoval(
+    String requestId, {
+    String? reason,
+  }) async {
+    calls.add(
+      reason == null ? 'cancel:$requestId' : 'cancel:$requestId:$reason',
+    );
     return const AppSuccess<void>(null);
   }
 
@@ -265,6 +270,115 @@ void main() {
     expect(
       find.text('Undang pengurus lain dulu sebelum mundur.'),
       findsOneWidget,
+    );
+  });
+
+  testWidgets(
+    'AB-21: ketua melihat masa tunggu dan bisa membatalkan dengan alasan',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(420, 1400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final repo = KomplekRepository.createPilotDemo();
+      repo.switchDemoAccount(
+        repo.demoAccounts.firstWhere(
+          (u) => u.committeePositions.contains(CommitteePosition.ketua),
+        ),
+      );
+      final me = repo.currentUser;
+      final backend = _FakeBackend(
+        members: <CommitteeAccessMember>[
+          CommitteeAccessMember(
+            userId: me.id,
+            fullName: me.fullName,
+            positions: me.committeePositions,
+            canManage: true,
+            isMe: true,
+          ),
+        ],
+        requests: <CommitteeRemovalRequest>[
+          CommitteeRemovalRequest(
+            id: 'rq-k',
+            targetUserId: me.id,
+            targetName: me.fullName,
+            requestedByUserId: 'u-bendahara',
+            requestedByName: 'Rina Bendahara',
+            reason: 'Kas tidak dibagikan',
+            approvalsRequired: 2,
+            approvalsCount: 2,
+            targetIsKetua: true,
+            effectiveAtUtc: DateTime.utc(2026, 12, 18, 3),
+          ),
+          const CommitteeRemovalRequest(
+            id: 'rq-2',
+            targetUserId: 'u-sekre',
+            targetName: 'Sekretaris',
+            requestedByUserId: 'u-bendahara',
+            requestedByName: 'Rina Bendahara',
+            reason: 'Pindah rumah',
+            approvalsRequired: 2,
+            approvalsCount: 1,
+            approvedByMe: true,
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(_host(repo, backend));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Berlaku 18 Des 2026 10.00 kecuali dibatalkan ketua.'),
+        findsOneWidget,
+      );
+      expect(find.text('Sudah 1 dari 2 persetujuan.'), findsOneWidget);
+      // Tidak ada tombol setujui untuk usulan diri sendiri atau yang sudah disetujui.
+      expect(
+        find.byKey(const ValueKey<String>('removal_approve_rq-k')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('removal_approve_rq-2')),
+        findsNothing,
+      );
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('removal_cancel_rq-k')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Batalkan pemberhentian Anda?'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('committee_removal_reason')),
+        'Laporan kas sudah dibagikan',
+      );
+      await tester.tap(
+        find.byKey(const ValueKey<String>('committee_removal_send')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        backend.calls,
+        contains('cancel:rq-k:Laporan kas sudah dibagikan'),
+      );
+    },
+  );
+
+  test('AB-21: data usulan membaca jumlah persetujuan dan masa tunggu', () {
+    final r = CommitteeRemovalRequest.fromJson(<String, dynamic>{
+      'id': 'rq',
+      'approvals_required': 2,
+      'approvals_count': 1,
+      'approved_by_me': true,
+      'target_is_ketua': true,
+      'effective_at': '2026-12-18T03:00:00Z',
+    });
+    expect(r.approvalsRequired, 2);
+    expect(r.approvalsCount, 1);
+    expect(r.approvedByMe, isTrue);
+    expect(r.targetIsKetua, isTrue);
+    expect(r.isWaitingPeriod, isTrue);
+    expect(r.isLastApprovalNeeded, isTrue);
+    expect(
+      SupabaseErrorMapper.map('APPROVER_TOO_NEW').message,
+      contains('30 hari'),
     );
   });
 }

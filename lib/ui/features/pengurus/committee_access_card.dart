@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/committee_access_backend.dart';
 import 'package:jaga_komplek/domain/models/committee_access.dart';
@@ -126,6 +127,38 @@ class _CommitteeAccessCardState extends State<CommitteeAccessCard> {
     );
   }
 
+  String? _requestStatus(AppLocalizations l10n, CommitteeRemovalRequest r) {
+    final effective = r.effectiveAtUtc;
+    if (effective != null) {
+      final wib = WibDateTime.toWib(effective);
+      return l10n.caEffectiveAt(
+        '${WibDateTime.formatDayMonthYear(wib)} ${WibDateTime.formatClock(wib)}',
+      );
+    }
+    if (r.approvalsRequired > 1) {
+      return l10n.caApprovalProgress(r.approvalsCount, r.approvalsRequired);
+    }
+    return null;
+  }
+
+  Future<void> _keepRole(CommitteeRemovalRequest request) async {
+    final l10n = context.l10n;
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (_) => _RemovalReasonDialog(
+        name: request.targetName,
+        title: l10n.caKeepRoleTitle,
+        body: l10n.caKeepRoleBody,
+        sendLabel: l10n.caKeepRoleSend,
+      ),
+    );
+    if (reason == null || !mounted) return;
+    await _run(
+      () => _backend!.cancelRemoval(request.id, reason: reason),
+      l10n.caCancelled,
+    );
+  }
+
   Future<void> _resign() async {
     final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
@@ -227,20 +260,34 @@ class _CommitteeAccessCardState extends State<CommitteeAccessCard> {
                   r.targetName,
                   r.reason,
                 ),
+                statusText: _requestStatus(l10n, r),
                 approveLabel: l10n.caApprove,
-                cancelLabel: l10n.caCancelProposal,
+                cancelLabel: r.targetUserId == me.id
+                    ? l10n.caKeepRoleAction
+                    : l10n.caCancelProposal,
                 // The server also blocks these; hiding them keeps it clear.
                 onApprove:
                     canManage &&
                         !_busy &&
+                        !r.approvedByMe &&
+                        !r.isWaitingPeriod &&
                         r.requestedByUserId != me.id &&
                         r.targetUserId != me.id
                     ? () => _run(
                         () => _backend!.approveRemoval(r.id),
-                        l10n.caApproved,
+                        r.targetIsKetua || !r.isLastApprovalNeeded
+                            ? l10n.caApprovalRecorded
+                            : l10n.caApproved,
                       )
                     : null,
-                onCancel: canManage && !_busy && r.targetUserId != me.id
+                onCancel: _busy
+                    ? null
+                    : r.targetUserId == me.id
+                    // AB-21: the ketua may cancel during the waiting period.
+                    ? (r.targetIsKetua && r.isWaitingPeriod
+                          ? () => _keepRole(r)
+                          : null)
+                    : canManage
                     ? () => _run(
                         () => _backend!.cancelRemoval(r.id),
                         l10n.caCancelled,
@@ -337,6 +384,7 @@ class _RequestRow extends StatelessWidget {
   const _RequestRow({
     required this.request,
     required this.text,
+    this.statusText,
     required this.approveLabel,
     required this.cancelLabel,
     this.onApprove,
@@ -345,6 +393,7 @@ class _RequestRow extends StatelessWidget {
 
   final CommitteeRemovalRequest request;
   final String text;
+  final String? statusText;
   final String approveLabel;
   final String cancelLabel;
   final VoidCallback? onApprove;
@@ -358,6 +407,11 @@ class _RequestRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(text),
+          if (statusText != null)
+            Text(
+              statusText!,
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            ),
           Wrap(
             spacing: 8,
             children: <Widget>[
@@ -382,9 +436,17 @@ class _RequestRow extends StatelessWidget {
 }
 
 class _RemovalReasonDialog extends StatefulWidget {
-  const _RemovalReasonDialog({required this.name});
+  const _RemovalReasonDialog({
+    required this.name,
+    this.title,
+    this.body,
+    this.sendLabel,
+  });
 
   final String name;
+  final String? title;
+  final String? body;
+  final String? sendLabel;
 
   @override
   State<_RemovalReasonDialog> createState() => _RemovalReasonDialogState();
@@ -413,12 +475,14 @@ class _RemovalReasonDialogState extends State<_RemovalReasonDialog> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return AlertDialog(
-      title: AppDialogTitle(title: l10n.caRemoveTitle(widget.name)),
+      title: AppDialogTitle(
+        title: widget.title ?? l10n.caRemoveTitle(widget.name),
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(l10n.caRemoveBody(widget.name)),
+          Text(widget.body ?? l10n.caRemoveBody(widget.name)),
           const SizedBox(height: 12),
           TextField(
             key: const ValueKey<String>('committee_removal_reason'),
@@ -438,7 +502,7 @@ class _RemovalReasonDialogState extends State<_RemovalReasonDialog> {
         FilledButton(
           key: const ValueKey<String>('committee_removal_send'),
           onPressed: _submit,
-          child: Text(l10n.caSendProposal),
+          child: Text(widget.sendLabel ?? l10n.caSendProposal),
         ),
       ],
     );

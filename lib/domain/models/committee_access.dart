@@ -25,7 +25,9 @@ class CommitteeAccessMember {
 }
 
 /// A pending proposal to stop someone's pengurus access (F-11). It only takes
-/// effect after a second pengurus approves it, within 7 days.
+/// effect after another pengurus approves it, within 7 days. Removing the
+/// ketua needs two approvals and then waits 48 hours, during which the ketua
+/// can cancel it with a reason (AB-21).
 @immutable
 class CommitteeRemovalRequest {
   const CommitteeRemovalRequest({
@@ -36,6 +38,11 @@ class CommitteeRemovalRequest {
     required this.requestedByName,
     required this.reason,
     this.expiresAtUtc,
+    this.approvalsRequired = 1,
+    this.approvalsCount = 0,
+    this.approvedByMe = false,
+    this.targetIsKetua = false,
+    this.effectiveAtUtc,
   });
 
   factory CommitteeRemovalRequest.fromJson(Map<String, dynamic> json) {
@@ -46,6 +53,7 @@ class CommitteeRemovalRequest {
       );
     }
     final expires = json['expires_at'];
+    final effective = json['effective_at'];
     return CommitteeRemovalRequest(
       id: id,
       targetUserId: (json['target_user_id'] as String?) ?? '',
@@ -55,6 +63,13 @@ class CommitteeRemovalRequest {
       reason: (json['reason'] as String?) ?? '',
       expiresAtUtc: expires is String
           ? DateTime.tryParse(expires)?.toUtc()
+          : null,
+      approvalsRequired: (json['approvals_required'] as num?)?.toInt() ?? 1,
+      approvalsCount: (json['approvals_count'] as num?)?.toInt() ?? 0,
+      approvedByMe: json['approved_by_me'] == true,
+      targetIsKetua: json['target_is_ketua'] == true,
+      effectiveAtUtc: effective is String
+          ? DateTime.tryParse(effective)?.toUtc()
           : null,
     );
   }
@@ -66,4 +81,17 @@ class CommitteeRemovalRequest {
   final String requestedByName;
   final String reason;
   final DateTime? expiresAtUtc;
+  final int approvalsRequired;
+  final int approvalsCount;
+  final bool approvedByMe;
+  final bool targetIsKetua;
+
+  /// Set once enough pengurus approved a ketua removal: it takes effect at
+  /// this time unless the ketua cancels it first.
+  final DateTime? effectiveAtUtc;
+
+  bool get isWaitingPeriod => effectiveAtUtc != null;
+
+  /// Whether one more approval finishes the approvals (for the snackbar).
+  bool get isLastApprovalNeeded => approvalsCount + 1 >= approvalsRequired;
 }

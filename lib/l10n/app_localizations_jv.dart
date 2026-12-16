@@ -1853,6 +1853,32 @@ class AppLocalizationsJv extends AppLocalizations {
   String get caRetry => 'Coba maneh';
 
   @override
+  String caApprovalProgress(int count, int required) {
+    return 'Wis $count saka $required persetujuan.';
+  }
+
+  @override
+  String caEffectiveAt(String time) {
+    return 'Berlaku $time kejaba dibatalake ketua.';
+  }
+
+  @override
+  String get caApprovalRecorded => 'Persetujuan sampeyan wis dicathet.';
+
+  @override
+  String get caKeepRoleAction => 'Batalake nganggo alasan';
+
+  @override
+  String get caKeepRoleTitle => 'Batalake pemberhentian sampeyan?';
+
+  @override
+  String get caKeepRoleBody =>
+      'Tulis alasane. Alasan iki dikirim menyang kabeh warga.';
+
+  @override
+  String get caKeepRoleSend => 'Batalake pemberhentian';
+
+  @override
   String get hwResultSafe => 'Aman';
 
   @override

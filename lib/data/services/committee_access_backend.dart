@@ -17,7 +17,10 @@ abstract interface class CommitteeAccessBackend {
     required String reason,
   });
   Future<AppResult<void>> approveRemoval(String requestId);
-  Future<AppResult<void>> cancelRemoval(String requestId);
+
+  /// [reason] is required when the ketua cancels their own removal during
+  /// the 48-hour waiting period.
+  Future<AppResult<void>> cancelRemoval(String requestId, {String? reason});
   Future<AppResult<void>> resign({String? reason});
 }
 
@@ -87,8 +90,8 @@ class LiveCommitteeAccessBackend implements CommitteeAccessBackend {
       _afterChange(_gateway.approveCommitteeRemoval(requestId));
 
   @override
-  Future<AppResult<void>> cancelRemoval(String requestId) =>
-      _gateway.cancelCommitteeRemoval(requestId);
+  Future<AppResult<void>> cancelRemoval(String requestId, {String? reason}) =>
+      _gateway.cancelCommitteeRemoval(requestId, reason: reason);
 
   @override
   Future<AppResult<void>> resign({String? reason}) =>
@@ -164,8 +167,10 @@ class DemoCommitteeAccessBackend implements CommitteeAccessBackend {
       const AppFailure(_demoOnly);
 
   @override
-  Future<AppResult<void>> cancelRemoval(String requestId) async =>
-      const AppFailure(_demoOnly);
+  Future<AppResult<void>> cancelRemoval(
+    String requestId, {
+    String? reason,
+  }) async => const AppFailure(_demoOnly);
 
   @override
   Future<AppResult<void>> resign({String? reason}) async =>

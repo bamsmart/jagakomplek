@@ -1846,6 +1846,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get caRetry => 'Try again';
 
   @override
+  String caApprovalProgress(int count, int required) {
+    return '$count of $required approvals so far.';
+  }
+
+  @override
+  String caEffectiveAt(String time) {
+    return 'Takes effect $time unless the ketua cancels it.';
+  }
+
+  @override
+  String get caApprovalRecorded => 'Your approval was recorded.';
+
+  @override
+  String get caKeepRoleAction => 'Cancel with a reason';
+
+  @override
+  String get caKeepRoleTitle => 'Cancel your removal?';
+
+  @override
+  String get caKeepRoleBody =>
+      'Write your reason. It will be sent to all residents.';
+
+  @override
+  String get caKeepRoleSend => 'Cancel removal';
+
+  @override
   String get hwResultSafe => 'Safe';
 
   @override

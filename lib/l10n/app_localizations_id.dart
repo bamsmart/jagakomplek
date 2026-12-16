@@ -1853,6 +1853,32 @@ class AppLocalizationsId extends AppLocalizations {
   String get caRetry => 'Coba lagi';
 
   @override
+  String caApprovalProgress(int count, int required) {
+    return 'Sudah $count dari $required persetujuan.';
+  }
+
+  @override
+  String caEffectiveAt(String time) {
+    return 'Berlaku $time kecuali dibatalkan ketua.';
+  }
+
+  @override
+  String get caApprovalRecorded => 'Persetujuan Anda dicatat.';
+
+  @override
+  String get caKeepRoleAction => 'Batalkan dengan alasan';
+
+  @override
+  String get caKeepRoleTitle => 'Batalkan pemberhentian Anda?';
+
+  @override
+  String get caKeepRoleBody =>
+      'Tulis alasannya. Alasan ini dikirim ke semua warga.';
+
+  @override
+  String get caKeepRoleSend => 'Batalkan pemberhentian';
+
+  @override
   String get hwResultSafe => 'Aman';
 
   @override

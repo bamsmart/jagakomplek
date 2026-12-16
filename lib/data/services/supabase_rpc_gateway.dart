@@ -130,6 +130,16 @@ final class SupabaseErrorMapper {
       'PHOTO_TOO_OLD',
       'Foto sudah terlalu lama. Ambil foto baru lalu kirim lagi.',
     ),
+    // AB-21 (0105). Harus sebelum TOO_NEW milik undangan pengurus.
+    (
+      'APPROVER_TOO_NEW',
+      'Persetujuan ini hanya dari pengurus yang sudah menjabat minimal 30 hari.',
+    ),
+    (
+      'INVITED_BY_PROPOSER',
+      'Anda baru diundang oleh pengusul, jadi persetujuan harus dari pengurus lain.',
+    ),
+    ('ALREADY_APPROVED', 'Anda sudah menyetujui usulan ini.'),
     // AB-19 (0103).
     (
       'DISPUTE_EXISTS',
@@ -1417,10 +1427,14 @@ class SupabaseRpcGateway {
     });
   }
 
-  Future<AppResult<void>> cancelCommitteeRemoval(String requestId) {
+  Future<AppResult<void>> cancelCommitteeRemoval(
+    String requestId, {
+    String? reason,
+  }) {
     return _guard(() async {
       await _transport.callRpc('cancel_committee_removal', <String, dynamic>{
         'p_request_id': requestId,
+        'p_reason': ?reason,
       });
     });
   }

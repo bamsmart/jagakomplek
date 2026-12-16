@@ -230,6 +230,12 @@ SELECT pg_temp.as_user('t30_warga');
 SELECT is((SELECT count(*) FROM public.committee_removal_requests), 0::bigint, '22. Warga tidak bisa melihat usulan pemberhentian');
 RESET ROLE;
 
+-- AB-21: penyetuju harus sudah menjabat 30 hari dan bukan undangan baru dari
+-- pengusul. Anggap bendahara sudah lama menjabat.
+UPDATE public.committee_terms SET start_date = start_date - 40
+WHERE complex_id = :'cx' AND user_id = (SELECT id FROM public.users WHERE auth_uid = 't30_bendahara');
+UPDATE public.complex_invites SET created_at = created_at - INTERVAL '40 days', used_at = used_at - INTERVAL '40 days'
+WHERE complex_id = :'cx' AND code = :'inv_b';
 SELECT pg_temp.as_user('t30_bendahara');
 SELECT lives_ok(
   format('SELECT public.approve_committee_removal(%L::uuid)', :'rq_sekre'),

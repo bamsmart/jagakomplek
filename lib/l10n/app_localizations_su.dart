@@ -1852,6 +1852,32 @@ class AppLocalizationsSu extends AppLocalizations {
   String get caRetry => 'Cobian deui';
 
   @override
+  String caApprovalProgress(int count, int required) {
+    return 'Parantos $count tina $required persetujuan.';
+  }
+
+  @override
+  String caEffectiveAt(String time) {
+    return 'Berlaku $time iwal dibolaykeun ku ketua.';
+  }
+
+  @override
+  String get caApprovalRecorded => 'Persetujuan anjeun parantos dicatet.';
+
+  @override
+  String get caKeepRoleAction => 'Bolaykeun ku alesan';
+
+  @override
+  String get caKeepRoleTitle => 'Bolaykeun pangeureunan anjeun?';
+
+  @override
+  String get caKeepRoleBody =>
+      'Tulis alesanana. Alesan ieu dikirim ka sadaya warga.';
+
+  @override
+  String get caKeepRoleSend => 'Bolaykeun pangeureunan';
+
+  @override
   String get hwResultSafe => 'Aman';
 
   @override

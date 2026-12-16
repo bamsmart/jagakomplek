@@ -1850,6 +1850,32 @@ class AppLocalizationsBew extends AppLocalizations {
   String get caRetry => 'Coba lagi';
 
   @override
+  String caApprovalProgress(int count, int required) {
+    return 'Udah $count dari $required persetujuan.';
+  }
+
+  @override
+  String caEffectiveAt(String time) {
+    return 'Berlaku $time kecuali dibatalin ketua.';
+  }
+
+  @override
+  String get caApprovalRecorded => 'Persetujuan lu udah dicatet.';
+
+  @override
+  String get caKeepRoleAction => 'Batalin pake alesan';
+
+  @override
+  String get caKeepRoleTitle => 'Batalin pemberentian lu?';
+
+  @override
+  String get caKeepRoleBody =>
+      'Tulis alesannya. Alesan ini dikirim ke semua warga.';
+
+  @override
+  String get caKeepRoleSend => 'Batalin pemberentian';
+
+  @override
   String get hwResultSafe => 'Aman';
 
   @override

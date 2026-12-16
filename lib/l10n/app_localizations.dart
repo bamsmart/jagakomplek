@@ -3362,6 +3362,48 @@ abstract class AppLocalizations {
   /// **'Coba lagi'**
   String get caRetry;
 
+  /// No description provided for @caApprovalProgress.
+  ///
+  /// In id, this message translates to:
+  /// **'Sudah {count} dari {required} persetujuan.'**
+  String caApprovalProgress(int count, int required);
+
+  /// No description provided for @caEffectiveAt.
+  ///
+  /// In id, this message translates to:
+  /// **'Berlaku {time} kecuali dibatalkan ketua.'**
+  String caEffectiveAt(String time);
+
+  /// No description provided for @caApprovalRecorded.
+  ///
+  /// In id, this message translates to:
+  /// **'Persetujuan Anda dicatat.'**
+  String get caApprovalRecorded;
+
+  /// No description provided for @caKeepRoleAction.
+  ///
+  /// In id, this message translates to:
+  /// **'Batalkan dengan alasan'**
+  String get caKeepRoleAction;
+
+  /// No description provided for @caKeepRoleTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Batalkan pemberhentian Anda?'**
+  String get caKeepRoleTitle;
+
+  /// No description provided for @caKeepRoleBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Tulis alasannya. Alasan ini dikirim ke semua warga.'**
+  String get caKeepRoleBody;
+
+  /// No description provided for @caKeepRoleSend.
+  ///
+  /// In id, this message translates to:
+  /// **'Batalkan pemberhentian'**
+  String get caKeepRoleSend;
+
   /// No description provided for @hwResultSafe.
   ///
   /// In id, this message translates to:
