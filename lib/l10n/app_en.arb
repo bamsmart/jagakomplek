@@ -709,5 +709,19 @@
   "posRejectButton": "Reject",
   "posApprovedMessage": "The post phone is active. Guards can now start shifts on it.",
   "posRejectedMessage": "That phone was rejected and cannot be used.",
-  "posQrExpiredMessage": "The QR has expired. Create a new QR."
+  "posQrExpiredMessage": "The QR has expired. Create a new QR.",
+  "joinWaitingGuardBody": "The committee has been told. Once they confirm this phone, you can start your shift.",
+  "guardLinkRequestsTitle": "Guard phones waiting for confirmation",
+  "guardLinkRequestsHint": "Confirm only if you are sure this is that guard's phone.",
+  "guardLinkRequestWho": "{name} opened the guard link",
+  "guardLinkConfirm": "Yes, it's their phone",
+  "guardLinkReject": "No",
+  "guardLinkConfirmed": "{name}'s phone is confirmed.",
+  "guardLinkRejected": "{name}'s link was cancelled. Make a new link if needed.",
+  "guardNewLinkButton": "New link",
+  "guardNewLinkTitle": "New link for {name}",
+  "guardLinkScanHint": "Best to open this link right on the guard's phone, not in a group chat. It lasts 24 hours, and the committee must confirm the phone.",
+  "guardShareLinkTo": "Send the link to {name} on WhatsApp",
+  "guardLinkMessage": "Hi {name}, here is your Jaga Komplek sign-in link. Install the app and open this link to make your own PIN: {link} (valid for 24 hours).",
+  "guardLinkNeedsConnection": "You need internet to make a new link. Try again when you have signal."
 }

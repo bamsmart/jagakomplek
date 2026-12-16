@@ -750,6 +750,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
 
   /// Complex of a committee request that waits for approval (AB-01).
   String? _waitingComplexId;
+  bool _waitingGuard = false;
 
   /// Server preview of the opened code (cloud mode, Tahap 2.4).
   RemoteInvitePreview? _preview;
@@ -768,6 +769,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     'INVITE_USED',
     'INVITE_REVOKED',
     'INVITE_NOT_FOUND',
+    'INVITE_IN_USE',
   };
 
   bool get _isCloud =>
@@ -1119,7 +1121,9 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       final hydrateRes = await session.hydrateActiveCloudComplex();
       if (!mounted) return;
       unawaited(HapticFeedback.mediumImpact());
-      if (hydrateRes.isFailure) {
+      if (_waitingGuard) {
+        widget.nav.go(AppRoute.satpamMasukShift);
+      } else if (hydrateRes.isFailure) {
         widget.nav.go(AppRoute.pengurusDashboard);
       }
     } finally {
@@ -1142,7 +1146,9 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     ),
     const SizedBox(height: 6),
     Text(
-      context.l10n.joinWaitingBody,
+      _waitingGuard
+          ? context.l10n.joinWaitingGuardBody
+          : context.l10n.joinWaitingBody,
       textAlign: TextAlign.center,
       style: TextStyle(
         fontSize: 14,
@@ -1201,10 +1207,25 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
           return;
         }
         _clearPendingCode();
-        await session.refreshCloudMemberships();
+        unawaited(HapticFeedback.mediumImpact());
+        // AB-14: the phone becomes the guard's only after a committee member
+        // confirms it. Until then the complex is not in the memberships.
+        final members = await session.refreshCloudMemberships();
+        if (!mounted) return;
+        final complexName = _preview?.complexName;
+        final linked =
+            (members.valueOrNull ?? const <RemoteComplexMembership>[]).any(
+              (m) => complexName == null || m.complexName == complexName,
+            );
+        if (!linked) {
+          setState(() {
+            _waitingGuard = true;
+            _stage = _JoinStage.waiting;
+          });
+          return;
+        }
         await session.hydrateActiveCloudComplex();
         if (!mounted) return;
-        unawaited(HapticFeedback.mediumImpact());
         widget.nav.go(AppRoute.satpamMasukShift);
         return;
       } finally {

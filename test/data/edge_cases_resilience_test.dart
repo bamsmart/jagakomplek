@@ -554,7 +554,7 @@ void main() {
             Exception('PostgrestException: POS_REVOKED'),
           );
           expect(posRevoked.code, 'POS_REVOKED');
-          expect(posRevoked.message, contains('dicabut aksesnya'));
+          expect(posRevoked.message, contains('dicabut pengurus'));
         },
       );
     },
@@ -787,7 +787,7 @@ void main() {
         expect(res.isFailure, isTrue);
         expect(res.errorOrNull!.code, 'POS_REVOKED');
         expect(session.initialRoute, AppRoute.login);
-        expect(session.posRevokedReason, contains('dicabut aksesnya'));
+        expect(session.posRevokedReason, contains('dicabut pengurus'));
         final toast = session.consumePendingCloudError();
         expect(toast?.code, 'POS_REVOKED');
         expect(session.consumePendingCloudError(), isNull);

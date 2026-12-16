@@ -2447,4 +2447,62 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String get posQrExpiredMessage => 'QR parantos teu laku. Damel QR anyar.';
+
+  @override
+  String get joinWaitingGuardBody =>
+      'Pengurus parantos dibéjaan. Saatos HP ieu dikonfirmasi, anjeun tiasa langsung lebet shift.';
+
+  @override
+  String get guardLinkRequestsTitle => 'HP satpam ngantosan konfirmasi';
+
+  @override
+  String get guardLinkRequestsHint =>
+      'Konfirmasi ngan upami anjeun yakin ieu HP satpam éta.';
+
+  @override
+  String guardLinkRequestWho(String name) {
+    return '$name muka link satpam';
+  }
+
+  @override
+  String get guardLinkConfirm => 'Leres, ieu HP-na';
+
+  @override
+  String get guardLinkReject => 'Sanés';
+
+  @override
+  String guardLinkConfirmed(String name) {
+    return 'HP $name parantos dikonfirmasi.';
+  }
+
+  @override
+  String guardLinkRejected(String name) {
+    return 'Link $name dibatalkeun. Damel link anyar upami peryogi.';
+  }
+
+  @override
+  String get guardNewLinkButton => 'Link anyar';
+
+  @override
+  String guardNewLinkTitle(String name) {
+    return 'Link anyar kanggo $name';
+  }
+
+  @override
+  String get guardLinkScanHint =>
+      'Langkung saé link ieu dibuka langsung dina HP satpam, ulah dikirim ngaliwatan grup. Laku 24 jam, sareng pengurus kedah konfirmasi HP-na.';
+
+  @override
+  String guardShareLinkTo(String name) {
+    return 'Kirim link ka WA $name';
+  }
+
+  @override
+  String guardLinkMessage(String name, String link) {
+    return 'Halo $name, ieu tautan lebet Jaga Komplek kanggo anjeun. Pasang aplikasina teras buka tautan ieu kanggo ngadamel PIN nyalira: $link (laku 24 jam).';
+  }
+
+  @override
+  String get guardLinkNeedsConnection =>
+      'Peryogi internét kanggo ngadamel link anyar. Cobian deui upami aya sinyal.';
 }

@@ -264,6 +264,8 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
         ],
         if (CommitteeJoinRequestsCard.canReview(repo))
           CommitteeJoinRequestsCard(repository: repo),
+        if (GuardLinkRequestsCard.canReview(repo))
+          GuardLinkRequestsCard(repository: repo),
         if (PhoneChangeRequestsCard.canReview(repo))
           PhoneChangeRequestsCard(repository: repo),
         AppSectionHeader(

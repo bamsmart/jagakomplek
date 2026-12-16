@@ -160,4 +160,66 @@ void main() {
       }
     });
   });
+
+  group('AB-14 HP satpam dikonfirmasi pengurus', () {
+    test('daftar HP satpam yang menunggu dibaca dari server', () async {
+      final rows = <Map<String, dynamic>>[
+        <String, dynamic>{
+          'invite_id': 'inv-1',
+          'guard_id': 'g-1',
+          'guard_name': 'Pak Anto',
+          'email': 'anto@example.com',
+          'requested_at': '2026-12-16T02:00:00Z',
+        },
+      ];
+      final res = await SupabaseRpcGateway(
+        _ListOnly(rows),
+      ).listGuardLinkRequests();
+      final list = res.valueOrNull!;
+      expect(list.single.inviteId, 'inv-1');
+      expect(list.single.guardName, 'Pak Anto');
+      expect(list.single.requestedAtUtc, DateTime.utc(2026, 12, 16, 2));
+    });
+
+    test('konfirmasi dan link baru mengirim data yang benar', () async {
+      final fake = _FakeRpcTransport();
+      fake.handlers['decide_guard_link'] = (_) async => <String, dynamic>{
+        'value': 'g-1',
+      };
+      fake.handlers['renew_guard_invite'] = (_) async => <String, dynamic>{
+        'value': 'ABCD2345',
+      };
+      final gateway = SupabaseRpcGateway(fake);
+      await gateway.decideGuardLink('inv-1', approve: true);
+      expect(fake.calls.last.params, <String, dynamic>{
+        'p_invite_id': 'inv-1',
+        'p_approve': true,
+      });
+      final code = await gateway.renewGuardInvite('g-1');
+      expect(code.valueOrNull, 'ABCD2345');
+    });
+
+    test('link yang sudah dibuka di HP lain mendapat pesan jelas', () {
+      final e = SupabaseErrorMapper.map(
+        'PostgrestException(message: INVITE_IN_USE, code: P0001)',
+      );
+      expect(e.code, 'INVITE_IN_USE');
+      expect(e.message, contains('HP lain'));
+    });
+  });
+}
+
+class _ListOnly extends _FakeRpcTransport {
+  _ListOnly(this.rows);
+
+  final List<Map<String, dynamic>> rows;
+
+  @override
+  Future<List<Map<String, dynamic>>> callRpcList(
+    String functionName,
+    Map<String, dynamic> params,
+  ) async {
+    calls.add((fn: functionName, params: params));
+    return rows;
+  }
 }

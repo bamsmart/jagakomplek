@@ -1142,5 +1142,37 @@
   "posRejectButton": "Tolak",
   "posApprovedMessage": "HP pos aktif. Satpam sudah bisa masuk shift dari HP itu.",
   "posRejectedMessage": "HP itu ditolak dan tidak bisa dipakai.",
-  "posQrExpiredMessage": "QR sudah tidak berlaku. Buat QR baru."
+  "posQrExpiredMessage": "QR sudah tidak berlaku. Buat QR baru.",
+  "joinWaitingGuardBody": "Pengurus sudah diberi tahu. Setelah mereka mengonfirmasi HP ini, Anda bisa langsung masuk shift.",
+  "guardLinkRequestsTitle": "HP satpam menunggu konfirmasi",
+  "guardLinkRequestsHint": "Konfirmasi hanya bila Anda yakin ini HP satpam tersebut.",
+  "guardLinkRequestWho": "{name} membuka link satpam",
+  "@guardLinkRequestWho": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "guardLinkConfirm": "Benar, ini HP-nya",
+  "guardLinkReject": "Bukan",
+  "guardLinkConfirmed": "HP {name} sudah dikonfirmasi.",
+  "@guardLinkConfirmed": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "guardLinkRejected": "Link {name} dibatalkan. Buat link baru bila perlu.",
+  "@guardLinkRejected": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "guardNewLinkButton": "Link baru",
+  "guardNewLinkTitle": "Link baru untuk {name}",
+  "@guardNewLinkTitle": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "guardLinkScanHint": "Sebaiknya buka link ini langsung di HP satpam, jangan kirim lewat grup. Berlaku 24 jam, dan pengurus perlu mengonfirmasi HP-nya.",
+  "guardShareLinkTo": "Kirim link ke WA {name}",
+  "@guardShareLinkTo": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "guardLinkMessage": "Halo {name}, ini tautan masuk Jaga Komplek untuk Anda. Pasang aplikasinya lalu buka tautan ini untuk membuat PIN sendiri: {link} (berlaku 24 jam).",
+  "@guardLinkMessage": {
+    "placeholders": { "name": { "type": "String" }, "link": { "type": "String" } }
+  },
+  "guardLinkNeedsConnection": "Perlu internet untuk membuat link baru. Coba lagi saat sinyal ada."
 }

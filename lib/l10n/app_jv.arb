@@ -709,5 +709,19 @@
   "posRejectButton": "Tolak",
   "posApprovedMessage": "HP pos wis aktif. Satpam wis bisa mlebu shift saka HP kuwi.",
   "posRejectedMessage": "HP kuwi ditolak lan ora bisa dienggo.",
-  "posQrExpiredMessage": "QR wis ora laku. Gawe QR anyar."
+  "posQrExpiredMessage": "QR wis ora laku. Gawe QR anyar.",
+  "joinWaitingGuardBody": "Pengurus wis diwenehi kabar. Sawise dikonfirmasi, panjenengan bisa langsung mlebu shift.",
+  "guardLinkRequestsTitle": "HP satpam ngentosi konfirmasi",
+  "guardLinkRequestsHint": "Konfirmasi mung yen panjenengan yakin iki HP satpam kuwi.",
+  "guardLinkRequestWho": "{name} mbukak link satpam",
+  "guardLinkConfirm": "Bener, iki HP-ne",
+  "guardLinkReject": "Dudu",
+  "guardLinkConfirmed": "HP {name} wis dikonfirmasi.",
+  "guardLinkRejected": "Link {name} dibatalake. Gawe link anyar yen perlu.",
+  "guardNewLinkButton": "Link anyar",
+  "guardNewLinkTitle": "Link anyar kanggo {name}",
+  "guardLinkScanHint": "Luwih becik link iki dibukak langsung ing HP satpam, aja dikirim lewat grup. Laku 24 jam, lan pengurus kudu konfirmasi HP-ne.",
+  "guardShareLinkTo": "Kirim link menyang WA {name}",
+  "guardLinkMessage": "Halo {name}, iki tautan mlebu Jaga Komplek kanggo panjenengan. Pasang aplikasine banjur bukak tautan iki kanggo gawe PIN dhewe: {link} (laku 24 jam).",
+  "guardLinkNeedsConnection": "Butuh internet kanggo gawe link anyar. Coba maneh yen ana sinyal."
 }
