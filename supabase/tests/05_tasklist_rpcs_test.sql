@@ -22,6 +22,26 @@ END;
 $$;
 GRANT EXECUTE ON FUNCTION pg_temp.as_user(TEXT) TO PUBLIC;
 
+-- AB-06: bukti transfer wajib; buat objek bukti tiruan di storage untuk tes.
+CREATE OR REPLACE FUNCTION pg_temp.proof(p_house UUID, p_tag TEXT)
+RETURNS TEXT
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_name TEXT;
+BEGIN
+  SELECT complex_id::text || '/' || id::text || '/' || p_tag || '.jpg' INTO v_name
+  FROM public.houses WHERE id = p_house;
+  IF NOT EXISTS (SELECT 1 FROM storage.objects WHERE bucket_id = 'payment-proofs' AND name = v_name) THEN
+    INSERT INTO storage.objects (bucket_id, name, owner_id, metadata)
+    VALUES ('payment-proofs', v_name, NULL, jsonb_build_object('eTag', md5(v_name), 'size', 1000));
+  END IF;
+  RETURN v_name;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION pg_temp.proof(UUID, TEXT) TO PUBLIC;
+
 -- Setup complex with ketua, warga, satpam, house, bank account, shifts & checkpoint.
 SELECT pg_temp.as_user('t05_ketua');
 SELECT complex_id AS cx FROM create_complex('Komplek Kenanga', 'Ketua K', '0811', 100000, 50000) \gset
@@ -143,13 +163,18 @@ SELECT is(
 );
 
 -- 10-11. submit_payment_idempotent: not_receipt rejected, unknown accepted.
+-- AB-06: kiriman hanya untuk bulan yang punya tagihan.
+INSERT INTO fee_components (id, complex_id, name, is_routine)
+VALUES ('50000000-0000-0000-0000-000000000401', :'cx', 'Iuran Keamanan', TRUE);
+INSERT INTO bills (complex_id, house_id, component_id, billing_month, item_label, amount_idr, paid_amount_idr, status)
+VALUES (:'cx', '50000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000401', DATE '2026-12-01', 'Iuran Keamanan', 150000, 0, 'unpaid');
 SELECT pg_temp.as_user('t05_warga');
 SELECT throws_ok(
   $$SELECT submit_payment_idempotent(
       '50000000-0000-0000-0000-00000000b001', '50000000-0000-0000-0000-000000000001',
       '50000000-0000-0000-0000-000000000301', ARRAY[DATE '2026-12-01'],
       150000, 15, 150015,
-      NULL, NULL, NULL, NULL, NULL, NULL, NULL, NOW(),
+      pg_temp.proof('50000000-0000-0000-0000-000000000001'::uuid, 'pb001'), NULL, NULL, NULL, NULL, NULL, NULL, NOW(),
       10::smallint, 'not_receipt', ARRAY['Bukan struk'])$$,
   'P0001', 'PROOF_NOT_RECEIPT',
   'kiriman bukti dengan verdict not_receipt ditolak server'
@@ -159,7 +184,7 @@ SELECT lives_ok(
       '50000000-0000-0000-0000-00000000b002', '50000000-0000-0000-0000-000000000001',
       '50000000-0000-0000-0000-000000000301', ARRAY[DATE '2026-12-01'],
       150000, 15, 150015,
-      NULL, NULL, NULL, NULL, NULL, NULL, NULL, NOW(),
+      pg_temp.proof('50000000-0000-0000-0000-000000000001'::uuid, 'pb002'), NULL, NULL, NULL, NULL, NULL, NULL, NOW(),
       35::smallint, 'unknown', ARRAY['Perlu cek manual'])$$,
   'kiriman bukti dengan verdict unknown diterima dan ditandai'
 );

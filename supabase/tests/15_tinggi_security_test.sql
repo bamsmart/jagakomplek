@@ -19,6 +19,26 @@ END;
 $$;
 GRANT EXECUTE ON FUNCTION pg_temp.as_user(TEXT) TO PUBLIC;
 
+-- AB-06: bukti transfer wajib; buat objek bukti tiruan di storage untuk tes.
+CREATE OR REPLACE FUNCTION pg_temp.proof(p_house UUID, p_tag TEXT)
+RETURNS TEXT
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_name TEXT;
+BEGIN
+  SELECT complex_id::text || '/' || id::text || '/' || p_tag || '.jpg' INTO v_name
+  FROM public.houses WHERE id = p_house;
+  IF NOT EXISTS (SELECT 1 FROM storage.objects WHERE bucket_id = 'payment-proofs' AND name = v_name) THEN
+    INSERT INTO storage.objects (bucket_id, name, owner_id, metadata)
+    VALUES ('payment-proofs', v_name, NULL, jsonb_build_object('eTag', md5(v_name), 'size', 1000));
+  END IF;
+  RETURN v_name;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION pg_temp.proof(UUID, TEXT) TO PUBLIC;
+
 SELECT pg_temp.as_user('t15_ketua');
 SELECT complex_id AS cx FROM create_complex('Komplek Mawar', 'Ketua M', '0811', 100000, 50000) \gset
 RESET ROLE;
@@ -56,7 +76,7 @@ SELECT pg_temp.as_user('t15_warga_a');
 SELECT (submit_payment_idempotent(
   '15000000-0000-0000-0000-00000000a001', '15000000-0000-0000-0000-000000000001',
   '15000000-0000-0000-0000-000000000301', ARRAY[DATE '2026-12-01'],
-  100000, 11, 100011
+  100000, 11, 100011, pg_temp.proof('15000000-0000-0000-0000-000000000001'::uuid, 'pa001')
 )->>'payment_id')::uuid AS pending_pay \gset
 RESET ROLE;
 

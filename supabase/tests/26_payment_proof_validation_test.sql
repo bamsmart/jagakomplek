@@ -20,6 +20,26 @@ END;
 $$;
 GRANT EXECUTE ON FUNCTION pg_temp.as_user(TEXT) TO PUBLIC;
 
+-- AB-06: bukti transfer wajib; buat objek bukti tiruan di storage untuk tes.
+CREATE OR REPLACE FUNCTION pg_temp.proof(p_house UUID, p_tag TEXT)
+RETURNS TEXT
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_name TEXT;
+BEGIN
+  SELECT complex_id::text || '/' || id::text || '/' || p_tag || '.jpg' INTO v_name
+  FROM public.houses WHERE id = p_house;
+  IF NOT EXISTS (SELECT 1 FROM storage.objects WHERE bucket_id = 'payment-proofs' AND name = v_name) THEN
+    INSERT INTO storage.objects (bucket_id, name, owner_id, metadata)
+    VALUES ('payment-proofs', v_name, NULL, jsonb_build_object('eTag', md5(v_name), 'size', 1000));
+  END IF;
+  RETURN v_name;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION pg_temp.proof(UUID, TEXT) TO PUBLIC;
+
 SELECT pg_temp.as_user('t26_ketua');
 SELECT complex_id AS cx FROM create_complex('Komplek Bukti', 'Ketua B', '0812222111', 100000, 0) \gset
 RESET ROLE;
@@ -44,7 +64,8 @@ VALUES ('26000000-0000-0000-0000-000000000301', :'cx', :'ketua_uid', 'BCA', '***
 
 INSERT INTO bills (id, complex_id, house_id, component_id, billing_month, item_label, amount_idr, paid_amount_idr, status) VALUES
   ('26000000-0000-0000-0000-000000000501', :'cx', '26000000-0000-0000-0000-000000000001', :'comp_sec', DATE '2027-01-01', 'Iuran Keamanan', 100000, 0, 'unpaid'),
-  ('26000000-0000-0000-0000-000000000502', :'cx', '26000000-0000-0000-0000-000000000002', :'comp_sec', DATE '2027-01-01', 'Iuran Keamanan', 100000, 0, 'unpaid');
+  ('26000000-0000-0000-0000-000000000502', :'cx', '26000000-0000-0000-0000-000000000002', :'comp_sec', DATE '2027-01-01', 'Iuran Keamanan', 100000, 0, 'unpaid'),
+  ('26000000-0000-0000-0000-000000000503', :'cx', '26000000-0000-0000-0000-000000000002', :'comp_sec', DATE '2027-02-01', 'Iuran Keamanan', 100000, 0, 'unpaid');
 
 -- 1–3. Reject external URL, path traversal ('..'), and another house/user's folder path.
 SELECT pg_temp.as_user('t26_warga1');
@@ -122,7 +143,7 @@ SELECT (submit_payment_idempotent(
   '26000000-0000-0000-0000-00000000a005', '26000000-0000-0000-0000-000000000002',
   '26000000-0000-0000-0000-000000000301', ARRAY[DATE '2027-01-01'],
   100000, 2, 100002,
-  NULL, 'sha-dup-26', NULL, NULL, 100002, DATE '2027-01-01', 'Berhasil', NOW(),
+  pg_temp.proof('26000000-0000-0000-0000-000000000002'::uuid, 'pa005'), 'sha-dup-26', NULL, NULL, 100002, DATE '2027-01-01', 'Berhasil', NOW(),
   95::smallint, 'likely', ARRAY['Terlihat asli']
 )->>'payment_id')::uuid AS p_dup \gset
 RESET ROLE;
@@ -139,7 +160,7 @@ SELECT (submit_payment_idempotent(
   '26000000-0000-0000-0000-00000000a006', '26000000-0000-0000-0000-000000000002',
   '26000000-0000-0000-0000-000000000301', ARRAY[DATE '2027-02-01'],
   100000, 2, 100002,
-  NULL, 'sha-unique-26-2', NULL, NULL, 50000, DATE '2027-01-01', 'Berhasil', NOW(),
+  pg_temp.proof('26000000-0000-0000-0000-000000000002'::uuid, 'pa006'), 'sha-unique-26-2', NULL, NULL, 50000, DATE '2027-01-01', 'Berhasil', NOW(),
   95::smallint, 'likely', ARRAY['Terlihat asli']
 )->>'payment_id')::uuid AS p_ocr \gset
 RESET ROLE;

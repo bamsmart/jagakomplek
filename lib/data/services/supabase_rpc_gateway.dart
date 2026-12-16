@@ -116,6 +116,20 @@ final class SupabaseErrorMapper {
   static const List<(String, String)> _formErrors = <(String, String)>[
     // AB-06..AB-31 (0084+).
     (
+      'MONTH_NOT_BILLED',
+      'Belum ada tagihan untuk bulan yang dipilih. Muat ulang tagihan lalu pilih lagi.',
+    ),
+    ('PROOF_REQUIRED', 'Lampirkan foto bukti transfer dulu.'),
+    ('TOO_MANY_MONTHS', 'Maksimal 24 bulan dalam satu kiriman.'),
+    (
+      'AMOUNT_OUT_OF_RANGE',
+      'Nominal transfer jauh di atas tagihan. Periksa lagi nominalnya.',
+    ),
+    (
+      'TOO_MANY_PENDING',
+      'Masih ada 3 bukti yang menunggu dicek bendahara. Tunggu salah satunya selesai dulu.',
+    ),
+    (
       'UNKNOWN_CONFIG_KEY',
       'Pengaturan ini tidak dikenal server. Perbarui aplikasi lalu coba lagi.',
     ),
