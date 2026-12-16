@@ -6,7 +6,7 @@ project_id = "jaga-komplek"
 [api]
 enabled = true
 port = 54321
-schemas = ["public", "storage", "graphql_public"]
+schemas = ["public", "storage"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
 
@@ -52,16 +52,21 @@ policy = "per_worker"
 inspector_port = 8083
 
 [functions.firebase-set-claims]
+# Token Firebase bukan JWT Supabase, jadi fungsi ini memeriksa tokennya sendiri.
 verify_jwt = false
 
 [functions.send-push]
-verify_jwt = false
+# AB-13: hanya dipanggil pg_cron; permintaan tanpa JWT ditolak di gateway.
+verify_jwt = true
 
 [functions.quota-check]
-verify_jwt = false
+# AB-13: hanya dipanggil pg_cron; permintaan tanpa JWT ditolak di gateway.
+verify_jwt = true
 
 [functions.archive-photos]
-verify_jwt = false
+# AB-13: hanya dipanggil pg_cron; permintaan tanpa JWT ditolak di gateway.
+verify_jwt = true
 
 [functions.cleanup-uploads]
-verify_jwt = false
+# AB-13: hanya dipanggil pg_cron; permintaan tanpa JWT ditolak di gateway.
+verify_jwt = true

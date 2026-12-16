@@ -16,7 +16,28 @@ import {
   verifyFirebaseIdToken,
 } from '../_shared/firebase_admin.ts';
 
+// AB-13: remember the HP Pos lookup for a short while so repeated calls do
+// not query the database each time. A "yes" is kept 5 minutes; a "no" only
+// 1 minute, so a freshly paired HP Pos gets its claim quickly.
+const POS_CACHE_YES_MS = 5 * 60 * 1000;
+const POS_CACHE_NO_MS = 60 * 1000;
+const POS_CACHE_MAX = 5000;
+const posCache = new Map<string, { value: boolean; until: number }>();
+
 async function isPairedPosDevice(uid: string): Promise<boolean> {
+  const now = Date.now();
+  const cached = posCache.get(uid);
+  if (cached && cached.until > now) return cached.value;
+  const value = await lookupPairedPosDevice(uid);
+  if (posCache.size >= POS_CACHE_MAX) posCache.clear();
+  posCache.set(uid, {
+    value,
+    until: now + (value ? POS_CACHE_YES_MS : POS_CACHE_NO_MS),
+  });
+  return value;
+}
+
+async function lookupPairedPosDevice(uid: string): Promise<boolean> {
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!supabaseUrl || !serviceKey) return false;
