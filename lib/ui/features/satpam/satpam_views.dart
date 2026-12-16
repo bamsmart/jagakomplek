@@ -989,6 +989,8 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
       if (!mounted) return;
       if (e.isPluginUnavailable && widget.repository.isDemoMode) {
         // Demo only: no native camera (web/desktop) -> simulated photo.
+        // Lepas kunci dulu; _captureSimulated berhenti bila masih terkunci.
+        _isCapturing = false;
         _captureSimulated(simulateDuplicate: false, simulateFastTap: false);
         return;
       }

@@ -92,6 +92,7 @@ class CashflowAnalyticsEngine {
     for (final tx in transactions) {
       if (tx.reversesTransactionId != null ||
           reversedIds.contains(tx.id) ||
+          tx.isAccountTransfer ||
           (tx.requiresSecondApproval && tx.secondApprovedByUserId == null)) {
         continue;
       }
@@ -180,6 +181,7 @@ class CashflowAnalyticsEngine {
         .where(
           (tx) =>
               tx.type == TransactionType.expense &&
+              !tx.isAccountTransfer &&
               tx.reversesTransactionId == null &&
               !reversedIds.contains(tx.id) &&
               (tx.isWaitingSecondApproval || !tx.hasReceiptPhoto),

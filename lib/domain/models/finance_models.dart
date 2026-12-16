@@ -50,6 +50,17 @@ class TransactionEntry {
   bool get isWaitingSecondApproval =>
       requiresSecondApproval && secondApprovedByUserId == null;
 
+  /// Kategori yang dipakai server dan aplikasi untuk memindahkan uang antar
+  /// rekening komplek sendiri (0054, 0078). Uangnya tidak masuk atau keluar
+  /// dari kas komplek, jadi tidak dihitung sebagai penerimaan/pengeluaran.
+  static const Set<String> accountTransferCategories = <String>{
+    'Transfer Keluar',
+    'Transfer Masuk',
+    'Transfer antar rekening',
+  };
+
+  bool get isAccountTransfer => accountTransferCategories.contains(category);
+
   TransactionEntry copyWith({String? id}) {
     return TransactionEntry(
       id: id ?? this.id,

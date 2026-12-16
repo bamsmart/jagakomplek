@@ -50,6 +50,27 @@ abstract final class ShareService {
     return shareText(text);
   }
 
+  /// Opens the phone app with [phone] filled in, ready to call. Where no
+  /// dialer is available (web, tests) the number is copied instead. Returns
+  /// false only when the number was copied or is empty.
+  static Future<bool> openDialer(String phone) async {
+    final number = phone.trim();
+    if (number.isEmpty) return false;
+    try {
+      final opened = await _channel.invokeMethod<bool>(
+        'openDialer',
+        <String, Object?>{'phone': number},
+      );
+      if (opened ?? false) return true;
+    } on MissingPluginException {
+      // Web or tests: fall through to the clipboard.
+    } on PlatformException {
+      // No phone app: fall through to the clipboard.
+    }
+    await Clipboard.setData(ClipboardData(text: number));
+    return false;
+  }
+
   static Future<bool> shareBytes({
     required Uint8List bytes,
     required String fileName,

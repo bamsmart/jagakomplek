@@ -108,7 +108,12 @@ abstract final class ExcelHouseImporter {
         return i;
       }
     }
-    return 0;
+    // Tanpa baris judul yang dikenali: kalau baris pertama sudah berisi
+    // nomor rumah, itu data, jangan dibuang sebagai judul.
+    if (table.rows.isEmpty) return -1;
+    final first = table.rows.first;
+    final number = first.length > 1 ? _cellText(first[1]) : '';
+    return RegExp(r'\d').hasMatch(number) ? -1 : 0;
   }
 
   static List<ImportedHouseRow> parseExcelBytes(Uint8List bytes) {
@@ -119,7 +124,7 @@ abstract final class ExcelHouseImporter {
         excel.tables['Rumah'] ??
         excel.tables.values.where((t) => t.rows.length > 1).firstOrNull ??
         excel.tables.values.firstOrNull;
-    if (table == null || table.rows.length <= 1) return rows;
+    if (table == null || table.rows.isEmpty) return rows;
 
     final headerIdx = _findHeaderRowIndex(table);
     var lastBlock = '';

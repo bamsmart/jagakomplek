@@ -641,6 +641,9 @@ class AppSession extends ChangeNotifier {
     }
     final epoch = _sessionEpoch;
     _hydratingSnapshot = true;
+    // Titik sinkron berikutnya: saat pemuatan dimulai, bukan selesai, supaya
+    // perubahan yang tercatat selama pemuatan tetap terambil lagi.
+    final hydrationStartedUtc = DateTime.now().toUtc();
     try {
       final profileRes = await rpc.getMySessionProfile();
       if (_disposed || epoch != _sessionEpoch) {
@@ -785,7 +788,7 @@ class AppSession extends ChangeNotifier {
         unawaited(flushOfflineQueueWithBackoff());
       }
       _lastHydratedAtUtc = DateTime.now().toUtc();
-      _lastServerSyncUtc = _lastHydratedAtUtc;
+      _lastServerSyncUtc = hydrationStartedUtc;
       return AppSuccess<KomplekRepository>(_repository);
     } finally {
       _hydratingSnapshot = false;
@@ -840,21 +843,26 @@ class AppSession extends ChangeNotifier {
     }
 
     final delta = deltaRes.valueOrNull!;
-    _lastServerSyncUtc = delta.serverTimeUtc;
     _lastHydratedAtUtc = DateTime.now().toUtc();
     final slices = delta.changedSlices
         .map(SupabaseDataGateway.sliceFromServerName)
         .whereType<SnapshotSlice>()
         .toSet();
     if (slices.isEmpty) {
+      _lastServerSyncUtc = delta.serverTimeUtc;
       _connectivityMonitor?.reportNetworkSuccess();
       return const AppSuccess<void>(null);
     }
-    await _fetchAndApplySlices(
+    final allApplied = await _fetchAndApplySlices(
       complexId: complexId,
       slices: slices,
       epoch: epoch,
     );
+    // Titik sinkron hanya maju bila semua bagian berhasil dimuat; bila ada
+    // yang gagal, sinkron berikutnya mengulang dari titik lama.
+    if (allApplied && !_disposed && epoch == _sessionEpoch) {
+      _lastServerSyncUtc = delta.serverTimeUtc;
+    }
     return const AppSuccess<void>(null);
   }
 
@@ -1094,14 +1102,17 @@ class AppSession extends ChangeNotifier {
     );
   }
 
-  Future<void> _fetchAndApplySlices({
+  /// Loads and applies [slices]. Returns true only when every slice was
+  /// applied. The delta checkpoint is not moved here: a slice loaded for a
+  /// Realtime event says nothing about changes in the other slices.
+  Future<bool> _fetchAndApplySlices({
     required String complexId,
     required Set<SnapshotSlice> slices,
     required int epoch,
   }) async {
     final override = _fetchSliceOverride;
     final gateway = cloudAuth?.dataGateway;
-    if (override == null && gateway == null) return;
+    if (override == null && gateway == null) return false;
     final results = await Future.wait<AppResult<RemoteComplexSlice>>(
       <Future<AppResult<RemoteComplexSlice>>>[
         for (final s in slices)
@@ -1113,19 +1124,21 @@ class AppSession extends ChangeNotifier {
     if (_disposed ||
         epoch != _sessionEpoch ||
         _repository.config.complexId != complexId) {
-      return;
+      return false;
     }
     var appliedAny = false;
+    var allApplied = true;
     for (final res in results) {
       if (res.isFailure) {
         final err = res.errorOrNull!;
         if (err.code == 'POS_REVOKED') {
           await handlePosDeviceRevoked(err.message);
-          return;
+          return false;
         }
         if (OfflineSyncQueue.isNetworkErrorCode(err.code)) {
           _connectivityMonitor?.reportNetworkFailure();
         }
+        allApplied = false;
         continue;
       }
       SupabaseSnapshotHydrator.applySliceToRepository(
@@ -1137,9 +1150,9 @@ class AppSession extends ChangeNotifier {
     if (appliedAny) {
       _connectivityMonitor?.reportNetworkSuccess();
       _lastHydratedAtUtc = DateTime.now().toUtc();
-      _lastServerSyncUtc = _lastHydratedAtUtc;
       notifyListeners();
     }
+    return allApplied;
   }
 
   void _wireCloudHooksForRepository(KomplekRepository repo) {

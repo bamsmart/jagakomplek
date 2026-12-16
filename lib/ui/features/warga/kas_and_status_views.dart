@@ -48,7 +48,7 @@ class ComplexCashView extends StatelessWidget {
     );
     final progress = repository.collectionProgressForMonth(period);
     final recentExpenses = repository.transactions
-        .where((t) => t.type == TransactionType.expense)
+        .where((t) => t.type == TransactionType.expense && !t.isAccountTransfer)
         .toList();
 
     final s = AppStrings.current;
