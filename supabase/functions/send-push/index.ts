@@ -76,8 +76,10 @@ async function fetchTargets(
 
   const role = (row.recipient_role ?? '').trim().toLowerCase();
   if (role === 'all_warga') {
+    // AB-25: siaran hanya ke akun warga yang sudah disetujui dan aktif, bukan
+    // ke pendaftar yang belum/tidak disetujui.
     const res = await fetch(
-      `${supabaseUrl}/rest/v1/push_tokens?complex_id=eq.${row.complex_id}&select=id,token,platform`,
+      `${supabaseUrl}/rest/v1/push_tokens?complex_id=eq.${row.complex_id}&select=id,token,platform,users!inner(is_approved,is_active)&users.is_approved=eq.true&users.is_active=eq.true`,
       { headers },
     );
     return res.ok ? ((await res.json()) as PushTokenRow[]) : [];
