@@ -782,5 +782,8 @@
   "qrTurnOnTitle": "Wajibkeun scan QR?",
   "qrTurnOnBody": "Saparantos dihurungkeun, satpam teu tiasa poto patroli di pos tanpa scan QR. Pastikeun stiker QR parantos ditempel di sadaya pos.",
   "qrTurnOnConfirm": "Hurungkeun",
-  "qrTurnOnSeeStickers": "Tingali QR heula"
+  "qrTurnOnSeeStickers": "Tingali QR heula",
+  "guardPinConfirmTitle": "PIN {name}",
+  "guardPinConfirmBody": "Ketik PIN satpam ieu. Dina HP Pos, PIN mastikeun pangajuan sareng ngeureunkeun shift ngan dilakukeun ku satpam éta nyalira.",
+  "guardPinConfirmAction": "Teraskeun"
 }

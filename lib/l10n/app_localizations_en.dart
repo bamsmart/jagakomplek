@@ -2721,4 +2721,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qrTurnOnSeeStickers => 'See QRs first';
+
+  @override
+  String guardPinConfirmTitle(String name) {
+    return 'PIN for $name';
+  }
+
+  @override
+  String get guardPinConfirmBody =>
+      'Type this guard\'s PIN. On the post phone, the PIN makes sure requests and ending a shift are done only by that guard.';
+
+  @override
+  String get guardPinConfirmAction => 'Continue';
 }

@@ -2726,4 +2726,16 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get qrTurnOnSeeStickers => 'Deleng QR dhisik';
+
+  @override
+  String guardPinConfirmTitle(String name) {
+    return 'PIN $name';
+  }
+
+  @override
+  String get guardPinConfirmBody =>
+      'Ketik PIN satpam iki. Ing HP Pos, PIN mesthekake pengajuan lan mungkasi shift mung ditindakake satpam kasebut dhewe.';
+
+  @override
+  String get guardPinConfirmAction => 'Lanjut';
 }

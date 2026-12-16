@@ -782,5 +782,8 @@
   "qrTurnOnTitle": "Require QR scan?",
   "qrTurnOnBody": "Once on, guards cannot take patrol photos at a post without scanning its QR. Make sure every post has its QR sticker.",
   "qrTurnOnConfirm": "Turn on",
-  "qrTurnOnSeeStickers": "See QRs first"
+  "qrTurnOnSeeStickers": "See QRs first",
+  "guardPinConfirmTitle": "PIN for {name}",
+  "guardPinConfirmBody": "Type this guard's PIN. On the post phone, the PIN makes sure requests and ending a shift are done only by that guard.",
+  "guardPinConfirmAction": "Continue"
 }

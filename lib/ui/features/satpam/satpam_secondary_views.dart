@@ -18,6 +18,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/features/satpam/guard_pin_confirm.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
@@ -1661,11 +1662,19 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
                     const SizedBox(height: 14),
                     AppPrimaryButton(
                       label: context.l10n.submitCashAdvanceBtn,
-                      onPressed: () {
+                      onPressed: () async {
                         if (!_formKey.currentState!.validate()) return;
                         final amount = RupiahFormatter.parseDigits(
                           _amountCtrl.text,
                         );
+                        // AB-27: di HP Pos, kasbon perlu PIN satpam itu.
+                        final pinOk = await confirmGuardPinIfPostPhone(
+                          context,
+                          repository: widget.repository,
+                          guardId: guard.id,
+                          guardName: guard.fullName,
+                        );
+                        if (!pinOk || !context.mounted) return;
                         final res = widget.repository.requestCashAdvance(
                           guardId: guard.id,
                           amountIdr: amount,

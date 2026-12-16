@@ -782,5 +782,8 @@
   "qrTurnOnTitle": "Wajibke scan QR?",
   "qrTurnOnBody": "Sawise diurupke, satpam ora bisa foto patroli ing pos tanpa scan QR. Pesthekake stiker QR wis ditempel ing kabeh pos.",
   "qrTurnOnConfirm": "Urupke",
-  "qrTurnOnSeeStickers": "Deleng QR dhisik"
+  "qrTurnOnSeeStickers": "Deleng QR dhisik",
+  "guardPinConfirmTitle": "PIN {name}",
+  "guardPinConfirmBody": "Ketik PIN satpam iki. Ing HP Pos, PIN mesthekake pengajuan lan mungkasi shift mung ditindakake satpam kasebut dhewe.",
+  "guardPinConfirmAction": "Lanjut"
 }

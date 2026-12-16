@@ -782,5 +782,8 @@
   "qrTurnOnTitle": "Wajibin scan QR?",
   "qrTurnOnBody": "Abis dinyalain, satpam kagak bisa foto patroli di pos tanpa scan QR. Pastiin stiker QR udah ditempel di semua pos.",
   "qrTurnOnConfirm": "Nyalain",
-  "qrTurnOnSeeStickers": "Liat QR dulu"
+  "qrTurnOnSeeStickers": "Liat QR dulu",
+  "guardPinConfirmTitle": "PIN {name}",
+  "guardPinConfirmBody": "Ketik PIN satpam ini. Di HP Pos, PIN mastiin pengajuan ama selesai shift cuman dilakuin ama satpam itu sendiri.",
+  "guardPinConfirmAction": "Lanjut"
 }

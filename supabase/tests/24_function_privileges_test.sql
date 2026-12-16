@@ -218,6 +218,7 @@ SELECT is(
         'assign_complaint',
         'assign_shift_guard',
         'claim_shift_offer_v2',
+        'confirm_guard_pin',
         'create_logbook_entry',
         'create_pos_pairing_code',
         'deactivate_checkpoint',

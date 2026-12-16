@@ -4801,6 +4801,24 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Lihat QR dulu'**
   String get qrTurnOnSeeStickers;
+
+  /// No description provided for @guardPinConfirmTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'PIN {name}'**
+  String guardPinConfirmTitle(String name);
+
+  /// No description provided for @guardPinConfirmBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Ketik PIN satpam ini. Di HP Pos, PIN memastikan pengajuan dan akhir shift hanya dilakukan oleh satpam itu sendiri.'**
+  String get guardPinConfirmBody;
+
+  /// No description provided for @guardPinConfirmAction.
+  ///
+  /// In id, this message translates to:
+  /// **'Lanjut'**
+  String get guardPinConfirmAction;
 }
 
 class _AppLocalizationsDelegate

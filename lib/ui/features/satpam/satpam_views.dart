@@ -28,6 +28,7 @@ import 'package:jaga_komplek/ui/core/widgets/push_activation_card.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
+import 'package:jaga_komplek/ui/features/satpam/guard_pin_confirm.dart';
 import 'package:jaga_komplek/ui/features/satpam/patrol_qr_scan_page.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
@@ -777,6 +778,14 @@ class _ShiftEndCardState extends State<_ShiftEndCard> {
       ),
     );
     if (ok != true || !mounted) return;
+    // AB-27: di HP Pos, akhir shift perlu PIN satpam itu.
+    final pinOk = await confirmGuardPinIfPostPhone(
+      context,
+      repository: repo,
+      guardId: widget.guard.id,
+      guardName: widget.guard.fullName,
+    );
+    if (!pinOk || !mounted) return;
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
     final res = await endGuardShiftEverywhere(
@@ -1901,13 +1910,22 @@ class _LeaveSwapViewState extends State<LeaveSwapView> {
                 AppPrimaryButton(
                   label: context.l10n.submitRequestBtn,
                   icon: Icons.send_outlined,
-                  onPressed: () {
+                  onPressed: () async {
                     if (!(_formKey.currentState?.validate() ?? false)) return;
-                    final guardId = widget.repository.currentGuard?.id;
-                    if (guardId == null) {
+                    final guard = widget.repository.currentGuard;
+                    if (guard == null) {
                       _showNeedCheckIn(context);
                       return;
                     }
+                    final guardId = guard.id;
+                    // AB-27: di HP Pos, izin perlu PIN satpam itu.
+                    final pinOk = await confirmGuardPinIfPostPhone(
+                      context,
+                      repository: widget.repository,
+                      guardId: guardId,
+                      guardName: guard.fullName,
+                    );
+                    if (!pinOk || !context.mounted) return;
                     final res = widget.repository.requestLeaveOrSwap(
                       guardId: guardId,
                       requestType: _requestType,

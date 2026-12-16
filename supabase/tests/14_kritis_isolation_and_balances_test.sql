@@ -82,7 +82,7 @@ SELECT is((SELECT count(*) FROM payslips WHERE guard_id = '14000000-0000-0000-00
 SELECT throws_ok(
   $$SELECT request_cash_advance('14000000-0000-0000-0000-000000000302', 200000, 'Kasbon palsu')$$,
   'P0001',
-  'FORBIDDEN: Tidak berhak mengajukan kasbon untuk satpam ini.',
+  'FORBIDDEN',
   'K-08: satpam 1 dilarang mengajukan kasbon atas nama satpam 2'
 );
 SELECT lives_ok(

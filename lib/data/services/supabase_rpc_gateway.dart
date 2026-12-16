@@ -140,6 +140,8 @@ final class SupabaseErrorMapper {
       'Anda baru diundang oleh pengusul, jadi persetujuan harus dari pengurus lain.',
     ),
     ('ALREADY_APPROVED', 'Anda sudah menyetujui usulan ini.'),
+    // AB-27 (0106).
+    ('PIN_REQUIRED', 'Masukkan PIN satpam dulu untuk melanjutkan.'),
     // AB-19 (0103).
     (
       'DISPUTE_EXISTS',
@@ -686,6 +688,14 @@ final class SupabaseErrorMapper {
         code: 'PAIR_CODE_INVALID',
         message: 'Kode QR tidak dikenal. Periksa ulang kode dari pengurus.',
       );
+    }
+    // INVALID_DATE is raised by several RPCs (opening balance, extra
+    // activity in 0106); the server hint says which date is wrong.
+    if (upper.contains('INVALID_DATE') && !upper.contains('INVALID_DATES')) {
+      final hint = error is PostgrestException ? error.hint?.trim() : null;
+      if (hint != null && hint.isNotEmpty) {
+        return AppException(code: 'INVALID_DATE', message: hint);
+      }
     }
     // Form validation raised by onboarding RPCs (0017, 0018).
     for (final (code, message) in _formErrors) {
@@ -1649,6 +1659,31 @@ class SupabaseRpcGateway {
       await _transport.callRpc('guard_end_shift', <String, dynamic>{
         'p_guard_id': guardId,
       });
+    });
+  }
+
+  /// AB-27 (0106): checks the PIN of the guard on duty at this post phone
+  /// before a cash advance, leave request or ending the shift. A correct PIN
+  /// is good for one such action within 5 minutes.
+  Future<AppResult<void>> confirmGuardPin({
+    required String guardId,
+    required String pin,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'confirm_guard_pin',
+        <String, dynamic>{'p_guard_id': guardId, 'p_pin': pin},
+      );
+      if (res['ok'] != true) {
+        final code = res['code'];
+        final message = res['message'];
+        throw AppException(
+          code: code is String ? code : 'INVALID_PIN',
+          message: message is String && message.isNotEmpty
+              ? message
+              : 'PIN satpam tidak sesuai.',
+        );
+      }
     });
   }
 

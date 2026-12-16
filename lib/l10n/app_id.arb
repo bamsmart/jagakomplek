@@ -1265,5 +1265,15 @@
   "qrTurnOnTitle": "Wajibkan scan QR?",
   "qrTurnOnBody": "Setelah dinyalakan, satpam tidak bisa foto patroli di pos tanpa scan QR. Pastikan stiker QR sudah tertempel di semua pos.",
   "qrTurnOnConfirm": "Nyalakan",
-  "qrTurnOnSeeStickers": "Lihat QR dulu"
+  "qrTurnOnSeeStickers": "Lihat QR dulu",
+  "guardPinConfirmTitle": "PIN {name}",
+  "@guardPinConfirmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "guardPinConfirmBody": "Ketik PIN satpam ini. Di HP Pos, PIN memastikan pengajuan dan akhir shift hanya dilakukan oleh satpam itu sendiri.",
+  "guardPinConfirmAction": "Lanjut"
 }

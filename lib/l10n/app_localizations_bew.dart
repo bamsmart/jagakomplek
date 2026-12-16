@@ -2720,4 +2720,16 @@ class AppLocalizationsBew extends AppLocalizations {
 
   @override
   String get qrTurnOnSeeStickers => 'Liat QR dulu';
+
+  @override
+  String guardPinConfirmTitle(String name) {
+    return 'PIN $name';
+  }
+
+  @override
+  String get guardPinConfirmBody =>
+      'Ketik PIN satpam ini. Di HP Pos, PIN mastiin pengajuan ama selesai shift cuman dilakuin ama satpam itu sendiri.';
+
+  @override
+  String get guardPinConfirmAction => 'Lanjut';
 }

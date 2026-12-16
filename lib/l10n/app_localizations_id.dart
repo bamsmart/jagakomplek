@@ -2725,4 +2725,16 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get qrTurnOnSeeStickers => 'Lihat QR dulu';
+
+  @override
+  String guardPinConfirmTitle(String name) {
+    return 'PIN $name';
+  }
+
+  @override
+  String get guardPinConfirmBody =>
+      'Ketik PIN satpam ini. Di HP Pos, PIN memastikan pengajuan dan akhir shift hanya dilakukan oleh satpam itu sendiri.';
+
+  @override
+  String get guardPinConfirmAction => 'Lanjut';
 }

@@ -1,7 +1,34 @@
 // Tes aplikasi untuk perbaikan keamanan prioritas sedang (AB-15..AB-27).
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+class _FakeRpcTransport implements SupabaseRpcTransport {
+  final Map<String, Map<String, dynamic>> responses =
+      <String, Map<String, dynamic>>{};
+  final List<({String fn, Map<String, dynamic> params})> calls =
+      <({String fn, Map<String, dynamic> params})>[];
+
+  @override
+  Future<Map<String, dynamic>> callRpc(
+    String functionName,
+    Map<String, dynamic> params,
+  ) async {
+    calls.add((fn: functionName, params: params));
+    final res = responses[functionName];
+    if (res == null) throw StateError('Unhandled RPC: $functionName');
+    return res;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> callRpcList(
+    String functionName,
+    Map<String, dynamic> params,
+  ) async {
+    throw StateError('Unhandled list RPC: $functionName');
+  }
+}
 
 void main() {
   group('AB-15 keluhan', () {
@@ -109,6 +136,54 @@ void main() {
 
     test('nilai umpan balik di luar 1 sampai 5 diberi pesan jelas', () {
       expect(SupabaseErrorMapper.map('INVALID_RATING').code, 'INVALID_RATING');
+    });
+  });
+
+  group('AB-27 aksi satpam atas nama sendiri', () {
+    test('HP Pos tanpa PIN diberi pesan untuk memasukkan PIN', () {
+      final e = SupabaseErrorMapper.map(
+        const PostgrestException(
+          message: 'PIN_REQUIRED',
+          code: 'P0001',
+          hint: 'Masukkan PIN satpam dulu untuk melanjutkan.',
+        ),
+      );
+      expect(e.code, 'PIN_REQUIRED');
+      expect(e.message, contains('PIN satpam'));
+    });
+
+    test('tanggal aktivitas terlalu lama memakai petunjuk dari server', () {
+      final e = SupabaseErrorMapper.map(
+        const PostgrestException(
+          message: 'INVALID_DATE',
+          code: 'P0001',
+          hint: 'Laporan aktivitas hanya bisa dikirim paling lama 24 jam.',
+        ),
+      );
+      expect(e.code, 'INVALID_DATE');
+      expect(e.message, contains('24 jam'));
+    });
+
+    test('PIN benar diterima, PIN salah membawa pesan dari server', () async {
+      final transport = _FakeRpcTransport();
+      final rpc = SupabaseRpcGateway(transport);
+      transport.responses['confirm_guard_pin'] = <String, dynamic>{'ok': true};
+      final good = await rpc.confirmGuardPin(guardId: 'g1', pin: '482915');
+      expect(good.isSuccess, isTrue);
+      expect(transport.calls.single.params, <String, dynamic>{
+        'p_guard_id': 'g1',
+        'p_pin': '482915',
+      });
+
+      transport.responses['confirm_guard_pin'] = <String, dynamic>{
+        'ok': false,
+        'code': 'INVALID_PIN',
+        'message': 'PIN salah (1/5).',
+      };
+      final bad = await rpc.confirmGuardPin(guardId: 'g1', pin: '000000');
+      expect(bad.isFailure, isTrue);
+      expect(bad.errorOrNull!.code, 'INVALID_PIN');
+      expect(bad.errorOrNull!.message, 'PIN salah (1/5).');
     });
   });
 }
