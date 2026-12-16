@@ -85,6 +85,8 @@
   "quickTileRating": "Rating",
   "announcementRead": "Dibaca",
   "announcementNew": "Anyar",
+  "announcementSensitiveWarning": "Ati-ati: pengumuman ieu aya link atawa nomer. Bayar iuran ngan ka rekening anu aya dina kaca pamayaran aplikasi.",
+  "announcementHeldLabel": "Ngantosan persetujuan pengurus séjén",
   "emergencyIdleLabel": "DARURAT · tahan {totalSeconds} detik",
   "emergencyTapHint": "Tahan {totalSeconds} detik ulah dileupaskeun",
   "emergencyHoldingLabel": "Nahan darurat... ({remainingSeconds} dtk)",

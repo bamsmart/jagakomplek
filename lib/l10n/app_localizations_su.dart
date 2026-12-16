@@ -291,6 +291,13 @@ class AppLocalizationsSu extends AppLocalizations {
   String get announcementNew => 'Anyar';
 
   @override
+  String get announcementSensitiveWarning =>
+      'Ati-ati: pengumuman ieu aya link atawa nomer. Bayar iuran ngan ka rekening anu aya dina kaca pamayaran aplikasi.';
+
+  @override
+  String get announcementHeldLabel => 'Ngantosan persetujuan pengurus séjén';
+
+  @override
   String emergencyIdleLabel(int totalSeconds) {
     return 'DARURAT · tahan $totalSeconds detik';
   }

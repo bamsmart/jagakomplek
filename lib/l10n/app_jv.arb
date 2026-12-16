@@ -85,6 +85,8 @@
   "quickTileRating": "Rating",
   "announcementRead": "Diwaca",
   "announcementNew": "Anyar",
+  "announcementSensitiveWarning": "Ati-ati: pengumuman iki ana link utawa nomer. Bayar iuran mung menyang rekening sing ana ing kaca pembayaran aplikasi.",
+  "announcementHeldLabel": "Ngenteni persetujuan pengurus liyane",
   "emergencyIdleLabel": "DARURAT · tahan {totalSeconds} detik",
   "emergencyTapHint": "Tahan {totalSeconds} detik aja diculake",
   "emergencyHoldingLabel": "Nahan darurat... ({remainingSeconds} dtk)",

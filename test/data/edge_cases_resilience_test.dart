@@ -647,7 +647,9 @@ void main() {
             AppException(code: 'FORBIDDEN', message: 'Tidak diizinkan'),
           ),
           onCloudPublishAnnouncement: (_) async =>
-              const AppSuccess<String>('ann-server-uuid-99'),
+              const AppSuccess<PublishedAnnouncement>(
+                PublishedAnnouncement(id: 'ann-server-uuid-99'),
+              ),
           onCloudSubmitComplaint: (_) async => const AppFailure<String>(
             AppException(code: 'ANON_LIMIT_REACHED', message: 'Batas tercapai'),
           ),

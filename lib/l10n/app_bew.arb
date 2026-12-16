@@ -85,6 +85,8 @@
   "quickTileRating": "Rating",
   "announcementRead": "Udeh dibace",
   "announcementNew": "Baru nih",
+  "announcementSensitiveWarning": "Ati-ati: pengumuman ini ade link atawa nomor. Bayar iuran cuman ke rekening nyang ada di halaman bayar aplikasi.",
+  "announcementHeldLabel": "Nunggu disetujuin pengurus laen",
   "emergencyIdleLabel": "DARURAT · tahan {totalSeconds} detik",
   "emergencyTapHint": "Tahan {totalSeconds} detik jangan dilepas",
   "emergencyHoldingLabel": "Nahan darurat... ({remainingSeconds} dtk)",

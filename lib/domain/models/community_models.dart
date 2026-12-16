@@ -171,6 +171,8 @@ class Announcement {
     this.isImportant = false,
     this.readHouseIds = const <String>{},
     this.metaLine,
+    this.hasSensitiveContent = false,
+    this.isHeld = false,
   });
 
   final String id;
@@ -184,7 +186,15 @@ class Announcement {
   final Set<String> readHouseIds;
   final String? metaLine;
 
-  Announcement copyWith({String? id, Set<String>? readHouseIds}) {
+  /// AB-24: the text holds a link or a long number (account, phone). Residents
+  /// see a warning under it.
+  final bool hasSensitiveContent;
+
+  /// AB-24: waiting for a second committee member's approval; not yet sent
+  /// to residents.
+  final bool isHeld;
+
+  Announcement copyWith({String? id, Set<String>? readHouseIds, bool? isHeld}) {
     return Announcement(
       id: id ?? this.id,
       complexId: complexId,
@@ -196,8 +206,22 @@ class Announcement {
       isImportant: isImportant,
       readHouseIds: readHouseIds ?? this.readHouseIds,
       metaLine: metaLine,
+      hasSensitiveContent: hasSensitiveContent,
+      isHeld: isHeld ?? this.isHeld,
     );
   }
+}
+
+/// AB-24: server answer to `publish_announcement`.
+@immutable
+class PublishedAnnouncement {
+  const PublishedAnnouncement({required this.id, this.needsApproval = false});
+
+  final String id;
+
+  /// The announcement holds a link or long number and waits for a second
+  /// committee member before residents get it.
+  final bool needsApproval;
 }
 
 @immutable

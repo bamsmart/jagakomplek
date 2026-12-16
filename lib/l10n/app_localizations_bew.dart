@@ -292,6 +292,13 @@ class AppLocalizationsBew extends AppLocalizations {
   String get announcementNew => 'Baru nih';
 
   @override
+  String get announcementSensitiveWarning =>
+      'Ati-ati: pengumuman ini ade link atawa nomor. Bayar iuran cuman ke rekening nyang ada di halaman bayar aplikasi.';
+
+  @override
+  String get announcementHeldLabel => 'Nunggu disetujuin pengurus laen';
+
+  @override
   String emergencyIdleLabel(int totalSeconds) {
     return 'DARURAT · tahan $totalSeconds detik';
   }

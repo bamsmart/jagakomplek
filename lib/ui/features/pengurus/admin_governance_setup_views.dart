@@ -11,6 +11,7 @@ import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
+import 'package:jaga_komplek/ui/core/widgets/announcement_safety_note.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
@@ -499,7 +500,11 @@ class _AdminComplaintsAnnouncementsSectionState
                               _annBodyCtrl.clear();
                               _showMessage(
                                 context,
-                                'Pengumuman diterbitkan ke $_audience.',
+                                // AB-24: link/nomor panjang perlu dicek
+                                // pengurus lain dulu.
+                                res.valueOrNull!.hasSensitiveContent
+                                    ? 'Pengumuman berisi link atau nomor. Bila ada pengurus inti lain, pengumuman baru dikirim ke warga setelah salah satu dari mereka menyetujuinya.'
+                                    : 'Pengumuman diterbitkan ke $_audience.',
                               );
                             },
                       icon: const Icon(Icons.campaign, size: 18),
@@ -557,6 +562,7 @@ class _AdminComplaintsAnnouncementsSectionState
                         color: AppColors.textSecondary,
                       ),
                     ),
+                    AnnouncementSafetyNote(announcement: a),
                   ],
                 ),
               ),

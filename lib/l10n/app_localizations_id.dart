@@ -291,6 +291,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get announcementNew => 'Baru';
 
   @override
+  String get announcementSensitiveWarning =>
+      'Hati-hati: pengumuman ini berisi link atau nomor. Bayar iuran hanya ke rekening yang tertera di halaman pembayaran aplikasi.';
+
+  @override
+  String get announcementHeldLabel => 'Menunggu persetujuan pengurus lain';
+
+  @override
   String emergencyIdleLabel(int totalSeconds) {
     return 'DARURAT · tahan $totalSeconds detik';
   }

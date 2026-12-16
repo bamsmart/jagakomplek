@@ -10,6 +10,7 @@ import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
+import 'package:jaga_komplek/ui/core/widgets/announcement_safety_note.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
@@ -789,6 +790,7 @@ class _AnnouncementsViewState extends State<AnnouncementsView> {
                   a.body,
                   style: const TextStyle(fontSize: 14, height: 1.45),
                 ),
+                AnnouncementSafetyNote(announcement: a),
                 const SizedBox(height: 8),
                 Text(
                   'Oleh ${a.publishedByName} · ${a.readHouseIds.length} rumah sudah baca',

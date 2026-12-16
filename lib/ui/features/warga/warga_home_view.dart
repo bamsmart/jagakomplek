@@ -9,6 +9,7 @@ import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
+import 'package:jaga_komplek/ui/core/widgets/announcement_safety_note.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
@@ -358,6 +359,9 @@ class WargaHomeView extends StatelessWidget {
                                 fontSize: 14,
                                 color: AppColors.textSecondary,
                               ),
+                            ),
+                            AnnouncementSafetyNote(
+                              announcement: latestAnnouncement,
                             ),
                           ],
                         ),
