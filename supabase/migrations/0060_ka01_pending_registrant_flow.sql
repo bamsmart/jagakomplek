@@ -683,6 +683,13 @@ BEGIN
          NULL::boolean AS is_approved, NULL::boolean AS whatsapp_reminder_enabled
   INTO v_user;
 
+  SELECT NULL::uuid AS id, NULL::uuid AS complex_id, NULL::text AS status,
+         NULL::text AS proposed_block, NULL::text AS proposed_number,
+         NULL::text AS member_type, NULL::text AS house_status,
+         NULL::text AS rejection_note, NULL::boolean AS owner_conflict,
+         NULL::text AS complex_name, NULL::text AS join_code
+  INTO v_reg;
+
   IF v_complex_id IS NULL THEN
     v_reg_complex_id := app.current_registration_complex_id();
     v_reg_user_id := app.current_identity_user_id(v_reg_complex_id);
