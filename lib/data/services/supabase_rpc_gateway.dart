@@ -1645,7 +1645,9 @@ class SupabaseRpcGateway {
   Future<AppResult<RemotePatrolPhotoReceipt>> submitPatrolPhotoIdempotent({
     required String clientOperationId,
     required String roundId,
-    required String checkpointId,
+    // Null for a "Keliling komplek" photo taken before any patrol point was
+    // saved (patrol_photos.checkpoint_id is nullable since 0077).
+    required String? checkpointId,
     required String guardId,
     required String photoUrl,
     required String photoSha256,

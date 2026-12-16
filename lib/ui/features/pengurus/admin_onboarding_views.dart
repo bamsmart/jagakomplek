@@ -442,11 +442,20 @@ Future<void> _showSheet(BuildContext context, WidgetBuilder builder) {
     useSafeArea: true,
     showDragHandle: true,
     backgroundColor: AppColors.surface,
-    builder: (ctx) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-        child: builder(ctx),
+    // `useSafeArea` only keeps the sheet below the status bar; the bottom is
+    // left to the content. SafeArea(top: false) keeps the last button above
+    // the Android gesture/3-button navigation bar, and the keyboard inset
+    // lifts it above the keyboard (Flutter zeroes padding.bottom while the
+    // keyboard is open, so the two never add up).
+    builder: (ctx) => SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+        child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          child: builder(ctx),
+        ),
       ),
     ),
   );
@@ -2690,6 +2699,14 @@ class _CheckpointSheetState extends State<_CheckpointSheet> {
       setState(() => _error = BackendEnvironment.serverNotReadyMessage);
       return;
     }
+    // Name first: no point waiting up to 15 s for GPS to then be told the
+    // name is empty or already used.
+    final nameProblem = widget.repository.checkpointNameProblem(_name.text);
+    if (nameProblem != null) {
+      setState(() => _error = nameProblem);
+      return;
+    }
+    FocusScope.of(context).unfocus();
     setState(() {
       _busy = true;
       _error = null;
@@ -2697,6 +2714,11 @@ class _CheckpointSheetState extends State<_CheckpointSheet> {
     try {
       final fix = await widget.repository.locationService.currentFix();
       if (!mounted) return;
+      final fixProblem = KomplekOnboarding.checkpointFixProblem(fix);
+      if (fixProblem != null) {
+        setState(() => _error = fixProblem);
+        return;
+      }
       final session = AppSessionScope.maybeOf(context);
       final rpc = widget.repository.isDemoMode
           ? null
@@ -2743,7 +2765,7 @@ class _CheckpointSheetState extends State<_CheckpointSheet> {
   @override
   Widget build(BuildContext context) {
     final saved = widget.repository.checkpoints
-        .where((c) => !c.id.startsWith('cp_keliling_'))
+        .where((c) => !c.isWholeComplex)
         .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2756,6 +2778,10 @@ class _CheckpointSheetState extends State<_CheckpointSheet> {
           key: const ValueKey<String>('checkpoint_name_field'),
           controller: _name,
           textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) {
+            if (!_busy) unawaited(_saveHere());
+          },
           inputFormatters: AppInputFormatters.shortText,
           decoration: InputDecoration(
             labelText: context.l10n.fieldCheckpointName,
@@ -2772,7 +2798,11 @@ class _CheckpointSheetState extends State<_CheckpointSheet> {
         ),
         if (_error != null) ...<Widget>[
           const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: AppColors.dangerText)),
+          Text(
+            _error!,
+            key: const ValueKey<String>('checkpoint_error_text'),
+            style: TextStyle(color: AppColors.dangerText),
+          ),
         ],
         if (saved.isNotEmpty) ...<Widget>[
           const SizedBox(height: 16),

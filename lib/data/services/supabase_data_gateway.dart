@@ -9,6 +9,7 @@ import 'package:jaga_komplek/data/services/offline_photo_store.dart';
 import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
+import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Page envelope for long Supabase lists (transactions, payments, patrol rounds — F4.10).
@@ -1168,6 +1169,14 @@ class SupabaseDataGateway {
     }
   }
 
+  /// Patrol point id sent to `submit_patrol_photo_idempotent`: the virtual
+  /// "Keliling komplek" point is not a server row, so it goes as NULL.
+  static String? serverCheckpointId(String? localId) {
+    final id = localId?.trim() ?? '';
+    if (id.isEmpty || Checkpoint.isWholeComplexId(id)) return null;
+    return id;
+  }
+
   /// Converts arbitrary operation IDs (e.g. `op-pay-1`) into deterministic
   /// RFC-4122 UUIDs so Postgres `UUID` RPC arguments never reject legacy IDs.
   static String normalizeOperationUuid(String raw) {
@@ -1232,7 +1241,7 @@ class SupabaseDataGateway {
       final rpcRes = await rpcGateway.submitPatrolPhotoIdempotent(
         clientOperationId: normalizedOpId,
         roundId: normalizedRoundId,
-        checkpointId: (p['checkpointId'] as String?) ?? '',
+        checkpointId: serverCheckpointId(p['checkpointId'] as String?),
         guardId: (p['guardId'] as String?) ?? '',
         photoUrl: uploadedPath,
         photoSha256: (p['photoSha256'] as String?) ?? '',

@@ -333,12 +333,18 @@ Future<void> showTitipRumahFormSheet(
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     showDragHandle: true,
     builder: (ctx) => DisposeOnUnmount(
       notifiers: <ChangeNotifier>[notesCtrl, contactCtrl],
       child: StatefulBuilder(
         builder: (ctx, setModalState) {
-          final bottomInset = MediaQuery.viewInsetsOf(ctx).bottom;
+          // Keyboard height, or the Android navigation bar when the keyboard
+          // is closed (Flutter zeroes padding.bottom while it is open), so
+          // the Simpan button is never hidden behind either.
+          final bottomInset =
+              MediaQuery.viewInsetsOf(ctx).bottom +
+              MediaQuery.paddingOf(ctx).bottom;
           return Padding(
             padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + bottomInset),
             child: SingleChildScrollView(

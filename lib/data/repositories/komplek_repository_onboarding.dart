@@ -301,7 +301,7 @@ extension KomplekOnboarding on KomplekRepository {
   /// Stand-in patrol point before real points are saved: no GPS radius check
   /// against a point (GPS is still recorded with every photo).
   static Checkpoint wholeComplexCheckpoint(ComplexConfig config) => Checkpoint(
-    id: 'cp_keliling_${config.complexId}',
+    id: Checkpoint.wholeComplexId(config.complexId),
     complexId: config.complexId,
     name: 'Keliling komplek',
     latitude: 0,
@@ -374,9 +374,7 @@ extension KomplekOnboarding on KomplekRepository {
   ComplexReadiness get readiness => _serverReadiness ?? _localReadiness();
 
   ComplexReadiness _localReadiness() {
-    final realCheckpoints = _checkpoints.where(
-      (c) => !c.id.startsWith('cp_keliling_'),
-    );
+    final realCheckpoints = _checkpoints.where((c) => !c.isWholeComplex);
     final now = nowWib;
     final done = <ReadinessItem>{
       if (otherCommitteeMembers.isNotEmpty) ReadinessItem.pengurusBergabung,
@@ -1254,6 +1252,49 @@ extension KomplekOnboarding on KomplekRepository {
     );
     _notify();
     return AppSuccess(added);
+  }
+
+  /// GPS worse than this is refused for a patrol point, here and by
+  /// `upsert_checkpoint` on the server.
+  static const double maxCheckpointGpsAccuracyMeters = 50;
+
+  /// Longest patrol point name `upsert_checkpoint` accepts.
+  static const int maxCheckpointNameLength = 60;
+
+  /// Checks a new patrol point's name before the GPS is read, so a typo is
+  /// reported at once instead of after waiting for a fix. Null when fine.
+  String? checkpointNameProblem(String name) {
+    final clean = name.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (clean.length < 2) return 'Isi nama titik dulu, misalnya Gang Mawar.';
+    if (clean.length > maxCheckpointNameLength) {
+      return 'Nama titik terlalu panjang (maksimal $maxCheckpointNameLength huruf).';
+    }
+    final taken = _checkpoints.any(
+      (c) => !c.isWholeComplex && c.name.toLowerCase() == clean.toLowerCase(),
+    );
+    if (taken) return 'Titik $clean sudah ada. Pakai nama lain.';
+    return null;
+  }
+
+  /// Checks a GPS fix before it becomes a patrol point. Guards' photos are
+  /// measured against this spot, so a fake, approximate or blurry fix is
+  /// refused with a message that says what to change. Null when fine.
+  static String? checkpointFixProblem(LocationFix fix) {
+    if (fix.isMocked) {
+      return 'Terdeteksi aplikasi lokasi palsu. Matikan aplikasi itu lalu simpan lagi.';
+    }
+    if (fix.latitude == 0 && fix.longitude == 0) {
+      return 'Lokasi belum terbaca. Nyalakan GPS lalu coba lagi.';
+    }
+    if (fix.accuracyMeters <= maxCheckpointGpsAccuracyMeters) return null;
+    if (fix.isApproximate) {
+      return 'Izin lokasi masih "Perkiraan". Buka Pengaturan > Aplikasi > '
+          'Jaga Komplek > Izin > Lokasi, nyalakan "Gunakan lokasi akurat", '
+          'lalu simpan lagi.';
+    }
+    return 'Sinyal GPS kurang tepat (±${fix.accuracyMeters.round()} m, '
+        'maksimal ${maxCheckpointGpsAccuracyMeters.round()} m). Pindah ke '
+        'tempat terbuka, tunggu sebentar, lalu simpan lagi.';
   }
 
   /// "Simpan lokasi gang ini": the coordinator stands at a spot and saves it

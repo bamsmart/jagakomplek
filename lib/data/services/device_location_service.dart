@@ -11,6 +11,7 @@ class LocationFix {
     required this.longitude,
     required this.accuracyMeters,
     this.isMocked = false,
+    this.isApproximate = false,
   });
 
   final double latitude;
@@ -19,6 +20,10 @@ class LocationFix {
 
   /// True when Android reports the fix came from a mock-location app.
   final bool isMocked;
+
+  /// True when the person only allowed "Perkiraan" (approximate) location on
+  /// Android 12+, so the fix can be off by a kilometre or more.
+  final bool isApproximate;
 }
 
 /// Typed failure for GPS problems, with a resident/guard-friendly message.
@@ -72,6 +77,7 @@ class GeolocatorLocationService implements DeviceLocationService {
               'Izin lokasi ditolak. Buka Pengaturan > Aplikasi > Jaga Komplek > Izin, lalu izinkan Lokasi.',
         );
       }
+      final isApproximate = await _isApproximateOnly();
       final pos = await Geolocator.getCurrentPosition(
         locationSettings: LocationSettings(
           accuracy: LocationAccuracy.high,
@@ -83,6 +89,7 @@ class GeolocatorLocationService implements DeviceLocationService {
         longitude: pos.longitude,
         accuracyMeters: pos.accuracy,
         isMocked: pos.isMocked,
+        isApproximate: isApproximate,
       );
     } on LocationException {
       rethrow;
@@ -100,6 +107,17 @@ class GeolocatorLocationService implements DeviceLocationService {
         message:
             'Lokasi belum didapat. Pastikan di tempat terbuka lalu coba lagi.',
       );
+    }
+  }
+
+  /// Android 12+ lets the person grant only approximate location. Platforms
+  /// without the check (web) count as precise.
+  static Future<bool> _isApproximateOnly() async {
+    try {
+      return await Geolocator.getLocationAccuracy() ==
+          LocationAccuracyStatus.reduced;
+    } catch (_) {
+      return false;
     }
   }
 }

@@ -446,6 +446,20 @@ class Checkpoint {
   final double longitude;
   final int radiusMeters;
   final int sortOrder;
+
+  /// Id prefix of the virtual "Keliling komplek" point that stands in until
+  /// the coordinator saves real points. It never exists on the server: its
+  /// photos are stored there with `checkpoint_id = NULL`.
+  static const String wholeComplexIdPrefix = 'cp_keliling_';
+
+  static String wholeComplexId(String complexId) =>
+      '$wholeComplexIdPrefix$complexId';
+
+  static bool isWholeComplexId(String id) =>
+      id.startsWith(wholeComplexIdPrefix);
+
+  /// True for the virtual "Keliling komplek" point.
+  bool get isWholeComplex => isWholeComplexId(id);
 }
 
 @immutable

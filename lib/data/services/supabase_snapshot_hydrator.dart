@@ -489,9 +489,12 @@ final class SupabaseSnapshotHydrator {
     final photosByRound = <String, List<PatrolPhotoCapture>>{};
     for (final row in snapshot.patrolPhotos) {
       final roundId = row['round_id'] as String?;
-      final cpId = row['checkpoint_id'] as String?;
+      // NULL = "Keliling komplek" photo taken before any point was saved.
+      final cpId =
+          (row['checkpoint_id'] as String?) ??
+          Checkpoint.wholeComplexId(complexId);
       final gId = row['guard_id'] as String?;
-      if (roundId == null || cpId == null || gId == null) continue;
+      if (roundId == null || gId == null) continue;
       photosByRound
           .putIfAbsent(roundId, () => <PatrolPhotoCapture>[])
           .add(
@@ -1207,6 +1210,7 @@ final class SupabaseSnapshotHydrator {
         );
       case SnapshotSlice.patrol:
         final patrol = _mapPatrol(
+          complexId: complexId,
           roundRows: slice.patrolRounds ?? const <Map<String, dynamic>>[],
           photoRows: slice.patrolPhotos ?? const <Map<String, dynamic>>[],
           extraRows: slice.extraActivities ?? const <Map<String, dynamic>>[],
@@ -1680,6 +1684,7 @@ final class SupabaseSnapshotHydrator {
     List<PointLedgerEntry> pointLedger,
   })
   _mapPatrol({
+    required String complexId,
     required List<Map<String, dynamic>> roundRows,
     required List<Map<String, dynamic>> photoRows,
     required List<Map<String, dynamic>> extraRows,
@@ -1689,9 +1694,12 @@ final class SupabaseSnapshotHydrator {
     final photosByRound = <String, List<PatrolPhotoCapture>>{};
     for (final row in photoRows) {
       final roundId = row['round_id'] as String?;
-      final cpId = row['checkpoint_id'] as String?;
+      // NULL = "Keliling komplek" photo taken before any point was saved.
+      final cpId =
+          (row['checkpoint_id'] as String?) ??
+          Checkpoint.wholeComplexId(complexId);
       final gId = row['guard_id'] as String?;
-      if (roundId == null || cpId == null || gId == null) continue;
+      if (roundId == null || gId == null) continue;
       photosByRound
           .putIfAbsent(roundId, () => <PatrolPhotoCapture>[])
           .add(
