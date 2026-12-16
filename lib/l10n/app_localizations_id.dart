@@ -2506,4 +2506,37 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get guardLinkNeedsConnection =>
       'Perlu internet untuk membuat link baru. Coba lagi saat sinyal ada.';
+
+  @override
+  String get financeApprovalsTitle => 'Perlu persetujuan pengurus';
+
+  @override
+  String get financeApprovalsHint =>
+      'Perubahan ini baru berlaku setelah disetujui pengurus lain.';
+
+  @override
+  String financeApprovalFrom(String name) {
+    return 'Diajukan $name';
+  }
+
+  @override
+  String get financeApprovalWaitingOther =>
+      'Menunggu persetujuan pengurus lain';
+
+  @override
+  String financeApprovalWriteoff(String amount) {
+    return 'Hapus juga tagihan lama rumah ini ($amount)';
+  }
+
+  @override
+  String get financeApprovalApprove => 'Setujui';
+
+  @override
+  String get financeApprovalReject => 'Tolak';
+
+  @override
+  String get financeApprovalApproved => 'Disetujui. Perubahan sudah berlaku.';
+
+  @override
+  String get financeApprovalRejected => 'Permintaan ditolak.';
 }

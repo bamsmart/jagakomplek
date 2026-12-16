@@ -1174,5 +1174,20 @@
   "@guardLinkMessage": {
     "placeholders": { "name": { "type": "String" }, "link": { "type": "String" } }
   },
-  "guardLinkNeedsConnection": "Perlu internet untuk membuat link baru. Coba lagi saat sinyal ada."
+  "guardLinkNeedsConnection": "Perlu internet untuk membuat link baru. Coba lagi saat sinyal ada.",
+  "financeApprovalsTitle": "Perlu persetujuan pengurus",
+  "financeApprovalsHint": "Perubahan ini baru berlaku setelah disetujui pengurus lain.",
+  "financeApprovalFrom": "Diajukan {name}",
+  "@financeApprovalFrom": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "financeApprovalWaitingOther": "Menunggu persetujuan pengurus lain",
+  "financeApprovalWriteoff": "Hapus juga tagihan lama rumah ini ({amount})",
+  "@financeApprovalWriteoff": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "financeApprovalApprove": "Setujui",
+  "financeApprovalReject": "Tolak",
+  "financeApprovalApproved": "Disetujui. Perubahan sudah berlaku.",
+  "financeApprovalRejected": "Permintaan ditolak."
 }

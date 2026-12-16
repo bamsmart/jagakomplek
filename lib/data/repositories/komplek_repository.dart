@@ -4056,13 +4056,8 @@ class KomplekRepository extends ChangeNotifier {
       mergedIntoHouseId: target.id,
       agreementNote: 'Digabung dengan ${target.displayLabel} (bayar 1 iuran)',
     );
-    final prevBills = List<BillItem>.from(_bills);
-    _bills = _bills.map((b) {
-      if (b.houseId == child.id && b.status == BillStatus.unpaid) {
-        return b.copyWith(status: BillStatus.exempt);
-      }
-      return b;
-    }).toList();
+    // AB-26: old unpaid bills stay; another committee member decides
+    // whether to write them off when approving the merge.
     _appendAudit(
       module: 'houses',
       action: 'Gabungkan rumah ${child.displayLabel} ke ${target.displayLabel}',
@@ -4079,7 +4074,6 @@ class KomplekRepository extends ChangeNotifier {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
               _houses[childIdx] = child;
-              _bills = prevBills;
               notifyListeners();
             }
             _reportCloudWriteFailure(res.errorOrNull!);

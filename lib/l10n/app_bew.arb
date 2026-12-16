@@ -723,5 +723,14 @@
   "guardLinkScanHint": "Mendingan link ini dibuka langsung di HP satpam, jangan dikirim lewat grup. Berlaku 24 jam, dan pengurus kudu konfirmasi HP-nya.",
   "guardShareLinkTo": "Kirim link ke WA {name}",
   "guardLinkMessage": "Halo {name}, ini tautan masuk Jaga Komplek buat situ. Pasang aplikasinya terus buka tautan ini buat bikin PIN sendiri: {link} (berlaku 24 jam).",
-  "guardLinkNeedsConnection": "Butuh internet buat bikin link baru. Coba lagi kalo ada sinyal."
+  "guardLinkNeedsConnection": "Butuh internet buat bikin link baru. Coba lagi kalo ada sinyal.",
+  "financeApprovalsTitle": "Perlu persetujuan pengurus",
+  "financeApprovalsHint": "Perubahan ini baru berlaku kalo udah disetujuin pengurus laen.",
+  "financeApprovalFrom": "Diajuin {name}",
+  "financeApprovalWaitingOther": "Nunggu persetujuan pengurus laen",
+  "financeApprovalWriteoff": "Apus juga tagihan lama rumah ini ({amount})",
+  "financeApprovalApprove": "Setujuin",
+  "financeApprovalReject": "Tolak",
+  "financeApprovalApproved": "Udah disetujuin. Perubahan udah berlaku.",
+  "financeApprovalRejected": "Permintaan ditolak."
 }

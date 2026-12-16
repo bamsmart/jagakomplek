@@ -4444,6 +4444,60 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Perlu internet untuk membuat link baru. Coba lagi saat sinyal ada.'**
   String get guardLinkNeedsConnection;
+
+  /// No description provided for @financeApprovalsTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Perlu persetujuan pengurus'**
+  String get financeApprovalsTitle;
+
+  /// No description provided for @financeApprovalsHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Perubahan ini baru berlaku setelah disetujui pengurus lain.'**
+  String get financeApprovalsHint;
+
+  /// No description provided for @financeApprovalFrom.
+  ///
+  /// In id, this message translates to:
+  /// **'Diajukan {name}'**
+  String financeApprovalFrom(String name);
+
+  /// No description provided for @financeApprovalWaitingOther.
+  ///
+  /// In id, this message translates to:
+  /// **'Menunggu persetujuan pengurus lain'**
+  String get financeApprovalWaitingOther;
+
+  /// No description provided for @financeApprovalWriteoff.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus juga tagihan lama rumah ini ({amount})'**
+  String financeApprovalWriteoff(String amount);
+
+  /// No description provided for @financeApprovalApprove.
+  ///
+  /// In id, this message translates to:
+  /// **'Setujui'**
+  String get financeApprovalApprove;
+
+  /// No description provided for @financeApprovalReject.
+  ///
+  /// In id, this message translates to:
+  /// **'Tolak'**
+  String get financeApprovalReject;
+
+  /// No description provided for @financeApprovalApproved.
+  ///
+  /// In id, this message translates to:
+  /// **'Disetujui. Perubahan sudah berlaku.'**
+  String get financeApprovalApproved;
+
+  /// No description provided for @financeApprovalRejected.
+  ///
+  /// In id, this message translates to:
+  /// **'Permintaan ditolak.'**
+  String get financeApprovalRejected;
 }
 
 class _AppLocalizationsDelegate

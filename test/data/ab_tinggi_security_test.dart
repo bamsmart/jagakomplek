@@ -207,6 +207,94 @@ void main() {
       expect(e.message, contains('HP lain'));
     });
   });
+
+  group('AB-26 aturan keuangan dua pengurus', () {
+    test(
+      'rumah sendiri, kasbon terlalu besar, dan kasbon ganda punya pesan jelas',
+      () {
+        expect(
+          SupabaseErrorMapper.map(Exception('SELF_HOUSE')).message,
+          contains('rumah Anda sendiri'),
+        );
+        expect(
+          SupabaseErrorMapper.map(Exception('AMOUNT_TOO_HIGH')).message,
+          contains('setengah gaji'),
+        );
+        expect(
+          SupabaseErrorMapper.map(Exception('ADVANCE_ALREADY_ACTIVE')).code,
+          'ADVANCE_ALREADY_ACTIVE',
+        );
+        expect(
+          SupabaseErrorMapper.map(Exception('SELF_APPROVAL')).message,
+          contains('pengurus lain'),
+        );
+      },
+    );
+
+    test(
+      'gabung rumah yang menunggu persetujuan tidak dianggap berhasil',
+      () async {
+        final t = _FakeRpcTransport();
+        t.handlers['merge_houses'] = (_) async => <String, dynamic>{
+          'pending_approval': true,
+          'approval_id': 'ap-1',
+        };
+        final res = await SupabaseRpcGateway(
+          t,
+        ).mergeHouses(childHouseId: 'h1', targetHouseId: 'h2');
+        expect(res.isFailure, isTrue);
+        expect(res.errorOrNull!.code, SupabaseRpcGateway.sentForApprovalCode);
+        expect(res.errorOrNull!.message, contains('pengurus lain'));
+      },
+    );
+
+    test('ubah status yang langsung berlaku tetap berhasil', () async {
+      final t = _FakeRpcTransport();
+      t.handlers['update_house_status'] = (_) async => <String, dynamic>{
+        'pending_approval': false,
+      };
+      final res = await SupabaseRpcGateway(
+        t,
+      ).updateHouseStatus(houseId: 'h1', status: 'rented');
+      expect(res.isSuccess, isTrue);
+    });
+
+    test('iuran tambahan biasa mengembalikan id komponen', () async {
+      final t = _FakeRpcTransport();
+      t.handlers['create_ad_hoc_fee'] = (_) async => <String, dynamic>{
+        'pending_approval': false,
+        'component_id': 'comp-1',
+      };
+      final res = await SupabaseRpcGateway(t).createAdHocFee(
+        name: 'Iuran 17-an',
+        monthlyAmountIdr: 20000,
+        startMonth: DateTime(2026, 12),
+        installmentMonths: 1,
+        targetStatuses: const <String>['occupied'],
+      );
+      expect(res.valueOrNull, 'comp-1');
+    });
+
+    test('daftar persetujuan dibaca dari server', () async {
+      final res = await SupabaseRpcGateway(
+        _ListOnly(<Map<String, dynamic>>[
+          <String, dynamic>{
+            'approval_id': 'ap-1',
+            'kind': 'merge_houses',
+            'summary': 'Rumah C-03 akan digabung ke D-04.',
+            'requested_by_name': 'Bendahara',
+            'requested_at': '2026-12-16T02:00:00Z',
+            'can_decide': true,
+            'unpaid_idr': 150000,
+          },
+        ]),
+      ).listFinanceApprovals();
+      final row = res.valueOrNull!.single;
+      expect(row.isHouseMerge, isTrue);
+      expect(row.canDecide, isTrue);
+      expect(row.unpaidIdr, 150000);
+    });
+  });
 }
 
 class _ListOnly extends _FakeRpcTransport {

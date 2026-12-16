@@ -2501,4 +2501,37 @@ class AppLocalizationsBew extends AppLocalizations {
   @override
   String get guardLinkNeedsConnection =>
       'Butuh internet buat bikin link baru. Coba lagi kalo ada sinyal.';
+
+  @override
+  String get financeApprovalsTitle => 'Perlu persetujuan pengurus';
+
+  @override
+  String get financeApprovalsHint =>
+      'Perubahan ini baru berlaku kalo udah disetujuin pengurus laen.';
+
+  @override
+  String financeApprovalFrom(String name) {
+    return 'Diajuin $name';
+  }
+
+  @override
+  String get financeApprovalWaitingOther => 'Nunggu persetujuan pengurus laen';
+
+  @override
+  String financeApprovalWriteoff(String amount) {
+    return 'Apus juga tagihan lama rumah ini ($amount)';
+  }
+
+  @override
+  String get financeApprovalApprove => 'Setujuin';
+
+  @override
+  String get financeApprovalReject => 'Tolak';
+
+  @override
+  String get financeApprovalApproved =>
+      'Udah disetujuin. Perubahan udah berlaku.';
+
+  @override
+  String get financeApprovalRejected => 'Permintaan ditolak.';
 }

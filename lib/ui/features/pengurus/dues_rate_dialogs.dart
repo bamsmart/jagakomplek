@@ -7,6 +7,7 @@ import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
+import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
@@ -353,7 +354,10 @@ Future<void> showRateChangeDialog(
       effectiveMonth: month,
     );
     error = res.errorOrNull?.message;
-    if (error == null) {
+    if (error == null && res.valueOrNull?['pending_approval'] == true) {
+      // AB-26: a big increase waits for another committee member.
+      error = SupabaseRpcGateway.sentForApprovalMessage;
+    } else if (error == null) {
       await session!.hydrateActiveCloudComplex(
         preserveRoute: true,
         inPlaceIfSameComplex: true,

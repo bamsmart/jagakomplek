@@ -2507,4 +2507,37 @@ class AppLocalizationsJv extends AppLocalizations {
   @override
   String get guardLinkNeedsConnection =>
       'Butuh internet kanggo gawe link anyar. Coba maneh yen ana sinyal.';
+
+  @override
+  String get financeApprovalsTitle => 'Butuh persetujuan pengurus';
+
+  @override
+  String get financeApprovalsHint =>
+      'Owahan iki lagi berlaku sawise disetujoni pengurus liyane.';
+
+  @override
+  String financeApprovalFrom(String name) {
+    return 'Diajokake $name';
+  }
+
+  @override
+  String get financeApprovalWaitingOther =>
+      'Ngenteni persetujuan pengurus liyane';
+
+  @override
+  String financeApprovalWriteoff(String amount) {
+    return 'Busak uga tagihan lawas omah iki ($amount)';
+  }
+
+  @override
+  String get financeApprovalApprove => 'Setujoni';
+
+  @override
+  String get financeApprovalReject => 'Tolak';
+
+  @override
+  String get financeApprovalApproved => 'Disetujoni. Owahan wis berlaku.';
+
+  @override
+  String get financeApprovalRejected => 'Panjaluk ditolak.';
 }

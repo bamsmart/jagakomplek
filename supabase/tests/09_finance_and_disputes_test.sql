@@ -57,7 +57,7 @@ SELECT isnt(
 
 -- 5. Ad-hoc fee creates bills
 SELECT isnt(
-  create_ad_hoc_fee('Iuran 17-an', 50000, DATE '2026-12-01', 1, ARRAY['occupied'])::UUID,
+  (create_ad_hoc_fee('Iuran 17-an', 50000, DATE '2026-12-01', 1, ARRAY['occupied'])->>'component_id')::UUID,
   NULL,
   'ketua dapat membuat iuran tambahan dan tagihan'
 );

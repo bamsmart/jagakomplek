@@ -2500,4 +2500,38 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get guardLinkNeedsConnection =>
       'You need internet to make a new link. Try again when you have signal.';
+
+  @override
+  String get financeApprovalsTitle => 'Needs committee approval';
+
+  @override
+  String get financeApprovalsHint =>
+      'These changes take effect only after another committee member approves.';
+
+  @override
+  String financeApprovalFrom(String name) {
+    return 'Requested by $name';
+  }
+
+  @override
+  String get financeApprovalWaitingOther =>
+      'Waiting for another committee member';
+
+  @override
+  String financeApprovalWriteoff(String amount) {
+    return 'Also write off this house\'s old bills ($amount)';
+  }
+
+  @override
+  String get financeApprovalApprove => 'Approve';
+
+  @override
+  String get financeApprovalReject => 'Reject';
+
+  @override
+  String get financeApprovalApproved =>
+      'Approved. The change is now in effect.';
+
+  @override
+  String get financeApprovalRejected => 'Request rejected.';
 }

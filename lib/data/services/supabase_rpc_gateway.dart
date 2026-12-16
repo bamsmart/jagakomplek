@@ -129,6 +129,26 @@ final class SupabaseErrorMapper {
       'Link ini sudah dibuka di HP lain. Minta link baru ke koordinator keamanan.',
     ),
     ('REQUEST_NOT_FOUND', 'Permintaan ini sudah diproses. Muat ulang halaman.'),
+    (
+      'SELF_HOUSE',
+      'Ini rumah Anda sendiri. Minta pengurus lain yang mencatat atau mengubahnya.',
+    ),
+    (
+      'AMOUNT_TOO_HIGH',
+      'Nominal kasbon terlalu besar. Paling banyak setengah gaji pokok.',
+    ),
+    (
+      'ADVANCE_ALREADY_ACTIVE',
+      'Masih ada kasbon yang berjalan atau menunggu persetujuan. Selesaikan dulu sebelum mengajukan lagi.',
+    ),
+    (
+      'APPROVAL_ALREADY_PENDING',
+      'Permintaan yang sama masih menunggu persetujuan pengurus lain.',
+    ),
+    (
+      'APPROVAL_EXPIRED',
+      'Permintaan ini sudah lewat 7 hari. Minta diajukan ulang.',
+    ),
     ('CHECKPOINT_REQUIRED', 'Pilih titik patroli dulu, lalu ambil foto lagi.'),
     ('QR_REQUIRED', 'Pindai QR di titik patroli dulu, lalu ambil foto.'),
     (
@@ -215,7 +235,7 @@ final class SupabaseErrorMapper {
     ),
     (
       'SELF_APPROVAL',
-      'Pendaftaran rumah Anda sendiri harus disetujui pengurus lain.',
+      'Ini harus disetujui pengurus lain, bukan oleh Anda sendiri.',
     ),
     ('ALREADY_MEMBER', 'Anda sudah memegang jabatan ini di komplek tersebut.'),
     // PIN satpam (F-09, 0069).
@@ -874,6 +894,44 @@ class RemoteGuardLinkRequest {
   final String guardName;
   final String? email;
   final DateTime? requestedAtUtc;
+}
+
+/// Permintaan yang menunggu persetujuan pengurus lain (AB-26).
+@immutable
+class RemoteFinanceApproval {
+  const RemoteFinanceApproval({
+    required this.approvalId,
+    required this.kind,
+    required this.summary,
+    required this.requestedByName,
+    required this.canDecide,
+    this.requestedAtUtc,
+    this.unpaidIdr = 0,
+  });
+
+  factory RemoteFinanceApproval.fromJson(Map<String, dynamic> json) {
+    final at = json['requested_at'];
+    final unpaid = json['unpaid_idr'];
+    return RemoteFinanceApproval(
+      approvalId: '${json['approval_id'] ?? ''}',
+      kind: (json['kind'] as String?) ?? '',
+      summary: (json['summary'] as String?) ?? '',
+      requestedByName: (json['requested_by_name'] as String?) ?? '',
+      canDecide: json['can_decide'] == true,
+      requestedAtUtc: at is String ? DateTime.tryParse(at)?.toUtc() : null,
+      unpaidIdr: unpaid is num ? unpaid.toInt() : 0,
+    );
+  }
+
+  final String approvalId;
+  final String kind;
+  final String summary;
+  final String requestedByName;
+  final bool canDecide;
+  final DateTime? requestedAtUtc;
+  final int unpaidIdr;
+
+  bool get isHouseMerge => kind == 'merge_houses';
 }
 
 /// Status QR pemasangan HP Pos di layar pengurus (AB-11).
@@ -2651,13 +2709,15 @@ class SupabaseRpcGateway {
     String? agreementNote,
   }) {
     return _guard(() async {
-      await _transport.callRpc('update_house_status', <String, dynamic>{
-        'p_house_id': houseId,
-        'p_status': status,
-        'p_vacant_fee_mode': ?vacantFeeMode,
-        'p_heir_process': ?heirProcess,
-        'p_agreement_note': ?agreementNote,
-      });
+      final res = await _transport
+          .callRpc('update_house_status', <String, dynamic>{
+            'p_house_id': houseId,
+            'p_status': status,
+            'p_vacant_fee_mode': ?vacantFeeMode,
+            'p_heir_process': ?heirProcess,
+            'p_agreement_note': ?agreementNote,
+          });
+      _throwIfSentForApproval(res);
     });
   }
 
@@ -2667,10 +2727,11 @@ class SupabaseRpcGateway {
     required String targetHouseId,
   }) {
     return _guard(() async {
-      await _transport.callRpc('merge_houses', <String, dynamic>{
+      final res = await _transport.callRpc('merge_houses', <String, dynamic>{
         'p_child_house_id': childHouseId,
         'p_target_house_id': targetHouseId,
       });
+      _throwIfSentForApproval(res);
     });
   }
 
@@ -3068,10 +3129,60 @@ class SupabaseRpcGateway {
             'p_installment_months': installmentMonths,
             'p_target_statuses': targetStatuses,
           });
-      final val = res['value'];
+      _throwIfSentForApproval(res);
+      final val = _resultMap(res)['component_id'] ?? res['value'];
       return val is String ? val : '';
     });
   }
+
+  /// AB-26: pending second-approval requests for the committee home card.
+  Future<AppResult<List<RemoteFinanceApproval>>> listFinanceApprovals() {
+    return _guard(() async {
+      final rows = await _transport.callRpcList(
+        'list_finance_approvals',
+        const <String, dynamic>{},
+      );
+      return rows
+          .map(RemoteFinanceApproval.fromJson)
+          .where((r) => r.approvalId.isNotEmpty)
+          .toList();
+    });
+  }
+
+  /// AB-26: another committee member approves or rejects a request.
+  Future<AppResult<void>> decideFinanceApproval({
+    required String approvalId,
+    required bool approve,
+    bool writeoffUnpaid = false,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('decide_finance_approval', <String, dynamic>{
+        'p_approval_id': approvalId,
+        'p_approve': approve,
+        'p_writeoff_unpaid': writeoffUnpaid,
+      });
+    });
+  }
+
+  static Map<String, dynamic> _resultMap(Map<String, dynamic> res) {
+    final value = res['value'];
+    if (value is Map) return Map<String, dynamic>.from(value);
+    return res;
+  }
+
+  /// AB-26: the server queued the change for another committee member.
+  static void _throwIfSentForApproval(Map<String, dynamic> res) {
+    if (_resultMap(res)['pending_approval'] == true) {
+      throw const AppException(
+        code: sentForApprovalCode,
+        message: sentForApprovalMessage,
+      );
+    }
+  }
+
+  static const String sentForApprovalCode = 'SENT_FOR_APPROVAL';
+  static const String sentForApprovalMessage =
+      'Sudah dikirim ke pengurus lain. Perubahan berlaku setelah disetujui.';
 
   /// Updates complex configuration and feature flags (`0045`).
   Future<AppResult<void>> updateComplexConfig(Map<String, dynamic> entries) {
