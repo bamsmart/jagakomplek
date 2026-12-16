@@ -950,6 +950,24 @@ abstract class AppLocalizations {
   /// **'Rumah Anda sudah mengirim penilaian periode ini'**
   String get alreadyRatedNotice;
 
+  /// No description provided for @guardRatingClosedNotice.
+  ///
+  /// In id, this message translates to:
+  /// **'Penilaian dibuka tanggal {startDay}–{endDay} {month}'**
+  String guardRatingClosedNotice(String startDay, String endDay, String month);
+
+  /// No description provided for @guardRatingOpenUntil.
+  ///
+  /// In id, this message translates to:
+  /// **'Penilaian dibuka sampai {endDay} {month}'**
+  String guardRatingOpenUntil(String endDay, String month);
+
+  /// No description provided for @guardRatingOpensButton.
+  ///
+  /// In id, this message translates to:
+  /// **'Dibuka tanggal {startDay} {month}'**
+  String guardRatingOpensButton(String startDay, String month);
+
   /// No description provided for @profileMoreTitle.
   ///
   /// In id, this message translates to:

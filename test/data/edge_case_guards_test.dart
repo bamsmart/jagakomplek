@@ -31,6 +31,9 @@ KomplekRepository _repoAs(CommitteePosition position) {
 
 const _dec = BillingMonth(2026, 12);
 
+/// AB-22: penilaian satpam hanya dibuka tanggal 20 sampai akhir bulan.
+DateTime _ratingOpenClock() => DateTime(2026, 12, 22, 9);
+
 void main() {
   group('Pembayaran warga', () {
     test('kirim bukti dua kali untuk bulan yang sama ditolak', () {
@@ -354,7 +357,7 @@ void main() {
     );
 
     test('warga hanya bisa menilai satpam sekali per periode, 1–5 bintang', () {
-      final repo = KomplekRepository.createPilotDemo();
+      final repo = KomplekRepository.createPilotDemo(clock: _ratingOpenClock);
       final guardId = repo.guards.first.id;
       expect(
         repo
@@ -730,6 +733,7 @@ void main() {
           founderName: 'Pak Ketua',
           founderBlock: 'A',
           founderNumber: '01',
+          clock: _ratingOpenClock,
         );
         final guardRes = repo.addGuardProfile(
           fullName: 'Pak Budi',
@@ -752,20 +756,17 @@ void main() {
     );
 
     test('komentar rating tersimpan per satpam, komentar kosong diabaikan', () {
-      final repo = KomplekRepository.createPilotDemo();
-      final eligible = repo.guardsEligibleForRating(
-        repo.lastClosedPayrollMonth,
-      );
-      expect(eligible.length, greaterThanOrEqualTo(2));
-      final a = eligible[0].guard.id;
-      final b = eligible[1].guard.id;
+      final repo = KomplekRepository.createPilotDemo(clock: _ratingOpenClock);
+      expect(repo.guards.length, greaterThanOrEqualTo(2));
+      final a = repo.guards[0].id;
+      final b = repo.guards[1].id;
       final res = repo.submitGuardRatings(
         starsByGuardId: <String, int>{a: 5, b: 3},
         commentsByGuardId: <String, String>{a: '  Sigap buka portal ', b: ' '},
       );
       expect(res.isSuccess, isTrue);
       GuardMonthlyRatingSummary of(String id) => repo.guardRatings.firstWhere(
-        (r) => r.guardId == id && r.periodMonth == repo.lastClosedPayrollMonth,
+        (r) => r.guardId == id && r.periodMonth == repo.guardRatingMonth,
       );
       expect(of(a).citizenComments.last, 'Sigap buka portal');
       expect(of(b).citizenComments, isNot(contains(' ')));

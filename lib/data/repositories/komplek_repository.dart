@@ -7777,7 +7777,13 @@ class KomplekRepository extends ChangeNotifier {
     String? comment,
     Map<String, String>? commentsByGuardId,
   }) {
-    final month = lastClosedPayrollMonth;
+    final month = guardRatingMonth;
+    if (!isGuardRatingOpen) {
+      return _fail(
+        'RATING_NOT_OPEN',
+        'Penilaian satpam ${month.label} dibuka tanggal $guardRatingOpenDay sampai $guardRatingLastDay ${month.fullName}.',
+      );
+    }
     if (isRatingMonthLocked(month)) {
       return _fail(
         'RATING_LOCKED',
@@ -7806,8 +7812,7 @@ class KomplekRepository extends ChangeNotifier {
       );
       final notes = note.isEmpty ? const <String>[] : <String>[note];
       final idx = _guardRatings.indexWhere(
-        (r) =>
-            r.guardId == entry.key && r.periodMonth == lastClosedPayrollMonth,
+        (r) => r.guardId == entry.key && r.periodMonth == month,
       );
       if (idx != -1) {
         final existing = _guardRatings[idx];
@@ -7823,7 +7828,7 @@ class KomplekRepository extends ChangeNotifier {
         _guardRatings.add(
           GuardMonthlyRatingSummary(
             guardId: entry.key,
-            periodMonth: lastClosedPayrollMonth,
+            periodMonth: month,
             citizenStars: <int>[entry.value],
             coordinatorStars: 4.0,
             citizenComments: notes,
@@ -7860,8 +7865,28 @@ class KomplekRepository extends ChangeNotifier {
 
   /// Whether the active house already rated guards for the open rating month.
   bool get hasRatedGuardsThisPeriod => _ratedHouseMonthKeys.contains(
-    '${currentHouse.id}_${lastClosedPayrollMonth.isoMonth}',
+    '${currentHouse.id}_${guardRatingMonth.isoMonth}',
   );
+
+  /// AB-22: warga menilai satpam untuk bulan berjalan (WIB), dan hanya dari
+  /// tanggal [guardRatingOpenDay] sampai akhir bulan. Server memeriksa hal
+  /// yang sama di `submit_guard_ratings`.
+  static const int guardRatingOpenDay = 20;
+
+  /// Bulan yang dinilai warga: bulan berjalan menurut jam WIB.
+  BillingMonth get guardRatingMonth {
+    final now = nowWib;
+    return BillingMonth(now.year, now.month);
+  }
+
+  /// Tanggal terakhir bulan berjalan (28 sampai 31).
+  int get guardRatingLastDay {
+    final now = nowWib;
+    return DateTime(now.year, now.month + 1, 0).day;
+  }
+
+  /// True dari tanggal 20 sampai akhir bulan berjalan.
+  bool get isGuardRatingOpen => nowWib.day >= guardRatingOpenDay;
 
   /// Resolves aggregate status for a house in a specific [month].
   ///

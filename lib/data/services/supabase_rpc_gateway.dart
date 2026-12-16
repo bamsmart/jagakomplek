@@ -144,9 +144,10 @@ final class SupabaseErrorMapper {
     // AB-27 (0106).
     ('PIN_REQUIRED', 'Masukkan PIN satpam dulu untuk melanjutkan.'),
     // AB-22 (0107).
+    ('INVALID_MONTH', 'Penilaian satpam hanya untuk bulan berjalan.'),
     (
-      'INVALID_MONTH',
-      'Penilaian satpam hanya bisa untuk bulan ini atau bulan lalu.',
+      'RATING_NOT_OPEN',
+      'Penilaian satpam dibuka tanggal 20 sampai akhir bulan.',
     ),
     ('ALREADY_RATED', 'Rumah Anda sudah mengirim penilaian untuk bulan ini.'),
     ('RATING_LOCKED', 'Penilaian bulan ini sudah ditutup pengurus.'),

@@ -233,9 +233,15 @@ class _GuardRatingViewState extends State<GuardRatingView> {
 
   @override
   Widget build(BuildContext context) {
-    final period = widget.repository.lastClosedPayrollMonth;
-    final alreadyRated = widget.repository.hasRatedGuardsThisPeriod;
-    final eligibleGuards = widget.repository.guardsEligibleForRating(period);
+    final repo = widget.repository;
+    final period = repo.guardRatingMonth;
+    final alreadyRated = repo.hasRatedGuardsThisPeriod;
+    // AB-22: penilaian hanya tanggal 20 sampai akhir bulan berjalan (WIB).
+    final isOpen = repo.isGuardRatingOpen;
+    final canRate = isOpen && !alreadyRated;
+    final eligibleGuards = repo.guardsEligibleForRating(period);
+    const openDay = '${KomplekRepository.guardRatingOpenDay}';
+    final lastDay = '${repo.guardRatingLastDay}';
 
     final l10n = context.l10n;
     return WargaShell(
@@ -248,9 +254,13 @@ class _GuardRatingViewState extends State<GuardRatingView> {
               key: const ValueKey<String>('submit_rating_btn'),
               label: alreadyRated
                   ? 'Penilaian sudah terkirim'
+                  : !isOpen
+                  ? l10n.guardRatingOpensButton(openDay, period.fullName)
                   : 'Kirim rating satpam',
-              icon: Icons.check_circle_outline,
-              onPressed: alreadyRated || _stars.isEmpty
+              icon: isOpen
+                  ? Icons.check_circle_outline
+                  : Icons.event_available_outlined,
+              onPressed: !canRate || _stars.isEmpty
                   ? null
                   : () {
                       final res = widget.repository.submitGuardRatings(
@@ -298,6 +308,22 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                       label: l10n.alreadyRatedNotice,
                       tone: SemanticTone.success,
                       icon: Icons.check_circle_outline,
+                    ),
+                    const SizedBox(height: 12),
+                  ] else ...<Widget>[
+                    StatusPill(
+                      key: const ValueKey<String>('guard_rating_window_pill'),
+                      label: isOpen
+                          ? l10n.guardRatingOpenUntil(lastDay, period.fullName)
+                          : l10n.guardRatingClosedNotice(
+                              openDay,
+                              lastDay,
+                              period.fullName,
+                            ),
+                      tone: isOpen
+                          ? SemanticTone.neutral
+                          : SemanticTone.warning,
+                      icon: Icons.event_available_outlined,
                     ),
                     const SizedBox(height: 12),
                   ],
@@ -364,7 +390,7 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                                 final current = _stars[entry.guard.id] ?? 0;
                                 return IconButton(
                                   tooltip: '$starVal bintang',
-                                  onPressed: alreadyRated
+                                  onPressed: !canRate
                                       ? null
                                       : () {
                                           setState(
@@ -399,7 +425,7 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                                 'rating_comment_${entry.guard.id}',
                               ),
                               controller: _commentFor(entry.guard.id),
-                              enabled: !alreadyRated,
+                              enabled: canRate,
                               inputFormatters: AppInputFormatters.note,
                               minLines: 1,
                               maxLines: 3,

@@ -483,6 +483,21 @@ class AppLocalizationsSu extends AppLocalizations {
       'Bumi anjeun parantos ngintun peunteun periode ieu';
 
   @override
+  String guardRatingClosedNotice(String startDay, String endDay, String month) {
+    return 'Peunteun dibuka tanggal $startDay–$endDay $month';
+  }
+
+  @override
+  String guardRatingOpenUntil(String endDay, String month) {
+    return 'Peunteun dibuka dugi ka $endDay $month';
+  }
+
+  @override
+  String guardRatingOpensButton(String startDay, String month) {
+    return 'Dibuka tanggal $startDay $month';
+  }
+
+  @override
   String get profileMoreTitle => 'Profil & menu sejenna';
 
   @override

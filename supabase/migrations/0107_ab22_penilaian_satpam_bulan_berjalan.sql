@@ -1,20 +1,28 @@
 -- 0107_ab22_penilaian_satpam_bulan_berjalan.sql
--- AB-22: penilaian satpam oleh warga hanya untuk bulan ini atau bulan lalu.
+-- AB-22: penilaian satpam oleh warga hanya untuk bulan berjalan, dan hanya di
+-- akhir bulan: tanggal 20 sampai akhir bulan (WIB).
 --
---   1. p_month di luar bulan ini / bulan lalu (WIB) ditolak INVALID_MONTH.
---      Bulan lalu tetap tertutup bila pengurus sudah mengunci penilaiannya.
---   2. Satpam yang dinilai harus satpam komplek ini, satu nilai per satpam,
+--   1. p_month selain bulan berjalan (WIB) ditolak INVALID_MONTH.
+--   2. Sebelum tanggal 20 ditolak RATING_NOT_OPEN. Setelah bulan berganti,
+--      bulan itu tertutup dengan sendirinya. Pengurus tetap bisa mengunci lebih
+--      awal (RATING_LOCKED).
+--   3. Satpam yang dinilai harus satpam komplek ini, satu nilai per satpam,
 --      paling banyak 50 satpam dalam satu kiriman.
---   3. Rumah yang baru disetujui kurang dari 14 hari tetap bisa mengirim nilai,
+--   4. Rumah yang baru disetujui kurang dari 14 hari tetap bisa mengirim nilai,
 --      tetapi nilainya tidak dihitung (ratings.is_counted = FALSE), supaya rumah
 --      baru/palsu tidak bisa memengaruhi bonus satpam.
+--
+-- Isi pemeriksaan ada di app.ab22_submit_guard_ratings dengan waktu sebagai
+-- parameter supaya bisa diuji pada tanggal mana pun; warga hanya bisa memanggil
+-- public.submit_guard_ratings, yang selalu memakai NOW().
 
 ALTER TABLE public.ratings
   ADD COLUMN IF NOT EXISTS is_counted BOOLEAN NOT NULL DEFAULT TRUE;
 
-CREATE OR REPLACE FUNCTION public.submit_guard_ratings(
+CREATE OR REPLACE FUNCTION app.ab22_submit_guard_ratings(
   p_month DATE,
-  p_ratings JSONB
+  p_ratings JSONB,
+  p_now TIMESTAMPTZ
 )
 RETURNS INTEGER
 LANGUAGE plpgsql
@@ -25,8 +33,8 @@ DECLARE
   v_complex_id UUID := current_user_complex_id();
   v_user_id UUID := current_app_user_id();
   v_house_id UUID;
-  v_this_month DATE := date_trunc('month', (NOW() AT TIME ZONE 'Asia/Jakarta'))::DATE;
-  v_prev_month DATE;
+  v_today DATE := (p_now AT TIME ZONE 'Asia/Jakarta')::DATE;
+  v_this_month DATE := date_trunc('month', (p_now AT TIME ZONE 'Asia/Jakarta'))::DATE;
   v_month DATE;
   v_house_since TIMESTAMPTZ;
   v_counted BOOLEAN;
@@ -40,11 +48,15 @@ BEGIN
     RAISE EXCEPTION 'UNAUTHORIZED: Sesi tidak ditemukan.';
   END IF;
 
-  v_prev_month := (v_this_month - INTERVAL '1 month')::DATE;
   v_month := date_trunc('month', p_month)::DATE;
-  IF v_month IS NULL OR v_month NOT IN (v_this_month, v_prev_month) THEN
+  IF v_month IS NULL OR v_month <> v_this_month THEN
     RAISE EXCEPTION 'INVALID_MONTH'
-      USING HINT = 'Penilaian satpam hanya bisa untuk bulan ini atau bulan lalu.';
+      USING HINT = 'Penilaian satpam hanya untuk bulan berjalan.';
+  END IF;
+  IF extract(day FROM v_today) < 20 THEN
+    RAISE EXCEPTION 'RATING_NOT_OPEN'
+      USING HINT = format('Penilaian satpam bulan ini dibuka tanggal 20 sampai %s.',
+                          to_char((v_this_month + INTERVAL '1 month' - INTERVAL '1 day')::DATE, 'DD'));
   END IF;
 
   IF EXISTS (
@@ -93,7 +105,7 @@ BEGIN
   SELECT min(COALESCE(hm.approved_at, hm.created_at)) INTO v_house_since
   FROM public.house_members hm
   WHERE hm.house_id = v_house_id;
-  v_counted := v_house_since IS NULL OR v_house_since <= NOW() - INTERVAL '14 days';
+  v_counted := v_house_since IS NULL OR v_house_since <= p_now - INTERVAL '14 days';
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_ratings)
   LOOP
@@ -135,9 +147,77 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION app.ab22_submit_guard_ratings(DATE, JSONB, TIMESTAMPTZ) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.submit_guard_ratings(
+  p_month DATE,
+  p_ratings JSONB
+)
+RETURNS INTEGER
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public, app
+AS $$
+  SELECT app.ab22_submit_guard_ratings(p_month, p_ratings, NOW());
+$$;
+
 REVOKE ALL ON FUNCTION public.submit_guard_ratings(DATE, JSONB) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.submit_guard_ratings(DATE, JSONB) TO authenticated;
 
+-- Pengingat bulanan ikut aturan baru: dikirim tanggal 20 pukul 08.00 WIB
+-- (01.00 UTC) untuk bulan berjalan, bukan lagi tanggal 1 untuk bulan lalu.
+CREATE OR REPLACE FUNCTION public.job_monthly_rating_reminder()
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, app
+AS $$
+DECLARE
+  v_started TIMESTAMPTZ := NOW();
+  v_notified INTEGER := 0;
+BEGIN
+  WITH inserted AS (
+    INSERT INTO notification_outbox (complex_id, recipient_user_id, channel, title, body, payload)
+    SELECT u.complex_id, u.id, 'umum',
+      'Penilaian satpam bulan ini sudah dibuka',
+      'Berikan bintang untuk satpam yang bertugas bulan ini di menu Profil → Penilaian Satpam. Penilaian dibuka sampai akhir bulan.',
+      jsonb_build_object('type', 'rating_reminder')
+    FROM users u
+    WHERE u.is_active = TRUE AND u.is_approved = TRUE AND u.primary_role = 'warga'
+    RETURNING 1
+  )
+  SELECT count(*) INTO v_notified FROM inserted;
+
+  INSERT INTO job_runs (job_name, status, summary, started_at, finished_at)
+  VALUES (
+    'monthly_rating_reminder',
+    'success',
+    jsonb_build_object('recipients', v_notified),
+    v_started,
+    NOW()
+  );
+
+  RETURN jsonb_build_object('recipients', v_notified);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.job_monthly_rating_reminder() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.job_monthly_rating_reminder() TO service_role;
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_cron') THEN
+    PERFORM cron.schedule(
+      'jk-monthly-rating-reminder',
+      '0 1 20 * *',
+      $cron$SELECT job_monthly_rating_reminder();$cron$
+    );
+  END IF;
+EXCEPTION WHEN OTHERS THEN
+  RAISE NOTICE 'pg_cron reschedule skipped: %', SQLERRM;
+END;
+$$;
+
 INSERT INTO public.schema_migrations (version, description)
-VALUES ('0107', 'AB-22: penilaian satpam hanya bulan ini/bulan lalu; rumah baru < 14 hari tidak dihitung')
+VALUES ('0107', 'AB-22: penilaian satpam hanya bulan berjalan tanggal 20 sampai akhir bulan; rumah baru < 14 hari tidak dihitung')
 ON CONFLICT (version) DO NOTHING;
