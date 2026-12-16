@@ -72,8 +72,11 @@ jobs:
     # Bila Environment ini diberi "Required reviewers", setiap rilis menunggu
     # persetujuan dulu.
     environment: production
+    # Jangan beri nama CHANNEL: subosito/flutter-action membaca variabel
+    # lingkungan CHANNEL lebih dulu daripada input `channel`, sehingga
+    # nilainya (firebase/play) dipakai sebagai channel Flutter dan gagal.
     env:
-      CHANNEL: ${{ needs.prepare.outputs.channel }}
+      RELEASE_TARGET: ${{ needs.prepare.outputs.channel }}
       VERSION_NAME: ${{ needs.prepare.outputs.version_name }}
       VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
       GRADLE_OPTS: "-Dorg.gradle.internal.http.connectionTimeout=120000 -Dorg.gradle.internal.http.socketTimeout=120000"
@@ -98,7 +101,7 @@ jobs:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           required="ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS SUPABASE_URL SUPABASE_PUBLISHABLE_KEY FIREBASE_PROJECT_ID FIREBASE_MESSAGING_SENDER_ID FIREBASE_ANDROID_API_KEY FIREBASE_ANDROID_APP_ID"
-          if [ "$CHANNEL" = "firebase" ]; then
+          if [ "$RELEASE_TARGET" = "firebase" ]; then
             required="$required FIREBASE_SERVICE_ACCOUNT_JSON"
           else
             required="$required PLAY_SERVICE_ACCOUNT_JSON"
@@ -111,7 +114,7 @@ jobs:
             echo "::error::Secret belum diisi di Environment 'production':$missing (lihat docs/panduan-rilis-otomatis.md)"
             exit 1
           fi
-          echo "OK: semua secret untuk jalur $CHANNEL tersedia."
+          echo "OK: semua secret untuk jalur $RELEASE_TARGET tersedia."
 
       - uses: actions/setup-java@v4
         with:
@@ -214,7 +217,7 @@ jobs:
           cat release-notes.txt
 
       - name: Build APK (Firebase App Distribution)
-        if: env.CHANNEL == 'firebase'
+        if: env.RELEASE_TARGET == 'firebase'
         run: |
           flutter build apk --release --flavor prod \
             --build-name="$VERSION_NAME" \
@@ -223,7 +226,7 @@ jobs:
           ls -lh build/app/outputs/flutter-apk/app-prod-release.apk
 
       - name: Build AAB (Google Play)
-        if: env.CHANNEL == 'play'
+        if: env.RELEASE_TARGET == 'play'
         run: |
           flutter build appbundle --release --flavor prod \
             --build-name="$VERSION_NAME" \
@@ -246,7 +249,7 @@ jobs:
           if-no-files-found: error
 
       - name: Unggah ke Firebase App Distribution
-        if: env.CHANNEL == 'firebase'
+        if: env.RELEASE_TARGET == 'firebase'
         uses: wzieba/Firebase-Distribution-Github-Action@v1
         with:
           appId: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
@@ -259,7 +262,7 @@ jobs:
       # aplikasi masih "draft" di Play Console (belum pernah dirilis), Play
       # hanya menerima status `draft`: isi variabel PLAY_RELEASE_STATUS=draft.
       - name: Unggah ke Google Play (internal testing)
-        if: env.CHANNEL == 'play'
+        if: env.RELEASE_TARGET == 'play'
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
