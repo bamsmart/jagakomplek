@@ -2594,6 +2594,18 @@ abstract class AppLocalizations {
   /// **'Salin'**
   String get payCopyBtn;
 
+  /// No description provided for @payAccountCopied.
+  ///
+  /// In id, this message translates to:
+  /// **'Nomor rekening {bank} disalin.'**
+  String payAccountCopied(String bank);
+
+  /// No description provided for @payCopyAccountTooltip.
+  ///
+  /// In id, this message translates to:
+  /// **'Salin nomor rekening'**
+  String get payCopyAccountTooltip;
+
   /// No description provided for @payCopied.
   ///
   /// In id, this message translates to:

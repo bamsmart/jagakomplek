@@ -818,7 +818,11 @@ class _AnnouncementsViewState extends State<AnnouncementsView> {
                         side: BorderSide(color: AppColors.border),
                         minimumSize: const Size(0, 40),
                         padding: const EdgeInsets.symmetric(horizontal: 16),
-                        shape: const StadiumBorder(),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.buttonRadius,
+                          ),
+                        ),
                         textStyle: AppButtonStyles.buttonText(fontSize: 14),
                       ),
                       onPressed: () {
@@ -1182,7 +1186,7 @@ ButtonStyle _pillButton(Color bg, Color fg) => FilledButton.styleFrom(
   minimumSize: const Size(0, 38),
   padding: const EdgeInsets.symmetric(horizontal: 14),
   shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(AppSpacing.pill),
+    borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
   ),
   textStyle: AppButtonStyles.buttonText(fontSize: 14),
 );

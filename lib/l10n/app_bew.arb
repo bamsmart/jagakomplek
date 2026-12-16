@@ -415,6 +415,8 @@
   "payBankLabel": "Rekening tujuan komplek",
   "payExactNominalLabel": "Transfer pas nominal ini",
   "payCopyBtn": "Salin",
+  "payAccountCopied": "Nomor rekening {bank} udah disalin.",
+  "payCopyAccountTooltip": "Salin nomor rekening",
   "payCopied": "Nominal {amount} udeh disalin.",
   "payDestination": "Tujuan: {bank} a.n. {holder}",
   "payUniqueCode": "Kode unik +Rp{code}",

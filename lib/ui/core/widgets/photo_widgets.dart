@@ -874,7 +874,9 @@ class _AppPhotoPickerCardState extends State<AppPhotoPickerCard> {
                     foregroundColor: AppColors.dangerText,
                     side: BorderSide(color: AppColors.dangerBorderSoft),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppSpacing.r(12)),
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.buttonRadius,
+                      ),
                     ),
                   ),
                   onPressed: () {

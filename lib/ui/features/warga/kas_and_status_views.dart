@@ -215,7 +215,11 @@ class ComplexCashView extends StatelessWidget {
                           side: BorderSide(color: AppColors.border, width: 1.2),
                           minimumSize: const Size(0, 48),
                           padding: const EdgeInsets.symmetric(horizontal: 16),
-                          shape: const StadiumBorder(),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.buttonRadius,
+                            ),
+                          ),
                           textStyle: TextStyle(
                             fontFamily: AppTypography.labelFont,
                             fontFamilyFallback: AppTheme.fontFamilyFallback,
@@ -771,7 +775,9 @@ class _MyHouseCard extends StatelessWidget {
                 foregroundColor: AppColors.heroCtaInk,
                 minimumSize: const Size(0, 44),
                 padding: const EdgeInsets.symmetric(horizontal: 18),
-                shape: const StadiumBorder(),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+                ),
                 textStyle: AppButtonStyles.buttonText(fontSize: 14),
               ),
               icon: const Icon(Icons.arrow_forward_rounded, size: 18),

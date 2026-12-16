@@ -1376,6 +1376,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get payCopyBtn => 'Copy';
 
   @override
+  String payAccountCopied(String bank) {
+    return '$bank account number copied.';
+  }
+
+  @override
+  String get payCopyAccountTooltip => 'Copy account number';
+
+  @override
   String payCopied(String amount) {
     return 'Amount $amount copied.';
   }

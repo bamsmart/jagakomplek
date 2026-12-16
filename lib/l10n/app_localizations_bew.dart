@@ -1378,6 +1378,14 @@ class AppLocalizationsBew extends AppLocalizations {
   String get payCopyBtn => 'Salin';
 
   @override
+  String payAccountCopied(String bank) {
+    return 'Nomor rekening $bank udah disalin.';
+  }
+
+  @override
+  String get payCopyAccountTooltip => 'Salin nomor rekening';
+
+  @override
   String payCopied(String amount) {
     return 'Nominal $amount udeh disalin.';
   }

@@ -1379,6 +1379,14 @@ class AppLocalizationsSu extends AppLocalizations {
   String get payCopyBtn => 'Salin';
 
   @override
+  String payAccountCopied(String bank) {
+    return 'Nomer rekening $bank parantos disalin.';
+  }
+
+  @override
+  String get payCopyAccountTooltip => 'Salin nomer rekening';
+
+  @override
   String payCopied(String amount) {
     return 'Nominal $amount parantos disalin.';
   }

@@ -629,7 +629,9 @@ class HouseProfileView extends StatelessWidget {
                 backgroundColor: AppColors.surface,
                 side: BorderSide(color: AppColors.border, width: 1.2),
                 minimumSize: const Size.fromHeight(52),
-                shape: const StadiumBorder(),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+                ),
                 textStyle: AppButtonStyles.buttonText(fontSize: 15),
               ),
               icon: const Icon(Icons.logout_rounded, size: 20),

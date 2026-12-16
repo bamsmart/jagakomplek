@@ -1548,12 +1548,12 @@ class _PayDuesViewState extends State<PayDuesView> {
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             _monthPicker(unpaid.length, quote, pendingNote),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             _bankPicker(accounts, selectedAcc),
             const SizedBox(height: 12),
             _nominalCard(quote, selectedAcc, house),
@@ -1600,8 +1600,9 @@ class _PayDuesViewState extends State<PayDuesView> {
       text,
       style: TextStyle(
         fontSize: 14,
-        fontWeight: FontWeight.w600,
-        color: AppColors.textSecondary,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.1,
+        color: AppColors.textPrimary,
       ),
     ),
   );
@@ -1700,45 +1701,63 @@ class _PayDuesViewState extends State<PayDuesView> {
   }
 
   Widget _bankCard(BankAccount acc, bool isSelected) {
+    final l10n = context.l10n;
+    final last4 = PaymentProofChecks.lastFourDigits(acc);
+    final copyDigits = BankAccountNumber.digitsOf(acc.accountNumberMasked);
+    // Only a full number is worth copying; a masked "•••• 4821" is not.
+    final canCopy =
+        copyDigits.length >= 6 &&
+        !RegExp(r'[*xX•·]').hasMatch(acc.accountNumberMasked);
+    final holderShort = acc.holderName.split(' ').length > 1
+        ? '${acc.holderName.split(' ').first} ${acc.holderName.split(' ')[1][0]}.'
+        : acc.holderName;
+    final radius = BorderRadius.circular(AppSpacing.r(14));
     return AppPressable(
       key: ValueKey<String>('pay_bank_${acc.id}'),
       onTap: () => setState(() => _draft.selectedBankAccountId = acc.id),
-      borderRadius: BorderRadius.circular(AppSpacing.r(18)),
+      borderRadius: radius,
       child: Semantics(
         selected: isSelected,
         button: true,
-        child: AppSurfaceCard(
-          borderColor: isSelected ? AppColors.primary : AppColors.border,
-          borderWidth: isSelected ? 2 : 1,
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.fromLTRB(10, 10, 8, 10),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: radius,
+            border: Border.all(
+              color: isSelected ? AppColors.primary : AppColors.border,
+              width: isSelected ? 2 : 1,
+            ),
+          ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.only(top: 1),
-                child: Icon(
-                  isSelected
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
-                  size: 20,
-                  color: isSelected ? AppColors.primary : AppColors.textMuted,
-                ),
+              Icon(
+                isSelected
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked,
+                size: 18,
+                color: isSelected ? AppColors.primary : AppColors.textMuted,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     Text(
-                      '${acc.bankName} ${BankAccountNumber.display(acc.accountNumberMasked)}',
-                      maxLines: 1,
+                      last4 == null
+                          ? '${acc.bankName} ${acc.accountNumberMasked}'
+                          : '${acc.bankName} ··$last4',
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.title(15, weight: FontWeight.w700),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${acc.holderName} (${acc.holderRoleLabel})',
-                      maxLines: 2,
+                      '$holderShort (${acc.holderRoleLabel})',
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 14,
@@ -1748,6 +1767,38 @@ class _PayDuesViewState extends State<PayDuesView> {
                   ],
                 ),
               ),
+              if (canCopy) ...<Widget>[
+                const SizedBox(width: 4),
+                IconButton(
+                  key: ValueKey<String>('pay_copy_account_${acc.id}'),
+                  tooltip: l10n.payCopyAccountTooltip,
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    Clipboard.setData(ClipboardData(text: copyDigits));
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        SnackBar(
+                          content: Text(l10n.payAccountCopied(acc.bankName)),
+                        ),
+                      );
+                  },
+                  style: IconButton.styleFrom(
+                    fixedSize: const Size(34, 34),
+                    minimumSize: const Size(34, 34),
+                    padding: EdgeInsets.zero,
+                    backgroundColor: AppColors.surface,
+                    foregroundColor: AppColors.textPrimary,
+                    side: BorderSide(color: AppColors.border),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.buttonRadius,
+                      ),
+                    ),
+                  ),
+                  icon: const Icon(Icons.copy_rounded, size: 16),
+                ),
+              ],
             ],
           ),
         ),
@@ -1763,7 +1814,7 @@ class _PayDuesViewState extends State<PayDuesView> {
         : quote.months.first.shortLabel;
     final muted = TextStyle(fontSize: 14, color: AppColors.textOnDarkMuted);
     return Container(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      padding: const EdgeInsets.fromLTRB(18, 14, 16, 14),
       decoration: BoxDecoration(
         color: AppColors.darkInk,
         borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
@@ -1781,32 +1832,30 @@ class _PayDuesViewState extends State<PayDuesView> {
                 ),
               ),
               const SizedBox(width: 8),
-              Flexible(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.darkSurfaceSecondary,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    monthsLabel,
-                    key: const ValueKey<String>('pay_months_label'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.darkSurfaceSecondary,
+                  borderRadius: BorderRadius.circular(AppSpacing.pill),
+                ),
+                child: Text(
+                  monthsLabel,
+                  key: const ValueKey<String>('pay_months_label'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Row(
             children: <Widget>[
               Expanded(
@@ -1841,14 +1890,15 @@ class _PayDuesViewState extends State<PayDuesView> {
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.accent,
                   foregroundColor: AppColors.accentInk,
-                  shape: const StadiumBorder(),
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                 ),
                 icon: const Icon(Icons.copy_rounded, size: 16),
                 label: Text(l10n.payCopyBtn),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Row(
             children: <Widget>[
               Expanded(
@@ -1883,13 +1933,57 @@ class _PayDuesViewState extends State<PayDuesView> {
     );
   }
 
-  ButtonStyle get _sourceButtonStyle => OutlinedButton.styleFrom(
-    backgroundColor: AppColors.surfaceSubtle,
-    foregroundColor: AppColors.textPrimary,
-    side: BorderSide(color: AppColors.border),
-    shape: const StadiumBorder(),
-    padding: const EdgeInsets.symmetric(horizontal: 8),
-  );
+  /// One proof source (Galeri / Kamera / Banyak): icon over label.
+  Widget _sourceTile({
+    required Key key,
+    required IconData icon,
+    required String label,
+    required VoidCallback? onTap,
+  }) {
+    final enabled = onTap != null;
+    final radius = BorderRadius.circular(AppSpacing.buttonRadius);
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(color: AppColors.border),
+      ),
+      child: InkWell(
+        key: key,
+        borderRadius: radius,
+        onTap: onTap == null
+            ? null
+            : () {
+                HapticFeedback.selectionClick();
+                onTap();
+              },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                icon,
+                size: 20,
+                color: enabled ? AppColors.textPrimary : AppColors.textMuted,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: enabled ? AppColors.textPrimary : AppColors.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _proofCard({
     required House house,
@@ -1949,40 +2043,35 @@ class _PayDuesViewState extends State<PayDuesView> {
           Row(
             children: <Widget>[
               Expanded(
-                child: OutlinedButton.icon(
+                child: _sourceTile(
                   key: const ValueKey<String>('upload_pick_gallery_btn'),
-                  style: _sourceButtonStyle,
-                  onPressed: _isScanning
+                  icon: Icons.photo_library_outlined,
+                  label: l10n.payGalleryBtn,
+                  onTap: _isScanning
                       ? null
                       : () => _acquireProof(fromCamera: false),
-                  icon: const Icon(Icons.photo_library_outlined, size: 18),
-                  label: Text(l10n.payGalleryBtn),
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               Expanded(
-                child: OutlinedButton.icon(
+                child: _sourceTile(
                   key: const ValueKey<String>('upload_take_photo_btn'),
-                  style: _sourceButtonStyle,
-                  onPressed: _isScanning
+                  icon: Icons.photo_camera_outlined,
+                  label: l10n.payCameraBtn,
+                  onTap: _isScanning
                       ? null
                       : () => _acquireProof(fromCamera: true),
-                  icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                  label: Text(l10n.payCameraBtn),
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               Expanded(
-                child: OutlinedButton.icon(
+                child: _sourceTile(
                   key: const ValueKey<String>('upload_pick_multi_btn'),
-                  style: _sourceButtonStyle,
-                  onPressed: _isScanning ? null : _acquireMultipleProofs,
-                  icon: const Icon(Icons.collections_outlined, size: 18),
-                  label: Text(
-                    _isBatch
-                        ? l10n.payManyCount(_draft.batchReceipts.length)
-                        : l10n.payManyBtn,
-                  ),
+                  icon: Icons.collections_outlined,
+                  label: _isBatch
+                      ? l10n.payManyCount(_draft.batchReceipts.length)
+                      : l10n.payManyBtn,
+                  onTap: _isScanning ? null : _acquireMultipleProofs,
                 ),
               ),
             ],
@@ -2084,11 +2173,11 @@ class _PayDuesViewState extends State<PayDuesView> {
                 ),
                 prefixIconConstraints: const BoxConstraints(),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppSpacing.r(14)),
+                  borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
                   borderSide: BorderSide(color: AppColors.primary, width: 1.5),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppSpacing.r(14)),
+                  borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
                   borderSide: BorderSide(color: AppColors.primary, width: 2),
                 ),
               ),
@@ -2109,11 +2198,11 @@ class _PayDuesViewState extends State<PayDuesView> {
               filled: true,
               fillColor: AppColors.surfaceSubtle,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
                 borderSide: BorderSide(color: AppColors.border),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
                 borderSide: BorderSide(color: AppColors.border),
               ),
             ),
@@ -2156,7 +2245,7 @@ class _PayDuesViewState extends State<PayDuesView> {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(AppSpacing.r(14)),
+        borderRadius: BorderRadius.circular(AppSpacing.r(12)),
         border: Border.all(color: border),
       ),
       child: Row(
@@ -2567,7 +2656,7 @@ class _MonthCountChip extends StatelessWidget {
                   onTap!();
                 },
           child: SizedBox(
-            height: 44,
+            height: 40,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[

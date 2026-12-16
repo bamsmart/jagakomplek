@@ -90,73 +90,57 @@ class WargaHomeView extends StatelessWidget {
                         HapticFeedback.selectionClick();
                         nav.push(AppRoute.wargaProfil);
                       },
-                      child: AppSurfaceCard(
-                        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-                        child: Row(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(2, 2, 4, 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(
-                                    _greetingForWib(repository.nowWib),
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Wrap(
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    spacing: 8,
-                                    runSpacing: 4,
-                                    children: <Widget>[
-                                      Text(
-                                        repository.currentUser.fullName,
-                                        style: Theme.of(
-                                          context,
-                                        ).textTheme.titleLarge,
-                                      ),
-                                      HouseBadge(label: house.displayLabel),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Row(
-                                    children: <Widget>[
-                                      Icon(
-                                        Icons.location_on_outlined,
-                                        size: 14,
-                                        color: AppColors.textSecondary,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Expanded(
-                                        child: Text(
-                                          '${house.gang} · ${repository.config.complexName}',
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.bodySmall,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+                            Text(
+                              _greetingForWib(repository.nowWib),
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary,
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            Container(
-                              width: 32,
-                              height: 32,
-                              decoration: BoxDecoration(
-                                color: AppColors.surfaceSubtle,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.chevron_right_rounded,
-                                size: 20,
-                                color: AppColors.textPrimary,
-                              ),
+                            const SizedBox(height: 2),
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: <Widget>[
+                                Text(
+                                  repository.currentUser.fullName,
+                                  style: Theme.of(context).textTheme.titleLarge,
+                                ),
+                                HouseBadge(label: house.displayLabel),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 20,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: <Widget>[
+                                Icon(
+                                  Icons.location_on_outlined,
+                                  size: 14,
+                                  color: AppColors.textSecondary,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    '${house.gang} · ${repository.config.complexName}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -166,17 +150,17 @@ class WargaHomeView extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 AppPressable(
-                  borderRadius: BorderRadius.circular(AppSpacing.r(22)),
+                  borderRadius: BorderRadius.circular(AppSpacing.r(12)),
                   onTap: () {
                     HapticFeedback.selectionClick();
                     nav.push(AppRoute.wargaPengumuman);
                   },
                   child: Container(
-                    width: 42,
-                    height: 42,
+                    width: 44,
+                    height: 44,
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      shape: BoxShape.circle,
+                      borderRadius: BorderRadius.circular(AppSpacing.r(12)),
                       border: Border.all(color: AppColors.border),
                       boxShadow: AppShadows.card,
                     ),
@@ -190,8 +174,8 @@ class WargaHomeView extends StatelessWidget {
                         ),
                         if (unreadCount > 0)
                           Positioned(
-                            top: 9,
-                            right: 10,
+                            top: 8,
+                            right: 9,
                             child: Container(
                               width: 8,
                               height: 8,
@@ -211,7 +195,7 @@ class WargaHomeView extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             _DuesHeroCard(
               houseStatus: houseStatus,
               monthLabel: currentMonth.label,
@@ -256,7 +240,7 @@ class WargaHomeView extends StatelessWidget {
                 ],
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             if (repository
                 .entrustedHousesForHouse(house.id)
                 .any((e) => e.isActiveOn(repository.nowWib))) ...<Widget>[
@@ -289,7 +273,7 @@ class WargaHomeView extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
             ],
             // Until the committee publishes a guard schedule there is no
             // guard on duty to show: only a waiting guest stays visible.
@@ -318,11 +302,11 @@ class WargaHomeView extends StatelessWidget {
                 guest: guestCard,
               ),
             if (hasGuardSchedule) ...<Widget>[
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               _GuardScheduleTodayCard(repository: repository),
             ],
             if (latestAnnouncement != null) ...<Widget>[
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               // One calm card: icon, title, status and a single meta line.
               // Tap opens all announcements (read / share actions live there).
               AppPressable(
@@ -333,8 +317,8 @@ class WargaHomeView extends StatelessWidget {
                   nav.push(AppRoute.wargaPengumuman);
                 },
                 child: AppSurfaceCard(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       AppTintedIcon(
                         icon: Icons.campaign_rounded,
@@ -348,6 +332,8 @@ class WargaHomeView extends StatelessWidget {
                           children: <Widget>[
                             Text(
                               latestAnnouncement.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontFamily: AppTypography.displayFont,
                                 fontSize: 15,
@@ -355,11 +341,11 @@ class WargaHomeView extends StatelessWidget {
                                 letterSpacing: -0.1,
                               ),
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 2),
                             Text(
                               latestAnnouncement.metaLine ??
                                   latestAnnouncement.body,
-                              maxLines: 2,
+                              maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 14,
@@ -378,6 +364,12 @@ class WargaHomeView extends StatelessWidget {
                         tone: latestAnnouncement.readHouseIds.contains(house.id)
                             ? SemanticTone.neutral
                             : SemanticTone.success,
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: AppColors.textMuted,
                       ),
                     ],
                   ),
@@ -454,7 +446,7 @@ class _DuesHeroCard extends StatelessWidget {
         children: <Widget>[
           const HeroMotif(),
           Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -485,7 +477,7 @@ class _DuesHeroCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 Text(
                   isPaid
                       ? AppStrings.current.heroPaidTitle
@@ -494,6 +486,14 @@ class _DuesHeroCard extends StatelessWidget {
                       : RupiahFormatter.format(totalDueIdr),
                   style: AppTypography.displayAmount(
                     fontSize: isPending ? 22 : 30,
+                    // Kawung: the open bill reads in gold on the navy hero.
+                    color:
+                        !isPaid &&
+                            !isPending &&
+                            AppThemeController.instance.variant ==
+                                AppThemeVariant.kawung
+                        ? AppColors.amountOnDark
+                        : null,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -510,7 +510,7 @@ class _DuesHeroCard extends StatelessWidget {
                     height: 1.35,
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
                 InkWell(
                   key: const ValueKey<String>('home_all_houses_progress'),
                   onTap: () {
@@ -539,11 +539,11 @@ class _DuesHeroCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           Container(
-                            padding: const EdgeInsets.fromLTRB(12, 5, 8, 5),
+                            padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
                             decoration: BoxDecoration(
                               color: onHero.withAlpha(26),
                               borderRadius: BorderRadius.circular(
-                                AppSpacing.pill,
+                                AppSpacing.buttonRadius,
                               ),
                             ),
                             child: Row(
@@ -580,7 +580,7 @@ class _DuesHeroCard extends StatelessWidget {
                             ),
                             child: LinearProgressIndicator(
                               value: animatedRatio,
-                              minHeight: 8,
+                              minHeight: 6,
                               backgroundColor: onHero.withAlpha(46),
                               valueColor: AlwaysStoppedAnimation<Color>(
                                 AppThemeController.instance.variant ==
@@ -596,7 +596,7 @@ class _DuesHeroCard extends StatelessWidget {
                   ),
                 ),
                 if (!isPaid) ...<Widget>[
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
                   AppPrimaryButton(
                     key: const ValueKey<String>('home_bayar_btn'),
                     label: isPending
@@ -753,8 +753,8 @@ class _CurrentGuardCard extends StatelessWidget {
                       state.guardPhotoUrl!.trim().isEmpty))
                 Container(
                   key: const Key('current_guard_portrait'),
-                  width: 60,
-                  height: 60,
+                  width: 52,
+                  height: 52,
                   decoration: BoxDecoration(
                     color: AppColors.dangerBg,
                     shape: BoxShape.circle,
@@ -773,7 +773,7 @@ class _CurrentGuardCard extends StatelessWidget {
                   photoBytes: state.guardPhotoBytes,
                   photoUrl: state.guardPhotoUrl,
                   bucketName: state.guardPhotoBucket,
-                  size: 60,
+                  size: 52,
                   viewerTitle: state.guardName ?? 'Satpam bertugas',
                   viewerSubtitle: state.guardPhotoCaption,
                 ),
@@ -852,13 +852,13 @@ class _CurrentGuardCard extends StatelessWidget {
                 message: 'CCTV & Nomor Penting',
                 child: AppPressable(
                   onTap: onInfoTap,
-                  borderRadius: BorderRadius.circular(AppSpacing.r(22)),
+                  borderRadius: BorderRadius.circular(AppSpacing.r(12)),
                   child: Container(
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
                       color: AppColors.iconPlate,
-                      shape: BoxShape.circle,
+                      borderRadius: BorderRadius.circular(AppSpacing.r(12)),
                     ),
                     child: Icon(
                       Icons.videocam_outlined,
@@ -874,13 +874,13 @@ class _CurrentGuardCard extends StatelessWidget {
                     '${state.phoneLabel} (${AppInputValidators.formatIndonesianPhone(state.phoneToCall)})',
                 child: AppPressable(
                   onTap: onCallTap,
-                  borderRadius: BorderRadius.circular(AppSpacing.r(22)),
+                  borderRadius: BorderRadius.circular(AppSpacing.r(12)),
                   child: Container(
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
                       color: AppColors.primary,
-                      shape: BoxShape.circle,
+                      borderRadius: BorderRadius.circular(AppSpacing.r(12)),
                     ),
                     child: const Icon(
                       Icons.call_rounded,
@@ -892,7 +892,7 @@ class _CurrentGuardCard extends StatelessWidget {
               ),
             ],
           ),
-          if (guest != null) ...<Widget>[const SizedBox(height: 14), guest!],
+          if (guest != null) ...<Widget>[const SizedBox(height: 12), guest!],
         ],
       ),
     );
@@ -915,7 +915,7 @@ class _GuestApprovalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
       decoration: BoxDecoration(
         color: isAllowed ? AppColors.successBg : AppColors.warningBg,
         borderRadius: BorderRadius.circular(AppSpacing.r(14)),
@@ -930,17 +930,14 @@ class _GuestApprovalCard extends StatelessWidget {
       ),
       child: Row(
         children: <Widget>[
-          AppTintedIcon(
-            icon: isAllowed
+          Icon(
+            isAllowed
                 ? Icons.check_circle_rounded
                 : Icons.person_pin_circle_outlined,
-            size: 40,
-            backgroundColor: AppColors.surface,
-            iconColor: isAllowed
-                ? AppColors.successText
-                : AppColors.warningText,
+            size: 22,
+            color: isAllowed ? AppColors.successText : AppColors.warningText,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -970,7 +967,11 @@ class _GuestApprovalCard extends StatelessWidget {
           if (!isAllowed)
             FilledButton(
               onPressed: onAllow,
-              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                minimumSize: const Size(0, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+              ),
               child: const Text('Izinkan'),
             ),
         ],
@@ -999,15 +1000,15 @@ class _QuickTile extends StatelessWidget {
           HapticFeedback.lightImpact();
           onTap();
         },
-        borderRadius: BorderRadius.circular(AppSpacing.r(16)),
+        borderRadius: BorderRadius.circular(AppSpacing.r(12)),
         child: AppSurfaceCard(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-          borderRadius: AppSpacing.r(16),
+          borderRadius: AppSpacing.r(12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              AppTintedIcon(icon: icon, size: 36, iconSize: 19),
-              const SizedBox(height: 7),
+              Icon(icon, size: 20, color: AppColors.textPrimary),
+              const SizedBox(height: 6),
               Text(
                 label,
                 maxLines: 1,
