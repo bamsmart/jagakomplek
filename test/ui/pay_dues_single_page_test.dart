@@ -7,6 +7,7 @@ import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/engines/payment_proof_checks.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
+import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/main.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/features/warga/bills_and_payment_views.dart';
@@ -76,6 +77,78 @@ void main() {
     );
     expect(
       find.byKey(const ValueKey<String>('pay_to_upload_btn')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('Copy button on a bank card copies the full account number', (
+    tester,
+  ) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final (repo, _) = await openPay(tester);
+    final mandiri = repo.bankAccounts.firstWhere(
+      (a) => a.accountNumberMasked.endsWith('7730'),
+    );
+    // The card shows only the last 4 digits ...
+    expect(find.text('Mandiri ··7730'), findsOneWidget);
+    await tester.tap(
+      find.byKey(ValueKey<String>('pay_copy_account_${mandiri.id}')),
+    );
+    await tester.pump();
+    // ... but the clipboard gets the whole number, digits only.
+    expect(copied, '1370007730');
+    expect(find.text('Nomor rekening Mandiri disalin.'), findsOneWidget);
+    // Copying never changes the selected destination account.
+    expect(find.textContaining('Tujuan: BCA'), findsOneWidget);
+  });
+
+  testWidgets('A masked account number shows no copy button', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repo = KomplekRepository.createPilotDemo();
+    final bca = repo.bankAccounts.firstWhere((a) => a.bankName == 'BCA');
+    // Same path a cloud snapshot takes when the server sends a masked number.
+    repo.applySlicePatch(
+      bankAccounts: <BankAccount>[
+        for (final a in repo.bankAccounts)
+          if (a.id == bca.id)
+            BankAccount(
+              id: a.id,
+              complexId: a.complexId,
+              holderUserId: a.holderUserId,
+              bankName: a.bankName,
+              accountNumberMasked: '•••• 4821',
+              holderName: a.holderName,
+              holderRoleLabel: a.holderRoleLabel,
+              balanceIdr: a.balanceIdr,
+            )
+          else
+            a,
+      ],
+    );
+    final nav = AppNavigationController(initialRoute: AppRoute.wargaBayar);
+    await tester.pumpWidget(
+      JagaKomplekApp(repository: repo, navController: nav),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('BCA ··4821'), findsOneWidget);
+    expect(
+      find.byKey(ValueKey<String>('pay_copy_account_${bca.id}')),
       findsNothing,
     );
   });
