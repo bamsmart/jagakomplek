@@ -2,7 +2,7 @@
 
 Disalin dari artifact proyek pada 7 Des 2026.
 
-- `rancangan/Rancangan-Aplikasi-Komplek.md` : dokumen rancangan (fitur, alur, aturan iuran, satpam, keuangan).
+- `rancangan/Rancangan-Aplikasi-Komplek.md` : dokumen rancangan (fitur, alur, aturan iuran, satpam, keuangan, keamanan). Diperbarui 16 Des 2026 dan isinya sama dengan bagian *Rancangan aplikasi* di README utama.
   Sumber: https://claude.ai/artifact/8t52MRBfANQrhb6a7NNQQE
 - `desain/screens/*.dc.html` : 98 layar desain UI. Awalan nama file:
   - `P..` web admin pengurus (31 layar)
@@ -20,7 +20,12 @@ Dokumen rencana kerja & status teknis:
 - `tasklist.md` : daftar tugas teknis tunggal, temuan audit, edge case, dan matriks cakupan use case.
 - `status-sinkron-server.md` : inventaris aksi `KomplekRepository` & UI yang sudah tersimpan di server vs masih lokal.
 - `tasklist-golive-supabase-firebase.md` : langkah provisioning, Firebase Auth/FCM, CI/CD, uji pilot, & Play Store.
-- `tasklist-security-abuse.md` : 31 celah penyalahgunaan (warga, satpam, pengurus, orang luar) beserta perbaikan dan cara uji, diurutkan dari yang paling kritis.
+- `tasklist-security-abuse.md` : 31 celah penyalahgunaan (warga, satpam, pengurus, orang luar) beserta perbaikan dan cara uji, diurutkan dari yang paling kritis, dengan status migrasi dan PR per celah.
+- `panduan-penerapan-keamanan.md` : urutan PR dan migrasi perbaikan keamanan, fungsi server yang dipasang ulang, nama secret, jadwal pg_cron, pengaturan konsol (termasuk App Check), dan dampak ke pengguna.
+- `usecase/Pergantian_pengurus.md` : use case serah terima jabatan pengurus (Tahap 1–5) dan status pembangunannya.
+- `panduan-rilis-otomatis.md` : rilis Android lewat tag ke Firebase App Distribution (beta) dan Google Play internal testing.
+- `panduan-reset-staging.md` : cara mengosongkan data staging untuk uji ulang.
+- `tasklist-next.md`, `tasklist-edgecase-advance.md` : tugas berikutnya dan edge case lanjutan.
 - `panduan-tahap0-akun.md` : panduan menyiapkan akun server bersama.
 - `panduan-uji-hp-fisik.md` : skenario uji onboarding di HP sungguhan (buat komplek, undangan, HP pos, satpam, kesiapan, warga), termasuk kasus tepi per use case.
 - `skenario-uat-dan-golive.md` : skenario test & UAT end-to-end (Pengurus, Warga, Satpam), panduan reset database (`scripts/reset_testing.sh`), uji portrait/landscape/PWA, dan checklist Go-Live.

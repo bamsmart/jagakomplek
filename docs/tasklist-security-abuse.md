@@ -67,39 +67,41 @@ pengurus, menghabiskan kuota/biaya, atau membuka data.
 
 ## 1. Ringkasan
 
-| ID | Tingkat | Judul singkat | Pelaku |
-|---|---|---|---|
-| AB-01 | Kritis | Link undangan pengurus = kunci masuk; satu link bocor bisa mengambil alih seluruh pengurus | L3, P |
-| AB-02 | Kritis | Rekening tujuan iuran bisa diganti diam-diam oleh satu pengurus | P |
-| AB-03 | Kritis | Akun Firebase anonim tanpa batas diperlakukan seperti pengguna biasa; pendaftaran jadi celah tebak kode komplek | L2, L3 |
-| AB-04 | Kritis | Storage bersama bisa dipenuhi satu warga; semua komplek gagal unggah | W, S, P |
-| AB-05 | Kritis | Tombol darurat bisa ditekan tanpa batas; HP Pos dan semua pengurus dibanjiri alarm | W |
-| AB-06 | Tinggi | Kirim bukti bayar tanpa batas lewat bulan fiktif; bendahara dibanjiri | W |
-| AB-07 | Tinggi | Bukti bayar sama bisa dipakai ulang; hash dari aplikasi, tidak dicek saat disetujui | W |
-| AB-08 | Tinggi | Kuota 3x revisi bukti per rumah bisa dihabiskan orang lain; kelebihan bayar besar jadi kredit | W |
-| AB-09 | Tinggi | Pendaftaran warga palsu / massal dan spam notifikasi ketua; RPC lama tanpa validasi masih aktif | L2, L3 |
-| AB-10 | Tinggi | Semua satpam bisa dikunci PIN-nya terus-menerus dari satu HP Pos | H, L3 |
-| AB-11 | Tinggi | HP Pos: QR bisa difoto, sesi tidak pernah kedaluwarsa, akses daftar rumah kosong 24 jam | L3, H |
-| AB-12 | Tinggi | Nomor HP, email dan kontak darurat seluruh warga bisa disedot satu akun | W, S, H |
-| AB-13 | Tinggi | Biaya/kuota layanan bisa dihabiskan orang luar (Edge Function publik, realtime, set-claims) | L1, L2 |
-| AB-14 | Tinggi | Link undangan satpam = kunci masuk akun satpam | L3 |
-| AB-26 | Tinggi | Satu pengurus bisa menghapus atau mengurangi tagihan rumahnya sendiri dan mencatat lunas tanpa uang | P |
-| AB-28 | Tinggi | Patroli bisa diselesaikan tanpa memindai QR titik dan tanpa shift aktif | S, H |
-| AB-29 | Tinggi | Hapus akun melewati aturan berhenti jadi pengurus; komplek bisa tanpa ketua/bendahara | P, H |
-| AB-30 | Tinggi | Pengaturan komplek tanpa daftar kunci: batas selisih serah terima bisa dinaikkan untuk menutupi kas yang hilang | P |
-| AB-31 | Tinggi | Alarm darurat dan keluhan bisa ditutup oleh satpam mana pun atau HP Pos mana pun | S, H, L3 |
-| AB-15 | Sedang | Laporan/keluhan spam, buka ulang tanpa batas, pelapor anonim terlihat semua pengurus | W, P |
-| AB-16 | Sedang | Foto keluhan dan avatar orang lain bisa ditimpa; tipe file hanya dari header | W |
-| AB-17 | Sedang | Foto patroli dan selfie absen bisa dipalsukan (hash, GPS, foto lama) | S |
-| AB-18 | Sedang | Spam notifikasi lain: ganti nomor WA, pengumuman, token push tanpa batas | W, P |
-| AB-19 | Sedang | Tabel yang tumbuh tanpa batas (tanda terima sinkron, sanggahan, umpan balik) | W, L2 |
-| AB-20 | Sedang | Komplek palsu massal dengan akun Google baru | L2 |
-| AB-21 | Sedang | Satu pengurus bisa memberhentikan pengurus lain lewat akun boneka | P |
-| AB-27 | Sedang | Satpam atau HP Pos bisa bertindak atas nama satpam lain (kasbon, izin, akhiri shift, foto, aktivitas tambahan) | S, H |
-| AB-22 | Rendah | Penilaian satpam untuk bulan mana pun, termasuk bulan depan | W |
-| AB-23 | Rendah | "Bukan saya" bisa dipakai pada absen lama dan mengunci PIN 365 hari | S |
-| AB-24 | Rendah | Pengumuman bisa berisi link atau nomor rekening palsu | P |
-| AB-25 | Rendah | Token push pendaftar ditolak tidak dibersihkan; token bisa dipindah ke akun lain | L2 |
+> **Status 16 Des 2026.** AB-01 sampai AB-21 dan AB-26 sampai AB-31 sudah di-merge ke `main` (PR #48 sampai #53, migrasi `0079`–`0106`), ditambah pemindai QR patroli untuk AB-28 (PR #51, `0098`). AB-22 sampai AB-25 ada di PR #55 yang belum di-merge (`0107`–`0110`). Kolom Status di Ringkasan menyebut migrasi dan PR per task. Langkah penerapan di server ada di [panduan-penerapan-keamanan.md](panduan-penerapan-keamanan.md). Beberapa pengaman hanya bisa dicek di konsol (App Check, pendaftaran anonim Firebase, bucket Storage, Realtime, `graphql_public`, peringatan biaya); App Check belum dipasang di kode.
+
+| ID | Tingkat | Judul singkat | Pelaku | Status (16 Des 2026) |
+|---|---|---|---|---|
+| AB-01 | Kritis | Link undangan pengurus = kunci masuk; satu link bocor bisa mengambil alih seluruh pengurus | L3, P | Di `main`, migrasi `0079`, PR #48 |
+| AB-02 | Kritis | Rekening tujuan iuran bisa diganti diam-diam oleh satu pengurus | P | Di `main`, migrasi `0080`, PR #48 |
+| AB-03 | Kritis | Akun Firebase anonim tanpa batas diperlakukan seperti pengguna biasa; pendaftaran jadi celah tebak kode komplek | L2, L3 | Di `main`, migrasi `0081`, PR #48 |
+| AB-04 | Kritis | Storage bersama bisa dipenuhi satu warga; semua komplek gagal unggah | W, S, P | Di `main`, migrasi `0082`, PR #48 |
+| AB-05 | Kritis | Tombol darurat bisa ditekan tanpa batas; HP Pos dan semua pengurus dibanjiri alarm | W | Di `main`, migrasi `0083`, PR #48 |
+| AB-06 | Tinggi | Kirim bukti bayar tanpa batas lewat bulan fiktif; bendahara dibanjiri | W | Di `main`, migrasi `0092`, PR #50 |
+| AB-07 | Tinggi | Bukti bayar sama bisa dipakai ulang; hash dari aplikasi, tidak dicek saat disetujui | W | Di `main`, migrasi `0093`, PR #50 |
+| AB-08 | Tinggi | Kuota 3x revisi bukti per rumah bisa dihabiskan orang lain; kelebihan bayar besar jadi kredit | W | Di `main`, migrasi `0094`, PR #50 |
+| AB-09 | Tinggi | Pendaftaran warga palsu / massal dan spam notifikasi ketua; RPC lama tanpa validasi masih aktif | L2, L3 | Di `main`, migrasi `0095`, PR #50 |
+| AB-10 | Tinggi | Semua satpam bisa dikunci PIN-nya terus-menerus dari satu HP Pos | H, L3 | Di `main`, migrasi `0086`, PR #49 |
+| AB-11 | Tinggi | HP Pos: QR bisa difoto, sesi tidak pernah kedaluwarsa, akses daftar rumah kosong 24 jam | L3, H | Di `main`, migrasi `0087`, PR #49 |
+| AB-12 | Tinggi | Nomor HP, email dan kontak darurat seluruh warga bisa disedot satu akun | W, S, H | Di `main`, migrasi `0096`, PR #50 |
+| AB-13 | Tinggi | Biaya/kuota layanan bisa dihabiskan orang luar (Edge Function publik, realtime, set-claims) | L1, L2 | Di `main`, migrasi `0097`, PR #50 (+ dashboard) |
+| AB-14 | Tinggi | Link undangan satpam = kunci masuk akun satpam | L3 | Di `main`, migrasi `0090`, PR #49 |
+| AB-26 | Tinggi | Satu pengurus bisa menghapus atau mengurangi tagihan rumahnya sendiri dan mencatat lunas tanpa uang | P | Di `main`, migrasi `0091`, PR #49 |
+| AB-28 | Tinggi | Patroli bisa diselesaikan tanpa memindai QR titik dan tanpa shift aktif | S, H | Di `main`, migrasi `0089 + 0098`, PR #49 dan #51 |
+| AB-29 | Tinggi | Hapus akun melewati aturan berhenti jadi pengurus; komplek bisa tanpa ketua/bendahara | P, H | Di `main`, migrasi `0085`, PR #49 |
+| AB-30 | Tinggi | Pengaturan komplek tanpa daftar kunci: batas selisih serah terima bisa dinaikkan untuk menutupi kas yang hilang | P | Di `main`, migrasi `0084`, PR #49 |
+| AB-31 | Tinggi | Alarm darurat dan keluhan bisa ditutup oleh satpam mana pun atau HP Pos mana pun | S, H, L3 | Di `main`, migrasi `0088`, PR #49 |
+| AB-15 | Sedang | Laporan/keluhan spam, buka ulang tanpa batas, pelapor anonim terlihat semua pengurus | W, P | Di `main`, migrasi `0099`, PR #52 |
+| AB-16 | Sedang | Foto keluhan dan avatar orang lain bisa ditimpa; tipe file hanya dari header | W | Di `main`, migrasi `0100`, PR #52 |
+| AB-17 | Sedang | Foto patroli dan selfie absen bisa dipalsukan (hash, GPS, foto lama) | S | Di `main`, migrasi `0101`, PR #52 |
+| AB-18 | Sedang | Spam notifikasi lain: ganti nomor WA, pengumuman, token push tanpa batas | W, P | Di `main`, migrasi `0102`, PR #52 |
+| AB-19 | Sedang | Tabel yang tumbuh tanpa batas (tanda terima sinkron, sanggahan, umpan balik) | W, L2 | Di `main`, migrasi `0103`, PR #53 |
+| AB-20 | Sedang | Komplek palsu massal dengan akun Google baru | L2 | Di `main`, migrasi `0104`, PR #53 |
+| AB-21 | Sedang | Satu pengurus bisa memberhentikan pengurus lain lewat akun boneka | P | Di `main`, migrasi `0105`, PR #53 |
+| AB-27 | Sedang | Satpam atau HP Pos bisa bertindak atas nama satpam lain (kasbon, izin, akhiri shift, foto, aktivitas tambahan) | S, H | Di `main`, migrasi `0106`, PR #53 |
+| AB-22 | Rendah | Penilaian satpam untuk bulan mana pun, termasuk bulan depan | W | PR #55 belum di-merge (migrasi `0107`) |
+| AB-23 | Rendah | "Bukan saya" bisa dipakai pada absen lama dan mengunci PIN 365 hari | S | PR #55 belum di-merge (migrasi `0108`) |
+| AB-24 | Rendah | Pengumuman bisa berisi link atau nomor rekening palsu | P | PR #55 belum di-merge (migrasi `0109`) |
+| AB-25 | Rendah | Token push pendaftar ditolak tidak dibersihkan; token bisa dipindah ke akun lain | L2 | PR #55 belum di-merge (migrasi `0110`) |
 
 Jumlah: **31 task** — 5 kritis, 14 tinggi, 8 sedang, 4 rendah.
 
