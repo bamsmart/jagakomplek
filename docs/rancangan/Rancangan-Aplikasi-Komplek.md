@@ -1081,12 +1081,15 @@ Data dan akun di aplikasi milik komplek, bukan milik orang tertentu, sehingga sa
 
 ### Alur serah terima
 
-1. Ketua (lama atau baru) menambahkan pengurus baru dan memberi jabatannya.
-2. Aplikasi membuat **laporan serah terima** otomatis: saldo per rekening, tunggakan per rumah, pembayaran yang masih menunggu verifikasi, pengeluaran yang belum disetujui, keluhan terbuka, dan progres iuran tambahan.
-3. Pekerjaan yang masih menggantung diselesaikan atau dialihkan ke pengurus baru.
-4. **Saldo di rekening pribadi pengurus lama dipindahkan** ke rekening pengurus baru, lalu dicatat sebagai *transfer antar rekening* dengan bukti transfer. Transfer ini tidak dihitung sebagai pemasukan atau pengeluaran. Pengurus baru lalu mengonfirmasi \*\*saldo yang diterima\*\* sesuai mutasi rekeningnya. Jika berbeda dari saldo di aplikasi, selisihnya tercatat dan wajib dijelaskan pengurus lama sebelum serah terima bisa diselesaikan; selisih ini ikut tampil di laporan serah terima untuk warga.
-5. Rekening pengurus lama dinonaktifkan untuk pembayaran baru; warga otomatis melihat rekening tujuan yang baru.
-6. Pengurus lama dan baru sama-sama mengonfirmasi serah terima di aplikasi, dan laporan serah terima dibagikan ke semua warga.
+Rincian lengkap ada di `docs/usecase/Pergantian_pengurus.md`; server di migrasi `0078_committee_handover_v2.sql`.
+
+1. Pengurus lama menekan **Serahkan** pada jabatannya dan memilih penerus dari warga terdaftar. Ketua juga bisa diserahkan dengan cara ini. Satu jabatan hanya punya satu serah terima yang berjalan.
+2. Aplikasi membuat **laporan serah terima** otomatis: saldo per rekening, pembayaran yang menunggu verifikasi, pengeluaran yang belum disetujui, kasbon, keluhan terbuka, dan rumah yang menunggak.
+3. Penerus melihat tawaran di Beranda dan **menerima atau menolak** dalam 7 hari. Lewat 7 hari, tawaran kedaluwarsa. Jabatan tanpa uang (sekretaris, koordinator keamanan) langsung berpindah saat diterima.
+4. Untuk jabatan yang memegang uang, penerus mendaftarkan rekening penerima. **Saldo di rekening pribadi pengurus lama dipindahkan** dan dicatat sebagai *transfer antar rekening* dengan foto bukti; kas tunai diserahkan langsung dengan foto berita acara hitung kas.
+5. Penerus mengonfirmasi **saldo yang diterima** sesuai mutasi rekeningnya. Selisih sampai Rp10.000 (bisa diatur) dicatat otomatis sebagai biaya bank; di atas itu wajib dijelaskan pengurus lama.
+6. Penerus atau pengurus lain menyelesaikan serah terima. Dalam satu langkah: jabatan lama berakhir, jabatan penerus dimulai, rekening lama dinonaktifkan, kas tunai berpindah pemegang, dan warga menerima pengumuman. Pengurus lama tidak bisa menyelesaikan sendiri bila masih ada pengurus lain.
+7. Serah terima bisa dibatalkan selama belum ada saldo bank yang berpindah. Ketua terakhir tidak bisa mundur; ia harus menyerahkan jabatannya.
 
 ### Hosting gratis dan batasnya
 
@@ -1584,7 +1587,7 @@ Setiap persetujuan, penolakan, perubahan status rumah, perubahan nominal, peruba
 | links / announcements | pusat informasi dan pengumuman |
 | audit\_logs | catatan semua aktivitas penting |
 
-Tabel tambahan dari keputusan terbaru: **bank\_accounts** (rekening tujuan transfer, minimal satu, aktif/nonaktif), **fee\_rates** (tarif berversi per komponen dengan tanggal berlaku), **house\_fee\_rules** (pengecualian per rumah, misalnya rumah kosong bebas), **opening\_balances** (saldo awal per rekening, terkunci), **account\_transfers** (transfer antar rekening saat serah terima), **committee\_terms** (periode jabatan pengurus), **handovers** (laporan serah terima dan selisih saldo), **devices** (HP terdaftar per satpam), dan **sync\_queue\_receipts** (ID unik kiriman dari HP untuk mencegah data dobel). Untuk alur Mulai pakai: **complex\_invites** (link undangan pengurus dan satpam HP pribadi, sekali pakai, 7 hari), **registration\_requests** (pendaftaran warga dengan blok dan nomor yang diketik sendiri), **user\_active\_complex** (komplek yang sedang dibuka bila satu akun Google tergabung di beberapa komplek), dan kolom **complexes.join\_code** (kode link warga dan poster QR).
+Tabel tambahan dari keputusan terbaru: **bank\_accounts** (rekening tujuan transfer, minimal satu, aktif/nonaktif), **fee\_rates** (tarif berversi per komponen dengan tanggal berlaku), **house\_fee\_rules** (pengecualian per rumah, misalnya rumah kosong bebas), **opening\_balances** (saldo awal per rekening, terkunci), **account\_transfers** (transfer antar rekening saat serah terima), **committee\_terms** (periode jabatan pengurus), **committee\_handovers** dan **committee\_handover\_accounts** (serah terima jabatan, laporan, dan selisih saldo per rekening; tabel lama **handovers** usang sejak `0078`), **devices** (HP terdaftar per satpam), dan **sync\_queue\_receipts** (ID unik kiriman dari HP untuk mencegah data dobel). Untuk alur Mulai pakai: **complex\_invites** (link undangan pengurus dan satpam HP pribadi, sekali pakai, 7 hari), **registration\_requests** (pendaftaran warga dengan blok dan nomor yang diketik sendiri), **user\_active\_complex** (komplek yang sedang dibuka bila satu akun Google tergabung di beberapa komplek), dan kolom **complexes.join\_code** (kode link warga dan poster QR).
 
 Tabel untuk kehadiran dan gaji: **attendance** (kehadiran per shift), **leave\_requests** (izin dan sakit), **shift\_offers** (penawaran shift ke calon pengganti), **guard\_rates** (gaji pokok satpam tetap dan tarif per shift cadangan, berversi), **cash\_advances** (kasbon dan cicilannya), **ratings** (rating satpam dan skor keaktifan dan pemenang bulanan). Kolom tambahan di **guards**: jenis (tetap atau cadangan) dan tanggal mulai kerja untuk menghitung THR.
 

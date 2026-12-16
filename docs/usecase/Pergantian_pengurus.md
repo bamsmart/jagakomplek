@@ -317,42 +317,44 @@ Penomoran `PP-xx`. Kerjakan berurutan per tahap; setiap tahap bisa jadi satu PR.
 
 ### Tahap 1 — Server (migrasi `0073_committee_handover_v2.sql`)
 
-- [ ] **PP-01** Tambah kolom ke `committee_handovers` (§3.5) + backfill baris lama: `status = CASE WHEN completed_at IS NULL THEN 'menunggu_penerus' ELSE 'selesai' END`, `role_code` dipetakan dari `position_label`.
+> **Catatan implementasi (16 Des 2026, cabang `feat/pergantian-pengurus`):** nomor 0073 dan 39 sudah terpakai, jadi server ada di `0078_committee_handover_v2.sql` dan tesnya `supabase/tests/40_committee_handover_v2_test.sql`. Ada status tambahan `siap_selesai` (semua saldo cocok, tinggal diselesaikan). Penerus wajib mendaftarkan rekening bila ada rekening bank, walau saldonya 0, karena rekening lama dinonaktifkan. Di aplikasi, model `HandoverRecord` diganti `CommitteeHandover` dan serah terima lokal di `KomplekRepository` dihapus; kartu baru memakai `CommitteeHandoverBackend` (live dan demo), seperti pola F-11.
+
+- [x] **PP-01** Tambah kolom ke `committee_handovers` (§3.5) + backfill baris lama: `status = CASE WHEN completed_at IS NULL THEN 'menunggu_penerus' ELSE 'selesai' END`, `role_code` dipetakan dari `position_label`.
       *Selesai bila:* migrasi idempoten, baris lama tetap terbaca klien versi sekarang.
-- [ ] **PP-02** Tabel anak `committee_handover_accounts` (handover, rekening lama, rekening baru, saldo aplikasi, transfer id, saldo diterima, selisih, penjelasan) + RLS baca sama dengan induk.
-- [ ] **PP-03** Index unik parsial satu serah terima aktif per `(complex_id, from_user_id, role_code)`; hapus pemeriksaan `HANDOVER_IN_PROGRESS` per komplek.
-- [ ] **PP-04** RLS: penerus boleh `SELECT` baris dengan `to_user_id = current_app_user_id()`; tambahkan `updated_at` + trigger ke delta sync (pola 0066).
-- [ ] **PP-05** Helper `app.end_committee_term(complex, user, role_code)` dan `app.handover_report_snapshot(complex, user)`.
-- [ ] **PP-06** RPC `list_handover_candidates`.
-- [ ] **PP-07** RPC `initiate_committee_handover_v2` (validasi §3.4, snapshot, daftar rekening, notifikasi penerus, audit). Tandai RPC lama usang di komentar.
-- [ ] **PP-08** RPC `respond_committee_handover` + kedaluwarsa 7 hari.
-- [ ] **PP-09** RPC `record_handover_balance_transfer` (memakai logika `create_account_transfer`, termasuk cek saldo dan bukti), `confirm_handover_balance` (selisih ≤ Rp10.000 otomatis jadi pengeluaran biaya bank, ambang disimpan di `configurations.handover_variance_tolerance_idr` default 10000), `explain_handover_variance`.
-- [ ] **PP-10** Ubah `complete_committee_handover`: perpindahan atomik (akhiri term lama, buat term baru, akhiri term pemeriksa kas penerus bila konflik, nonaktifkan rekening lama, pindah `holder_user_id` kas tunai, tutup usulan pemberhentian, audit log, `app.notify_committee`, buat pengumuman warga). Pertahankan pagar `SAME_OFFICER`.
-- [ ] **PP-11** RPC `cancel_committee_handover`.
-- [ ] **PP-12** `resign_from_committee`: tolak bila ada serah terima aktif yang memegang rekening; tolak `LAST_KETUA`.
-- [ ] **PP-13** Izinkan serah terima jabatan **ketua** (bukan lewat link undangan; `create_committee_invite` tetap menolak `ketua`).
-- [ ] **PP-14** Hak eksekusi: `REVOKE ... FROM PUBLIC, anon`, `GRANT ... TO authenticated`, catat di `schema_migrations`.
-- [ ] **PP-15** Tes pgTAP `supabase/tests/39_committee_handover_v2_test.sql`: alur bendahara penuh, jabatan tanpa uang, tolak, kedaluwarsa, batal, `SAME_OFFICER`, `AUDITOR_CONFLICT`, `ALREADY_HOLDS_ROLE`, penerus beda komplek, ketua berganti, komplek satu pengurus, RLS penerus hanya melihat barisnya, idempotensi selesai ganda. Perbarui `24_function_privileges_test.sql`.
+- [x] **PP-02** Tabel anak `committee_handover_accounts` (handover, rekening lama, rekening baru, saldo aplikasi, transfer id, saldo diterima, selisih, penjelasan) + RLS baca sama dengan induk.
+- [x] **PP-03** Index unik parsial satu serah terima aktif per `(complex_id, from_user_id, role_code)`; hapus pemeriksaan `HANDOVER_IN_PROGRESS` per komplek.
+- [x] **PP-04** RLS: penerus boleh `SELECT` baris dengan `to_user_id = current_app_user_id()`; tambahkan `updated_at` + trigger ke delta sync (pola 0066).
+- [x] **PP-05** Helper `app.end_committee_term(complex, user, role_code)` dan `app.handover_report_snapshot(complex, user)`.
+- [x] **PP-06** RPC `list_handover_candidates`.
+- [x] **PP-07** RPC `initiate_committee_handover_v2` (validasi §3.4, snapshot, daftar rekening, notifikasi penerus, audit). Tandai RPC lama usang di komentar.
+- [x] **PP-08** RPC `respond_committee_handover` + kedaluwarsa 7 hari.
+- [x] **PP-09** RPC `record_handover_balance_transfer` (memakai logika `create_account_transfer`, termasuk cek saldo dan bukti), `confirm_handover_balance` (selisih ≤ Rp10.000 otomatis jadi pengeluaran biaya bank, ambang disimpan di `configurations.handover_variance_tolerance_idr` default 10000), `explain_handover_variance`.
+- [x] **PP-10** Ubah `complete_committee_handover`: perpindahan atomik (akhiri term lama, buat term baru, akhiri term pemeriksa kas penerus bila konflik, nonaktifkan rekening lama, pindah `holder_user_id` kas tunai, tutup usulan pemberhentian, audit log, `app.notify_committee`, buat pengumuman warga). Pertahankan pagar `SAME_OFFICER`.
+- [x] **PP-11** RPC `cancel_committee_handover`.
+- [x] **PP-12** `resign_from_committee`: tolak bila ada serah terima aktif yang memegang rekening; tolak `LAST_KETUA`.
+- [x] **PP-13** Izinkan serah terima jabatan **ketua** (bukan lewat link undangan; `create_committee_invite` tetap menolak `ketua`).
+- [x] **PP-14** Hak eksekusi: `REVOKE ... FROM PUBLIC, anon`, `GRANT ... TO authenticated`, catat di `schema_migrations`.
+- [x] **PP-15** Tes pgTAP `supabase/tests/39_committee_handover_v2_test.sql`: alur bendahara penuh, jabatan tanpa uang, tolak, kedaluwarsa, batal, `SAME_OFFICER`, `AUDITOR_CONFLICT`, `ALREADY_HOLDS_ROLE`, penerus beda komplek, ketua berganti, komplek satu pengurus, RLS penerus hanya melihat barisnya, idempotensi selesai ganda. Perbarui `24_function_privileges_test.sql`.
 
 ### Tahap 2 — Data & domain (Flutter)
 
-- [ ] **PP-16** Model `HandoverRecord` → tambahkan `roleCode` (`CommitteePosition`), `status` (enum `HandoverStatus`), `accounts` (`List<HandoverAccountLine>`), `expiresAtUtc`, `isForced`, `reportSnapshot`; `fromJson` dengan pattern matching. Tes unit `test/domain/`.
-- [ ] **PP-17** `SupabaseRpcGateway`: metode untuk tiap RPC PP-06..PP-11 + pemetaan kode error ke pesan Indonesia. Tes `test/data/`.
-- [ ] **PP-18** `supabase_data_gateway` / snapshot hydrator: muat `list_my_handovers` dan baris serah terima saat sinkron.
-- [ ] **PP-19** `KomplekRepository`: ganti `initiateCommitteeHandover` (hapus `'user_new_officer'`), tambah `respond`, `recordBalanceTransfer`, `confirmBalance`, `explainVariance`, `cancel`; implementasi lokal untuk demo dengan aturan yang sama. Hitung saldo dari rekening **milik pengurus lama**, bukan semua rekening.
-- [ ] **PP-20** `AppSession`: sambungkan callback cloud baru; saat `committee_terms` berubah lewat realtime, segarkan `committeePositions` dan pindahkan mode (pengurus ↔ warga) tanpa logout.
-- [ ] **PP-21** Perbarui `docs/status-sinkron-server.md`.
+- [x] **PP-16** Model `HandoverRecord` → tambahkan `roleCode` (`CommitteePosition`), `status` (enum `HandoverStatus`), `accounts` (`List<HandoverAccountLine>`), `expiresAtUtc`, `isForced`, `reportSnapshot`; `fromJson` dengan pattern matching. Tes unit `test/domain/`.
+- [x] **PP-17** `SupabaseRpcGateway`: metode untuk tiap RPC PP-06..PP-11 + pemetaan kode error ke pesan Indonesia. Tes `test/data/`.
+- [ ] **PP-18** `supabase_data_gateway` / snapshot hydrator: muat `list_my_handovers` dan baris serah terima saat sinkron. *(Belum: kartu memuat `list_my_handovers` saat dibuka, belum lewat snapshot sinkron.)*
+- [x] **PP-19** `KomplekRepository`: ganti `initiateCommitteeHandover` (hapus `'user_new_officer'`), tambah `respond`, `recordBalanceTransfer`, `confirmBalance`, `explainVariance`, `cancel`; implementasi lokal untuk demo dengan aturan yang sama. Hitung saldo dari rekening **milik pengurus lama**, bukan semua rekening.
+- [ ] **PP-20** `AppSession`: sambungkan callback cloud baru; saat `committee_terms` berubah lewat realtime, segarkan `committeePositions` dan pindahkan mode (pengurus ↔ warga) tanpa logout. *(Sebagian: setelah menerima atau menyelesaikan, aplikasi memuat ulang data sesi sehingga mode pengurus berubah. Penyegaran otomatis lewat realtime `committee_terms` belum.)*
+- [x] **PP-21** Perbarui `docs/status-sinkron-server.md`.
 
 ### Tahap 3 — UI
 
-- [ ] **PP-22** P23 Pengurus: tombol **Serahkan jabatan** per baris jabatan milik saya; status serah terima aktif per baris.
-- [ ] **PP-23** P24 Serah terima jadi wizard: (1) pilih jabatan & penerus (pencarian, tanda konflik), (2) ringkasan laporan, (3) kirim, lalu halaman status dengan langkah aktif, tabel rekening (saldo aplikasi / diterima / selisih), unggah bukti transfer, isi penjelasan selisih, batal. Teks dinamis: nama, nomor rekening, dan nominal tidak boleh terpotong bila ruang masih ada (pakai `Flexible`/`Wrap`, bukan lebar tetap).
-- [ ] **PP-24** Penerus: kartu **Tawaran jabatan** di Beranda warga + entri di W06 Notifikasi; layar detail tawaran dengan Terima/Tolak; layar konfirmasi saldo diterima; ajakan menambah rekening.
-- [ ] **PP-25** Pengurus lain: entri "Perlu tindakan" di dashboard pengurus bila ada serah terima menunggu mereka (selesaikan atas nama penerus, setujui serah terima paksa).
-- [ ] **PP-26** Warga: pengumuman otomatis + laporan serah terima di W21/W22; W07/Bayar otomatis memakai rekening aktif terbaru.
-- [ ] **PP-27** Hapus kartu sederhana lama di `admin_governance_setup_views.dart` setelah P24 baru terpasang.
-- [ ] **PP-28** l10n: semua teks baru di `app_id.arb`, `app_en.arb`, `app_su.arb`, `app_jv.arb`, `app_bew.arb`.
-- [ ] **PP-29** Tes widget: wizard P24, kartu tawaran, layar konfirmasi saldo, perpindahan mode setelah selesai; tes layar sempit (360 dp) dan teks panjang untuk memastikan tidak ada overflow/terpotong.
+- [ ] **PP-22** P23 Pengurus: tombol **Serahkan jabatan** per baris jabatan milik saya; status serah terima aktif per baris. *(Sebagian: tombol **Serahkan** per jabatan ada di kartu Serah terima jabatan, belum di baris P23.)*
+- [x] **PP-23** P24 Serah terima jadi wizard: (1) pilih jabatan & penerus (pencarian, tanda konflik), (2) ringkasan laporan, (3) kirim, lalu halaman status dengan langkah aktif, tabel rekening (saldo aplikasi / diterima / selisih), unggah bukti transfer, isi penjelasan selisih, batal. Teks dinamis: nama, nomor rekening, dan nominal tidak boleh terpotong bila ruang masih ada (pakai `Flexible`/`Wrap`, bukan lebar tetap). *(Dibuat sebagai kartu dengan dialog: pilih penerus, catat pemindahan, konfirmasi, jelaskan selisih, selesaikan, batal.)*
+- [x] **PP-24** Penerus: kartu **Tawaran jabatan** di Beranda warga + entri di W06 Notifikasi; layar detail tawaran dengan Terima/Tolak; layar konfirmasi saldo diterima; ajakan menambah rekening. *(Tawaran tampil sebagai kartu di Beranda; notifikasi dikirim server ke kotak keluar. Belum ada layar detail terpisah.)*
+- [ ] **PP-25** Pengurus lain: entri "Perlu tindakan" di dashboard pengurus bila ada serah terima menunggu mereka (selesaikan atas nama penerus, setujui serah terima paksa). *(Belum: pengurus lain bisa menyelesaikan dari kartu serah terima, tapi belum ada entri "Perlu tindakan" di dashboard.)*
+- [ ] **PP-26** Warga: pengumuman otomatis + laporan serah terima di W21/W22; W07/Bayar otomatis memakai rekening aktif terbaru. *(Sebagian: pengumuman otomatis dan rekening aktif terbaru sudah lewat server; laporan serah terima di W21/W22 belum.)*
+- [x] **PP-27** Hapus kartu sederhana lama di `admin_governance_setup_views.dart` setelah P24 baru terpasang.
+- [x] **PP-28** l10n: semua teks baru di `app_id.arb`, `app_en.arb`, `app_su.arb`, `app_jv.arb`, `app_bew.arb`.
+- [x] **PP-29** Tes widget: wizard P24, kartu tawaran, layar konfirmasi saldo, perpindahan mode setelah selesai; tes layar sempit (360 dp) dan teks panjang untuk memastikan tidak ada overflow/terpotong. *(Tes `test/ui/committee_handover_card_test.dart`; perpindahan mode setelah selesai belum dites otomatis.)*
 
 ### Tahap 4 — Serah terima paksa (versi berikutnya, tidak masuk rilis pertama)
 
@@ -362,9 +364,9 @@ Penomoran `PP-xx`. Kerjakan berurutan per tahap; setiap tahap bisa jadi satu PR.
 
 ### Tahap 5 — Dokumentasi & UAT
 
-- [ ] **PP-33** Perbarui `docs/rancangan/Rancangan-Aplikasi-Komplek.md` bagian **Alur serah terima** sesuai keputusan di dokumen ini.
-- [ ] **PP-34** Tambah skenario UAT di `docs/skenario-uat-dan-golive.md`: bendahara berganti dengan selisih Rp50.000, koordinator keamanan berganti tanpa uang, ketua berganti, penerus menolak.
-- [ ] **PP-35** Tandai tabel `handovers` (0001) usang di dokumen skema.
+- [x] **PP-33** Perbarui `docs/rancangan/Rancangan-Aplikasi-Komplek.md` bagian **Alur serah terima** sesuai keputusan di dokumen ini.
+- [x] **PP-34** Tambah skenario UAT di `docs/skenario-uat-dan-golive.md`: bendahara berganti dengan selisih Rp50.000, koordinator keamanan berganti tanpa uang, ketua berganti, penerus menolak.
+- [x] **PP-35** Tandai tabel `handovers` (0001) usang di dokumen skema.
 
 ---
 
