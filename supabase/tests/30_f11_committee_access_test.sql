@@ -6,7 +6,7 @@
 --   - serah terima tidak bisa dikonfirmasi oleh yang menyerahkan
 
 BEGIN;
-SELECT plan(30);
+SELECT plan(31);
 
 CREATE OR REPLACE FUNCTION pg_temp.as_user(p_sub TEXT)
 RETURNS VOID
@@ -247,8 +247,15 @@ SELECT lives_ok($q$SELECT public.resign_from_committee('Pindah rumah')$q$, '28. 
 RESET ROLE;
 
 SELECT pg_temp.as_user('t30_ketua');
-SELECT public.resign_from_committee('Sibuk kerja');
+SELECT throws_ok(
+  $q$SELECT public.resign_from_committee('Sibuk kerja')$q$,
+  'P0001', 'LAST_KETUA',
+  '28b. Ketua satu-satunya tidak bisa mundur (0078); jabatan ketua diserahkan lewat serah terima'
+);
 RESET ROLE;
+-- Akhiri masa jabatan ketua langsung supaya skenario "pengurus terakhir" di bawah tetap teruji.
+UPDATE public.committee_terms SET is_active = FALSE
+WHERE complex_id = :'cx'::uuid AND user_id = :'uid_ketua'::uuid;
 SELECT pg_temp.as_user('t30_bendahara');
 SELECT lives_ok($q$SELECT public.resign_from_committee(NULL)$q$, '29. Pengurus bisa mundur selama masih ada pengurus lain');
 RESET ROLE;
