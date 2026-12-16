@@ -66,6 +66,10 @@ VALUES ('50000000-0000-0000-0000-000000000301', :'cx', '50000000-0000-0000-0000-
 INSERT INTO complaints (id, complex_id, house_id, reporter_user_id, category, description, status) VALUES
   ('50000000-0000-0000-0000-000000000401', :'cx', '50000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000101', 'lampu', 'Lampu gang mati', 'received');
 
+-- AB-16: foto satpam harus file avatar yang diunggah akun pemanggil.
+INSERT INTO storage.objects (bucket_id, name, owner_id, metadata)
+VALUES ('avatars', :'cx' || '/guard.jpg', 't05_ketua', '{"size": 1000}'::jsonb);
+
 -- 1-2. set_guard_photo: warga forbidden, ketua succeeds and photo_url is readable.
 SELECT pg_temp.as_user('t05_warga');
 SELECT throws_ok(

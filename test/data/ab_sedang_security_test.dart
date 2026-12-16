@@ -45,4 +45,19 @@ void main() {
       );
     });
   });
+
+  group('AB-16 foto satpam dan file unggahan', () {
+    test('satpam lain tidak boleh mengganti foto, pesannya jelas', () {
+      final e = SupabaseErrorMapper.map(
+        'PostgrestException(message: FORBIDDEN, code: P0001)',
+      );
+      expect(e.code, 'FORBIDDEN');
+    });
+
+    test('foto lama diberi pesan untuk ambil foto baru', () {
+      final e = SupabaseErrorMapper.map('PHOTO_TOO_OLD');
+      expect(e.code, 'PHOTO_TOO_OLD');
+      expect(e.message, contains('Ambil foto baru'));
+    });
+  });
 }

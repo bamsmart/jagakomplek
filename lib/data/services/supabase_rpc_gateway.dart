@@ -120,6 +120,11 @@ final class SupabaseErrorMapper {
       'INVALID_PHOTO_PATH',
       'Foto tidak bisa dipakai. Ambil foto lagi dari aplikasi lalu kirim ulang.',
     ),
+    // AB-16/AB-17 (0100+).
+    (
+      'PHOTO_TOO_OLD',
+      'Foto sudah terlalu lama. Ambil foto baru lalu kirim lagi.',
+    ),
     (
       'COMPLAINT_NOT_CLOSED',
       'Keluhan ini masih diproses, jadi belum perlu dibuka ulang.',
