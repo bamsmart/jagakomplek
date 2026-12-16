@@ -52,7 +52,7 @@ Fitur ini menjadikan serah terima satu alur utuh:
 3. **Penerus harus setuju.** Tidak ada jabatan yang "ditempelkan" ke orang tanpa persetujuannya. Batas waktu 7 hari, sama dengan undangan dan usulan pemberhentian.
 4. **Warga yang belum punya akun** tidak bisa dipilih langsung; pengurus memakai link undangan pengurus yang sudah ada, lalu melanjutkan serah terima setelah orang itu terdaftar. (Ketua diizinkan lewat serah terima, bukan lewat link, supaya link bocor tidak bisa menghasilkan ketua.)
 5. **Pemeriksa kas tetap independen.** Penerus jabatan eksekutif yang sedang menjadi pemeriksa kas harus melepas jabatan pemeriksa kas (diakhiri otomatis saat serah terima selesai, dengan peringatan di layar). Sebaliknya, pengurus eksekutif tidak boleh menerima jabatan pemeriksa kas.
-6. **Perpindahan jabatan atomik di server** dalam satu transaksi: akhiri `committee_terms` lama untuk role itu saja, buat `committee_terms` baru untuk penerus (`start_date` = hari ini WIB, `end_date` = sisa periode lama atau periode baru yang diisi), pindahkan rekening, tulis audit log, kirim notifikasi.
+6. **Perpindahan jabatan atomik di server** dalam satu transaksi: akhiri `committee_terms` lama untuk role itu saja, buat `committee_terms` baru untuk penerus (`start_date` = hari ini WIB, `end_date` = sisa periode lama; lihat Keputusan K1), pindahkan rekening, tulis audit log, kirim notifikasi.
 7. **Jabatan pemegang uang wajib beres saldo dulu.** Bila pengurus lama memegang rekening aktif atau kas tunai, serah terima baru bisa selesai setelah: transfer antar rekening tercatat dengan bukti, penerus mengonfirmasi saldo diterima, dan selisih (bila ada) dijelaskan pengurus lama.
 8. **Pagar F-11 tetap berlaku:** yang menyerahkan tidak bisa mengonfirmasi sendiri; komplek tidak boleh kehilangan pengurus pengelola terakhir; ketua tidak boleh kosong.
 9. **Server-only.** Serah terima butuh koneksi; tidak masuk antrean offline. Mode demo memakai implementasi lokal `KomplekRepository` dengan aturan yang sama.
@@ -93,13 +93,13 @@ Kolom `status` baru menggantikan arti `incoming_confirmed`/`completed_at` (kedua
 | `HANDOVER_IN_PROGRESS` | Sudah ada serah terima aktif **untuk jabatan yang sama dari orang yang sama** (bukan seluruh komplek lagi). |
 | `SAME_OFFICER` | Yang menyerahkan mencoba menyelesaikan sendiri padahal ada pengurus lain (sudah ada di 0068). |
 | `BALANCE_NOT_SETTLED` | Mencoba menyelesaikan jabatan pemegang uang sebelum saldo dikonfirmasi. |
-| `VARIANCE_UNEXPLAINED` | Ada selisih saldo tanpa penjelasan. |
+| `VARIANCE_UNEXPLAINED` | Ada selisih saldo di atas Rp10.000 tanpa penjelasan (selisih ≤ Rp10.000 dicatat otomatis sebagai biaya bank, Keputusan K5). |
 | `HANDOVER_EXPIRED` | Penerus menjawab setelah 7 hari. |
 | `LAST_KETUA` | Aksi yang membuat komplek tanpa ketua (misal ketua mundur tanpa penerus). |
 
 ### 3.5 Perubahan data
 
-- `committee_handovers` ditambah: `role_code TEXT` (FK logis ke `committee_roles.code`), `status TEXT`, `to_user_id` jadi wajib untuk serah terima baru, `initiated_by UUID` (bisa beda dari `from_user_id` untuk serah terima paksa), `term_end_date DATE`, `report_snapshot JSONB`, `account_transfer_ids UUID[]` atau tabel anak `committee_handover_accounts` (rekening lama, rekening baru, saldo aplikasi, saldo diterima, selisih, penjelasan), `responded_at`, `expires_at` (default +7 hari), `cancelled_by`, `cancel_reason`, `is_forced BOOLEAN`, `updated_at` (ikut delta sync).
+- `committee_handovers` ditambah: `role_code TEXT` (FK logis ke `committee_roles.code`), `status TEXT`, `to_user_id` jadi wajib untuk serah terima baru, `initiated_by UUID` (bisa beda dari `from_user_id` untuk serah terima paksa), `term_end_date DATE` (diisi otomatis = akhir periode lama), `report_snapshot JSONB`, `account_transfer_ids UUID[]` atau tabel anak `committee_handover_accounts` (rekening lama, rekening baru, saldo aplikasi, saldo diterima, selisih, penjelasan), `responded_at`, `expires_at` (default +7 hari), `cancelled_by`, `cancel_reason`, `is_forced BOOLEAN`, `updated_at` (ikut delta sync).
 - Index unik parsial: satu serah terima aktif per `(complex_id, from_user_id, role_code)`.
 - RLS baca: pengurus komplek (sudah ada) **ditambah** penerus boleh membaca baris yang `to_user_id`-nya dirinya. Tulis hanya lewat RPC `SECURITY DEFINER`.
 - Helper baru `app.end_committee_term(p_complex_id, p_user_id, p_role_code)` untuk mengakhiri satu jabatan.
@@ -109,7 +109,7 @@ Kolom `status` baru menggantikan arti `incoming_confirmed`/`completed_at` (kedua
 | RPC | Fungsi |
 | --- | --- |
 | `list_handover_candidates(p_role_code)` | Daftar warga yang sah menjadi penerus (nama, rumah, jabatan saat ini, tanda konflik pemeriksa kas). |
-| `initiate_committee_handover_v2(p_role_code, p_to_user_id, p_term_end_date, p_note)` | Membuat serah terima `menunggu_penerus`, menyusun `report_snapshot`, mendaftar rekening milik pengurus lama, notifikasi ke penerus. Versi lama tetap ada untuk kompatibilitas tetapi ditandai usang. |
+| `initiate_committee_handover_v2(p_role_code, p_to_user_id, p_note)` | Membuat serah terima `menunggu_penerus`, menyusun `report_snapshot`, mendaftar rekening milik pengurus lama, notifikasi ke penerus. Versi lama tetap ada untuk kompatibilitas tetapi ditandai usang. |
 | `respond_committee_handover(p_handover_id, p_accept, p_reason)` | Penerus menerima/menolak. |
 | `record_handover_balance_transfer(p_handover_id, p_from_account_id, p_to_account_id, p_amount_idr, p_proof_path)` | Memanggil logika `create_account_transfer`, mengaitkan ke serah terima. |
 | `confirm_handover_balance(p_handover_id, p_account_id, p_received_idr)` | Penerus mengonfirmasi saldo diterima per rekening; selisih tercatat. |
@@ -186,7 +186,7 @@ Sebagai **pengurus yang memulai serah terima**, saya ingin bisa membatalkan sela
 **Alur utama**
 1. Pengurus membuka P23 dan menekan **Serahkan jabatan** pada jabatannya.
 2. Aplikasi menampilkan daftar calon penerus (`list_handover_candidates`), bisa dicari nama/rumah.
-3. Pengurus memilih penerus, mengisi akhir periode (default: akhir periode lama), dan catatan opsional.
+3. Pengurus memilih penerus dan mengisi catatan opsional. Periode penerus otomatis melanjutkan sisa periode lama (K1).
 4. Aplikasi menampilkan ringkasan laporan serah terima (saldo rekening yang dipegang, pekerjaan menggantung).
 5. Pengurus menekan **Kirim ke penerus**.
 6. Server memvalidasi, menyimpan, dan mengirim notifikasi push + notifikasi di aplikasi ke penerus.
@@ -252,7 +252,8 @@ Sebagai **pengurus yang memulai serah terima**, saya ingin bisa membatalkan sela
 3. Selisih 0 → lanjut UC-05.
 
 **Alur alternatif**
-- 3a. Selisih ≠ 0 → pengurus lama wajib mengisi penjelasan (UC-04b), lalu penerus menekan **Selesaikan**. Selisih tampil di laporan warga.
+- 3a. Selisih 1 s.d. Rp10.000 → dicatat otomatis sebagai pengeluaran kategori **biaya bank** dengan catatan "selisih serah terima", lalu lanjut UC-05 (K5).
+- 3b. Selisih > Rp10.000 atau saldo diterima lebih besar → pengurus lama wajib mengisi penjelasan (UC-04b), lalu penerus menekan **Selesaikan**. Selisih tampil di laporan warga.
 
 ### UC-05 Menyelesaikan serah terima
 
@@ -266,7 +267,7 @@ Sebagai **pengurus yang memulai serah terima**, saya ingin bisa membatalkan sela
 1. Penerus menekan **Selesaikan serah terima**.
 2. Server memvalidasi status, mengunci baris (`FOR UPDATE`), menjalankan perpindahan.
 3. Aplikasi penerus langsung menampilkan mode pengurus; aplikasi pengurus lama kembali ke mode warga bila ia tidak punya jabatan lain.
-4. Warga menerima pengumuman "Bendahara berganti: Rina → Dewi" beserta tautan laporan.
+4. Warga otomatis menerima pengumuman (tanpa tombol "Bagikan", K4) "Bendahara berganti: Rina → Dewi" beserta tautan laporan.
 
 **Pengecualian**
 - `SAME_OFFICER`, `BALANCE_NOT_SETTLED`, `VARIANCE_UNEXPLAINED`.
@@ -276,7 +277,7 @@ Sebagai **pengurus yang memulai serah terima**, saya ingin bisa membatalkan sela
 
 Pengurus lama atau pengurus eksekutif lain dapat membatalkan selama status belum `selesai`. Bila transfer saldo sudah tercatat, pembatalan ditolak sampai transfer dibalik (atau pembatalan memerlukan pengurus kedua). Penerus diberi tahu. Audit log mencatat alasan.
 
-### UC-07 Serah terima paksa
+### UC-07 Serah terima paksa *(versi berikutnya, Keputusan K3)*
 
 | | |
 | --- | --- |
@@ -325,7 +326,7 @@ Penomoran `PP-xx`. Kerjakan berurutan per tahap; setiap tahap bisa jadi satu PR.
 - [ ] **PP-06** RPC `list_handover_candidates`.
 - [ ] **PP-07** RPC `initiate_committee_handover_v2` (validasi §3.4, snapshot, daftar rekening, notifikasi penerus, audit). Tandai RPC lama usang di komentar.
 - [ ] **PP-08** RPC `respond_committee_handover` + kedaluwarsa 7 hari.
-- [ ] **PP-09** RPC `record_handover_balance_transfer` (memakai logika `create_account_transfer`, termasuk cek saldo dan bukti), `confirm_handover_balance`, `explain_handover_variance`.
+- [ ] **PP-09** RPC `record_handover_balance_transfer` (memakai logika `create_account_transfer`, termasuk cek saldo dan bukti), `confirm_handover_balance` (selisih ≤ Rp10.000 otomatis jadi pengeluaran biaya bank, ambang disimpan di `configurations.handover_variance_tolerance_idr` default 10000), `explain_handover_variance`.
 - [ ] **PP-10** Ubah `complete_committee_handover`: perpindahan atomik (akhiri term lama, buat term baru, akhiri term pemeriksa kas penerus bila konflik, nonaktifkan rekening lama, pindah `holder_user_id` kas tunai, tutup usulan pemberhentian, audit log, `app.notify_committee`, buat pengumuman warga). Pertahankan pagar `SAME_OFFICER`.
 - [ ] **PP-11** RPC `cancel_committee_handover`.
 - [ ] **PP-12** `resign_from_committee`: tolak bila ada serah terima aktif yang memegang rekening; tolak `LAST_KETUA`.
@@ -353,7 +354,7 @@ Penomoran `PP-xx`. Kerjakan berurutan per tahap; setiap tahap bisa jadi satu PR.
 - [ ] **PP-28** l10n: semua teks baru di `app_id.arb`, `app_en.arb`, `app_su.arb`, `app_jv.arb`, `app_bew.arb`.
 - [ ] **PP-29** Tes widget: wizard P24, kartu tawaran, layar konfirmasi saldo, perpindahan mode setelah selesai; tes layar sempit (360 dp) dan teks panjang untuk memastikan tidak ada overflow/terpotong.
 
-### Tahap 4 — Serah terima paksa (bisa menyusul)
+### Tahap 4 — Serah terima paksa (versi berikutnya, tidak masuk rilis pertama)
 
 - [ ] **PP-30** Tabel `committee_forced_handover_requests` + RPC usul/setuju/batal (pola `committee_removal_requests`, 7 hari).
 - [ ] **PP-31** Pencatatan **dana tertahan** di laporan keuangan warga untuk saldo yang belum dipindahkan.
@@ -367,10 +368,12 @@ Penomoran `PP-xx`. Kerjakan berurutan per tahap; setiap tahap bisa jadi satu PR.
 
 ---
 
-## 8. Pertanyaan terbuka untuk diputuskan
+## 8. Keputusan (disetujui Bams, 16 Des 2026)
 
-1. **Periode jabatan baru:** penerus melanjutkan sisa periode lama (rekomendasi) atau periode baru diisi bebas?
-2. **Konflik pemeriksa kas:** akhiri jabatan pemeriksa kas penerus otomatis (rekomendasi) atau tolak sampai ia mundur sendiri?
-3. **Serah terima paksa** masuk versi pertama atau menyusul (rekomendasi: menyusul, Tahap 4)?
-4. **Pengumuman ke warga** otomatis terbit (rekomendasi) atau pengurus yang menekan "Bagikan"?
-5. **Ambang selisih:** apakah selisih kecil (misal ≤ Rp10.000 karena biaya admin bank) boleh dicatat sebagai pengeluaran biaya bank tanpa penjelasan panjang?
+| # | Keputusan |
+| --- | --- |
+| K1 | **Periode jabatan:** penerus melanjutkan sisa periode pengurus lama; tidak ada isian periode di form. |
+| K2 | **Konflik pemeriksa kas:** jabatan pemeriksa kas penerus diakhiri otomatis saat serah terima jabatan eksekutif selesai, dengan peringatan di layar sebelum mengirim dan sebelum menerima. |
+| K3 | **Serah terima paksa** tidak masuk rilis pertama; dikerjakan di Tahap 4. |
+| K4 | **Pengumuman ke warga** terbit otomatis saat serah terima selesai, berisi ringkasan laporan. |
+| K5 | **Selisih saldo ≤ Rp10.000** dicatat otomatis sebagai pengeluaran biaya bank tanpa penjelasan; di atas itu wajib dijelaskan pengurus lama. |
