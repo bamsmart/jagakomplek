@@ -2540,4 +2540,25 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get financeApprovalRejected => 'Panjaluk ditolak.';
+
+  @override
+  String get duplicateProofTitle => 'Bukti mirip bukti lawas';
+
+  @override
+  String get duplicateProofHint =>
+      'Cocokna karo mutasi rekening. Yen pancen transfer beda, tulis alesane banjur setujoni.';
+
+  @override
+  String get duplicateProofViewOld => 'Deleng bukti lawas';
+
+  @override
+  String duplicateProofOldTitle(String house) {
+    return 'Bukti lawas · Omah $house';
+  }
+
+  @override
+  String get duplicateProofReasonLabel => 'Alesan tetep disetujoni';
+
+  @override
+  String get duplicateProofApprove => 'Tetep setujoni';
 }

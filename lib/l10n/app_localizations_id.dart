@@ -2539,4 +2539,25 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get financeApprovalRejected => 'Permintaan ditolak.';
+
+  @override
+  String get duplicateProofTitle => 'Bukti mirip bukti lama';
+
+  @override
+  String get duplicateProofHint =>
+      'Cocokkan dengan mutasi rekening. Kalau memang transfer berbeda, tulis alasannya lalu setujui.';
+
+  @override
+  String get duplicateProofViewOld => 'Lihat bukti lama';
+
+  @override
+  String duplicateProofOldTitle(String house) {
+    return 'Bukti lama · Rumah $house';
+  }
+
+  @override
+  String get duplicateProofReasonLabel => 'Alasan tetap disetujui';
+
+  @override
+  String get duplicateProofApprove => 'Tetap setujui';
 }

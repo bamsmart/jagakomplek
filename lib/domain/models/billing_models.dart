@@ -186,6 +186,8 @@ class PaymentSubmission {
     this.proofCheckVerdict,
     this.proofCheckReasons,
     this.receiptItems = const <ReceiptProofItem>[],
+    this.duplicateReviewNote,
+    this.duplicateOfPaymentId,
   });
 
   final String id;
@@ -229,6 +231,15 @@ class PaymentSubmission {
   /// Individual receipt items when a citizen uploads multiple transfer receipts
   /// in a single grouped verification packet (`#13`).
   final List<ReceiptProofItem> receiptItems;
+
+  /// AB-07: server menandai bukti yang mirip bukti lama. Menyetujuinya wajib
+  /// dengan alasan.
+  final String? duplicateReviewNote;
+  final String? duplicateOfPaymentId;
+
+  bool get needsDuplicateReview =>
+      status == PaymentStatus.pending &&
+      (duplicateReviewNote?.trim().isNotEmpty ?? false);
 
   bool get isMultiReceipt => receiptItems.length > 1;
   int get receiptCount => receiptItems.isEmpty ? 1 : receiptItems.length;
@@ -279,7 +290,12 @@ class PaymentSubmission {
       verifiedAtWib: verifiedAtWib ?? this.verifiedAtWib,
       receiptNumber: receiptNumber ?? this.receiptNumber,
       note: note,
+      proofCheckScore: proofCheckScore,
+      proofCheckVerdict: proofCheckVerdict,
+      proofCheckReasons: proofCheckReasons,
       receiptItems: receiptItems ?? this.receiptItems,
+      duplicateReviewNote: duplicateReviewNote,
+      duplicateOfPaymentId: duplicateOfPaymentId,
     );
   }
 }

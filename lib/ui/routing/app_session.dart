@@ -1178,10 +1178,12 @@ class AppSession extends ChangeNotifier {
             : AppFailure<void>(res.errorOrNull!);
       },
       onCloudVerifyPayment: (payment, approve, rejectionReason) async {
+        // Saat menyetujui, alasan berarti alasan tetap menyetujui bukti mirip (AB-07).
         final res = await rpc.verifyPaymentIdempotent(
           paymentId: payment.id,
           approve: approve,
-          rejectionReason: rejectionReason,
+          rejectionReason: approve ? null : rejectionReason,
+          overrideReason: approve ? rejectionReason : null,
         );
         if (res.isFailure) return AppFailure<void>(res.errorOrNull!);
         if (!res.valueOrNull!.success) {

@@ -2534,4 +2534,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get financeApprovalRejected => 'Request rejected.';
+
+  @override
+  String get duplicateProofTitle => 'Proof looks like an older one';
+
+  @override
+  String get duplicateProofHint =>
+      'Check it against the bank statement. If it really is a different transfer, write why and approve.';
+
+  @override
+  String get duplicateProofViewOld => 'View older proof';
+
+  @override
+  String duplicateProofOldTitle(String house) {
+    return 'Older proof · House $house';
+  }
+
+  @override
+  String get duplicateProofReasonLabel => 'Why approve anyway';
+
+  @override
+  String get duplicateProofApprove => 'Approve anyway';
 }

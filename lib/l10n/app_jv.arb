@@ -732,5 +732,11 @@
   "financeApprovalApprove": "Setujoni",
   "financeApprovalReject": "Tolak",
   "financeApprovalApproved": "Disetujoni. Owahan wis berlaku.",
-  "financeApprovalRejected": "Panjaluk ditolak."
+  "financeApprovalRejected": "Panjaluk ditolak.",
+  "duplicateProofTitle": "Bukti mirip bukti lawas",
+  "duplicateProofHint": "Cocokna karo mutasi rekening. Yen pancen transfer beda, tulis alesane banjur setujoni.",
+  "duplicateProofViewOld": "Deleng bukti lawas",
+  "duplicateProofOldTitle": "Bukti lawas · Omah {house}",
+  "duplicateProofReasonLabel": "Alesan tetep disetujoni",
+  "duplicateProofApprove": "Tetep setujoni"
 }

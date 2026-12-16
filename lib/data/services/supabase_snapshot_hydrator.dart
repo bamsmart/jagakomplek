@@ -2198,6 +2198,8 @@ final class SupabaseSnapshotHydrator {
           : (userById[verifiedBy]?['full_name'] as String?),
       verifiedAtWib: _parseTimestampWib(row['verified_at']),
       receiptNumber: row['receipt_number'] as String?,
+      duplicateReviewNote: _nonEmpty(row['duplicate_review_note']),
+      duplicateOfPaymentId: _nonEmpty(row['duplicate_of_payment_id']),
     );
   }
 

@@ -1189,5 +1189,14 @@
   "financeApprovalApprove": "Setujui",
   "financeApprovalReject": "Tolak",
   "financeApprovalApproved": "Disetujui. Perubahan sudah berlaku.",
-  "financeApprovalRejected": "Permintaan ditolak."
+  "financeApprovalRejected": "Permintaan ditolak.",
+  "duplicateProofTitle": "Bukti mirip bukti lama",
+  "duplicateProofHint": "Cocokkan dengan mutasi rekening. Kalau memang transfer berbeda, tulis alasannya lalu setujui.",
+  "duplicateProofViewOld": "Lihat bukti lama",
+  "duplicateProofOldTitle": "Bukti lama · Rumah {house}",
+  "@duplicateProofOldTitle": {
+    "placeholders": { "house": { "type": "String" } }
+  },
+  "duplicateProofReasonLabel": "Alasan tetap disetujui",
+  "duplicateProofApprove": "Tetap setujui"
 }

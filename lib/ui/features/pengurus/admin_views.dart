@@ -82,11 +82,17 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
     if (mounted) setState(() {});
   }
 
-  void _verifyOne(String paymentId, bool approve, {String? rejectionReason}) {
+  void _verifyOne(
+    String paymentId,
+    bool approve, {
+    String? rejectionReason,
+    String? overrideReason,
+  }) {
     HapticFeedback.lightImpact();
     final res = widget.repository.verifyPayment(
       paymentId: paymentId,
       approve: approve,
+      overrideReason: approve ? overrideReason : null,
       rejectionReason: approve
           ? null
           : (rejectionReason?.trim().isNotEmpty ?? false)
@@ -115,6 +121,104 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
           ),
         ),
       );
+  }
+
+  /// AB-07: bukti yang mirip bukti lama hanya bisa disetujui dengan alasan.
+  void _openDuplicateApproveDialog(PaymentSubmission payment) {
+    final reasonCtrl = TextEditingController();
+    final older = payment.duplicateOfPaymentId == null
+        ? null
+        : widget.repository.payments
+              .where((p) => p.id == payment.duplicateOfPaymentId)
+              .firstOrNull;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => DisposeOnUnmount(
+        notifiers: <ChangeNotifier>[reasonCtrl],
+        child: StatefulBuilder(
+          builder: (ctx, setModalState) => AlertDialog(
+            key: ValueKey<String>('duplicate_approve_dialog_${payment.id}'),
+            title: AppDialogTitle(title: ctx.l10n.duplicateProofTitle),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(
+                    payment.duplicateReviewNote ?? '',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.dangerText,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    ctx.l10n.duplicateProofHint,
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                  if (older != null) ...<Widget>[
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: OutlinedButton.icon(
+                        key: ValueKey<String>('view_older_proof_${payment.id}'),
+                        icon: const Icon(Icons.compare_outlined, size: 16),
+                        label: Text(ctx.l10n.duplicateProofViewOld),
+                        onPressed: () => showPaymentProof(
+                          ctx,
+                          older,
+                          (bytes) => <PhotoGalleryItem>[
+                            PhotoGalleryItem(
+                              title: ctx.l10n.duplicateProofOldTitle(
+                                older.houseLabel,
+                              ),
+                              subtitle:
+                                  '${RupiahFormatter.format(older.totalTransferIdr)} · ${older.months.map((m) => m.shortLabel).join(', ')}',
+                              imageBytes: bytes,
+                              accentIcon: Icons.receipt_long_rounded,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  TextField(
+                    key: ValueKey<String>(
+                      'duplicate_override_reason_${payment.id}',
+                    ),
+                    controller: reasonCtrl,
+                    inputFormatters: AppInputFormatters.note,
+                    maxLines: 2,
+                    onChanged: (_) => setModalState(() {}),
+                    decoration: InputDecoration(
+                      labelText: ctx.l10n.duplicateProofReasonLabel,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: Text(ctx.l10n.cancel),
+              ),
+              FilledButton(
+                key: ValueKey<String>('duplicate_approve_btn_${payment.id}'),
+                onPressed: reasonCtrl.text.trim().length < 5
+                    ? null
+                    : () {
+                        final reason = reasonCtrl.text.trim();
+                        Navigator.of(ctx).pop();
+                        _verifyOne(payment.id, true, overrideReason: reason);
+                      },
+                child: Text(ctx.l10n.duplicateProofApprove),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _openRejectPaymentDialog(PaymentSubmission payment) {
@@ -507,7 +611,9 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                               style: FilledButton.styleFrom(
                                 backgroundColor: AppColors.primary,
                               ),
-                              onPressed: () => _verifyOne(p.id, true),
+                              onPressed: () => p.needsDuplicateReview
+                                  ? _openDuplicateApproveDialog(p)
+                                  : _verifyOne(p.id, true),
                               child: Text(
                                 p.isMultiReceipt ? 'Setujui Paket' : 'Terima',
                               ),

@@ -2534,4 +2534,25 @@ class AppLocalizationsBew extends AppLocalizations {
 
   @override
   String get financeApprovalRejected => 'Permintaan ditolak.';
+
+  @override
+  String get duplicateProofTitle => 'Bukti mirip bukti lama';
+
+  @override
+  String get duplicateProofHint =>
+      'Cocokin ama mutasi rekening. Kalo emang transfer laen, tulis alesannya terus setujuin.';
+
+  @override
+  String get duplicateProofViewOld => 'Liat bukti lama';
+
+  @override
+  String duplicateProofOldTitle(String house) {
+    return 'Bukti lama · Rumah $house';
+  }
+
+  @override
+  String get duplicateProofReasonLabel => 'Alesan tetep disetujuin';
+
+  @override
+  String get duplicateProofApprove => 'Tetep setujuin';
 }

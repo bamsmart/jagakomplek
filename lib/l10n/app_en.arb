@@ -732,5 +732,11 @@
   "financeApprovalApprove": "Approve",
   "financeApprovalReject": "Reject",
   "financeApprovalApproved": "Approved. The change is now in effect.",
-  "financeApprovalRejected": "Request rejected."
+  "financeApprovalRejected": "Request rejected.",
+  "duplicateProofTitle": "Proof looks like an older one",
+  "duplicateProofHint": "Check it against the bank statement. If it really is a different transfer, write why and approve.",
+  "duplicateProofViewOld": "View older proof",
+  "duplicateProofOldTitle": "Older proof · House {house}",
+  "duplicateProofReasonLabel": "Why approve anyway",
+  "duplicateProofApprove": "Approve anyway"
 }

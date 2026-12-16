@@ -3605,6 +3605,7 @@ class KomplekRepository extends ChangeNotifier {
     required String paymentId,
     required bool approve,
     String? rejectionReason,
+    String? overrideReason,
   }) {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
@@ -3617,6 +3618,13 @@ class KomplekRepository extends ChangeNotifier {
     }
 
     final payment = _payments[idx];
+    final cleanOverride = overrideReason?.trim() ?? '';
+    if (approve && payment.needsDuplicateReview && cleanOverride.length < 5) {
+      return _fail(
+        'DUPLICATE_REVIEW_REQUIRED',
+        'Bukti ini mirip bukti lama. Tulis alasan kenapa tetap disetujui.',
+      );
+    }
     final result = billingEngine.verifyPayment(
       payment: payment,
       verifier: _currentUser,
@@ -3707,7 +3715,13 @@ class KomplekRepository extends ChangeNotifier {
     final cloudVerify = _onCloudVerifyPayment;
     if (cloudVerify != null) {
       unawaited(
-        cloudVerify(updated, approve, rejectionReason).then((res) {
+        cloudVerify(
+          updated,
+          approve,
+          approve
+              ? (cleanOverride.isEmpty ? null : cleanOverride)
+              : rejectionReason,
+        ).then((res) {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
               final pIdx = _payments.indexWhere((p) => p.id == prevPayment.id);

@@ -732,5 +732,11 @@
   "financeApprovalApprove": "Satujuan",
   "financeApprovalReject": "Tolak",
   "financeApprovalApproved": "Disatujuan. Robahan parantos lumaku.",
-  "financeApprovalRejected": "Pamundut ditolak."
+  "financeApprovalRejected": "Pamundut ditolak.",
+  "duplicateProofTitle": "Bukti mirip bukti lami",
+  "duplicateProofHint": "Cocogkeun sareng mutasi rekening. Upami leres transfer anu bénten, serat alesanana teras satujuan.",
+  "duplicateProofViewOld": "Tingali bukti lami",
+  "duplicateProofOldTitle": "Bukti lami · Bumi {house}",
+  "duplicateProofReasonLabel": "Alesan tetep disatujuan",
+  "duplicateProofApprove": "Tetep satujuan"
 }

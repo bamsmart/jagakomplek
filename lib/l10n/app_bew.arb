@@ -732,5 +732,11 @@
   "financeApprovalApprove": "Setujuin",
   "financeApprovalReject": "Tolak",
   "financeApprovalApproved": "Udah disetujuin. Perubahan udah berlaku.",
-  "financeApprovalRejected": "Permintaan ditolak."
+  "financeApprovalRejected": "Permintaan ditolak.",
+  "duplicateProofTitle": "Bukti mirip bukti lama",
+  "duplicateProofHint": "Cocokin ama mutasi rekening. Kalo emang transfer laen, tulis alesannya terus setujuin.",
+  "duplicateProofViewOld": "Liat bukti lama",
+  "duplicateProofOldTitle": "Bukti lama · Rumah {house}",
+  "duplicateProofReasonLabel": "Alesan tetep disetujuin",
+  "duplicateProofApprove": "Tetep setujuin"
 }

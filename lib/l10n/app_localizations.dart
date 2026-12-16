@@ -4498,6 +4498,42 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Permintaan ditolak.'**
   String get financeApprovalRejected;
+
+  /// No description provided for @duplicateProofTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Bukti mirip bukti lama'**
+  String get duplicateProofTitle;
+
+  /// No description provided for @duplicateProofHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Cocokkan dengan mutasi rekening. Kalau memang transfer berbeda, tulis alasannya lalu setujui.'**
+  String get duplicateProofHint;
+
+  /// No description provided for @duplicateProofViewOld.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat bukti lama'**
+  String get duplicateProofViewOld;
+
+  /// No description provided for @duplicateProofOldTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Bukti lama · Rumah {house}'**
+  String duplicateProofOldTitle(String house);
+
+  /// No description provided for @duplicateProofReasonLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Alasan tetap disetujui'**
+  String get duplicateProofReasonLabel;
+
+  /// No description provided for @duplicateProofApprove.
+  ///
+  /// In id, this message translates to:
+  /// **'Tetap setujui'**
+  String get duplicateProofApprove;
 }
 
 class _AppLocalizationsDelegate

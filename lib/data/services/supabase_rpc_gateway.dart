@@ -116,6 +116,18 @@ final class SupabaseErrorMapper {
   static const List<(String, String)> _formErrors = <(String, String)>[
     // AB-06..AB-31 (0084+).
     (
+      'DUPLICATE_PROOF',
+      'Foto bukti ini sudah pernah dipakai. Kirim bukti transfer yang baru.',
+    ),
+    (
+      'DUPLICATE_BANK_REFERENCE',
+      'Nomor referensi transfer ini sudah dipakai untuk pembayaran lain.',
+    ),
+    (
+      'DUPLICATE_REVIEW_REQUIRED',
+      'Bukti ini mirip bukti lama. Tulis alasan kenapa tetap disetujui.',
+    ),
+    (
       'MONTH_NOT_BILLED',
       'Belum ada tagihan untuk bulan yang dipilih. Muat ulang tagihan lalu pilih lagi.',
     ),
@@ -2136,6 +2148,7 @@ class SupabaseRpcGateway {
     required String paymentId,
     required bool approve,
     String? rejectionReason,
+    String? overrideReason,
     String? clientOperationId,
   }) {
     return _guard(() async {
@@ -2146,6 +2159,8 @@ class SupabaseRpcGateway {
           'p_approve': approve,
           if (rejectionReason != null && rejectionReason.trim().isNotEmpty)
             'p_rejection_reason': rejectionReason.trim(),
+          if (overrideReason != null && overrideReason.trim().isNotEmpty)
+            'p_override_reason': overrideReason.trim(),
           if (clientOperationId != null && clientOperationId.trim().isNotEmpty)
             'p_client_operation_id': clientOperationId.trim(),
         },
