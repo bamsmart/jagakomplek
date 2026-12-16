@@ -109,9 +109,10 @@ SELECT throws_ok(
   'P0001', 'RESERVED_CONFIG_KEY',
   '1. auditor_can_manage tidak bisa diubah lewat update_complex_config'
 );
-SELECT lives_ok(
+SELECT throws_ok(
   $q$SELECT public.register_post_device('t30-fp-1', 'HP pos depan')$q$,
-  '2. Bendahara kini bisa mendaftarkan HP pos (dulu hanya ketua/koordinator)'
+  '42501', NULL,
+  '2. RPC lama register_post_device ditutup (AB-11); HP pos dipasang lewat QR'
 );
 RESET ROLE;
 

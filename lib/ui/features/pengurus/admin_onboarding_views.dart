@@ -1530,6 +1530,74 @@ class _PosDeviceQrPanelState extends State<PosDeviceQrPanel> {
   bool _busy = false;
   String? _error;
 
+  /// AB-11: status QR (sudah dipindai atau belum) dan pesan hasil.
+  RemotePosPairingStatus? _scan;
+  String? _info;
+  Timer? _poll;
+
+  /// Jeda antar-cek status QR.
+  static const Duration pollInterval = const Duration(seconds: 3);
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  void _startPolling(String code) {
+    _poll?.cancel();
+    _poll = Timer.periodic(pollInterval, (_) => _checkScan(code));
+  }
+
+  Future<void> _checkScan(String code) async {
+    final cloudAuth = AppSessionScope.maybeOf(context)?.cloudAuth;
+    if (cloudAuth == null || !mounted) return;
+    final res = await cloudAuth.rpcGateway.posPairingCodeStatus(code);
+    if (!mounted || _posPairingCode?.code != code) return;
+    final status = res.valueOrNull;
+    if (status == null) return;
+    if (status.status == 'expired') {
+      _poll?.cancel();
+      setState(() {
+        _posPairingCode = null;
+        _scan = null;
+        _info = context.l10n.posQrExpiredMessage;
+      });
+      return;
+    }
+    if (status.status != 'waiting') _poll?.cancel();
+    setState(() => _scan = status);
+  }
+
+  Future<void> _decide({required bool approve}) async {
+    final scan = _scan;
+    final id = scan?.posDeviceId;
+    final cloudAuth = AppSessionScope.maybeOf(context)?.cloudAuth;
+    if (_busy || id == null || cloudAuth == null) return;
+    final l10n = context.l10n;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final res = approve
+          ? await cloudAuth.rpcGateway.approvePosDevice(id)
+          : await cloudAuth.rpcGateway.revokePosDevice(id);
+      if (!mounted) return;
+      if (res.isFailure) {
+        setState(() => _error = res.errorOrNull!.message);
+        return;
+      }
+      setState(() {
+        _posPairingCode = null;
+        _scan = null;
+        _info = approve ? l10n.posApprovedMessage : l10n.posRejectedMessage;
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _generatePosQrCode() async {
     if (_busy) return;
     final cloudAuth = AppSessionScope.maybeOf(context)?.cloudAuth;
@@ -1545,7 +1613,13 @@ class _PosDeviceQrPanelState extends State<PosDeviceQrPanel> {
         setState(() => _error = res.errorOrNull!.message);
         return;
       }
-      setState(() => _posPairingCode = res.valueOrNull);
+      final pairing = res.valueOrNull!;
+      setState(() {
+        _posPairingCode = pairing;
+        _scan = null;
+        _info = null;
+      });
+      _startPolling(pairing.code);
     } finally {
       if (mounted) {
         setState(() => _busy = false);
@@ -1601,7 +1675,7 @@ class _PosDeviceQrPanelState extends State<PosDeviceQrPanel> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Buat kode sekali pakai (berlaku 10 menit). Pindai QR-nya dengan kamera HP pos, atau ketik kodenya di layar Masuk shift HP pos. HP pos tidak perlu akun Google.',
+                  'Buat kode sekali pakai (berlaku 3 menit). Pindai QR-nya dengan kamera HP pos, atau ketik kodenya di layar Masuk shift HP pos. HP pos tidak perlu akun Google.',
                   style: TextStyle(
                     fontSize: 14,
                     color: AppColors.textSecondary,
@@ -1612,11 +1686,36 @@ class _PosDeviceQrPanelState extends State<PosDeviceQrPanel> {
                   key: const ValueKey<String>('generate_pos_qr_btn'),
                   label: _busy
                       ? 'Membuat kode QR...'
-                      : 'Buat kode QR HP pos (10 mnt)',
+                      : 'Buat kode QR HP pos (3 mnt)',
                   icon: Icons.qr_code_2_rounded,
                   onPressed: _busy ? null : _generatePosQrCode,
                 ),
-                if (pairing != null) ...<Widget>[
+                if (_info != null) ...<Widget>[
+                  const SizedBox(height: 10),
+                  Text(
+                    _info!,
+                    key: const ValueKey<String>('pos_pairing_info'),
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                ],
+                if (pairing != null && _scan?.isScanned == true) ...<Widget>[
+                  const SizedBox(height: 12),
+                  _PosScannedApproval(
+                    scan: _scan!,
+                    busy: _busy,
+                    onApprove: () => _decide(approve: true),
+                    onReject: () => _decide(approve: false),
+                  ),
+                ] else if (pairing != null) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Text(
+                    context.l10n.posQrPrivacyHint,
+                    key: const ValueKey<String>('pos_qr_privacy_hint'),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   Center(
                     child: Container(
@@ -1653,6 +1752,58 @@ class _PosDeviceQrPanelState extends State<PosDeviceQrPanel> {
           const SizedBox(height: 10),
           Text(_error!, style: TextStyle(color: AppColors.dangerText)),
         ],
+      ],
+    );
+  }
+}
+
+/// AB-11: kartu "Ada HP yang memindai QR ini" dengan tombol Setujui / Tolak.
+class _PosScannedApproval extends StatelessWidget {
+  const _PosScannedApproval({
+    required this.scan,
+    required this.busy,
+    required this.onApprove,
+    required this.onReject,
+  });
+
+  final RemotePosPairingStatus scan;
+  final bool busy;
+  final VoidCallback onApprove;
+  final VoidCallback onReject;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final at = scan.scannedAtUtc?.toLocal();
+    final time = at == null
+        ? '-'
+        : '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
+    return Column(
+      key: const ValueKey<String>('pos_scanned_approval'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(
+          l10n.posScannedTitle,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.posScannedBody(scan.label ?? 'HP Pos', time),
+          style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 10),
+        AppPrimaryButton(
+          key: const ValueKey<String>('approve_pos_btn'),
+          label: l10n.posApproveButton,
+          icon: Icons.check_circle_outline_rounded,
+          onPressed: busy ? null : onApprove,
+        ),
+        const SizedBox(height: 6),
+        TextButton(
+          key: const ValueKey<String>('reject_pos_btn'),
+          onPressed: busy ? null : onReject,
+          child: Text(l10n.posRejectButton),
+        ),
       ],
     );
   }

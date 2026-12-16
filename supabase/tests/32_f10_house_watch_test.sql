@@ -62,9 +62,27 @@ VALUES (
   crypt('739204', gen_salt('bf')), (NOW() AT TIME ZONE 'Asia/Jakarta')::date
 );
 
--- HP Pos aktif = sedang bertugas.
+-- HP Pos aktif. AB-11: dianggap bertugas hanya saat ada satpam yang masuk shift di HP itu.
 INSERT INTO public.pos_devices (complex_id, firebase_anon_sub, label, paired_by)
 VALUES (:'cx'::uuid, 't32_pos', 'HP Pos T32', :'uid_ketua'::uuid);
+INSERT INTO public.users (id, complex_id, auth_uid, full_name, phone, primary_role, is_approved)
+VALUES ('32320000-0000-0000-0000-000000000122'::uuid, :'cx'::uuid, 't32_satpam_pos', 'Satpam Pos', '081200003222', 'satpam', TRUE);
+INSERT INTO public.guards (id, complex_id, user_id, guard_type, phone_mode, pin_hash, join_date)
+VALUES (
+  '32320000-0000-0000-0000-000000000222'::uuid, :'cx'::uuid,
+  '32320000-0000-0000-0000-000000000122'::uuid, 'permanent', 'post_shared',
+  crypt('615283', gen_salt('bf')), (NOW() AT TIME ZONE 'Asia/Jakarta')::date
+);
+INSERT INTO public.shifts (id, complex_id, code, label, start_hour, end_hour)
+VALUES ('32320000-0000-0000-0000-000000000501'::uuid, :'cx'::uuid, 'pagi', 'Shift Uji', 0, 8)
+ON CONFLICT (complex_id, code) DO NOTHING;
+INSERT INTO public.shift_assignments (id, complex_id, shift_date, shift_id, guard_id, is_weekly_off_slot, is_published)
+SELECT '32320000-0000-0000-0000-000000000601'::uuid, :'cx'::uuid, (NOW() AT TIME ZONE 'Asia/Jakarta')::date,
+       s.id, '32320000-0000-0000-0000-000000000222'::uuid, FALSE, TRUE
+FROM public.shifts s WHERE s.complex_id = :'cx'::uuid AND s.code = 'pagi';
+INSERT INTO public.attendance (complex_id, assignment_id, guard_id, login_at, selfie_url, session_sub)
+VALUES (:'cx'::uuid, '32320000-0000-0000-0000-000000000601'::uuid,
+        '32320000-0000-0000-0000-000000000222'::uuid, NOW(), 'selfies/t32.jpg', 't32_pos');
 
 -- ---------------------------------------------------------------------------
 -- Kirim titipan

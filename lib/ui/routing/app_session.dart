@@ -287,7 +287,7 @@ class AppSession extends ChangeNotifier {
   Future<void> handlePosDeviceRevoked([String? reason]) async {
     final message = (reason != null && reason.trim().isNotEmpty)
         ? reason.trim()
-        : 'Perangkat HP Pos ini telah dicabut aksesnya oleh pengurus. Minta kode aktivasi baru dari pengurus.';
+        : 'Akses HP Pos ini sudah berakhir (dicabut pengurus atau 3 hari tidak dipakai). Minta QR baru dari pengurus.';
     _posRevokedReason = message;
     _pendingCloudError = AppException(code: 'POS_REVOKED', message: message);
     await signOutCloud(preserveNotices: true);

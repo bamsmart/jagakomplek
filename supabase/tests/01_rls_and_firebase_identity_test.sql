@@ -178,8 +178,13 @@ SELECT pg_temp.set_firebase_jwt('fb_anon_pos_device_28chars05', NULL, 'pos');
 SELECT is(
   (SELECT complex_id FROM pair_pos_device(:'pos_qr_code', 'fp-pos-01', 'HP Pos Utama')),
   :'complex_a_id'::uuid,
-  'Firebase Anonymous POS device pairs cleanly via 10-minute QR code'
+  'Firebase Anonymous POS device pairs cleanly via 3-minute QR code'
 );
+
+-- AB-11: HP Pos baru aktif setelah pengurus menyetujui.
+SELECT pg_temp.set_firebase_jwt('fb_ketua_komplek_A_28chars01', 'ketua.a@example.com');
+SELECT public.approve_pos_device(id) FROM public.pos_devices WHERE firebase_anon_sub = 'fb_anon_pos_device_28chars05';
+SELECT pg_temp.set_firebase_jwt('fb_anon_pos_device_28chars05', NULL, 'pos');
 
 -- 13. Guard PIN locks after 5 wrong attempts (updates persist without rollback)
 SELECT is(

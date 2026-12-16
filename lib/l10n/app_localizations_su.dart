@@ -2405,4 +2405,46 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String get bankChangeCancelled => 'Parobahan rekening dibatalkeun.';
+
+  @override
+  String get posWaitingApprovalTitle => 'Ngantosan persetujuan pengurus';
+
+  @override
+  String get posWaitingApprovalBody =>
+      'Pénta pengurus mencét \"Setujui HP ini\" dina layar QR-na.';
+
+  @override
+  String get posPairingRejected =>
+      'Pengurus nolak HP ieu. Pénta QR anyar upami ieu leres HP pos.';
+
+  @override
+  String get posPairingTimedOut =>
+      'Waktos persetujuan béak. Pindai QR anyar ti HP pengurus.';
+
+  @override
+  String get posQrPrivacyHint => 'Ulah némbongkeun QR di payuneun batur.';
+
+  @override
+  String get posScannedTitle => 'Aya HP nu mindai QR ieu';
+
+  @override
+  String posScannedBody(String label, String time) {
+    return '$label, dipindai jam $time. Setujui ngan upami HP éta aya di payuneun anjeun.';
+  }
+
+  @override
+  String get posApproveButton => 'Setujui HP ieu';
+
+  @override
+  String get posRejectButton => 'Tolak';
+
+  @override
+  String get posApprovedMessage =>
+      'HP pos parantos aktip. Satpam tiasa lebet shift tina HP éta.';
+
+  @override
+  String get posRejectedMessage => 'HP éta ditolak sareng teu tiasa dianggo.';
+
+  @override
+  String get posQrExpiredMessage => 'QR parantos teu laku. Damel QR anyar.';
 }

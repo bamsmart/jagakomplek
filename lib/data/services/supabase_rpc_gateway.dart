@@ -379,6 +379,14 @@ final class SupabaseErrorMapper {
     ('INVALID_LABEL', 'Nama HP Pos 2 sampai 40 huruf.'),
     ('POS_NOT_FOUND', 'HP Pos ini tidak ditemukan. Muat ulang daftarnya.'),
     (
+      'DEVICE_IN_USE',
+      'HP ini sudah dipakai akun pribadi. Gunakan HP lain sebagai HP Pos.',
+    ),
+    (
+      'POS_PAIRING_EXPIRED',
+      'Waktu persetujuan sudah lewat. Buat QR baru dan pindai lagi.',
+    ),
+    (
       'GUARD_EXISTS',
       'Satpam dengan nama dan nomor HP ini sudah terdaftar. Lihat daftar satpam.',
     ),
@@ -442,7 +450,7 @@ final class SupabaseErrorMapper {
       return const AppException(
         code: 'POS_REVOKED',
         message:
-            'Perangkat HP Pos ini telah dicabut aksesnya oleh pengurus. Minta kode aktivasi baru dari pengurus.',
+            'Akses HP Pos ini sudah berakhir (dicabut pengurus atau 3 hari tidak dipakai). Minta QR baru dari pengurus.',
       );
     }
     if (upper.contains('STORAGE_QUOTA')) {
@@ -558,7 +566,7 @@ final class SupabaseErrorMapper {
     if (upper.contains('PAIR_CODE_EXPIRED')) {
       return const AppException(
         code: 'PAIR_CODE_EXPIRED',
-        message: 'Kode QR HP pos sudah kedaluwarsa (10 menit). Buat kode baru.',
+        message: 'Kode QR HP pos sudah kedaluwarsa (3 menit). Buat kode baru.',
       );
     }
     if (upper.contains('PAIR_CODE_USED')) {
@@ -827,6 +835,37 @@ class RemotePosPairingCode {
   final DateTime expiresAtUtc;
 }
 
+/// Status QR pemasangan HP Pos di layar pengurus (AB-11).
+@immutable
+class RemotePosPairingStatus {
+  const RemotePosPairingStatus({
+    required this.status,
+    this.posDeviceId,
+    this.label,
+    this.scannedAtUtc,
+  });
+
+  factory RemotePosPairingStatus.fromJson(Map<String, dynamic> json) {
+    final scanned = json['scanned_at'];
+    return RemotePosPairingStatus(
+      status: json['status'] as String? ?? 'waiting',
+      posDeviceId: json['pos_device_id'] as String?,
+      label: json['label'] as String?,
+      scannedAtUtc: scanned is String
+          ? DateTime.tryParse(scanned)?.toUtc()
+          : null,
+    );
+  }
+
+  /// `waiting`, `scanned`, `approved`, `rejected` atau `expired`.
+  final String status;
+  final String? posDeviceId;
+  final String? label;
+  final DateTime? scannedAtUtc;
+
+  bool get isScanned => status == 'scanned';
+}
+
 @immutable
 class RemotePairedPosDevice {
   const RemotePairedPosDevice({
@@ -1022,6 +1061,38 @@ class SupabaseRpcGateway {
         'p_label': label,
       });
       return RemotePairedPosDevice.fromJson(res);
+    });
+  }
+
+  /// AB-11: pengurus melihat apakah QR sudah dipindai HP baru.
+  Future<AppResult<RemotePosPairingStatus>> posPairingCodeStatus(String code) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'pos_pairing_code_status',
+        <String, dynamic>{'p_code': code},
+      );
+      return RemotePosPairingStatus.fromJson(res);
+    });
+  }
+
+  /// AB-11: pengurus menyetujui HP yang baru memindai QR.
+  Future<AppResult<void>> approvePosDevice(String posDeviceId) {
+    return _guard(() async {
+      await _transport.callRpc('approve_pos_device', <String, dynamic>{
+        'p_pos_device_id': posDeviceId,
+      });
+    });
+  }
+
+  /// AB-11: HP Pos menanyakan apakah sudah disetujui pengurus.
+  /// Hasil: `waiting`, `approved`, `rejected`, `expired` atau `none`.
+  Future<AppResult<String>> myPosPairingStatus() {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'my_pos_pairing_status',
+        const <String, dynamic>{},
+      );
+      return res['value'] as String? ?? 'none';
     });
   }
 
@@ -1786,14 +1857,12 @@ class SupabaseRpcGateway {
     required String deviceFingerprint,
   }) {
     return _guard(() async {
-      final res = await _transport.callRpc(
-        'accept_guard_invite',
-        <String, dynamic>{
-          'p_code': code,
-          'p_new_pin': newPin,
-          'p_device_fingerprint': deviceFingerprint,
-        },
-      );
+      final res = await _transport
+          .callRpc('accept_guard_invite', <String, dynamic>{
+            'p_code': code,
+            'p_new_pin': newPin,
+            'p_device_fingerprint': deviceFingerprint,
+          });
       final value = res['value'] ?? res['guard_id'];
       if (value is! String || value.isEmpty) {
         throw const FormatException(

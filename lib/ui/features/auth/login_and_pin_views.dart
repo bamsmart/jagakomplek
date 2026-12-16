@@ -14,6 +14,7 @@ import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/data/services/supabase_data_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
+import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
@@ -758,6 +759,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
   bool _selfieCaptured = false;
   bool _isCapturingSelfie = false;
   bool _isPairingPos = false;
+  bool _waitingPosApproval = false;
   bool _isSubmitting = false;
   bool _cloudPosPaired = false;
   String? _pairedComplexName;
@@ -909,6 +911,15 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
         setState(() => _errorMessage = pairRes.errorOrNull!.message);
         return;
       }
+      // AB-11: HP baru aktif setelah pengurus menekan "Setujui HP ini".
+      setState(() => _waitingPosApproval = true);
+      final approvalError = await _waitForPosApproval(cloudAuth.rpcGateway);
+      if (!mounted) return;
+      setState(() => _waitingPosApproval = false);
+      if (approvalError != null) {
+        setState(() => _errorMessage = approvalError);
+        return;
+      }
       // Refresh Firebase custom claims so token gains `kind: "pos"` (F3.1).
       final claimRes = await cloudAuth.ensureSupabaseClaims(forceSync: true);
       if (!mounted) return;
@@ -938,6 +949,23 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
         setState(() => _isPairingPos = false);
       }
     }
+  }
+
+  /// Menunggu pengurus menyetujui HP ini. Mengembalikan pesan bila gagal.
+  Future<String?> _waitForPosApproval(SupabaseRpcGateway gateway) async {
+    final l10n = context.l10n;
+    final deadline = DateTime.now().add(PosApprovalWait.timeout);
+    while (mounted && DateTime.now().isBefore(deadline)) {
+      final res = await gateway.myPosPairingStatus();
+      final status = res.valueOrNull;
+      if (status == 'approved') return null;
+      if (status == 'rejected') return l10n.posPairingRejected;
+      if (status == 'expired' || status == 'none') {
+        return l10n.posPairingTimedOut;
+      }
+      await Future<void>.delayed(PosApprovalWait.pollInterval);
+    }
+    return l10n.posPairingTimedOut;
   }
 
   Future<void> _captureSelfie() async {
@@ -1262,6 +1290,14 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                         ),
                       ),
                       const SizedBox(height: 12),
+                      if (_waitingPosApproval) ...<Widget>[
+                        _PosWaitingApprovalNote(
+                          key: const ValueKey<String>('pos_waiting_approval'),
+                          title: context.l10n.posWaitingApprovalTitle,
+                          body: context.l10n.posWaitingApprovalBody,
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       AppPrimaryButton(
                         key: const ValueKey<String>('pair_pos_submit_btn'),
                         label: _isPairingPos
@@ -1861,6 +1897,62 @@ class _SelfieTip extends StatelessWidget {
               text,
               style: TextStyle(fontSize: 14, color: AppColors.textPrimary),
             ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// AB-11: waktu tunggu persetujuan pengurus untuk HP Pos baru.
+abstract final class PosApprovalWait {
+  /// Jeda antar-cek (bisa dipercepat di tes).
+  static Duration pollInterval = const Duration(seconds: 3);
+
+  /// Batas menunggu sebelum HP diminta memindai QR baru.
+  static Duration timeout = const Duration(minutes: 10);
+}
+
+/// AB-11: catatan "menunggu persetujuan pengurus" di layar pemasangan HP Pos.
+class _PosWaitingApprovalNote extends StatelessWidget {
+  const _PosWaitingApprovalNote({
+    super.key,
+    required this.title,
+    required this.body,
+  });
+
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const Padding(
+          padding: EdgeInsets.only(top: 2),
+          child: SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 2),
+              Text(
+                body,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppColors.textSecondary,
+                  height: 1.4,
+                ),
+              ),
+            ],
           ),
         ),
       ],

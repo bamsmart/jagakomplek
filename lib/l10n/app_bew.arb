@@ -697,5 +697,17 @@
   "bankChangeSavedApproved": "Rekening baru berlaku 24 jam lagi. Semua warga udeh dikasih tau.",
   "bankChangeApproved": "Disetujuin. Rekening baru berlaku 24 jam lagi, semua warga dikasih tau.",
   "bankChangeRejected": "Perubahan rekening ditolak.",
-  "bankChangeCancelled": "Perubahan rekening dibatalin."
+  "bankChangeCancelled": "Perubahan rekening dibatalin.",
+  "posWaitingApprovalTitle": "Nungguin persetujuan pengurus",
+  "posWaitingApprovalBody": "Minta pengurus mencet \"Setujui HP ini\" di layar QR-nya.",
+  "posPairingRejected": "Pengurus nolak HP ini. Minta QR baru kalo ini emang HP pos.",
+  "posPairingTimedOut": "Waktu persetujuan abis. Pindai QR baru dari HP pengurus.",
+  "posQrPrivacyHint": "Jangan tunjukin QR di depan orang laen.",
+  "posScannedTitle": "Ada HP yang mindai QR ini",
+  "posScannedBody": "{label}, dipindai jam {time}. Setujui cuman kalo HP itu ada di depan situ.",
+  "posApproveButton": "Setujui HP ini",
+  "posRejectButton": "Tolak",
+  "posApprovedMessage": "HP pos udah aktif. Satpam udah bisa masuk shift dari HP itu.",
+  "posRejectedMessage": "HP itu ditolak dan kagak bisa dipake.",
+  "posQrExpiredMessage": "QR udah kagak berlaku. Bikin QR baru."
 }

@@ -2399,4 +2399,47 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bankChangeCancelled => 'Change cancelled.';
+
+  @override
+  String get posWaitingApprovalTitle => 'Waiting for committee approval';
+
+  @override
+  String get posWaitingApprovalBody =>
+      'Ask the committee member to tap \"Approve this phone\" on their QR screen.';
+
+  @override
+  String get posPairingRejected =>
+      'The committee rejected this phone. Ask for a new QR if this is the post phone.';
+
+  @override
+  String get posPairingTimedOut =>
+      'Approval time ran out. Scan a new QR from the committee phone.';
+
+  @override
+  String get posQrPrivacyHint => 'Do not show the QR in front of other people.';
+
+  @override
+  String get posScannedTitle => 'A phone scanned this QR';
+
+  @override
+  String posScannedBody(String label, String time) {
+    return '$label, scanned at $time. Approve only if that phone is in front of you.';
+  }
+
+  @override
+  String get posApproveButton => 'Approve this phone';
+
+  @override
+  String get posRejectButton => 'Reject';
+
+  @override
+  String get posApprovedMessage =>
+      'The post phone is active. Guards can now start shifts on it.';
+
+  @override
+  String get posRejectedMessage =>
+      'That phone was rejected and cannot be used.';
+
+  @override
+  String get posQrExpiredMessage => 'The QR has expired. Create a new QR.';
 }

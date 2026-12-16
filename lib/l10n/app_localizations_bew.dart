@@ -2401,4 +2401,46 @@ class AppLocalizationsBew extends AppLocalizations {
 
   @override
   String get bankChangeCancelled => 'Perubahan rekening dibatalin.';
+
+  @override
+  String get posWaitingApprovalTitle => 'Nungguin persetujuan pengurus';
+
+  @override
+  String get posWaitingApprovalBody =>
+      'Minta pengurus mencet \"Setujui HP ini\" di layar QR-nya.';
+
+  @override
+  String get posPairingRejected =>
+      'Pengurus nolak HP ini. Minta QR baru kalo ini emang HP pos.';
+
+  @override
+  String get posPairingTimedOut =>
+      'Waktu persetujuan abis. Pindai QR baru dari HP pengurus.';
+
+  @override
+  String get posQrPrivacyHint => 'Jangan tunjukin QR di depan orang laen.';
+
+  @override
+  String get posScannedTitle => 'Ada HP yang mindai QR ini';
+
+  @override
+  String posScannedBody(String label, String time) {
+    return '$label, dipindai jam $time. Setujui cuman kalo HP itu ada di depan situ.';
+  }
+
+  @override
+  String get posApproveButton => 'Setujui HP ini';
+
+  @override
+  String get posRejectButton => 'Tolak';
+
+  @override
+  String get posApprovedMessage =>
+      'HP pos udah aktif. Satpam udah bisa masuk shift dari HP itu.';
+
+  @override
+  String get posRejectedMessage => 'HP itu ditolak dan kagak bisa dipake.';
+
+  @override
+  String get posQrExpiredMessage => 'QR udah kagak berlaku. Bikin QR baru.';
 }
