@@ -2579,4 +2579,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get payRevisionAskOffline =>
       'Contact the treasurer or chair to reopen it.';
+
+  @override
+  String regEmailLine(String email) {
+    return 'Google account: $email';
+  }
+
+  @override
+  String regAttemptCount(int count) {
+    return 'This account has registered $count times in 30 days.';
+  }
+
+  @override
+  String get regOwnerConflictWarning =>
+      'This house already has a registered owner, who has been notified. Make sure this person is genuine. Approval needs two committee members.';
 }

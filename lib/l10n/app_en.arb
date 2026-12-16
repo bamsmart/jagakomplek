@@ -744,5 +744,8 @@
   "payRevisionAskReset": "Ask to reopen",
   "payRevisionAskSent": "Request sent. The committee will check it first.",
   "payRevisionAskPending": "You already sent a request. Please wait for the committee.",
-  "payRevisionAskOffline": "Contact the treasurer or chair to reopen it."
+  "payRevisionAskOffline": "Contact the treasurer or chair to reopen it.",
+  "regEmailLine": "Google account: {email}",
+  "regAttemptCount": "This account has registered {count} times in 30 days.",
+  "regOwnerConflictWarning": "This house already has a registered owner, who has been notified. Make sure this person is genuine. Approval needs two committee members."
 }

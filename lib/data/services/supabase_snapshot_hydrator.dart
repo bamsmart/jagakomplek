@@ -2126,6 +2126,7 @@ final class SupabaseSnapshotHydrator {
       houseRented:
           row['house_status'] == 'rented' || row['member_type'] == 'tenant',
       ownerConflict: row['owner_conflict'] == true,
+      attemptCount: (row['attempt_count'] as num?)?.toInt() ?? 1,
       isOwnerInvited: row['is_owner_invited'] == true,
       leaseEndDateWib: _parseDateOnlyWib(row['lease_end_date']),
       houseId: house?.id ?? 'house_$block$number',

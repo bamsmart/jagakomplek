@@ -340,9 +340,13 @@ class ResidentRegistrationRequest {
     this.requesterUserId,
     this.houseRented = false,
     this.ownerConflict = false,
+    this.attemptCount = 1,
   });
 
   final String id;
+
+  /// AB-09: how many times this account registered here in the last 30 days.
+  final int attemptCount;
 
   /// "Disewa" was chosen in the form (keputusan 3); "Dihuni" otherwise.
   final bool houseRented;
@@ -394,6 +398,7 @@ class ResidentRegistrationRequest {
       requesterUserId: requesterUserId,
       houseRented: houseRented,
       ownerConflict: ownerConflict,
+      attemptCount: attemptCount,
     );
   }
 }

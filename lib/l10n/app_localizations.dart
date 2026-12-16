@@ -4570,6 +4570,24 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Hubungi bendahara atau ketua untuk membuka batas.'**
   String get payRevisionAskOffline;
+
+  /// No description provided for @regEmailLine.
+  ///
+  /// In id, this message translates to:
+  /// **'Akun Google: {email}'**
+  String regEmailLine(String email);
+
+  /// No description provided for @regAttemptCount.
+  ///
+  /// In id, this message translates to:
+  /// **'Akun ini sudah mendaftar {count} kali dalam 30 hari.'**
+  String regAttemptCount(int count);
+
+  /// No description provided for @regOwnerConflictWarning.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah ini sudah punya pemilik terdaftar, dan pemiliknya sudah diberi tahu. Pastikan dulu orangnya benar. Persetujuan perlu dua pengurus.'**
+  String get regOwnerConflictWarning;
 }
 
 class _AppLocalizationsDelegate

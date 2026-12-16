@@ -2583,4 +2583,18 @@ class AppLocalizationsSu extends AppLocalizations {
   @override
   String get payRevisionAskOffline =>
       'Hubungi bendahara atanapi ketua pikeun muka watesna.';
+
+  @override
+  String regEmailLine(String email) {
+    return 'Akun Google: $email';
+  }
+
+  @override
+  String regAttemptCount(int count) {
+    return 'Akun ieu parantos daptar $count kali dina 30 dinten.';
+  }
+
+  @override
+  String get regOwnerConflictWarning =>
+      'Bumi ieu parantos gaduh nu gaduh kadaptar, sareng nu gaduhna parantos dibéjaan. Pastikeun heula jalmana leres. Persetujuan peryogi dua pangurus.';
 }

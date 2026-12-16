@@ -2579,4 +2579,18 @@ class AppLocalizationsBew extends AppLocalizations {
   @override
   String get payRevisionAskOffline =>
       'Hubungin bendahara atau ketua buat bukain batesnya.';
+
+  @override
+  String regEmailLine(String email) {
+    return 'Akun Google: $email';
+  }
+
+  @override
+  String regAttemptCount(int count) {
+    return 'Akun ini udah daftar $count kali dalem 30 hari.';
+  }
+
+  @override
+  String get regOwnerConflictWarning =>
+      'Rumah ini udah ada pemilik terdaftar, dan pemiliknya udah dikasih tau. Pastiin dulu orangnya bener. Persetujuan perlu dua pengurus.';
 }

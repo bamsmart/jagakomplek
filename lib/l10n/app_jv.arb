@@ -744,5 +744,8 @@
   "payRevisionAskReset": "Nyuwun dibukak",
   "payRevisionAskSent": "Panjaluk wis dikirim. Pengurus bakal mriksa dhisik.",
   "payRevisionAskPending": "Panjaluk wis tau dikirim. Entenana pengurus ya.",
-  "payRevisionAskOffline": "Hubungi bendahara utawa ketua kanggo mbukak watese."
+  "payRevisionAskOffline": "Hubungi bendahara utawa ketua kanggo mbukak watese.",
+  "regEmailLine": "Akun Google: {email}",
+  "regAttemptCount": "Akun iki wis ndaftar {count} kaping sajrone 30 dina.",
+  "regOwnerConflictWarning": "Omah iki wis duwe pemilik kadhaftar, lan pemilike wis dikabari. Priksanen dhisik wonge bener. Persetujuan butuh pengurus loro."
 }

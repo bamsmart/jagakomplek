@@ -296,6 +296,57 @@ void main() {
     });
   });
 
+  group('AB-08 buka batas perbaikan bukti', () {
+    test('permintaan baru dan yang sudah menunggu dibedakan', () async {
+      final t = _FakeRpcTransport();
+      t.handlers['request_payment_revision_reset'] = (_) async =>
+          <String, dynamic>{'requested': true, 'already_pending': false};
+      final gw = SupabaseRpcGateway(t);
+      final res = await gw.requestPaymentRevisionReset(
+        houseId: 'h1',
+        month: DateTime(2026, 9),
+      );
+      expect(res.valueOrNull, isTrue);
+      expect(t.calls.single.params['p_billing_month'], '2026-09-01');
+
+      t.handlers['request_payment_revision_reset'] = (_) async =>
+          <String, dynamic>{'requested': true, 'already_pending': true};
+      final again = await gw.requestPaymentRevisionReset(
+        houseId: 'h1',
+        month: DateTime(2026, 9),
+      );
+      expect(again.valueOrNull, isFalse);
+    });
+  });
+
+  group('AB-09 pendaftaran pemilik ganda', () {
+    test(
+      'persetujuan yang menunggu pengurus kedua tidak dianggap selesai',
+      () async {
+        final t = _FakeRpcTransport();
+        t.handlers['approve_registration'] = (_) async => <String, dynamic>{
+          'pending_approval': true,
+          'approval_id': 'ap-9',
+        };
+        final res = await SupabaseRpcGateway(
+          t,
+        ).approveRegistration(requestId: 'r1', approve: true);
+        expect(res.errorOrNull?.code, SupabaseRpcGateway.sentForApprovalCode);
+      },
+    );
+
+    test('persetujuan biasa mengembalikan id rumah', () async {
+      final t = _FakeRpcTransport();
+      t.handlers['approve_registration'] = (_) async => <String, dynamic>{
+        'house_id': 'house-1',
+      };
+      final res = await SupabaseRpcGateway(
+        t,
+      ).approveRegistration(requestId: 'r1', approve: true);
+      expect(res.valueOrNull, 'house-1');
+    });
+  });
+
   group('AB-06 batas kiriman bukti bayar', () {
     test('kode penolakan punya pesan yang mudah dipahami', () {
       for (final code in <String>[

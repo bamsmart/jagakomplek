@@ -744,5 +744,8 @@
   "payRevisionAskReset": "Minta dibukain",
   "payRevisionAskSent": "Permintaan udah kekirim. Pengurus bakal ngecek dulu.",
   "payRevisionAskPending": "Permintaan udah dikirim dari tadi. Tunggu pengurus ya.",
-  "payRevisionAskOffline": "Hubungin bendahara atau ketua buat bukain batesnya."
+  "payRevisionAskOffline": "Hubungin bendahara atau ketua buat bukain batesnya.",
+  "regEmailLine": "Akun Google: {email}",
+  "regAttemptCount": "Akun ini udah daftar {count} kali dalem 30 hari.",
+  "regOwnerConflictWarning": "Rumah ini udah ada pemilik terdaftar, dan pemiliknya udah dikasih tau. Pastiin dulu orangnya bener. Persetujuan perlu dua pengurus."
 }

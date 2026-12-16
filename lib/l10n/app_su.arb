@@ -744,5 +744,8 @@
   "payRevisionAskReset": "Pénta dibuka",
   "payRevisionAskSent": "Paménta parantos dikirim. Pangurus badé mariksa heula.",
   "payRevisionAskPending": "Paménta parantos dikirim saméméhna. Antosan pangurus nya.",
-  "payRevisionAskOffline": "Hubungi bendahara atanapi ketua pikeun muka watesna."
+  "payRevisionAskOffline": "Hubungi bendahara atanapi ketua pikeun muka watesna.",
+  "regEmailLine": "Akun Google: {email}",
+  "regAttemptCount": "Akun ieu parantos daptar {count} kali dina 30 dinten.",
+  "regOwnerConflictWarning": "Bumi ieu parantos gaduh nu gaduh kadaptar, sareng nu gaduhna parantos dibéjaan. Pastikeun heula jalmana leres. Persetujuan peryogi dua pangurus."
 }

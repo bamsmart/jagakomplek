@@ -2585,4 +2585,18 @@ class AppLocalizationsJv extends AppLocalizations {
   @override
   String get payRevisionAskOffline =>
       'Hubungi bendahara utawa ketua kanggo mbukak watese.';
+
+  @override
+  String regEmailLine(String email) {
+    return 'Akun Google: $email';
+  }
+
+  @override
+  String regAttemptCount(int count) {
+    return 'Akun iki wis ndaftar $count kaping sajrone 30 dina.';
+  }
+
+  @override
+  String get regOwnerConflictWarning =>
+      'Omah iki wis duwe pemilik kadhaftar, lan pemilike wis dikabari. Priksanen dhisik wonge bener. Persetujuan butuh pengurus loro.';
 }

@@ -143,7 +143,7 @@ RESET ROLE;
 
 -- 3. Ketua 1 approves -> user gets active access, push token intact, notification emitted.
 SELECT pg_temp.as_user('t23_ketua_1');
-SELECT approve_registration(:'req1c', TRUE, NULL) AS house_b8 \gset
+SELECT (approve_registration(:'req1c', TRUE, NULL)->>'house_id')::uuid AS house_b8 \gset
 RESET ROLE;
 
 SELECT pg_temp.as_user('t23_warga');

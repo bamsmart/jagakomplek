@@ -1207,5 +1207,14 @@
   "payRevisionAskReset": "Minta dibuka",
   "payRevisionAskSent": "Permintaan terkirim. Pengurus akan memeriksa dulu.",
   "payRevisionAskPending": "Permintaan sudah terkirim sebelumnya. Tunggu pengurus ya.",
-  "payRevisionAskOffline": "Hubungi bendahara atau ketua untuk membuka batas."
+  "payRevisionAskOffline": "Hubungi bendahara atau ketua untuk membuka batas.",
+  "regEmailLine": "Akun Google: {email}",
+  "@regEmailLine": {
+    "placeholders": { "email": { "type": "String" } }
+  },
+  "regAttemptCount": "Akun ini sudah mendaftar {count} kali dalam 30 hari.",
+  "@regAttemptCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "regOwnerConflictWarning": "Rumah ini sudah punya pemilik terdaftar, dan pemiliknya sudah diberi tahu. Pastikan dulu orangnya benar. Persetujuan perlu dua pengurus."
 }

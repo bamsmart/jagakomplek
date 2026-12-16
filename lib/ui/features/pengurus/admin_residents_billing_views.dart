@@ -1002,14 +1002,36 @@ class _AdminHousesResidentsSectionState
                           color: AppColors.textSecondary,
                         ),
                       ),
-                      if (reg.ownerConflict) ...<Widget>[
-                        const SizedBox(height: 6),
+                      if (reg.email.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 2),
                         Text(
-                          'Rumah ini sudah punya pemilik terdaftar. Pastikan dulu sebelum menyetujui.',
-                          key: ValueKey<String>('owner_conflict_${reg.id}'),
+                          context.l10n.regEmailLine(reg.email),
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                      if (reg.attemptCount > 1) ...<Widget>[
+                        const SizedBox(height: 4),
+                        Text(
+                          context.l10n.regAttemptCount(reg.attemptCount),
+                          key: ValueKey<String>('reg_attempts_${reg.id}'),
                           style: TextStyle(
                             fontSize: 14,
                             color: AppColors.warningText,
+                          ),
+                        ),
+                      ],
+                      if (reg.ownerConflict) ...<Widget>[
+                        const SizedBox(height: 6),
+                        Text(
+                          context.l10n.regOwnerConflictWarning,
+                          key: ValueKey<String>('owner_conflict_${reg.id}'),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.dangerText,
                           ),
                         ),
                       ],

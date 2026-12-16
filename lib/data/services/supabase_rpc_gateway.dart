@@ -2070,7 +2070,9 @@ class SupabaseRpcGateway {
             'p_approve': approve,
             if (note != null && note.trim().isNotEmpty) 'p_note': note.trim(),
           });
-      final value = res['value'] ?? res['house_id'];
+      // AB-09: pemilik ganda perlu pengurus kedua.
+      _throwIfSentForApproval(res);
+      final value = _resultMap(res)['house_id'] ?? res['value'];
       return value is String && value.isNotEmpty ? value : null;
     });
   }

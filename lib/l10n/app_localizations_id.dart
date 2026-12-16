@@ -2584,4 +2584,18 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get payRevisionAskOffline =>
       'Hubungi bendahara atau ketua untuk membuka batas.';
+
+  @override
+  String regEmailLine(String email) {
+    return 'Akun Google: $email';
+  }
+
+  @override
+  String regAttemptCount(int count) {
+    return 'Akun ini sudah mendaftar $count kali dalam 30 hari.';
+  }
+
+  @override
+  String get regOwnerConflictWarning =>
+      'Rumah ini sudah punya pemilik terdaftar, dan pemiliknya sudah diberi tahu. Pastikan dulu orangnya benar. Persetujuan perlu dua pengurus.';
 }
