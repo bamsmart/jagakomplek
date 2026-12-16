@@ -124,6 +124,12 @@ final class SupabaseErrorMapper {
       'Angka pengaturan di luar batas yang wajar. Periksa lagi nilainya.',
     ),
     ('CONFIG_TOO_LARGE', 'Isi pengaturan terlalu panjang.'),
+    ('CHECKPOINT_REQUIRED', 'Pilih titik patroli dulu, lalu ambil foto lagi.'),
+    ('QR_REQUIRED', 'Pindai QR di titik patroli dulu, lalu ambil foto.'),
+    (
+      'QR_INVALID',
+      'QR ini bukan milik titik patroli yang dipilih. Pindai QR yang tertempel di titik itu.',
+    ),
     (
       'POS_THROTTLED',
       'Terlalu banyak PIN salah dari HP ini. Coba lagi nanti atau minta pengurus memeriksa HP ini.',
@@ -1927,6 +1933,8 @@ class SupabaseRpcGateway {
     bool isOfflineQueued = false,
     String? assignmentId,
     int? roundNumber,
+    // Isi QR titik patroli bila modul QR titik menyala (AB-28).
+    String? qrToken,
   }) {
     return _guard(() async {
       final res = await _transport
@@ -1949,6 +1957,8 @@ class SupabaseRpcGateway {
               'p_assignment_id': assignmentId.trim(),
             if (roundNumber != null && roundNumber > 0)
               'p_round_number': roundNumber,
+            if (qrToken != null && qrToken.trim().isNotEmpty)
+              'p_qr_token': qrToken.trim(),
           });
       return RemotePatrolPhotoReceipt.fromJson(res);
     });
