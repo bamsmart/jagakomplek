@@ -478,8 +478,8 @@ class HouseProfileView extends StatelessWidget {
       house: house,
       periodMonth: period,
       ratedAllGuardsInWindow: rated,
-      ratedWithinFirst24Hours: rated,
-      ratingCompletedAtWib: rated ? repository.nowWib : null,
+      ratedWithinFirst24Hours: repository.ratedGuardsWithinFirst24Hours,
+      ratingCompletedAtWib: repository.guardRatingCompletedAtWib,
       houseComplaintsInMonth: repository.complaints
           .where((c) => c.houseId == house.id)
           .toList(),

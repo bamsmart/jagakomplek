@@ -223,6 +223,52 @@ void main() {
     });
   });
 
+  group('AB-22 poin keaktifan ikut jendela tanggal 20', () {
+    KomplekRepository hydrate(String createdAt) =>
+        SupabaseSnapshotHydrator.buildRepository(
+          profile: _profile,
+          clock: () => DateTime(2026, 12, 23, 9),
+          snapshot: _snapshot(
+            ratings: <Map<String, dynamic>>[
+              <String, dynamic>{
+                'guard_id': 'g-1',
+                'house_id': 'h-1',
+                'period_month': '2026-12-01',
+                'stars': 5,
+                'created_at': createdAt,
+              },
+            ],
+          ),
+        );
+
+    test('rumah yang sudah menilai di server terbaca sudah menilai', () {
+      final repo = hydrate('2026-12-20T03:00:00Z');
+      expect(repo.hasRatedGuardsThisPeriod, isTrue);
+      final at = repo.guardRatingCompletedAtWib!;
+      expect(<int>[at.day, at.hour], <int>[20, 10]);
+      expect(repo.ratedGuardsWithinFirst24Hours, isTrue);
+    });
+
+    test('menilai setelah 24 jam pertama tidak dapat bonus +5', () {
+      // 21 Desember 00.30 WIB = 20 Desember 17.30 UTC.
+      final repo = hydrate('2026-12-20T17:30:00Z');
+      expect(repo.hasRatedGuardsThisPeriod, isTrue);
+      expect(repo.ratedGuardsWithinFirst24Hours, isFalse);
+    });
+
+    test('menilai dari HP di hari pertama dapat bonus +5', () {
+      final repo = KomplekRepository.createPilotDemo(
+        clock: () => DateTime(2026, 12, 20, 21),
+      );
+      expect(repo.ratedGuardsWithinFirst24Hours, isFalse);
+      repo.submitGuardRatings(
+        starsByGuardId: <String, int>{repo.guards.first.id: 5},
+      );
+      expect(repo.guardRatingCompletedAtWib, DateTime(2026, 12, 20, 21));
+      expect(repo.ratedGuardsWithinFirst24Hours, isTrue);
+    });
+  });
+
   group('AB-23 "Bukan saya"', () {
     test('absen lama diberi pesan untuk menghubungi koordinator', () {
       final e = SupabaseErrorMapper.map(

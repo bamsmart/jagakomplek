@@ -890,8 +890,8 @@ class CitizenActivenessView extends StatelessWidget {
       house: house,
       periodMonth: period,
       ratedAllGuardsInWindow: rated,
-      ratedWithinFirst24Hours: rated,
-      ratingCompletedAtWib: rated ? repository.nowWib : null,
+      ratedWithinFirst24Hours: repository.ratedGuardsWithinFirst24Hours,
+      ratingCompletedAtWib: repository.guardRatingCompletedAtWib,
       houseComplaintsInMonth: repository.complaints
           .where((c) => c.houseId == house.id)
           .toList(),
@@ -950,7 +950,7 @@ class CitizenActivenessView extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    '• Rating semua satpam tgl 1–7: +10 poin (+5 jika 24 jam pertama)\n'
+                    '• Rating semua satpam tgl 20–akhir bulan: +10 poin (+5 jika di 24 jam pertama)\n'
                     '• Bayar iuran maksimal tgl 10: +5 poin\n'
                     '• Laporan keluhan valid non-anonim: +5 poin (maks 15)\n'
                     '• Hadir kegiatan warga (kerja bakti): +5 poin (maks 10)',
