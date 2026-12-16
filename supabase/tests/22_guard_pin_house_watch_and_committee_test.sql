@@ -30,6 +30,26 @@ END;
 $$;
 GRANT EXECUTE ON FUNCTION pg_temp.as_user(TEXT, TEXT) TO PUBLIC;
 
+CREATE OR REPLACE FUNCTION pg_temp.approve_join(p_code TEXT, p_approver TEXT)
+RETURNS VOID
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_id UUID;
+BEGIN
+  SELECT r.id INTO v_id
+  FROM public.committee_join_requests r
+  JOIN public.complex_invites ci ON ci.id = r.invite_id
+  WHERE ci.code = p_code;
+  PERFORM set_config('request.jwt.claims', jsonb_build_object(
+    'sub', p_approver, 'role', 'authenticated', 'email', p_approver || '@example.com',
+    'firebase', jsonb_build_object('sign_in_provider', 'google.com'))::text, TRUE);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  PERFORM public.decide_committee_join_request(v_id, TRUE);
+  EXECUTE 'RESET ROLE';
+END;
+$$;
+
 -- Setup complex via create_complex_v2 as Ketua
 SELECT pg_temp.as_user('t22_ketua');
 SELECT complex_id AS cx, house_id AS h_ketua
@@ -46,26 +66,38 @@ SELECT id AS bank_id FROM public.bank_accounts WHERE complex_id = :'cx'::uuid LI
 
 -- Ketua invites Bendahara, Koordinator Keamanan, Sekretaris, and Pemeriksa Kas
 SELECT pg_temp.as_user('t22_ketua');
-SELECT public.create_committee_invite('bendahara', 't22_bendahara@example.com') AS inv_bendahara \gset
-SELECT public.create_committee_invite('koordinator_keamanan', 't22_koord@example.com') AS inv_koord \gset
-SELECT public.create_committee_invite('sekretaris', 't22_sekre@example.com') AS inv_sekre \gset
-SELECT public.create_committee_invite('pemeriksa_kas', 't22_auditor@example.com') AS inv_auditor \gset
+SELECT public.create_committee_invite('bendahara', '081222000001') AS inv_bendahara \gset
+SELECT public.create_committee_invite('koordinator_keamanan', '081222000002') AS inv_koord \gset
+SELECT public.create_committee_invite('sekretaris', '081222000003') AS inv_sekre \gset
+SELECT public.create_committee_invite('pemeriksa_kas', '081222000004') AS inv_auditor \gset
 RESET ROLE;
 
 SELECT pg_temp.as_user('t22_bendahara');
 SELECT public.accept_committee_invite_v2(:'inv_bendahara', 'Bendahara T22', '081200000102', 'A', '02', 'occupied') AS res_b \gset
 RESET ROLE;
+SELECT pg_temp.approve_join(:'inv_bendahara', 't22_ketua');
+SELECT pg_temp.as_user('t22_bendahara');
+RESET ROLE;
 
 SELECT pg_temp.as_user('t22_koord');
 SELECT public.accept_committee_invite_v2(:'inv_koord', 'Koordinator T22', '081200000103', 'A', '03', 'occupied') AS res_k \gset
+RESET ROLE;
+SELECT pg_temp.approve_join(:'inv_koord', 't22_ketua');
+SELECT pg_temp.as_user('t22_koord');
 RESET ROLE;
 
 SELECT pg_temp.as_user('t22_sekre');
 SELECT public.accept_committee_invite_v2(:'inv_sekre', 'Sekretaris T22', '081200000104', 'A', '04', 'occupied') AS res_s \gset
 RESET ROLE;
+SELECT pg_temp.approve_join(:'inv_sekre', 't22_ketua');
+SELECT pg_temp.as_user('t22_sekre');
+RESET ROLE;
 
 SELECT pg_temp.as_user('t22_auditor');
 SELECT public.accept_committee_invite_v2(:'inv_auditor', 'Pemeriksa Kas T22', '081200000105', 'A', '05', 'occupied') AS res_a \gset
+RESET ROLE;
+SELECT pg_temp.approve_join(:'inv_auditor', 't22_ketua');
+SELECT pg_temp.as_user('t22_auditor');
 RESET ROLE;
 
 -- Setup two approved residents in separate houses for Titip Rumah privacy tests
@@ -328,7 +360,7 @@ SELECT is(
 -- 22. Sekretaris, Bendahara, Koordinator Keamanan can execute governance/finance/guard RPCs
 SELECT pg_temp.as_user('t22_sekre');
 SELECT throws_ok(
-  $q$SELECT public.create_committee_invite('bendahara', 'calon@example.com')$q$,
+  $q$SELECT public.create_committee_invite('bendahara', '081222000005')$q$,
   'P0001', 'TOO_NEW',
   '22. Sekretaris yang baru menjabat belum bisa mengundang pengurus (AB-01)'
 );

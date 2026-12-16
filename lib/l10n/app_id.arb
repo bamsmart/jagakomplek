@@ -1063,10 +1063,49 @@
   "hoStatusDoneForced": "Selesai paksa",
   "hoStatusCancelled": "Dibatalkan",
   "hoStatusExpired": "Kedaluwarsa",
-  "inviteEmailLabel": "Email Google calon pengurus",
-  "inviteEmailHint": "nama@gmail.com",
-  "inviteBoundNote": "Link hanya bisa dibuka akun Google dengan email ini dan berlaku 24 jam. Kirim langsung ke orangnya, jangan ke grup.",
-  "inviteEmailRequired": "Isi email Google calon pengurus dulu.",
+  "invitePhoneLabel": "Nomor WhatsApp calon pengurus",
+  "invitePhoneHint": "0812 3456 7890",
+  "inviteApprovalNote": "Link berlaku 10 menit dan hanya bisa dipakai sekali. Setelah orangnya membuka link, Anda tinggal menekan Setujui.",
+  "invitePhoneRequired": "Nomor WhatsApp belum benar. Contoh: 0812 3456 7890.",
+  "inviteSendWhatsApp": "Kirim lewat WhatsApp",
+  "inviteSentTo": "Link terkirim ke {phone}. Berlaku sampai pukul {time}.",
+  "@inviteSentTo": {
+    "placeholders": {
+      "phone": { "type": "String" },
+      "time": { "type": "String" }
+    }
+  },
+  "inviteExpiredResend": "Link sudah lewat 10 menit. Kirim ulang kalau orangnya belum sempat membuka.",
+  "inviteResend": "Kirim ulang",
+  "inviteOtherNumber": "Undang nomor lain",
+  "joinRequestsTitle": "Menunggu persetujuan Anda",
+  "joinRequestsHint": "Setujui hanya kalau Anda kenal orang ini. Sebelum disetujui, dia belum punya akses pengurus.",
+  "joinRequestWants": "{name} ingin jadi {role}",
+  "@joinRequestWants": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "role": { "type": "String" }
+    }
+  },
+  "joinRequestApprove": "Setujui",
+  "joinRequestReject": "Tolak",
+  "joinRequestApproved": "{name} sekarang pengurus.",
+  "@joinRequestApproved": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "joinRequestRejected": "Permintaan {name} ditolak.",
+  "@joinRequestRejected": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "joinWaitingTitle": "Menunggu persetujuan",
+  "joinWaitingBody": "Pengurus yang mengundang sudah diberi tahu. Setelah disetujui, Anda bisa langsung masuk sebagai pengurus.",
+  "joinWaitingCheck": "Cek lagi",
+  "joinWaitingStill": "Belum disetujui. Coba lagi sebentar lagi.",
+  "inviteCopiedPasteWa": "Disalin. Tempel di WhatsApp.",
   "bankChangeListTitle": "Perubahan rekening",
   "bankChangeRequestedBy": "Diajukan {name}",
   "@bankChangeRequestedBy": {

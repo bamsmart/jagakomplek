@@ -2,12 +2,14 @@
 -- AB-01: undangan pengurus diperketat.
 --   * Helper bersama: app.is_anonymous_identity(), app.require_real_account(),
 --     app.email_verified(), penghitung batas yang tidak ikut batal saat RPC gagal.
---   * Undangan pengurus wajib ditujukan ke satu orang (email Google atau warga
---     terdaftar), berlaku 24 jam, maksimal 4 aktif dan 6 per hari per komplek.
+--   * Undangan pengurus dikirim ke nomor WhatsApp, berlaku 10 menit (dicek di
+--     server), sekali pakai, maksimal 4 aktif dan 10 per hari per komplek.
+--   * Orang yang membuka link baru menjadi pengurus setelah disetujui pengurus
+--     inti; sebelum itu belum ada akses pengurus apa pun.
 --   * Pengurus yang baru menjabat kurang dari 7 hari (selain ketua) belum bisa
 --     mengundang pengurus.
 --   * Akun anonim dan akun HP Pos tidak bisa membuka atau menerima undangan.
---   * Semua pengurus diberi tahu saat ada pengurus baru bergabung.
+--   * Pengurus diberi tahu saat ada permintaan dan saat pengurus baru bergabung.
 --   * RPC lama yang sudah tidak dipakai aplikasi ditutup.
 
 -- ---------------------------------------------------------------------------
@@ -61,17 +63,6 @@ STABLE
 SET search_path = public, app
 AS $$
   SELECT lower(coalesce(app.jwt_claims() ->> 'email_verified', 'false')) = 'true';
-$$;
-
-CREATE OR REPLACE FUNCTION app.mask_email(p_email TEXT)
-RETURNS TEXT
-LANGUAGE sql
-IMMUTABLE
-AS $$
-  SELECT CASE
-    WHEN p_email IS NULL OR position('@' IN p_email) < 2 THEN NULL
-    ELSE left(p_email, 1) || '***' || substr(p_email, position('@' IN p_email))
-  END;
 $$;
 
 -- ---------------------------------------------------------------------------
@@ -182,45 +173,52 @@ GRANT EXECUTE ON FUNCTION app.require_real_account(TEXT) TO authenticated, servi
 GRANT EXECUTE ON FUNCTION app.email_verified() TO authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
--- 3. Undangan pengurus terikat ke satu orang
+-- 3. Undangan pengurus: dikirim ke nomor WhatsApp, berlaku 10 menit, sekali
+--    pakai, dan orang yang membuka link baru menjadi pengurus setelah
+--    disetujui pengurus inti. Nomor WhatsApp hanya untuk mengirim link; server
+--    tidak bisa memastikan nomor itu milik siapa.
 -- ---------------------------------------------------------------------------
 
 ALTER TABLE public.complex_invites
   ADD COLUMN IF NOT EXISTS target_user_id UUID REFERENCES public.users(id) ON DELETE SET NULL,
-  ADD COLUMN IF NOT EXISTS target_email TEXT;
+  ADD COLUMN IF NOT EXISTS target_phone TEXT;
 
--- Link pengurus lama yang belum dipakai tidak terikat ke siapa pun: dibatalkan.
+-- Link pengurus lama yang belum dipakai berlaku terlalu lama: dibatalkan.
 UPDATE public.complex_invites
 SET revoked_at = NOW()
 WHERE kind = 'pengurus'
   AND used_at IS NULL
-  AND revoked_at IS NULL
-  AND target_user_id IS NULL
-  AND target_email IS NULL;
+  AND revoked_at IS NULL;
 
-CREATE OR REPLACE FUNCTION app.invite_matches_caller(p_target_user_id UUID, p_target_email TEXT)
-RETURNS BOOLEAN
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
+-- Nomor Indonesia dalam format 62xxxxxxxxxx (tanpa +), NULL bila tidak valid.
+CREATE OR REPLACE FUNCTION app.normalize_wa_number(p_phone TEXT)
+RETURNS TEXT
+LANGUAGE plpgsql
+IMMUTABLE
 SET search_path = public, app
 AS $$
-  SELECT
-    (p_target_user_id IS NOT NULL AND EXISTS (
-      SELECT 1 FROM public.users u
-      WHERE u.id = p_target_user_id AND u.auth_uid::text = app.current_sub()
-    ))
-    OR (p_target_email IS NOT NULL
-        AND app.email_verified()
-        AND lower(coalesce(app.current_email(), '')) = lower(p_target_email));
+DECLARE
+  v TEXT := regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g');
+BEGIN
+  IF v LIKE '0%' THEN
+    v := '62' || substr(v, 2);
+  ELSIF v LIKE '8%' THEN
+    v := '62' || v;
+  END IF;
+  IF v !~ '^62[0-9]{8,13}$' THEN
+    RETURN NULL;
+  END IF;
+  RETURN v;
+END;
 $$;
-REVOKE ALL ON FUNCTION app.invite_matches_caller(UUID, TEXT) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION app.normalize_wa_number(TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION app.normalize_wa_number(TEXT) TO authenticated, service_role;
 
 DROP FUNCTION IF EXISTS public.create_committee_invite(TEXT);
 
 CREATE OR REPLACE FUNCTION public.create_committee_invite(
   p_role_code TEXT,
-  p_target_email TEXT DEFAULT NULL,
+  p_target_phone TEXT DEFAULT NULL,
   p_target_user_id UUID DEFAULT NULL
 )
 RETURNS TEXT
@@ -232,7 +230,7 @@ DECLARE
   v_complex_id UUID := current_user_complex_id();
   v_me UUID := current_app_user_id();
   v_today DATE := (NOW() AT TIME ZONE 'Asia/Jakarta')::date;
-  v_email TEXT := lower(trim(coalesce(p_target_email, '')));
+  v_phone TEXT := app.normalize_wa_number(p_target_phone);
   v_target public.users%ROWTYPE;
   v_active INTEGER;
   v_code TEXT;
@@ -271,20 +269,14 @@ BEGIN
     IF v_target.id = v_me THEN
       RAISE EXCEPTION 'INVALID_TARGET' USING HINT = 'Tidak bisa mengundang diri sendiri.';
     END IF;
-    IF v_email = '' THEN
-      v_email := lower(trim(coalesce(v_target.email, '')));
+    IF v_phone IS NULL THEN
+      v_phone := app.normalize_wa_number(v_target.phone);
     END IF;
   END IF;
 
-  IF p_target_user_id IS NULL AND v_email = '' THEN
-    RAISE EXCEPTION 'INVITE_TARGET_REQUIRED'
-      USING HINT = 'Isi email Google orang yang diundang. Link hanya bisa dipakai akun itu.';
-  END IF;
-  IF v_email <> '' AND v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' THEN
-    RAISE EXCEPTION 'INVALID_TARGET_EMAIL' USING HINT = 'Format email belum benar.';
-  END IF;
-  IF v_email <> '' AND v_email = lower(coalesce(app.current_email(), '')) THEN
-    RAISE EXCEPTION 'INVALID_TARGET' USING HINT = 'Tidak bisa mengundang diri sendiri.';
+  IF v_phone IS NULL THEN
+    RAISE EXCEPTION 'INVALID_TARGET_PHONE'
+      USING HINT = 'Nomor WhatsApp belum benar. Contoh: 0812 3456 7890.';
   END IF;
 
   SELECT count(*) INTO v_active
@@ -296,26 +288,26 @@ BEGIN
     AND expires_at > NOW();
   IF v_active >= 4 THEN
     RAISE EXCEPTION 'INVITE_LIMIT'
-      USING HINT = 'Masih ada 4 link undangan pengurus yang aktif. Batalkan link yang tidak dipakai dulu.';
+      USING HINT = 'Masih ada 4 link undangan pengurus yang aktif. Tunggu 10 menit atau batalkan link yang tidak dipakai.';
   END IF;
-  PERFORM app.check_rate_limit('committee_invite_day:' || v_complex_id::text, 6, INTERVAL '1 day');
+  PERFORM app.check_rate_limit('committee_invite_day:' || v_complex_id::text, 10, INTERVAL '1 day');
 
   LOOP
     v_code := generate_join_code(8);
     EXIT WHEN NOT EXISTS (SELECT 1 FROM complex_invites WHERE code = v_code);
   END LOOP;
   INSERT INTO complex_invites (
-    complex_id, code, kind, committee_role_code, created_by, expires_at, target_user_id, target_email
+    complex_id, code, kind, committee_role_code, created_by, expires_at, target_user_id, target_phone
   )
   VALUES (
-    v_complex_id, v_code, 'pengurus', p_role_code, v_me, NOW() + INTERVAL '24 hours',
-    p_target_user_id, nullif(v_email, '')
+    v_complex_id, v_code, 'pengurus', p_role_code, v_me, NOW() + INTERVAL '10 minutes',
+    p_target_user_id, v_phone
   );
   INSERT INTO audit_logs (complex_id, actor_user_id, actor_label, module, action, target_table, new_value)
   VALUES (v_complex_id, v_me,
           COALESCE((SELECT full_name FROM users WHERE id = v_me), 'Pengurus'),
           'committee', 'Buat link undangan pengurus', 'complex_invites',
-          jsonb_build_object('role', p_role_code, 'target_email', nullif(v_email, ''),
+          jsonb_build_object('role', p_role_code, 'target_phone', v_phone,
                              'target_user_id', p_target_user_id));
   RETURN v_code;
 END;
@@ -344,7 +336,7 @@ BEGIN
              gu.full_name AS guard_name,
              coalesce(inviter.full_name, 'Pengurus') AS inviter_name,
              used.full_name AS used_by_name,
-             ci.target_email,
+             ci.target_phone,
              target.full_name AS target_name,
              ci.created_at, ci.expires_at, ci.used_at, ci.revoked_at
       FROM complex_invites ci
@@ -361,9 +353,36 @@ BEGIN
 END;
 $$;
 
+-- Permintaan bergabung dari orang yang membuka link pengurus.
+CREATE TABLE IF NOT EXISTS public.committee_join_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  invite_id UUID NOT NULL REFERENCES public.complex_invites(id) ON DELETE CASCADE,
+  complex_id UUID NOT NULL REFERENCES public.complexes(id) ON DELETE CASCADE,
+  role_code TEXT NOT NULL,
+  auth_uid TEXT NOT NULL,
+  email TEXT,
+  full_name TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  house_block TEXT,
+  house_number TEXT,
+  house_status TEXT,
+  status TEXT NOT NULL DEFAULT 'menunggu'
+    CHECK (status IN ('menunggu', 'disetujui', 'ditolak')),
+  requested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  decided_by UUID REFERENCES public.users(id) ON DELETE SET NULL,
+  decided_at TIMESTAMPTZ,
+  result_user_id UUID REFERENCES public.users(id) ON DELETE SET NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS committee_join_requests_invite_uq
+  ON public.committee_join_requests (invite_id);
+CREATE INDEX IF NOT EXISTS committee_join_requests_complex_idx
+  ON public.committee_join_requests (complex_id, status, requested_at DESC);
+ALTER TABLE public.committee_join_requests ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.committee_join_requests FROM PUBLIC, anon, authenticated;
+
 -- ---------------------------------------------------------------------------
--- 4. Pratinjau undangan: tolak akun anonim, batas per IP, beri tahu bila bukan
---    untuk akun ini.
+-- 4. Pratinjau undangan: tolak akun anonim, batas per IP, dan beri tahu
+--    pembuka link bila permintaannya masih menunggu persetujuan.
 -- ---------------------------------------------------------------------------
 
 ALTER FUNCTION public.preview_invite(TEXT) RENAME TO _preview_invite_impl;
@@ -379,7 +398,7 @@ AS $$
 DECLARE
   v_ip TEXT := app.client_ip();
   v_res JSONB;
-  v_invite RECORD;
+  v_req committee_join_requests%ROWTYPE;
 BEGIN
   PERFORM app.require_real_account('Masuk dengan akun Google dulu untuk membuka undangan.');
   IF NOT app.invite_miss_budget_left() THEN
@@ -397,20 +416,16 @@ BEGIN
     RETURN v_res;
   END IF;
 
-  IF v_res ->> 'status' = 'active' AND v_res ->> 'kind' = 'pengurus' THEN
-    SELECT ci.target_user_id, ci.target_email INTO v_invite
-    FROM complex_invites ci
-    WHERE ci.code = v_res ->> 'code';
-    IF NOT app.invite_matches_caller(v_invite.target_user_id, v_invite.target_email) THEN
-      -- Bukan untuk akun ini: jangan tampilkan nama komplek atau pengundang.
+  IF v_res ->> 'status' = 'used' AND v_res ->> 'kind' = 'pengurus' THEN
+    SELECT r.* INTO v_req
+    FROM committee_join_requests r
+    JOIN complex_invites ci ON ci.id = r.invite_id
+    WHERE ci.code = v_res ->> 'code' AND r.auth_uid = app.current_sub();
+    IF FOUND AND v_req.status IN ('menunggu', 'ditolak') THEN
       RETURN jsonb_build_object(
-        'status', 'not_for_you',
+        'status', CASE v_req.status WHEN 'menunggu' THEN 'pending_approval' ELSE 'rejected' END,
         'kind', 'pengurus',
-        'code', v_res ->> 'code',
-        'target_email_hint', app.mask_email(v_invite.target_email),
-        'email_unverified', v_invite.target_email IS NOT NULL
-          AND lower(coalesce(app.current_email(), '')) = lower(v_invite.target_email)
-          AND NOT app.email_verified()
+        'code', v_res ->> 'code'
       );
     END IF;
   END IF;
@@ -422,15 +437,9 @@ REVOKE ALL ON FUNCTION public.preview_invite(TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.preview_invite(TEXT) TO authenticated;
 
 -- ---------------------------------------------------------------------------
--- 5. Menerima undangan pengurus
+-- 5. Membuka link pengurus: membuat permintaan yang menunggu persetujuan.
+--    Belum ada akses pengurus apa pun sampai pengurus inti menyetujui.
 -- ---------------------------------------------------------------------------
-
-ALTER FUNCTION public.accept_committee_invite_v2(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT)
-  RENAME TO _accept_committee_invite_v2_impl;
-ALTER FUNCTION public._accept_committee_invite_v2_impl(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT)
-  SET SCHEMA app;
-REVOKE ALL ON FUNCTION app._accept_committee_invite_v2_impl(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT)
-  FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.accept_committee_invite_v2(
   p_code TEXT,
@@ -445,58 +454,296 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, app
 AS $$
+#variable_conflict use_column
 DECLARE
+  v_sub TEXT := app.current_sub();
   v_ip TEXT := app.client_ip();
   v_invite complex_invites%ROWTYPE;
-  v_res JSONB;
+  v_req committee_join_requests%ROWTYPE;
+  v_block TEXT := upper(regexp_replace(trim(coalesce(p_house_block, '')), '\s+', ' ', 'g'));
+  v_number TEXT := upper(regexp_replace(trim(coalesce(p_house_number, '')), '\s+', '', 'g'));
+  v_phone TEXT := regexp_replace(coalesce(p_phone, ''), '[^0-9+]', '', 'g');
+  v_user_id UUID;
+  v_has_house BOOLEAN;
   v_role_label TEXT;
+  v_request_id UUID;
 BEGIN
-  PERFORM app.require_real_account('Masuk dengan akun Google yang diundang untuk menjadi pengurus.');
+  PERFORM app.require_real_account('Masuk dengan akun Google untuk menerima undangan pengurus.');
   IF NOT app.invite_miss_budget_left() THEN
     RAISE EXCEPTION 'TOO_MANY_ATTEMPTS'
       USING HINT = 'Terlalu banyak kode yang salah. Coba lagi satu jam lagi, atau minta link baru.';
   END IF;
-  PERFORM app.check_rate_limit('accept_invite:' || app.current_sub(), 10, INTERVAL '1 hour');
+  PERFORM app.check_rate_limit('accept_invite:' || v_sub, 10, INTERVAL '1 hour');
   IF v_ip IS NOT NULL THEN
     PERFORM app.check_rate_limit('accept_invite_ip:' || v_ip, 30, INTERVAL '1 hour');
   END IF;
 
   SELECT * INTO v_invite FROM complex_invites
-  WHERE code = app.normalize_invite_code(p_code) AND kind = 'pengurus';
-  IF FOUND AND v_invite.used_at IS NULL AND v_invite.revoked_at IS NULL
-     AND v_invite.expires_at >= NOW()
-     AND NOT app.invite_matches_caller(v_invite.target_user_id, v_invite.target_email) THEN
-    IF v_invite.target_email IS NOT NULL
-       AND lower(coalesce(app.current_email(), '')) = lower(v_invite.target_email) THEN
-      RAISE EXCEPTION 'EMAIL_NOT_VERIFIED'
-        USING HINT = 'Email akun ini belum terverifikasi. Masuk dengan akun Google yang diundang.';
+  WHERE code = app.normalize_invite_code(p_code) AND kind = 'pengurus'
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'INVITE_NOT_FOUND' USING HINT = 'Kode undangan tidak ditemukan. Periksa lagi link-nya.';
+  END IF;
+  IF v_invite.revoked_at IS NOT NULL THEN
+    RAISE EXCEPTION 'INVITE_REVOKED' USING HINT = 'Link ini sudah dibatalkan. Minta link baru ke pengurus.';
+  END IF;
+  IF v_invite.used_at IS NOT NULL THEN
+    SELECT * INTO v_req FROM committee_join_requests
+    WHERE invite_id = v_invite.id AND auth_uid = v_sub;
+    IF FOUND AND v_req.status = 'menunggu' THEN
+      RETURN jsonb_build_object('status', 'pending_approval', 'request_id', v_req.id,
+                                'complex_id', v_invite.complex_id,
+                                'role_code', v_invite.committee_role_code);
     END IF;
-    RAISE EXCEPTION 'INVITE_NOT_FOR_YOU'
-      USING HINT = 'Link ini dibuat untuk akun lain. Masuk dengan akun Google yang diundang, atau minta link baru ke pengurus.';
+    RAISE EXCEPTION 'INVITE_USED' USING HINT = 'Link ini sudah dipakai. Minta link baru ke pengurus.';
+  END IF;
+  -- Kedaluwarsa dihitung di server, bukan dari jam HP.
+  IF v_invite.expires_at < NOW() THEN
+    RAISE EXCEPTION 'INVITE_EXPIRED'
+      USING HINT = 'Link ini sudah lewat 10 menit. Minta pengurus mengirim link baru.';
   END IF;
 
-  v_res := app._accept_committee_invite_v2_impl(
-    p_code, p_full_name, p_phone, p_house_block, p_house_number, p_house_status);
+  IF length(trim(coalesce(p_full_name, ''))) < 3 THEN
+    RAISE EXCEPTION 'INVALID_NAME' USING HINT = 'Isi nama lengkap Anda.';
+  END IF;
+  IF length(regexp_replace(v_phone, '[^0-9]', '', 'g')) < 9 THEN
+    RAISE EXCEPTION 'INVALID_PHONE' USING HINT = 'Isi nomor WhatsApp yang aktif.';
+  END IF;
+
+  SELECT id INTO v_user_id FROM users
+  WHERE complex_id = v_invite.complex_id AND auth_uid = v_sub;
+  IF v_user_id IS NOT NULL AND v_user_id = v_invite.created_by THEN
+    RAISE EXCEPTION 'INVALID_TARGET' USING HINT = 'Link ini untuk orang lain, bukan untuk Anda sendiri.';
+  END IF;
+  v_has_house := v_user_id IS NOT NULL AND EXISTS (
+    SELECT 1 FROM house_members hm
+    WHERE hm.user_id = v_user_id AND hm.complex_id = v_invite.complex_id AND hm.is_active = TRUE
+  );
+  IF NOT v_has_house THEN
+    IF v_block = '' OR v_number = '' THEN
+      RAISE EXCEPTION 'INVALID_ADDRESS' USING HINT = 'Isi blok dan nomor rumah Anda di komplek ini.';
+    END IF;
+    IF p_house_status NOT IN ('occupied', 'rented') THEN
+      RAISE EXCEPTION 'INVALID_HOUSE_STATUS' USING HINT = 'Pilih dihuni sendiri atau disewa.';
+    END IF;
+  END IF;
+  IF v_user_id IS NOT NULL AND EXISTS (
+    SELECT 1 FROM committee_terms ct
+    JOIN committee_roles cr ON cr.id = ct.role_id
+    WHERE ct.user_id = v_user_id AND cr.complex_id = v_invite.complex_id
+      AND cr.code = v_invite.committee_role_code AND ct.is_active = TRUE
+      AND (ct.end_date IS NULL OR ct.end_date >= CURRENT_DATE)
+  ) THEN
+    RAISE EXCEPTION 'ALREADY_MEMBER' USING HINT = 'Anda sudah memegang jabatan ini di komplek tersebut.';
+  END IF;
+
+  INSERT INTO committee_join_requests (
+    invite_id, complex_id, role_code, auth_uid, email, full_name, phone,
+    house_block, house_number, house_status
+  )
+  VALUES (
+    v_invite.id, v_invite.complex_id, v_invite.committee_role_code, v_sub, app.current_email(),
+    trim(p_full_name), v_phone,
+    CASE WHEN v_has_house THEN NULL ELSE v_block END,
+    CASE WHEN v_has_house THEN NULL ELSE v_number END,
+    CASE WHEN v_has_house THEN NULL ELSE p_house_status END
+  )
+  RETURNING id INTO v_request_id;
+
+  -- Sekali pakai: link langsung tertutup begitu dibuka dan diisi.
+  UPDATE complex_invites SET used_at = NOW() WHERE id = v_invite.id;
 
   SELECT cr.display_name INTO v_role_label
   FROM committee_roles cr
-  WHERE cr.complex_id = (v_res ->> 'complex_id')::uuid AND cr.code = v_res ->> 'role_code';
+  WHERE cr.complex_id = v_invite.complex_id AND cr.code = v_invite.committee_role_code;
 
   PERFORM app.notify_committee(
-    (v_res ->> 'complex_id')::uuid,
-    ARRAY[(v_res ->> 'user_id')::uuid],
-    'Pengurus baru bergabung',
-    trim(p_full_name) || ' bergabung sebagai ' || coalesce(v_role_label, v_res ->> 'role_code')
-      || '. Kalau Anda tidak mengenal orang ini, segera periksa di daftar pengurus.',
-    jsonb_build_object('type', 'committee_joined', 'user_id', v_res ->> 'user_id',
-                       'role_code', v_res ->> 'role_code')
+    v_invite.complex_id,
+    NULL,
+    'Setujui pengurus baru?',
+    trim(p_full_name) || ' (' || coalesce(app.current_email(), 'tanpa email') || ') membuka link undangan '
+      || coalesce(v_role_label, v_invite.committee_role_code)
+      || '. Setujui kalau Anda memang mengundang orang ini.',
+    jsonb_build_object('type', 'committee_join_request', 'request_id', v_request_id)
   );
-  RETURN v_res;
+
+  RETURN jsonb_build_object('status', 'pending_approval', 'request_id', v_request_id,
+                            'complex_id', v_invite.complex_id,
+                            'role_code', v_invite.committee_role_code);
 END;
 $$;
 
 REVOKE ALL ON FUNCTION public.accept_committee_invite_v2(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.accept_committee_invite_v2(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT) TO authenticated;
+
+-- Daftar permintaan untuk pengurus inti.
+CREATE OR REPLACE FUNCTION public.list_committee_join_requests()
+RETURNS JSONB
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, app
+AS $$
+DECLARE
+  v_complex_id UUID := current_user_complex_id();
+BEGIN
+  IF v_complex_id IS NULL OR NOT app.is_executive_committee(v_complex_id) THEN
+    RAISE EXCEPTION 'FORBIDDEN' USING HINT = 'Hanya pengurus inti yang bisa melihat permintaan ini.';
+  END IF;
+  RETURN coalesce((
+    SELECT jsonb_agg(row_to_json(x) ORDER BY x.is_open DESC, x.requested_at DESC)
+    FROM (
+      SELECT r.id, r.role_code,
+             coalesce(cr.display_name, r.role_code) AS role_label,
+             r.full_name, r.email, r.phone,
+             CASE WHEN r.house_block IS NULL THEN NULL
+                  ELSE r.house_block || '-' || r.house_number END AS house_label,
+             coalesce(inviter.full_name, 'Pengurus') AS invited_by_name,
+             ci.target_phone AS invited_phone,
+             r.status, r.status = 'menunggu' AS is_open,
+             r.requested_at, r.decided_at,
+             decider.full_name AS decided_by_name
+      FROM committee_join_requests r
+      JOIN complex_invites ci ON ci.id = r.invite_id
+      LEFT JOIN committee_roles cr ON cr.complex_id = r.complex_id AND cr.code = r.role_code
+      LEFT JOIN users inviter ON inviter.id = ci.created_by
+      LEFT JOIN users decider ON decider.id = r.decided_by
+      WHERE r.complex_id = v_complex_id
+        AND (r.status = 'menunggu' OR r.requested_at > NOW() - INTERVAL '30 days')
+      ORDER BY r.requested_at DESC
+      LIMIT 50
+    ) x
+  ), '[]'::jsonb);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.list_committee_join_requests() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.list_committee_join_requests() TO authenticated;
+
+-- Setujui atau tolak. Saat disetujui, akun pembuka link baru dibuatkan
+-- jabatan pengurus dan pengajuan rumahnya.
+CREATE OR REPLACE FUNCTION public.decide_committee_join_request(
+  p_request_id UUID,
+  p_approve BOOLEAN
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, app
+AS $$
+#variable_conflict use_column
+DECLARE
+  v_complex_id UUID := current_user_complex_id();
+  v_me UUID := current_app_user_id();
+  v_req committee_join_requests%ROWTYPE;
+  v_user_id UUID;
+  v_role_id UUID;
+  v_role_label TEXT;
+  v_house_id UUID;
+  v_reg_id UUID;
+BEGIN
+  PERFORM app.require_real_account();
+  SELECT * INTO v_req FROM committee_join_requests WHERE id = p_request_id FOR UPDATE;
+  IF NOT FOUND OR v_complex_id IS NULL OR v_req.complex_id <> v_complex_id THEN
+    RAISE EXCEPTION 'NOT_FOUND' USING HINT = 'Permintaan tidak ditemukan.';
+  END IF;
+  IF NOT app.is_executive_committee(v_complex_id) THEN
+    RAISE EXCEPTION 'FORBIDDEN' USING HINT = 'Hanya pengurus inti yang bisa menyetujui pengurus baru.';
+  END IF;
+  IF v_req.auth_uid = app.current_sub() THEN
+    RAISE EXCEPTION 'FORBIDDEN' USING HINT = 'Permintaan sendiri disetujui pengurus lain.';
+  END IF;
+  IF v_req.status <> 'menunggu' THEN
+    RAISE EXCEPTION 'JOIN_REQUEST_CLOSED' USING HINT = 'Permintaan ini sudah diputuskan.';
+  END IF;
+
+  SELECT cr.id, cr.display_name INTO v_role_id, v_role_label
+  FROM committee_roles cr
+  WHERE cr.complex_id = v_req.complex_id AND cr.code = v_req.role_code;
+
+  IF NOT coalesce(p_approve, FALSE) THEN
+    UPDATE committee_join_requests
+    SET status = 'ditolak', decided_by = v_me, decided_at = NOW()
+    WHERE id = v_req.id;
+    INSERT INTO audit_logs (complex_id, actor_user_id, actor_label, module, action, target_table, new_value)
+    VALUES (v_complex_id, v_me, COALESCE((SELECT full_name FROM users WHERE id = v_me), 'Pengurus'),
+            'committee', 'Tolak permintaan pengurus', 'committee_join_requests',
+            jsonb_build_object('request_id', v_req.id, 'role', v_req.role_code, 'email', v_req.email));
+    RETURN jsonb_build_object('status', 'ditolak');
+  END IF;
+
+  IF v_req.requested_at < NOW() - INTERVAL '7 days' THEN
+    RAISE EXCEPTION 'JOIN_REQUEST_EXPIRED'
+      USING HINT = 'Permintaan ini sudah lebih dari 7 hari. Kirim link undangan baru.';
+  END IF;
+
+  SELECT id INTO v_user_id FROM users
+  WHERE complex_id = v_req.complex_id AND auth_uid = v_req.auth_uid;
+  IF v_user_id IS NULL THEN
+    v_user_id := gen_random_uuid();
+    INSERT INTO users (id, complex_id, auth_uid, full_name, phone, email, primary_role, is_approved)
+    VALUES (v_user_id, v_req.complex_id, v_req.auth_uid, v_req.full_name, v_req.phone,
+            v_req.email, 'warga', TRUE);
+  ELSE
+    UPDATE users SET phone = CASE WHEN coalesce(phone, '') = '' THEN v_req.phone ELSE phone END
+    WHERE id = v_user_id;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM committee_terms ct
+    WHERE ct.user_id = v_user_id AND ct.role_id = v_role_id AND ct.is_active = TRUE
+      AND (ct.end_date IS NULL OR ct.end_date >= CURRENT_DATE)
+  ) THEN
+    RAISE EXCEPTION 'ALREADY_MEMBER' USING HINT = 'Orang ini sudah memegang jabatan tersebut.';
+  END IF;
+
+  INSERT INTO committee_terms (complex_id, user_id, role_id, start_date)
+  VALUES (v_req.complex_id, v_user_id, v_role_id, (NOW() AT TIME ZONE 'Asia/Jakarta')::date);
+
+  IF v_req.house_block IS NOT NULL THEN
+    SELECT id INTO v_house_id FROM houses
+    WHERE complex_id = v_req.complex_id AND upper(block) = v_req.house_block
+      AND ltrim(upper(number), '0') = ltrim(v_req.house_number, '0');
+    SELECT id INTO v_reg_id FROM registration_requests
+    WHERE complex_id = v_req.complex_id AND user_id = v_user_id AND status = 'pending'
+    LIMIT 1;
+    IF v_reg_id IS NULL THEN
+      INSERT INTO registration_requests (complex_id, user_id, house_id, proposed_block, proposed_number, member_type)
+      VALUES (v_req.complex_id, v_user_id, v_house_id, v_req.house_block, v_req.house_number,
+              CASE WHEN v_req.house_status = 'rented' THEN 'tenant' ELSE 'owner' END)
+      RETURNING id INTO v_reg_id;
+    END IF;
+  END IF;
+
+  UPDATE complex_invites SET used_by = v_user_id WHERE id = v_req.invite_id;
+  UPDATE committee_join_requests
+  SET status = 'disetujui', decided_by = v_me, decided_at = NOW(), result_user_id = v_user_id
+  WHERE id = v_req.id;
+
+  INSERT INTO user_active_complex (auth_uid, complex_id)
+  VALUES (v_req.auth_uid, v_req.complex_id)
+  ON CONFLICT (auth_uid) DO UPDATE SET complex_id = EXCLUDED.complex_id, updated_at = NOW();
+
+  INSERT INTO audit_logs (complex_id, actor_user_id, actor_label, module, action, target_table, target_id, new_value)
+  VALUES (v_req.complex_id, v_me, COALESCE((SELECT full_name FROM users WHERE id = v_me), 'Pengurus'),
+          'committee', 'Setujui pengurus baru', 'committee_terms', v_user_id,
+          jsonb_build_object('role', v_req.role_code, 'name', v_req.full_name, 'email', v_req.email,
+                             'house', coalesce(v_req.house_block || '-' || v_req.house_number, 'sudah ada')));
+
+  PERFORM app.notify_committee(
+    v_req.complex_id,
+    ARRAY[v_user_id, v_me],
+    'Pengurus baru bergabung',
+    v_req.full_name || ' bergabung sebagai ' || coalesce(v_role_label, v_req.role_code)
+      || '. Kalau Anda tidak mengenal orang ini, segera periksa di daftar pengurus.',
+    jsonb_build_object('type', 'committee_joined', 'user_id', v_user_id, 'role_code', v_req.role_code)
+  );
+
+  RETURN jsonb_build_object('status', 'disetujui', 'user_id', v_user_id,
+                            'registration_request_id', v_reg_id);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.decide_committee_join_request(UUID, BOOLEAN) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.decide_committee_join_request(UUID, BOOLEAN) TO authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 6. Menerima undangan satpam (HP pribadi): tolak akun anonim, batas percobaan

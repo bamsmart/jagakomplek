@@ -124,22 +124,21 @@ final class SupabaseErrorMapper {
       'Masuk dulu dengan akun Google untuk melanjutkan.',
     ),
     (
-      'EMAIL_NOT_VERIFIED',
-      'Email akun Anda belum terverifikasi. Masuk dengan akun Google yang emailnya sama dengan undangan.',
+      'INVALID_TARGET_PHONE',
+      'Nomor WhatsApp belum benar. Contoh: 0812 3456 7890.',
     ),
-    (
-      'INVITE_NOT_FOR_YOU',
-      'Link ini dibuat untuk akun lain. Minta pengurus membuat link untuk email Anda.',
-    ),
-    (
-      'INVITE_TARGET_REQUIRED',
-      'Isi email Google calon pengurus yang diundang.',
-    ),
-    ('INVALID_TARGET_EMAIL', 'Periksa email calon pengurus.'),
-    ('INVALID_TARGET', 'Undangan ini tidak bisa dibuat untuk akun tersebut.'),
+    ('INVALID_TARGET', 'Link ini tidak bisa dipakai untuk akun Anda sendiri.'),
     (
       'INVITE_LIMIT',
-      'Terlalu banyak undangan pengurus yang masih aktif atau dibuat hari ini. Batalkan yang tidak dipakai, atau coba lagi besok.',
+      'Masih ada 4 link pengurus yang belum dibuka. Tunggu 10 menit sampai link itu kedaluwarsa, atau batalkan dulu.',
+    ),
+    (
+      'JOIN_REQUEST_CLOSED',
+      'Permintaan ini sudah disetujui atau ditolak pengurus lain.',
+    ),
+    (
+      'JOIN_REQUEST_EXPIRED',
+      'Permintaan ini sudah lebih dari 7 hari. Kirim link undangan baru.',
     ),
     (
       'TOO_NEW',
@@ -1058,18 +1057,19 @@ class SupabaseRpcGateway {
     });
   }
 
-  /// Committee invite bound to one Google account (AB-01): only the person
-  /// signed in with [targetEmail] can open it, and it lasts 24 hours.
+  /// Committee invite sent to a WhatsApp number (AB-01): it lasts 10
+  /// minutes, works once, and the person who opens it becomes a committee
+  /// member only after an executive approves.
   Future<AppResult<String>> createCommitteeInvite(
     String roleCode, {
-    required String targetEmail,
+    required String targetPhone,
   }) {
     return _guard(() async {
       final res = await _transport.callRpc(
         'create_committee_invite',
         <String, dynamic>{
           'p_role_code': roleCode,
-          'p_target_email': targetEmail.trim(),
+          'p_target_phone': targetPhone.trim(),
         },
       );
       final value = res['value'] ?? res['code'];
@@ -1207,6 +1207,39 @@ class SupabaseRpcGateway {
             'p_house_status': houseRented ? 'rented' : 'occupied',
           });
       return RemoteAcceptedCommitteeInvite.fromJson(res);
+    });
+  }
+
+  /// AB-01: people who opened a committee link and wait for approval.
+  Future<AppResult<List<RemoteCommitteeJoinRequest>>>
+  listCommitteeJoinRequests() {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'list_committee_join_requests',
+        const <String, dynamic>{},
+      );
+      final raw = res['value'] ?? res['items'];
+      if (raw is! List) return const <RemoteCommitteeJoinRequest>[];
+      return <RemoteCommitteeJoinRequest>[
+        for (final item in raw)
+          if (item is Map)
+            RemoteCommitteeJoinRequest.fromJson(
+              Map<String, dynamic>.from(item),
+            ),
+      ];
+    });
+  }
+
+  /// AB-01: approve or reject one committee join request.
+  Future<AppResult<void>> decideCommitteeJoinRequest(
+    String requestId, {
+    required bool approve,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc(
+        'decide_committee_join_request',
+        <String, dynamic>{'p_request_id': requestId, 'p_approve': approve},
+      );
     });
   }
 
@@ -3624,8 +3657,11 @@ enum RemoteInviteStatus {
   revoked,
   notFound,
 
-  /// A committee link bound to another Google account (AB-01, 0079).
-  notForYou,
+  /// The caller opened this committee link and waits for approval (0079).
+  pendingApproval,
+
+  /// The caller's request on this committee link was rejected (0079).
+  rejected,
 }
 
 /// What a code opens, before the person fills in anything (Tahap 2.1).
@@ -3640,8 +3676,6 @@ class RemoteInvitePreview {
     this.guardName,
     this.inviterName,
     this.expiresAt,
-    this.targetEmailHint,
-    this.emailUnverified = false,
   });
 
   factory RemoteInvitePreview.fromJson(Map<String, dynamic> json) {
@@ -3651,7 +3685,8 @@ class RemoteInvitePreview {
       'expired' => RemoteInviteStatus.expired,
       'revoked' => RemoteInviteStatus.revoked,
       'not_found' => RemoteInviteStatus.notFound,
-      'not_for_you' => RemoteInviteStatus.notForYou,
+      'pending_approval' => RemoteInviteStatus.pendingApproval,
+      'rejected' => RemoteInviteStatus.rejected,
       _ => throw const FormatException(
         'Format respon preview_invite tidak valid',
       ),
@@ -3672,8 +3707,6 @@ class RemoteInvitePreview {
       guardName: json['guard_name'] as String?,
       inviterName: json['inviter_name'] as String?,
       expiresAt: expires is String ? DateTime.tryParse(expires) : null,
-      targetEmailHint: json['target_email_hint'] as String?,
-      emailUnverified: json['email_unverified'] == true,
     );
   }
 
@@ -3685,12 +3718,6 @@ class RemoteInvitePreview {
   final String? guardName;
   final String? inviterName;
   final DateTime? expiresAt;
-
-  /// Masked email the link is meant for, e.g. `bu***@gmail.com` (AB-01).
-  final String? targetEmailHint;
-
-  /// The signed-in account's email is not verified yet (AB-01).
-  final bool emailUnverified;
 
   bool get isActive => status == RemoteInviteStatus.active;
 }
@@ -3732,7 +3759,12 @@ class RemoteInviteRow {
       roleCode: json['role_code'] as String?,
       guardId: json['guard_id'] as String?,
       guardName: json['guard_name'] as String?,
-      usedByName: used ? ((json['used_by_name'] as String?) ?? 'Sudah') : null,
+      // A committee link that was opened but not approved yet has no name
+      // (AB-01): an empty name marks "waiting for approval".
+      usedByName: used
+          ? ((json['used_by_name'] as String?) ??
+                (kind == InviteKind.pengurus ? '' : 'Sudah'))
+          : null,
       isRevoked: json['revoked_at'] != null,
     );
   }
@@ -3972,6 +4004,7 @@ class RemoteAcceptedCommitteeInvite {
   const RemoteAcceptedCommitteeInvite({
     required this.complexId,
     this.housePending = false,
+    this.pendingApproval = false,
   });
 
   factory RemoteAcceptedCommitteeInvite.fromJson(Map<String, dynamic> json) {
@@ -3984,11 +4017,16 @@ class RemoteAcceptedCommitteeInvite {
     return RemoteAcceptedCommitteeInvite(
       complexId: id,
       housePending: json['house_pending'] == true,
+      pendingApproval: json['status'] == 'pending_approval',
     );
   }
 
   final String complexId;
   final bool housePending;
+
+  /// AB-01: the request waits for an executive's approval; the person has no
+  /// committee access yet.
+  final bool pendingApproval;
 }
 
 /// One row of `list_phone_change_requests()` (0024).
@@ -4118,4 +4156,53 @@ class RemoteBankAccountChangeRow {
   final DateTime? effectiveAt;
 
   bool get isOpen => status == 'menunggu' || status == 'disetujui';
+}
+
+/// One row of `list_committee_join_requests()` (AB-01, 0079).
+@immutable
+class RemoteCommitteeJoinRequest {
+  const RemoteCommitteeJoinRequest({
+    required this.id,
+    required this.roleCode,
+    required this.roleLabel,
+    required this.fullName,
+    required this.status,
+    this.email,
+    this.phone,
+    this.houseLabel,
+    this.invitedByName,
+    this.requestedAt,
+  });
+
+  factory RemoteCommitteeJoinRequest.fromJson(Map<String, dynamic> json) {
+    final requested = json['requested_at'];
+    final role = (json['role_code'] as String?) ?? '';
+    return RemoteCommitteeJoinRequest(
+      id: '${json['id'] ?? ''}',
+      roleCode: role,
+      roleLabel: (json['role_label'] as String?) ?? role,
+      fullName: (json['full_name'] as String?) ?? '-',
+      status: (json['status'] as String?) ?? 'menunggu',
+      email: json['email'] as String?,
+      phone: json['phone'] as String?,
+      houseLabel: json['house_label'] as String?,
+      invitedByName: json['invited_by_name'] as String?,
+      requestedAt: requested is String ? DateTime.tryParse(requested) : null,
+    );
+  }
+
+  final String id;
+  final String roleCode;
+  final String roleLabel;
+  final String fullName;
+
+  /// `menunggu`, `disetujui` or `ditolak`.
+  final String status;
+  final String? email;
+  final String? phone;
+  final String? houseLabel;
+  final String? invitedByName;
+  final DateTime? requestedAt;
+
+  bool get isOpen => status == 'menunggu';
 }

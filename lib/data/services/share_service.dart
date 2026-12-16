@@ -29,6 +29,27 @@ abstract final class ShareService {
     return false;
   }
 
+  /// Opens a WhatsApp chat with [phone] (`62...`) and [text] filled in.
+  /// Falls back to the share sheet, then the clipboard. Returns false only
+  /// when the text was copied.
+  static Future<bool> openWhatsApp({
+    required String phone,
+    required String text,
+  }) async {
+    try {
+      final opened = await _channel.invokeMethod<bool>(
+        'openWhatsApp',
+        <String, Object?>{'phone': phone, 'text': text},
+      );
+      if (opened ?? false) return true;
+    } on MissingPluginException {
+      // Web or tests: fall through to the share sheet.
+    } on PlatformException {
+      // WhatsApp missing: fall through to the share sheet.
+    }
+    return shareText(text);
+  }
+
   static Future<bool> shareBytes({
     required Uint8List bytes,
     required String fileName,

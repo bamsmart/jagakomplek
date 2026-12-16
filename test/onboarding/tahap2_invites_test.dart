@@ -118,7 +118,8 @@ void main() {
     test('setiap status punya pesan sendiri', () {
       final messages = <String>{
         for (final s in RemoteInviteStatus.values)
-          if (s != RemoteInviteStatus.active)
+          if (s != RemoteInviteStatus.active &&
+              s != RemoteInviteStatus.pendingApproval)
             inviteStatusMessage(s, InviteKind.pengurus),
       };
       expect(messages.length, 5);

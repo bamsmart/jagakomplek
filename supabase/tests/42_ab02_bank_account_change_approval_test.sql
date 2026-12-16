@@ -25,6 +25,26 @@ END;
 $$;
 GRANT EXECUTE ON FUNCTION pg_temp.as_user(TEXT) TO PUBLIC;
 
+CREATE OR REPLACE FUNCTION pg_temp.approve_join(p_code TEXT, p_approver TEXT)
+RETURNS VOID
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_id UUID;
+BEGIN
+  SELECT r.id INTO v_id
+  FROM public.committee_join_requests r
+  JOIN public.complex_invites ci ON ci.id = r.invite_id
+  WHERE ci.code = p_code;
+  PERFORM set_config('request.jwt.claims', jsonb_build_object(
+    'sub', p_approver, 'role', 'authenticated', 'email', p_approver || '@example.com',
+    'firebase', jsonb_build_object('sign_in_provider', 'google.com'))::text, TRUE);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  PERFORM public.decide_committee_join_request(v_id, TRUE);
+  EXECUTE 'RESET ROLE';
+END;
+$$;
+
 -- Komplek dengan satu pengurus pengelola (ketua saja).
 SELECT pg_temp.as_user('t42_solo');
 SELECT complex_id AS cx_solo
@@ -61,10 +81,13 @@ FROM public.create_complex_v2(
   'A', '01', 'occupied', 'BCA', '4212223334', 'Ketua T42',
   100000, 50000, 'op-t42-create'
 ) \gset
-SELECT public.create_committee_invite('bendahara', 't42_bendahara@example.com') AS inv_b \gset
+SELECT public.create_committee_invite('bendahara', '081242000001') AS inv_b \gset
 RESET ROLE;
 SELECT pg_temp.as_user('t42_bendahara');
 SELECT public.accept_committee_invite_v2(:'inv_b', 'Bendahara T42', '081242000102', 'A', '02', 'occupied');
+RESET ROLE;
+SELECT pg_temp.approve_join(:'inv_b', 't42_ketua');
+SELECT pg_temp.as_user('t42_bendahara');
 RESET ROLE;
 SELECT id AS acc FROM public.bank_accounts WHERE complex_id = :'cx'::uuid AND NOT is_cash_register LIMIT 1 \gset
 

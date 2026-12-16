@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
@@ -30,42 +31,99 @@ class _Fake implements SupabaseRpcTransport {
 
 void main() {
   group('AB-01 undangan pengurus terikat akun', () {
-    test('preview not_for_you dibaca dan diberi pesan sendiri', () {
-      final preview = RemoteInvitePreview.fromJson(<String, dynamic>{
-        'status': 'not_for_you',
+    test('preview menunggu persetujuan dan ditolak dibaca', () {
+      final waiting = RemoteInvitePreview.fromJson(<String, dynamic>{
+        'status': 'pending_approval',
         'kind': 'pengurus',
         'code': 'ABCD1234',
-        'target_email_hint': 'ri***@example.com',
+        'complex_name': 'Griya Asri',
       });
-      expect(preview.status, RemoteInviteStatus.notForYou);
-      expect(preview.isActive, isFalse);
-      expect(preview.complexName, isNull);
+      expect(waiting.status, RemoteInviteStatus.pendingApproval);
+      expect(waiting.isActive, isFalse);
+      final rejected = RemoteInvitePreview.fromJson(<String, dynamic>{
+        'status': 'rejected',
+        'kind': 'pengurus',
+        'code': 'ABCD1234',
+      });
+      expect(rejected.status, RemoteInviteStatus.rejected);
       expect(
-        inviteStatusMessage(
-          preview.status,
-          preview.kind,
-          targetEmailHint: preview.targetEmailHint,
-        ),
-        contains('ri***@example.com'),
+        inviteStatusMessage(rejected.status, rejected.kind),
+        contains('ditolak'),
+      );
+    });
+
+    test('jawaban terima undangan pengurus bisa menunggu persetujuan', () {
+      final res = RemoteAcceptedCommitteeInvite.fromJson(<String, dynamic>{
+        'status': 'pending_approval',
+        'complex_id': 'cx-1',
+        'role_code': 'bendahara',
+      });
+      expect(res.pendingApproval, isTrue);
+      expect(res.complexId, 'cx-1');
+    });
+
+    test('daftar dan keputusan permintaan pengurus', () async {
+      final fake = _Fake();
+      final gateway = SupabaseRpcGateway(fake);
+      fake.answers['list_committee_join_requests'] = <String, dynamic>{
+        'value': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'id': 'req-1',
+            'role_code': 'bendahara',
+            'role_label': 'Bendahara',
+            'full_name': 'Rina',
+            'email': 'rina@example.com',
+            'phone': '081200000001',
+            'house_label': 'A-12',
+            'invited_by_name': 'Pak Ketua',
+            'status': 'menunggu',
+            'is_open': true,
+            'requested_at': '2026-12-16T10:00:00Z',
+          },
+        ],
+      };
+      final list = await gateway.listCommitteeJoinRequests();
+      expect(list.isSuccess, isTrue);
+      expect(list.valueOrNull!.single.fullName, 'Rina');
+      expect(list.valueOrNull!.single.isOpen, isTrue);
+
+      fake.answers['decide_committee_join_request'] = <String, dynamic>{
+        'status': 'disetujui',
+      };
+      final decided = await gateway.decideCommitteeJoinRequest(
+        'req-1',
+        approve: true,
+      );
+      expect(decided.isSuccess, isTrue);
+      expect(
+        fake.lastParams['decide_committee_join_request']?['p_request_id'],
+        'req-1',
       );
       expect(
-        inviteStatusMessage(
-          RemoteInviteStatus.notForYou,
-          InviteKind.pengurus,
-          emailUnverified: true,
-        ),
-        contains('belum terverifikasi'),
+        fake.lastParams['decide_committee_join_request']?['p_approve'],
+        isTrue,
       );
+    });
+
+    test('nomor WhatsApp dinormalisasi', () {
+      expect(
+        AppInputValidators.toWhatsAppNumber('0812-3456-7890'),
+        '6281234567890',
+      );
+      expect(
+        AppInputValidators.toWhatsAppNumber('+62 812 3456 7890'),
+        '6281234567890',
+      );
+      expect(AppInputValidators.toWhatsAppNumber('12345'), isNull);
     });
 
     test('kode error baru dipetakan ke pesan yang tepat', () {
       for (final code in <String>[
         'ANONYMOUS_NOT_ALLOWED',
-        'EMAIL_NOT_VERIFIED',
-        'INVITE_NOT_FOR_YOU',
-        'INVITE_TARGET_REQUIRED',
-        'INVALID_TARGET_EMAIL',
+        'INVALID_TARGET_PHONE',
         'INVALID_TARGET',
+        'JOIN_REQUEST_CLOSED',
+        'JOIN_REQUEST_EXPIRED',
         'INVITE_LIMIT',
         'TOO_NEW',
         'CHANGE_PENDING',
@@ -76,8 +134,8 @@ void main() {
       }
     });
 
-    test('undangan pengurus berlaku 24 jam', () {
-      expect(ComplexInvite.committeeValidity, const Duration(hours: 24));
+    test('undangan pengurus berlaku 10 menit', () {
+      expect(ComplexInvite.committeeValidity, const Duration(minutes: 10));
     });
   });
 

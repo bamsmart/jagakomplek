@@ -256,10 +256,10 @@ void main() {
 
         final invite = await gateway.createCommitteeInvite(
           'bendahara',
-          targetEmail: ' Rina@Example.com ',
+          targetPhone: ' 081234567890 ',
         );
         expect(invite.valueOrNull, 'ABCD1234');
-        expect(inviteParams?['p_target_email'], 'Rina@Example.com');
+        expect(inviteParams?['p_target_phone'], '081234567890');
 
         final reg = await gateway.submitRegistrationV2(
           joinCode: 'SALAH1',

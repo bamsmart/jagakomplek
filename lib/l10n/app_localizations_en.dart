@@ -2281,18 +2281,80 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hoStatusExpired => 'Expired';
 
   @override
-  String get inviteEmailLabel => 'Google email of the new officer';
+  String get invitePhoneLabel => 'New officer\'s WhatsApp number';
 
   @override
-  String get inviteEmailHint => 'name@gmail.com';
+  String get invitePhoneHint => '0812 3456 7890';
 
   @override
-  String get inviteBoundNote =>
-      'Only the Google account with this email can open the link, and it lasts 24 hours. Send it straight to that person, not to a group.';
+  String get inviteApprovalNote =>
+      'The link lasts 10 minutes and works once. After the person opens it, you just tap Approve.';
 
   @override
-  String get inviteEmailRequired =>
-      'Enter the new officer\'s Google email first.';
+  String get invitePhoneRequired =>
+      'That WhatsApp number is not right yet. Example: 0812 3456 7890.';
+
+  @override
+  String get inviteSendWhatsApp => 'Send via WhatsApp';
+
+  @override
+  String inviteSentTo(String phone, String time) {
+    return 'Link sent to $phone. Valid until $time.';
+  }
+
+  @override
+  String get inviteExpiredResend =>
+      'The link is past 10 minutes. Send it again if the person has not opened it yet.';
+
+  @override
+  String get inviteResend => 'Send again';
+
+  @override
+  String get inviteOtherNumber => 'Invite another number';
+
+  @override
+  String get joinRequestsTitle => 'Waiting for your approval';
+
+  @override
+  String get joinRequestsHint =>
+      'Approve only if you know this person. Until approved, they have no officer access.';
+
+  @override
+  String joinRequestWants(String name, String role) {
+    return '$name wants to be $role';
+  }
+
+  @override
+  String get joinRequestApprove => 'Approve';
+
+  @override
+  String get joinRequestReject => 'Reject';
+
+  @override
+  String joinRequestApproved(String name) {
+    return '$name is now an officer.';
+  }
+
+  @override
+  String joinRequestRejected(String name) {
+    return '$name\'s request was rejected.';
+  }
+
+  @override
+  String get joinWaitingTitle => 'Waiting for approval';
+
+  @override
+  String get joinWaitingBody =>
+      'The officer who invited you has been told. Once they approve, you can go straight in as an officer.';
+
+  @override
+  String get joinWaitingCheck => 'Check again';
+
+  @override
+  String get joinWaitingStill => 'Not approved yet. Try again in a moment.';
+
+  @override
+  String get inviteCopiedPasteWa => 'Copied. Paste it in WhatsApp.';
 
   @override
   String get bankChangeListTitle => 'Bank account changes';

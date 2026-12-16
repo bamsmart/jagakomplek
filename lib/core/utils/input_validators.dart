@@ -95,6 +95,16 @@ final class AppInputValidators {
     return compact;
   }
 
+  /// Turns an Indonesian mobile number into WhatsApp's `62...` form
+  /// (`0812-3456-7890` -> `6281234567890`), or null when it is not a valid
+  /// mobile number.
+  static String? toWhatsAppNumber(String raw) {
+    var digits = normalizeIndonesianPhone(raw).replaceAll(RegExp(r'\D'), '');
+    if (digits.startsWith('8')) digits = '0$digits';
+    if (!RegExp(r'^08\d{8,12}$').hasMatch(digits)) return null;
+    return '62${digits.substring(1)}';
+  }
+
   /// Formats an Indonesian phone number for readable display (`0812-8899-8737`).
   ///
   /// Short emergency codes (e.g. `112`, `110`) and non-numeric strings are
