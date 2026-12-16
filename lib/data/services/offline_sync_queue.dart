@@ -197,6 +197,12 @@ class OfflineSyncQueue extends ChangeNotifier {
     'ALREADY_SUBMITTED',
     'INVALID_CAPTURE_TIME',
     'PHOTO_MISSING',
+    // AB-28: patrol photo from outside a shift, without a patrol point or
+    // without the point's QR will never be accepted on retry.
+    'NO_ACTIVE_SHIFT',
+    'CHECKPOINT_REQUIRED',
+    'QR_REQUIRED',
+    'QR_INVALID',
   };
 
   /// Error codes representing network unavailability or temporary server pause.

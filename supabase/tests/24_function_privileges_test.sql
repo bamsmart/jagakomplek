@@ -147,6 +147,7 @@ SELECT is(
         'get_house_watch_contact',
         'list_active_house_watches',
         'list_pos_devices',
+        'list_checkpoint_qr_codes',
         'rename_pos_device',
         'touch_pos_device',
         'merge_houses',

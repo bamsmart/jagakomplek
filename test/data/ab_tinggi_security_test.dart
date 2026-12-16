@@ -1,5 +1,6 @@
 // Tes aplikasi untuk perbaikan keamanan prioritas tinggi (AB-06..AB-31).
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 
@@ -98,6 +99,65 @@ void main() {
       );
       expect(e.code, 'NO_ACTIVE_SHIFT');
       expect(e.message, contains('Masuk shift'));
+    });
+  });
+
+  group('AB-28 patroli hanya saat shift', () {
+    test('kode QR titik dikirim ke server bila ada', () async {
+      final transport = _FakeRpcTransport();
+      transport.handlers['submit_patrol_photo_idempotent'] = (_) async =>
+          <String, dynamic>{
+            'photo_id': 'p1',
+            'round_id': 'r1',
+            'server_received_at': '2026-12-16T01:00:00Z',
+            'is_flagged': false,
+          };
+      final gateway = SupabaseRpcGateway(transport);
+      await gateway.submitPatrolPhotoIdempotent(
+        clientOperationId: 'op1',
+        roundId: 'r1',
+        checkpointId: 'c1',
+        guardId: 'g1',
+        photoUrl: 'patrol/x.jpg',
+        photoSha256: 'sha',
+        photoDhash: 'dh',
+        latitude: -6.2,
+        longitude: 106.8,
+        gpsAccuracyMeters: 5,
+        isMockLocation: false,
+        deviceUptimeMs: 1000,
+        clientCapturedAtUtc: DateTime.utc(2026, 12, 16, 1),
+        qrToken: ' jagakomplek:cp:c1:abc ',
+      );
+      expect(
+        transport.calls.last.params['p_qr_token'],
+        'jagakomplek:cp:c1:abc',
+      );
+    });
+
+    test('pesan QR dan titik mudah dipahami', () {
+      for (final code in <String>[
+        'QR_REQUIRED',
+        'QR_INVALID',
+        'CHECKPOINT_REQUIRED',
+      ]) {
+        final e = SupabaseErrorMapper.map(
+          'PostgrestException(message: $code, code: P0001)',
+        );
+        expect(e.code, code);
+        expect(e.message, isNot(contains('_')));
+      }
+    });
+
+    test('foto patroli yang ditolak karena shift atau QR tidak diulang', () {
+      for (final code in <String>[
+        'NO_ACTIVE_SHIFT',
+        'CHECKPOINT_REQUIRED',
+        'QR_REQUIRED',
+        'QR_INVALID',
+      ]) {
+        expect(OfflineSyncQueue.permanentErrorCodes, contains(code));
+      }
     });
   });
 }
