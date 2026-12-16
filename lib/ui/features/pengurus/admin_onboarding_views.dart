@@ -1536,7 +1536,7 @@ class _PosDeviceQrPanelState extends State<PosDeviceQrPanel> {
   Timer? _poll;
 
   /// Jeda antar-cek status QR.
-  static const Duration pollInterval = const Duration(seconds: 3);
+  static const Duration pollInterval = Duration(seconds: 3);
 
   @override
   void dispose() {
@@ -1964,8 +1964,9 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
                     code: added.inviteCode!,
                     kind: InviteKind.satpam,
                     createdAtWib: widget.repository.nowWib,
+                    // AB-14: guard links last 24 hours on the server.
                     expiresAtWib: widget.repository.nowWib.add(
-                      ComplexInvite.validity,
+                      const Duration(hours: 24),
                     ),
                     createdByName: widget.repository.currentUser.fullName,
                     guardId: added.guardId,
@@ -2069,9 +2070,7 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
       'Jangan dibagikan ke orang lain.';
 
   String _linkMessage(GuardEnrollment e) =>
-      'Halo ${e.guard.fullName}, ini tautan masuk Jaga Komplek untuk Anda. '
-      'Pasang aplikasinya lalu buka tautan ini untuk membuat PIN sendiri: '
-      '${e.invite!.link} (berlaku 7 hari).';
+      context.l10n.guardLinkMessage(e.guard.fullName, e.invite!.link);
 
   @override
   Widget build(BuildContext context) {
@@ -2241,9 +2240,15 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
             const SizedBox(height: 8),
             AppPrimaryButton(
               key: const ValueKey<String>('guard_share_link_btn'),
-              label: 'Kirim link ke WA ${last.guard.fullName}',
+              label: context.l10n.guardShareLinkTo(last.guard.fullName),
               icon: Icons.send_rounded,
               onPressed: () => unawaited(_share(context, _linkMessage(last))),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              context.l10n.guardLinkScanHint,
+              key: const ValueKey<String>('guard_link_scan_hint'),
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
           ],
         ],
@@ -4033,6 +4038,226 @@ class _CommitteeJoinRequestsCardState extends State<CommitteeJoinRequestsCard> {
                               ? () => unawaited(_decide(r, approve: true))
                               : null,
                           child: Text(l10n.joinRequestApprove),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            if (_error != null) ...<Widget>[
+              const SizedBox(height: 10),
+              Text(_error!, style: TextStyle(color: AppColors.dangerText)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// AB-14: "Link baru" for a guard who uses their own phone. Older unused
+/// links for the guard stop working; the new one lasts 24 hours and the
+/// phone that opens it waits for a committee member to confirm it.
+Future<void> showRenewGuardLinkDialog(
+  BuildContext context,
+  KomplekRepository repository,
+  GuardProfile guard,
+) async {
+  final rpc = _cloudRpc(context, repository);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  if (rpc == null) {
+    _snack(messenger, context.l10n.guardLinkNeedsConnection);
+    return;
+  }
+  final res = await rpc.renewGuardInvite(guard.id);
+  if (!context.mounted) return;
+  final code = res.valueOrNull;
+  if (code == null) {
+    _snack(messenger, res.errorOrNull?.message ?? '');
+    return;
+  }
+  final link = OnboardingLinks.join(code);
+  final message = context.l10n.guardLinkMessage(guard.fullName, link);
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      scrollable: true,
+      title: AppDialogTitle(title: ctx.l10n.guardNewLinkTitle(guard.fullName)),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          _CodeBox(code: code, link: link),
+          const SizedBox(height: 8),
+          AppPrimaryButton(
+            key: const ValueKey<String>('guard_renew_share_btn'),
+            label: ctx.l10n.guardShareLinkTo(guard.fullName),
+            icon: Icons.send_rounded,
+            onPressed: () => unawaited(_share(ctx, message)),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            ctx.l10n.guardLinkScanHint,
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          ),
+        ],
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: Text(ctx.l10n.close),
+        ),
+      ],
+    ),
+  );
+}
+
+/// AB-14: guard phones that opened their link wait here until a committee
+/// member confirms them. Hidden when nothing waits.
+class GuardLinkRequestsCard extends StatefulWidget {
+  const GuardLinkRequestsCard({super.key, required this.repository});
+
+  final KomplekRepository repository;
+
+  static bool canReview(KomplekRepository repository) =>
+      repository.currentUser.canManageCommitteeFeatures;
+
+  @override
+  State<GuardLinkRequestsCard> createState() => _GuardLinkRequestsCardState();
+}
+
+class _GuardLinkRequestsCardState extends State<GuardLinkRequestsCard> {
+  List<RemoteGuardLinkRequest> _requests = const <RemoteGuardLinkRequest>[];
+  bool _loaded = false;
+  String? _busyId;
+  String? _error;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loaded) return;
+    _loaded = true;
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    if (!GuardLinkRequestsCard.canReview(widget.repository)) return;
+    final rpc = _cloudRpc(context, widget.repository);
+    if (rpc == null) return;
+    final res = await rpc.listGuardLinkRequests();
+    if (!mounted) return;
+    final rows = res.valueOrNull;
+    if (rows == null) return;
+    setState(() => _requests = rows);
+  }
+
+  Future<void> _decide(
+    RemoteGuardLinkRequest r, {
+    required bool approve,
+  }) async {
+    final rpc = _cloudRpc(context, widget.repository);
+    if (rpc == null || _busyId != null) return;
+    final l10n = context.l10n;
+    setState(() {
+      _busyId = r.inviteId;
+      _error = null;
+    });
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      final res = await rpc.decideGuardLink(r.inviteId, approve: approve);
+      if (!mounted) return;
+      if (res.isFailure) {
+        setState(() => _error = res.errorOrNull!.message);
+        unawaited(_load());
+        return;
+      }
+      unawaited(HapticFeedback.mediumImpact());
+      _snack(
+        messenger,
+        approve
+            ? l10n.guardLinkConfirmed(r.guardName)
+            : l10n.guardLinkRejected(r.guardName),
+      );
+      setState(
+        () => _requests = _requests
+            .where((x) => x.inviteId != r.inviteId)
+            .toList(),
+      );
+      if (approve) unawaited(_reloadCloud(context));
+    } finally {
+      if (mounted) setState(() => _busyId = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_requests.isEmpty && _error == null) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: AppSurfaceCard(
+        key: const ValueKey<String>('guard_link_request_card'),
+        padding: const EdgeInsets.all(16),
+        borderColor: AppColors.warningText,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              l10n.guardLinkRequestsTitle,
+              style: TextStyle(
+                fontFamily: AppTypography.displayFont,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.guardLinkRequestsHint,
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            ),
+            for (final r in _requests)
+              Padding(
+                key: ValueKey<String>('guard_link_row_${r.inviteId}'),
+                padding: const EdgeInsets.only(top: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      l10n.guardLinkRequestWho(r.guardName),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if ((r.email ?? '').isNotEmpty)
+                      Text(
+                        r.email!,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: <Widget>[
+                        TextButton(
+                          key: ValueKey<String>(
+                            'guard_link_reject_${r.inviteId}',
+                          ),
+                          onPressed: _busyId == null
+                              ? () => unawaited(_decide(r, approve: false))
+                              : null,
+                          child: Text(l10n.guardLinkReject),
+                        ),
+                        const SizedBox(width: 4),
+                        FilledButton(
+                          key: ValueKey<String>(
+                            'guard_link_approve_${r.inviteId}',
+                          ),
+                          onPressed: _busyId == null
+                              ? () => unawaited(_decide(r, approve: true))
+                              : null,
+                          child: Text(l10n.guardLinkConfirm),
                         ),
                       ],
                     ),

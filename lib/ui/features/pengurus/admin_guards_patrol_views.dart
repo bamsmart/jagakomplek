@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
@@ -888,6 +889,25 @@ class _AdminGuardsAndPatrolSectionState
                                         showGuardRateDialog(context, repo, g),
                                       ),
                                       child: const Text('Gaji'),
+                                    ),
+                                  if (repo.currentUser.canManageGuards &&
+                                      !repo.isDemoMode &&
+                                      g.isActive &&
+                                      g.phoneMode == GuardPhoneMode.personal)
+                                    OutlinedButton(
+                                      key: ValueKey<String>(
+                                        'admin_guard_new_link_btn_${g.id}',
+                                      ),
+                                      onPressed: () => unawaited(
+                                        showRenewGuardLinkDialog(
+                                          context,
+                                          repo,
+                                          g,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        context.l10n.guardNewLinkButton,
+                                      ),
                                     ),
                                   if (repo.currentUser.canManageGuards &&
                                       g.phoneMode == GuardPhoneMode.postShared)

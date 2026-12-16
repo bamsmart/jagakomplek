@@ -709,5 +709,19 @@
   "posRejectButton": "Tolak",
   "posApprovedMessage": "HP pos parantos aktip. Satpam tiasa lebet shift tina HP éta.",
   "posRejectedMessage": "HP éta ditolak sareng teu tiasa dianggo.",
-  "posQrExpiredMessage": "QR parantos teu laku. Damel QR anyar."
+  "posQrExpiredMessage": "QR parantos teu laku. Damel QR anyar.",
+  "joinWaitingGuardBody": "Pengurus parantos dibéjaan. Saatos HP ieu dikonfirmasi, anjeun tiasa langsung lebet shift.",
+  "guardLinkRequestsTitle": "HP satpam ngantosan konfirmasi",
+  "guardLinkRequestsHint": "Konfirmasi ngan upami anjeun yakin ieu HP satpam éta.",
+  "guardLinkRequestWho": "{name} muka link satpam",
+  "guardLinkConfirm": "Leres, ieu HP-na",
+  "guardLinkReject": "Sanés",
+  "guardLinkConfirmed": "HP {name} parantos dikonfirmasi.",
+  "guardLinkRejected": "Link {name} dibatalkeun. Damel link anyar upami peryogi.",
+  "guardNewLinkButton": "Link anyar",
+  "guardNewLinkTitle": "Link anyar kanggo {name}",
+  "guardLinkScanHint": "Langkung saé link ieu dibuka langsung dina HP satpam, ulah dikirim ngaliwatan grup. Laku 24 jam, sareng pengurus kedah konfirmasi HP-na.",
+  "guardShareLinkTo": "Kirim link ka WA {name}",
+  "guardLinkMessage": "Halo {name}, ieu tautan lebet Jaga Komplek kanggo anjeun. Pasang aplikasina teras buka tautan ieu kanggo ngadamel PIN nyalira: {link} (laku 24 jam).",
+  "guardLinkNeedsConnection": "Peryogi internét kanggo ngadamel link anyar. Cobian deui upami aya sinyal."
 }

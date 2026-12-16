@@ -2449,4 +2449,62 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get posQrExpiredMessage => 'QR wis ora laku. Gawe QR anyar.';
+
+  @override
+  String get joinWaitingGuardBody =>
+      'Pengurus wis diwenehi kabar. Sawise dikonfirmasi, panjenengan bisa langsung mlebu shift.';
+
+  @override
+  String get guardLinkRequestsTitle => 'HP satpam ngentosi konfirmasi';
+
+  @override
+  String get guardLinkRequestsHint =>
+      'Konfirmasi mung yen panjenengan yakin iki HP satpam kuwi.';
+
+  @override
+  String guardLinkRequestWho(String name) {
+    return '$name mbukak link satpam';
+  }
+
+  @override
+  String get guardLinkConfirm => 'Bener, iki HP-ne';
+
+  @override
+  String get guardLinkReject => 'Dudu';
+
+  @override
+  String guardLinkConfirmed(String name) {
+    return 'HP $name wis dikonfirmasi.';
+  }
+
+  @override
+  String guardLinkRejected(String name) {
+    return 'Link $name dibatalake. Gawe link anyar yen perlu.';
+  }
+
+  @override
+  String get guardNewLinkButton => 'Link anyar';
+
+  @override
+  String guardNewLinkTitle(String name) {
+    return 'Link anyar kanggo $name';
+  }
+
+  @override
+  String get guardLinkScanHint =>
+      'Luwih becik link iki dibukak langsung ing HP satpam, aja dikirim lewat grup. Laku 24 jam, lan pengurus kudu konfirmasi HP-ne.';
+
+  @override
+  String guardShareLinkTo(String name) {
+    return 'Kirim link menyang WA $name';
+  }
+
+  @override
+  String guardLinkMessage(String name, String link) {
+    return 'Halo $name, iki tautan mlebu Jaga Komplek kanggo panjenengan. Pasang aplikasine banjur bukak tautan iki kanggo gawe PIN dhewe: $link (laku 24 jam).';
+  }
+
+  @override
+  String get guardLinkNeedsConnection =>
+      'Butuh internet kanggo gawe link anyar. Coba maneh yen ana sinyal.';
 }

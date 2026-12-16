@@ -4360,6 +4360,90 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'QR sudah tidak berlaku. Buat QR baru.'**
   String get posQrExpiredMessage;
+
+  /// No description provided for @joinWaitingGuardBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengurus sudah diberi tahu. Setelah mereka mengonfirmasi HP ini, Anda bisa langsung masuk shift.'**
+  String get joinWaitingGuardBody;
+
+  /// No description provided for @guardLinkRequestsTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'HP satpam menunggu konfirmasi'**
+  String get guardLinkRequestsTitle;
+
+  /// No description provided for @guardLinkRequestsHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Konfirmasi hanya bila Anda yakin ini HP satpam tersebut.'**
+  String get guardLinkRequestsHint;
+
+  /// No description provided for @guardLinkRequestWho.
+  ///
+  /// In id, this message translates to:
+  /// **'{name} membuka link satpam'**
+  String guardLinkRequestWho(String name);
+
+  /// No description provided for @guardLinkConfirm.
+  ///
+  /// In id, this message translates to:
+  /// **'Benar, ini HP-nya'**
+  String get guardLinkConfirm;
+
+  /// No description provided for @guardLinkReject.
+  ///
+  /// In id, this message translates to:
+  /// **'Bukan'**
+  String get guardLinkReject;
+
+  /// No description provided for @guardLinkConfirmed.
+  ///
+  /// In id, this message translates to:
+  /// **'HP {name} sudah dikonfirmasi.'**
+  String guardLinkConfirmed(String name);
+
+  /// No description provided for @guardLinkRejected.
+  ///
+  /// In id, this message translates to:
+  /// **'Link {name} dibatalkan. Buat link baru bila perlu.'**
+  String guardLinkRejected(String name);
+
+  /// No description provided for @guardNewLinkButton.
+  ///
+  /// In id, this message translates to:
+  /// **'Link baru'**
+  String get guardNewLinkButton;
+
+  /// No description provided for @guardNewLinkTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Link baru untuk {name}'**
+  String guardNewLinkTitle(String name);
+
+  /// No description provided for @guardLinkScanHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Sebaiknya buka link ini langsung di HP satpam, jangan kirim lewat grup. Berlaku 24 jam, dan pengurus perlu mengonfirmasi HP-nya.'**
+  String get guardLinkScanHint;
+
+  /// No description provided for @guardShareLinkTo.
+  ///
+  /// In id, this message translates to:
+  /// **'Kirim link ke WA {name}'**
+  String guardShareLinkTo(String name);
+
+  /// No description provided for @guardLinkMessage.
+  ///
+  /// In id, this message translates to:
+  /// **'Halo {name}, ini tautan masuk Jaga Komplek untuk Anda. Pasang aplikasinya lalu buka tautan ini untuk membuat PIN sendiri: {link} (berlaku 24 jam).'**
+  String guardLinkMessage(String name, String link);
+
+  /// No description provided for @guardLinkNeedsConnection.
+  ///
+  /// In id, this message translates to:
+  /// **'Perlu internet untuk membuat link baru. Coba lagi saat sinyal ada.'**
+  String get guardLinkNeedsConnection;
 }
 
 class _AppLocalizationsDelegate

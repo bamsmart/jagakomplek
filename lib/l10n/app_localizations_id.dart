@@ -2448,4 +2448,62 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get posQrExpiredMessage => 'QR sudah tidak berlaku. Buat QR baru.';
+
+  @override
+  String get joinWaitingGuardBody =>
+      'Pengurus sudah diberi tahu. Setelah mereka mengonfirmasi HP ini, Anda bisa langsung masuk shift.';
+
+  @override
+  String get guardLinkRequestsTitle => 'HP satpam menunggu konfirmasi';
+
+  @override
+  String get guardLinkRequestsHint =>
+      'Konfirmasi hanya bila Anda yakin ini HP satpam tersebut.';
+
+  @override
+  String guardLinkRequestWho(String name) {
+    return '$name membuka link satpam';
+  }
+
+  @override
+  String get guardLinkConfirm => 'Benar, ini HP-nya';
+
+  @override
+  String get guardLinkReject => 'Bukan';
+
+  @override
+  String guardLinkConfirmed(String name) {
+    return 'HP $name sudah dikonfirmasi.';
+  }
+
+  @override
+  String guardLinkRejected(String name) {
+    return 'Link $name dibatalkan. Buat link baru bila perlu.';
+  }
+
+  @override
+  String get guardNewLinkButton => 'Link baru';
+
+  @override
+  String guardNewLinkTitle(String name) {
+    return 'Link baru untuk $name';
+  }
+
+  @override
+  String get guardLinkScanHint =>
+      'Sebaiknya buka link ini langsung di HP satpam, jangan kirim lewat grup. Berlaku 24 jam, dan pengurus perlu mengonfirmasi HP-nya.';
+
+  @override
+  String guardShareLinkTo(String name) {
+    return 'Kirim link ke WA $name';
+  }
+
+  @override
+  String guardLinkMessage(String name, String link) {
+    return 'Halo $name, ini tautan masuk Jaga Komplek untuk Anda. Pasang aplikasinya lalu buka tautan ini untuk membuat PIN sendiri: $link (berlaku 24 jam).';
+  }
+
+  @override
+  String get guardLinkNeedsConnection =>
+      'Perlu internet untuk membuat link baru. Coba lagi saat sinyal ada.';
 }

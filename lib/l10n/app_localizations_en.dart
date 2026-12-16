@@ -2442,4 +2442,62 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get posQrExpiredMessage => 'The QR has expired. Create a new QR.';
+
+  @override
+  String get joinWaitingGuardBody =>
+      'The committee has been told. Once they confirm this phone, you can start your shift.';
+
+  @override
+  String get guardLinkRequestsTitle => 'Guard phones waiting for confirmation';
+
+  @override
+  String get guardLinkRequestsHint =>
+      'Confirm only if you are sure this is that guard\'s phone.';
+
+  @override
+  String guardLinkRequestWho(String name) {
+    return '$name opened the guard link';
+  }
+
+  @override
+  String get guardLinkConfirm => 'Yes, it\'s their phone';
+
+  @override
+  String get guardLinkReject => 'No';
+
+  @override
+  String guardLinkConfirmed(String name) {
+    return '$name\'s phone is confirmed.';
+  }
+
+  @override
+  String guardLinkRejected(String name) {
+    return '$name\'s link was cancelled. Make a new link if needed.';
+  }
+
+  @override
+  String get guardNewLinkButton => 'New link';
+
+  @override
+  String guardNewLinkTitle(String name) {
+    return 'New link for $name';
+  }
+
+  @override
+  String get guardLinkScanHint =>
+      'Best to open this link right on the guard\'s phone, not in a group chat. It lasts 24 hours, and the committee must confirm the phone.';
+
+  @override
+  String guardShareLinkTo(String name) {
+    return 'Send the link to $name on WhatsApp';
+  }
+
+  @override
+  String guardLinkMessage(String name, String link) {
+    return 'Hi $name, here is your Jaga Komplek sign-in link. Install the app and open this link to make your own PIN: $link (valid for 24 hours).';
+  }
+
+  @override
+  String get guardLinkNeedsConnection =>
+      'You need internet to make a new link. Try again when you have signal.';
 }

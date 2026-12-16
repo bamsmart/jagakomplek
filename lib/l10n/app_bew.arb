@@ -709,5 +709,19 @@
   "posRejectButton": "Tolak",
   "posApprovedMessage": "HP pos udah aktif. Satpam udah bisa masuk shift dari HP itu.",
   "posRejectedMessage": "HP itu ditolak dan kagak bisa dipake.",
-  "posQrExpiredMessage": "QR udah kagak berlaku. Bikin QR baru."
+  "posQrExpiredMessage": "QR udah kagak berlaku. Bikin QR baru.",
+  "joinWaitingGuardBody": "Pengurus udah dikasih tau. Abis HP ini dikonfirmasi, situ bisa langsung masuk shift.",
+  "guardLinkRequestsTitle": "HP satpam nungguin konfirmasi",
+  "guardLinkRequestsHint": "Konfirmasi cuman kalo situ yakin ini HP satpam itu.",
+  "guardLinkRequestWho": "{name} buka link satpam",
+  "guardLinkConfirm": "Bener, ini HP-nya",
+  "guardLinkReject": "Bukan",
+  "guardLinkConfirmed": "HP {name} udah dikonfirmasi.",
+  "guardLinkRejected": "Link {name} dibatalin. Bikin link baru kalo perlu.",
+  "guardNewLinkButton": "Link baru",
+  "guardNewLinkTitle": "Link baru buat {name}",
+  "guardLinkScanHint": "Mendingan link ini dibuka langsung di HP satpam, jangan dikirim lewat grup. Berlaku 24 jam, dan pengurus kudu konfirmasi HP-nya.",
+  "guardShareLinkTo": "Kirim link ke WA {name}",
+  "guardLinkMessage": "Halo {name}, ini tautan masuk Jaga Komplek buat situ. Pasang aplikasinya terus buka tautan ini buat bikin PIN sendiri: {link} (berlaku 24 jam).",
+  "guardLinkNeedsConnection": "Butuh internet buat bikin link baru. Coba lagi kalo ada sinyal."
 }

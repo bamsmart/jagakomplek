@@ -124,6 +124,11 @@ final class SupabaseErrorMapper {
       'Angka pengaturan di luar batas yang wajar. Periksa lagi nilainya.',
     ),
     ('CONFIG_TOO_LARGE', 'Isi pengaturan terlalu panjang.'),
+    (
+      'INVITE_IN_USE',
+      'Link ini sudah dibuka di HP lain. Minta link baru ke koordinator keamanan.',
+    ),
+    ('REQUEST_NOT_FOUND', 'Permintaan ini sudah diproses. Muat ulang halaman.'),
     ('CHECKPOINT_REQUIRED', 'Pilih titik patroli dulu, lalu ambil foto lagi.'),
     ('QR_REQUIRED', 'Pindai QR di titik patroli dulu, lalu ambil foto.'),
     (
@@ -842,6 +847,35 @@ class RemotePosPairingCode {
   final DateTime expiresAtUtc;
 }
 
+/// HP satpam yang membuka link dan menunggu konfirmasi pengurus (AB-14).
+@immutable
+class RemoteGuardLinkRequest {
+  const RemoteGuardLinkRequest({
+    required this.inviteId,
+    required this.guardId,
+    required this.guardName,
+    this.email,
+    this.requestedAtUtc,
+  });
+
+  factory RemoteGuardLinkRequest.fromJson(Map<String, dynamic> json) {
+    final at = json['requested_at'];
+    return RemoteGuardLinkRequest(
+      inviteId: '${json['invite_id'] ?? ''}',
+      guardId: '${json['guard_id'] ?? ''}',
+      guardName: (json['guard_name'] as String?) ?? '',
+      email: json['email'] as String?,
+      requestedAtUtc: at is String ? DateTime.tryParse(at)?.toUtc() : null,
+    );
+  }
+
+  final String inviteId;
+  final String guardId;
+  final String guardName;
+  final String? email;
+  final DateTime? requestedAtUtc;
+}
+
 /// Status QR pemasangan HP Pos di layar pengurus (AB-11).
 @immutable
 class RemotePosPairingStatus {
@@ -1332,6 +1366,47 @@ class SupabaseRpcGateway {
         'decide_committee_join_request',
         <String, dynamic>{'p_request_id': requestId, 'p_approve': approve},
       );
+    });
+  }
+
+  /// AB-14: makes a new 24-hour link for a guard's own phone; older unused
+  /// links for that guard stop working.
+  Future<AppResult<String>> renewGuardInvite(String guardId) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'renew_guard_invite',
+        <String, dynamic>{'p_guard_id': guardId},
+      );
+      final value = res['value'];
+      if (value is String && value.isNotEmpty) return value;
+      throw const FormatException(
+        'Format respon renew_guard_invite tidak valid',
+      );
+    });
+  }
+
+  /// AB-14: guard phones that opened their link and wait for a committee
+  /// member to confirm them.
+  Future<AppResult<List<RemoteGuardLinkRequest>>> listGuardLinkRequests() {
+    return _guard(() async {
+      final rows = await _transport.callRpcList(
+        'list_guard_link_requests',
+        const <String, dynamic>{},
+      );
+      return rows.map(RemoteGuardLinkRequest.fromJson).toList();
+    });
+  }
+
+  /// AB-14: confirms (or rejects) the phone that opened a guard link.
+  Future<AppResult<void>> decideGuardLink(
+    String inviteId, {
+    required bool approve,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('decide_guard_link', <String, dynamic>{
+        'p_invite_id': inviteId,
+        'p_approve': approve,
+      });
     });
   }
 
