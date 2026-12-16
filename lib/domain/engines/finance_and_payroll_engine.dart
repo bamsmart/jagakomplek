@@ -174,6 +174,7 @@ final class FinanceAndPayrollEngine {
     for (final tx in transactions) {
       if (tx.reversesTransactionId != null ||
           reversedIds.contains(tx.id) ||
+          tx.isAccountTransfer ||
           (tx.requiresSecondApproval && tx.secondApprovedByUserId == null)) {
         continue;
       }

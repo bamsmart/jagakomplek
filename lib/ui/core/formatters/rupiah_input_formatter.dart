@@ -19,9 +19,17 @@ class RupiahInputFormatter extends TextInputFormatter {
       return oldValue;
     }
     var sanitizedText = rawText.replaceFirst(RegExp(r',\d{1,2}$'), '');
+    // Hitung huruf yang benar-benar diketik/ditempel, bukan selisih panjang:
+    // memilih "000" lalu mengetik "5" bukan tempelan, jadi angka 5 tidak
+    // boleh ikut terbuang sebagai "desimal".
+    final oldSelection = oldValue.selection;
+    final replacedLength = oldSelection.isValid
+        ? (oldSelection.end - oldSelection.start).clamp(0, oldValue.text.length)
+        : 0;
+    final insertedLength =
+        rawText.length - (oldValue.text.length - replacedLength);
     final isPasteOrMultiDotDecimal =
-        (rawText.length - oldValue.text.length).abs() > 1 ||
-        RegExp(r'\.\d{3}\.\d{1,2}$').hasMatch(rawText);
+        insertedLength > 1 || RegExp(r'\.\d{3}\.\d{1,2}$').hasMatch(rawText);
     if (isPasteOrMultiDotDecimal) {
       sanitizedText = sanitizedText.replaceFirst(RegExp(r'\.\d{1,2}$'), '');
     }

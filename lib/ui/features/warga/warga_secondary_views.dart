@@ -268,14 +268,16 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
         .where(
           (t) =>
               t.txDateWib.year == period.year &&
-              t.type == TransactionType.income,
+              t.type == TransactionType.income &&
+              !t.isAccountTransfer,
         )
         .fold<int>(0, (s, t) => s + t.amountIdr);
     final yearlyExpenseIdr = widget.repository.transactions
         .where(
           (t) =>
               t.txDateWib.year == period.year &&
-              t.type == TransactionType.expense,
+              t.type == TransactionType.expense &&
+              !t.isAccountTransfer,
         )
         .fold<int>(0, (s, t) => s + t.amountIdr);
     final currentBalanceIdr = widget.repository.bankAccounts.fold<int>(

@@ -1514,6 +1514,22 @@ class SupabaseDataGateway {
     ];
   }
 
+  /// Errors an optional snapshot RPC may answer with without failing the
+  /// whole snapshot: a missing function on an older server, or a refusal for
+  /// this account (FORBIDDEN/UNAUTHORIZED). Network, timeout and server errors
+  /// are not optional: treating them as "empty" would wipe the cached list.
+  @visibleForTesting
+  static bool isOptionalRpcError(Object err) {
+    if (_isSchemaOrPermissionOptionalError(err)) return true;
+    if (err is PostgrestException) {
+      final text = '${err.message} ${err.hint ?? ''}'.toUpperCase();
+      return RegExp(
+        r'(?<![A-Z_])(FORBIDDEN|UNAUTHORIZED)(?![A-Z_])',
+      ).hasMatch(text);
+    }
+    return false;
+  }
+
   /// Calls a list-returning RPC; a missing function (older server) or a
   /// FORBIDDEN answer yields an empty list instead of failing the snapshot.
   Future<List<Map<String, dynamic>>> _rpcListOptional(String fn) async {
@@ -1524,8 +1540,9 @@ class SupabaseDataGateway {
           .whereType<Map<dynamic, dynamic>>()
           .map((e) => Map<String, dynamic>.from(e))
           .toList();
-    } catch (_) {
-      return const <Map<String, dynamic>>[];
+    } catch (err) {
+      if (isOptionalRpcError(err)) return const <Map<String, dynamic>>[];
+      rethrow;
     }
   }
 
@@ -1533,8 +1550,9 @@ class SupabaseDataGateway {
     try {
       final raw = await _client.rpc<dynamic>(fn);
       if (raw is Map) return Map<String, dynamic>.from(raw);
-    } catch (_) {
+    } catch (err) {
       // Older server or not allowed for this user: treated as empty.
+      if (!isOptionalRpcError(err)) rethrow;
     }
     return const <String, dynamic>{};
   }
@@ -1634,31 +1652,81 @@ class SupabaseDataGateway {
   @visibleForTesting
   static const int fullTableMaxRows = 8000;
 
+  /// Statuses of bills a resident still owes or that wait for checking.
+  /// These are always loaded in full, so old arrears never drop out of the
+  /// app when a complex has many paid bills.
+  @visibleForTesting
+  static const List<String> openBillStatuses = <String>[
+    'unpaid',
+    'pending_verification',
+  ];
+
   Future<List<Map<String, dynamic>>> _selectAllBillsOptional({
     required String complexId,
   }) async {
     try {
-      final all = <Map<String, dynamic>>[];
-      var from = 0;
-      while (all.length < fullTableMaxRows) {
-        final rows = await _client
-            .from('bills')
-            .select()
-            .eq('complex_id', complexId)
-            .order('billing_month', ascending: false)
-            .order('id')
-            .range(from, from + fullTablePageSize - 1);
-        all.addAll(rows.map((e) => Map<String, dynamic>.from(e)));
-        if (rows.length < fullTablePageSize) break;
-        from += fullTablePageSize;
-      }
-      return all;
+      final open = await _pageBills(
+        complexId: complexId,
+        openOnly: true,
+        maxRows: fullTableMaxRows * 4,
+      );
+      final closed = await _pageBills(
+        complexId: complexId,
+        openOnly: false,
+        maxRows: fullTableMaxRows,
+      );
+      return mergeBillPages(open, closed);
     } catch (err) {
       if (_isSchemaOrPermissionOptionalError(err)) {
         return const <Map<String, dynamic>>[];
       }
       rethrow;
     }
+  }
+
+  Future<List<Map<String, dynamic>>> _pageBills({
+    required String complexId,
+    required bool openOnly,
+    required int maxRows,
+  }) async {
+    final all = <Map<String, dynamic>>[];
+    var from = 0;
+    while (all.length < maxRows) {
+      final base = _client.from('bills').select().eq('complex_id', complexId);
+      final filtered = openOnly
+          ? base.inFilter('status', openBillStatuses)
+          : base.not('status', 'in', '(${openBillStatuses.join(',')})');
+      final rows = await filtered
+          .order('billing_month', ascending: false)
+          .order('id')
+          .range(from, from + fullTablePageSize - 1);
+      all.addAll(rows.map((e) => Map<String, dynamic>.from(e)));
+      if (rows.length < fullTablePageSize) break;
+      from += fullTablePageSize;
+    }
+    return all;
+  }
+
+  /// Open bills first, then paid ones, without duplicates (a bill can move
+  /// between the two reads), newest month first like before.
+  @visibleForTesting
+  static List<Map<String, dynamic>> mergeBillPages(
+    List<Map<String, dynamic>> open,
+    List<Map<String, dynamic>> closed,
+  ) {
+    final seen = <Object?>{};
+    final merged = <Map<String, dynamic>>[];
+    for (final row in <Map<String, dynamic>>[...open, ...closed]) {
+      if (seen.add(row['id'])) merged.add(row);
+    }
+    merged.sort((a, b) {
+      final byMonth = '${b['billing_month'] ?? ''}'.compareTo(
+        '${a['billing_month'] ?? ''}',
+      );
+      if (byMonth != 0) return byMonth;
+      return '${a['id'] ?? ''}'.compareTo('${b['id'] ?? ''}');
+    });
+    return merged;
   }
 
   Future<List<Map<String, dynamic>>> _selectList(

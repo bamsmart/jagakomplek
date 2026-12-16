@@ -235,6 +235,15 @@ final class SupabaseErrorMapper {
       'APPROVAL_EXPIRED',
       'Permintaan ini sudah lewat 7 hari. Minta diajukan ulang.',
     ),
+    // Perapian server (0112, 0115).
+    (
+      'PENDING_TRANSFER_OTHER_MONTHS',
+      'Warga sudah mengirim bukti transfer untuk beberapa bulan termasuk bulan ini. Periksa bukti itu dulu, lalu catat tunai bila masih kurang.',
+    ),
+    (
+      'ALREADY_CLOSED',
+      'Keluhan ini sudah ditutup. Buka lagi keluhannya bila masih perlu ditangani.',
+    ),
     ('CHECKPOINT_REQUIRED', 'Pilih titik patroli dulu, lalu ambil foto lagi.'),
     ('QR_REQUIRED', 'Pindai QR di titik patroli dulu, lalu ambil foto.'),
     (

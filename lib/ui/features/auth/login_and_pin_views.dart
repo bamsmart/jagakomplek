@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
@@ -164,6 +164,12 @@ class _LoginViewState extends State<LoginView> {
     if (missing.isEmpty) {
       return 'Server belum tersambung (Firebase/Supabase gagal dimulai). '
           'Cek koneksi internet lalu buka ulang aplikasi.';
+    }
+    // Nama pengaturan .env hanya berguna bagi pengembang; warga di versi
+    // rilis cukup tahu langkah yang bisa mereka ambil.
+    if (!kDebugMode) {
+      return 'Aplikasi ini belum tersambung ke server. Perbarui aplikasi '
+          'atau hubungi pengurus komplek.';
     }
     return 'Server belum tersambung. Isi di .env: ${missing.join(', ')}, '
         'lalu jalankan dengan --dart-define-from-file=.env.';

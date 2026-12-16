@@ -105,6 +105,8 @@ class MainActivity : FlutterFragmentActivity() {
                     "shareText" -> handleShareText(call, result)
                     // AB-01: committee invite straight to one WhatsApp chat.
                     "openWhatsApp" -> handleOpenWhatsApp(call, result)
+                    // Tombol darurat: buka aplikasi telepon dengan nomor terisi.
+                    "openDialer" -> handleOpenDialer(call, result)
                     // Excel analytics and house templates shared via FileProvider.
                     "shareBytes" -> handleShareBytes(call, result)
                     else -> result.notImplemented()
@@ -140,6 +142,21 @@ class MainActivity : FlutterFragmentActivity() {
         val uri = Uri.parse("https://wa.me/$phone?text=" + Uri.encode(text))
         try {
             startActivity(Intent(Intent.ACTION_VIEW, uri))
+            result.success(true)
+        } catch (_: Exception) {
+            result.success(false)
+        }
+    }
+
+    private fun handleOpenDialer(call: MethodCall, result: MethodChannel.Result) {
+        val raw = call.argument<String>("phone").orEmpty().trim()
+        val phone = (if (raw.startsWith("+")) "+" else "") + raw.filter { it.isDigit() }
+        if (phone.trimStart('+').isBlank()) {
+            result.success(false)
+            return
+        }
+        try {
+            startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
             result.success(true)
         } catch (_: Exception) {
             result.success(false)

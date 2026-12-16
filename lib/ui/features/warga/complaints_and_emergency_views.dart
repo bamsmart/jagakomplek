@@ -6,6 +6,7 @@ import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/share_service.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
@@ -480,7 +481,7 @@ class EmergencyActiveView extends StatelessWidget {
                     Text(
                       switch (alert?.status) {
                         EmergencyStatus.failed =>
-                          'Koneksi terganggu. Segera ketuk tombol Telepon atau WhatsApp di bawah untuk menghubungi petugas.',
+                          'Koneksi terganggu. Segera ketuk tombol Telepon di bawah untuk menghubungi petugas.',
                         EmergencyStatus.sending =>
                           'Menghubungi pos satpam dan pengurus komplek...',
                         _ =>
@@ -497,39 +498,42 @@ class EmergencyActiveView extends StatelessWidget {
               const SizedBox(height: 16),
               Builder(
                 builder: (context) {
+                  final ownGuardPhone = repository.currentGuard?.phone.trim();
                   final guardPhone =
-                      repository.currentGuard?.phone ??
-                      repository.guards
-                          .where((g) => g.isActive && g.phone.isNotEmpty)
-                          .map((g) => g.phone)
-                          .firstOrNull;
-                  final phoneSuffix = guardPhone == null || guardPhone.isEmpty
-                      ? ''
-                      : ' (${AppInputValidators.formatIndonesianPhone(guardPhone)})';
-                  return AppPrimaryButton(
-                    label: context.l10n.callGuardPost(phoneSuffix),
-                    icon: Icons.call,
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Menghubungi pos satpam...'),
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
-              const SizedBox(height: 10),
-              AppSecondaryButton(
-                label: context.l10n.callEmergency112,
-                icon: Icons.local_hospital_outlined,
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Membuka panggilan darurat 112...'),
+                      (ownGuardPhone != null && ownGuardPhone.isNotEmpty)
+                      ? ownGuardPhone
+                      : repository.guards
+                            .where((g) => g.isActive && g.phone.isNotEmpty)
+                            .map((g) => g.phone)
+                            .firstOrNull;
+                  // Tanpa nomor yang boleh dilihat, tombol ini tidak ada
+                  // gunanya; tombol 112 di bawah tetap tersedia.
+                  if (guardPhone == null || guardPhone.trim().isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  final phoneSuffix =
+                      ' (${AppInputValidators.formatIndonesianPhone(guardPhone)})';
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: AppPrimaryButton(
+                      key: const ValueKey<String>('emergency_call_guard_btn'),
+                      label: context.l10n.callGuardPost(phoneSuffix),
+                      icon: Icons.call,
+                      onPressed: () => _dialEmergencyNumber(
+                        context,
+                        guardPhone,
+                        'pos satpam',
+                      ),
                     ),
                   );
                 },
+              ),
+              AppSecondaryButton(
+                key: const ValueKey<String>('emergency_call_112_btn'),
+                label: context.l10n.callEmergency112,
+                icon: Icons.local_hospital_outlined,
+                onPressed: () =>
+                    _dialEmergencyNumber(context, '112', 'darurat 112'),
               ),
               const SizedBox(height: 12),
               AppDangerButton(
@@ -555,4 +559,23 @@ class EmergencyActiveView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Membuka aplikasi telepon dengan [phone] terisi. Bila HP tidak bisa membuka
+/// aplikasi telepon, nomornya disalin supaya warga bisa menempelnya sendiri.
+Future<void> _dialEmergencyNumber(
+  BuildContext context,
+  String phone,
+  String label,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final opened = await ShareService.openDialer(phone);
+  if (opened) return;
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(
+        'Aplikasi telepon tidak terbuka. Nomor $label ($phone) sudah disalin, tempel di aplikasi telepon.',
+      ),
+    ),
+  );
 }
