@@ -492,7 +492,7 @@ Gaji satpam tiap bulan = gaji pokok + bonus poin − potongan patroli terlewat, 
 
 Setiap bulan satpam mendapat rating 1–5 bintang, dan rating itu menjadi pengali bonus poinnya.
 
-- **Dari warga:** tiap akhir bulan warga mendapat notifikasi untuk memberi bintang ke tiap satpam, plus komentar opsional. Cukup satu ketukan per satpam; boleh dilewati.
+- **Dari warga:** mulai tanggal 20 tiap bulan warga mendapat notifikasi untuk memberi bintang ke tiap satpam, plus komentar opsional. Cukup satu ketukan per satpam; boleh dilewati.
 - **Dari pengurus:** koordinator keamanan memberi bintang tiap satpam berdasarkan kedisiplinan dan sikap.
 - **Nilai akhir** = 50% rata-rata warga + 50% pengurus. Jika rating warga kurang dari 5, nilai pengurus saja yang dipakai.
 
@@ -526,13 +526,13 @@ Setiap bulan, **satu rumah dengan skor keaktifan tertinggi** dicatat sebagai pem
 
 | Aktivitas | Poin | Batas per bulan |
 | --- | --- | --- |
-| Memberi rating ke semua satpam dalam jendela rating (tanggal 1–7) | 10 | 1 kali |
-| Rating selesai dalam 24 jam pertama | +5 | 1 kali |
+| Memberi rating ke semua satpam dalam jendela penilaian (tanggal 20 sampai akhir bulan, WIB) | 10 | 1 kali |
+| Rating selesai dalam 24 jam pertama sejak penilaian dibuka (tanggal 20 sebelum pukul 24.00 WIB) | +5 | 1 kali |
 | Keluhan atau laporan yang valid (diproses atau selesai) | 5 per keluhan | 3 keluhan (15 poin) |
 | Membayar iuran bulan itu paling lambat tanggal 10 | 5 | 1 kali |
 | Hadir di kegiatan warga (tercatat lewat absen kegiatan) | 5 per kegiatan | 2 kegiatan (10 poin) |
 
-- **Belum diselaraskan:** baris "jendela rating (tanggal 1–7)" di atas dan teks di layar Skor keaktifan aplikasi masih memakai tanggal 1–7, sedangkan jendela penilaian setelah PR #55 adalah tanggal 20 sampai akhir bulan. Jendela poin keaktifan perlu diputuskan ulang (misalnya ikut tanggal 20 sampai akhir bulan).
+- **Ikut jendela penilaian (PR #55, keputusan Bams 16 Des 2026):** poin rating dan bonus 24 jam pertama memakai jendela tanggal 20 sampai akhir bulan. Waktu kirim diambil dari server (`ratings.created_at`), jadi tetap terbaca setelah aplikasi dibuka ulang. Sebelum PR #55 di-merge, aplikasi masih memakai jendela tanggal 1–7.
 - **Skor maksimal 45 poin per bulan.** Jika skor sama, pemenangnya rumah yang paling cepat menyelesaikan rating (jam server, sampai detik).
 - **Keluhan hanya dihitung jika valid:** keluhan yang ditolak, duplikat (digabung dengan laporan warga lain), atau bercanda tidak mendapat poin. Untuk keluhan yang digabung, hanya pelapor pertama yang mendapat poin.
 - Keluhan dihitung pada bulan statusnya menjadi diproses. Pengurus tidak bisa menilai keluhan dari rumahnya sendiri.
