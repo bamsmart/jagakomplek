@@ -10,6 +10,8 @@ interface CapacityMetrics {
   active_users_count: number;
   pending_notifications: number;
   patrol_photos_unarchived: number;
+  // AB-19: lima tabel terbesar, supaya tabel yang tumbuh cepat terlihat dini.
+  largest_tables?: Array<{ table: string; bytes: number }>;
   measured_at: string;
 }
 
@@ -49,6 +51,7 @@ Deno.serve(async (req: Request) => {
     const metrics = (await rpcRes.json()) as CapacityMetrics;
     const dbPercent = Math.round((metrics.db_size_bytes / metrics.db_free_limit_bytes) * 1000) / 10;
     const warning = dbPercent >= 80;
+    const largestTables = metrics.largest_tables ?? [];
 
     await fetch(`${supabaseUrl}/rest/v1/job_runs`, {
       method: 'POST',
@@ -69,6 +72,7 @@ Deno.serve(async (req: Request) => {
       ok: true,
       db_usage_percent: dbPercent,
       warning_80_percent: warning,
+      largest_tables: largestTables,
       metrics,
     });
   } catch (err) {

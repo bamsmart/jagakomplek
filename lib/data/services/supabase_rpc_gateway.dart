@@ -130,6 +130,12 @@ final class SupabaseErrorMapper {
       'PHOTO_TOO_OLD',
       'Foto sudah terlalu lama. Ambil foto baru lalu kirim lagi.',
     ),
+    // AB-19 (0103).
+    (
+      'DISPUTE_EXISTS',
+      'Sanggahan untuk pembayaran ini sudah dikirim. Tunggu jawaban pengurus.',
+    ),
+    ('INVALID_RATING', 'Pilih nilai 1 sampai 5.'),
     (
       'COMPLAINT_NOT_CLOSED',
       'Keluhan ini masih diproses, jadi belum perlu dibuka ulang.',

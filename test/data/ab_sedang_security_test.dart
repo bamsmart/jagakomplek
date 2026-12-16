@@ -99,4 +99,16 @@ void main() {
       );
     });
   });
+
+  group('AB-19 tabel tumbuh', () {
+    test('sanggahan kedua diberi pesan menunggu pengurus', () {
+      final e = SupabaseErrorMapper.map('DISPUTE_EXISTS');
+      expect(e.code, 'DISPUTE_EXISTS');
+      expect(e.message, contains('sudah dikirim'));
+    });
+
+    test('nilai umpan balik di luar 1 sampai 5 diberi pesan jelas', () {
+      expect(SupabaseErrorMapper.map('INVALID_RATING').code, 'INVALID_RATING');
+    });
+  });
 }
