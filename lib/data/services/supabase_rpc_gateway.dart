@@ -7,11 +7,98 @@ import 'package:jaga_komplek/core/utils/sensitive_redactor.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/domain/models/committee_access.dart';
+import 'package:jaga_komplek/domain/models/committee_handover.dart';
 import 'package:jaga_komplek/domain/models/guard_analytics_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
+
+/// Pesan untuk kode galat serah terima jabatan (0078). Dicek sebelum
+/// [SupabaseErrorMapper] karena beberapa kode (mis. INVALID_ROLE,
+/// ACCOUNT_NOT_FOUND) di sana punya arti lain.
+final class HandoverErrorMapper {
+  const HandoverErrorMapper._();
+
+  static const List<(String, String)> _messages = <(String, String)>[
+    ('INVALID_ROLE', 'Anda tidak memegang jabatan ini lagi. Muat ulang data.'),
+    (
+      'INVALID_SUCCESSOR',
+      'Pilih warga yang terdaftar di komplek ini, bukan diri sendiri atau satpam.',
+    ),
+    ('ALREADY_HOLDS_ROLE', 'Warga ini sudah memegang jabatan yang sama.'),
+    (
+      'AUDITOR_CONFLICT',
+      'Pengurus pengelola tidak boleh merangkap pemeriksa kas.',
+    ),
+    (
+      'HANDOVER_IN_PROGRESS',
+      'Masih ada serah terima yang berjalan. Selesaikan atau batalkan dulu.',
+    ),
+    (
+      'HANDOVER_EXPIRED',
+      'Tawaran sudah lewat 7 hari. Minta pengurus mengirim ulang.',
+    ),
+    ('NOT_PENDING', 'Tawaran ini sudah dijawab atau dibatalkan.'),
+    ('NOT_ACCEPTED', 'Penerus belum menerima jabatan ini.'),
+    (
+      'BALANCE_NOT_SETTLED',
+      'Saldo belum dipindahkan dan dikonfirmasi penerus.',
+    ),
+    (
+      'VARIANCE_UNEXPLAINED',
+      'Ada selisih saldo yang belum dijelaskan pengurus lama.',
+    ),
+    (
+      'BALANCE_MOVED',
+      'Sebagian saldo sudah dipindahkan. Lanjutkan serah terima sampai selesai.',
+    ),
+    ('ALREADY_CONFIRMED', 'Saldo rekening ini sudah dikonfirmasi.'),
+    (
+      'TRANSFER_NOT_RECORDED',
+      'Pengurus lama belum mencatat pemindahan saldo rekening ini.',
+    ),
+    ('INVALID_TARGET_ACCOUNT', 'Pilih rekening milik penerus sebagai tujuan.'),
+    (
+      'INVALID_PROOF_PATH',
+      'Unggah foto bukti transfer atau berita acara hitung kas.',
+    ),
+    (
+      'INSUFFICIENT_BALANCE',
+      'Nominal lebih besar dari saldo rekening di aplikasi.',
+    ),
+    (
+      'INVALID_ACCOUNT',
+      'Periksa rekening: nama bank, nama pemilik, dan nomor 6 sampai 20 angka.',
+    ),
+    ('DUPLICATE_ACCOUNT', 'Nomor rekening ini sudah terdaftar.'),
+    ('ACCOUNT_NOT_FOUND', 'Rekening ini tidak termasuk serah terima.'),
+    ('INVALID_AMOUNT', 'Isi nominal 0 atau lebih.'),
+    ('INVALID_REASON', 'Tulis penjelasan 5 sampai 300 huruf.'),
+    ('SAME_OFFICER', 'Serah terima diselesaikan penerus atau pengurus lain.'),
+    (
+      'LAST_KETUA',
+      'Komplek tidak boleh tanpa ketua. Serahkan jabatan ketua dulu.',
+    ),
+    ('NOT_ACTIVE', 'Serah terima ini sudah tidak berjalan. Muat ulang data.'),
+    ('NOT_FOUND', 'Serah terima tidak ditemukan. Muat ulang data.'),
+  ];
+
+  /// Null bila galat bukan kode serah terima.
+  static AppException? map(Object error) {
+    final upper = error.toString().toUpperCase();
+    if (upper.contains('PGRST202') ||
+        upper.contains('COULD NOT FIND THE FUNCTION')) {
+      return null;
+    }
+    for (final (code, message) in _messages) {
+      if (RegExp('(?<![A-Z_])$code(?![A-Z_])').hasMatch(upper)) {
+        return AppException(code: code, message: message);
+      }
+    }
+    return null;
+  }
+}
 
 /// Translates Postgres, Supabase RLS, Firebase Auth, and network errors into
 /// clear, consistent Indonesian messages for residents, guards, and committee
@@ -98,6 +185,14 @@ final class SupabaseErrorMapper {
       'Usulan sudah lewat 7 hari. Buat usulan baru kalau masih perlu.',
     ),
     ('ALREADY_DECIDED', 'Usulan ini sudah diputuskan.'),
+    (
+      'LAST_KETUA',
+      'Komplek tidak boleh tanpa ketua. Serahkan jabatan ketua dulu lewat serah terima.',
+    ),
+    (
+      'HANDOVER_IN_PROGRESS',
+      'Selesaikan atau batalkan serah terima jabatan Anda dulu.',
+    ),
     (
       'LAST_COMMITTEE',
       'Anda pengurus terakhir yang bisa mengatur. Undang pengurus lain dulu sebelum mundur.',
@@ -2733,37 +2828,174 @@ class SupabaseRpcGateway {
     });
   }
 
-  /// Initiates committee handover (`0045`).
-  Future<AppResult<String>> initiateCommitteeHandover({
-    required String toOfficerName,
-    required String positionLabel,
-    required int verifiedBalanceIdr,
-    String? varianceNote,
-    String? toUserId,
-  }) {
-    return _guard(() async {
-      final res = await _transport
-          .callRpc('initiate_committee_handover', <String, dynamic>{
-            'p_to_officer_name': toOfficerName,
-            'p_position_label': positionLabel,
-            'p_verified_balance_idr': verifiedBalanceIdr,
-            'p_variance_note': ?varianceNote,
-            'p_to_user_id': ?toUserId,
-          });
-      final val = res['value'];
-      return val is String ? val : '';
+  // ---------------------------------------------------------------------------
+  // Pergantian pengurus v2 (0078)
+  // ---------------------------------------------------------------------------
+
+  /// Serah terima yang melibatkan saya (atau semua, bila saya pengurus).
+  Future<AppResult<List<CommitteeHandover>>> listMyHandovers() {
+    return _handoverGuard(() async {
+      final rows = await _transport.callRpcList(
+        'list_my_handovers',
+        const <String, dynamic>{},
+      );
+      return rows.map(CommitteeHandover.fromJson).toList();
     });
   }
 
-  /// Completes committee handover (`0045`).
+  Future<AppResult<List<HandoverCandidate>>> listHandoverCandidates(
+    String roleCode,
+  ) {
+    return _handoverGuard(() async {
+      final rows = await _transport.callRpcList(
+        'list_handover_candidates',
+        <String, dynamic>{'p_role_code': roleCode},
+      );
+      return rows.map(HandoverCandidate.fromJson).toList();
+    });
+  }
+
+  /// Mulai serah terima satu jabatan ke warga terdaftar. Mengembalikan id.
+  Future<AppResult<String>> initiateCommitteeHandoverV2({
+    required String roleCode,
+    required String toUserId,
+    String? note,
+  }) {
+    return _handoverGuard(() async {
+      final res = await _transport.callRpc(
+        'initiate_committee_handover_v2',
+        <String, dynamic>{
+          'p_role_code': roleCode,
+          'p_to_user_id': toUserId,
+          'p_note': note,
+        },
+      );
+      return (res['handover_id'] as String?) ?? '';
+    });
+  }
+
+  /// Penerus menerima atau menolak. Mengembalikan status baru.
+  Future<AppResult<String>> respondCommitteeHandover({
+    required String handoverId,
+    required bool accept,
+    String? reason,
+  }) {
+    return _handoverGuard(() async {
+      final res = await _transport.callRpc(
+        'respond_committee_handover',
+        <String, dynamic>{
+          'p_handover_id': handoverId,
+          'p_accept': accept,
+          'p_reason': reason,
+        },
+      );
+      return (res['status'] as String?) ?? '';
+    });
+  }
+
+  Future<AppResult<String>> addHandoverSuccessorAccount({
+    required String handoverId,
+    required String bankName,
+    required String accountNumber,
+    required String holderName,
+  }) {
+    return _handoverGuard(() async {
+      final res = await _transport
+          .callRpc('add_handover_successor_account', <String, dynamic>{
+            'p_handover_id': handoverId,
+            'p_bank_name': bankName,
+            'p_account_number': accountNumber,
+            'p_holder_name': holderName,
+          });
+      return (res['status'] as String?) ?? '';
+    });
+  }
+
+  Future<AppResult<String>> recordHandoverBalanceTransfer({
+    required String handoverId,
+    required String fromAccountId,
+    String? toAccountId,
+    required int amountIdr,
+    required String proofPath,
+  }) {
+    return _handoverGuard(() async {
+      final res = await _transport
+          .callRpc('record_handover_balance_transfer', <String, dynamic>{
+            'p_handover_id': handoverId,
+            'p_from_account_id': fromAccountId,
+            'p_to_account_id': toAccountId,
+            'p_amount_idr': amountIdr,
+            'p_proof_path': proofPath,
+          });
+      return (res['status'] as String?) ?? '';
+    });
+  }
+
+  Future<AppResult<String>> confirmHandoverBalance({
+    required String handoverId,
+    required String accountId,
+    required int receivedIdr,
+  }) {
+    return _handoverGuard(() async {
+      final res = await _transport
+          .callRpc('confirm_handover_balance', <String, dynamic>{
+            'p_handover_id': handoverId,
+            'p_account_id': accountId,
+            'p_received_idr': receivedIdr,
+          });
+      return (res['status'] as String?) ?? '';
+    });
+  }
+
+  Future<AppResult<String>> explainHandoverVariance({
+    required String handoverId,
+    required String accountId,
+    required String note,
+  }) {
+    return _handoverGuard(() async {
+      final res = await _transport.callRpc(
+        'explain_handover_variance',
+        <String, dynamic>{
+          'p_handover_id': handoverId,
+          'p_account_id': accountId,
+          'p_note': note,
+        },
+      );
+      return (res['status'] as String?) ?? '';
+    });
+  }
+
+  /// Selesaikan serah terima (penerus, atau pengurus lain atas namanya).
   Future<AppResult<void>> completeCommitteeHandover({
     required String handoverId,
   }) {
-    return _guard(() async {
+    return _handoverGuard(() async {
       await _transport.callRpc('complete_committee_handover', <String, dynamic>{
         'p_handover_id': handoverId,
       });
     });
+  }
+
+  Future<AppResult<void>> cancelCommitteeHandover({
+    required String handoverId,
+    String? reason,
+  }) {
+    return _handoverGuard(() async {
+      await _transport.callRpc('cancel_committee_handover', <String, dynamic>{
+        'p_handover_id': handoverId,
+        'p_reason': reason,
+      });
+    });
+  }
+
+  Future<AppResult<T>> _handoverGuard<T>(Future<T> Function() action) async {
+    try {
+      return AppSuccess<T>(await action());
+    } catch (err) {
+      return AppFailure<T>(
+        HandoverErrorMapper.map(err) ?? SupabaseErrorMapper.map(err),
+      );
+    }
   }
 
   /// Updates user WhatsApp reminder preference (`0045`).

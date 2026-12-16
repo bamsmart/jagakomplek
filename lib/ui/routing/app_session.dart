@@ -1556,22 +1556,6 @@ class AppSession extends ChangeNotifier {
           ),
       onCloudUpdateComplexConfig: (entries) => rpc.updateComplexConfig(entries),
       onCloudLockInitialSetup: () => rpc.lockInitialSetup(),
-      onCloudInitiateHandover:
-          (
-            toOfficerName,
-            positionLabel,
-            verifiedBalanceIdr,
-            varianceNote,
-            toUserId,
-          ) => rpc.initiateCommitteeHandover(
-            toOfficerName: toOfficerName,
-            positionLabel: positionLabel,
-            verifiedBalanceIdr: verifiedBalanceIdr,
-            varianceNote: varianceNote,
-            toUserId: toUserId,
-          ),
-      onCloudCompleteHandover: (handoverId) =>
-          rpc.completeCommitteeHandover(handoverId: handoverId),
       onCloudUpdateNotificationPrefs: (whatsappReminder) =>
           rpc.updateNotificationPreferences(whatsappReminder: whatsappReminder),
       onCloudMarkAnnouncementRead: (announcementId) =>

@@ -1991,4 +1991,299 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get hintSpecialDuesName => 'Contoh: Perbaikan jalan gang';
+
+  @override
+  String get hoTitle => 'Serah terima jabatan';
+
+  @override
+  String get hoInfo =>
+      'Serahkan jabatan ke warga lain. Penerus menerima dulu, lalu saldo dipindah dan dicocokkan sebelum jabatan berpindah.';
+
+  @override
+  String get hoDemoNote =>
+      'Mode demo: penerus menerima dan saldo dipindah hanya di aplikasi sungguhan.';
+
+  @override
+  String hoHandOverRole(String role) {
+    return 'Serahkan $role';
+  }
+
+  @override
+  String get hoEmpty => 'Belum ada serah terima.';
+
+  @override
+  String get hoLoadFailed => 'Serah terima belum bisa dimuat.';
+
+  @override
+  String get hoPickInfo =>
+      'Pilih warga penerus. Ia perlu menerima dalam 7 hari.';
+
+  @override
+  String get hoSearchHint => 'Cari nama atau rumah';
+
+  @override
+  String get hoNoCandidates => 'Tidak ada warga yang bisa dipilih.';
+
+  @override
+  String get hoAuditorConflict =>
+      'Pengurus pengelola tidak bisa jadi pemeriksa kas';
+
+  @override
+  String get hoWillEndAuditor =>
+      'Jabatan pemeriksa kasnya berakhir bila menerima';
+
+  @override
+  String get hoNoteLabel => 'Catatan untuk penerus (boleh kosong)';
+
+  @override
+  String get hoSend => 'Kirim permintaan';
+
+  @override
+  String hoSent(String name) {
+    return 'Permintaan dikirim ke $name. Berlaku 7 hari.';
+  }
+
+  @override
+  String get hoOfferHeader => 'Tawaran jabatan pengurus';
+
+  @override
+  String hoOfferTitle(String from, String role) {
+    return '$from ingin menyerahkan jabatan $role kepada Anda.';
+  }
+
+  @override
+  String hoFromTo(String role, String from, String to) {
+    return '$role: $from ke $to';
+  }
+
+  @override
+  String hoNote(String note) {
+    return 'Catatan: $note';
+  }
+
+  @override
+  String hoReason(String reason) {
+    return 'Alasan: $reason';
+  }
+
+  @override
+  String hoExpires(String date) {
+    return 'Berlaku sampai $date';
+  }
+
+  @override
+  String get hoReportTitle => 'Laporan serah terima';
+
+  @override
+  String hoReportBalance(String amount) {
+    return 'Saldo di aplikasi: $amount';
+  }
+
+  @override
+  String hoReportPendingPayments(int count) {
+    return '$count pembayaran warga belum diverifikasi';
+  }
+
+  @override
+  String hoReportPendingExpenses(int count) {
+    return '$count pengeluaran menunggu persetujuan';
+  }
+
+  @override
+  String hoReportCashAdvances(int count) {
+    return '$count kasbon belum selesai';
+  }
+
+  @override
+  String hoReportComplaints(int count) {
+    return '$count keluhan yang ditugaskan masih terbuka';
+  }
+
+  @override
+  String hoReportArrears(int count) {
+    return '$count rumah menunggak';
+  }
+
+  @override
+  String get hoAccept => 'Terima';
+
+  @override
+  String get hoReject => 'Tolak';
+
+  @override
+  String get hoRejectTitle => 'Tolak tawaran jabatan?';
+
+  @override
+  String get hoReasonLabel => 'Alasan (boleh kosong)';
+
+  @override
+  String get hoAccepted =>
+      'Anda menerima. Berikutnya saldo dipindah dan dicocokkan.';
+
+  @override
+  String get hoAcceptedDone => 'Jabatan sudah berpindah ke Anda.';
+
+  @override
+  String get hoRejected => 'Tawaran ditolak.';
+
+  @override
+  String get hoCancel => 'Batalkan';
+
+  @override
+  String get hoCancelTitle => 'Batalkan serah terima?';
+
+  @override
+  String get hoCancelled => 'Serah terima dibatalkan.';
+
+  @override
+  String get hoAddAccount => 'Daftarkan rekening penerima';
+
+  @override
+  String get hoBankName => 'Nama bank';
+
+  @override
+  String get hoAccountNumber => 'Nomor rekening';
+
+  @override
+  String get hoHolderName => 'Nama pemilik rekening';
+
+  @override
+  String get hoAccountAdded => 'Rekening penerima tercatat.';
+
+  @override
+  String get hoNeedsAccount =>
+      'Penerus perlu mendaftarkan rekening penerima sebelum saldo bank dipindah.';
+
+  @override
+  String hoLineApp(String label, String amount) {
+    return '$label: saldo aplikasi $amount';
+  }
+
+  @override
+  String hoLineRecorded(String amount) {
+    return 'Dicatat dipindah $amount';
+  }
+
+  @override
+  String hoLineConfirmed(String amount) {
+    return 'Diterima penerus $amount';
+  }
+
+  @override
+  String hoLineVariance(String amount) {
+    return 'Selisih $amount';
+  }
+
+  @override
+  String get hoRecordTransfer => 'Catat pemindahan';
+
+  @override
+  String hoRecordTitle(String label) {
+    return 'Pindahkan saldo $label';
+  }
+
+  @override
+  String get hoCashInfo =>
+      'Kas tunai diserahkan langsung. Foto berita acara hitung kas.';
+
+  @override
+  String get hoBankInfo =>
+      'Transfer ke rekening penerus, lalu foto bukti transfernya.';
+
+  @override
+  String get hoToAccount => 'Ke rekening penerus';
+
+  @override
+  String get hoAmountLabel => 'Jumlah dipindah (Rp)';
+
+  @override
+  String hoAmountMax(String amount) {
+    return 'Paling banyak $amount';
+  }
+
+  @override
+  String get hoProofTitle => 'Foto bukti';
+
+  @override
+  String get hoRecorded => 'Pemindahan dicatat. Menunggu konfirmasi penerus.';
+
+  @override
+  String get hoConfirm => 'Konfirmasi diterima';
+
+  @override
+  String hoConfirmTitle(String label) {
+    return 'Berapa yang Anda terima di $label?';
+  }
+
+  @override
+  String get hoReceivedLabel => 'Jumlah diterima (Rp)';
+
+  @override
+  String get hoReceivedHelp =>
+      'Isi sesuai mutasi rekening atau uang yang Anda hitung.';
+
+  @override
+  String get hoConfirmed => 'Saldo dikonfirmasi.';
+
+  @override
+  String get hoExplain => 'Jelaskan selisih';
+
+  @override
+  String get hoExplainTitle => 'Jelaskan selisih saldo';
+
+  @override
+  String get hoExplainLabel => 'Penjelasan';
+
+  @override
+  String get hoExplained => 'Penjelasan tersimpan.';
+
+  @override
+  String get hoMinFive => 'Minimal 5 huruf';
+
+  @override
+  String get hoSave => 'Simpan';
+
+  @override
+  String get hoComplete => 'Selesaikan serah terima';
+
+  @override
+  String hoCompleteBody(String role, String name) {
+    return 'Jabatan $role dan rekeningnya berpindah ke $name. Akses pengurus lama untuk jabatan ini berakhir.';
+  }
+
+  @override
+  String get hoCompleted => 'Serah terima selesai.';
+
+  @override
+  String get hoStatusWaitingSuccessor => 'Menunggu penerus';
+
+  @override
+  String get hoStatusRejected => 'Ditolak';
+
+  @override
+  String get hoStatusAccepted => 'Diterima';
+
+  @override
+  String get hoStatusWaitingBalance => 'Pindah saldo';
+
+  @override
+  String get hoStatusWaitingConfirm => 'Konfirmasi saldo';
+
+  @override
+  String get hoStatusWaitingExplanation => 'Selisih perlu dijelaskan';
+
+  @override
+  String get hoStatusReady => 'Siap diselesaikan';
+
+  @override
+  String get hoStatusDone => 'Selesai';
+
+  @override
+  String get hoStatusDoneForced => 'Selesai paksa';
+
+  @override
+  String get hoStatusCancelled => 'Dibatalkan';
+
+  @override
+  String get hoStatusExpired => 'Kedaluwarsa';
 }

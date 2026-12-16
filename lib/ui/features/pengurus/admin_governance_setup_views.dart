@@ -18,6 +18,7 @@ import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
 import 'package:jaga_komplek/ui/features/pengurus/committee_access_card.dart';
+import 'package:jaga_komplek/ui/features/pengurus/committee_handover_card.dart';
 import 'package:jaga_komplek/ui/features/pengurus/excel_house_importer.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
@@ -571,19 +572,6 @@ class AdminGovernanceSettingsSection extends StatefulWidget {
 
 class _AdminGovernanceSettingsSectionState
     extends State<AdminGovernanceSettingsSection> {
-  late final _toNameCtrl = TextEditingController(
-    text: widget.repository.isDemoMode ? 'Bapak Hendra / Pengurus Baru' : '',
-  );
-  final _varianceNoteCtrl = TextEditingController(text: 'Tidak ada selisih');
-  String _position = 'Bendahara';
-
-  @override
-  void dispose() {
-    _toNameCtrl.dispose();
-    _varianceNoteCtrl.dispose();
-    super.dispose();
-  }
-
   void _showMessage(BuildContext context, String msg, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -605,135 +593,11 @@ class _AdminGovernanceSettingsSectionState
       children: <Widget>[
         CommitteeAccessCard(repository: repo),
         const SizedBox(height: 12),
+        CommitteeHandoverCard(repository: repo),
+        const SizedBox(height: 12),
         const LanguagePickerCard(),
         const SizedBox(height: 12),
         const ThemePickerCard(),
-        const SizedBox(height: 12),
-        AppSurfaceCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              const Text(
-                'Serah terima jabatan 5 langkah (P24)',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '1. Pilih penerus · 2. Cek saldo rekening · 3. Catat berita acara · 4. Pengurus baru konfirmasi · 5. Alihkan rekening & hak akses.',
-                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                initialValue: _position,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: context.l10n.fieldPosition,
-                ),
-                items:
-                    const <String>[
-                          'Bendahara',
-                          'Ketua',
-                          'Koordinator Keamanan',
-                          'Sekretaris',
-                        ]
-                        .map(
-                          (p) => DropdownMenuItem<String>(
-                            value: p,
-                            child: Text(p),
-                          ),
-                        )
-                        .toList(),
-                onChanged: (v) {
-                  if (v != null) setState(() => _position = v);
-                },
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _toNameCtrl,
-                inputFormatters: AppInputFormatters.personName,
-                decoration: InputDecoration(
-                  labelText: context.l10n.fieldSuccessorAdminName,
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _varianceNoteCtrl,
-                inputFormatters: AppInputFormatters.note,
-                decoration: InputDecoration(
-                  labelText: context.l10n.fieldBalanceVerificationNote,
-                ),
-              ),
-              const SizedBox(height: 10),
-              FilledButton(
-                onPressed: isAuditor
-                    ? null
-                    : () {
-                        final res = repo.initiateCommitteeHandover(
-                          toOfficerUserId: 'user_new_officer',
-                          toOfficerName: _toNameCtrl.text,
-                          positionLabel: _position,
-                          varianceNote: _varianceNoteCtrl.text,
-                        );
-                        _showMessage(
-                          context,
-                          res.isFailure
-                              ? res.errorOrNull!.message
-                              : 'Berita acara serah terima dimulai (Langkah 3/5).',
-                          isError: res.isFailure,
-                        );
-                      },
-                child: const Text('Mulai serah terima jabatan'),
-              ),
-              for (final h in repo.handovers)
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: AppSurfaceCard(
-                    backgroundColor: AppColors.surfaceSubtle,
-                    child: Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                '${h.positionLabel}: ${h.fromOfficerName} -> ${h.toOfficerName}',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              Text(
-                                'Saldo: ${RupiahFormatter.format(h.verifiedBalanceIdr)} · ${h.varianceNote}',
-                                style: const TextStyle(fontSize: 14),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (h.completedAtWib == null && !isAuditor)
-                          FilledButton(
-                            onPressed: () {
-                              final res = repo.completeCommitteeHandover(h.id);
-                              _showMessage(
-                                context,
-                                res.isFailure
-                                    ? res.errorOrNull!.message
-                                    : 'Serah terima selesai (5/5).',
-                                isError: res.isFailure,
-                              );
-                            },
-                            child: const Text('Selesaikan (5/5)'),
-                          )
-                        else
-                          const StatusPill(
-                            label: 'Selesai',
-                            tone: SemanticTone.success,
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
         const SizedBox(height: 12),
         AppSurfaceCard(
           child: Column(

@@ -17,6 +17,7 @@ import 'package:jaga_komplek/ui/core/widgets/hold_emergency_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
+import 'package:jaga_komplek/ui/features/pengurus/committee_handover_card.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
@@ -276,6 +277,7 @@ class WargaHomeView extends StatelessWidget {
               ),
               const SizedBox(height: 12),
             ],
+            CommitteeHandoverCard(repository: repository, successorOnly: true),
             // Until the committee publishes a guard schedule there is no
             // guard on duty to show: only a waiting guest stays visible.
             if (!hasGuardSchedule && guestCard != null)

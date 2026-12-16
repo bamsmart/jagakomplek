@@ -3607,6 +3607,492 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Contoh: Perbaikan jalan gang'**
   String get hintSpecialDuesName;
+
+  /// No description provided for @hoTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Serah terima jabatan'**
+  String get hoTitle;
+
+  /// No description provided for @hoInfo.
+  ///
+  /// In id, this message translates to:
+  /// **'Serahkan jabatan ke warga lain. Penerus menerima dulu, lalu saldo dipindah dan dicocokkan sebelum jabatan berpindah.'**
+  String get hoInfo;
+
+  /// No description provided for @hoDemoNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Mode demo: penerus menerima dan saldo dipindah hanya di aplikasi sungguhan.'**
+  String get hoDemoNote;
+
+  /// No description provided for @hoHandOverRole.
+  ///
+  /// In id, this message translates to:
+  /// **'Serahkan {role}'**
+  String hoHandOverRole(String role);
+
+  /// No description provided for @hoEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada serah terima.'**
+  String get hoEmpty;
+
+  /// No description provided for @hoLoadFailed.
+  ///
+  /// In id, this message translates to:
+  /// **'Serah terima belum bisa dimuat.'**
+  String get hoLoadFailed;
+
+  /// No description provided for @hoPickInfo.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih warga penerus. Ia perlu menerima dalam 7 hari.'**
+  String get hoPickInfo;
+
+  /// No description provided for @hoSearchHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Cari nama atau rumah'**
+  String get hoSearchHint;
+
+  /// No description provided for @hoNoCandidates.
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak ada warga yang bisa dipilih.'**
+  String get hoNoCandidates;
+
+  /// No description provided for @hoAuditorConflict.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengurus pengelola tidak bisa jadi pemeriksa kas'**
+  String get hoAuditorConflict;
+
+  /// No description provided for @hoWillEndAuditor.
+  ///
+  /// In id, this message translates to:
+  /// **'Jabatan pemeriksa kasnya berakhir bila menerima'**
+  String get hoWillEndAuditor;
+
+  /// No description provided for @hoNoteLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan untuk penerus (boleh kosong)'**
+  String get hoNoteLabel;
+
+  /// No description provided for @hoSend.
+  ///
+  /// In id, this message translates to:
+  /// **'Kirim permintaan'**
+  String get hoSend;
+
+  /// No description provided for @hoSent.
+  ///
+  /// In id, this message translates to:
+  /// **'Permintaan dikirim ke {name}. Berlaku 7 hari.'**
+  String hoSent(String name);
+
+  /// No description provided for @hoOfferHeader.
+  ///
+  /// In id, this message translates to:
+  /// **'Tawaran jabatan pengurus'**
+  String get hoOfferHeader;
+
+  /// No description provided for @hoOfferTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'{from} ingin menyerahkan jabatan {role} kepada Anda.'**
+  String hoOfferTitle(String from, String role);
+
+  /// No description provided for @hoFromTo.
+  ///
+  /// In id, this message translates to:
+  /// **'{role}: {from} ke {to}'**
+  String hoFromTo(String role, String from, String to);
+
+  /// No description provided for @hoNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan: {note}'**
+  String hoNote(String note);
+
+  /// No description provided for @hoReason.
+  ///
+  /// In id, this message translates to:
+  /// **'Alasan: {reason}'**
+  String hoReason(String reason);
+
+  /// No description provided for @hoExpires.
+  ///
+  /// In id, this message translates to:
+  /// **'Berlaku sampai {date}'**
+  String hoExpires(String date);
+
+  /// No description provided for @hoReportTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Laporan serah terima'**
+  String get hoReportTitle;
+
+  /// No description provided for @hoReportBalance.
+  ///
+  /// In id, this message translates to:
+  /// **'Saldo di aplikasi: {amount}'**
+  String hoReportBalance(String amount);
+
+  /// No description provided for @hoReportPendingPayments.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} pembayaran warga belum diverifikasi'**
+  String hoReportPendingPayments(int count);
+
+  /// No description provided for @hoReportPendingExpenses.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} pengeluaran menunggu persetujuan'**
+  String hoReportPendingExpenses(int count);
+
+  /// No description provided for @hoReportCashAdvances.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} kasbon belum selesai'**
+  String hoReportCashAdvances(int count);
+
+  /// No description provided for @hoReportComplaints.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} keluhan yang ditugaskan masih terbuka'**
+  String hoReportComplaints(int count);
+
+  /// No description provided for @hoReportArrears.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} rumah menunggak'**
+  String hoReportArrears(int count);
+
+  /// No description provided for @hoAccept.
+  ///
+  /// In id, this message translates to:
+  /// **'Terima'**
+  String get hoAccept;
+
+  /// No description provided for @hoReject.
+  ///
+  /// In id, this message translates to:
+  /// **'Tolak'**
+  String get hoReject;
+
+  /// No description provided for @hoRejectTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Tolak tawaran jabatan?'**
+  String get hoRejectTitle;
+
+  /// No description provided for @hoReasonLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Alasan (boleh kosong)'**
+  String get hoReasonLabel;
+
+  /// No description provided for @hoAccepted.
+  ///
+  /// In id, this message translates to:
+  /// **'Anda menerima. Berikutnya saldo dipindah dan dicocokkan.'**
+  String get hoAccepted;
+
+  /// No description provided for @hoAcceptedDone.
+  ///
+  /// In id, this message translates to:
+  /// **'Jabatan sudah berpindah ke Anda.'**
+  String get hoAcceptedDone;
+
+  /// No description provided for @hoRejected.
+  ///
+  /// In id, this message translates to:
+  /// **'Tawaran ditolak.'**
+  String get hoRejected;
+
+  /// No description provided for @hoCancel.
+  ///
+  /// In id, this message translates to:
+  /// **'Batalkan'**
+  String get hoCancel;
+
+  /// No description provided for @hoCancelTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Batalkan serah terima?'**
+  String get hoCancelTitle;
+
+  /// No description provided for @hoCancelled.
+  ///
+  /// In id, this message translates to:
+  /// **'Serah terima dibatalkan.'**
+  String get hoCancelled;
+
+  /// No description provided for @hoAddAccount.
+  ///
+  /// In id, this message translates to:
+  /// **'Daftarkan rekening penerima'**
+  String get hoAddAccount;
+
+  /// No description provided for @hoBankName.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama bank'**
+  String get hoBankName;
+
+  /// No description provided for @hoAccountNumber.
+  ///
+  /// In id, this message translates to:
+  /// **'Nomor rekening'**
+  String get hoAccountNumber;
+
+  /// No description provided for @hoHolderName.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama pemilik rekening'**
+  String get hoHolderName;
+
+  /// No description provided for @hoAccountAdded.
+  ///
+  /// In id, this message translates to:
+  /// **'Rekening penerima tercatat.'**
+  String get hoAccountAdded;
+
+  /// No description provided for @hoNeedsAccount.
+  ///
+  /// In id, this message translates to:
+  /// **'Penerus perlu mendaftarkan rekening penerima sebelum saldo bank dipindah.'**
+  String get hoNeedsAccount;
+
+  /// No description provided for @hoLineApp.
+  ///
+  /// In id, this message translates to:
+  /// **'{label}: saldo aplikasi {amount}'**
+  String hoLineApp(String label, String amount);
+
+  /// No description provided for @hoLineRecorded.
+  ///
+  /// In id, this message translates to:
+  /// **'Dicatat dipindah {amount}'**
+  String hoLineRecorded(String amount);
+
+  /// No description provided for @hoLineConfirmed.
+  ///
+  /// In id, this message translates to:
+  /// **'Diterima penerus {amount}'**
+  String hoLineConfirmed(String amount);
+
+  /// No description provided for @hoLineVariance.
+  ///
+  /// In id, this message translates to:
+  /// **'Selisih {amount}'**
+  String hoLineVariance(String amount);
+
+  /// No description provided for @hoRecordTransfer.
+  ///
+  /// In id, this message translates to:
+  /// **'Catat pemindahan'**
+  String get hoRecordTransfer;
+
+  /// No description provided for @hoRecordTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pindahkan saldo {label}'**
+  String hoRecordTitle(String label);
+
+  /// No description provided for @hoCashInfo.
+  ///
+  /// In id, this message translates to:
+  /// **'Kas tunai diserahkan langsung. Foto berita acara hitung kas.'**
+  String get hoCashInfo;
+
+  /// No description provided for @hoBankInfo.
+  ///
+  /// In id, this message translates to:
+  /// **'Transfer ke rekening penerus, lalu foto bukti transfernya.'**
+  String get hoBankInfo;
+
+  /// No description provided for @hoToAccount.
+  ///
+  /// In id, this message translates to:
+  /// **'Ke rekening penerus'**
+  String get hoToAccount;
+
+  /// No description provided for @hoAmountLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Jumlah dipindah (Rp)'**
+  String get hoAmountLabel;
+
+  /// No description provided for @hoAmountMax.
+  ///
+  /// In id, this message translates to:
+  /// **'Paling banyak {amount}'**
+  String hoAmountMax(String amount);
+
+  /// No description provided for @hoProofTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto bukti'**
+  String get hoProofTitle;
+
+  /// No description provided for @hoRecorded.
+  ///
+  /// In id, this message translates to:
+  /// **'Pemindahan dicatat. Menunggu konfirmasi penerus.'**
+  String get hoRecorded;
+
+  /// No description provided for @hoConfirm.
+  ///
+  /// In id, this message translates to:
+  /// **'Konfirmasi diterima'**
+  String get hoConfirm;
+
+  /// No description provided for @hoConfirmTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Berapa yang Anda terima di {label}?'**
+  String hoConfirmTitle(String label);
+
+  /// No description provided for @hoReceivedLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Jumlah diterima (Rp)'**
+  String get hoReceivedLabel;
+
+  /// No description provided for @hoReceivedHelp.
+  ///
+  /// In id, this message translates to:
+  /// **'Isi sesuai mutasi rekening atau uang yang Anda hitung.'**
+  String get hoReceivedHelp;
+
+  /// No description provided for @hoConfirmed.
+  ///
+  /// In id, this message translates to:
+  /// **'Saldo dikonfirmasi.'**
+  String get hoConfirmed;
+
+  /// No description provided for @hoExplain.
+  ///
+  /// In id, this message translates to:
+  /// **'Jelaskan selisih'**
+  String get hoExplain;
+
+  /// No description provided for @hoExplainTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Jelaskan selisih saldo'**
+  String get hoExplainTitle;
+
+  /// No description provided for @hoExplainLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Penjelasan'**
+  String get hoExplainLabel;
+
+  /// No description provided for @hoExplained.
+  ///
+  /// In id, this message translates to:
+  /// **'Penjelasan tersimpan.'**
+  String get hoExplained;
+
+  /// No description provided for @hoMinFive.
+  ///
+  /// In id, this message translates to:
+  /// **'Minimal 5 huruf'**
+  String get hoMinFive;
+
+  /// No description provided for @hoSave.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan'**
+  String get hoSave;
+
+  /// No description provided for @hoComplete.
+  ///
+  /// In id, this message translates to:
+  /// **'Selesaikan serah terima'**
+  String get hoComplete;
+
+  /// No description provided for @hoCompleteBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Jabatan {role} dan rekeningnya berpindah ke {name}. Akses pengurus lama untuk jabatan ini berakhir.'**
+  String hoCompleteBody(String role, String name);
+
+  /// No description provided for @hoCompleted.
+  ///
+  /// In id, this message translates to:
+  /// **'Serah terima selesai.'**
+  String get hoCompleted;
+
+  /// No description provided for @hoStatusWaitingSuccessor.
+  ///
+  /// In id, this message translates to:
+  /// **'Menunggu penerus'**
+  String get hoStatusWaitingSuccessor;
+
+  /// No description provided for @hoStatusRejected.
+  ///
+  /// In id, this message translates to:
+  /// **'Ditolak'**
+  String get hoStatusRejected;
+
+  /// No description provided for @hoStatusAccepted.
+  ///
+  /// In id, this message translates to:
+  /// **'Diterima'**
+  String get hoStatusAccepted;
+
+  /// No description provided for @hoStatusWaitingBalance.
+  ///
+  /// In id, this message translates to:
+  /// **'Pindah saldo'**
+  String get hoStatusWaitingBalance;
+
+  /// No description provided for @hoStatusWaitingConfirm.
+  ///
+  /// In id, this message translates to:
+  /// **'Konfirmasi saldo'**
+  String get hoStatusWaitingConfirm;
+
+  /// No description provided for @hoStatusWaitingExplanation.
+  ///
+  /// In id, this message translates to:
+  /// **'Selisih perlu dijelaskan'**
+  String get hoStatusWaitingExplanation;
+
+  /// No description provided for @hoStatusReady.
+  ///
+  /// In id, this message translates to:
+  /// **'Siap diselesaikan'**
+  String get hoStatusReady;
+
+  /// No description provided for @hoStatusDone.
+  ///
+  /// In id, this message translates to:
+  /// **'Selesai'**
+  String get hoStatusDone;
+
+  /// No description provided for @hoStatusDoneForced.
+  ///
+  /// In id, this message translates to:
+  /// **'Selesai paksa'**
+  String get hoStatusDoneForced;
+
+  /// No description provided for @hoStatusCancelled.
+  ///
+  /// In id, this message translates to:
+  /// **'Dibatalkan'**
+  String get hoStatusCancelled;
+
+  /// No description provided for @hoStatusExpired.
+  ///
+  /// In id, this message translates to:
+  /// **'Kedaluwarsa'**
+  String get hoStatusExpired;
 }
 
 class _AppLocalizationsDelegate

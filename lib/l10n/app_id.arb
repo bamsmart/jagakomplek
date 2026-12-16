@@ -918,5 +918,149 @@
   "cashNotesOptionalLabel": "Catatan (opsional)",
   "voidReasonLabel": "Alasan pembatalan",
   "hintBankCsvExample": "Contoh: 200012;TRSF CR BUDI A12",
-  "hintSpecialDuesName": "Contoh: Perbaikan jalan gang"
+  "hintSpecialDuesName": "Contoh: Perbaikan jalan gang",
+  "hoTitle": "Serah terima jabatan",
+  "hoInfo": "Serahkan jabatan ke warga lain. Penerus menerima dulu, lalu saldo dipindah dan dicocokkan sebelum jabatan berpindah.",
+  "hoDemoNote": "Mode demo: penerus menerima dan saldo dipindah hanya di aplikasi sungguhan.",
+  "hoHandOverRole": "Serahkan {role}",
+  "@hoHandOverRole": {
+    "placeholders": { "role": { "type": "String" } }
+  },
+  "hoEmpty": "Belum ada serah terima.",
+  "hoLoadFailed": "Serah terima belum bisa dimuat.",
+  "hoPickInfo": "Pilih warga penerus. Ia perlu menerima dalam 7 hari.",
+  "hoSearchHint": "Cari nama atau rumah",
+  "hoNoCandidates": "Tidak ada warga yang bisa dipilih.",
+  "hoAuditorConflict": "Pengurus pengelola tidak bisa jadi pemeriksa kas",
+  "hoWillEndAuditor": "Jabatan pemeriksa kasnya berakhir bila menerima",
+  "hoNoteLabel": "Catatan untuk penerus (boleh kosong)",
+  "hoSend": "Kirim permintaan",
+  "hoSent": "Permintaan dikirim ke {name}. Berlaku 7 hari.",
+  "@hoSent": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "hoOfferHeader": "Tawaran jabatan pengurus",
+  "hoOfferTitle": "{from} ingin menyerahkan jabatan {role} kepada Anda.",
+  "@hoOfferTitle": {
+    "placeholders": { "from": { "type": "String" }, "role": { "type": "String" } }
+  },
+  "hoFromTo": "{role}: {from} ke {to}",
+  "@hoFromTo": {
+    "placeholders": { "role": { "type": "String" }, "from": { "type": "String" }, "to": { "type": "String" } }
+  },
+  "hoNote": "Catatan: {note}",
+  "@hoNote": {
+    "placeholders": { "note": { "type": "String" } }
+  },
+  "hoReason": "Alasan: {reason}",
+  "@hoReason": {
+    "placeholders": { "reason": { "type": "String" } }
+  },
+  "hoExpires": "Berlaku sampai {date}",
+  "@hoExpires": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "hoReportTitle": "Laporan serah terima",
+  "hoReportBalance": "Saldo di aplikasi: {amount}",
+  "@hoReportBalance": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "hoReportPendingPayments": "{count} pembayaran warga belum diverifikasi",
+  "@hoReportPendingPayments": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "hoReportPendingExpenses": "{count} pengeluaran menunggu persetujuan",
+  "@hoReportPendingExpenses": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "hoReportCashAdvances": "{count} kasbon belum selesai",
+  "@hoReportCashAdvances": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "hoReportComplaints": "{count} keluhan yang ditugaskan masih terbuka",
+  "@hoReportComplaints": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "hoReportArrears": "{count} rumah menunggak",
+  "@hoReportArrears": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "hoAccept": "Terima",
+  "hoReject": "Tolak",
+  "hoRejectTitle": "Tolak tawaran jabatan?",
+  "hoReasonLabel": "Alasan (boleh kosong)",
+  "hoAccepted": "Anda menerima. Berikutnya saldo dipindah dan dicocokkan.",
+  "hoAcceptedDone": "Jabatan sudah berpindah ke Anda.",
+  "hoRejected": "Tawaran ditolak.",
+  "hoCancel": "Batalkan",
+  "hoCancelTitle": "Batalkan serah terima?",
+  "hoCancelled": "Serah terima dibatalkan.",
+  "hoAddAccount": "Daftarkan rekening penerima",
+  "hoBankName": "Nama bank",
+  "hoAccountNumber": "Nomor rekening",
+  "hoHolderName": "Nama pemilik rekening",
+  "hoAccountAdded": "Rekening penerima tercatat.",
+  "hoNeedsAccount": "Penerus perlu mendaftarkan rekening penerima sebelum saldo bank dipindah.",
+  "hoLineApp": "{label}: saldo aplikasi {amount}",
+  "@hoLineApp": {
+    "placeholders": { "label": { "type": "String" }, "amount": { "type": "String" } }
+  },
+  "hoLineRecorded": "Dicatat dipindah {amount}",
+  "@hoLineRecorded": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "hoLineConfirmed": "Diterima penerus {amount}",
+  "@hoLineConfirmed": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "hoLineVariance": "Selisih {amount}",
+  "@hoLineVariance": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "hoRecordTransfer": "Catat pemindahan",
+  "hoRecordTitle": "Pindahkan saldo {label}",
+  "@hoRecordTitle": {
+    "placeholders": { "label": { "type": "String" } }
+  },
+  "hoCashInfo": "Kas tunai diserahkan langsung. Foto berita acara hitung kas.",
+  "hoBankInfo": "Transfer ke rekening penerus, lalu foto bukti transfernya.",
+  "hoToAccount": "Ke rekening penerus",
+  "hoAmountLabel": "Jumlah dipindah (Rp)",
+  "hoAmountMax": "Paling banyak {amount}",
+  "@hoAmountMax": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "hoProofTitle": "Foto bukti",
+  "hoRecorded": "Pemindahan dicatat. Menunggu konfirmasi penerus.",
+  "hoConfirm": "Konfirmasi diterima",
+  "hoConfirmTitle": "Berapa yang Anda terima di {label}?",
+  "@hoConfirmTitle": {
+    "placeholders": { "label": { "type": "String" } }
+  },
+  "hoReceivedLabel": "Jumlah diterima (Rp)",
+  "hoReceivedHelp": "Isi sesuai mutasi rekening atau uang yang Anda hitung.",
+  "hoConfirmed": "Saldo dikonfirmasi.",
+  "hoExplain": "Jelaskan selisih",
+  "hoExplainTitle": "Jelaskan selisih saldo",
+  "hoExplainLabel": "Penjelasan",
+  "hoExplained": "Penjelasan tersimpan.",
+  "hoMinFive": "Minimal 5 huruf",
+  "hoSave": "Simpan",
+  "hoComplete": "Selesaikan serah terima",
+  "hoCompleteBody": "Jabatan {role} dan rekeningnya berpindah ke {name}. Akses pengurus lama untuk jabatan ini berakhir.",
+  "@hoCompleteBody": {
+    "placeholders": { "role": { "type": "String" }, "name": { "type": "String" } }
+  },
+  "hoCompleted": "Serah terima selesai.",
+  "hoStatusWaitingSuccessor": "Menunggu penerus",
+  "hoStatusRejected": "Ditolak",
+  "hoStatusAccepted": "Diterima",
+  "hoStatusWaitingBalance": "Pindah saldo",
+  "hoStatusWaitingConfirm": "Konfirmasi saldo",
+  "hoStatusWaitingExplanation": "Selisih perlu dijelaskan",
+  "hoStatusReady": "Siap diselesaikan",
+  "hoStatusDone": "Selesai",
+  "hoStatusDoneForced": "Selesai paksa",
+  "hoStatusCancelled": "Dibatalkan",
+  "hoStatusExpired": "Kedaluwarsa"
 }

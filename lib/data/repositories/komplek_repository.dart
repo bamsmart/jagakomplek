@@ -81,7 +81,6 @@ class KomplekRepository extends ChangeNotifier {
     List<AppFeedbackItem> feedbackItems = const <AppFeedbackItem>[],
     List<AccountReconciliation> reconciliations =
         const <AccountReconciliation>[],
-    List<HandoverRecord> handovers = const <HandoverRecord>[],
     NotificationPreference notificationPreference =
         const NotificationPreference(),
     this.activeEmergencyAlert,
@@ -135,7 +134,6 @@ class KomplekRepository extends ChangeNotifier {
        _lockedRatingMonths = Set<String>.from(lockedRatingMonths),
        _feedbackItems = List<AppFeedbackItem>.from(feedbackItems),
        _reconciliations = List<AccountReconciliation>.from(reconciliations),
-       _handovers = List<HandoverRecord>.from(handovers),
        _notificationPreference = notificationPreference,
        _joinCode = joinCode,
        _isGuardPostDevice = isGuardPostDevice,
@@ -1458,7 +1456,6 @@ class KomplekRepository extends ChangeNotifier {
   final List<CashAdvance> _cashAdvances;
   final List<AppFeedbackItem> _feedbackItems;
   final List<AccountReconciliation> _reconciliations;
-  final List<HandoverRecord> _handovers;
   NotificationPreference _notificationPreference;
   bool _initialSetupLocked = false;
   int _setupCompletedSteps = 8;
@@ -1681,15 +1678,6 @@ class KomplekRepository extends ChangeNotifier {
   Future<AppResult<void>> Function(Map<String, dynamic> entries)?
   _onCloudUpdateComplexConfig;
   Future<AppResult<void>> Function()? _onCloudLockInitialSetup;
-  Future<AppResult<String>> Function(
-    String toOfficerName,
-    String positionLabel,
-    int verifiedBalanceIdr,
-    String? varianceNote,
-    String? toUserId,
-  )?
-  _onCloudInitiateHandover;
-  Future<AppResult<void>> Function(String handoverId)? _onCloudCompleteHandover;
   Future<AppResult<void>> Function(bool whatsappReminder)?
   _onCloudUpdateNotificationPrefs;
   Future<AppResult<void>> Function(String announcementId)?
@@ -1952,16 +1940,6 @@ class KomplekRepository extends ChangeNotifier {
     Future<AppResult<void>> Function(Map<String, dynamic> entries)?
     onCloudUpdateComplexConfig,
     Future<AppResult<void>> Function()? onCloudLockInitialSetup,
-    Future<AppResult<String>> Function(
-      String toOfficerName,
-      String positionLabel,
-      int verifiedBalanceIdr,
-      String? varianceNote,
-      String? toUserId,
-    )?
-    onCloudInitiateHandover,
-    Future<AppResult<void>> Function(String handoverId)?
-    onCloudCompleteHandover,
     Future<AppResult<void>> Function(bool whatsappReminder)?
     onCloudUpdateNotificationPrefs,
     Future<AppResult<void>> Function(String announcementId)?
@@ -2054,8 +2032,6 @@ class KomplekRepository extends ChangeNotifier {
     _onCloudCreateAdHocFee = onCloudCreateAdHocFee;
     _onCloudUpdateComplexConfig = onCloudUpdateComplexConfig;
     _onCloudLockInitialSetup = onCloudLockInitialSetup;
-    _onCloudInitiateHandover = onCloudInitiateHandover;
-    _onCloudCompleteHandover = onCloudCompleteHandover;
     _onCloudUpdateNotificationPrefs = onCloudUpdateNotificationPrefs;
     _onCloudMarkAnnouncementRead = onCloudMarkAnnouncementRead;
     _onCloudAcknowledgeSchedule = onCloudAcknowledgeSchedule;
@@ -2474,8 +2450,6 @@ class KomplekRepository extends ChangeNotifier {
       UnmodifiableListView<AppFeedbackItem>(_feedbackItems);
   List<AccountReconciliation> get reconciliations =>
       UnmodifiableListView<AccountReconciliation>(_reconciliations);
-  List<HandoverRecord> get handovers =>
-      UnmodifiableListView<HandoverRecord>(_handovers);
   NotificationPreference get notificationPreference => _notificationPreference;
   bool get initialSetupLocked => _initialSetupLocked;
   int get setupCompletedSteps => _setupCompletedSteps;
@@ -7354,129 +7328,6 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
     return const AppSuccess<void>(null);
-  }
-
-  AppResult<HandoverRecord> initiateCommitteeHandover({
-    required String toOfficerUserId,
-    required String toOfficerName,
-    required String positionLabel,
-    required String varianceNote,
-  }) {
-    final guardCheck = _requireActiveCommitteeWriter();
-    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
-    final nameError = AppInputValidators.validateFullName(
-      toOfficerName,
-      fieldName: 'Nama pengurus penerus',
-    );
-    if (nameError != null) {
-      return _fail('INVALID_HANDOVER', nameError);
-    }
-    if (_handovers.any((h) => h.completedAtWib == null)) {
-      return _fail(
-        'HANDOVER_IN_PROGRESS',
-        'Masih ada serah terima yang belum selesai. Selesaikan dulu sebelum membuat yang baru.',
-      );
-    }
-    final totalBalance = _bankAccounts.fold<int>(0, (s, a) => s + a.balanceIdr);
-    final rec = HandoverRecord(
-      id: 'ho_${DateTime.now().microsecondsSinceEpoch}',
-      fromOfficerUserId: _currentUser.id,
-      fromOfficerName: _currentUser.fullName,
-      toOfficerUserId: toOfficerUserId,
-      toOfficerName: toOfficerName.trim(),
-      positionLabel: positionLabel,
-      step: 3,
-      verifiedBalanceIdr: totalBalance,
-      varianceNote: varianceNote.trim().isEmpty
-          ? 'Tidak ada selisih'
-          : AppInputValidators.sanitizeText(
-              varianceNote,
-              maxLength: AppTextLimits.note,
-            ),
-      outgoingConfirmed: true,
-    );
-    _handovers.insert(0, rec);
-    _appendAudit(
-      module: 'handover',
-      action: 'Mulai serah terima $positionLabel ke ${rec.toOfficerName}',
-      oldValue: _currentUser.fullName,
-      newValue: 'Saldo terverifikasi ${RupiahFormatter.format(totalBalance)}',
-    );
-    notifyListeners();
-
-    final cloudFn = _onCloudInitiateHandover;
-    if (cloudFn != null && !isDemoMode) {
-      final epoch = _remoteHydrationEpoch;
-      unawaited(
-        cloudFn(
-          rec.toOfficerName,
-          rec.positionLabel,
-          totalBalance,
-          rec.varianceNote,
-          toOfficerUserId.isEmpty ? null : toOfficerUserId,
-        ).then((res) {
-          if (res.isFailure) {
-            if (_remoteHydrationEpoch == epoch) {
-              _handovers.removeWhere((h) => h.id == rec.id);
-              notifyListeners();
-            }
-            _reportCloudWriteFailure(res.errorOrNull!);
-          }
-        }),
-      );
-    }
-    return AppSuccess(rec);
-  }
-
-  AppResult<HandoverRecord> completeCommitteeHandover(String handoverId) {
-    final guardCheck = _requireActiveCommitteeWriter();
-    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
-    final idx = _handovers.indexWhere((h) => h.id == handoverId);
-    if (idx == -1) {
-      return const AppFailure(
-        AppException(
-          code: 'NOT_FOUND',
-          message: 'Serah terima tidak ditemukan.',
-        ),
-      );
-    }
-    if (_handovers[idx].incomingConfirmed) {
-      return _fail(
-        'ALREADY_COMPLETED',
-        'Serah terima ini sudah selesai sebelumnya.',
-      );
-    }
-    final prevHo = _handovers[idx];
-    final completed = prevHo.copyWith(
-      step: 5,
-      incomingConfirmed: true,
-      completedAtWib: nowWib,
-    );
-    _handovers[idx] = completed;
-    _appendAudit(
-      module: 'handover',
-      action: 'Selesaikan serah terima ${completed.positionLabel}',
-      oldValue: completed.fromOfficerName,
-      newValue: '${completed.toOfficerName} (resmi aktif)',
-    );
-    notifyListeners();
-
-    final cloudFn = _onCloudCompleteHandover;
-    if (cloudFn != null && !isDemoMode) {
-      final epoch = _remoteHydrationEpoch;
-      unawaited(
-        cloudFn(handoverId).then((res) {
-          if (res.isFailure) {
-            if (_remoteHydrationEpoch == epoch) {
-              _handovers[idx] = prevHo;
-              notifyListeners();
-            }
-            _reportCloudWriteFailure(res.errorOrNull!);
-          }
-        }),
-      );
-    }
-    return AppSuccess(completed);
   }
 
   AppResult<int> importHousesFromCsvSetup(String csvText) {

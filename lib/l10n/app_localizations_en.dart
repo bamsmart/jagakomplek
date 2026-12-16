@@ -1985,4 +1985,298 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hintSpecialDuesName => 'Example: Alley road repair';
+
+  @override
+  String get hoTitle => 'Role handover';
+
+  @override
+  String get hoInfo =>
+      'Hand your role to another resident. The successor accepts first, then the balance is moved and checked before the role changes hands.';
+
+  @override
+  String get hoDemoNote =>
+      'Demo mode: accepting and moving the balance only work in the real app.';
+
+  @override
+  String hoHandOverRole(String role) {
+    return 'Hand over $role';
+  }
+
+  @override
+  String get hoEmpty => 'No handovers yet.';
+
+  @override
+  String get hoLoadFailed => 'Handovers could not be loaded.';
+
+  @override
+  String get hoPickInfo => 'Pick the successor. They have 7 days to accept.';
+
+  @override
+  String get hoSearchHint => 'Search name or house';
+
+  @override
+  String get hoNoCandidates => 'No resident can be picked.';
+
+  @override
+  String get hoAuditorConflict =>
+      'A managing member cannot be the cash auditor';
+
+  @override
+  String get hoWillEndAuditor => 'Their cash auditor role ends if they accept';
+
+  @override
+  String get hoNoteLabel => 'Note for the successor (optional)';
+
+  @override
+  String get hoSend => 'Send request';
+
+  @override
+  String hoSent(String name) {
+    return 'Request sent to $name. It stays open for 7 days.';
+  }
+
+  @override
+  String get hoOfferHeader => 'Committee role offer';
+
+  @override
+  String hoOfferTitle(String from, String role) {
+    return '$from wants to hand the $role role to you.';
+  }
+
+  @override
+  String hoFromTo(String role, String from, String to) {
+    return '$role: $from to $to';
+  }
+
+  @override
+  String hoNote(String note) {
+    return 'Note: $note';
+  }
+
+  @override
+  String hoReason(String reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String hoExpires(String date) {
+    return 'Open until $date';
+  }
+
+  @override
+  String get hoReportTitle => 'Handover report';
+
+  @override
+  String hoReportBalance(String amount) {
+    return 'Balance in the app: $amount';
+  }
+
+  @override
+  String hoReportPendingPayments(int count) {
+    return '$count resident payments not yet verified';
+  }
+
+  @override
+  String hoReportPendingExpenses(int count) {
+    return '$count expenses waiting for approval';
+  }
+
+  @override
+  String hoReportCashAdvances(int count) {
+    return '$count cash advances still open';
+  }
+
+  @override
+  String hoReportComplaints(int count) {
+    return '$count assigned complaints still open';
+  }
+
+  @override
+  String hoReportArrears(int count) {
+    return '$count houses in arrears';
+  }
+
+  @override
+  String get hoAccept => 'Accept';
+
+  @override
+  String get hoReject => 'Decline';
+
+  @override
+  String get hoRejectTitle => 'Decline this role?';
+
+  @override
+  String get hoReasonLabel => 'Reason (optional)';
+
+  @override
+  String get hoAccepted =>
+      'You accepted. Next, the balance is moved and checked.';
+
+  @override
+  String get hoAcceptedDone => 'The role is now yours.';
+
+  @override
+  String get hoRejected => 'Offer declined.';
+
+  @override
+  String get hoCancel => 'Cancel handover';
+
+  @override
+  String get hoCancelTitle => 'Cancel this handover?';
+
+  @override
+  String get hoCancelled => 'Handover cancelled.';
+
+  @override
+  String get hoAddAccount => 'Add receiving account';
+
+  @override
+  String get hoBankName => 'Bank name';
+
+  @override
+  String get hoAccountNumber => 'Account number';
+
+  @override
+  String get hoHolderName => 'Account holder name';
+
+  @override
+  String get hoAccountAdded => 'Receiving account saved.';
+
+  @override
+  String get hoNeedsAccount =>
+      'The successor needs to add a receiving account before the bank balance is moved.';
+
+  @override
+  String hoLineApp(String label, String amount) {
+    return '$label: app balance $amount';
+  }
+
+  @override
+  String hoLineRecorded(String amount) {
+    return 'Recorded as moved $amount';
+  }
+
+  @override
+  String hoLineConfirmed(String amount) {
+    return 'Received by successor $amount';
+  }
+
+  @override
+  String hoLineVariance(String amount) {
+    return 'Difference $amount';
+  }
+
+  @override
+  String get hoRecordTransfer => 'Record transfer';
+
+  @override
+  String hoRecordTitle(String label) {
+    return 'Move the $label balance';
+  }
+
+  @override
+  String get hoCashInfo =>
+      'Cash is handed over in person. Take a photo of the cash count record.';
+
+  @override
+  String get hoBankInfo =>
+      'Transfer to the successor\'s account, then take a photo of the receipt.';
+
+  @override
+  String get hoToAccount => 'To the successor\'s account';
+
+  @override
+  String get hoAmountLabel => 'Amount moved (Rp)';
+
+  @override
+  String hoAmountMax(String amount) {
+    return 'At most $amount';
+  }
+
+  @override
+  String get hoProofTitle => 'Proof photo';
+
+  @override
+  String get hoRecorded =>
+      'Transfer recorded. Waiting for the successor to confirm.';
+
+  @override
+  String get hoConfirm => 'Confirm received';
+
+  @override
+  String hoConfirmTitle(String label) {
+    return 'How much did you receive in $label?';
+  }
+
+  @override
+  String get hoReceivedLabel => 'Amount received (Rp)';
+
+  @override
+  String get hoReceivedHelp =>
+      'Enter what your bank statement or cash count shows.';
+
+  @override
+  String get hoConfirmed => 'Balance confirmed.';
+
+  @override
+  String get hoExplain => 'Explain difference';
+
+  @override
+  String get hoExplainTitle => 'Explain the balance difference';
+
+  @override
+  String get hoExplainLabel => 'Explanation';
+
+  @override
+  String get hoExplained => 'Explanation saved.';
+
+  @override
+  String get hoMinFive => 'At least 5 characters';
+
+  @override
+  String get hoSave => 'Save';
+
+  @override
+  String get hoComplete => 'Finish handover';
+
+  @override
+  String hoCompleteBody(String role, String name) {
+    return 'The $role role and its accounts move to $name. The previous member\'s access for this role ends.';
+  }
+
+  @override
+  String get hoCompleted => 'Handover finished.';
+
+  @override
+  String get hoStatusWaitingSuccessor => 'Waiting for successor';
+
+  @override
+  String get hoStatusRejected => 'Declined';
+
+  @override
+  String get hoStatusAccepted => 'Accepted';
+
+  @override
+  String get hoStatusWaitingBalance => 'Moving balance';
+
+  @override
+  String get hoStatusWaitingConfirm => 'Confirming balance';
+
+  @override
+  String get hoStatusWaitingExplanation => 'Difference to explain';
+
+  @override
+  String get hoStatusReady => 'Ready to finish';
+
+  @override
+  String get hoStatusDone => 'Finished';
+
+  @override
+  String get hoStatusDoneForced => 'Force finished';
+
+  @override
+  String get hoStatusCancelled => 'Cancelled';
+
+  @override
+  String get hoStatusExpired => 'Expired';
 }
