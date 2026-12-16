@@ -3,6 +3,11 @@
 > Analisis fitur, customer story, use case, dan tasklist implementasi untuk menyerahkan jabatan pengurus ke warga lain.
 > Dokumen ini dibangun di atas yang sudah ada: tabel `committee_terms`, `committee_handovers` (0045), pagar F-11 (0068), undangan pengurus (0018/0058), layar P23 Pengurus dan P24 Serah terima, serta bagian **Jangka panjang dan pergantian pengurus** di `docs/rancangan/Rancangan-Aplikasi-Komplek.md`.
 
+
+> **Status 16 Des 2026.** Sudah dibangun di PR #45 (migrasi `0078`): Tahap 1 sampai 3 dan Tahap 5. **Belum dibuat:** Tahap 4 (serah terima paksa untuk pengurus yang tidak bisa dihubungi; kolom `is_forced` sudah ada di tabel), sehingga komplek yang sudah tidak punya ketua belum bisa mendapat ketua baru lewat aplikasi. Juga belum: snapshot sinkron serah terima, realtime `committee_terms`, tombol di baris P23, entri "Perlu tindakan", dan laporan serah terima di W21/W22.
+>
+> Aturan yang berubah sesudah dokumen ini ditulis: undangan pengurus kini lewat nomor WhatsApp, berlaku 10 menit, sekali pakai, dan harus disetujui pengurus inti lain (AB-01, `0079`); memberhentikan pengurus butuh penyetuju yang sudah menjabat 30 hari, dan memberhentikan ketua butuh 2 penyetuju plus masa tunggu 48 jam (AB-21, `0105`); hapus akun ikut aturan berhenti jadi pengurus (AB-29, `0085`); batas selisih saldo serah terima paling banyak Rp100.000 dan tidak bisa dinaikkan selama serah terima berjalan (AB-30, `0084`). Rinciannya ada di bagian *Jangka panjang dan pergantian pengurus* dan *Keamanan dan pembatasan penyalahgunaan* di dokumen rancangan.
+
 ---
 
 ## 1. Ringkasan

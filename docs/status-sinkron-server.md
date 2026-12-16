@@ -2,7 +2,7 @@
 
 Dokumen ini mencatat daftar aksi di `KomplekRepository` dan UI (`SupabaseRpcGateway`) serta status keterhubungannya ke server Supabase (RPC / PostgREST / Storage).
 
-Tanggal diperbarui: 14 Desember 2026 (Evaluasi `main` @ `feeecdc`, migrasi `0001`–`0040`)
+Tanggal diperbarui: 16 Desember 2026 (tabel 1A dan 1B dari evaluasi 14 Des 2026, migrasi `0001`–`0046`; tabel 1C menambah RPC dari serah terima jabatan dan perbaikan keamanan, migrasi `0078`–`0106` di `main`)
 
 ---
 
@@ -57,6 +57,26 @@ Tanggal diperbarui: 14 Desember 2026 (Evaluasi `main` @ `feeecdc`, migrasi `0001
 | Rumah, Iuran & Rekening (`my_house_card.dart`, `admin_residents_billing_views.dart`, `dues_rate_dialogs.dart`, `admin_onboarding_views.dart`) | `set_my_house`, `update_house_details`, `set_fee_rate`, `set_dues_period`, `upsert_bank_account`, `deactivate_bank_account`, `set_opening_balance`, `upsert_complex_link`, `delete_complex_link` | **Cloud** |
 | Satpam, Shift & Analitik (`complex_setup_view.dart`, `guard_readiness_actions.dart`, `guard_analytics_view.dart`, `admin_onboarding_views.dart`) | `set_shift_configs`, `publish_shift_schedule`, `add_guard_quick`, `accept_guard_invite`, `reset_guard_pin`, `set_guard_rate`, `assign_shift_guard`, `guard_end_shift`, `upsert_checkpoint`, `deactivate_checkpoint`, `guard_schedule_analytics`, `create_pos_pairing_code`, `pair_pos_device`, `revoke_pos_device` | **Cloud** |
 | Sistem & Akun (`admin_governance_setup_views.dart`, `app_session.dart`) | `get_system_capacity_metrics`, `request_account_deletion`, `my_complexes`, `switch_active_complex`, `get_my_session_profile`, `upsert_push_token`, `delete_push_token`, `log_client_error` | **Cloud** |
+
+### 1C. RPC baru untuk serah terima jabatan dan perbaikan keamanan (16 Des 2026)
+
+Semua dipanggil lewat `SupabaseRpcGateway`, kecuali `list_contacts` yang lewat `supabase_data_gateway.dart`.
+
+| Fitur | RPC | Migrasi |
+|---|---|---|
+| Serah terima jabatan (PR #45) | `initiate_committee_handover_v2`, `respond_committee_handover`, `cancel_committee_handover`, `complete_committee_handover`, `list_my_handovers`, `list_handover_candidates`, `add_handover_successor_account`, `confirm_handover_balance`, `record_handover_balance_transfer`, `explain_handover_variance`, `resign_from_committee` | `0078` |
+| Undangan pengurus perlu persetujuan (AB-01) | `list_committee_join_requests`, `decide_committee_join_request` | `0079` |
+| Ganti rekening tujuan iuran (AB-02) | `request_bank_account_change`, `decide_bank_account_change`, `cancel_bank_account_change`, `list_bank_account_changes` | `0080` |
+| HP Pos perlu persetujuan (AB-11) | `approve_pos_device`, `my_pos_pairing_status`, `pos_pairing_code_status` | `0087` |
+| Link satpam dikonfirmasi (AB-14) | `list_guard_link_requests`, `decide_guard_link`, `renew_guard_invite` | `0090` |
+| Persetujuan keuangan pengurus inti kedua (AB-26, AB-09) | `list_finance_approvals`, `decide_finance_approval` | `0091`, `0095` |
+| Buka batas revisi bukti bayar (AB-08) | `request_payment_revision_reset`, `reset_payment_revision_limit` | `0094` |
+| Kontak terbatas (AB-12) | `list_contacts` | `0096` |
+| QR pos patroli | `list_checkpoint_qr_codes` | `0098` |
+| Pemberhentian pengurus (AB-21) | `request_committee_removal`, `approve_committee_removal`, `cancel_committee_removal`, `list_committee_removal_requests` | `0105` |
+| PIN satpam per aksi di HP Pos (AB-27) | `confirm_guard_pin` | `0106` |
+
+PR #55 (belum di-merge) tidak menambah RPC baru yang dipanggil aplikasi. Perubahannya ada di fungsi yang sudah ada: `submit_guard_ratings`, `report_unauthorized_shift_checkin`, `publish_announcement`, `upsert_complex_link`, `upsert_push_token`, dan `decide_finance_approval` (dipakai juga untuk menyetujui pengumuman yang ditahan).
 
 ---
 

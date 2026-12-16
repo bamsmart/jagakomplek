@@ -110,6 +110,17 @@ Tempel hasilnya ke secret `ANDROID_KEYSTORE_BASE64`. Isi juga
 > tangan aplikasi, dan keystore ini hanya kunci *upload*. Kalau hilang masih
 > bisa di-reset lewat dukungan Play, tapi prosesnya lama.
 
+APK beta untuk Firebase App Distribution ditandatangani dengan keystore upload
+ini, bukan oleh Play. Supaya login Google jalan di APK beta, ambil sidik jarinya:
+
+```bash
+keytool -list -v -keystore ~/upload-keystore.jks -alias upload
+```
+
+lalu tambahkan **SHA-1** dan **SHA-256** yang tampil ke Firebase Project
+settings → aplikasi Android → *Add fingerprint*. Tanpa ini, login Google di APK
+beta gagal walau build dan unggahnya berhasil.
+
 ### Langkah 2: Service account Google Cloud
 
 Satu service account cukup untuk Firebase dan Play.

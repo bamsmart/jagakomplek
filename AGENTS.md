@@ -29,6 +29,10 @@ Do **not** default to native Android Jetpack Compose / Kotlin patterns unless ex
   - `docs/rancangan/Rancangan-Aplikasi-Komplek.md` — Feature specs, business rules, roles (`warga`, `satpam`, `pengurus`)
   - `docs/tasklist.md` — Active engineering tasklist, edge cases, and use-case coverage matrix
   - `docs/status-sinkron-server.md` — Cloud vs. local-only action inventory
+  - `docs/tasklist-security-abuse.md` — Abuse/security findings AB-01..AB-31 with fix status per PR
+  - `docs/panduan-penerapan-keamanan.md` — Rollout steps for the security fixes (migration order, Edge Functions, pg_cron, console settings)
+  - `docs/usecase/Pergantian_pengurus.md` — Committee handover use case and build status
+  - `docs/panduan-rilis-otomatis.md` — Android release via Git tags (Firebase App Distribution, Play internal)
 
 ## Required Flutter CLI Workflow
 Always use Flutter CLI commands (instead of raw `dart` equivalents) for this project:
