@@ -177,6 +177,22 @@ WHERE s.complex_id = :'cx'::uuid AND s.code = 'pagi';
 INSERT INTO public.pos_devices (complex_id, firebase_anon_sub, label, paired_by)
 VALUES (:'cx'::uuid, 't22_pos', 'HP Pos T22', :'uid_ketua'::uuid);
 
+-- AB-17: selfie wajib file baru di storage milik sesi ini; buat objek tiruan untuk tes.
+CREATE OR REPLACE FUNCTION pg_temp.selfie(p_tag TEXT)
+RETURNS TEXT
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_name TEXT := public.current_user_complex_id()::text || '/2026/12/' || p_tag || '_' || gen_random_uuid()::text || '.jpg';
+BEGIN
+  INSERT INTO storage.objects (bucket_id, name, owner_id, metadata)
+  VALUES ('selfies', v_name, app.current_sub(), '{"size": 1000}'::jsonb);
+  RETURN v_name;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION pg_temp.selfie(TEXT) TO PUBLIC;
+
 -- 5. guard_check_in succeeds with committee-set custom PIN 739204
 SELECT pg_temp.as_user('t22_pos');
 SELECT is(
@@ -184,7 +200,7 @@ SELECT is(
     public.guard_check_in(
       :'g_custom'::uuid,
       '739204',
-      'selfies/t22/custom.jpg',
+      pg_temp.selfie('t22'),
       -6.2,
       106.8,
       '22220000-0000-0000-0000-000000000601'::uuid

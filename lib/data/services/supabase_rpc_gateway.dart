@@ -638,7 +638,7 @@ final class SupabaseErrorMapper {
       return const AppException(
         code: 'DUPLICATE_PATROL_PHOTO',
         message:
-            'Foto yang sama sudah dikirim pada ronde ini. Ambil foto baru.',
+            'Foto ini sudah pernah dikirim. Ambil foto baru di titik patroli.',
       );
     }
     if (upper.contains('ROUND_NOT_FOUND')) {
@@ -3776,6 +3776,7 @@ class RemotePatrolPhotoReceipt {
     required this.photoId,
     required this.serverReceivedAtUtc,
     required this.isFlagged,
+    this.flagReason,
   });
 
   factory RemotePatrolPhotoReceipt.fromJson(Map<String, dynamic> json) {
@@ -3788,6 +3789,7 @@ class RemotePatrolPhotoReceipt {
           photoId: photoId,
           serverReceivedAtUtc: DateTime.parse(serverReceivedAt).toUtc(),
           isFlagged: json['is_flagged'] == true,
+          flagReason: json['flag_reason'] as String?,
         ),
       _ => throw const FormatException(
         'Format respon submit_patrol_photo_idempotent tidak valid',
@@ -3798,6 +3800,9 @@ class RemotePatrolPhotoReceipt {
   final String photoId;
   final DateTime serverReceivedAtUtc;
   final bool isFlagged;
+
+  /// Alasan server menandai foto (AB-17), misalnya jarak dari titik patroli.
+  final String? flagReason;
 }
 
 @immutable

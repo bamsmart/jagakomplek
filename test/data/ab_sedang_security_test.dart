@@ -60,4 +60,23 @@ void main() {
       expect(e.message, contains('Ambil foto baru'));
     });
   });
+
+  group('AB-17 foto patroli', () {
+    test('foto yang dipakai ulang diberi pesan ambil foto baru', () {
+      final e = SupabaseErrorMapper.map('DUPLICATE_PATROL_PHOTO');
+      expect(e.code, 'DUPLICATE_PATROL_PHOTO');
+      expect(e.message, contains('Ambil foto baru'));
+    });
+
+    test('alasan tanda dari server terbaca', () {
+      final r = RemotePatrolPhotoReceipt.fromJson(<String, dynamic>{
+        'photo_id': 'p1',
+        'server_received_at': '2026-12-16T10:00:00Z',
+        'is_flagged': true,
+        'flag_reason': 'Lokasi foto 500 m dari titik patroli',
+      });
+      expect(r.isFlagged, isTrue);
+      expect(r.flagReason, contains('500 m'));
+    });
+  });
 }

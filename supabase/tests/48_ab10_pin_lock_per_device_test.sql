@@ -17,11 +17,27 @@ END;
 $$;
 GRANT EXECUTE ON FUNCTION pg_temp.as_user(TEXT) TO PUBLIC;
 
+-- AB-17: selfie wajib file baru di storage milik sesi ini; buat objek tiruan untuk tes.
+CREATE OR REPLACE FUNCTION pg_temp.selfie(p_tag TEXT)
+RETURNS TEXT
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_name TEXT := public.current_user_complex_id()::text || '/2026/12/' || p_tag || '_' || gen_random_uuid()::text || '.jpg';
+BEGIN
+  INSERT INTO storage.objects (bucket_id, name, owner_id, metadata)
+  VALUES ('selfies', v_name, app.current_sub(), '{"size": 1000}'::jsonb);
+  RETURN v_name;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION pg_temp.selfie(TEXT) TO PUBLIC;
+
 CREATE OR REPLACE FUNCTION pg_temp.check_in(p_guard UUID, p_pin TEXT)
 RETURNS JSONB
 LANGUAGE sql
 AS $$
-  SELECT public.guard_check_in(p_guard, p_pin, 'selfies/t48/x.jpg', -6.2, 106.8, gen_random_uuid());
+  SELECT public.guard_check_in(p_guard, p_pin, pg_temp.selfie('t48'), -6.2, 106.8, gen_random_uuid());
 $$;
 GRANT EXECUTE ON FUNCTION pg_temp.check_in(UUID, TEXT) TO PUBLIC;
 
