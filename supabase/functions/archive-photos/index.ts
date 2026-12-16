@@ -220,41 +220,60 @@ Deno.serve(async (req: Request) => {
         continue;
       }
 
-      const bytes = new Uint8Array(await blob.arrayBuffer());
-      const complexFolderName = String(row.complex_id);
-      const ym = String(row.server_received_at ?? startedAt).slice(0, 7);
-      const cacheKey = `${complexFolderName}/${ym}`;
+      // Satu foto yang gagal diunggah tidak boleh menghentikan seluruh
+      // proses; foto itu dicoba lagi pada jadwal berikutnya.
+      try {
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const complexFolderName = String(row.complex_id);
+        const ym = String(row.server_received_at ?? startedAt).slice(0, 7);
+        const cacheKey = `${complexFolderName}/${ym}`;
 
-      let targetFolderId = folderCache.get(cacheKey);
-      if (!targetFolderId) {
-        const complexFolderId = await ensureDriveFolder(driveToken, complexFolderName, rootFolderId);
-        targetFolderId = await ensureDriveFolder(driveToken, ym, complexFolderId);
-        folderCache.set(cacheKey, targetFolderId);
+        let targetFolderId = folderCache.get(cacheKey);
+        if (!targetFolderId) {
+          const complexFolderId = await ensureDriveFolder(driveToken, complexFolderName, rootFolderId);
+          targetFolderId = await ensureDriveFolder(driveToken, ym, complexFolderId);
+          folderCache.set(cacheKey, targetFolderId);
+        }
+
+        const fileId = await uploadJpegToDrive(
+          driveToken,
+          targetFolderId,
+          `patrol_${row.id}.jpg`,
+          bytes,
+        );
+
+        const archivedAt = new Date().toISOString();
+        const { error: updErr } = await supabase
+          .from("patrol_photos")
+          .update({
+            drive_file_id: fileId,
+            archived_at: archivedAt,
+            deleted_from_storage_at: archivedAt,
+          })
+          .eq("id", row.id);
+        if (updErr) {
+          // Do NOT delete from Storage if DB metadata failed to record drive_file_id!
+          failedCount++;
+          continue;
+        }
+
+        const { error: rmErr } = await supabase.storage.from("patrol-photos").remove([photoPath]);
+        if (rmErr) {
+          // Foto sudah aman di Drive, tetapi masih ada di Storage: catat
+          // supaya tidak terhitung sudah dihapus.
+          await supabase
+            .from("patrol_photos")
+            .update({ deleted_from_storage_at: null, archive_error: "storage_remove_failed" })
+            .eq("id", row.id);
+        }
+        archivedCount++;
+      } catch (rowErr) {
+        failedCount++;
+        console.warn(
+          `archive-photos: foto ${row.id} gagal diarsipkan:`,
+          rowErr instanceof Error ? rowErr.message : String(rowErr),
+        );
       }
-
-      const fileId = await uploadJpegToDrive(
-        driveToken,
-        targetFolderId,
-        `patrol_${row.id}.jpg`,
-        bytes,
-      );
-
-      const archivedAt = new Date().toISOString();
-      const { error: updErr } = await supabase
-        .from("patrol_photos")
-        .update({
-          drive_file_id: fileId,
-          archived_at: archivedAt,
-          deleted_from_storage_at: archivedAt,
-        })
-        .eq("id", row.id);
-      if (updErr) {
-        // Do NOT delete from Storage if DB metadata failed to record drive_file_id!
-        continue;
-      }
-
-      await supabase.storage.from("patrol-photos").remove([photoPath]);
-      archivedCount++;
     }
 
     // Purge Drive files > 90 days old (metadata in Postgres stays intact).
@@ -269,7 +288,15 @@ Deno.serve(async (req: Request) => {
     for (const row of expired ?? []) {
       const driveId = String(row.drive_file_id ?? "");
       if (!driveId) continue;
-      await deleteDriveFile(driveToken, driveId);
+      try {
+        await deleteDriveFile(driveToken, driveId);
+      } catch (purgeErr) {
+        console.warn(
+          `archive-photos: file Drive ${row.id} gagal dihapus:`,
+          purgeErr instanceof Error ? purgeErr.message : String(purgeErr),
+        );
+        continue;
+      }
       await supabase
         .from("patrol_photos")
         .update({ drive_file_id: null })

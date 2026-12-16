@@ -49,7 +49,12 @@ Deno.serve(async (req: Request) => {
       throw new Error(`get_system_capacity_metrics_service failed: HTTP ${rpcRes.status}`);
     }
     const metrics = (await rpcRes.json()) as CapacityMetrics;
-    const dbPercent = Math.round((metrics.db_size_bytes / metrics.db_free_limit_bytes) * 1000) / 10;
+    const limitBytes = Number(metrics.db_free_limit_bytes);
+    const sizeBytes = Number(metrics.db_size_bytes);
+    if (!Number.isFinite(limitBytes) || limitBytes <= 0 || !Number.isFinite(sizeBytes)) {
+      throw new Error('Capacity metrics incomplete');
+    }
+    const dbPercent = Math.round((sizeBytes / limitBytes) * 1000) / 10;
     const warning = dbPercent >= 80;
     const largestTables = metrics.largest_tables ?? [];
 
@@ -77,16 +82,20 @@ Deno.serve(async (req: Request) => {
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unexpected error';
-    await fetch(`${supabaseUrl}/rest/v1/job_runs`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        job_name: 'quota-check',
-        status: 'failed',
-        finished_at: new Date().toISOString(),
-        error_message: message,
-      }),
-    });
+    try {
+      await fetch(`${supabaseUrl}/rest/v1/job_runs`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          job_name: 'quota-check',
+          status: 'failed',
+          finished_at: new Date().toISOString(),
+          error_message: message,
+        }),
+      });
+    } catch (_) {
+      // Database tidak terjangkau: cukup dicatat di log fungsi.
+    }
     console.error('quota-check error:', message);
     return jsonResponse({ ok: false, error: 'Internal error' }, 500);
   }

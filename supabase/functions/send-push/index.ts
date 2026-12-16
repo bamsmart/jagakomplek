@@ -66,6 +66,17 @@ async function fetchTargets(
   row: OutboxRow,
 ): Promise<PushTokenRow[]> {
   const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
+  // Bila daftar penerima gagal dibaca, lempar galat supaya notifikasi dicoba
+  // lagi. Dulu dianggap "tidak ada penerima" dan ditandai terkirim, sehingga
+  // notifikasi (termasuk darurat) hilang diam-diam. `fetch` di bawah ini
+  // sengaja menutupi fetch global hanya di dalam fungsi ini.
+  const fetch = async (input: string, init?: RequestInit): Promise<Response> => {
+    const res = await globalThis.fetch(input, init);
+    if (!res.ok) {
+      throw new Error(`Recipient lookup failed: HTTP ${res.status}`);
+    }
+    return res;
+  };
   if (row.recipient_user_id) {
     const res = await fetch(
       `${supabaseUrl}/rest/v1/push_tokens?complex_id=eq.${row.complex_id}&user_id=eq.${row.recipient_user_id}&select=id,token,platform`,
@@ -246,11 +257,32 @@ Deno.serve(async (req: Request) => {
     let deadTokensRemoved = 0;
 
     for (const item of claimedItems) {
-      const targets = await fetchTargets(supabaseUrl, serviceKey, item);
+      // `claim_pending_notifications` sudah menambah attempts saat mengklaim;
+      // jalur cadangan (tanpa kolom klaim) belum.
+      const nextAttempts = usesClaimColumn ? item.attempts : item.attempts + 1;
+      let targets: PushTokenRow[];
+      try {
+        targets = await fetchTargets(supabaseUrl, serviceKey, item);
+      } catch (lookupErr) {
+        // Satu notifikasi yang gagal tidak menghentikan notifikasi lain.
+        const retryPatch: Record<string, unknown> = {
+          status: nextAttempts >= 3 ? 'failed' : 'pending',
+          attempts: nextAttempts,
+          last_error: (lookupErr instanceof Error ? lookupErr.message : String(lookupErr)).slice(0, 200),
+        };
+        if (usesClaimColumn) retryPatch.claimed_at = null;
+        await globalThis.fetch(`${supabaseUrl}/rest/v1/notification_outbox?id=eq.${item.id}`, {
+          method: 'PATCH',
+          headers: restHeaders,
+          body: JSON.stringify(retryPatch),
+        });
+        handledIds.add(item.id);
+        continue;
+      }
       if (targets.length === 0) {
         const emptyPatch: Record<string, unknown> = {
           status: 'sent',
-          attempts: item.attempts + 1,
+          attempts: nextAttempts,
           sent_at: new Date().toISOString(),
           last_error: 'no_registered_tokens',
         };
@@ -323,7 +355,6 @@ Deno.serve(async (req: Request) => {
         }
       }
 
-      const nextAttempts = item.attempts + 1;
       const allDeadTokensCleaned =
         !anyDelivered && !anyTransientFailure && itemDeadTokensRemoved === targets.length;
       const nextStatus = anyDelivered || allDeadTokensCleaned
@@ -363,7 +394,7 @@ Deno.serve(async (req: Request) => {
     // Release any claimed rows that were not yet finalized so they retry promptly.
     for (const item of claimedItems) {
       if (handledIds.has(item.id)) continue;
-      const nextAttempts = item.attempts + 1;
+      const nextAttempts = usesClaimColumn ? item.attempts : item.attempts + 1;
       try {
         const releasePatch: Record<string, unknown> = {
           status: nextAttempts >= 3 ? 'failed' : 'pending',

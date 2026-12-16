@@ -40,7 +40,9 @@ async function isPairedPosDevice(uid: string): Promise<boolean> {
 async function lookupPairedPosDevice(uid: string): Promise<boolean> {
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  if (!supabaseUrl || !serviceKey) return false;
+  // Bila database tidak bisa dibaca, jangan anggap "bukan HP Pos": jawaban
+  // itu akan ditulis ke akun Firebase dan HP Pos kehilangan aksesnya.
+  if (!supabaseUrl || !serviceKey) throw new Error('Supabase environment missing');
 
   const url = `${supabaseUrl}/rest/v1/pos_devices?firebase_anon_sub=eq.${encodeURIComponent(uid)}&is_active=eq.true&select=id&limit=1`;
   const res = await fetch(url, {
@@ -49,7 +51,7 @@ async function lookupPairedPosDevice(uid: string): Promise<boolean> {
       Authorization: `Bearer ${serviceKey}`,
     },
   });
-  if (!res.ok) return false;
+  if (!res.ok) throw new Error(`pos_devices lookup failed (${res.status})`);
   const rows = (await res.json()) as Array<{ id: string }>;
   return rows.length > 0;
 }
@@ -125,7 +127,16 @@ Deno.serve(async (req: Request) => {
     }
 
     const sa = parseServiceAccount();
-    const verified = await verifyFirebaseIdToken(idToken, sa.project_id);
+    let verified: VerifiedFirebaseToken;
+    try {
+      verified = await verifyFirebaseIdToken(idToken, sa.project_id);
+    } catch (verifyErr) {
+      console.warn(
+        'firebase-set-claims token rejected:',
+        verifyErr instanceof Error ? verifyErr.message : String(verifyErr),
+      );
+      return jsonResponse({ ok: false, error: 'Unauthorized' }, 401);
+    }
     const isAnonymous = signInProvider(verified) === 'anonymous';
     if (!(await withinClaimsRateLimit(verified.sub, clientIp(req), isAnonymous))) {
       return jsonResponse({ ok: false, error: 'Too many requests' }, 429);
@@ -183,7 +194,9 @@ Deno.serve(async (req: Request) => {
       updated: true,
     });
   } catch (err) {
+    // Token sudah lolos pemeriksaan di atas; galat di sini dari server
+    // (database, kunci layanan, Google), jadi minta coba lagi, bukan 401.
     console.error('firebase-set-claims error:', err instanceof Error ? err.message : String(err));
-    return jsonResponse({ ok: false, error: 'Unauthorized' }, 401);
+    return jsonResponse({ ok: false, error: 'Temporarily unavailable' }, 503);
   }
 });
