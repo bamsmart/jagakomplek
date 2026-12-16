@@ -38,6 +38,7 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
   final TextEditingController _descController = TextEditingController();
   bool _isAnonymous = false;
   Uint8List? _photoBytes;
+  bool _sending = false;
 
   @override
   void dispose() {
@@ -161,14 +162,20 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
               label: l10n.submitReportBtn,
               icon: Icons.send_outlined,
               onPressed:
-                  AppInputValidators.validateRequiredText(
-                        _descController.text,
-                        fieldName: 'Deskripsi keluhan',
-                        minLength: 10,
-                      ) ==
-                      null
+                  !_sending &&
+                      AppInputValidators.validateRequiredText(
+                            _descController.text,
+                            fieldName: 'Deskripsi keluhan',
+                            minLength: 10,
+                          ) ==
+                          null
                   ? () {
                       if (!_formKey.currentState!.validate()) return;
+                      // AB-15: cegah kirim dobel karena tombol ditekan berulang.
+                      setState(() => _sending = true);
+                      Future<void>.delayed(const Duration(seconds: 3), () {
+                        if (mounted) setState(() => _sending = false);
+                      });
                       final res = widget.repository.submitComplaint(
                         category: _category,
                         description: _descController.text,

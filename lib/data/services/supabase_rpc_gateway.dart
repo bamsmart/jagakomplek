@@ -115,6 +115,23 @@ final class SupabaseErrorMapper {
   );
 
   static const List<(String, String)> _formErrors = <(String, String)>[
+    // AB-15 (0099).
+    (
+      'INVALID_PHOTO_PATH',
+      'Foto tidak bisa dipakai. Ambil foto lagi dari aplikasi lalu kirim ulang.',
+    ),
+    (
+      'COMPLAINT_NOT_CLOSED',
+      'Keluhan ini masih diproses, jadi belum perlu dibuka ulang.',
+    ),
+    (
+      'REOPEN_LIMIT',
+      'Keluhan ini sudah dibuka ulang 3 kali. Buat keluhan baru atau hubungi pengurus.',
+    ),
+    (
+      'REOPEN_TOO_LATE',
+      'Keluhan yang selesai lebih dari 14 hari tidak bisa dibuka ulang. Buat keluhan baru.',
+    ),
     // AB-06..AB-31 (0084+).
     (
       'DUPLICATE_PROOF',
@@ -534,9 +551,14 @@ final class SupabaseErrorMapper {
       );
     }
     if (upper.contains('RATE_LIMITED')) {
-      return const AppException(
+      // AB-15..AB-27: server memberi petunjuk yang lebih jelas lewat HINT
+      // (mis. "Batas 5 keluhan per hari sudah tercapai").
+      final hint = error is PostgrestException ? error.hint?.trim() : null;
+      return AppException(
         code: 'RATE_LIMITED',
-        message: 'Terlalu banyak permintaan. Coba lagi beberapa saat lagi.',
+        message: (hint != null && hint.isNotEmpty)
+            ? hint
+            : 'Terlalu banyak permintaan. Coba lagi beberapa saat lagi.',
       );
     }
     if (upper.contains('PIN_LOCKED')) {

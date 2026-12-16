@@ -1229,8 +1229,11 @@ class AppSession extends ChangeNotifier {
           final up = await cloudAuth!.storageService.uploadJpeg(
             bucket: StorageBuckets.complaints,
             complexId: complexId,
-            objectName:
-                '${cloudAuth?.currentFirebaseUser?.uid ?? "anon"}/before_${DateTime.now().millisecondsSinceEpoch}.jpg',
+            // AB-15: foto keluhan tanpa nama tidak memuat id akun di nama
+            // file, karena isi folder bisa dilihat anggota komplek.
+            objectName: complaint.isAnonymous
+                ? 'before_${SupabaseDataGateway.normalizeOperationUuid('anon_before_${DateTime.now().microsecondsSinceEpoch}_${complaint.id}')}.jpg'
+                : '${cloudAuth?.currentFirebaseUser?.uid ?? "anon"}/before_${DateTime.now().millisecondsSinceEpoch}.jpg',
             bytes: complaint.beforePhotoBytes!,
           );
           if (up.isFailure) {

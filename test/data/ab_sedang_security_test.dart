@@ -1,0 +1,48 @@
+// Tes aplikasi untuk perbaikan keamanan prioritas sedang (AB-15..AB-27).
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+void main() {
+  group('AB-15 keluhan', () {
+    test('batas keluhan memakai petunjuk dari server', () {
+      final e = SupabaseErrorMapper.map(
+        const PostgrestException(
+          message: 'RATE_LIMITED',
+          code: 'P0001',
+          hint: 'Batas 5 keluhan per hari sudah tercapai.',
+        ),
+      );
+      expect(e.code, 'RATE_LIMITED');
+      expect(e.message, 'Batas 5 keluhan per hari sudah tercapai.');
+    });
+
+    test('batas tanpa petunjuk tetap memakai pesan umum', () {
+      final e = SupabaseErrorMapper.map(
+        const PostgrestException(message: 'RATE_LIMITED', code: 'P0001'),
+      );
+      expect(e.code, 'RATE_LIMITED');
+      expect(e.message, contains('Coba lagi'));
+    });
+
+    test('foto keluhan yang tidak valid diberi pesan jelas', () {
+      final e = SupabaseErrorMapper.map(
+        'PostgrestException(message: INVALID_PHOTO_PATH, code: P0001)',
+      );
+      expect(e.code, 'INVALID_PHOTO_PATH');
+      expect(e.message, contains('Ambil foto lagi'));
+    });
+
+    test('batas buka ulang keluhan diberi pesan jelas', () {
+      expect(SupabaseErrorMapper.map('REOPEN_LIMIT').code, 'REOPEN_LIMIT');
+      expect(
+        SupabaseErrorMapper.map('REOPEN_TOO_LATE').message,
+        contains('14 hari'),
+      );
+      expect(
+        SupabaseErrorMapper.map('COMPLAINT_NOT_CLOSED').code,
+        'COMPLAINT_NOT_CLOSED',
+      );
+    });
+  });
+}

@@ -6832,6 +6832,26 @@ class KomplekRepository extends ChangeNotifier {
         cloudComplaint(created).then((res) {
           if (res.isSuccess) {
             final serverId = res.valueOrNull!;
+            // AB-15: server menggabungkan keluhan serupa dalam 24 jam dan
+            // mengembalikan id keluhan lama. Buang salinan lokal yang baru.
+            final merged = _complaints.any(
+              (c) => c.id == serverId && c.id != created.id,
+            );
+            if (merged) {
+              _complaints.removeWhere((c) => c.id == created.id);
+              if (selectedComplaintId == created.id) {
+                selectedComplaintId = serverId;
+              }
+              notifyListeners();
+              _reportCloudWriteFailure(
+                const AppException(
+                  code: 'COMPLAINT_MERGED',
+                  message:
+                      'Keluhan serupa sudah Anda kirim hari ini, jadi kami gabungkan ke keluhan itu.',
+                ),
+              );
+              return;
+            }
             final cIdx = _complaints.indexWhere((c) => c.id == created.id);
             if (cIdx != -1) {
               _complaints[cIdx] = _complaints[cIdx].copyWith(id: serverId);
