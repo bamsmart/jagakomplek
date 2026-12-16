@@ -19,6 +19,7 @@ BEGIN
       'sub', p_sub,
       'role', 'authenticated',
       'email', p_sub || '@example.com',
+      'email_verified', TRUE,
       'firebase', jsonb_build_object('sign_in_provider', 'google.com')
     )::text,
     TRUE
@@ -35,10 +36,10 @@ FROM public.create_complex_v2(
   'A', '01', 'occupied', 'BCA', '3012223334', 'Ketua T30',
   100000, 50000, 'op-t30-create'
 ) \gset
-SELECT public.create_committee_invite('bendahara') AS inv_b \gset
-SELECT public.create_committee_invite('koordinator_keamanan') AS inv_k \gset
-SELECT public.create_committee_invite('sekretaris') AS inv_s \gset
-SELECT public.create_committee_invite('pemeriksa_kas') AS inv_a \gset
+SELECT public.create_committee_invite('bendahara', 't30_bendahara@example.com') AS inv_b \gset
+SELECT public.create_committee_invite('koordinator_keamanan', 't30_koord@example.com') AS inv_k \gset
+SELECT public.create_committee_invite('sekretaris', 't30_sekre@example.com') AS inv_s \gset
+SELECT public.create_committee_invite('pemeriksa_kas', 't30_auditor@example.com') AS inv_a \gset
 RESET ROLE;
 
 SELECT pg_temp.as_user('t30_bendahara');

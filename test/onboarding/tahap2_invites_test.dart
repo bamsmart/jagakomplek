@@ -121,7 +121,7 @@ void main() {
           if (s != RemoteInviteStatus.active)
             inviteStatusMessage(s, InviteKind.pengurus),
       };
-      expect(messages.length, 4);
+      expect(messages.length, 5);
       expect(
         inviteStatusMessage(RemoteInviteStatus.used, InviteKind.satpam),
         contains('koordinator keamanan'),
@@ -308,7 +308,7 @@ void main() {
       expect(rpc.lastParams['preview_invite']?['p_code'], 'OLDC2345');
       // Kartu jelas di halaman plus notifikasi, dan kotak kode dikosongkan
       // untuk kode baru.
-      expect(find.textContaining('lewat 7 hari'), findsWidgets);
+      expect(find.textContaining('sudah kedaluwarsa'), findsWidgets);
       expect(
         find.byKey(const ValueKey<String>('invite_inactive_card')),
         findsOneWidget,

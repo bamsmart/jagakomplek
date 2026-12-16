@@ -697,21 +697,33 @@ class _WizardProgress extends StatelessWidget {
 }
 
 /// One plain message per dead-code status, by who sends new links.
-String inviteStatusMessage(RemoteInviteStatus status, InviteKind? kind) {
+String inviteStatusMessage(
+  RemoteInviteStatus status,
+  InviteKind? kind, {
+  String? targetEmailHint,
+  bool emailUnverified = false,
+}) {
   final sender = switch (kind) {
     InviteKind.satpam => 'koordinator keamanan',
     InviteKind.pengurus => 'ketua',
     _ => 'pengurus',
   };
+  final hint = targetEmailHint?.trim() ?? '';
   return switch (status) {
     RemoteInviteStatus.used =>
       'Link ini sudah dipakai. Satu link hanya untuk satu orang. Minta link baru ke $sender.',
     RemoteInviteStatus.expired =>
-      'Link ini sudah lewat 7 hari dan tidak berlaku lagi. Minta link baru ke $sender.',
+      'Link ini sudah kedaluwarsa dan tidak berlaku lagi. Minta link baru ke $sender.',
     RemoteInviteStatus.revoked =>
       'Link ini sudah dibatalkan oleh $sender. Minta link baru kalau memang diundang.',
     RemoteInviteStatus.notFound =>
       'Kode tidak ditemukan. Periksa lagi kodenya, atau tempel link lengkap dari WhatsApp.',
+    RemoteInviteStatus.notForYou when emailUnverified =>
+      'Email akun Anda belum terverifikasi. Masuk dengan akun Google yang dipakai saat diundang.',
+    RemoteInviteStatus.notForYou when hint.isNotEmpty =>
+      'Link ini dibuat untuk akun $hint. Masuk dengan akun itu, atau minta $sender membuat link untuk email Anda.',
+    RemoteInviteStatus.notForYou =>
+      'Link ini dibuat untuk akun lain. Minta $sender membuat link untuk email Anda.',
     RemoteInviteStatus.active => '',
   };
 }
@@ -890,7 +902,14 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
         }
         final preview = previewRes.valueOrNull!;
         if (!preview.isActive) {
-          _showDeadInvite(inviteStatusMessage(preview.status, preview.kind));
+          _showDeadInvite(
+            inviteStatusMessage(
+              preview.status,
+              preview.kind,
+              targetEmailHint: preview.targetEmailHint,
+              emailUnverified: preview.emailUnverified,
+            ),
+          );
           return;
         }
         setState(() => _deadInviteMessage = null);

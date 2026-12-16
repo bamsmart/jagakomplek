@@ -2284,4 +2284,61 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String get hoStatusExpired => 'Kadaluwarsa';
+
+  @override
+  String get inviteEmailLabel => 'Email Google calon pangurus';
+
+  @override
+  String get inviteEmailHint => 'nami@gmail.com';
+
+  @override
+  String get inviteBoundNote =>
+      'Link ngan ukur bisa dibuka ku akun Google kalayan email ieu sarta lumaku 24 jam. Kirim langsung ka jalmana, ulah ka grup.';
+
+  @override
+  String get inviteEmailRequired => 'Eusian heula email Google calon pangurus.';
+
+  @override
+  String get bankChangeListTitle => 'Parobahan rekening';
+
+  @override
+  String bankChangeRequestedBy(String name) {
+    return 'Diajukeun ku $name';
+  }
+
+  @override
+  String get bankChangeWaitingOther =>
+      'Ngantosan persetujuan pangurus inti sanés.';
+
+  @override
+  String bankChangeEffectiveAt(String time) {
+    return 'Lumaku ti $time.';
+  }
+
+  @override
+  String get bankChangeApprove => 'Satujuan';
+
+  @override
+  String get bankChangeReject => 'Tolak';
+
+  @override
+  String get bankChangeCancel => 'Batalkeun';
+
+  @override
+  String get bankChangeSavedPending =>
+      'Parobahan rekening dikirim. Rekening heubeul tetep dipaké nepi ka pangurus inti sanés nyatujuan, teras aya waktu antosan 24 jam.';
+
+  @override
+  String get bankChangeSavedApproved =>
+      'Rekening anyar lumaku 24 jam deui. Sadaya warga parantos dibéjaan.';
+
+  @override
+  String get bankChangeApproved =>
+      'Disatujuan. Rekening anyar lumaku 24 jam deui sarta sadaya warga dibéjaan.';
+
+  @override
+  String get bankChangeRejected => 'Parobahan rekening ditolak.';
+
+  @override
+  String get bankChangeCancelled => 'Parobahan rekening dibatalkeun.';
 }

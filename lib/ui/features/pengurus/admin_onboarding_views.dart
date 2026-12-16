@@ -571,8 +571,18 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
   String? _error;
   bool _busy = false;
   bool _loadedFromServer = false;
+  final TextEditingController _email = TextEditingController();
+
+  /// Email the last cloud link was made for, shown in the WhatsApp message.
+  String? _inviteEmail;
 
   KomplekRepository get _repo => widget.repository;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    super.dispose();
+  }
 
   /// Cloud mode: invites live on the server (Tahap 2.3), not on this phone.
   SupabaseRpcGateway? get _rpc {
@@ -601,11 +611,16 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
     setState(() {});
   }
 
-  String _message(ComplexInvite i) =>
-      'Halo, Anda diundang menjadi ${i.position?.label ?? 'pengurus'} di '
-      '${_repo.config.complexName} lewat aplikasi Jaga Komplek. '
-      'Pasang aplikasinya, lalu buka link ini: ${i.link} '
-      '(berlaku 7 hari, hanya untuk satu orang).';
+  String _message(ComplexInvite i) {
+    final email = _inviteEmail;
+    final account = email == null
+        ? 'hanya untuk satu orang'
+        : 'hanya bisa dibuka akun Google $email';
+    return 'Halo, Anda diundang menjadi ${i.position?.label ?? 'pengurus'} di '
+        '${_repo.config.complexName} lewat aplikasi Jaga Komplek. '
+        'Pasang aplikasinya, lalu buka link ini: ${i.link} '
+        '(berlaku 24 jam, $account). Mohon jangan diteruskan ke orang lain.';
+  }
 
   Future<void> _create() async {
     if (_busy) return;
@@ -618,12 +633,20 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
       });
       return;
     }
+    final email = _email.text.trim().toLowerCase();
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _error = context.l10n.inviteEmailRequired);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final res = await rpc.createCommitteeInvite(_position.serverCode);
+      final res = await rpc.createCommitteeInvite(
+        _position.serverCode,
+        targetEmail: email,
+      );
       if (!mounted) return;
       if (res.isFailure) {
         setState(() => _error = res.errorOrNull!.message);
@@ -631,12 +654,13 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
       }
       final now = _repo.nowWib;
       setState(() {
+        _inviteEmail = email;
         _invite = ComplexInvite(
           code: res.valueOrNull!,
           kind: InviteKind.pengurus,
           position: _position,
           createdAtWib: now,
-          expiresAtWib: now.add(ComplexInvite.validity),
+          expiresAtWib: now.add(ComplexInvite.committeeValidity),
           createdByName: _repo.currentUser.fullName,
         );
       });
@@ -738,6 +762,29 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
             key: const ValueKey<String>('invite_warning_text'),
             style: TextStyle(
               color: AppColors.warningText,
+              fontSize: 14,
+              height: 1.4,
+            ),
+          ),
+        ],
+        if (invite == null && _rpc != null) ...<Widget>[
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey<String>('invite_email_field'),
+            controller: _email,
+            keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            decoration: InputDecoration(
+              labelText: context.l10n.inviteEmailLabel,
+              hintText: context.l10n.inviteEmailHint,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            context.l10n.inviteBoundNote,
+            key: const ValueKey<String>('invite_bound_note'),
+            style: TextStyle(
+              color: AppColors.textSecondary,
               fontSize: 14,
               height: 1.4,
             ),
@@ -2926,17 +2973,21 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
         });
         return;
       }
+      final change = res.valueOrNull!;
+      final l10n = context.l10n;
       await _reloadCloud(context);
       if (!mounted) return;
       final tail = number.length > 4
           ? number.substring(number.length - 4)
           : number;
-      _closeAfterSave(
-        context,
-        _editingId == null
-            ? 'Rekening $bank ****$tail tersimpan.'
-            : 'Rekening $bank ****$tail diperbarui.',
-      );
+      _closeAfterSave(context, switch (change.status) {
+        BankAccountChangeStatus.pending => l10n.bankChangeSavedPending,
+        BankAccountChangeStatus.approved => l10n.bankChangeSavedApproved,
+        BankAccountChangeStatus.applied =>
+          _editingId == null
+              ? 'Rekening $bank ****$tail tersimpan.'
+              : 'Rekening $bank ****$tail diperbarui.',
+      });
       return;
     }
     if (_cloudWriteUnavailable(context, widget.repository)) {
@@ -3033,6 +3084,8 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
           const SizedBox(height: 10),
           Text(_saved!, style: TextStyle(color: AppColors.successText)),
         ],
+        if (_cloudRpc(context, widget.repository) case final rpc?)
+          _BankChangeList(rpc: rpc),
         if (accounts.isNotEmpty) ...<Widget>[
           const SizedBox(height: 16),
           for (final a in accounts)
@@ -3055,6 +3108,186 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
                 onPressed: _busy ? null : () => _startEdit(a),
               ),
             ),
+        ],
+      ],
+    );
+  }
+}
+
+/// AB-02: open bank account changes. Another core officer approves or
+/// rejects; the requester can cancel until the change takes effect.
+class _BankChangeList extends StatefulWidget {
+  const _BankChangeList({required this.rpc});
+
+  final SupabaseRpcGateway rpc;
+
+  @override
+  State<_BankChangeList> createState() => _BankChangeListState();
+}
+
+class _BankChangeListState extends State<_BankChangeList> {
+  List<RemoteBankAccountChangeRow> _rows = const <RemoteBankAccountChangeRow>[];
+  bool _busy = false;
+  String? _message;
+  bool _messageIsError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final res = await widget.rpc.listBankAccountChanges();
+    if (!mounted) return;
+    final rows = res.valueOrNull;
+    if (rows == null) return;
+    setState(() => _rows = rows.where((r) => r.isOpen).toList());
+  }
+
+  Future<void> _run(
+    Future<AppResult<void>> Function() action,
+    String doneMessage,
+  ) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    final res = await action();
+    if (!mounted) return;
+    if (res.isSuccess) {
+      unawaited(HapticFeedback.mediumImpact());
+      await _reloadCloud(context);
+      if (!mounted) return;
+    }
+    setState(() {
+      _busy = false;
+      _messageIsError = res.isFailure;
+      _message = res.isFailure ? res.errorOrNull!.message : doneMessage;
+    });
+    await _load();
+  }
+
+  String _accountLabel(String bank, String number) {
+    final digits = BankAccountNumber.digitsOf(number);
+    final tail = digits.length > 4
+        ? digits.substring(digits.length - 4)
+        : digits;
+    return '$bank ****$tail';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_rows.isEmpty && _message == null) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    return Column(
+      key: const ValueKey<String>('bank_change_list'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const SizedBox(height: 16),
+        Text(
+          l10n.bankChangeListTitle,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        ),
+        for (final r in _rows)
+          Card(
+            key: ValueKey<String>('bank_change_${r.id}'),
+            margin: const EdgeInsets.only(top: 8),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(
+                    '${r.oldBankName ?? '-'} ${r.oldAccountMasked ?? ''} → '
+                    '${_accountLabel(r.newBankName, r.newAccountNumber)} '
+                    '(a.n. ${r.newHolderName})',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    r.status == 'menunggu'
+                        ? '${l10n.bankChangeRequestedBy(r.requestedByName)}. '
+                              '${l10n.bankChangeWaitingOther}'
+                        : l10n.bankChangeEffectiveAt(
+                            r.effectiveAt == null
+                                ? '-'
+                                : '${WibDateTime.formatDayMonthYear(WibDateTime.toWib(r.effectiveAt!))} '
+                                      '${WibDateTime.formatClock(WibDateTime.toWib(r.effectiveAt!))}',
+                          ),
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: <Widget>[
+                      if (r.status == 'menunggu' &&
+                          !r.requestedByMe) ...<Widget>[
+                        FilledButton(
+                          key: ValueKey<String>('bank_change_approve_${r.id}'),
+                          onPressed: _busy
+                              ? null
+                              : () => unawaited(
+                                  _run(
+                                    () => widget.rpc.decideBankAccountChange(
+                                      changeId: r.id,
+                                      approve: true,
+                                    ),
+                                    l10n.bankChangeApproved,
+                                  ),
+                                ),
+                          child: Text(l10n.bankChangeApprove),
+                        ),
+                        OutlinedButton(
+                          key: ValueKey<String>('bank_change_reject_${r.id}'),
+                          onPressed: _busy
+                              ? null
+                              : () => unawaited(
+                                  _run(
+                                    () => widget.rpc.decideBankAccountChange(
+                                      changeId: r.id,
+                                      approve: false,
+                                    ),
+                                    l10n.bankChangeRejected,
+                                  ),
+                                ),
+                          child: Text(l10n.bankChangeReject),
+                        ),
+                      ] else
+                        OutlinedButton(
+                          key: ValueKey<String>('bank_change_cancel_${r.id}'),
+                          onPressed: _busy
+                              ? null
+                              : () => unawaited(
+                                  _run(
+                                    () => widget.rpc.cancelBankAccountChange(
+                                      r.id,
+                                    ),
+                                    l10n.bankChangeCancelled,
+                                  ),
+                                ),
+                          child: Text(l10n.bankChangeCancel),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        if (_message != null) ...<Widget>[
+          const SizedBox(height: 8),
+          Text(
+            _message!,
+            style: TextStyle(
+              color: _messageIsError
+                  ? AppColors.dangerText
+                  : AppColors.successText,
+            ),
+          ),
         ],
       ],
     );

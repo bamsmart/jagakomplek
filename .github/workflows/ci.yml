@@ -102,6 +102,7 @@ jobs:
           deno check supabase/functions/send-push/index.ts
           deno check supabase/functions/quota-check/index.ts
           deno check supabase/functions/archive-photos/index.ts
+          deno check supabase/functions/cleanup-uploads/index.ts
 
   verify-flutter:
     name: Format, Analyze, Test & Build

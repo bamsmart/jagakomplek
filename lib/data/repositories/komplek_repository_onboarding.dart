@@ -592,7 +592,7 @@ extension KomplekOnboarding on KomplekRepository {
       kind: InviteKind.pengurus,
       position: position,
       createdAtWib: nowWib,
-      expiresAtWib: nowWib.add(ComplexInvite.validity),
+      expiresAtWib: nowWib.add(ComplexInvite.committeeValidity),
       createdByName: _currentUser.fullName,
     );
     _invites.insert(0, invite);

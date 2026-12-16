@@ -2,12 +2,17 @@
 // Verifies a Firebase Auth ID token and attaches `{"role": "authenticated"}` (and
 // `{"kind": "pos"}` when bound in `pos_devices`) via Google Identity Toolkit REST API.
 // Keeps Firebase on the Rp0 Spark plan (no paid Cloud Functions required).
+//
+// AB-03: anonymous accounts that are not a paired HP Pos get `kind: "anon"`
+// so the database can tell them apart, and claim requests are limited per
+// account and per IP through `claims_rate_check` (service role only).
 
 import {
   corsHeaders,
   jsonResponse,
   mintGoogleAccessToken,
   parseServiceAccount,
+  type VerifiedFirebaseToken,
   verifyFirebaseIdToken,
 } from '../_shared/firebase_admin.ts';
 
@@ -26,6 +31,59 @@ async function isPairedPosDevice(uid: string): Promise<boolean> {
   if (!res.ok) return false;
   const rows = (await res.json()) as Array<{ id: string }>;
   return rows.length > 0;
+}
+
+function clientIp(req: Request): string | null {
+  const cf = req.headers.get('cf-connecting-ip')?.trim();
+  if (cf) return cf.slice(0, 64);
+  const real = req.headers.get('x-real-ip')?.trim();
+  if (real) return real.slice(0, 64);
+  const parts = (req.headers.get('x-forwarded-for') ?? '')
+    .split(',')
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0);
+  return parts.length > 0 ? parts[parts.length - 1].slice(0, 64) : null;
+}
+
+/// Returns false when this account or IP asked for claims too often. Fails
+/// open (returns true) when the check itself cannot run, so a database hiccup
+/// does not lock everyone out.
+async function withinClaimsRateLimit(
+  uid: string,
+  ip: string | null,
+  isAnonymous: boolean,
+): Promise<boolean> {
+  const supabaseUrl = Deno.env.get('SUPABASE_URL');
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!supabaseUrl || !serviceKey) return true;
+  try {
+    const res = await fetch(`${supabaseUrl}/rest/v1/rpc/claims_rate_check`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ p_uid: uid, p_ip: ip, p_is_anonymous: isAnonymous }),
+    });
+    if (!res.ok) {
+      console.warn(`claims_rate_check failed (${res.status})`);
+      return true;
+    }
+    return (await res.json()) !== false;
+  } catch (err) {
+    console.warn('claims_rate_check error:', err instanceof Error ? err.message : String(err));
+    return true;
+  }
+}
+
+function signInProvider(token: VerifiedFirebaseToken): string {
+  const firebase = token.firebase;
+  if (firebase && typeof firebase === 'object') {
+    const provider = (firebase as Record<string, unknown>).sign_in_provider;
+    if (typeof provider === 'string') return provider;
+  }
+  return '';
 }
 
 Deno.serve(async (req: Request) => {
@@ -47,8 +105,12 @@ Deno.serve(async (req: Request) => {
 
     const sa = parseServiceAccount();
     const verified = await verifyFirebaseIdToken(idToken, sa.project_id);
+    const isAnonymous = signInProvider(verified) === 'anonymous';
+    if (!(await withinClaimsRateLimit(verified.sub, clientIp(req), isAnonymous))) {
+      return jsonResponse({ ok: false, error: 'Too many requests' }, 429);
+    }
     const isPos = await isPairedPosDevice(verified.sub);
-    const desiredKind = isPos ? 'pos' : 'user';
+    const desiredKind = isPos ? 'pos' : isAnonymous ? 'anon' : 'user';
 
     // Short-circuit if custom claims are already up to date
     if (verified.role === 'authenticated' && (verified.kind ?? 'user') === desiredKind) {

@@ -4093,6 +4093,102 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Kedaluwarsa'**
   String get hoStatusExpired;
+
+  /// No description provided for @inviteEmailLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Email Google calon pengurus'**
+  String get inviteEmailLabel;
+
+  /// No description provided for @inviteEmailHint.
+  ///
+  /// In id, this message translates to:
+  /// **'nama@gmail.com'**
+  String get inviteEmailHint;
+
+  /// No description provided for @inviteBoundNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Link hanya bisa dibuka akun Google dengan email ini dan berlaku 24 jam. Kirim langsung ke orangnya, jangan ke grup.'**
+  String get inviteBoundNote;
+
+  /// No description provided for @inviteEmailRequired.
+  ///
+  /// In id, this message translates to:
+  /// **'Isi email Google calon pengurus dulu.'**
+  String get inviteEmailRequired;
+
+  /// No description provided for @bankChangeListTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Perubahan rekening'**
+  String get bankChangeListTitle;
+
+  /// No description provided for @bankChangeRequestedBy.
+  ///
+  /// In id, this message translates to:
+  /// **'Diajukan {name}'**
+  String bankChangeRequestedBy(String name);
+
+  /// No description provided for @bankChangeWaitingOther.
+  ///
+  /// In id, this message translates to:
+  /// **'Menunggu persetujuan pengurus inti lain.'**
+  String get bankChangeWaitingOther;
+
+  /// No description provided for @bankChangeEffectiveAt.
+  ///
+  /// In id, this message translates to:
+  /// **'Berlaku mulai {time}.'**
+  String bankChangeEffectiveAt(String time);
+
+  /// No description provided for @bankChangeApprove.
+  ///
+  /// In id, this message translates to:
+  /// **'Setujui'**
+  String get bankChangeApprove;
+
+  /// No description provided for @bankChangeReject.
+  ///
+  /// In id, this message translates to:
+  /// **'Tolak'**
+  String get bankChangeReject;
+
+  /// No description provided for @bankChangeCancel.
+  ///
+  /// In id, this message translates to:
+  /// **'Batalkan'**
+  String get bankChangeCancel;
+
+  /// No description provided for @bankChangeSavedPending.
+  ///
+  /// In id, this message translates to:
+  /// **'Perubahan rekening dikirim. Rekening lama tetap dipakai sampai pengurus inti lain menyetujui, lalu ada masa tunggu 24 jam.'**
+  String get bankChangeSavedPending;
+
+  /// No description provided for @bankChangeSavedApproved.
+  ///
+  /// In id, this message translates to:
+  /// **'Rekening baru berlaku 24 jam lagi. Semua warga sudah diberi tahu.'**
+  String get bankChangeSavedApproved;
+
+  /// No description provided for @bankChangeApproved.
+  ///
+  /// In id, this message translates to:
+  /// **'Disetujui. Rekening baru berlaku 24 jam lagi dan semua warga diberi tahu.'**
+  String get bankChangeApproved;
+
+  /// No description provided for @bankChangeRejected.
+  ///
+  /// In id, this message translates to:
+  /// **'Perubahan rekening ditolak.'**
+  String get bankChangeRejected;
+
+  /// No description provided for @bankChangeCancelled.
+  ///
+  /// In id, this message translates to:
+  /// **'Perubahan rekening dibatalkan.'**
+  String get bankChangeCancelled;
 }
 
 class _AppLocalizationsDelegate

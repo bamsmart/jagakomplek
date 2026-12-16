@@ -114,6 +114,41 @@ final class SupabaseErrorMapper {
   );
 
   static const List<(String, String)> _formErrors = <(String, String)>[
+    // AB-01..AB-05 (0079-0083).
+    (
+      'EMERGENCY_NEEDS_CONFIRMATION',
+      'Alarm dicatat, tapi tidak dibunyikan karena tombol sudah ditekan berkali-kali. Pengurus diberi tahu.',
+    ),
+    (
+      'ANONYMOUS_NOT_ALLOWED',
+      'Masuk dulu dengan akun Google untuk melanjutkan.',
+    ),
+    (
+      'EMAIL_NOT_VERIFIED',
+      'Email akun Anda belum terverifikasi. Masuk dengan akun Google yang emailnya sama dengan undangan.',
+    ),
+    (
+      'INVITE_NOT_FOR_YOU',
+      'Link ini dibuat untuk akun lain. Minta pengurus membuat link untuk email Anda.',
+    ),
+    (
+      'INVITE_TARGET_REQUIRED',
+      'Isi email Google calon pengurus yang diundang.',
+    ),
+    ('INVALID_TARGET_EMAIL', 'Periksa email calon pengurus.'),
+    ('INVALID_TARGET', 'Undangan ini tidak bisa dibuat untuk akun tersebut.'),
+    (
+      'INVITE_LIMIT',
+      'Terlalu banyak undangan pengurus yang masih aktif atau dibuat hari ini. Batalkan yang tidak dipakai, atau coba lagi besok.',
+    ),
+    (
+      'TOO_NEW',
+      'Pengurus baru bisa mengundang pengurus lain setelah 7 hari menjabat. Minta ketua yang mengundang.',
+    ),
+    (
+      'CHANGE_PENDING',
+      'Masih ada perubahan rekening yang menunggu. Selesaikan atau batalkan dulu.',
+    ),
     // Alur satpam inti (0032).
     ('INVALID_RATE', 'Isi gaji dan tarif per shift dengan angka yang wajar.'),
     ('SHIFT_PASSED', 'Shift ini sudah selesai, tidak bisa diganti.'),
@@ -395,6 +430,13 @@ final class SupabaseErrorMapper {
         code: 'POS_REVOKED',
         message:
             'Perangkat HP Pos ini telah dicabut aksesnya oleh pengurus. Minta kode aktivasi baru dari pengurus.',
+      );
+    }
+    if (upper.contains('STORAGE_QUOTA')) {
+      return const AppException(
+        code: 'STORAGE_QUOTA',
+        message:
+            'Batas unggah foto hari ini sudah tercapai. Coba lagi besok atau hubungi pengurus.',
       );
     }
     if (upper.contains('42501') ||
@@ -1016,68 +1058,24 @@ class SupabaseRpcGateway {
     });
   }
 
-  Future<AppResult<String>> submitRegistrationByAddress({
-    required String joinCode,
-    required String fullName,
-    required String phone,
-    required String block,
-    required String number,
-    String memberType = 'owner',
+  /// Committee invite bound to one Google account (AB-01): only the person
+  /// signed in with [targetEmail] can open it, and it lasts 24 hours.
+  Future<AppResult<String>> createCommitteeInvite(
+    String roleCode, {
+    required String targetEmail,
   }) {
-    return _guard(() async {
-      final res = await _transport
-          .callRpc('submit_registration_by_address', <String, dynamic>{
-            'p_join_code': joinCode,
-            'p_full_name': fullName,
-            'p_phone': phone,
-            'p_block': block,
-            'p_number': number,
-            'p_member_type': memberType,
-          });
-      final value = res['value'] ?? res['request_id'];
-      if (value is! String || value.isEmpty) {
-        throw const FormatException(
-          'Format respon submit_registration_by_address tidak valid',
-        );
-      }
-      return value;
-    });
-  }
-
-  Future<AppResult<String>> createCommitteeInvite(String roleCode) {
     return _guard(() async {
       final res = await _transport.callRpc(
         'create_committee_invite',
-        <String, dynamic>{'p_role_code': roleCode},
+        <String, dynamic>{
+          'p_role_code': roleCode,
+          'p_target_email': targetEmail.trim(),
+        },
       );
       final value = res['value'] ?? res['code'];
       if (value is! String || value.isEmpty) {
         throw const FormatException(
           'Format respon create_committee_invite tidak valid',
-        );
-      }
-      return value;
-    });
-  }
-
-  Future<AppResult<String>> acceptCommitteeInvite({
-    required String code,
-    required String fullName,
-    String phone = '',
-  }) {
-    return _guard(() async {
-      final res = await _transport.callRpc(
-        'accept_committee_invite',
-        <String, dynamic>{
-          'p_code': code,
-          'p_full_name': fullName,
-          'p_phone': phone,
-        },
-      );
-      final value = res['value'] ?? res['complex_id'];
-      if (value is! String || value.isEmpty) {
-        throw const FormatException(
-          'Format respon accept_committee_invite tidak valid',
         );
       }
       return value;
@@ -1321,9 +1319,11 @@ class SupabaseRpcGateway {
     });
   }
 
-  /// Tahap 4: bank account saved on the server (new when [bankAccountId] is
-  /// null).
-  Future<AppResult<String>> upsertBankAccount({
+  /// Tahap 4 + AB-02: saves a bank account. A new first account or a label
+  /// change applies at once; changing the bank, number or holder of an
+  /// existing account needs another executive's approval and takes effect
+  /// 24 hours after approval.
+  Future<AppResult<RemoteBankAccountChange>> upsertBankAccount({
     String? bankAccountId,
     required String bankName,
     required String accountNumber,
@@ -1332,14 +1332,57 @@ class SupabaseRpcGateway {
   }) {
     return _guard(() async {
       final res = await _transport
-          .callRpc('upsert_bank_account', <String, dynamic>{
+          .callRpc('request_bank_account_change', <String, dynamic>{
             'p_bank_account_id': bankAccountId,
             'p_bank_name': bankName,
             'p_account_number': accountNumber,
             'p_holder_name': holderName,
             'p_holder_role_label': holderRoleLabel,
           });
-      return _idFrom(res, 'upsert_bank_account');
+      return RemoteBankAccountChange.fromJson(res);
+    });
+  }
+
+  /// AB-02: open and recent bank account changes of the active complex.
+  Future<AppResult<List<RemoteBankAccountChangeRow>>> listBankAccountChanges() {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'list_bank_account_changes',
+        const <String, dynamic>{},
+      );
+      final raw = res['value'] ?? res['items'];
+      if (raw is! List) return const <RemoteBankAccountChangeRow>[];
+      return <RemoteBankAccountChangeRow>[
+        for (final item in raw)
+          if (item is Map)
+            RemoteBankAccountChangeRow.fromJson(
+              Map<String, dynamic>.from(item),
+            ),
+      ];
+    });
+  }
+
+  /// AB-02: another executive approves or rejects a bank account change.
+  Future<AppResult<void>> decideBankAccountChange({
+    required String changeId,
+    required bool approve,
+    String? note,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('decide_bank_account_change', <String, dynamic>{
+        'p_change_id': changeId,
+        'p_approve': approve,
+        'p_note': note,
+      });
+    });
+  }
+
+  /// AB-02: cancels a bank account change before it takes effect.
+  Future<AppResult<void>> cancelBankAccountChange(String changeId) {
+    return _guard(() async {
+      await _transport.callRpc('cancel_bank_account_change', <String, dynamic>{
+        'p_change_id': changeId,
+      });
     });
   }
 
@@ -1494,6 +1537,15 @@ class SupabaseRpcGateway {
     );
   }
 
+  /// Some RPCs answer `{"error": CODE}` instead of raising, so a wrong code
+  /// still counts toward the server's attempt limit (AB-03).
+  static void _throwIfErrorPayload(Map<String, dynamic> res) {
+    final error = res['error'];
+    if (error is String && error.isNotEmpty) {
+      throw Exception(error);
+    }
+  }
+
   static String _idFrom(Map<String, dynamic> res, String fn) {
     final value = res['value'] ?? res['id'];
     if (value is! String || value.isEmpty) {
@@ -1524,6 +1576,7 @@ class SupabaseRpcGateway {
             'p_member_type': memberType,
             'p_house_status': houseRented ? 'rented' : 'occupied',
           });
+      _throwIfErrorPayload(res);
       return RemoteSubmittedRegistration.fromJson(res);
     });
   }
@@ -1547,6 +1600,7 @@ class SupabaseRpcGateway {
             'p_member_type': memberType,
             'p_house_status': houseRented ? 'rented' : 'occupied',
           });
+      _throwIfErrorPayload(res);
       return RemoteSubmittedRegistration.fromJson(res);
     });
   }
@@ -2083,6 +2137,11 @@ class SupabaseRpcGateway {
         throw const FormatException(
           'Format respon trigger_emergency_alert tidak valid',
         );
+      }
+      // AB-05: recorded, but not sounded after many presses. The resident
+      // sees the direct call buttons instead.
+      if (res['needs_confirmation'] == true) {
+        throw Exception('EMERGENCY_NEEDS_CONFIRMATION');
       }
       return alertId;
     });
@@ -3558,7 +3617,16 @@ class RemoteComplexDirectoryEntry {
 }
 
 /// Status of an invite code as reported by `preview_invite` (0018).
-enum RemoteInviteStatus { active, used, expired, revoked, notFound }
+enum RemoteInviteStatus {
+  active,
+  used,
+  expired,
+  revoked,
+  notFound,
+
+  /// A committee link bound to another Google account (AB-01, 0079).
+  notForYou,
+}
 
 /// What a code opens, before the person fills in anything (Tahap 2.1).
 @immutable
@@ -3572,6 +3640,8 @@ class RemoteInvitePreview {
     this.guardName,
     this.inviterName,
     this.expiresAt,
+    this.targetEmailHint,
+    this.emailUnverified = false,
   });
 
   factory RemoteInvitePreview.fromJson(Map<String, dynamic> json) {
@@ -3581,6 +3651,7 @@ class RemoteInvitePreview {
       'expired' => RemoteInviteStatus.expired,
       'revoked' => RemoteInviteStatus.revoked,
       'not_found' => RemoteInviteStatus.notFound,
+      'not_for_you' => RemoteInviteStatus.notForYou,
       _ => throw const FormatException(
         'Format respon preview_invite tidak valid',
       ),
@@ -3601,6 +3672,8 @@ class RemoteInvitePreview {
       guardName: json['guard_name'] as String?,
       inviterName: json['inviter_name'] as String?,
       expiresAt: expires is String ? DateTime.tryParse(expires) : null,
+      targetEmailHint: json['target_email_hint'] as String?,
+      emailUnverified: json['email_unverified'] == true,
     );
   }
 
@@ -3612,6 +3685,12 @@ class RemoteInvitePreview {
   final String? guardName;
   final String? inviterName;
   final DateTime? expiresAt;
+
+  /// Masked email the link is meant for, e.g. `bu***@gmail.com` (AB-01).
+  final String? targetEmailHint;
+
+  /// The signed-in account's email is not verified yet (AB-01).
+  final bool emailUnverified;
 
   bool get isActive => status == RemoteInviteStatus.active;
 }
@@ -3937,4 +4016,106 @@ class RemotePhoneChangeRequest {
   final String? houseLabel;
   final String currentPhone;
   final String pendingPhone;
+}
+
+/// What happened to a bank account save (AB-02, 0080).
+enum BankAccountChangeStatus {
+  /// Applied right away (first account, or only the label changed).
+  applied,
+
+  /// Waiting for another executive's approval.
+  pending,
+
+  /// Approved; takes effect at [RemoteBankAccountChange.effectiveAt].
+  approved,
+}
+
+@immutable
+class RemoteBankAccountChange {
+  const RemoteBankAccountChange({
+    required this.status,
+    this.changeId,
+    this.bankAccountId,
+    this.effectiveAt,
+  });
+
+  factory RemoteBankAccountChange.fromJson(Map<String, dynamic> json) {
+    final status = switch (json['status']) {
+      'berlaku' => BankAccountChangeStatus.applied,
+      'menunggu' => BankAccountChangeStatus.pending,
+      'disetujui' => BankAccountChangeStatus.approved,
+      _ => throw const FormatException(
+        'Format respon request_bank_account_change tidak valid',
+      ),
+    };
+    final effective = json['effective_at'];
+    return RemoteBankAccountChange(
+      status: status,
+      changeId: json['change_id'] as String?,
+      bankAccountId: json['bank_account_id'] as String?,
+      effectiveAt: effective is String ? DateTime.tryParse(effective) : null,
+    );
+  }
+
+  final BankAccountChangeStatus status;
+  final String? changeId;
+  final String? bankAccountId;
+  final DateTime? effectiveAt;
+}
+
+/// One row of `list_bank_account_changes` (AB-02, 0080).
+@immutable
+class RemoteBankAccountChangeRow {
+  const RemoteBankAccountChangeRow({
+    required this.id,
+    required this.status,
+    required this.newBankName,
+    required this.newAccountNumber,
+    required this.newHolderName,
+    required this.requestedByName,
+    required this.requestedByMe,
+    this.bankAccountId,
+    this.oldBankName,
+    this.oldAccountMasked,
+    this.oldHolderName,
+    this.decidedByName,
+    this.effectiveAt,
+  });
+
+  factory RemoteBankAccountChangeRow.fromJson(Map<String, dynamic> json) {
+    final effective = json['effective_at'];
+    return RemoteBankAccountChangeRow(
+      id: (json['id'] as String?) ?? '',
+      status: (json['status'] as String?) ?? '',
+      bankAccountId: json['bank_account_id'] as String?,
+      oldBankName: json['old_bank_name'] as String?,
+      oldAccountMasked: json['old_account_masked'] as String?,
+      oldHolderName: json['old_holder_name'] as String?,
+      newBankName: (json['new_bank_name'] as String?) ?? '',
+      newAccountNumber: (json['new_account_number'] as String?) ?? '',
+      newHolderName: (json['new_holder_name'] as String?) ?? '',
+      requestedByName: (json['requested_by_name'] as String?) ?? '',
+      requestedByMe: json['requested_by_me'] == true,
+      decidedByName: json['decided_by_name'] as String?,
+      effectiveAt: effective is String ? DateTime.tryParse(effective) : null,
+    );
+  }
+
+  final String id;
+
+  /// `menunggu`, `disetujui`, `ditolak`, `dibatalkan` or `berlaku`.
+  final String status;
+  final String? bankAccountId;
+  final String? oldBankName;
+  final String? oldAccountMasked;
+  final String? oldHolderName;
+  final String newBankName;
+  final String newAccountNumber;
+  final String newHolderName;
+  final String requestedByName;
+  final bool requestedByMe;
+  final String? decidedByName;
+  final DateTime? effectiveAt;
+
+  bool get isOpen => status == 'menunggu' || status == 'disetujui';
 }

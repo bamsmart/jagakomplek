@@ -2279,4 +2279,62 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hoStatusExpired => 'Expired';
+
+  @override
+  String get inviteEmailLabel => 'Google email of the new officer';
+
+  @override
+  String get inviteEmailHint => 'name@gmail.com';
+
+  @override
+  String get inviteBoundNote =>
+      'Only the Google account with this email can open the link, and it lasts 24 hours. Send it straight to that person, not to a group.';
+
+  @override
+  String get inviteEmailRequired =>
+      'Enter the new officer\'s Google email first.';
+
+  @override
+  String get bankChangeListTitle => 'Bank account changes';
+
+  @override
+  String bankChangeRequestedBy(String name) {
+    return 'Requested by $name';
+  }
+
+  @override
+  String get bankChangeWaitingOther =>
+      'Waiting for another core officer to approve.';
+
+  @override
+  String bankChangeEffectiveAt(String time) {
+    return 'Takes effect from $time.';
+  }
+
+  @override
+  String get bankChangeApprove => 'Approve';
+
+  @override
+  String get bankChangeReject => 'Reject';
+
+  @override
+  String get bankChangeCancel => 'Cancel change';
+
+  @override
+  String get bankChangeSavedPending =>
+      'Change sent. The old account stays in use until another core officer approves, then there is a 24-hour wait.';
+
+  @override
+  String get bankChangeSavedApproved =>
+      'The new account takes effect in 24 hours. All residents have been told.';
+
+  @override
+  String get bankChangeApproved =>
+      'Approved. The new account takes effect in 24 hours and all residents are told.';
+
+  @override
+  String get bankChangeRejected => 'Change rejected.';
+
+  @override
+  String get bankChangeCancelled => 'Change cancelled.';
 }

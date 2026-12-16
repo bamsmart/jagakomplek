@@ -141,7 +141,10 @@ void main() {
   group('Tahap 4: RPC kesiapan', () {
     test('parameter RPC sesuai migrasi 0020', () async {
       final rpc = _FakeRpcTransport()
-        ..responses['upsert_bank_account'] = <String, dynamic>{'value': 'b1'}
+        ..responses['request_bank_account_change'] = <String, dynamic>{
+          'status': 'berlaku',
+          'bank_account_id': 'b1',
+        }
         ..responses['set_opening_balance'] = <String, dynamic>{'value': 'o1'};
       final gw = SupabaseRpcGateway(rpc);
       expect(
@@ -149,10 +152,13 @@ void main() {
           bankName: 'BCA',
           accountNumber: '123',
           holderName: 'Ratna',
-        )).valueOrNull,
+        )).valueOrNull?.bankAccountId,
         'b1',
       );
-      expect(rpc.lastParams['upsert_bank_account']!['p_bank_account_id'], null);
+      expect(
+        rpc.lastParams['request_bank_account_change']!['p_bank_account_id'],
+        null,
+      );
       await gw.setOpeningBalance(
         bankAccountId: 'b1',
         amountIdr: 1000,
