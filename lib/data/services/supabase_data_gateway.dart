@@ -428,8 +428,8 @@ class SupabaseDataGateway {
           ascending: false,
           limit: 300,
         ),
-        _rpcListOptional('list_committee_members'),
-        _rpcListOptional('list_invites'),
+        _rpcListBestEffort('list_committee_members'),
+        _rpcListBestEffort('list_invites'),
         _selectListOptional(
           'extra_activities',
           complexId: complexId,
@@ -540,11 +540,11 @@ class SupabaseDataGateway {
         ratings: results[34],
         houseWatches: mergeHouseWatchRows(
           results[35],
-          await _rpcListOptional('list_active_house_watches'),
+          await _rpcListBestEffort('list_active_house_watches'),
         ),
         houseWatchChecks: results[36],
-        readiness: await _rpcMapOptional('get_complex_readiness'),
-        myOnboarding: await _rpcMapOptional('get_my_onboarding_state'),
+        readiness: await _rpcMapBestEffort('get_complex_readiness'),
+        myOnboarding: await _rpcMapBestEffort('get_my_onboarding_state'),
         accountBalances: await _rpcListOptional('get_account_balances'),
       );
     });
@@ -935,8 +935,8 @@ class SupabaseDataGateway {
               ),
               _selectListOptional('configurations', complexId: complexId),
               _selectListOptional('users', complexId: complexId),
-              _rpcListOptional('list_committee_members'),
-              _rpcListOptional('list_invites'),
+              _rpcListBestEffort('list_committee_members'),
+              _rpcListBestEffort('list_invites'),
             ],
           );
           final cfgMap = <String, dynamic>{};
@@ -954,7 +954,7 @@ class SupabaseDataGateway {
             users: results[4],
             committeeMembers: results[5],
             invites: results[6],
-            readiness: await _rpcMapOptional('get_complex_readiness'),
+            readiness: await _rpcMapBestEffort('get_complex_readiness'),
           );
         case SnapshotSlice.houseWatch:
           final results = await Future.wait<List<Map<String, dynamic>>>(
@@ -980,7 +980,7 @@ class SupabaseDataGateway {
             complexId: complexId,
             houseWatches: mergeHouseWatchRows(
               results[0],
-              await _rpcListOptional('list_active_house_watches'),
+              await _rpcListBestEffort('list_active_house_watches'),
             ),
             houseWatchChecks: results[1],
           );
@@ -1528,6 +1528,62 @@ class SupabaseDataGateway {
       ).hasMatch(text);
     }
     return false;
+  }
+
+  /// SQLSTATE classes that mean the server is busy or the connection broke
+  /// (08 connection, 40 rollback/deadlock, 53 resources, 57 cancel/timeout).
+  /// These are worth a retry, so they are never treated as "empty".
+  static const Set<String> _transientSqlStateClasses = <String>{
+    '08',
+    '40',
+    '53',
+    '57',
+  };
+
+  /// Errors a best-effort snapshot RPC may answer with without failing the
+  /// whole load: everything [isOptionalRpcError] allows, plus any other
+  /// error the database itself raised (a 5-character SQLSTATE such as P0001
+  /// or 55000). A bug in one of these helper functions must not keep the
+  /// whole app on "Data belum bisa dimuat". Network errors, HTTP status
+  /// errors and the transient SQLSTATE classes still fail the load, so the
+  /// offline cache is kept instead of being replaced with empty lists.
+  @visibleForTesting
+  static bool isBestEffortRpcError(Object err) {
+    if (isOptionalRpcError(err)) return true;
+    if (err is! PostgrestException) return false;
+    final code = err.code ?? '';
+    if (!RegExp(r'^[0-9A-Z]{5}$').hasMatch(code)) return false;
+    return !_transientSqlStateClasses.contains(code.substring(0, 2));
+  }
+
+  /// Like [_rpcListOptional], for RPCs whose data is only a helper for the
+  /// screens (committee list, invites, house watch list): a server error
+  /// yields an empty list instead of blocking the whole app.
+  Future<List<Map<String, dynamic>>> _rpcListBestEffort(String fn) async {
+    try {
+      return await _rpcListOptional(fn);
+    } catch (err) {
+      if (!isBestEffortRpcError(err)) rethrow;
+      _logBestEffortFailure(fn, err);
+      return const <Map<String, dynamic>>[];
+    }
+  }
+
+  /// Like [_rpcMapOptional], for readiness and onboarding state.
+  Future<Map<String, dynamic>> _rpcMapBestEffort(String fn) async {
+    try {
+      return await _rpcMapOptional(fn);
+    } catch (err) {
+      if (!isBestEffortRpcError(err)) rethrow;
+      _logBestEffortFailure(fn, err);
+      return const <String, dynamic>{};
+    }
+  }
+
+  void _logBestEffortFailure(String fn, Object err) {
+    if (kDebugMode) {
+      debugPrint('SupabaseDataGateway: $fn gagal, dianggap kosong: $err');
+    }
   }
 
   /// Calls a list-returning RPC; a missing function (older server) or a
