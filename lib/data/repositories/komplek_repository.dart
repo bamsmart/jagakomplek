@@ -79,6 +79,7 @@ class KomplekRepository extends ChangeNotifier {
     List<CashAdvance> cashAdvances = const <CashAdvance>[],
     Set<String> paidPayslipKeys = const <String>{},
     Set<String> lockedRatingMonths = const <String>{},
+    Map<String, DateTime> ratedHouseMonthAt = const <String, DateTime>{},
     List<AppFeedbackItem> feedbackItems = const <AppFeedbackItem>[],
     List<AccountReconciliation> reconciliations =
         const <AccountReconciliation>[],
@@ -133,6 +134,8 @@ class KomplekRepository extends ChangeNotifier {
        _cashAdvances = List<CashAdvance>.from(cashAdvances),
        _paidPayslipKeys = Set<String>.from(paidPayslipKeys),
        _lockedRatingMonths = Set<String>.from(lockedRatingMonths),
+       _ratedHouseMonthAt = Map<String, DateTime>.from(ratedHouseMonthAt),
+       _ratedHouseMonthKeys = Set<String>.from(ratedHouseMonthAt.keys),
        _feedbackItems = List<AppFeedbackItem>.from(feedbackItems),
        _reconciliations = List<AccountReconciliation>.from(reconciliations),
        _notificationPreference = notificationPreference,
@@ -1475,7 +1478,11 @@ class KomplekRepository extends ChangeNotifier {
   bool _autoScheduleActive = false;
   final Set<String> _lockedRatingMonths;
   final Set<String> _paidPayslipKeys;
-  final Set<String> _ratedHouseMonthKeys = <String>{};
+  final Set<String> _ratedHouseMonthKeys;
+
+  /// Kapan rumah mengirim penilaian satpam per bulan (`houseId_yyyy-mm`),
+  /// dipakai untuk poin keaktifan "24 jam pertama" (AB-22).
+  final Map<String, DateTime> _ratedHouseMonthAt;
 
   /// Batas durasi iuran tambahan (cicilan) supaya tagihan tidak meledak.
   static const int maxAdHocInstallmentMonths = 24;
@@ -2124,6 +2131,10 @@ class KomplekRepository extends ChangeNotifier {
     _lockedRatingMonths
       ..clear()
       ..addAll(fresh._lockedRatingMonths);
+    // Tambah saja, jangan buang: penilaian yang baru dikirim dari HP ini
+    // mungkin belum terbaca dari server.
+    _ratedHouseMonthKeys.addAll(fresh._ratedHouseMonthKeys);
+    _ratedHouseMonthAt.addAll(fresh._ratedHouseMonthAt);
     _transactions
       ..clear()
       ..addAll(fresh._transactions);
@@ -7806,6 +7817,7 @@ class KomplekRepository extends ChangeNotifier {
     }
     final prevRatings = List<GuardMonthlyRatingSummary>.from(_guardRatings);
     _ratedHouseMonthKeys.add(ratingKey);
+    _ratedHouseMonthAt[ratingKey] = nowWib;
     for (final entry in starsByGuardId.entries) {
       final note = AppInputValidators.sanitizeText(
         commentsByGuardId?[entry.key] ?? '',
@@ -7850,6 +7862,7 @@ class KomplekRepository extends ChangeNotifier {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
               _ratedHouseMonthKeys.remove(ratingKey);
+              _ratedHouseMonthAt.remove(ratingKey);
               _guardRatings
                 ..clear()
                 ..addAll(prevRatings);
@@ -7887,6 +7900,25 @@ class KomplekRepository extends ChangeNotifier {
 
   /// True dari tanggal 20 sampai akhir bulan berjalan.
   bool get isGuardRatingOpen => nowWib.day >= guardRatingOpenDay;
+
+  /// Kapan rumah aktif mengirim penilaian satpam bulan berjalan (WIB), atau
+  /// null bila belum.
+  DateTime? get guardRatingCompletedAtWib =>
+      _ratedHouseMonthAt['${currentHouse.id}_${guardRatingMonth.isoMonth}'];
+
+  /// Poin keaktifan: penilaian dikirim dalam 24 jam pertama sejak dibuka,
+  /// yaitu sebelum tanggal 21 pukul 00.00 WIB.
+  bool get ratedGuardsWithinFirst24Hours {
+    final at = guardRatingCompletedAtWib;
+    if (at == null) return false;
+    final month = guardRatingMonth;
+    // Jam WIB disimpan sebagai jam dinding; bandingkan dengan jenis DateTime
+    // yang sama supaya zona waktu HP tidak berpengaruh.
+    final deadline = at.isUtc
+        ? DateTime.utc(month.year, month.month, guardRatingOpenDay + 1)
+        : DateTime(month.year, month.month, guardRatingOpenDay + 1);
+    return at.isBefore(deadline);
+  }
 
   /// Resolves aggregate status for a house in a specific [month].
   ///

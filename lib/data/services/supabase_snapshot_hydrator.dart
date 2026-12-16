@@ -767,6 +767,19 @@ final class SupabaseSnapshotHydrator {
           if (entry.value == true) '${entry.key}',
     };
 
+    // AB-22: rumah mana yang sudah menilai satpam per bulan, dan kapan.
+    final ratedHouseMonthAt = <String, DateTime>{};
+    for (final row in snapshot.ratings) {
+      final hId = row['house_id'];
+      if (hId is! String || hId.isEmpty) continue;
+      if (row['is_coordinator_rating'] == true) continue;
+      final m = _parseBillingMonth(row['period_month'], nowWib);
+      final at = _parseTimestampWib(row['created_at']) ?? nowWib;
+      final key = '${hId}_${m.isoMonth}';
+      final prev = ratedHouseMonthAt[key];
+      if (prev == null || at.isBefore(prev)) ratedHouseMonthAt[key] = at;
+    }
+
     final ratingGroups = <String, List<Map<String, dynamic>>>{};
     for (final row in snapshot.ratings) {
       final gid = row['guard_id'];
@@ -973,6 +986,7 @@ final class SupabaseSnapshotHydrator {
       cashAdvances: cashAdvances,
       paidPayslipKeys: paidPayslipKeys,
       lockedRatingMonths: lockedRatingMonths,
+      ratedHouseMonthAt: ratedHouseMonthAt,
       transactions: transactions,
       complaints: complaints,
       announcements: announcements,

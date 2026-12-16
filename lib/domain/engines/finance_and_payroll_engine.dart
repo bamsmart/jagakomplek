@@ -462,8 +462,8 @@ final class FinanceAndPayrollEngine {
   }
 
   /// Computes monthly citizen activeness score (max 45 pts):
-  /// - Rated all guards in window (days 1–7): +10
-  /// - Completed rating within first 24 hours: +5
+  /// - Rated all guards in window (day 20 to end of month, WIB): +10
+  /// - Completed rating within first 24 hours after it opens (day 20): +5
   /// - Valid non-anonymous complaints (resolved/inProgress, non-merged): +5 each (max 15)
   /// - Paid current month dues on or before the 10th: +5
   /// - Event attendance: +5 each (max 10)
