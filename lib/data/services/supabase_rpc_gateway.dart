@@ -114,6 +114,16 @@ final class SupabaseErrorMapper {
   );
 
   static const List<(String, String)> _formErrors = <(String, String)>[
+    // AB-06..AB-31 (0084+).
+    (
+      'UNKNOWN_CONFIG_KEY',
+      'Pengaturan ini tidak dikenal server. Perbarui aplikasi lalu coba lagi.',
+    ),
+    (
+      'CONFIG_OUT_OF_RANGE',
+      'Angka pengaturan di luar batas yang wajar. Periksa lagi nilainya.',
+    ),
+    ('CONFIG_TOO_LARGE', 'Isi pengaturan terlalu panjang.'),
     // AB-01..AB-05 (0079-0083).
     (
       'EMERGENCY_NEEDS_CONFIRMATION',
