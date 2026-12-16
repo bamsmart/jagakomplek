@@ -98,7 +98,7 @@ void main() {
       },
     );
 
-    test('link kedaluwarsa setelah 7 hari', () {
+    test('link pengurus kedaluwarsa setelah 24 jam', () {
       var now = WibDateTime.wib(2027, 1, 15, 9);
       final repo = KomplekRepository.createNewComplex(
         complexName: 'Griya Asri',

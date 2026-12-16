@@ -664,5 +664,21 @@
   "hoStatusDone": "Réngsé",
   "hoStatusDoneForced": "Réngsé paksa",
   "hoStatusCancelled": "Dibatalkeun",
-  "hoStatusExpired": "Kadaluwarsa"
+  "hoStatusExpired": "Kadaluwarsa",
+  "inviteEmailLabel": "Email Google calon pangurus",
+  "inviteEmailHint": "nami@gmail.com",
+  "inviteBoundNote": "Link ngan ukur bisa dibuka ku akun Google kalayan email ieu sarta lumaku 24 jam. Kirim langsung ka jalmana, ulah ka grup.",
+  "inviteEmailRequired": "Eusian heula email Google calon pangurus.",
+  "bankChangeListTitle": "Parobahan rekening",
+  "bankChangeRequestedBy": "Diajukeun ku {name}",
+  "bankChangeWaitingOther": "Ngantosan persetujuan pangurus inti sanés.",
+  "bankChangeEffectiveAt": "Lumaku ti {time}.",
+  "bankChangeApprove": "Satujuan",
+  "bankChangeReject": "Tolak",
+  "bankChangeCancel": "Batalkeun",
+  "bankChangeSavedPending": "Parobahan rekening dikirim. Rekening heubeul tetep dipaké nepi ka pangurus inti sanés nyatujuan, teras aya waktu antosan 24 jam.",
+  "bankChangeSavedApproved": "Rekening anyar lumaku 24 jam deui. Sadaya warga parantos dibéjaan.",
+  "bankChangeApproved": "Disatujuan. Rekening anyar lumaku 24 jam deui sarta sadaya warga dibéjaan.",
+  "bankChangeRejected": "Parobahan rekening ditolak.",
+  "bankChangeCancelled": "Parobahan rekening dibatalkeun."
 }

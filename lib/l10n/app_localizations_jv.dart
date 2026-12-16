@@ -2286,4 +2286,61 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get hoStatusExpired => 'Kadaluwarsa';
+
+  @override
+  String get inviteEmailLabel => 'Email Google calon pengurus';
+
+  @override
+  String get inviteEmailHint => 'jeneng@gmail.com';
+
+  @override
+  String get inviteBoundNote =>
+      'Link mung isa dibukak akun Google kanthi email iki lan laku 24 jam. Kirim langsung marang wonge, aja menyang grup.';
+
+  @override
+  String get inviteEmailRequired => 'Isi email Google calon pengurus dhisik.';
+
+  @override
+  String get bankChangeListTitle => 'Owah-owahan rekening';
+
+  @override
+  String bankChangeRequestedBy(String name) {
+    return 'Diajukake $name';
+  }
+
+  @override
+  String get bankChangeWaitingOther =>
+      'Ngenteni persetujuan pengurus inti liyane.';
+
+  @override
+  String bankChangeEffectiveAt(String time) {
+    return 'Laku wiwit $time.';
+  }
+
+  @override
+  String get bankChangeApprove => 'Setujoni';
+
+  @override
+  String get bankChangeReject => 'Tolak';
+
+  @override
+  String get bankChangeCancel => 'Batalke';
+
+  @override
+  String get bankChangeSavedPending =>
+      'Owah-owahan rekening dikirim. Rekening lawas tetep dienggo nganti pengurus inti liyane nyetujoni, banjur ana wektu tunggu 24 jam.';
+
+  @override
+  String get bankChangeSavedApproved =>
+      'Rekening anyar laku 24 jam maneh. Kabeh warga wis dikabari.';
+
+  @override
+  String get bankChangeApproved =>
+      'Disetujoni. Rekening anyar laku 24 jam maneh lan kabeh warga dikabari.';
+
+  @override
+  String get bankChangeRejected => 'Owah-owahan rekening ditolak.';
+
+  @override
+  String get bankChangeCancelled => 'Owah-owahan rekening dibatalke.';
 }

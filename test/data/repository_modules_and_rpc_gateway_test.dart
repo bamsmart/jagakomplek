@@ -233,13 +233,16 @@ void main() {
     );
 
     test(
-      'onboarding RPCs (submitRegistrationByAddress, acceptCommitteeInvite, addGuardQuick, resetGuardPin) berjalan aman',
+      'onboarding RPCs (createCommitteeInvite, submitRegistrationV2, addGuardQuick, resetGuardPin) berjalan aman',
       () async {
         final fake = _FakeRpcTransport();
-        fake.handlers['submit_registration_by_address'] = (_) async =>
-            <String, dynamic>{'value': 'req-123'};
-        fake.handlers['accept_committee_invite'] = (_) async =>
-            <String, dynamic>{'value': 'complex-999'};
+        Map<String, dynamic>? inviteParams;
+        fake.handlers['create_committee_invite'] = (params) async {
+          inviteParams = params;
+          return <String, dynamic>{'value': 'ABCD1234'};
+        };
+        fake.handlers['submit_registration_v2'] = (_) async =>
+            <String, dynamic>{'error': 'COMPLEX_NOT_FOUND'};
         fake.handlers['add_guard_quick'] = (_) async => <String, dynamic>{
           'guard_id': 'guard-1',
           'initial_pin': '482917',
@@ -251,23 +254,24 @@ void main() {
 
         final gateway = SupabaseRpcGateway(fake);
 
-        final reg = await gateway.submitRegistrationByAddress(
-          joinCode: 'MELATI',
+        final invite = await gateway.createCommitteeInvite(
+          'bendahara',
+          targetEmail: ' Rina@Example.com ',
+        );
+        expect(invite.valueOrNull, 'ABCD1234');
+        expect(inviteParams?['p_target_email'], 'Rina@Example.com');
+
+        final reg = await gateway.submitRegistrationV2(
+          joinCode: 'SALAH1',
           fullName: 'Pak Hendro',
           phone: '081288990011',
           block: 'A',
           number: '12',
+          memberType: 'owner',
+          houseRented: false,
         );
-        expect(reg.isSuccess, isTrue);
-        expect(reg.valueOrNull, 'req-123');
-
-        final committee = await gateway.acceptCommitteeInvite(
-          code: 'ABCD1234',
-          fullName: 'Bu Rina',
-          phone: '081200001111',
-        );
-        expect(committee.isSuccess, isTrue);
-        expect(committee.valueOrNull, 'complex-999');
+        expect(reg.isFailure, isTrue);
+        expect(reg.errorOrNull!.code, 'COMPLEX_NOT_FOUND');
 
         final guard = await gateway.addGuardQuick(fullName: 'Pak Joko');
         expect(guard.isSuccess, isTrue);

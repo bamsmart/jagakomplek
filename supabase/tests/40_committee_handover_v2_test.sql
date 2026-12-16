@@ -21,6 +21,7 @@ BEGIN
       'sub', p_sub,
       'role', 'authenticated',
       'email', p_sub || '@example.com',
+      'email_verified', TRUE,
       'firebase', jsonb_build_object('sign_in_provider', 'google.com')
     )::text,
     TRUE
@@ -40,15 +41,23 @@ FROM public.create_complex_v2(
   'A', '01', 'occupied', 'BCA', '4012223334', 'Ketua T40',
   100000, 50000, 'op-t40-create'
 ) \gset
-SELECT public.create_committee_invite('bendahara') AS inv_b \gset
-SELECT public.create_committee_invite('sekretaris') AS inv_s \gset
-SELECT public.create_committee_invite('pemeriksa_kas') AS inv_a \gset
+SELECT public.create_committee_invite('bendahara', 't40_bendahara@example.com') AS inv_b \gset
+SELECT public.create_committee_invite('sekretaris', 't40_sekre@example.com') AS inv_s \gset
+SELECT public.create_committee_invite('pemeriksa_kas', 't40_auditor@example.com') AS inv_a \gset
 RESET ROLE;
 
 SELECT pg_temp.as_user('t40_bendahara');
 SELECT public.accept_committee_invite_v2(:'inv_b', 'Bendahara T40', '081240000102', 'A', '02', 'occupied');
 SELECT public.upsert_bank_account(NULL, 'BRI', '4055566677', 'Bendahara T40', 'Bendahara') AS acc_b;
 RESET ROLE;
+-- AB-02: rekening baru perlu persetujuan pengurus lain lalu masa tunggu 24 jam.
+SELECT pg_temp.as_user('t40_ketua');
+SELECT public.decide_bank_account_change(
+  (SELECT id FROM public.bank_account_changes WHERE new_account_number = '4055566677'), TRUE);
+RESET ROLE;
+UPDATE public.bank_account_changes SET effective_at = NOW() - INTERVAL '1 minute'
+WHERE new_account_number = '4055566677';
+SELECT app.apply_due_bank_account_changes();
 SELECT pg_temp.as_user('t40_sekre');
 SELECT public.accept_committee_invite_v2(:'inv_s', 'Sekretaris T40', '081240000104', 'A', '04', 'occupied');
 RESET ROLE;

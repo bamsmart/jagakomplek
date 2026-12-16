@@ -110,8 +110,12 @@ class ComplexInvite {
     this.isRevoked = false,
   });
 
-  /// Invites for pengurus and personal-phone guards expire after a week.
+  /// Personal-phone guard invites expire after a week.
   static const Duration validity = Duration(days: 7);
+
+  /// Committee invites are bound to one Google account and last 24 hours
+  /// (AB-01).
+  static const Duration committeeValidity = Duration(hours: 24);
 
   final String code;
   final InviteKind kind;

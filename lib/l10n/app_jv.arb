@@ -664,5 +664,21 @@
   "hoStatusDone": "Rampung",
   "hoStatusDoneForced": "Rampung paksa",
   "hoStatusCancelled": "Dibatalke",
-  "hoStatusExpired": "Kadaluwarsa"
+  "hoStatusExpired": "Kadaluwarsa",
+  "inviteEmailLabel": "Email Google calon pengurus",
+  "inviteEmailHint": "jeneng@gmail.com",
+  "inviteBoundNote": "Link mung isa dibukak akun Google kanthi email iki lan laku 24 jam. Kirim langsung marang wonge, aja menyang grup.",
+  "inviteEmailRequired": "Isi email Google calon pengurus dhisik.",
+  "bankChangeListTitle": "Owah-owahan rekening",
+  "bankChangeRequestedBy": "Diajukake {name}",
+  "bankChangeWaitingOther": "Ngenteni persetujuan pengurus inti liyane.",
+  "bankChangeEffectiveAt": "Laku wiwit {time}.",
+  "bankChangeApprove": "Setujoni",
+  "bankChangeReject": "Tolak",
+  "bankChangeCancel": "Batalke",
+  "bankChangeSavedPending": "Owah-owahan rekening dikirim. Rekening lawas tetep dienggo nganti pengurus inti liyane nyetujoni, banjur ana wektu tunggu 24 jam.",
+  "bankChangeSavedApproved": "Rekening anyar laku 24 jam maneh. Kabeh warga wis dikabari.",
+  "bankChangeApproved": "Disetujoni. Rekening anyar laku 24 jam maneh lan kabeh warga dikabari.",
+  "bankChangeRejected": "Owah-owahan rekening ditolak.",
+  "bankChangeCancelled": "Owah-owahan rekening dibatalke."
 }

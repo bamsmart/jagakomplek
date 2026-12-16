@@ -664,5 +664,21 @@
   "hoStatusDone": "Finished",
   "hoStatusDoneForced": "Force finished",
   "hoStatusCancelled": "Cancelled",
-  "hoStatusExpired": "Expired"
+  "hoStatusExpired": "Expired",
+  "inviteEmailLabel": "Google email of the new officer",
+  "inviteEmailHint": "name@gmail.com",
+  "inviteBoundNote": "Only the Google account with this email can open the link, and it lasts 24 hours. Send it straight to that person, not to a group.",
+  "inviteEmailRequired": "Enter the new officer's Google email first.",
+  "bankChangeListTitle": "Bank account changes",
+  "bankChangeRequestedBy": "Requested by {name}",
+  "bankChangeWaitingOther": "Waiting for another core officer to approve.",
+  "bankChangeEffectiveAt": "Takes effect from {time}.",
+  "bankChangeApprove": "Approve",
+  "bankChangeReject": "Reject",
+  "bankChangeCancel": "Cancel change",
+  "bankChangeSavedPending": "Change sent. The old account stays in use until another core officer approves, then there is a 24-hour wait.",
+  "bankChangeSavedApproved": "The new account takes effect in 24 hours. All residents have been told.",
+  "bankChangeApproved": "Approved. The new account takes effect in 24 hours and all residents are told.",
+  "bankChangeRejected": "Change rejected.",
+  "bankChangeCancelled": "Change cancelled."
 }

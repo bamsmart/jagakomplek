@@ -20,6 +20,7 @@ BEGIN
       'sub', p_sub,
       'role', 'authenticated',
       'email', COALESCE(p_email, p_sub || '@example.com'),
+      'email_verified', TRUE,
       'firebase', jsonb_build_object('sign_in_provider', 'google.com')
     )::text,
     TRUE
@@ -45,10 +46,10 @@ SELECT id AS bank_id FROM public.bank_accounts WHERE complex_id = :'cx'::uuid LI
 
 -- Ketua invites Bendahara, Koordinator Keamanan, Sekretaris, and Pemeriksa Kas
 SELECT pg_temp.as_user('t22_ketua');
-SELECT public.create_committee_invite('bendahara') AS inv_bendahara \gset
-SELECT public.create_committee_invite('koordinator_keamanan') AS inv_koord \gset
-SELECT public.create_committee_invite('sekretaris') AS inv_sekre \gset
-SELECT public.create_committee_invite('pemeriksa_kas') AS inv_auditor \gset
+SELECT public.create_committee_invite('bendahara', 't22_bendahara@example.com') AS inv_bendahara \gset
+SELECT public.create_committee_invite('koordinator_keamanan', 't22_koord@example.com') AS inv_koord \gset
+SELECT public.create_committee_invite('sekretaris', 't22_sekre@example.com') AS inv_sekre \gset
+SELECT public.create_committee_invite('pemeriksa_kas', 't22_auditor@example.com') AS inv_auditor \gset
 RESET ROLE;
 
 SELECT pg_temp.as_user('t22_bendahara');
@@ -326,9 +327,10 @@ SELECT is(
 
 -- 22. Sekretaris, Bendahara, Koordinator Keamanan can execute governance/finance/guard RPCs
 SELECT pg_temp.as_user('t22_sekre');
-SELECT lives_ok(
-  $q$SELECT public.create_committee_invite('bendahara')$q$,
-  '22. Sekretaris can create committee invite'
+SELECT throws_ok(
+  $q$SELECT public.create_committee_invite('bendahara', 'calon@example.com')$q$,
+  'P0001', 'TOO_NEW',
+  '22. Sekretaris yang baru menjabat belum bisa mengundang pengurus (AB-01)'
 );
 SELECT lives_ok(
   $q$SELECT public.rotate_join_code()$q$,

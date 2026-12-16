@@ -664,5 +664,21 @@
   "hoStatusDone": "Kelar",
   "hoStatusDoneForced": "Kelar paksa",
   "hoStatusCancelled": "Dibatalin",
-  "hoStatusExpired": "Kedaluwarsa"
+  "hoStatusExpired": "Kedaluwarsa",
+  "inviteEmailLabel": "Email Google calon pengurus",
+  "inviteEmailHint": "nama@gmail.com",
+  "inviteBoundNote": "Link cuman bisa dibuka akun Google nyang emailnye ini, berlaku 24 jam. Kirim langsung ke orangnye, jangan ke grup.",
+  "inviteEmailRequired": "Isi dulu email Google calon pengurus.",
+  "bankChangeListTitle": "Perubahan rekening",
+  "bankChangeRequestedBy": "Diajuin {name}",
+  "bankChangeWaitingOther": "Nunggu persetujuan pengurus inti laen.",
+  "bankChangeEffectiveAt": "Berlaku mulai {time}.",
+  "bankChangeApprove": "Setujuin",
+  "bankChangeReject": "Tolak",
+  "bankChangeCancel": "Batalin",
+  "bankChangeSavedPending": "Perubahan rekening udeh dikirim. Rekening lama tetep dipake ampe pengurus inti laen nyetujuin, abis itu nunggu 24 jam.",
+  "bankChangeSavedApproved": "Rekening baru berlaku 24 jam lagi. Semua warga udeh dikasih tau.",
+  "bankChangeApproved": "Disetujuin. Rekening baru berlaku 24 jam lagi, semua warga dikasih tau.",
+  "bankChangeRejected": "Perubahan rekening ditolak.",
+  "bankChangeCancelled": "Perubahan rekening dibatalin."
 }
