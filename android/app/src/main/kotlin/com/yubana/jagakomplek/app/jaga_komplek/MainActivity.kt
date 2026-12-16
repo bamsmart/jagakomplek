@@ -103,6 +103,8 @@ class MainActivity : FlutterFragmentActivity() {
                     "sdkInt" -> result.success(Build.VERSION.SDK_INT)
                     // Invite links and guard PINs are shared straight to WhatsApp.
                     "shareText" -> handleShareText(call, result)
+                    // AB-01: committee invite straight to one WhatsApp chat.
+                    "openWhatsApp" -> handleOpenWhatsApp(call, result)
                     // Excel analytics and house templates shared via FileProvider.
                     "shareBytes" -> handleShareBytes(call, result)
                     else -> result.notImplemented()
@@ -122,6 +124,22 @@ class MainActivity : FlutterFragmentActivity() {
         }
         try {
             startActivity(Intent.createChooser(send, "Bagikan lewat"))
+            result.success(true)
+        } catch (_: Exception) {
+            result.success(false)
+        }
+    }
+
+    private fun handleOpenWhatsApp(call: MethodCall, result: MethodChannel.Result) {
+        val phone = call.argument<String>("phone").orEmpty().filter { it.isDigit() }
+        val text = call.argument<String>("text").orEmpty()
+        if (phone.isBlank()) {
+            result.success(false)
+            return
+        }
+        val uri = Uri.parse("https://wa.me/$phone?text=" + Uri.encode(text))
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
             result.success(true)
         } catch (_: Exception) {
             result.success(false)

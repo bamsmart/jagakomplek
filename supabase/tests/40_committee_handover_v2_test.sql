@@ -31,6 +31,26 @@ END;
 $$;
 GRANT EXECUTE ON FUNCTION pg_temp.as_user(TEXT) TO PUBLIC;
 
+CREATE OR REPLACE FUNCTION pg_temp.approve_join(p_code TEXT, p_approver TEXT)
+RETURNS VOID
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_id UUID;
+BEGIN
+  SELECT r.id INTO v_id
+  FROM public.committee_join_requests r
+  JOIN public.complex_invites ci ON ci.id = r.invite_id
+  WHERE ci.code = p_code;
+  PERFORM set_config('request.jwt.claims', jsonb_build_object(
+    'sub', p_approver, 'role', 'authenticated', 'email', p_approver || '@example.com',
+    'firebase', jsonb_build_object('sign_in_provider', 'google.com'))::text, TRUE);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  PERFORM public.decide_committee_join_request(v_id, TRUE);
+  EXECUTE 'RESET ROLE';
+END;
+$$;
+
 -- ---------------------------------------------------------------------------
 -- Data: komplek dengan ketua, bendahara, sekretaris, pemeriksa kas, 3 warga
 -- ---------------------------------------------------------------------------
@@ -41,13 +61,16 @@ FROM public.create_complex_v2(
   'A', '01', 'occupied', 'BCA', '4012223334', 'Ketua T40',
   100000, 50000, 'op-t40-create'
 ) \gset
-SELECT public.create_committee_invite('bendahara', 't40_bendahara@example.com') AS inv_b \gset
-SELECT public.create_committee_invite('sekretaris', 't40_sekre@example.com') AS inv_s \gset
-SELECT public.create_committee_invite('pemeriksa_kas', 't40_auditor@example.com') AS inv_a \gset
+SELECT public.create_committee_invite('bendahara', '081240000001') AS inv_b \gset
+SELECT public.create_committee_invite('sekretaris', '081240000002') AS inv_s \gset
+SELECT public.create_committee_invite('pemeriksa_kas', '081240000003') AS inv_a \gset
 RESET ROLE;
 
 SELECT pg_temp.as_user('t40_bendahara');
 SELECT public.accept_committee_invite_v2(:'inv_b', 'Bendahara T40', '081240000102', 'A', '02', 'occupied');
+RESET ROLE;
+SELECT pg_temp.approve_join(:'inv_b', 't40_ketua');
+SELECT pg_temp.as_user('t40_bendahara');
 SELECT public.upsert_bank_account(NULL, 'BRI', '4055566677', 'Bendahara T40', 'Bendahara') AS acc_b;
 RESET ROLE;
 -- AB-02: rekening baru perlu persetujuan pengurus lain lalu masa tunggu 24 jam.
@@ -61,8 +84,14 @@ SELECT app.apply_due_bank_account_changes();
 SELECT pg_temp.as_user('t40_sekre');
 SELECT public.accept_committee_invite_v2(:'inv_s', 'Sekretaris T40', '081240000104', 'A', '04', 'occupied');
 RESET ROLE;
+SELECT pg_temp.approve_join(:'inv_s', 't40_ketua');
+SELECT pg_temp.as_user('t40_sekre');
+RESET ROLE;
 SELECT pg_temp.as_user('t40_auditor');
 SELECT public.accept_committee_invite_v2(:'inv_a', 'Pemeriksa T40', '081240000105', 'A', '05', 'occupied');
+RESET ROLE;
+SELECT pg_temp.approve_join(:'inv_a', 't40_ketua');
+SELECT pg_temp.as_user('t40_auditor');
 RESET ROLE;
 
 SELECT id AS uid_ketua FROM public.users WHERE auth_uid = 't40_ketua' \gset

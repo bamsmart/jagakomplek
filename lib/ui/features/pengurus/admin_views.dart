@@ -262,6 +262,8 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
           ComplexReadinessCard(repository: repo, nav: widget.nav),
           const SizedBox(height: 18),
         ],
+        if (CommitteeJoinRequestsCard.canReview(repo))
+          CommitteeJoinRequestsCard(repository: repo),
         if (PhoneChangeRequestsCard.canReview(repo))
           PhoneChangeRequestsCard(repository: repo),
         AppSectionHeader(

@@ -2286,17 +2286,81 @@ class AppLocalizationsSu extends AppLocalizations {
   String get hoStatusExpired => 'Kadaluwarsa';
 
   @override
-  String get inviteEmailLabel => 'Email Google calon pangurus';
+  String get invitePhoneLabel => 'Nomer WhatsApp calon pangurus';
 
   @override
-  String get inviteEmailHint => 'nami@gmail.com';
+  String get invitePhoneHint => '0812 3456 7890';
 
   @override
-  String get inviteBoundNote =>
-      'Link ngan ukur bisa dibuka ku akun Google kalayan email ieu sarta lumaku 24 jam. Kirim langsung ka jalmana, ulah ka grup.';
+  String get inviteApprovalNote =>
+      'Link lumaku 10 menit sarta ngan ukur bisa dipake sakali. Saparantos jalmana muka link, anjeun tinggal mencet Satujuan.';
 
   @override
-  String get inviteEmailRequired => 'Eusian heula email Google calon pangurus.';
+  String get invitePhoneRequired =>
+      'Nomer WhatsApp teu acan leres. Conto: 0812 3456 7890.';
+
+  @override
+  String get inviteSendWhatsApp => 'Kirim ngaliwatan WhatsApp';
+
+  @override
+  String inviteSentTo(String phone, String time) {
+    return 'Link parantos dikirim ka $phone. Lumaku dugi ka tabuh $time.';
+  }
+
+  @override
+  String get inviteExpiredResend =>
+      'Link parantos langkung ti 10 menit. Kirim deui upami jalmana teu acan sempet muka.';
+
+  @override
+  String get inviteResend => 'Kirim deui';
+
+  @override
+  String get inviteOtherNumber => 'Ondang nomer sanes';
+
+  @override
+  String get joinRequestsTitle => 'Ngantosan persetujuan anjeun';
+
+  @override
+  String get joinRequestsHint =>
+      'Satujuan ngan upami anjeun wawuh ka jalma ieu. Saacan disatujuan, anjeunna teu acan gaduh aksés pangurus.';
+
+  @override
+  String joinRequestWants(String name, String role) {
+    return '$name hoyong janten $role';
+  }
+
+  @override
+  String get joinRequestApprove => 'Satujuan';
+
+  @override
+  String get joinRequestReject => 'Tolak';
+
+  @override
+  String joinRequestApproved(String name) {
+    return '$name ayeuna janten pangurus.';
+  }
+
+  @override
+  String joinRequestRejected(String name) {
+    return 'Paménta $name ditolak.';
+  }
+
+  @override
+  String get joinWaitingTitle => 'Ngantosan persetujuan';
+
+  @override
+  String get joinWaitingBody =>
+      'Pangurus anu ngondang parantos dibéjaan. Saparantos disatujuan, anjeun tiasa langsung lebet janten pangurus.';
+
+  @override
+  String get joinWaitingCheck => 'Cék deui';
+
+  @override
+  String get joinWaitingStill =>
+      'Teu acan disatujuan. Cobian deui sakedap deui.';
+
+  @override
+  String get inviteCopiedPasteWa => 'Parantos disalin. Tempelkeun di WhatsApp.';
 
   @override
   String get bankChangeListTitle => 'Parobahan rekening';

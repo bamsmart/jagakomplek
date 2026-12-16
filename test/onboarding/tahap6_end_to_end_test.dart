@@ -92,7 +92,7 @@ void main() {
     final invite = repo
         .createCommitteeInvite(CommitteePosition.bendahara)
         .valueOrNull!;
-    now = now.add(const Duration(hours: 1));
+    now = now.add(const Duration(minutes: 5));
     expect(
       repo
           .acceptCommitteeInvite(code: invite.code, fullName: 'Bu Sari')

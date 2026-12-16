@@ -4094,29 +4094,131 @@ abstract class AppLocalizations {
   /// **'Kedaluwarsa'**
   String get hoStatusExpired;
 
-  /// No description provided for @inviteEmailLabel.
+  /// No description provided for @invitePhoneLabel.
   ///
   /// In id, this message translates to:
-  /// **'Email Google calon pengurus'**
-  String get inviteEmailLabel;
+  /// **'Nomor WhatsApp calon pengurus'**
+  String get invitePhoneLabel;
 
-  /// No description provided for @inviteEmailHint.
+  /// No description provided for @invitePhoneHint.
   ///
   /// In id, this message translates to:
-  /// **'nama@gmail.com'**
-  String get inviteEmailHint;
+  /// **'0812 3456 7890'**
+  String get invitePhoneHint;
 
-  /// No description provided for @inviteBoundNote.
+  /// No description provided for @inviteApprovalNote.
   ///
   /// In id, this message translates to:
-  /// **'Link hanya bisa dibuka akun Google dengan email ini dan berlaku 24 jam. Kirim langsung ke orangnya, jangan ke grup.'**
-  String get inviteBoundNote;
+  /// **'Link berlaku 10 menit dan hanya bisa dipakai sekali. Setelah orangnya membuka link, Anda tinggal menekan Setujui.'**
+  String get inviteApprovalNote;
 
-  /// No description provided for @inviteEmailRequired.
+  /// No description provided for @invitePhoneRequired.
   ///
   /// In id, this message translates to:
-  /// **'Isi email Google calon pengurus dulu.'**
-  String get inviteEmailRequired;
+  /// **'Nomor WhatsApp belum benar. Contoh: 0812 3456 7890.'**
+  String get invitePhoneRequired;
+
+  /// No description provided for @inviteSendWhatsApp.
+  ///
+  /// In id, this message translates to:
+  /// **'Kirim lewat WhatsApp'**
+  String get inviteSendWhatsApp;
+
+  /// No description provided for @inviteSentTo.
+  ///
+  /// In id, this message translates to:
+  /// **'Link terkirim ke {phone}. Berlaku sampai pukul {time}.'**
+  String inviteSentTo(String phone, String time);
+
+  /// No description provided for @inviteExpiredResend.
+  ///
+  /// In id, this message translates to:
+  /// **'Link sudah lewat 10 menit. Kirim ulang kalau orangnya belum sempat membuka.'**
+  String get inviteExpiredResend;
+
+  /// No description provided for @inviteResend.
+  ///
+  /// In id, this message translates to:
+  /// **'Kirim ulang'**
+  String get inviteResend;
+
+  /// No description provided for @inviteOtherNumber.
+  ///
+  /// In id, this message translates to:
+  /// **'Undang nomor lain'**
+  String get inviteOtherNumber;
+
+  /// No description provided for @joinRequestsTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Menunggu persetujuan Anda'**
+  String get joinRequestsTitle;
+
+  /// No description provided for @joinRequestsHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Setujui hanya kalau Anda kenal orang ini. Sebelum disetujui, dia belum punya akses pengurus.'**
+  String get joinRequestsHint;
+
+  /// No description provided for @joinRequestWants.
+  ///
+  /// In id, this message translates to:
+  /// **'{name} ingin jadi {role}'**
+  String joinRequestWants(String name, String role);
+
+  /// No description provided for @joinRequestApprove.
+  ///
+  /// In id, this message translates to:
+  /// **'Setujui'**
+  String get joinRequestApprove;
+
+  /// No description provided for @joinRequestReject.
+  ///
+  /// In id, this message translates to:
+  /// **'Tolak'**
+  String get joinRequestReject;
+
+  /// No description provided for @joinRequestApproved.
+  ///
+  /// In id, this message translates to:
+  /// **'{name} sekarang pengurus.'**
+  String joinRequestApproved(String name);
+
+  /// No description provided for @joinRequestRejected.
+  ///
+  /// In id, this message translates to:
+  /// **'Permintaan {name} ditolak.'**
+  String joinRequestRejected(String name);
+
+  /// No description provided for @joinWaitingTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Menunggu persetujuan'**
+  String get joinWaitingTitle;
+
+  /// No description provided for @joinWaitingBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengurus yang mengundang sudah diberi tahu. Setelah disetujui, Anda bisa langsung masuk sebagai pengurus.'**
+  String get joinWaitingBody;
+
+  /// No description provided for @joinWaitingCheck.
+  ///
+  /// In id, this message translates to:
+  /// **'Cek lagi'**
+  String get joinWaitingCheck;
+
+  /// No description provided for @joinWaitingStill.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum disetujui. Coba lagi sebentar lagi.'**
+  String get joinWaitingStill;
+
+  /// No description provided for @inviteCopiedPasteWa.
+  ///
+  /// In id, this message translates to:
+  /// **'Disalin. Tempel di WhatsApp.'**
+  String get inviteCopiedPasteWa;
 
   /// No description provided for @bankChangeListTitle.
   ///

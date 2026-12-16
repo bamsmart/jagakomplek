@@ -2288,17 +2288,81 @@ class AppLocalizationsJv extends AppLocalizations {
   String get hoStatusExpired => 'Kadaluwarsa';
 
   @override
-  String get inviteEmailLabel => 'Email Google calon pengurus';
+  String get invitePhoneLabel => 'Nomer WhatsApp calon pengurus';
 
   @override
-  String get inviteEmailHint => 'jeneng@gmail.com';
+  String get invitePhoneHint => '0812 3456 7890';
 
   @override
-  String get inviteBoundNote =>
-      'Link mung isa dibukak akun Google kanthi email iki lan laku 24 jam. Kirim langsung marang wonge, aja menyang grup.';
+  String get inviteApprovalNote =>
+      'Link laku 10 menit lan mung isa dienggo sepisan. Sawise wonge mbukak link, sampeyan kari mencet Setujui.';
 
   @override
-  String get inviteEmailRequired => 'Isi email Google calon pengurus dhisik.';
+  String get invitePhoneRequired =>
+      'Nomer WhatsApp durung bener. Tuladha: 0812 3456 7890.';
+
+  @override
+  String get inviteSendWhatsApp => 'Kirim lewat WhatsApp';
+
+  @override
+  String inviteSentTo(String phone, String time) {
+    return 'Link wis dikirim menyang $phone. Laku nganti jam $time.';
+  }
+
+  @override
+  String get inviteExpiredResend =>
+      'Link wis luwih 10 menit. Kirim maneh yen wonge durung sempat mbukak.';
+
+  @override
+  String get inviteResend => 'Kirim maneh';
+
+  @override
+  String get inviteOtherNumber => 'Undang nomer liya';
+
+  @override
+  String get joinRequestsTitle => 'Ngenteni persetujuan sampeyan';
+
+  @override
+  String get joinRequestsHint =>
+      'Setujui mung yen sampeyan kenal wong iki. Sadurunge disetujui, dheweke durung duwe akses pengurus.';
+
+  @override
+  String joinRequestWants(String name, String role) {
+    return '$name kepengin dadi $role';
+  }
+
+  @override
+  String get joinRequestApprove => 'Setujui';
+
+  @override
+  String get joinRequestReject => 'Tolak';
+
+  @override
+  String joinRequestApproved(String name) {
+    return '$name saiki dadi pengurus.';
+  }
+
+  @override
+  String joinRequestRejected(String name) {
+    return 'Panjaluke $name ditolak.';
+  }
+
+  @override
+  String get joinWaitingTitle => 'Ngenteni persetujuan';
+
+  @override
+  String get joinWaitingBody =>
+      'Pengurus sing ngundang wis dikabari. Sawise disetujui, sampeyan bisa langsung mlebu dadi pengurus.';
+
+  @override
+  String get joinWaitingCheck => 'Cek maneh';
+
+  @override
+  String get joinWaitingStill =>
+      'Durung disetujoni. Cobanen maneh sedhela engkas.';
+
+  @override
+  String get inviteCopiedPasteWa => 'Wis disalin. Tempelen ing WhatsApp.';
 
   @override
   String get bankChangeListTitle => 'Owah-owahan rekening';

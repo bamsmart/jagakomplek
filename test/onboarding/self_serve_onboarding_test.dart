@@ -98,7 +98,7 @@ void main() {
       },
     );
 
-    test('link pengurus kedaluwarsa setelah 24 jam', () {
+    test('link pengurus kedaluwarsa setelah 10 menit', () {
       var now = WibDateTime.wib(2027, 1, 15, 9);
       final repo = KomplekRepository.createNewComplex(
         complexName: 'Griya Asri',
@@ -110,7 +110,7 @@ void main() {
       final invite = repo
           .createCommitteeInvite(CommitteePosition.sekretaris)
           .valueOrNull!;
-      now = now.add(const Duration(days: 8));
+      now = now.add(const Duration(minutes: 11));
       expect(
         repo
             .acceptCommitteeInvite(code: invite.code, fullName: 'Pak Telat')

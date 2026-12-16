@@ -29,6 +29,26 @@ END;
 $$;
 GRANT EXECUTE ON FUNCTION pg_temp.as_user(TEXT) TO PUBLIC;
 
+CREATE OR REPLACE FUNCTION pg_temp.approve_join(p_code TEXT, p_approver TEXT)
+RETURNS VOID
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_id UUID;
+BEGIN
+  SELECT r.id INTO v_id
+  FROM public.committee_join_requests r
+  JOIN public.complex_invites ci ON ci.id = r.invite_id
+  WHERE ci.code = p_code;
+  PERFORM set_config('request.jwt.claims', jsonb_build_object(
+    'sub', p_approver, 'role', 'authenticated', 'email', p_approver || '@example.com',
+    'firebase', jsonb_build_object('sign_in_provider', 'google.com'))::text, TRUE);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  PERFORM public.decide_committee_join_request(v_id, TRUE);
+  EXECUTE 'RESET ROLE';
+END;
+$$;
+
 SELECT pg_temp.as_user('t30_ketua');
 SELECT complex_id AS cx
 FROM public.create_complex_v2(
@@ -36,23 +56,35 @@ FROM public.create_complex_v2(
   'A', '01', 'occupied', 'BCA', '3012223334', 'Ketua T30',
   100000, 50000, 'op-t30-create'
 ) \gset
-SELECT public.create_committee_invite('bendahara', 't30_bendahara@example.com') AS inv_b \gset
-SELECT public.create_committee_invite('koordinator_keamanan', 't30_koord@example.com') AS inv_k \gset
-SELECT public.create_committee_invite('sekretaris', 't30_sekre@example.com') AS inv_s \gset
-SELECT public.create_committee_invite('pemeriksa_kas', 't30_auditor@example.com') AS inv_a \gset
+SELECT public.create_committee_invite('bendahara', '081230000001') AS inv_b \gset
+SELECT public.create_committee_invite('koordinator_keamanan', '081230000002') AS inv_k \gset
+SELECT public.create_committee_invite('sekretaris', '081230000003') AS inv_s \gset
+SELECT public.create_committee_invite('pemeriksa_kas', '081230000004') AS inv_a \gset
 RESET ROLE;
 
 SELECT pg_temp.as_user('t30_bendahara');
 SELECT public.accept_committee_invite_v2(:'inv_b', 'Bendahara T30', '081230000102', 'A', '02', 'occupied');
 RESET ROLE;
+SELECT pg_temp.approve_join(:'inv_b', 't30_ketua');
+SELECT pg_temp.as_user('t30_bendahara');
+RESET ROLE;
 SELECT pg_temp.as_user('t30_koord');
 SELECT public.accept_committee_invite_v2(:'inv_k', 'Koordinator T30', '081230000103', 'A', '03', 'occupied');
+RESET ROLE;
+SELECT pg_temp.approve_join(:'inv_k', 't30_ketua');
+SELECT pg_temp.as_user('t30_koord');
 RESET ROLE;
 SELECT pg_temp.as_user('t30_sekre');
 SELECT public.accept_committee_invite_v2(:'inv_s', 'Sekretaris T30', '081230000104', 'A', '04', 'occupied');
 RESET ROLE;
+SELECT pg_temp.approve_join(:'inv_s', 't30_ketua');
+SELECT pg_temp.as_user('t30_sekre');
+RESET ROLE;
 SELECT pg_temp.as_user('t30_auditor');
 SELECT public.accept_committee_invite_v2(:'inv_a', 'Pemeriksa T30', '081230000105', 'A', '05', 'occupied');
+RESET ROLE;
+SELECT pg_temp.approve_join(:'inv_a', 't30_ketua');
+SELECT pg_temp.as_user('t30_auditor');
 RESET ROLE;
 
 SELECT id AS uid_ketua FROM public.users WHERE auth_uid = 't30_ketua' \gset

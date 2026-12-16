@@ -413,13 +413,12 @@ Future<void> markResidentLinkShared(
 Future<void> _share(BuildContext context, String text) async {
   unawaited(HapticFeedback.lightImpact());
   final messenger = ScaffoldMessenger.maybeOf(context);
+  final copied = context.l10n.inviteCopiedPasteWa;
   final opened = await ShareService.shareText(text);
   if (!opened) {
     messenger
       ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(content: Text('Disalin. Tempel di WhatsApp.')),
-      );
+      ..showSnackBar(SnackBar(content: Text(copied)));
   }
 }
 
@@ -571,16 +570,18 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
   String? _error;
   bool _busy = false;
   bool _loadedFromServer = false;
-  final TextEditingController _email = TextEditingController();
+  final TextEditingController _phone = TextEditingController();
 
-  /// Email the last cloud link was made for, shown in the WhatsApp message.
-  String? _inviteEmail;
+  /// WhatsApp number (`62...`) the last cloud link was sent to.
+  String? _sentTo;
+  Timer? _expiryTick;
 
   KomplekRepository get _repo => widget.repository;
 
   @override
   void dispose() {
-    _email.dispose();
+    _expiryTick?.cancel();
+    _phone.dispose();
     super.dispose();
   }
 
@@ -612,30 +613,32 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
   }
 
   String _message(ComplexInvite i) {
-    final email = _inviteEmail;
-    final account = email == null
-        ? 'hanya untuk satu orang'
-        : 'hanya bisa dibuka akun Google $email';
     return 'Halo, Anda diundang menjadi ${i.position?.label ?? 'pengurus'} di '
         '${_repo.config.complexName} lewat aplikasi Jaga Komplek. '
-        'Pasang aplikasinya, lalu buka link ini: ${i.link} '
-        '(berlaku 24 jam, $account). Mohon jangan diteruskan ke orang lain.';
+        'Buka link ini dalam 10 menit, lalu masuk dengan akun Google: ${i.link} '
+        'Link hanya bisa dipakai sekali. Mohon jangan diteruskan ke orang lain.';
   }
 
-  Future<void> _create() async {
+  /// Demo mode keeps the old two-step flow: make a link, then share it.
+  void _createDemo() {
+    final res = _repo.createCommitteeInvite(_position);
+    setState(() {
+      _invite = res.valueOrNull;
+      _error = res.errorOrNull?.message;
+    });
+  }
+
+  /// Cloud mode, one tap: make a 10-minute link for this number and open
+  /// WhatsApp with the message ready. [resend] replaces the previous link.
+  Future<void> _sendViaWhatsApp({bool resend = false}) async {
     if (_busy) return;
     final rpc = _rpc;
-    if (rpc == null) {
-      final res = _repo.createCommitteeInvite(_position);
-      setState(() {
-        _invite = res.valueOrNull;
-        _error = res.errorOrNull?.message;
-      });
-      return;
-    }
-    final email = _email.text.trim().toLowerCase();
-    if (email.isEmpty || !email.contains('@')) {
-      setState(() => _error = context.l10n.inviteEmailRequired);
+    if (rpc == null) return;
+    final number = resend
+        ? _sentTo
+        : AppInputValidators.toWhatsAppNumber(_phone.text);
+    if (number == null) {
+      setState(() => _error = context.l10n.invitePhoneRequired);
       return;
     }
     setState(() {
@@ -643,9 +646,13 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
       _error = null;
     });
     try {
+      final old = _invite;
+      if (resend && old != null && old.isUsableAt(_repo.nowWib)) {
+        await rpc.revokeInvite(old.code);
+      }
       final res = await rpc.createCommitteeInvite(
         _position.serverCode,
-        targetEmail: email,
+        targetPhone: number,
       );
       if (!mounted) return;
       if (res.isFailure) {
@@ -653,22 +660,55 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
         return;
       }
       final now = _repo.nowWib;
+      final invite = ComplexInvite(
+        code: res.valueOrNull!,
+        kind: InviteKind.pengurus,
+        position: _position,
+        createdAtWib: now,
+        expiresAtWib: now.add(ComplexInvite.committeeValidity),
+        createdByName: _repo.currentUser.fullName,
+      );
       setState(() {
-        _inviteEmail = email;
-        _invite = ComplexInvite(
-          code: res.valueOrNull!,
-          kind: InviteKind.pengurus,
-          position: _position,
-          createdAtWib: now,
-          expiresAtWib: now.add(ComplexInvite.committeeValidity),
-          createdByName: _repo.currentUser.fullName,
-        );
+        _sentTo = number;
+        _invite = invite;
       });
+      _watchExpiry(invite);
       unawaited(HapticFeedback.mediumImpact());
+      final opened = await ShareService.openWhatsApp(
+        phone: number,
+        text: _message(invite),
+      );
+      if (!opened && mounted) {
+        ScaffoldMessenger.maybeOf(context)
+          ?..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(content: Text(context.l10n.inviteCopiedPasteWa)),
+          );
+      }
       await _refreshFromServer();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Redraws once the link passes 10 minutes, so "Kirim ulang" shows.
+  void _watchExpiry(ComplexInvite invite) {
+    _expiryTick?.cancel();
+    final left = invite.expiresAtWib.difference(_repo.nowWib);
+    if (left.isNegative) return;
+    _expiryTick = Timer(left + const Duration(seconds: 1), () {
+      if (mounted) setState(() {});
+    });
+  }
+
+  void _startOver() {
+    _expiryTick?.cancel();
+    setState(() {
+      _invite = null;
+      _sentTo = null;
+      _error = null;
+      _phone.clear();
+    });
   }
 
   Future<void> _revoke(ComplexInvite i) async {
@@ -725,18 +765,107 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
     return null;
   }
 
+  List<Widget> _cloudForm(BuildContext context) {
+    final l10n = context.l10n;
+    final invite = _invite;
+    final sentTo = _sentTo;
+    if (invite != null && sentTo != null) {
+      final now = _repo.nowWib;
+      final expired = !now.isBefore(invite.expiresAtWib);
+      return <Widget>[
+        const SizedBox(height: 14),
+        Container(
+          key: const ValueKey<String>('invite_sent_card'),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: expired ? AppColors.warningBg : AppColors.successBg,
+            borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+          ),
+          child: Text(
+            expired
+                ? l10n.inviteExpiredResend
+                : l10n.inviteSentTo(
+                    AppInputValidators.formatIndonesianPhone(sentTo),
+                    WibDateTime.formatClock(invite.expiresAtWib),
+                  ),
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.4,
+              color: expired ? AppColors.warningText : AppColors.successText,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        AppPrimaryButton(
+          key: const ValueKey<String>('invite_resend_btn'),
+          label: l10n.inviteResend,
+          icon: Icons.send_rounded,
+          onPressed: _busy
+              ? null
+              : () => unawaited(_sendViaWhatsApp(resend: true)),
+        ),
+        const SizedBox(height: 4),
+        TextButton(
+          key: const ValueKey<String>('invite_other_number_btn'),
+          onPressed: _busy ? null : _startOver,
+          child: Text(l10n.inviteOtherNumber),
+        ),
+      ];
+    }
+    return <Widget>[
+      const SizedBox(height: 12),
+      TextField(
+        key: const ValueKey<String>('invite_phone_field'),
+        controller: _phone,
+        keyboardType: TextInputType.phone,
+        inputFormatters: AppInputFormatters.phone,
+        decoration: InputDecoration(
+          labelText: l10n.invitePhoneLabel,
+          hintText: l10n.invitePhoneHint,
+          prefixIcon: const Icon(Icons.chat_rounded),
+          suffixIcon: ContactPickerIconButton(
+            mediaService: _repo.mediaOcrService,
+            phoneController: _phone,
+          ),
+        ),
+        onChanged: (_) {
+          if (_error != null) setState(() => _error = null);
+        },
+      ),
+      const SizedBox(height: 8),
+      Text(
+        l10n.inviteApprovalNote,
+        key: const ValueKey<String>('invite_bound_note'),
+        style: TextStyle(
+          color: AppColors.textSecondary,
+          fontSize: 14,
+          height: 1.4,
+        ),
+      ),
+      const SizedBox(height: 16),
+      AppPrimaryButton(
+        key: const ValueKey<String>('invite_send_wa_btn'),
+        label: l10n.inviteSendWhatsApp,
+        icon: Icons.send_rounded,
+        onPressed: _busy ? null : () => unawaited(_sendViaWhatsApp()),
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final invite = _invite;
+    final cloud = _rpc != null;
     final warning = invite == null ? _warningFor(_position) : null;
     final now = _repo.nowWib;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        if (cloud) CommitteeJoinRequestsCard(repository: _repo),
         if (widget.showTitle)
           const _SheetTitle(
             'Ajak pengurus',
-            'Pilih jabatan, lalu kirim link-nya lewat WhatsApp. Yang menerima masuk dengan Google dan mendaftarkan rumahnya di komplek ini.',
+            'Pilih jabatan, isi nomor WhatsApp-nya, lalu kirim. Setelah orangnya membuka link, Anda tinggal menekan Setujui.',
           ),
         Wrap(
           spacing: 8,
@@ -749,7 +878,7 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
                 selected: _position == p,
                 onSelected: (_) => setState(() {
                   _position = p;
-                  _invite = null;
+                  if (!cloud) _invite = null;
                   _error = null;
                 }),
               ),
@@ -767,46 +896,27 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
             ),
           ),
         ],
-        if (invite == null && _rpc != null) ...<Widget>[
-          const SizedBox(height: 12),
-          TextField(
-            key: const ValueKey<String>('invite_email_field'),
-            controller: _email,
-            keyboardType: TextInputType.emailAddress,
-            autocorrect: false,
-            decoration: InputDecoration(
-              labelText: context.l10n.inviteEmailLabel,
-              hintText: context.l10n.inviteEmailHint,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            context.l10n.inviteBoundNote,
-            key: const ValueKey<String>('invite_bound_note'),
-            style: TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 14,
-              height: 1.4,
-            ),
-          ),
-        ],
-        const SizedBox(height: 16),
-        if (invite == null)
-          AppPrimaryButton(
-            key: const ValueKey<String>('invite_create_btn'),
-            label: 'Buat link ${_position.label}',
-            icon: Icons.link_rounded,
-            onPressed: _busy ? null : () => unawaited(_create()),
-          )
+        if (cloud)
+          ..._cloudForm(context)
         else ...<Widget>[
-          _CodeBox(code: invite.code, link: invite.link),
-          const SizedBox(height: 12),
-          AppPrimaryButton(
-            key: const ValueKey<String>('invite_share_btn'),
-            label: 'Kirim lewat WhatsApp',
-            icon: Icons.send_rounded,
-            onPressed: () => unawaited(_share(context, _message(invite))),
-          ),
+          const SizedBox(height: 16),
+          if (invite == null)
+            AppPrimaryButton(
+              key: const ValueKey<String>('invite_create_btn'),
+              label: 'Buat link ${_position.label}',
+              icon: Icons.link_rounded,
+              onPressed: _createDemo,
+            )
+          else ...<Widget>[
+            _CodeBox(code: invite.code, link: invite.link),
+            const SizedBox(height: 12),
+            AppPrimaryButton(
+              key: const ValueKey<String>('invite_share_btn'),
+              label: 'Kirim lewat WhatsApp',
+              icon: Icons.send_rounded,
+              onPressed: () => unawaited(_share(context, _message(invite))),
+            ),
+          ],
         ],
         if (_error != null) ...<Widget>[
           const SizedBox(height: 10),
@@ -831,7 +941,9 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
             title: Text('${i.position?.label ?? 'Pengurus'} · ${i.code}'),
             subtitle: Text(
               i.isUsed
-                  ? 'Sudah bergabung: ${i.usedByName}'
+                  ? (i.usedByName!.isEmpty
+                        ? 'Sudah dibuka, menunggu persetujuan'
+                        : 'Sudah bergabung: ${i.usedByName}')
                   : i.isRevoked
                   ? 'Dibatalkan'
                   : !now.isBefore(i.expiresAtWib)
@@ -3625,6 +3737,168 @@ class _ComplexInfoSheetState extends State<_ComplexInfoSheet> {
 /// WhatsApp number changes residents asked for (0021/0024). Shown to the
 /// ketua and sekretaris on the home screen only while requests are waiting;
 /// approving switches the number, rejecting keeps the old one.
+/// AB-01: people who opened a committee link wait here until a core officer
+/// approves. One tap approves or rejects. Hidden when nothing waits.
+class CommitteeJoinRequestsCard extends StatefulWidget {
+  const CommitteeJoinRequestsCard({super.key, required this.repository});
+
+  final KomplekRepository repository;
+
+  /// Whether the current user may see the card at all.
+  static bool canReview(KomplekRepository repository) =>
+      repository.currentUser.canManageCommitteeFeatures;
+
+  @override
+  State<CommitteeJoinRequestsCard> createState() =>
+      _CommitteeJoinRequestsCardState();
+}
+
+class _CommitteeJoinRequestsCardState extends State<CommitteeJoinRequestsCard> {
+  List<RemoteCommitteeJoinRequest> _requests =
+      const <RemoteCommitteeJoinRequest>[];
+  bool _loaded = false;
+  String? _busyId;
+  String? _error;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loaded) return;
+    _loaded = true;
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    if (!CommitteeJoinRequestsCard.canReview(widget.repository)) return;
+    final rpc = _cloudRpc(context, widget.repository);
+    if (rpc == null) return;
+    final res = await rpc.listCommitteeJoinRequests();
+    if (!mounted) return;
+    final rows = res.valueOrNull;
+    if (rows == null) return;
+    setState(() => _requests = rows.where((r) => r.isOpen).toList());
+  }
+
+  Future<void> _decide(
+    RemoteCommitteeJoinRequest r, {
+    required bool approve,
+  }) async {
+    final rpc = _cloudRpc(context, widget.repository);
+    if (rpc == null || _busyId != null) return;
+    final l10n = context.l10n;
+    setState(() {
+      _busyId = r.id;
+      _error = null;
+    });
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      final res = await rpc.decideCommitteeJoinRequest(r.id, approve: approve);
+      if (!mounted) return;
+      if (res.isFailure) {
+        setState(() => _error = res.errorOrNull!.message);
+        unawaited(_load());
+        return;
+      }
+      unawaited(HapticFeedback.mediumImpact());
+      _snack(
+        messenger,
+        approve
+            ? l10n.joinRequestApproved(r.fullName)
+            : l10n.joinRequestRejected(r.fullName),
+      );
+      setState(() => _requests = _requests.where((x) => x.id != r.id).toList());
+      if (approve) unawaited(_reloadCloud(context));
+    } finally {
+      if (mounted) setState(() => _busyId = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_requests.isEmpty && _error == null) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: AppSurfaceCard(
+        key: const ValueKey<String>('join_request_card'),
+        padding: const EdgeInsets.all(16),
+        borderColor: AppColors.warningText,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              l10n.joinRequestsTitle,
+              style: TextStyle(
+                fontFamily: AppTypography.displayFont,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.joinRequestsHint,
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            ),
+            for (final r in _requests)
+              Padding(
+                key: ValueKey<String>('join_request_row_${r.id}'),
+                padding: const EdgeInsets.only(top: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      l10n.joinRequestWants(r.fullName, r.roleLabel),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      <String>[
+                        if ((r.email ?? '').isNotEmpty) r.email!,
+                        if ((r.phone ?? '').isNotEmpty)
+                          'WA ${AppInputValidators.formatIndonesianPhone(r.phone!)}',
+                        if (r.houseLabel != null) 'Rumah ${r.houseLabel}',
+                      ].join(' · '),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: <Widget>[
+                        TextButton(
+                          key: ValueKey<String>('join_request_reject_${r.id}'),
+                          onPressed: _busyId == null
+                              ? () => unawaited(_decide(r, approve: false))
+                              : null,
+                          child: Text(l10n.joinRequestReject),
+                        ),
+                        const SizedBox(width: 4),
+                        FilledButton(
+                          key: ValueKey<String>('join_request_approve_${r.id}'),
+                          onPressed: _busyId == null
+                              ? () => unawaited(_decide(r, approve: true))
+                              : null,
+                          child: Text(l10n.joinRequestApprove),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            if (_error != null) ...<Widget>[
+              const SizedBox(height: 10),
+              Text(_error!, style: TextStyle(color: AppColors.dangerText)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class PhoneChangeRequestsCard extends StatefulWidget {
   const PhoneChangeRequestsCard({super.key, required this.repository});
 

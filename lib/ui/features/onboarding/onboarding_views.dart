@@ -697,18 +697,12 @@ class _WizardProgress extends StatelessWidget {
 }
 
 /// One plain message per dead-code status, by who sends new links.
-String inviteStatusMessage(
-  RemoteInviteStatus status,
-  InviteKind? kind, {
-  String? targetEmailHint,
-  bool emailUnverified = false,
-}) {
+String inviteStatusMessage(RemoteInviteStatus status, InviteKind? kind) {
   final sender = switch (kind) {
     InviteKind.satpam => 'koordinator keamanan',
-    InviteKind.pengurus => 'ketua',
+    InviteKind.pengurus => 'pengurus yang mengundang',
     _ => 'pengurus',
   };
-  final hint = targetEmailHint?.trim() ?? '';
   return switch (status) {
     RemoteInviteStatus.used =>
       'Link ini sudah dipakai. Satu link hanya untuk satu orang. Minta link baru ke $sender.',
@@ -718,17 +712,13 @@ String inviteStatusMessage(
       'Link ini sudah dibatalkan oleh $sender. Minta link baru kalau memang diundang.',
     RemoteInviteStatus.notFound =>
       'Kode tidak ditemukan. Periksa lagi kodenya, atau tempel link lengkap dari WhatsApp.',
-    RemoteInviteStatus.notForYou when emailUnverified =>
-      'Email akun Anda belum terverifikasi. Masuk dengan akun Google yang dipakai saat diundang.',
-    RemoteInviteStatus.notForYou when hint.isNotEmpty =>
-      'Link ini dibuat untuk akun $hint. Masuk dengan akun itu, atau minta $sender membuat link untuk email Anda.',
-    RemoteInviteStatus.notForYou =>
-      'Link ini dibuat untuk akun lain. Minta $sender membuat link untuk email Anda.',
-    RemoteInviteStatus.active => '',
+    RemoteInviteStatus.rejected =>
+      'Permintaan Anda ditolak pengurus. Hubungi $sender kalau ini keliru.',
+    RemoteInviteStatus.pendingApproval || RemoteInviteStatus.active => '',
   };
 }
 
-enum _JoinStage { enterCode, warga, pengurus, satpam }
+enum _JoinStage { enterCode, warga, pengurus, satpam, waiting }
 
 /// Opens any invite: a committee invite, a personal-phone guard invite, or the
 /// complex's resident code (continues to house registration).
@@ -757,6 +747,9 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
   final TextEditingController _pinRepeat = TextEditingController();
   _JoinStage _stage = _JoinStage.enterCode;
   ComplexInvite? _invite;
+
+  /// Complex of a committee request that waits for approval (AB-01).
+  String? _waitingComplexId;
 
   /// Server preview of the opened code (cloud mode, Tahap 2.4).
   RemoteInvitePreview? _preview;
@@ -901,15 +894,16 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
           return;
         }
         final preview = previewRes.valueOrNull!;
+        if (preview.status == RemoteInviteStatus.pendingApproval) {
+          setState(() {
+            _preview = preview;
+            _deadInviteMessage = null;
+            _stage = _JoinStage.waiting;
+          });
+          return;
+        }
         if (!preview.isActive) {
-          _showDeadInvite(
-            inviteStatusMessage(
-              preview.status,
-              preview.kind,
-              targetEmailHint: preview.targetEmailHint,
-              emailUnverified: preview.emailUnverified,
-            ),
-          );
+          _showDeadInvite(inviteStatusMessage(preview.status, preview.kind));
           return;
         }
         setState(() => _deadInviteMessage = null);
@@ -1058,10 +1052,18 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
           return;
         }
         _clearPendingCode();
+        unawaited(HapticFeedback.mediumImpact());
+        if (res.valueOrNull!.pendingApproval) {
+          // AB-01: no committee access until an executive approves.
+          setState(() {
+            _waitingComplexId = res.valueOrNull!.complexId;
+            _stage = _JoinStage.waiting;
+          });
+          return;
+        }
         await session!.refreshCloudMemberships();
         final hydrateRes = await session.hydrateActiveCloudComplex();
         if (!mounted) return;
-        unawaited(HapticFeedback.mediumImpact());
         if (hydrateRes.isFailure) {
           widget.nav.go(AppRoute.pengurusDashboard);
         }
@@ -1086,6 +1088,76 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     unawaited(HapticFeedback.mediumImpact());
     widget.nav.go(AppRoute.pengurusDashboard);
   }
+
+  /// "Cek lagi" on the waiting screen: opens the complex once approved.
+  Future<void> _checkApproval() async {
+    if (_submitting) return;
+    final session = AppSessionScope.maybeOf(context);
+    if (session == null) return;
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      final res = await session.refreshCloudMemberships();
+      if (!mounted) return;
+      final complexId = _waitingComplexId;
+      final complexName = _preview?.complexName;
+      final approved =
+          res.isSuccess &&
+          (res.valueOrNull ?? const <RemoteComplexMembership>[]).any(
+            (m) => complexId != null
+                ? m.complexId == complexId
+                : m.complexName == complexName,
+          );
+      if (!approved) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l10n.joinWaitingStill)));
+        return;
+      }
+      final hydrateRes = await session.hydrateActiveCloudComplex();
+      if (!mounted) return;
+      unawaited(HapticFeedback.mediumImpact());
+      if (hydrateRes.isFailure) {
+        widget.nav.go(AppRoute.pengurusDashboard);
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  List<Widget> _waitingStage() => <Widget>[
+    Icon(Icons.hourglass_top_rounded, size: 40, color: AppColors.primary),
+    const SizedBox(height: 10),
+    Text(
+      context.l10n.joinWaitingTitle,
+      key: const ValueKey<String>('join_waiting_title'),
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        fontFamily: AppTypography.displayFont,
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+    const SizedBox(height: 6),
+    Text(
+      context.l10n.joinWaitingBody,
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        fontSize: 14,
+        color: AppColors.textSecondary,
+        height: 1.4,
+      ),
+    ),
+    const SizedBox(height: 16),
+    FilledButton.icon(
+      key: const ValueKey<String>('join_waiting_check_btn'),
+      onPressed: _submitting ? null : _checkApproval,
+      icon: const Icon(Icons.refresh_rounded),
+      label: Text(context.l10n.joinWaitingCheck),
+    ),
+  ];
 
   Future<void> _acceptGuard() async {
     if (_submitting) return;
@@ -1196,6 +1268,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
                   _JoinStage.warga => _residentStage(repo),
                   _JoinStage.pengurus => _committeeStage(repo),
                   _JoinStage.satpam => _guardStage(repo),
+                  _JoinStage.waiting => _waitingStage(),
                 },
                 if (_error != null) ...<Widget>[
                   const SizedBox(height: 12),
@@ -1368,7 +1441,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     ),
     const SizedBox(height: 4),
     Text(
-      'Dari ${_preview?.inviterName ?? _invite?.createdByName ?? 'Pengurus'}. Pengurus juga warga, jadi daftarkan rumah Anda di komplek ini. Rumah disetujui pengurus lain; selama menunggu, Anda sudah bisa memakai menu pengurus.',
+      'Dari ${_preview?.inviterName ?? _invite?.createdByName ?? 'Pengurus'}. Pengurus juga warga, jadi isi juga rumah Anda di komplek ini. ${_preview != null ? 'Setelah Anda kirim, pengurus yang mengundang menyetujui dulu, lalu Anda bisa masuk.' : 'Rumah disetujui pengurus lain; selama menunggu, Anda sudah bisa memakai menu pengurus.'}',
       style: TextStyle(
         fontSize: 14,
         color: AppColors.textSecondary,
