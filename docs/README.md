@@ -1,0 +1,27 @@
+# Aset proyek Aplikasi Komplek
+
+Disalin dari artifact proyek pada 7 Des 2026.
+
+- `rancangan/Rancangan-Aplikasi-Komplek.md` : dokumen rancangan (fitur, alur, aturan iuran, satpam, keuangan).
+  Sumber: https://claude.ai/artifact/8t52MRBfANQrhb6a7NNQQE
+- `desain/screens/*.dc.html` : 98 layar desain UI. Awalan nama file:
+  - `P..` web admin pengurus (31 layar)
+  - `S..` aplikasi satpam (19 layar)
+  - `W..` aplikasi warga (42 layar)
+  - `Main`, `Admin`, `Satpam`, `Tagihan`, `Bayar`, `Kas` : layar utama / komponen bersama
+- `desain/canvas.json` : susunan kanvas desain (urutan dan posisi layar).
+  Sumber: https://claude.ai/artifact/RDVCHw7L7LzAXubPKN51j8
+
+Catatan: file `.dc.html` adalah format kanvas desain Claude. Bisa dibuka di browser untuk
+melihat markup dan teksnya, tapi tampilan lengkapnya paling pas dilihat di link artifact di atas.
+
+Dokumen rencana kerja & status teknis:
+
+- `tasklist.md` : daftar tugas teknis tunggal, temuan audit, edge case, dan matriks cakupan use case.
+- `status-sinkron-server.md` : inventaris aksi `KomplekRepository` & UI yang sudah tersimpan di server vs masih lokal.
+- `tasklist-golive-supabase-firebase.md` : langkah provisioning, Firebase Auth/FCM, CI/CD, uji pilot, & Play Store.
+- `panduan-tahap0-akun.md` : panduan menyiapkan akun server bersama.
+- `panduan-uji-hp-fisik.md` : skenario uji onboarding di HP sungguhan (buat komplek, undangan, HP pos, satpam, kesiapan, warga), termasuk kasus tepi per use case.
+- `skenario-uat-dan-golive.md` : skenario test & UAT end-to-end (Pengurus, Warga, Satpam), panduan reset database (`scripts/reset_testing.sh`), uji portrait/landscape/PWA, dan checklist Go-Live.
+- `upgrade-flutter.md` : panduan rencana upgrade ke Flutter 3.50+.
+- `kebijakan-privasi-dan-hapus-akun.md` : draf kebijakan privasi, Google Play Data Safety, & hapus akun.

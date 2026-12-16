@@ -1,0 +1,1684 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:jaga_komplek/core/l10n/app_l10n.dart';
+import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/idempotency_key.dart';
+import 'package:jaga_komplek/core/utils/indonesian_banks.dart';
+import 'package:jaga_komplek/core/utils/input_validators.dart';
+import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
+import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/create_complex_draft_store.dart';
+import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
+import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
+import 'package:jaga_komplek/domain/models/onboarding_models.dart';
+import 'package:jaga_komplek/domain/models/user_role.dart';
+import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
+import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/bank_name_field.dart';
+import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
+import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/features/pengurus/dues_rate_dialogs.dart';
+import 'package:jaga_komplek/ui/routing/app_router.dart';
+import 'package:jaga_komplek/ui/routing/app_session.dart';
+
+/// Langkah 1: the ketua creates the complex in four short pages: the complex
+/// (name, their own name and WhatsApp), their own house (blok, nomor, dihuni
+/// atau disewa), the destination bank account, and the dues items (IPL:
+/// keamanan and kebersihan), which start this month. Nothing is saved until
+/// the last page.
+class CreateComplexView extends StatefulWidget {
+  const CreateComplexView({
+    super.key,
+    required this.repository,
+    required this.nav,
+    this.draftStore,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  /// D-05: where the half-filled answers are kept. Injected in tests.
+  final CreateComplexDraftStore? draftStore;
+
+  @override
+  State<CreateComplexView> createState() => _CreateComplexViewState();
+}
+
+class _CreateComplexViewState extends State<CreateComplexView> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _complexName = TextEditingController();
+  final TextEditingController _founderName = TextEditingController();
+  final TextEditingController _block = TextEditingController();
+  final TextEditingController _number = TextEditingController();
+  final TextEditingController _phone = TextEditingController();
+  final TextEditingController _bankName = TextEditingController();
+  final TextEditingController _bankNumber = TextEditingController();
+  final TextEditingController _bankHolder = TextEditingController();
+  bool _houseRented = false;
+
+  /// One key per form: a resend after a lost response returns the same
+  /// complex instead of creating a second one.
+  /// Kept in the draft (D-05), so it survives closing the app.
+  String _clientOperationId = IdempotencyKeyGenerator.next('cx');
+  late final CreateComplexDraftStore _drafts =
+      widget.draftStore ?? CreateComplexDraftStore();
+  bool _draftChecked = false;
+  bool _draftRestored = false;
+  final TextEditingController _securityFee = TextEditingController(
+    text: RupiahFormatter.formatDigits(100000),
+  );
+  final TextEditingController _cleaningFee = TextEditingController(
+    text: RupiahFormatter.formatDigits(100000),
+  );
+  String? _error;
+  bool _submitting = false;
+
+  /// Masa berlaku iuran: 3, 6, atau 12 bulan mulai bulan ini (0031).
+  int _duesMonths = 12;
+
+  /// 0 komplek, 1 rumah, 2 rekening, 3 item iuran.
+  int _step = 0;
+  static const int _stepCount = 4;
+
+  String get _accountKey =>
+      AppSessionScope.maybeOf(context)?.cloudAuth?.currentFirebaseUser?.uid ??
+      'local';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_draftChecked) return;
+    _draftChecked = true;
+    unawaited(_restoreDraft());
+  }
+
+  Future<void> _restoreDraft() async {
+    final d = await _drafts.load(_accountKey);
+    if (d == null || !mounted) return;
+    String str(String k) => d[k] is String ? d[k]! as String : '';
+    setState(() {
+      _complexName.text = str('complexName');
+      _founderName.text = str('founderName');
+      _block.text = str('block');
+      _number.text = str('number');
+      _phone.text = str('phone');
+      _bankName.text = str('bankName');
+      _bankNumber.text = str('bankNumber');
+      _bankHolder.text = str('bankHolder');
+      if (str('securityFee').isNotEmpty) _securityFee.text = str('securityFee');
+      if (str('cleaningFee').isNotEmpty) _cleaningFee.text = str('cleaningFee');
+      _houseRented = d['houseRented'] == true;
+      final months = d['duesMonths'];
+      if (months is int && const <int>[3, 6, 12].contains(months)) {
+        _duesMonths = months;
+      }
+      final step = d['step'];
+      if (step is int) _step = step.clamp(0, _stepCount - 1);
+      if (str('opId').isNotEmpty) _clientOperationId = str('opId');
+      _draftRestored = true;
+    });
+  }
+
+  void _saveDraft() {
+    unawaited(
+      _drafts.save(_accountKey, <String, Object?>{
+        'complexName': _complexName.text,
+        'founderName': _founderName.text,
+        'block': _block.text,
+        'number': _number.text,
+        'phone': _phone.text,
+        'bankName': _bankName.text,
+        'bankNumber': _bankNumber.text,
+        'bankHolder': _bankHolder.text,
+        'securityFee': _securityFee.text,
+        'cleaningFee': _cleaningFee.text,
+        'houseRented': _houseRented,
+        'duesMonths': _duesMonths,
+        'step': _step,
+        'opId': _clientOperationId,
+      }),
+    );
+  }
+
+  void _startOver() {
+    unawaited(_drafts.clear(_accountKey));
+    setState(() {
+      for (final c in <TextEditingController>[
+        _complexName,
+        _founderName,
+        _block,
+        _number,
+        _phone,
+        _bankName,
+        _bankNumber,
+        _bankHolder,
+      ]) {
+        c.clear();
+      }
+      _securityFee.text = RupiahFormatter.formatDigits(100000);
+      _cleaningFee.text = RupiahFormatter.formatDigits(100000);
+      _houseRented = false;
+      _duesMonths = 12;
+      _step = 0;
+      _error = null;
+      _clientOperationId = IdempotencyKeyGenerator.next('cx');
+      _draftRestored = false;
+    });
+  }
+
+  void _goNext() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _error = null;
+      _step++;
+    });
+    _saveDraft();
+  }
+
+  void _goBack() {
+    if (_step > 0) {
+      setState(() {
+        _error = null;
+        _step--;
+      });
+      _saveDraft();
+      return;
+    }
+    if (!widget.nav.pop()) widget.nav.go(AppRoute.startChoice);
+  }
+
+  @override
+  void dispose() {
+    _complexName.dispose();
+    _founderName.dispose();
+    _block.dispose();
+    _number.dispose();
+    _phone.dispose();
+    _bankName.dispose();
+    _bankNumber.dispose();
+    _bankHolder.dispose();
+    _securityFee.dispose();
+    _cleaningFee.dispose();
+    super.dispose();
+  }
+
+  /// The wizard step holding the field a server error is about, so the
+  /// person lands on the field to fix instead of reading it on the last step.
+  static int? _stepForError(String code) => switch (code) {
+    'INVALID_NAME' || 'INVALID_PHONE' => 0,
+    'INVALID_ADDRESS' || 'INVALID_HOUSE_STATUS' => 1,
+    'INVALID_ACCOUNT' => 2,
+    'INVALID_FEE' => 3,
+    _ => null,
+  };
+
+  Future<void> _submit() async {
+    if (_submitting) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final security = RupiahFormatter.parseDigits(_securityFee.text);
+    final cleaning = RupiahFormatter.parseDigits(_cleaningFee.text);
+    if (security + cleaning <= 0) {
+      setState(() => _error = context.l10n.valAtLeastOneFee);
+      return;
+    }
+    final session = AppSessionScope.maybeOf(context);
+    if (session == null) {
+      setState(() => _error = 'Aplikasi belum siap. Tutup lalu buka lagi.');
+      return;
+    }
+    unawaited(HapticFeedback.mediumImpact());
+
+    final cloudAuth = session.cloudAuth;
+    if (!widget.repository.isDemoMode && cloudAuth != null) {
+      setState(() {
+        _submitting = true;
+        _error = null;
+      });
+      try {
+        final createdRes = await cloudAuth.rpcGateway.createComplexWithHouse(
+          complexName: _complexName.text.trim(),
+          founderName: _founderName.text.trim(),
+          founderPhone: _phone.text.trim(),
+          houseBlock: _block.text.trim(),
+          houseNumber: _number.text.trim(),
+          houseRented: _houseRented,
+          bankName: IndonesianBanks.canonicalName(_bankName.text),
+          bankAccountNumber: BankAccountNumber.digitsOf(_bankNumber.text),
+          bankAccountHolder: _bankHolder.text.trim(),
+          securityFeeIdr: security,
+          cleaningFeeIdr: cleaning,
+          clientOperationId: _clientOperationId,
+        );
+        if (!mounted) return;
+        if (createdRes.isFailure) {
+          final err = createdRes.errorOrNull!;
+          setState(() {
+            _error = err.message;
+            _step = _stepForError(err.code) ?? _step;
+          });
+          return;
+        }
+        // The server issues 12 months by default; a shorter period chosen
+        // here is applied right after (bills of later months are removed).
+        if (_duesMonths != 12) {
+          final created = createdRes.valueOrNull!;
+          await cloudAuth.rpcGateway.setDuesPeriod(
+            complexId: created.complexId,
+            untilMonth: duesPeriodEnd(
+              BillingMonth.fromWib(widget.repository.nowWib),
+              _duesMonths,
+            ),
+          );
+          if (!mounted) return;
+        }
+        // The server is the source of truth: load what it saved (house,
+        // account, this month's bill) instead of building data on the phone,
+        // then continue with "Komplek siap" and the guided next steps.
+        session.postLoginIntent = AppRoute.pengurusPersiapan;
+        await session.refreshCloudMemberships();
+        final hydrated = await session.hydrateActiveCloudComplex();
+        if (!mounted) return;
+        if (hydrated.isSuccess) unawaited(_drafts.clear(_accountKey));
+        if (hydrated.isFailure) {
+          setState(
+            () => _error =
+                'Komplek sudah dibuat, tetapi datanya belum termuat '
+                '(${hydrated.errorOrNull!.message}). Ketuk tombol sekali lagi '
+                'untuk memuat ulang; komplek tidak akan dibuat dua kali.',
+          );
+        }
+        return;
+      } finally {
+        if (mounted) {
+          setState(() => _submitting = false);
+        }
+      }
+    }
+
+    if (!BackendEnvironment.isDemoBuild) {
+      // Release build without a server: never make a local trial complex.
+      setState(() => _error = BackendEnvironment.serverNotReadyMessage);
+      return;
+    }
+    final repo = KomplekRepository.createNewComplex(
+      complexName: _complexName.text,
+      founderName: _founderName.text,
+      founderPhone: _phone.text,
+      founderBlock: _block.text,
+      founderNumber: _number.text,
+      founderHouseRented: _houseRented,
+      securityFeeIdr: security,
+      cleaningFeeIdr: cleaning,
+      mediaOcrService: widget.repository.mediaOcrService,
+      locationService: widget.repository.locationService,
+      offlineQueueStorage: widget.repository.syncQueue.storage,
+    );
+    if (_duesMonths != 12) {
+      repo.setDuesPeriod(
+        duesPeriodEnd(BillingMonth.fromWib(repo.nowWib), _duesMonths),
+      );
+    }
+    final accountRes = repo.addBankAccount(
+      bankName: IndonesianBanks.canonicalName(_bankName.text),
+      accountNumber: BankAccountNumber.digitsOf(_bankNumber.text),
+      holderName: _bankHolder.text,
+    );
+    if (accountRes.isFailure) {
+      setState(() {
+        _error = accountRes.errorOrNull!.message;
+        _step = 2;
+      });
+      return;
+    }
+    unawaited(_drafts.clear(_accountKey));
+    session.openComplex(repo, initialRoute: AppRoute.pengurusPersiapan);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final (title, subtitle) = switch (_step) {
+      0 => (
+        'Data komplek',
+        'Anda otomatis jadi Ketua. Cukup isi 3 kolom di bawah — tenang, '
+            'semuanya bisa diubah lagi nanti.',
+      ),
+      1 => (
+        'Rumah Anda',
+        'Pengurus juga ikut tercatat sebagai warga. Contoh pengisian: '
+            'Blok B, Nomor 7.',
+      ),
+      2 => (
+        'Rekening untuk iuran',
+        'Warga akan transfer iuran ke rekening ini. Bisa pakai rekening '
+            'bendahara dulu dan bisa ditambah nanti.',
+      ),
+      _ => (
+        'Item iuran (IPL)',
+        'Contoh sudah diisi Rp100.000 supaya cepat. Ganti sesuai komplek '
+            'Anda, atau isi 0 kalau tidak dipungut.',
+      ),
+    };
+    return PopScope(
+      canPop: _step == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _goBack();
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          title: Text(l10n.createComplexTitle),
+          leading: AppRoundBackButton(onPressed: _goBack),
+        ),
+        body: MobileResponsiveFrame(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            child: Form(
+              key: _formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  _WizardProgress(step: _step, total: _stepCount, label: title),
+                  if (_draftRestored) ...<Widget>[
+                    const SizedBox(height: 10),
+                    Row(
+                      key: const ValueKey<String>('create_draft_restored'),
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            l10n.cwDraftRestored,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          key: const ValueKey<String>('create_start_over'),
+                          onPressed: _startOver,
+                          child: Text(l10n.cwStartOver),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  AppSurfaceCard(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Text(
+                          title,
+                          key: ValueKey<String>('create_step_title_$_step'),
+                          style: TextStyle(
+                            fontFamily: AppTypography.displayFont,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          subtitle,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textSecondary,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        ...switch (_step) {
+                          0 => _complexFields(l10n),
+                          1 => _houseFields(l10n),
+                          2 => _bankFields(l10n),
+                          _ => _feeFields(l10n),
+                        },
+                        if (_error != null) ...<Widget>[
+                          const SizedBox(height: 12),
+                          Text(
+                            _error!,
+                            key: const ValueKey<String>('create_error_text'),
+                            style: TextStyle(
+                              color: AppColors.dangerText,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 18),
+                        if (_step < _stepCount - 1)
+                          AppPrimaryButton(
+                            key: const ValueKey<String>('create_next_btn'),
+                            label: l10n.next,
+                            icon: Icons.arrow_forward_rounded,
+                            onPressed: _goNext,
+                          )
+                        else
+                          AppPrimaryButton(
+                            key: const ValueKey<String>('create_submit_btn'),
+                            label: _submitting
+                                ? l10n.btnCreatingComplex
+                                : l10n.btnCreateComplex,
+                            icon: Icons.check_rounded,
+                            onPressed: _submitting ? null : _submit,
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _complexFields(AppLocalizations l10n) => <Widget>[
+    TextFormField(
+      key: const ValueKey<String>('create_name_field'),
+      controller: _complexName,
+      textCapitalization: TextCapitalization.words,
+      textInputAction: TextInputAction.next,
+      inputFormatters: AppInputFormatters.shortText,
+      validator: (v) =>
+          (v ?? '').trim().length < 3 ? l10n.valComplexNameMin : null,
+      decoration: InputDecoration(
+        labelText: l10n.fieldComplexName,
+        hintText: l10n.hintComplexName,
+      ),
+    ),
+    const SizedBox(height: 12),
+    TextFormField(
+      key: const ValueKey<String>('create_founder_field'),
+      controller: _founderName,
+      textCapitalization: TextCapitalization.words,
+      textInputAction: TextInputAction.next,
+      inputFormatters: AppInputFormatters.personName,
+      validator: (v) =>
+          AppInputValidators.validateFullName(v, fieldName: l10n.fieldYourName),
+      decoration: InputDecoration(
+        labelText: l10n.fieldYourName,
+        hintText: l10n.hintGoogleAccountName,
+      ),
+    ),
+    const SizedBox(height: 12),
+    TextFormField(
+      key: const ValueKey<String>('create_phone_field'),
+      controller: _phone,
+      keyboardType: TextInputType.phone,
+      inputFormatters: AppInputFormatters.phone,
+      validator: (v) => AppInputValidators.validateIndonesianPhone(
+        v,
+        fieldName: 'Nomor WhatsApp',
+      ),
+      decoration: InputDecoration(
+        labelText: l10n.fieldActiveWhatsapp,
+        hintText: l10n.hintPhoneExample,
+      ),
+    ),
+  ];
+
+  List<Widget> _houseFields(AppLocalizations l10n) => <Widget>[
+    AddressFields(
+      block: _block,
+      number: _number,
+      keyPrefix: 'create',
+      helper: l10n.helperFounderHouse,
+    ),
+    const SizedBox(height: 12),
+    const _FieldTitle('Status rumah'),
+    const SizedBox(height: 6),
+    Wrap(
+      spacing: 8,
+      children: <Widget>[
+        ChoiceChip(
+          key: const ValueKey<String>('create_house_occupied'),
+          label: const Text('Dihuni'),
+          selected: !_houseRented,
+          onSelected: (_) => setState(() => _houseRented = false),
+        ),
+        ChoiceChip(
+          key: const ValueKey<String>('create_house_rented'),
+          label: const Text('Disewakan'),
+          selected: _houseRented,
+          onSelected: (_) => setState(() => _houseRented = true),
+        ),
+      ],
+    ),
+  ];
+
+  List<Widget> _bankFields(AppLocalizations l10n) => <Widget>[
+    BankNameField(
+      fieldKey: const ValueKey<String>('create_bank_name_field'),
+      controller: _bankName,
+      validator: (v) =>
+          (v ?? '').trim().length < 2 ? 'Isi nama bank, misalnya BCA.' : null,
+      decoration: InputDecoration(
+        labelText: l10n.fieldBankName,
+        hintText: l10n.hintBankName,
+      ),
+    ),
+    const SizedBox(height: 12),
+    TextFormField(
+      key: const ValueKey<String>('create_bank_number_field'),
+      controller: _bankNumber,
+      keyboardType: TextInputType.number,
+      textInputAction: TextInputAction.next,
+      inputFormatters: const <TextInputFormatter>[
+        BankAccountNumberInputFormatter(),
+      ],
+      validator: (v) {
+        final n = BankAccountNumber.digitsOf(v ?? '').length;
+        return n < 6 || n > 20 ? 'Nomor rekening 6 sampai 20 angka.' : null;
+      },
+      decoration: InputDecoration(labelText: l10n.fieldAccountNumber),
+    ),
+    const SizedBox(height: 12),
+    TextFormField(
+      key: const ValueKey<String>('create_bank_holder_field'),
+      controller: _bankHolder,
+      textCapitalization: TextCapitalization.words,
+      inputFormatters: AppInputFormatters.personName,
+      validator: (v) =>
+          (v ?? '').trim().length < 2 ? 'Isi nama pemilik rekening.' : null,
+      decoration: InputDecoration(labelText: l10n.fieldAccountHolder),
+    ),
+  ];
+
+  List<Widget> _feeFields(AppLocalizations l10n) {
+    final total =
+        RupiahFormatter.parseDigits(_securityFee.text) +
+        RupiahFormatter.parseDigits(_cleaningFee.text);
+    return <Widget>[
+      _FieldTitle(l10n.sectionMonthlyDuesPerHouse),
+      const SizedBox(height: 8),
+      _FeeField(
+        fieldKey: 'create_fee_security_field',
+        controller: _securityFee,
+        label: l10n.securityCategory,
+        onChanged: () => setState(() {}),
+      ),
+      const SizedBox(height: 12),
+      _FeeField(
+        fieldKey: 'create_fee_cleaning_field',
+        controller: _cleaningFee,
+        label: l10n.cleaningCategory,
+        onChanged: () => setState(() {}),
+      ),
+      const SizedBox(height: 12),
+      Row(
+        children: <Widget>[
+          const Expanded(child: _FieldTitle('Total per rumah per bulan')),
+          Text(
+            RupiahFormatter.format(total),
+            key: const ValueKey<String>('create_fee_total_text'),
+            style: AppTypography.amount(fontSize: 17),
+          ),
+        ],
+      ),
+      const SizedBox(height: 16),
+      const _FieldTitle('Masa berlaku iuran'),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        children: <Widget>[
+          for (final n in duesPeriodChoices)
+            ChoiceChip(
+              key: ValueKey<String>('create_dues_period_$n'),
+              label: Text('$n bulan'),
+              selected: _duesMonths == n,
+              onSelected: (_) => setState(() => _duesMonths = n),
+            ),
+        ],
+      ),
+      const SizedBox(height: 6),
+      Text(
+        'Tagihan langsung terbit mulai bulan ini sampai '
+        '${duesPeriodEnd(BillingMonth.fromWib(widget.repository.nowWib), _duesMonths).label}. '
+        'Warga bisa bayar di muka. Isi 0 untuk item yang tidak dipungut.',
+        key: const ValueKey<String>('create_dues_period_text'),
+        style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+      ),
+    ];
+  }
+}
+
+/// "Langkah 2 dari 4 · Rumah Anda" with a thin progress bar.
+class _WizardProgress extends StatelessWidget {
+  const _WizardProgress({
+    required this.step,
+    required this.total,
+    required this.label,
+  });
+
+  final int step;
+  final int total;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(
+          'Langkah ${step + 1} dari $total · $label',
+          key: const ValueKey<String>('wizard_progress_text'),
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: (step + 1) / total,
+            minHeight: 6,
+            backgroundColor: AppColors.border,
+            color: AppColors.primary,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One plain message per dead-code status, by who sends new links.
+String inviteStatusMessage(RemoteInviteStatus status, InviteKind? kind) {
+  final sender = switch (kind) {
+    InviteKind.satpam => 'koordinator keamanan',
+    InviteKind.pengurus => 'ketua',
+    _ => 'pengurus',
+  };
+  return switch (status) {
+    RemoteInviteStatus.used =>
+      'Link ini sudah dipakai. Satu link hanya untuk satu orang. Minta link baru ke $sender.',
+    RemoteInviteStatus.expired =>
+      'Link ini sudah lewat 7 hari dan tidak berlaku lagi. Minta link baru ke $sender.',
+    RemoteInviteStatus.revoked =>
+      'Link ini sudah dibatalkan oleh $sender. Minta link baru kalau memang diundang.',
+    RemoteInviteStatus.notFound =>
+      'Kode tidak ditemukan. Periksa lagi kodenya, atau tempel link lengkap dari WhatsApp.',
+    RemoteInviteStatus.active => '',
+  };
+}
+
+enum _JoinStage { enterCode, warga, pengurus, satpam }
+
+/// Opens any invite: a committee invite, a personal-phone guard invite, or the
+/// complex's resident code (continues to house registration).
+class JoinWithCodeView extends StatefulWidget {
+  const JoinWithCodeView({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  @override
+  State<JoinWithCodeView> createState() => _JoinWithCodeViewState();
+}
+
+class _JoinWithCodeViewState extends State<JoinWithCodeView> {
+  final GlobalKey<FormState> _committeeFormKey = GlobalKey<FormState>();
+  final TextEditingController _code = TextEditingController();
+  final TextEditingController _name = TextEditingController();
+  final TextEditingController _phone = TextEditingController();
+  final TextEditingController _block = TextEditingController();
+  final TextEditingController _number = TextEditingController();
+  final TextEditingController _pin = TextEditingController();
+  final TextEditingController _pinRepeat = TextEditingController();
+  _JoinStage _stage = _JoinStage.enterCode;
+  ComplexInvite? _invite;
+
+  /// Server preview of the opened code (cloud mode, Tahap 2.4).
+  RemoteInvitePreview? _preview;
+  bool _houseRented = false;
+  String? _error;
+  bool _consumedPending = false;
+  bool _submitting = false;
+
+  /// Set when the opened invite is expired, used, revoked or unknown: the
+  /// page shows a clear card and asks for a new code instead of a red line.
+  String? _deadInviteMessage;
+  final FocusNode _codeFocus = FocusNode();
+
+  static const Set<String> deadInviteErrorCodes = <String>{
+    'INVITE_EXPIRED',
+    'INVITE_USED',
+    'INVITE_REVOKED',
+    'INVITE_NOT_FOUND',
+  };
+
+  bool get _isCloud =>
+      !widget.repository.isDemoMode &&
+      AppSessionScope.maybeOf(context)?.effectiveRpcGateway != null;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_consumedPending) return;
+    _consumedPending = true;
+    final session = AppSessionScope.maybeOf(context);
+    final pending = session?.pendingInviteCode;
+    if (pending != null) {
+      // The saved code stays until the server has processed it (Tahap 2.7):
+      // it is cleared on success, on a dead code, or when the person leaves.
+      _code.text = pending;
+      if (_isCloud) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(_next());
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _codeFocus.dispose();
+    _code.dispose();
+    _name.dispose();
+    _phone.dispose();
+    _block.dispose();
+    _number.dispose();
+    _pin.dispose();
+    _pinRepeat.dispose();
+    super.dispose();
+  }
+
+  void _clearPendingCode() {
+    AppSessionScope.maybeOf(context)?.pendingInviteCode = null;
+  }
+
+  /// The invite no longer works: tell the person plainly, empty the code box,
+  /// go back to it, and ask for a new code.
+  void _showDeadInvite(String message) {
+    _clearPendingCode();
+    _code.clear();
+    setState(() {
+      _stage = _JoinStage.enterCode;
+      _preview = null;
+      _invite = null;
+      _error = null;
+      _deadInviteMessage = message;
+    });
+    unawaited(HapticFeedback.heavyImpact());
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Undangan tidak berlaku. $message'),
+          duration: const Duration(seconds: 6),
+        ),
+      );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _codeFocus.requestFocus();
+    });
+  }
+
+  /// True once when the person already tapped "Terima undangan" on the
+  /// sign-in screen, so a resident invite is not asked twice.
+  bool _consumeAcceptedBeforeSignIn() {
+    final session = AppSessionScope.maybeOf(context);
+    if (session == null || !session.inviteAcceptedBeforeSignIn) return false;
+    session.inviteAcceptedBeforeSignIn = false;
+    return true;
+  }
+
+  void _decline() {
+    HapticFeedback.selectionClick();
+    final session = AppSessionScope.maybeOf(context);
+    _clearPendingCode();
+    session?.activeJoinCode = null;
+    session?.inviteAcceptedBeforeSignIn = false;
+    widget.nav.go(AppRoute.startChoice);
+  }
+
+  void _acceptResidentInvite() {
+    HapticFeedback.selectionClick();
+    widget.nav.push(AppRoute.wargaDaftar);
+  }
+
+  String _extractCleanCode(String raw) {
+    final fromLink = OnboardingLinks.extractCode(raw);
+    if (fromLink != null) return fromLink;
+    final trimmed = raw.trim();
+    final lastSlash = trimmed.lastIndexOf('/');
+    final segment = lastSlash >= 0 ? trimmed.substring(lastSlash + 1) : trimmed;
+    return segment.trim().toUpperCase();
+  }
+
+  Future<void> _next() async {
+    if (_submitting) return;
+    final session = AppSessionScope.maybeOf(context);
+    final cleanCode = _extractCleanCode(_code.text);
+    final rpc = session?.effectiveRpcGateway;
+    if (!widget.repository.isDemoMode && rpc != null) {
+      if (cleanCode.length < 4) {
+        setState(
+          () => _error =
+              'Masukkan kode komplek (6 karakter) atau kode undangan dari pengurus.',
+        );
+        return;
+      }
+      unawaited(HapticFeedback.selectionClick());
+      setState(() {
+        _submitting = true;
+        _error = null;
+      });
+      try {
+        final previewRes = await rpc.previewInvite(cleanCode);
+        if (!mounted) return;
+        if (previewRes.isFailure) {
+          setState(() => _error = previewRes.errorOrNull!.message);
+          return;
+        }
+        final preview = previewRes.valueOrNull!;
+        if (!preview.isActive) {
+          _showDeadInvite(inviteStatusMessage(preview.status, preview.kind));
+          return;
+        }
+        setState(() => _deadInviteMessage = null);
+        switch (preview.kind) {
+          case InviteKind.warga:
+            final dirRes = await rpc.lookupComplexServer(cleanCode);
+            if (!mounted) return;
+            final entry = dirRes.valueOrNull;
+            if (entry != null &&
+                entry.found &&
+                entry.isDedicatedServer &&
+                entry.supabaseUrl.isNotEmpty &&
+                entry.supabaseUrl != session!.environment.supabaseUrl) {
+              setState(
+                () => _error =
+                    'Komplek ${entry.complexName} berjalan di server khusus (${entry.supabaseUrl}). Buka tautan resmi komplek Anda.',
+              );
+              return;
+            }
+            session!.activeJoinCode = cleanCode;
+            if (_consumeAcceptedBeforeSignIn()) {
+              setState(() => _error = null);
+              widget.nav.push(AppRoute.wargaDaftar);
+            } else {
+              setState(() {
+                _error = null;
+                _preview = preview;
+                _stage = _JoinStage.warga;
+              });
+            }
+          case InviteKind.pengurus:
+            if (CommitteePosition.fromServerCode(preview.roleCode) == null) {
+              setState(
+                () => _error =
+                    'Undangan ini tidak menyebut jabatan. Minta link baru ke ketua.',
+              );
+              return;
+            }
+            setState(() {
+              _preview = preview;
+              _stage = _JoinStage.pengurus;
+            });
+          case InviteKind.satpam:
+            setState(() {
+              _preview = preview;
+              _stage = _JoinStage.satpam;
+            });
+          case null:
+            setState(
+              () => _error = inviteStatusMessage(
+                RemoteInviteStatus.notFound,
+                null,
+              ),
+            );
+        }
+        return;
+      } finally {
+        if (mounted) {
+          setState(() => _submitting = false);
+        }
+      }
+    }
+
+    if (!BackendEnvironment.isDemoBuild) {
+      setState(() => _error = BackendEnvironment.serverNotReadyMessage);
+      return;
+    }
+    final invite = widget.repository.findInvite(_code.text);
+    if (invite == null) {
+      setState(
+        () => _error =
+            'Kode tidak dikenal. Tempel link dari WhatsApp atau ketik kodenya.',
+      );
+      return;
+    }
+    if (invite.kind != InviteKind.warga &&
+        !invite.isUsableAt(widget.repository.nowWib)) {
+      _showDeadInvite(
+        invite.isUsed
+            ? 'Link ini sudah dipakai. Minta link baru ke pengurus.'
+            : 'Link sudah tidak berlaku. Minta link baru ke pengurus.',
+      );
+      return;
+    }
+    unawaited(HapticFeedback.selectionClick());
+    switch (invite.kind) {
+      case InviteKind.warga:
+        if (_consumeAcceptedBeforeSignIn()) {
+          setState(() => _error = null);
+          widget.nav.push(AppRoute.wargaDaftar);
+        } else {
+          setState(() {
+            _invite = invite;
+            _stage = _JoinStage.warga;
+            _error = null;
+          });
+        }
+      case InviteKind.pengurus:
+        setState(() {
+          _invite = invite;
+          _stage = _JoinStage.pengurus;
+          _error = null;
+        });
+      case InviteKind.satpam:
+        setState(() {
+          _invite = invite;
+          _stage = _JoinStage.satpam;
+          _error = null;
+        });
+    }
+  }
+
+  String get _activeCode => _preview?.code ?? _invite?.code ?? '';
+
+  CommitteePosition? get _position => _preview != null
+      ? CommitteePosition.fromServerCode(_preview!.roleCode)
+      : _invite?.position;
+
+  Future<void> _acceptCommittee() async {
+    if (_submitting) return;
+    if (!(_committeeFormKey.currentState?.validate() ?? false)) return;
+    final session = AppSessionScope.maybeOf(context);
+    final rpc = session?.effectiveRpcGateway;
+    if (!widget.repository.isDemoMode && rpc != null) {
+      setState(() {
+        _submitting = true;
+        _error = null;
+      });
+      try {
+        final res = await rpc.acceptCommitteeInviteV2(
+          code: _activeCode,
+          fullName: _name.text.trim(),
+          phone: _phone.text.trim(),
+          houseBlock: _block.text.trim(),
+          houseNumber: _number.text.trim(),
+          houseRented: _houseRented,
+        );
+        if (!mounted) return;
+        if (res.isFailure) {
+          final err = res.errorOrNull!;
+          if (deadInviteErrorCodes.contains(err.code)) {
+            _showDeadInvite(err.message);
+          } else {
+            setState(() => _error = err.message);
+          }
+          return;
+        }
+        _clearPendingCode();
+        await session!.refreshCloudMemberships();
+        final hydrateRes = await session.hydrateActiveCloudComplex();
+        if (!mounted) return;
+        unawaited(HapticFeedback.mediumImpact());
+        if (hydrateRes.isFailure) {
+          widget.nav.go(AppRoute.pengurusDashboard);
+        }
+        return;
+      } finally {
+        if (mounted) {
+          setState(() => _submitting = false);
+        }
+      }
+    }
+
+    final res = widget.repository.acceptCommitteeInvite(
+      code: _activeCode,
+      fullName: _name.text,
+      phone: _phone.text,
+    );
+    if (res.isFailure) {
+      setState(() => _error = res.errorOrNull!.message);
+      return;
+    }
+    _clearPendingCode();
+    unawaited(HapticFeedback.mediumImpact());
+    widget.nav.go(AppRoute.pengurusDashboard);
+  }
+
+  Future<void> _acceptGuard() async {
+    if (_submitting) return;
+    final pinErr = AppInputValidators.validatePin(_pin.text);
+    if (pinErr != null) {
+      setState(() => _error = pinErr);
+      return;
+    }
+    if (_pin.text != _pinRepeat.text) {
+      setState(() => _error = context.l10n.valPinMismatch);
+      return;
+    }
+    final session = AppSessionScope.maybeOf(context);
+    final cloudAuth = session?.cloudAuth;
+    if (!widget.repository.isDemoMode && cloudAuth != null) {
+      // Decision 5: a guard on their own phone signs in with Google, so the
+      // phone and the guard's data are tied to that account.
+      final uid = cloudAuth.currentFirebaseUser?.uid;
+      if (uid == null || !session!.isSignedIn) {
+        setState(() => _error = guardNeedsGoogleMessage);
+        return;
+      }
+      setState(() {
+        _submitting = true;
+        _error = null;
+      });
+      try {
+        final res = await cloudAuth.rpcGateway.acceptGuardInvite(
+          code: _activeCode,
+          newPin: _pin.text,
+          deviceFingerprint: uid,
+        );
+        if (!mounted) return;
+        if (res.isFailure) {
+          final err = res.errorOrNull!;
+          if (deadInviteErrorCodes.contains(err.code)) {
+            _showDeadInvite(err.message);
+          } else {
+            setState(() => _error = err.message);
+          }
+          return;
+        }
+        _clearPendingCode();
+        await session.refreshCloudMemberships();
+        await session.hydrateActiveCloudComplex();
+        if (!mounted) return;
+        unawaited(HapticFeedback.mediumImpact());
+        widget.nav.go(AppRoute.satpamMasukShift);
+        return;
+      } finally {
+        if (mounted) {
+          setState(() => _submitting = false);
+        }
+      }
+    }
+
+    final res = widget.repository.acceptGuardInvite(
+      code: _activeCode,
+      newPin: _pin.text,
+    );
+    if (res.isFailure) {
+      setState(() => _error = res.errorOrNull!.message);
+      return;
+    }
+    _clearPendingCode();
+    unawaited(HapticFeedback.mediumImpact());
+    widget.nav.go(AppRoute.satpamMasukShift);
+  }
+
+  static const String guardNeedsGoogleMessage =
+      'Satpam yang memakai HP pribadi perlu masuk dengan akun Google dulu. '
+      'Keluar dari layar ini, pilih "Masuk dengan Google", lalu buka link dari koordinator keamanan lagi. '
+      'Kalau memakai HP pos bersama, tidak perlu link ini: minta koordinator memasangkan HP pos.';
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = widget.repository;
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: Text(context.l10n.joinByInviteTitle),
+        leading: AppRoundBackButton(
+          onPressed: () {
+            if (_stage != _JoinStage.enterCode) {
+              setState(() {
+                _stage = _JoinStage.enterCode;
+                _preview = null;
+                _error = null;
+              });
+              return;
+            }
+            _clearPendingCode();
+            if (!widget.nav.pop()) widget.nav.go(AppRoute.startChoice);
+          },
+        ),
+      ),
+      body: MobileResponsiveFrame(
+        child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          child: AppSurfaceCard(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                ...switch (_stage) {
+                  _JoinStage.enterCode => _codeStage(),
+                  _JoinStage.warga => _residentStage(repo),
+                  _JoinStage.pengurus => _committeeStage(repo),
+                  _JoinStage.satpam => _guardStage(repo),
+                },
+                if (_error != null) ...<Widget>[
+                  const SizedBox(height: 12),
+                  Text(
+                    _error!,
+                    key: const ValueKey<String>('join_error_text'),
+                    style: TextStyle(
+                      color: AppColors.dangerText,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _codeStage() => <Widget>[
+    Text(
+      context.l10n.joinCodeHeadline,
+      style: TextStyle(
+        fontFamily: AppTypography.displayFont,
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+    const SizedBox(height: 4),
+    Text(
+      context.l10n.joinCodeSubtitle,
+      style: TextStyle(
+        fontSize: 14,
+        color: AppColors.textSecondary,
+        height: 1.4,
+      ),
+    ),
+    if (_deadInviteMessage != null) ...<Widget>[
+      const SizedBox(height: 14),
+      Container(
+        key: const ValueKey<String>('invite_inactive_card'),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.dangerBg,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Icon(Icons.link_off_rounded, color: AppColors.dangerText),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Undangan tidak berlaku',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.dangerText,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '$_deadInviteMessage Masukkan kode atau link baru di bawah ini.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.dangerText,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+    const SizedBox(height: 14),
+    TextField(
+      key: const ValueKey<String>('join_code_field'),
+      controller: _code,
+      focusNode: _codeFocus,
+      inputFormatters: AppInputFormatters.note,
+      textCapitalization: TextCapitalization.characters,
+      textInputAction: TextInputAction.done,
+      autocorrect: false,
+      onChanged: (_) {
+        if (_error != null) setState(() => _error = null);
+      },
+      onSubmitted: (_) => _next(),
+      decoration: InputDecoration(
+        labelText: context.l10n.fieldInviteLinkOrCode,
+        hintText: context.l10n.hintInviteCode,
+        prefixIcon: const Icon(Icons.link_rounded),
+      ),
+    ),
+    const SizedBox(height: 16),
+    AppPrimaryButton(
+      key: const ValueKey<String>('join_next_btn'),
+      label: context.l10n.next,
+      icon: Icons.arrow_forward_rounded,
+      onPressed: _next,
+    ),
+  ];
+
+  List<Widget> _residentStage(KomplekRepository repo) => <Widget>[
+    const StatusPill(
+      label: 'Undangan warga',
+      tone: SemanticTone.success,
+      icon: Icons.home_work_outlined,
+    ),
+    const SizedBox(height: 10),
+    Text(
+      'Anda diundang bergabung ke ${_preview?.complexName ?? repo.config.complexName}',
+      key: const ValueKey<String>('join_warga_title'),
+      style: TextStyle(
+        fontFamily: AppTypography.displayFont,
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        height: 1.25,
+      ),
+    ),
+    const SizedBox(height: 4),
+    Text(
+      'Terima untuk mendaftarkan data rumah Anda: nama, WhatsApp, blok, '
+      'nomor, dan status rumah (dihuni atau disewa). Pengurus lalu '
+      'menyetujui pendaftarannya.',
+      style: TextStyle(
+        fontSize: 14,
+        color: AppColors.textSecondary,
+        height: 1.4,
+      ),
+    ),
+    const SizedBox(height: 16),
+    AppPrimaryButton(
+      key: const ValueKey<String>('join_warga_accept_btn'),
+      label: 'Terima & daftarkan rumah',
+      icon: Icons.check_rounded,
+      onPressed: _acceptResidentInvite,
+    ),
+    const SizedBox(height: 8),
+    AppSecondaryButton(
+      key: const ValueKey<String>('join_decline_btn'),
+      label: 'Tolak undangan',
+      icon: Icons.close_rounded,
+      onPressed: _decline,
+    ),
+  ];
+
+  List<Widget> _committeeStage(KomplekRepository repo) => <Widget>[
+    StatusPill(
+      label: context.l10n.committeeInviteBadge,
+      tone: SemanticTone.success,
+      icon: Icons.verified_outlined,
+    ),
+    const SizedBox(height: 10),
+    Text(
+      'Anda diundang menjadi ${_position?.label ?? 'pengurus'} di ${_preview?.complexName ?? repo.config.complexName}',
+      style: TextStyle(
+        fontFamily: AppTypography.displayFont,
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        height: 1.25,
+      ),
+    ),
+    const SizedBox(height: 4),
+    Text(
+      'Dari ${_preview?.inviterName ?? _invite?.createdByName ?? 'Pengurus'}. Pengurus juga warga, jadi daftarkan rumah Anda di komplek ini. Rumah disetujui pengurus lain; selama menunggu, Anda sudah bisa memakai menu pengurus.',
+      style: TextStyle(
+        fontSize: 14,
+        color: AppColors.textSecondary,
+        height: 1.4,
+      ),
+    ),
+    const SizedBox(height: 14),
+    Form(
+      key: _committeeFormKey,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          TextFormField(
+            key: const ValueKey<String>('join_name_field'),
+            controller: _name,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
+            inputFormatters: AppInputFormatters.personName,
+            validator: (v) => AppInputValidators.validateFullName(
+              v,
+              fieldName: context.l10n.fieldYourName,
+            ),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            decoration: InputDecoration(labelText: context.l10n.fieldYourName),
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            key: const ValueKey<String>('join_phone_field'),
+            controller: _phone,
+            keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.done,
+            inputFormatters: AppInputFormatters.phone,
+            validator: (v) => AppInputValidators.validateIndonesianPhone(
+              v,
+              fieldName: 'Nomor WhatsApp',
+            ),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            decoration: InputDecoration(
+              labelText: context.l10n.fieldActiveWhatsapp,
+              suffixIcon: ContactPickerIconButton(
+                mediaService: widget.repository.mediaOcrService,
+                phoneController: _phone,
+                nameController: _name,
+                onPicked: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          AddressFields(
+            block: _block,
+            number: _number,
+            keyPrefix: 'join',
+            helper: context.l10n.helperFounderHouse,
+            onChanged: () {
+              if (_error != null) setState(() => _error = null);
+            },
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            children: <Widget>[
+              ChoiceChip(
+                key: const ValueKey<String>('join_house_occupied'),
+                label: const Text('Dihuni'),
+                selected: !_houseRented,
+                onSelected: (_) => setState(() => _houseRented = false),
+              ),
+              ChoiceChip(
+                key: const ValueKey<String>('join_house_rented'),
+                label: const Text('Disewakan'),
+                selected: _houseRented,
+                onSelected: (_) => setState(() => _houseRented = true),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+    const SizedBox(height: 16),
+    AppPrimaryButton(
+      key: const ValueKey<String>('join_accept_btn'),
+      label: context.l10n.btnJoinAsPosition(_position?.label ?? 'Pengurus'),
+      icon: Icons.check_rounded,
+      onPressed: _submitting ? null : () => unawaited(_acceptCommittee()),
+    ),
+    const SizedBox(height: 8),
+    AppSecondaryButton(
+      key: const ValueKey<String>('join_decline_btn'),
+      label: 'Tolak undangan',
+      icon: Icons.close_rounded,
+      onPressed: _submitting ? null : _decline,
+    ),
+  ];
+
+  List<Widget> _guardStage(KomplekRepository repo) {
+    final guardName =
+        _preview?.guardName ??
+        repo.guards
+            .where((g) => g.id == _invite?.guardId)
+            .map((g) => g.fullName)
+            .firstOrNull;
+    final session = AppSessionScope.maybeOf(context);
+    final needsGoogle = _isCloud && session != null && !session.isSignedIn;
+    return <Widget>[
+      StatusPill(
+        label: context.l10n.guardPersonalPhoneBadge,
+        tone: SemanticTone.success,
+        icon: Icons.phone_android_rounded,
+      ),
+      const SizedBox(height: 10),
+      Text(
+        guardName == null
+            ? 'Halo, buat PIN 6 angka'
+            : 'Halo $guardName, buat PIN 6 angka',
+        style: TextStyle(
+          fontFamily: AppTypography.displayFont,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        'PIN ini untuk masuk shift. HP ini akan terikat ke Anda, jadi tidak perlu memilih nama lagi. Saat masuk shift tetap wajib selfie dan berada di area komplek.',
+        style: TextStyle(
+          fontSize: 14,
+          color: AppColors.textSecondary,
+          height: 1.4,
+        ),
+      ),
+      const SizedBox(height: 14),
+      _PinField(
+        fieldKey: 'join_pin_field',
+        controller: _pin,
+        label: context.l10n.pinLabel,
+      ),
+      const SizedBox(height: 12),
+      _PinField(
+        fieldKey: 'join_pin_repeat_field',
+        controller: _pinRepeat,
+        label: context.l10n.repeatPinLabel,
+      ),
+      const SizedBox(height: 16),
+      if (needsGoogle) ...<Widget>[
+        Text(
+          guardNeedsGoogleMessage,
+          key: const ValueKey<String>('join_guard_google_text'),
+          style: TextStyle(
+            fontSize: 14,
+            color: AppColors.warningText,
+            height: 1.4,
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
+      AppPrimaryButton(
+        key: const ValueKey<String>('join_guard_btn'),
+        label: context.l10n.savePinBtn,
+        icon: Icons.lock_outline_rounded,
+        onPressed: _submitting || needsGoogle
+            ? null
+            : () => unawaited(_acceptGuard()),
+      ),
+    ];
+  }
+}
+
+class _FieldTitle extends StatelessWidget {
+  const _FieldTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+  );
+}
+
+class _FeeField extends StatelessWidget {
+  const _FeeField({
+    required this.fieldKey,
+    required this.controller,
+    required this.label,
+    this.onChanged,
+  });
+
+  /// Highest monthly amount per fee item accepted at setup.
+  static const int maxMonthlyFeeIdr = 10000000;
+
+  final String fieldKey;
+  final TextEditingController controller;
+  final String label;
+  final VoidCallback? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      key: ValueKey<String>(fieldKey),
+      controller: controller,
+      onChanged: onChanged == null ? null : (_) => onChanged!(),
+      keyboardType: TextInputType.number,
+      inputFormatters: const <TextInputFormatter>[RupiahInputFormatter()],
+      style: const TextStyle(fontFeatures: AppTypography.tabular),
+      validator: (v) {
+        final amount = RupiahFormatter.tryParseDigits(v ?? '');
+        if (amount == null) return context.l10n.valEnterDigits;
+        // Guards a slip of the thumb (one zero too many) on the first bill
+        // every house receives.
+        if (amount > maxMonthlyFeeIdr) {
+          return 'Maksimal ${RupiahFormatter.format(maxMonthlyFeeIdr)} per '
+              'item. Periksa jumlah nolnya.';
+        }
+        return null;
+      },
+      decoration: InputDecoration(labelText: label, prefixText: 'Rp '),
+    );
+  }
+}
+
+class _PinField extends StatelessWidget {
+  const _PinField({
+    required this.fieldKey,
+    required this.controller,
+    required this.label,
+  });
+
+  final String fieldKey;
+  final TextEditingController controller;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      key: ValueKey<String>(fieldKey),
+      controller: controller,
+      keyboardType: TextInputType.number,
+      obscureText: true,
+      maxLength: 6,
+      inputFormatters: <TextInputFormatter>[
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(6),
+      ],
+      decoration: InputDecoration(
+        labelText: label,
+        counterText: '',
+        prefixIcon: const Icon(Icons.lock_outline, size: 20),
+      ),
+    );
+  }
+}
+
+/// Shared block/number pair used by complex creation and house registration.
+class AddressFields extends StatelessWidget {
+  const AddressFields({
+    super.key,
+    required this.block,
+    required this.number,
+    required this.keyPrefix,
+    this.helper,
+    this.onChanged,
+  });
+
+  final TextEditingController block;
+  final TextEditingController number;
+  final String keyPrefix;
+  final String? helper;
+  final VoidCallback? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: TextFormField(
+                key: ValueKey<String>('${keyPrefix}_block_field'),
+                controller: block,
+                textCapitalization: TextCapitalization.characters,
+                onChanged: (_) => onChanged?.call(),
+                inputFormatters: <TextInputFormatter>[
+                  LengthLimitingTextInputFormatter(10),
+                ],
+                validator: (v) =>
+                    (v ?? '').trim().isEmpty ? l10n.valFillBlock : null,
+                decoration: InputDecoration(
+                  labelText: l10n.fieldBlock,
+                  hintText: l10n.hintBlock,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TextFormField(
+                key: ValueKey<String>('${keyPrefix}_number_field'),
+                controller: number,
+                textCapitalization: TextCapitalization.characters,
+                onChanged: (_) => onChanged?.call(),
+                inputFormatters: <TextInputFormatter>[
+                  LengthLimitingTextInputFormatter(5),
+                ],
+                validator: (v) =>
+                    KomplekOnboarding.normalizeAddress(
+                          block.text.isEmpty ? 'A' : block.text,
+                          v ?? '',
+                        ) ==
+                        null
+                    ? l10n.valHouseNumberHint
+                    : null,
+                decoration: InputDecoration(
+                  labelText: l10n.fieldHouseNumber,
+                  hintText: l10n.hintHouseNumber,
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (helper != null) ...<Widget>[
+          const SizedBox(height: 6),
+          Text(
+            helper!,
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          ),
+        ],
+      ],
+    );
+  }
+}

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <g id="kw"><ellipse cx="0" cy="-13" rx="7" ry="11"/><ellipse cx="0" cy="13" rx="7" ry="11"/><ellipse cx="-13" cy="0" rx="11" ry="7"/><ellipse cx="13" cy="0" rx="11" ry="7"/></g>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#021141" flood-opacity="0.18"/></filter>
+  </defs>
+  <rect width="800" height="600" rx="40" fill="#F3EEE2"/>
+  <g fill="#D9A144" opacity="0.14">
+    <use href="#kw" x="70" y="70"/><use href="#kw" x="730" y="70"/><use href="#kw" x="70" y="530"/><use href="#kw" x="730" y="530"/><use href="#kw" x="400" y="40"/>
+  </g>
+  <circle cx="400" cy="330" r="220" fill="#E9E2D0"/>
+  <!-- house grid board -->
+  <g filter="url(#sh)"><rect x="110" y="150" width="300" height="320" rx="22" fill="#FFFFFF"/></g>
+  <rect x="134" y="172" width="140" height="14" rx="7" fill="#1D2753"/>
+  <rect x="134" y="194" width="90" height="10" rx="5" fill="#C6CADC"/>
+  <g id="grid">
+<path d="M134 246 L160 226 L186 246 L186 284 Q186 288 182 288 L138 288 Q134 288 134 284 Z" fill="#2F6640"/>
+<rect x="154" y="264" width="12" height="24" rx="2" fill="#FFFFFF" opacity=".75"/>
+<path d="M198 246 L224 226 L250 246 L250 284 Q250 288 246 288 L202 288 Q198 288 198 284 Z" fill="#2F6640"/>
+<rect x="218" y="264" width="12" height="24" rx="2" fill="#FFFFFF" opacity=".75"/>
+<path d="M262 246 L288 226 L314 246 L314 284 Q314 288 310 288 L266 288 Q262 288 262 284 Z" fill="#D9A144"/>
+<rect x="282" y="264" width="12" height="24" rx="2" fill="#FFFFFF" opacity=".75"/>
+<path d="M326 246 L352 226 L378 246 L378 284 Q378 288 374 288 L330 288 Q326 288 326 284 Z" fill="#2F6640"/>
+<rect x="346" y="264" width="12" height="24" rx="2" fill="#FFFFFF" opacity=".75"/>
+<path d="M134 320 L160 300 L186 320 L186 358 Q186 362 182 362 L138 362 Q134 362 134 358 Z" fill="#2F6640"/>
+<rect x="154" y="338" width="12" height="24" rx="2" fill="#FFFFFF" opacity=".75"/>
+<path d="M198 320 L224 300 L250 320 L250 358 Q250 362 246 362 L202 362 Q198 362 198 358 Z" fill="#2F6640"/>
+<rect x="218" y="338" width="12" height="24" rx="2" fill="#FFFFFF" opacity=".75"/>
+<path d="M262 320 L288 300 L314 320 L314 358 Q314 362 310 362 L266 362 Q262 362 262 358 Z" fill="#AB2D25"/>
+<rect x="282" y="338" width="12" height="24" rx="2" fill="#FFFFFF" opacity=".75"/>
+<path d="M326 320 L352 300 L378 320 L378 358 Q378 362 374 362 L330 362 Q326 362 326 358 Z" fill="#2F6640"/>
+<rect x="346" y="338" width="12" height="24" rx="2" fill="#FFFFFF" opacity=".75"/>
+<path d="M134 394 L160 374 L186 394 L186 432 Q186 436 182 436 L138 436 Q134 436 134 432 Z" fill="#D9A144"/>
+<rect x="154" y="412" width="12" height="24" rx="2" fill="#FFFFFF" opacity=".75"/>
+<path d="M198 394 L224 374 L250 394 L250 432 Q250 436 246 436 L202 436 Q198 436 198 432 Z" fill="#2F6640"/>
+<rect x="218" y="412" width="12" height="24" rx="2" fill="#FFFFFF" opacity=".75"/>
+<path d="M262 394 L288 374 L314 394 L314 432 Q314 436 310 436 L266 436 Q262 436 262 432 Z" fill="#2F6640"/>
+<rect x="282" y="412" width="12" height="24" rx="2" fill="#FFFFFF" opacity=".75"/>
+<path d="M326 394 L352 374 L378 394 L378 432 Q378 436 374 436 L330 436 Q326 436 326 432 Z" fill="#2F6640"/>
+<rect x="346" y="412" width="12" height="24" rx="2" fill="#FFFFFF" opacity=".75"/>
+  </g>
+  <!-- chart card -->
+  <g filter="url(#sh)"><rect x="440" y="120" width="250" height="200" rx="22" fill="#021141"/></g>
+  <rect x="464" y="144" width="90" height="12" rx="6" fill="#C6CADC" opacity=".6"/>
+  <rect x="464" y="164" width="140" height="20" rx="6" fill="#D9A144"/>
+  <g fill="#2E3866">
+    <rect x="470" y="230" width="26" height="66" rx="6"/><rect x="508" y="210" width="26" height="86" rx="6"/>
+    <rect x="546" y="244" width="26" height="52" rx="6"/><rect x="584" y="200" width="26" height="96" rx="6"/>
+  </g>
+  <rect x="622" y="214" width="26" height="82" rx="6" fill="#D9A144"/>
+  <polyline points="483,226 521,206 559,238 597,194 635,208" fill="none" stroke="#FCF9F2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="635" cy="208" r="7" fill="#FCF9F2"/>
+  <!-- receipt -->
+  <g filter="url(#sh)" transform="rotate(-6 560 430)">
+    <path d="M470 340 L650 340 L650 500 L635 490 L620 500 L605 490 L590 500 L575 490 L560 500 L545 490 L530 500 L515 490 L500 500 L485 490 L470 500 Z" fill="#FFFFFF"/>
+    <rect x="490" y="362" width="80" height="10" rx="5" fill="#1D2753"/>
+    <rect x="490" y="384" width="140" height="7" rx="3.5" fill="#E7E4DC"/>
+    <rect x="490" y="400" width="120" height="7" rx="3.5" fill="#E7E4DC"/>
+    <rect x="490" y="416" width="130" height="7" rx="3.5" fill="#E7E4DC"/>
+    <rect x="490" y="440" width="60" height="10" rx="5" fill="#76767F"/>
+    <rect x="572" y="436" width="58" height="16" rx="5" fill="#D9A144"/>
+    <!-- stamp -->
+    <circle cx="610" cy="380" r="24" fill="none" stroke="#2F6640" stroke-width="4"/>
+    <path d="M598 380 l8 8 l15 -16" stroke="#2F6640" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- coins -->
+  <g>
+    <ellipse cx="176" cy="500" rx="40" ry="12" fill="#B98325"/>
+    <rect x="136" y="482" width="80" height="18" fill="#B98325"/>
+    <ellipse cx="176" cy="482" rx="40" ry="12" fill="#D9A144"/>
+    <ellipse cx="176" cy="470" rx="40" ry="12" fill="#B98325"/>
+    <rect x="136" y="458" width="80" height="12" fill="#B98325"/>
+    <ellipse cx="176" cy="458" rx="40" ry="12" fill="#E6B65C"/>
+    <text x="176" y="464" font-family="Red Hat Display, sans-serif" font-weight="800" font-size="16" fill="#6E4F14" text-anchor="middle">Rp</text>
+  </g>
+</svg>

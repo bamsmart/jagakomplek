@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Melati Asri alabaster: latar splash native (selaras ikon terang). -->
+    <color name="splash_background">#FCF9F2</color>
+</resources>

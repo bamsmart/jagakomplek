@@ -1,0 +1,64 @@
+# Supabase CLI configuration for Jaga Komplek (local dev & CI).
+# See: https://supabase.com/docs/guides/cli/config
+
+project_id = "jaga-komplek"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 15
+
+[db.migrations]
+enabled = true
+schema_paths = []
+
+[db.seed]
+enabled = true
+# Pilot dummy seed is kept strictly in seed.sql (local/staging only, never pushed to prod).
+sql_paths = ["./seed.sql"]
+
+[studio]
+enabled = true
+port = 54323
+
+[storage]
+enabled = true
+file_size_limit = "5MiB"
+
+[auth]
+enabled = true
+site_url = "http://localhost:8080"
+additional_redirect_urls = ["https://localhost:8080"]
+jwt_expiry = 3600
+enable_signup = false
+enable_anonymous_sign_ins = false
+
+# Third-party Firebase Auth integration (F0.6 / F1.2).
+# Set FIREBASE_PROJECT_ID in local environment when running `supabase start`.
+[auth.third_party.firebase]
+enabled = true
+project_id = "env(FIREBASE_PROJECT_ID)"
+
+[edge_runtime]
+enabled = true
+policy = "per_worker"
+inspector_port = 8083
+
+[functions.firebase-set-claims]
+verify_jwt = false
+
+[functions.send-push]
+verify_jwt = false
+
+[functions.quota-check]
+verify_jwt = false
+
+[functions.archive-photos]
+verify_jwt = false

@@ -1,0 +1,1992 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Betawi (`bew`).
+class AppLocalizationsBew extends AppLocalizations {
+  AppLocalizationsBew([String locale = 'bew']) : super(locale);
+
+  @override
+  String get appTitle => 'Jaga Komplek';
+
+  @override
+  String get greetingMorning => 'Met pagi,';
+
+  @override
+  String get greetingAfternoon => 'Met siang,';
+
+  @override
+  String get greetingEvening => 'Met sore,';
+
+  @override
+  String get greetingNight => 'Met malem,';
+
+  @override
+  String get back => 'Balik';
+
+  @override
+  String get cancel => 'Batal aje';
+
+  @override
+  String get close => 'Tutup';
+
+  @override
+  String get retry => 'Cobe Lagi';
+
+  @override
+  String get skip => 'Lewatin';
+
+  @override
+  String get next => 'Lanjut nyok';
+
+  @override
+  String get startNow => 'Mulai nyok!';
+
+  @override
+  String get seeAll => 'Liat semue';
+
+  @override
+  String get exitAppTitle => 'Mau keluar dari aplikasi?';
+
+  @override
+  String get exitAppMessage =>
+      'Beneran nih mau keluar dari aplikasi Jaga Komplek?';
+
+  @override
+  String get exitAppConfirm => 'Iye, keluar';
+
+  @override
+  String get offlineModeBanner =>
+      'Mode offline · Nampilin data terakhir nyang kesimpen';
+
+  @override
+  String failedQueueBanner(int count) {
+    return '$count kiriman offline gagal permanen.';
+  }
+
+  @override
+  String get languageSectionTitle => 'Bahase aplikasi';
+
+  @override
+  String get languageSectionSubtitle =>
+      'Pilih bahase nyang paling enak & asik dibace (ID, EN, Jawa, Sunda, Betawi).';
+
+  @override
+  String get languageChangedId => 'Bahasa diubah ke Bahasa Indonesia';
+
+  @override
+  String get languageChangedEn => 'Language switched to English';
+
+  @override
+  String get languageChangedJv => 'Basa diganti dadi Basa Jawa — sugeng rawuh!';
+
+  @override
+  String get languageChangedSu =>
+      'Basa digentos jadi Basa Sunda — wilujeng sumping!';
+
+  @override
+  String get languageChangedBew =>
+      'Bahase diganti jadi Betawi Jakarte — monggo, Bang/Mpok!';
+
+  @override
+  String get themeSectionTitle => 'Tampilan aplikasi';
+
+  @override
+  String get themeSectionSubtitle =>
+      'Pilih gaye nyang paling enak di mate. Cume di HP ini aje.';
+
+  @override
+  String get introSlide1Badge => '1 · KEAMANAN POS';
+
+  @override
+  String get introSlide1Title => 'Patroli Satpam Ketauan Langsung';
+
+  @override
+  String get introSlide1Subtitle =>
+      'Poto patroli pake GPS ame jam asli anti-titip absen, komplit ame catetan tamu dan gerbang.';
+
+  @override
+  String get introSlide1Highlight1 =>
+      'Selfie masuk shift & kunci PIN \"Bukan saye\"';
+
+  @override
+  String get introSlide1Highlight2 =>
+      'Tetep jalan biar kate sinyal pos ilang (offline-first)';
+
+  @override
+  String get introSlide2Badge => '2 · IURAN & DUIT KAS';
+
+  @override
+  String get introSlide2Title => 'Iuran Kecatet, Duit Kas Jelas';
+
+  @override
+  String get introSlide2Subtitle =>
+      'Upload banyak struk barengan tinggal bace otomatis OCR, komplit ame grafik pantauan kejanggalan kas.';
+
+  @override
+  String get introSlide2Highlight1 =>
+      'Bukti bayar & kuitansi digital langsung di HP warge';
+
+  @override
+  String get introSlide2Highlight2 =>
+      'Penginget iuran otomatis tiap 12:30 WIB sampe lunas';
+
+  @override
+  String get introSlide3Badge => '3 · WARGE TENANG';
+
+  @override
+  String get introSlide3Title => 'Darurat 1 Pencet & Info Komplek';
+
+  @override
+  String get introSlide3Subtitle =>
+      'Panggil satpam jage cepet pas darurat, pantau pengumuman penting, ame lapor keluhan gampang banget.';
+
+  @override
+  String get introSlide3Highlight1 =>
+      'Alarm darurat langsung bunyi di HP Pos & Pengurus';
+
+  @override
+  String get introSlide3Highlight2 =>
+      'Dibikin gampang banget, enak dibace tua-mude';
+
+  @override
+  String get loginTagline =>
+      'Patroli satpam ketauan, iuran kecatet, warge tenang.';
+
+  @override
+  String get signInCardTitle => 'Masuk jadi Warge / Pengurus';
+
+  @override
+  String get signInCardSubtitle =>
+      'Pake akun Google ente biar cepet masuk kagak pake ribet sandi lagi.';
+
+  @override
+  String get signInGoogle => 'Lanjut pake Google';
+
+  @override
+  String get signingInGoogle => 'Lagi nyambungin akun Google...';
+
+  @override
+  String get orGuardDivider => 'atau masuk petugas';
+
+  @override
+  String get guardShiftMode => 'Masuk jadi Satpam (PIN 6 angka)';
+
+  @override
+  String get registerHousePill => 'Daftarin rumah';
+
+  @override
+  String get installAppPill => 'Pasang aplikasi';
+
+  @override
+  String get firstTimeTitle => 'Baru pertame kali nih?';
+
+  @override
+  String get firstTimeSubtitle =>
+      'Pengurus bikin komplek cume 2 menit. Pengurus laen, satpam, ame warge tinggal buka link undangan.';
+
+  @override
+  String get createComplex => 'Bikin komplek baru';
+
+  @override
+  String get joinComplex => 'Punye link undangan? Gabung nyok';
+
+  @override
+  String get demoRoleWarga => 'Warge';
+
+  @override
+  String get demoRoleSatpam => 'Satpam';
+
+  @override
+  String get demoRolePengurus => 'Pengurus';
+
+  @override
+  String get navHome => 'Depan';
+
+  @override
+  String get navBills => 'Tagihan';
+
+  @override
+  String get navReport => 'Lapor';
+
+  @override
+  String get navMore => 'Laennye';
+
+  @override
+  String get switchToAdmin => 'Panel Pengurus';
+
+  @override
+  String get switchToResident => 'Mode Warge';
+
+  @override
+  String duesForMonth(String monthLabel) {
+    return 'Iuran $monthLabel';
+  }
+
+  @override
+  String get statusPaid => 'Lunas';
+
+  @override
+  String get statusPendingShort => 'Nunggu';
+
+  @override
+  String get statusUnpaidShort => 'Belon bayar';
+
+  @override
+  String get statusUnpaidTiny => 'Belon';
+
+  @override
+  String get heroPaidTitle => 'Iuran bulan ini udeh lunas';
+
+  @override
+  String get heroPendingTitle => 'Lagi nunggu dicek bendahare';
+
+  @override
+  String get heroPaidSubtitle =>
+      'Makasih ye udeh ikut jage komplek biar aman ame bersih.';
+
+  @override
+  String get heroPendingSubtitle =>
+      'Bukti transfer ente lagi dicocokin ame mutasi rekening.';
+
+  @override
+  String heroUnpaidSubtitle(int unpaidCount) {
+    return 'Rumah ente masuk $unpaidCount rumah nyang belon bayar bulan ini.';
+  }
+
+  @override
+  String housesPaidProgress(int paidCount, int activeHouseCount) {
+    return '$paidCount dari $activeHouseCount rumah udeh lunas';
+  }
+
+  @override
+  String get viewStatusLink => 'Liat status';
+
+  @override
+  String get payNow => 'Bayar sekarang nyok';
+
+  @override
+  String get payShort => 'Bayar';
+
+  @override
+  String get viewBillDetails => 'Liat rincian tagihan';
+
+  @override
+  String get quickTileBills => 'Tagihan';
+
+  @override
+  String get quickTileReport => 'Lapor';
+
+  @override
+  String get quickTileCash => 'Duit Kas';
+
+  @override
+  String get quickTileRating => 'Rating';
+
+  @override
+  String get announcementRead => 'Udeh dibace';
+
+  @override
+  String get announcementNew => 'Baru nih';
+
+  @override
+  String emergencyIdleLabel(int totalSeconds) {
+    return 'DARURAT · tahan $totalSeconds detik';
+  }
+
+  @override
+  String emergencyTapHint(int totalSeconds) {
+    return 'Tahan $totalSeconds detik jangan dilepas';
+  }
+
+  @override
+  String emergencyHoldingLabel(int remainingSeconds) {
+    return 'Nahan darurat... ($remainingSeconds dtk)';
+  }
+
+  @override
+  String get kasTitle => 'Duit kas komplek';
+
+  @override
+  String get totalCashNow => 'Total duit kas komplek sekarang';
+
+  @override
+  String get cashInLabel => 'Duit Masuk';
+
+  @override
+  String get cashOutLabel => 'Duit Keluar';
+
+  @override
+  String get cashInShort => 'Masuk';
+
+  @override
+  String get cashOutShort => 'Keluar';
+
+  @override
+  String get cashBalanceLabel => 'Saldo Kas';
+
+  @override
+  String get cashflowChartTitle => 'Grafik Duit Kas & Pantauan Kejanggalan';
+
+  @override
+  String get cashflowHealthyBadge => 'Duit Kas Aman';
+
+  @override
+  String cashflowAlertBadge(int count) {
+    return '$count Mesti Dicek';
+  }
+
+  @override
+  String get cashflowTapMonthHint =>
+      'Pencet bulan di bawah buat liat detail duit masuk, keluar, ame saldo akhir kas.';
+
+  @override
+  String cashflowSummaryMonth(String fullMonthName) {
+    return 'Ringkasan $fullMonthName';
+  }
+
+  @override
+  String get adminPanelTitle => 'Panel Pengurus';
+
+  @override
+  String get adminVerifyTitle => 'Cek bukti transfer';
+
+  @override
+  String get adminVerifySubtitle =>
+      'Cocokin transfer warge ame mutasi rekening';
+
+  @override
+  String get acceptMatchedBtn => 'Terime nyang cocok';
+
+  @override
+  String get adminSectionActionCenter => 'Mesti diurus';
+
+  @override
+  String get adminSectionHousesResidents => 'Rumah & warge';
+
+  @override
+  String get adminSectionDuesMutations => 'Iuran & mutasi';
+
+  @override
+  String get adminSectionSchedulePatrol => 'Jadwal & patroli';
+
+  @override
+  String get adminSectionFinanceReports => 'Keuangan & laporan';
+
+  @override
+  String get adminSectionComplaintsNotices => 'Keluhan & pengumuman';
+
+  @override
+  String get adminSectionCommitteeSettings => 'Pengurus & setelan';
+
+  @override
+  String get adminSectionSystemSetup => 'Sistem & setup';
+
+  @override
+  String get billsHouseTitle => 'Tagihan rumah';
+
+  @override
+  String get historyBtn => 'Riwayat';
+
+  @override
+  String get payDuesTitle => 'Bayar iuran';
+
+  @override
+  String get uploadProofTitle => 'Kirim bukti transfer';
+
+  @override
+  String get alreadyTransferredBtn => 'Saye udeh transfer, kirim bukti';
+
+  @override
+  String get viewDigitalReceiptBtn => 'Liat kuitansi digital';
+
+  @override
+  String get officialReceiptBadge => 'Kuitansi Resmi · Udeh Dicek';
+
+  @override
+  String get sendProofBtn => 'Kirim bukti';
+
+  @override
+  String sendBatchReceiptsBtn(int count) {
+    return 'Kirim Paket $count Struk';
+  }
+
+  @override
+  String get reportComplaintTitle => 'Lapor keluhan';
+
+  @override
+  String get complaintsListTitle => 'Keluhan warge';
+
+  @override
+  String get reportNewBtn => 'Lapor baru';
+
+  @override
+  String get noComplaintsTitle => 'Belon ade keluhan warge';
+
+  @override
+  String get createFirstReportBtn => 'Bikin laporan pertame';
+
+  @override
+  String get submitReportBtn => 'Kirim laporan';
+
+  @override
+  String get beforePhotoTitle => 'Poto kondisi sebelonnye (before)';
+
+  @override
+  String get beforePhotoSubtitle =>
+      'Poto ngebantu satpam ame pengurus langsung cek ke lokasi.';
+
+  @override
+  String get afterPhotoTitle => 'Poto sesudahnye (after)';
+
+  @override
+  String get afterPhotoSubtitle =>
+      'Wajib ambil poto bukti abis masalah beres ditanganin.';
+
+  @override
+  String get sirenActiveBadge => 'SIRINE POS & KOORDINATOR NYALE';
+
+  @override
+  String callGuardPost(String phoneSuffix) {
+    return 'Telpon Pos Satpam$phoneSuffix';
+  }
+
+  @override
+  String get callEmergency112 => 'Telpon 112 (Ambulans / Damkar / Polisi)';
+
+  @override
+  String get cancelFalseAlarmBtn => 'Batalin (salah pencet)';
+
+  @override
+  String get infoCctvTitle => 'Info & CCTV komplek';
+
+  @override
+  String guardRatingTitle(String period) {
+    return 'Rating satpam $period';
+  }
+
+  @override
+  String noGuardsOnDutyTitle(String period) {
+    return 'Belon ade satpam nyang jage di $period';
+  }
+
+  @override
+  String get alreadyRatedNotice =>
+      'Rumah ente udeh ngirim penilaian periode ini';
+
+  @override
+  String get profileMoreTitle => 'Profil & menu laennye';
+
+  @override
+  String get switchToAdminMode => 'Pindah ke Mode Pengurus';
+
+  @override
+  String get menuCashAndReports => 'Duit kas & laporan keuangan komplek';
+
+  @override
+  String get menuPaymentHistory => 'Riwayat bayar & kuitansi';
+
+  @override
+  String get menuAllHousesStatus => 'Status iuran semue rumah';
+
+  @override
+  String menuAllHousesCount(int count) {
+    return 'Status iuran $count rumah';
+  }
+
+  @override
+  String get menuAllAnnouncements => 'Semue pengumuman komplek';
+
+  @override
+  String get menuCctvAndContacts => 'CCTV, grup WA & nomor penting';
+
+  @override
+  String get menuMonthlyGuardRating => 'Rating satpam bulanan';
+
+  @override
+  String get menuRegisterTenant => 'Daftarin nyang ngontrak';
+
+  @override
+  String get menuNotificationSettings => 'Setelan notifikasi';
+
+  @override
+  String get menuReportIssue => 'Laporin kendale & masukan';
+
+  @override
+  String get menuInstallGuide => 'Cara pasang aplikasi ke layar depan';
+
+  @override
+  String get menuSwitchAccount => 'Ganti akun / keluar';
+
+  @override
+  String get allHousesStatusTitle => 'Status iuran semue rumah';
+
+  @override
+  String get registerTenantTitle => 'Daftarin nyang ngontrak';
+
+  @override
+  String get notificationSettingsTitle => 'Setelan notifikasi';
+
+  @override
+  String get installGuideTitle => 'Pasang aplikasi ke layar depan';
+
+  @override
+  String get waitingAdminApprovalBadge => 'Nunggu persetujuan pengurus';
+
+  @override
+  String get backToLoginDemoBtn => 'Balik ke Masuk / Cobe demo';
+
+  @override
+  String get paymentHistoryTitle => 'Riwayat pembayaran';
+
+  @override
+  String get financeAndSpecialDuesTitle => 'Laporan keuangan & iuran tambahan';
+
+  @override
+  String get noMonthlyReportsTitle => 'Belon ade laporan bulanan';
+
+  @override
+  String get noSpecialDuesTitle => 'Belon ade iuran tambahan';
+
+  @override
+  String get complaintDetailTitle => 'Detail keluhan';
+
+  @override
+  String get reopenComplaintBtn => 'Masalah belon beres? Buka lagi';
+
+  @override
+  String get announcementsTitle => 'Pengumuman komplek';
+
+  @override
+  String get activeResidentScoreTitle => 'Skor Warge Aktif';
+
+  @override
+  String get feedbackTitle => 'Laporin kendale & masukan';
+
+  @override
+  String get sendToDevAndAdminBtn => 'Kirim ke developer & pengurus';
+
+  @override
+  String get communityModulesTitle => 'Modul komunitas warge';
+
+  @override
+  String get guardPostTitle => 'Pos Satpam';
+
+  @override
+  String get noRoundYet => 'Belon ade ronde';
+
+  @override
+  String patrolRoundLabel(int roundNumber) {
+    return 'Patroli Ronde $roundNumber';
+  }
+
+  @override
+  String get notCheckedInShift => 'Belon masuk shift';
+
+  @override
+  String get notOnDuty => 'Lagi kagak jage';
+
+  @override
+  String get noCheckpointsYet => 'Belon ade pos patroli';
+
+  @override
+  String get askAdminAddCheckpoint =>
+      'Minte pengurus tambahin titik pos dulu ye';
+
+  @override
+  String photoCheckpointBtn(String checkpointName) {
+    return 'Poto $checkpointName';
+  }
+
+  @override
+  String roundCompleteLabel(String roundLabel) {
+    return '$roundLabel komplit';
+  }
+
+  @override
+  String get guardMenuShiftSchedule => 'Jadwal shift & tawaran ganti';
+
+  @override
+  String get guardMenuPatrolHistory => 'Riwayat patroli & sanggahan';
+
+  @override
+  String get guardMenuEntrustedHouses => 'Rumah titipan (rahasie pos)';
+
+  @override
+  String get guardMenuComplaints => 'Tugas keluhan warge';
+
+  @override
+  String get guardMenuExtraActivity => 'Lapor kegiatan tambahan (+5 poin)';
+
+  @override
+  String get guardMenuShiftSwap => 'Tuker shift / Minte izin';
+
+  @override
+  String get guardMenuPayslip => 'Slip gaji bulanan';
+
+  @override
+  String get guardMenuCashAdvance => 'Ajukin kasbon';
+
+  @override
+  String get guardMenuEmergency => 'Penanganan darurat pos';
+
+  @override
+  String get guardMenuRules => 'Aturan tugas & poin satpam';
+
+  @override
+  String get guardSwitchAccountBtn => 'Ganti akun / keluar pos';
+
+  @override
+  String get guardEndShiftConfirmTitle => 'Udahan shift?';
+
+  @override
+  String get fieldGuardMonthlySalary => 'Gaji pokok sebulan';
+
+  @override
+  String patrolCameraTitle(String checkpointName) {
+    return 'Kamera Patroli · $checkpointName';
+  }
+
+  @override
+  String get extraActivityTitle => 'Lapor kegiatan tambahan';
+
+  @override
+  String get shiftSwapTitle => 'Tuker shift / Minte izin';
+
+  @override
+  String get payslipTitle => 'Slip gaji bulanan';
+
+  @override
+  String get gateAndLogbookTitle => 'Pos gerbang & buku mutasi';
+
+  @override
+  String get pointsAndRatingTitle => 'Poin & rating bulan ini';
+
+  @override
+  String get cashAdvanceTitle => 'Ajukin kasbon';
+
+  @override
+  String get guardRulesTitle => 'Aturan tugas & poin satpam';
+
+  @override
+  String get submitRequestBtn => 'Kirim pengajuan';
+
+  @override
+  String get submitCashAdvanceBtn => 'Kirim pengajuan kasbon';
+
+  @override
+  String get saveToLogbookBtn => 'Simpen ke buku mutasi';
+
+  @override
+  String get notMeLockPinBtn => 'Bukan saye (Kunci PIN)';
+
+  @override
+  String get takeThisShiftBtn => 'Ambil shift ini';
+
+  @override
+  String get markHandledAndLogBtn => 'Tandain beres ditanganin & catet mutasi';
+
+  @override
+  String get activeEmergencyAlarmBadge => 'ALARM DARURAT NYALE';
+
+  @override
+  String get noActiveEmergencyLabel => 'Kagak ade panggilan darurat sekarang';
+
+  @override
+  String get noActiveComplaintsTask => 'Kagak ade tugas keluhan aktif';
+
+  @override
+  String get proportionalBaseSalary => 'Gaji pokok proporsional';
+
+  @override
+  String get patrolDeduction => 'Potongan patroli';
+
+  @override
+  String get netTakeHomePay => 'Total diterime bersih';
+
+  @override
+  String get adminShiftPatrolApprovalTitle =>
+      'Persetujuan pengganti shift & patroli ditandain';
+
+  @override
+  String get adminDualApprovalExpenseTitle =>
+      'Pengeluaran butuh ACC pengurus kedue (>Rp1 jt)';
+
+  @override
+  String get adminTotalCash => 'Total kas';
+
+  @override
+  String adminPendingTransfers(int count) {
+    return '$count bukti transfer';
+  }
+
+  @override
+  String adminUnpaidCount(int count) {
+    return '$count belon bayar';
+  }
+
+  @override
+  String get createComplexTitle => 'Bikin komplek baru';
+
+  @override
+  String get joinByInviteTitle => 'Gabung lewat undangan';
+
+  @override
+  String get securityCategory => 'Keamanan';
+
+  @override
+  String get cleaningCategory => 'Kebersihan';
+
+  @override
+  String get committeeInviteBadge => 'Undangan pengurus';
+
+  @override
+  String get guardPersonalPhoneBadge => 'HP pribadi satpam';
+
+  @override
+  String get pinLabel => 'PIN';
+
+  @override
+  String get repeatPinLabel => 'Ulangin PIN';
+
+  @override
+  String get savePinBtn => 'Simpen PIN';
+
+  @override
+  String onboardingStepProgress(int current, int total) {
+    return 'Langkah $current dari $total';
+  }
+
+  @override
+  String valRequired(String fieldName) {
+    return '$fieldName mesti diisi ye.';
+  }
+
+  @override
+  String valMinChars(String fieldName, int minLength) {
+    return '$fieldName paling kagak $minLength huruf.';
+  }
+
+  @override
+  String valMaxChars(String fieldName, int maxLength) {
+    return '$fieldName paling banyak $maxLength huruf.';
+  }
+
+  @override
+  String valPhoneChars(String fieldName) {
+    return '$fieldName cume boleh angka, spasi, +, atau tanda setrip.';
+  }
+
+  @override
+  String valPhoneInvalid(String fieldName) {
+    return 'Format $fieldName kagak bener nih (pake 08... atau +628..., 10–14 angka).';
+  }
+
+  @override
+  String valEmailInvalid(String fieldName) {
+    return 'Format $fieldName kagak bener nih (contoh: nama@email.com).';
+  }
+
+  @override
+  String valNameNeedLetter(String fieldName) {
+    return '$fieldName mesti ade hurufnye.';
+  }
+
+  @override
+  String valNameChars(String fieldName) {
+    return '$fieldName cume boleh huruf, spasi, titik, kome, atau tanda petik.';
+  }
+
+  @override
+  String get valPlateRequired => 'Pelat nomor mesti diisi ye.';
+
+  @override
+  String get valPlateInvalid =>
+      'Format pelat nomor kagak bener nih (contoh: B 1234 ABC).';
+
+  @override
+  String get valPinRequired => 'PIN 6 angka mesti diisi ye.';
+
+  @override
+  String get valPinSixDigits => 'PIN mesti 6 angka ye.';
+
+  @override
+  String valAmountTooBig(String fieldName, String maxFormatted) {
+    return '$fieldName kegedean (paling gede $maxFormatted).';
+  }
+
+  @override
+  String valAmountInvalid(String fieldName) {
+    return '$fieldName mesti angka nyang bener ye.';
+  }
+
+  @override
+  String valAmountPositive(String fieldName) {
+    return '$fieldName mesti lebih dari Rp0 ye.';
+  }
+
+  @override
+  String valAmountMin(String fieldName, String minFormatted) {
+    return '$fieldName paling kecil $minFormatted.';
+  }
+
+  @override
+  String valAmountMax(String fieldName, String maxFormatted) {
+    return '$fieldName paling gede $maxFormatted.';
+  }
+
+  @override
+  String get valComplexNameMin => 'Name komplek paling kagak 3 huruf.';
+
+  @override
+  String get valFillBlock => 'Isi bloknye';
+
+  @override
+  String get valHouseNumberHint => 'Contoh 12 atau 12A';
+
+  @override
+  String get valEnterDigits => 'Isi angkanye';
+
+  @override
+  String get valAtLeastOneFee => 'Isi paling kagak satu iuran bulanan ye.';
+
+  @override
+  String get valPinMismatch => 'PIN ame ulangin PIN belon same nih.';
+
+  @override
+  String get pickFromContactsTooltip => 'Pilih dari Kontak HP';
+
+  @override
+  String get photoZoomViewLabel => 'Liat';
+
+  @override
+  String get createComplexHeadline => 'Isi ini dulu aje, sisenye bisa entar';
+
+  @override
+  String get createComplexSubtitle =>
+      'Ente jadi Ketue. Isi rume ente ame rekening tujuan transfer. Titik patroli, jadwal satpam, ame aturan laen bisa ditambahin ntar.';
+
+  @override
+  String get fieldComplexName => 'Name komplek';
+
+  @override
+  String get hintComplexName => 'Contoh: Perumahan Griya Asri';
+
+  @override
+  String get fieldYourName => 'Name ente';
+
+  @override
+  String get hintGoogleAccountName => 'Sesuai akun Google';
+
+  @override
+  String get helperFounderHouse =>
+      'Rumah ente sendiri. Pengurus juge warge dan ikut bayar iuran.';
+
+  @override
+  String get sectionMonthlyDuesPerHouse => 'Iuran per rumah tiap bulan';
+
+  @override
+  String get helperFirstBillNextMonth =>
+      'Tagihan pertame keluar buat bulan ini. Isi 0 kalo kagak ade.';
+
+  @override
+  String get btnCreatingComplex => 'Lagi bikin komplek...';
+
+  @override
+  String get btnCreateComplex => 'Bikin komplek';
+
+  @override
+  String get fieldBlock => 'Blok';
+
+  @override
+  String get hintBlock => 'A';
+
+  @override
+  String get fieldHouseNumber => 'Nomor rumah';
+
+  @override
+  String get hintHouseNumber => '12';
+
+  @override
+  String get joinCodeHeadline => 'Tempel link atau ketik kodenye';
+
+  @override
+  String get joinCodeSubtitle =>
+      'Link dikirim pengurus lewat WhatsApp. Warge juge bisa scan poster QR di pos.';
+
+  @override
+  String get fieldInviteLinkOrCode => 'Link atau kode undangan';
+
+  @override
+  String get hintInviteCode => 'Contoh: K7MP4QRA';
+
+  @override
+  String get fieldWhatsappOptional => 'Nomor WhatsApp (kalo ade)';
+
+  @override
+  String btnJoinAsPosition(String position) {
+    return 'Gabung jadi $position';
+  }
+
+  @override
+  String get fieldPosQrCode => 'Kode QR HP pos (8 karakter)';
+
+  @override
+  String get hintEnterSixDigitPin => 'Masukin 6 angka PIN';
+
+  @override
+  String get fieldComplexCode => 'Kode komplek';
+
+  @override
+  String get hintComplexCode => 'Contoh: MELATI';
+
+  @override
+  String get fieldFullNameKtp => 'Name lengkap sesuai KTP';
+
+  @override
+  String get hintPersonNameExample => 'Contoh: Bang Hendro';
+
+  @override
+  String get fieldActiveWhatsapp => 'Nomor WhatsApp aktif';
+
+  @override
+  String get hintPhoneExample => 'Contoh: 0812-8899-8737';
+
+  @override
+  String get fieldActiveEmailOptional => 'Email aktif (kalo ade)';
+
+  @override
+  String get hintEmailExample => 'nama@email.com';
+
+  @override
+  String get fieldTenantName => 'Name nyang ngontrak';
+
+  @override
+  String get hintTenantName => 'Contoh: Bang Rizky';
+
+  @override
+  String get fieldTenantPhone => 'Nomor HP / WhatsApp nyang ngontrak';
+
+  @override
+  String get fieldTenantEmailOptional => 'Email nyang ngontrak (kalo ade)';
+
+  @override
+  String get hintTenantEmail => 'penyewa@email.com';
+
+  @override
+  String get fieldReceiptAmount => 'Nominal struk ini';
+
+  @override
+  String get fieldNoteOptional => 'Catetan (kalo ade)';
+
+  @override
+  String get hintPayNextMonth => 'Misal: bayar sekalian bulan depan';
+
+  @override
+  String get fieldDescribeComplaint => 'Ceritain keluhannye';
+
+  @override
+  String get hintDescribeComplaint =>
+      'Contoh: Lampu jalan deket blok B mati dari kemaren malem';
+
+  @override
+  String get fieldFeedbackOptional => 'Masukan atau pujian (kalo ade)';
+
+  @override
+  String guardCommentLabel(String name) {
+    return 'Komentar buat $name (kalo ade)';
+  }
+
+  @override
+  String get guardCommentHint => 'Contoh: ramah, gesit bukain portal';
+
+  @override
+  String get fieldLicensePlate => 'Pelat nomor';
+
+  @override
+  String get hintLicensePlate => 'Contoh: B 1026 EZP';
+
+  @override
+  String get fieldVehicleTypeNote => 'Jenis / warne kendaraan (kalo ade)';
+
+  @override
+  String hintSearchHouse(String exampleHouse) {
+    return 'Cari nomor rumah (mis. $exampleHouse)…';
+  }
+
+  @override
+  String get fieldExplainProof => 'Jelasin bukti ente';
+
+  @override
+  String get hintExplainProof =>
+      'Contoh: Udeh transfer dari BCA a.n. Budi tanggal 5';
+
+  @override
+  String get fieldDescribeIssueOrFeedback => 'Ceritain kendale atau masukan';
+
+  @override
+  String get hintAppFeedbackExample =>
+      'Contoh: Tombol bayar udeh gampang banget dipake';
+
+  @override
+  String get fieldShortNotes => 'Keterangan singkat';
+
+  @override
+  String get hintGateBulbExample => 'Contoh: Ganti bohlam gerbang sisi selatan';
+
+  @override
+  String get fieldRequestReason => 'Alesan pengajuan';
+
+  @override
+  String get hintFamilyEventExample => 'Contoh: Acare keluarge di luar kote';
+
+  @override
+  String get fieldAddLogbookNote => 'Tambah catetan jage';
+
+  @override
+  String get hintLogbookExample =>
+      'Contoh: Portal gerbang lancar, HT & senter komplit';
+
+  @override
+  String get fieldCoordinatorExplanation =>
+      'Penjelasan singkat buat koordinator';
+
+  @override
+  String get hintRainHelpExample =>
+      'Contoh: Ujan deres ame bantuin warge kunci gerbang';
+
+  @override
+  String get fieldConditionNote => 'Catetan kondisi';
+
+  @override
+  String get hintHouseConditionExample =>
+      'Contoh: Pager kekunci rapet, lampu teras nyale';
+
+  @override
+  String get fieldResolutionNote => 'Catetan penyelesaian';
+
+  @override
+  String get hintLampFixedExample =>
+      'Contoh: Lampu udeh diganti dan nyale normal';
+
+  @override
+  String get fieldFieldHandlingNote => 'Catetan penanganan di lapangan';
+
+  @override
+  String get hintAmbulanceCoordExample =>
+      'Contoh: Udeh koordinasi ambulans & keluarge';
+
+  @override
+  String get fieldCashAdvanceAmount => 'Jumlah kasbon';
+
+  @override
+  String get hintCashAdvanceAmount => 'Contoh: 500.000';
+
+  @override
+  String get fieldCashAdvancePurpose => 'Keperluan';
+
+  @override
+  String get hintCashAdvancePurpose => 'Contoh: Biaye sekolah anak';
+
+  @override
+  String get fieldFromAccount => 'Dari rekening';
+
+  @override
+  String get fieldToAccount => 'Ke rekening';
+
+  @override
+  String get fieldDestinationAccount => 'Rekening tujuan';
+
+  @override
+  String get fieldSelectAccount => 'Pilih rekening';
+
+  @override
+  String get fieldCategory => 'Kategori';
+
+  @override
+  String get fieldAmount => 'Nominal';
+
+  @override
+  String get hintAmountLarge => 'Contoh: 1.250.000';
+
+  @override
+  String get hintAmountMedium => 'Contoh: 250.000';
+
+  @override
+  String get hintAmountMillion => 'Contoh: 1.000.000';
+
+  @override
+  String get fieldDescription => 'Keterangan';
+
+  @override
+  String get hintPortalRepair => 'Contoh: Benerin palang portal gerbang';
+
+  @override
+  String get fieldNote => 'Catetan';
+
+  @override
+  String get fieldBankOrCashBalance => 'Saldo mutasi bank / itung fisik';
+
+  @override
+  String get fieldDiscrepancyNote => 'Catetan selisih (kalo ade)';
+
+  @override
+  String get fieldSelectGuard => 'Pilih satpam';
+
+  @override
+  String get fieldInstructionForGuard => 'Arahan buat satpam';
+
+  @override
+  String get hintFixedNormal => 'Contoh: Udeh dibenerin dan jalan normal';
+
+  @override
+  String get fieldAnnouncementTitle => 'Judul pengumuman';
+
+  @override
+  String get fieldAnnouncementBody => 'Isi pengumuman';
+
+  @override
+  String get fieldPosition => 'Jabatan';
+
+  @override
+  String get fieldSuccessorAdminName => 'Name pengurus penerus';
+
+  @override
+  String get fieldBalanceVerificationNote => 'Catetan cek saldo / selisih';
+
+  @override
+  String get hintCsvHouses => 'A,15,Gang Melati';
+
+  @override
+  String get fieldFullName => 'Name lengkap';
+
+  @override
+  String get hintGuardName => 'Contoh: Bang Agus';
+
+  @override
+  String get fieldPhoneNumber => 'Nomor HP';
+
+  @override
+  String get fieldGuardName => 'Name satpam';
+
+  @override
+  String get fieldGuardWhatsappOptional => 'Nomor WA satpam (kalo ade)';
+
+  @override
+  String get fieldCheckpointName => 'Name titik';
+
+  @override
+  String get hintCheckpointName => 'Contoh: Gang Mawar';
+
+  @override
+  String get fieldBankName => 'Name bank';
+
+  @override
+  String get hintBankName => 'Contoh: BCA';
+
+  @override
+  String get fieldAccountNumber => 'Nomor rekening';
+
+  @override
+  String get fieldAccountHolder => 'Atas name';
+
+  @override
+  String get fieldMergePrimaryHouse => 'Gabung ke rumah utame (2 kavling = 1)';
+
+  @override
+  String get fieldSearchHouseOrResident => 'Cari nomor rumah atau name warge';
+
+  @override
+  String get fieldNewMonthlyRate => 'Tarif baru tiap bulan';
+
+  @override
+  String get hintNewMonthlyRate => 'Contoh: 120.000';
+
+  @override
+  String get fieldDuesName => 'Name iuran';
+
+  @override
+  String get fieldMonthlyAmountPerHouse => 'Nominal per rumah tiap bulan';
+
+  @override
+  String get hintSpecialDuesAmount => 'Contoh: 50.000';
+
+  @override
+  String get fieldPasteBankCsv => 'Tempel CSV / mutasi rekening BCA';
+
+  @override
+  String get fieldAdditionalNoteOptional => 'Catetan tambahan (kalo ade)';
+
+  @override
+  String get hintUniqueCodeShortfall => 'Contoh: Kurang kode unik Rp12';
+
+  @override
+  String get takeFacePhotoTitle => 'Ambil poto muke';
+
+  @override
+  String get takeFacePhotoSubtitle =>
+      'Muke ngadep kamera, kagak pake topi/masker';
+
+  @override
+  String get pickFromGalleryTitle => 'Pilih dari galeri';
+
+  @override
+  String get guardCheckInTitle => 'Masuk shift satpam';
+
+  @override
+  String get dialogRecordExpenseTitle => 'Catet duit keluar (P16)';
+
+  @override
+  String get dialogRecordOtherIncomeTitle => 'Catet duit masuk laen (P15)';
+
+  @override
+  String get dialogAccountTransferTitle => 'Transfer antar rekening (P16)';
+
+  @override
+  String get dialogReconcileBalanceTitle => 'Rekonsiliasi saldo (P17)';
+
+  @override
+  String get dialogAssignToGuardTitle => 'Tugassin ke satpam (P19)';
+
+  @override
+  String get markImportantAnnouncement => 'Tandain pengumuman penting';
+
+  @override
+  String get flagCommunityVoting => 'Kegiatan & Voting warge';
+
+  @override
+  String get flagGateGuestbook => 'Buku tamu di pos gerbang';
+
+  @override
+  String get flagEntrustedHouses => 'Titip Rumah';
+
+  @override
+  String get flagNeighborHelp => 'Tolong-menolong & Pinjem Barang';
+
+  @override
+  String get flagResidentDirectory => 'Usahe Warge (Direktori)';
+
+  @override
+  String get flagGangCompetition => 'Lombe Gang & Hadiah Warge Paling Aktif';
+
+  @override
+  String get flagNightWatchNews => 'Ronde Warge & Kabar Warge';
+
+  @override
+  String get flagCommitteeAppreciation =>
+      'Apresiasi Pengurus (Warge ke Pengurus)';
+
+  @override
+  String get dialogAddGuardTitle => 'Tambah satpam (P12)';
+
+  @override
+  String get dialogCreateSpecialDuesTitle => 'Bikin iuran tambahan (P08)';
+
+  @override
+  String get dialogDuesPeriodTitle => 'Perpanjang masa berlaku iuran';
+
+  @override
+  String get dialogRegistrationRejectedTitle => 'Pendaftaran ditolak';
+
+  @override
+  String get adminAuditLogTitle => 'Log Audit Pengurus';
+
+  @override
+  String get dialogNotYouCheckInTitle => 'Bukan ente nyang masuk shift?';
+
+  @override
+  String get cashAdvanceShortTitle => 'Kasbon';
+
+  @override
+  String get dialogAddVehicleTitle => 'Tambah kendaraan rumah';
+
+  @override
+  String get dialogDeleteAccountTitle => 'Hapus akun & data pribadi?';
+
+  @override
+  String get registerHouseTitle => 'Daftarin rumah ente';
+
+  @override
+  String get waitingApprovalTitle => 'Nunggu persetujuan';
+
+  @override
+  String get fieldOpeningAccount => 'Rekening';
+
+  @override
+  String get fieldOpeningAmount => 'Saldo (Rp)';
+
+  @override
+  String get hintOpeningAmount => 'Contoh: 2500000';
+
+  @override
+  String get openingEstimatedTitle => 'Masih kira-kira';
+
+  @override
+  String get fieldLinkTitle => 'Judul';
+
+  @override
+  String get fieldEmergencyContactName => 'Nama kontak darurat';
+
+  @override
+  String get fieldEmergencyContactPhone => 'Nomer kontak darurat';
+
+  @override
+  String get profileWaReminderTitle => 'Pengingat iuran lewat WhatsApp';
+
+  @override
+  String get profileWaReminderSubtitle => 'Dikirim sebelon jatoh tempo.';
+
+  @override
+  String get profileCompletionTitle => 'Lengkapin data diri';
+
+  @override
+  String get rejectReasonLabel => 'Alesan ditolak';
+
+  @override
+  String get rotateCodeDialogTitle => 'Ganti kode komplek?';
+
+  @override
+  String get complexSetupTitle => 'Persiapan komplek';
+
+  @override
+  String get payMonthsLabel => 'Pilih berape bulan';
+
+  @override
+  String payMonthsChip(int count) {
+    return '$count bln';
+  }
+
+  @override
+  String payMonthsNotIssued(int count) {
+    return 'Baru $count bulan tagihan yang keluar; bulan depannye belon bisa dibayar duluan.';
+  }
+
+  @override
+  String payMonthsPending(String months) {
+    return '$months lagi dicek bendahara.';
+  }
+
+  @override
+  String get payBankLabel => 'Rekening tujuan komplek';
+
+  @override
+  String get payExactNominalLabel => 'Transfer pas nominal ini';
+
+  @override
+  String get payCopyBtn => 'Salin';
+
+  @override
+  String payAccountCopied(String bank) {
+    return 'Nomor rekening $bank udah disalin.';
+  }
+
+  @override
+  String get payCopyAccountTooltip => 'Salin nomor rekening';
+
+  @override
+  String payCopied(String amount) {
+    return 'Nominal $amount udeh disalin.';
+  }
+
+  @override
+  String payDestination(String bank, String holder) {
+    return 'Tujuan: $bank a.n. $holder';
+  }
+
+  @override
+  String payUniqueCode(String code) {
+    return 'Kode unik +Rp$code';
+  }
+
+  @override
+  String payCreditApplied(String amount) {
+    return 'Udeh dipotong saldo titipan $amount';
+  }
+
+  @override
+  String get payProofTitle => 'Bukti transfer & nominal';
+
+  @override
+  String get payNeedsAction => 'Perlu aksi elu';
+
+  @override
+  String get payGalleryBtn => 'Galeri';
+
+  @override
+  String get payCameraBtn => 'Kamera';
+
+  @override
+  String get payManyBtn => 'Banyak';
+
+  @override
+  String payManyCount(int count) {
+    return '+ ($count/10)';
+  }
+
+  @override
+  String get payScanning => 'Lagi mindai teks bukti transfer...';
+
+  @override
+  String get payNoProofYet => 'Belon ada bukti transfer, pencet Galeri/Kamera';
+
+  @override
+  String get payProofAttached => 'Bukti udeh dilampirin';
+
+  @override
+  String get payProofView => 'Liat';
+
+  @override
+  String get payOcrUnread =>
+      'Nominal belon kebaca otomatis, isi jumlah di bawah';
+
+  @override
+  String payOcrDetails(String amount, String date, String ref, String status) {
+    return '$amount · $date · Ref $ref · $status';
+  }
+
+  @override
+  String get payOcrStatusSucceeded => 'Berhasil';
+
+  @override
+  String get payOcrStatusInProgress => 'Lagi diproses';
+
+  @override
+  String get payOcrStatusFailed => 'Gagal';
+
+  @override
+  String get payOcrStatusManual => 'Perlu dicek manual';
+
+  @override
+  String get payDateUnread => 'Tanggal kagak kebaca';
+
+  @override
+  String get payRemoveProof => 'Hapus bukti';
+
+  @override
+  String get payRescanOcr => 'Pindai lagi';
+
+  @override
+  String payProofLabel(String house) {
+    return 'Bukti transfer $house';
+  }
+
+  @override
+  String payProofAmountSubtitle(String amount) {
+    return 'Jumlah $amount';
+  }
+
+  @override
+  String get payAmountLabel => 'Jumlah yang ditransfer *';
+
+  @override
+  String payMinAmount(String amount) {
+    return 'Min. $amount';
+  }
+
+  @override
+  String get payNoteHint =>
+      'Catetan (opsional, misalnye udeh termasuk kebersihan)';
+
+  @override
+  String get paySubmitBtn => 'Kirim bukti bayar';
+
+  @override
+  String payHintNoProofNoAmount(String amount) {
+    return 'Lampirin bukti transfer terus isi jumlah paling kagak $amount.';
+  }
+
+  @override
+  String get payHintNoProof =>
+      'Lampirin bukti transfer (Galeri atau Kamera) dulu.';
+
+  @override
+  String get payHintOcrFailed =>
+      'Struk nunjukin transfer GAGAL. Lampirin bukti transfer yang berhasil.';
+
+  @override
+  String get payHintBatchMissing => 'Isi nominal di tiap struk dulu.';
+
+  @override
+  String payHintBatchBelowMin(String amount) {
+    return 'Total semua struk paling kagak $amount sesuai total tagihan.';
+  }
+
+  @override
+  String payHintBelowMin(String amount) {
+    return 'Jumlah transfer paling kagak $amount sesuai total tagihan. Transfer lebih dari sekali? Pake \"Banyak\".';
+  }
+
+  @override
+  String get payWarnReused =>
+      'Foto bukti ini pernah dikirim. Pastiin bukan struk lama; bendahara bakal ngecek.';
+
+  @override
+  String get payWarnInProgress =>
+      'Struk statusnye \"Lagi diproses\". Pastiin transfer udeh berhasil sebelon ngirim.';
+
+  @override
+  String payWarnOcrMismatch(String amount) {
+    return 'Nominal di struk ($amount) beda ama yang elu isi. Bendahara bakal nyocokin manual.';
+  }
+
+  @override
+  String payWarnNoUniqueCode(String code) {
+    return 'Tanpa kode unik +Rp$code, bendahara nyocokin transfer manual jadi verifikasi bisa lebih lama.';
+  }
+
+  @override
+  String payWarnDateFuture(String date) {
+    return 'Tanggal struk ($date) ada di masa depan. Pastiin fotonye bener; bendahara bakal ngecek.';
+  }
+
+  @override
+  String payWarnDateOld(String date, String month) {
+    return 'Tanggal struk ($date) jauh sebelon tagihan $month. Pastiin bukan struk lama; bendahara bakal ngecek.';
+  }
+
+  @override
+  String payWarnOtherAccount(String account) {
+    return 'Struk kayaknye ke rekening $account, bukan rekening yang dipilih.';
+  }
+
+  @override
+  String paySwitchAccountBtn(String account) {
+    return 'Pilih $account';
+  }
+
+  @override
+  String payOverpaid(String amount) {
+    return 'Kelebihan $amount masuk saldo titipan rumah abis diverifikasi.';
+  }
+
+  @override
+  String get payOverpayTitle => 'Jumlah transfer jauh di atas tagihan';
+
+  @override
+  String payOverpayBody(String amount, String bill) {
+    return 'Elu ngisi $amount, padahal tagihannye $bill. Kalo bener, kelebihannye masuk saldo titipan rumah abis diverifikasi bendahara.';
+  }
+
+  @override
+  String get payOverpayFix => 'Benerin jumlah';
+
+  @override
+  String get payOverpayConfirm => 'Iye, bener';
+
+  @override
+  String get paySubmitted => 'Bukti udeh kekirim! Tagihan nunggu verifikasi.';
+
+  @override
+  String get paySubmittedOffline =>
+      'Bukti kesimpen di HP terus bakal dikirim otomatis pas online.';
+
+  @override
+  String get payNoAccount =>
+      'Rekening tujuan transfer belon diisi pengurus. Sementara iuran dibayar tunai ke pengurus terus dicatet di aplikasi.';
+
+  @override
+  String get payNothingDue => 'Kagak ada tagihan yang perlu dibayar sekarang.';
+
+  @override
+  String payNothingDuePending(String note) {
+    return 'Kagak ada tagihan laen yang perlu dibayar. $note';
+  }
+
+  @override
+  String payCoveredByCredit(String months, String amount) {
+    return 'Tagihan $months udeh ketutup saldo titipan rumah ($amount). Kagak perlu transfer.';
+  }
+
+  @override
+  String payBatchTotal(int count) {
+    return 'Jumlah yang ditransfer ($count struk)';
+  }
+
+  @override
+  String payBatchMinMet(String amount) {
+    return 'Min. $amount udeh cukup';
+  }
+
+  @override
+  String payBatchShort(String amount) {
+    return 'Kurang $amount dari tagihan';
+  }
+
+  @override
+  String payBatchReceiptTitle(int index, String date, String status) {
+    return 'Struk #$index · $date · $status';
+  }
+
+  @override
+  String get payBatchDateAuto => 'Tanggal otomatis';
+
+  @override
+  String payBatchOcrAmount(String amount) {
+    return 'OCR: $amount';
+  }
+
+  @override
+  String get payBatchOcrUnread => 'Nominal kagak kebaca · isi manual';
+
+  @override
+  String get payBatchRemove => 'Hapus struk';
+
+  @override
+  String payDuplicatesSkipped(int count) {
+    return '$count foto dobel dilewatin otomatis.';
+  }
+
+  @override
+  String get unsyncedQueueLogoutTitle => 'Ada data belon kekirim';
+
+  @override
+  String unsyncedQueueLogoutBody(int count) {
+    return 'Masih ada $count data offline yang belon kesinkron ke server. Kalo keluar atau ganti akun sekarang, data ntu bakal kehapus dari HP ini.';
+  }
+
+  @override
+  String get unsyncedQueueLogoutConfirm => 'Tetep keluar';
+
+  @override
+  String get fieldHouseWatchSelectHouse => 'Pilih rumah';
+
+  @override
+  String get fieldHouseWatchEmergencyContactOptional =>
+      'Kontak darurat (kalo ade)';
+
+  @override
+  String get hintHouseWatchEmergencyContact =>
+      'Conto: 0812xxxx atawa sodare di blok sebelah';
+
+  @override
+  String get fieldHouseWatchNotesOptional => 'Catetan buat satpam (kalo ade)';
+
+  @override
+  String get hintHouseWatchNotes =>
+      'Conto: lampu teras nyala otomatis, kunci dititipin ke sodare';
+
+  @override
+  String get fieldGuardPinOptional =>
+      'PIN 6 angka (opsional — kosongin aje buat diacak otomatis)';
+
+  @override
+  String get hintGuardPinExample => 'Conto: 739204';
+
+  @override
+  String get fieldGuardNewPinSixDigits => 'PIN baru 6 angka';
+
+  @override
+  String get adminAddGuardTitle => 'Tambah satpam';
+
+  @override
+  String get adminPosQrTitle => 'Bikin QR HP Pos';
+
+  @override
+  String get adminPublishScheduleTitle => 'Terbitin jadwal shift';
+
+  @override
+  String get cancelRegistrationBtn => 'Batalin pendaftaran';
+
+  @override
+  String get cancelRegistrationConfirmTitle => 'Batalin pendaftaran rumah?';
+
+  @override
+  String get cancelRegistrationConfirmBody =>
+      'Pengajuan rumah lu bakal dibatalin biar bisa daftar di komplek laen atawa mulai ulang.';
+
+  @override
+  String get cancelRegistrationConfirmAction => 'Iye, batalin';
+
+  @override
+  String get cancellingRegistrationLabel => 'Ngebatalin...';
+
+  @override
+  String get editShortLabel => 'Ubah';
+
+  @override
+  String get addShortLabel => 'Tambah';
+
+  @override
+  String registeredVehiclesCount(int count) {
+    return 'Kendaraan kedaftar ($count)';
+  }
+
+  @override
+  String get fieldVehicleType => 'Jenis kendaraan';
+
+  @override
+  String get vehicleTypeCar => 'Mobil';
+
+  @override
+  String get vehicleTypeMotorcycle => 'Motor';
+
+  @override
+  String get fieldVehicleBrandModel => 'Merek / model';
+
+  @override
+  String get hintVehicleBrandModel => 'Conto: Avanza, Beat';
+
+  @override
+  String get dialogRemoveVehicleTitle => 'Hapus kendaraan?';
+
+  @override
+  String dialogRemoveVehicleBody(String plate, String model) {
+    return 'Hapus $plate ($model) dari daftar kendaraan rumah lu?';
+  }
+
+  @override
+  String get vehicleRemovedSuccess => 'Kendaraan udeh dihapus.';
+
+  @override
+  String get saveShortLabel => 'Simpen';
+
+  @override
+  String get deleteShortLabel => 'Hapus';
+
+  @override
+  String get caTitle => 'Akses pengurus';
+
+  @override
+  String get caInfo =>
+      'Semua pengurus bisa ngatur semua fitur. Pengeluaran gede tetep kudu disetujuin pengurus laen, dan kagak ada yang nyetujuin bayaran rumahnye sendiri.';
+
+  @override
+  String get caCanManage => 'Bisa ngatur semua fitur';
+
+  @override
+  String get caReadOnly => 'Baca doang';
+
+  @override
+  String get caYou => 'Situ';
+
+  @override
+  String get caAuditorToggle => 'Pemeriksa kas ikut ngatur';
+
+  @override
+  String get caAuditorToggleHelp =>
+      'Kalo mati, pemeriksa kas cuman bisa ngeliat ama nandain pemeriksaan laporan.';
+
+  @override
+  String get caAuditorOn => 'Pemeriksa kas sekarang bisa ngatur semua fitur.';
+
+  @override
+  String get caAuditorOff => 'Pemeriksa kas balik baca doang.';
+
+  @override
+  String get caRemoveAction => 'Berentiin';
+
+  @override
+  String caRemoveTitle(String name) {
+    return 'Berentiin $name?';
+  }
+
+  @override
+  String caRemoveBody(String name) {
+    return 'Usulan ini kudu disetujuin pengurus laen dalem 7 hari. Abis disetujuin, akses pengurus $name langsung berenti.';
+  }
+
+  @override
+  String get caReasonLabel => 'Alesan';
+
+  @override
+  String get caReasonHint => 'Contoh: kagak aktif tiga bulan';
+
+  @override
+  String get caReasonTooShort => 'Tulis alesan paling sedikit 5 huruf.';
+
+  @override
+  String get caSendProposal => 'Kirim usulan';
+
+  @override
+  String get caProposalSent =>
+      'Usulan dikirim. Nungguin persetujuan pengurus laen.';
+
+  @override
+  String get caResignAction => 'Mundur dari pengurus';
+
+  @override
+  String get caResignTitle => 'Mundur dari pengurus?';
+
+  @override
+  String get caResignBody =>
+      'Akses pengurus situ berenti hari ini. Data yang udeh situ catet tetep kesimpen.';
+
+  @override
+  String get caResignConfirm => 'Iye, mundur';
+
+  @override
+  String get caResignDone => 'Situ udeh mundur dari pengurus.';
+
+  @override
+  String get caPendingTitle => 'Usulan nungguin persetujuan';
+
+  @override
+  String caPendingItem(String requester, String target, String reason) {
+    return '$requester ngusulin berentiin $target: $reason';
+  }
+
+  @override
+  String get caApprove => 'Setujuin';
+
+  @override
+  String get caCancelProposal => 'Batalin';
+
+  @override
+  String get caApproved => 'Pemberentian disetujuin.';
+
+  @override
+  String get caCancelled => 'Usulan dibatalin.';
+
+  @override
+  String get caDemoOnly =>
+      'Di mode demo, pemberentian ama mundur kagak dijalanin.';
+
+  @override
+  String get caLoadFailed => 'Daftar pengurus belon bisa dimuat.';
+
+  @override
+  String get caRetry => 'Coba lagi';
+
+  @override
+  String get hwResultSafe => 'Aman';
+
+  @override
+  String get hwResultIssue => 'Ada yang aneh';
+
+  @override
+  String get hwIssueNoteLabel => 'Apa yang aneh?';
+
+  @override
+  String get hwIssueNoteHint => 'Contoh: pintu samping kebuka';
+
+  @override
+  String get hwIssueNoteTooShort =>
+      'Tulis apa yang aneh, paling sedikit 5 huruf.';
+
+  @override
+  String get hwPhotoOptional => 'Foto kondisi rumah (boleh dilewatin)';
+
+  @override
+  String get hwSaveCheck => 'Simpen cek';
+
+  @override
+  String hwSavedSafe(String house) {
+    return 'Rumah $house kecatet aman.';
+  }
+
+  @override
+  String hwSavedIssue(String house) {
+    return 'Yang aneh di rumah $house kecatet. Penghuni ama pengurus udeh dikabarin.';
+  }
+
+  @override
+  String get hwContactTitle => 'Kontak darurat';
+
+  @override
+  String hwContactBody(String contact) {
+    return 'Hubungin $contact kalo perlu penghuni.';
+  }
+
+  @override
+  String get hwContactEmpty =>
+      'Penghuni kagak ninggalin kontak darurat. Hubungin pengurus.';
+
+  @override
+  String get hwContactFailed =>
+      'Kontak darurat belon bisa dibuka. Hubungin pengurus.';
+
+  @override
+  String hwLastIssue(String note) {
+    return 'Yang aneh terakhir: $note';
+  }
+
+  @override
+  String get pdTitle => 'HP Pos yang kepasang';
+
+  @override
+  String get pdLimitNote => 'Paling banyak 5 HP Pos aktif per komplek.';
+
+  @override
+  String get pdEmpty => 'Belon ada HP Pos yang kepasang.';
+
+  @override
+  String get pdActive => 'Aktif';
+
+  @override
+  String get pdRevoked => 'Dicabut';
+
+  @override
+  String pdLastSeen(String when) {
+    return 'Terakhir aktif $when';
+  }
+
+  @override
+  String pdPairedBy(String name) {
+    return 'Dipasang ame $name';
+  }
+
+  @override
+  String get pdRename => 'Ganti nama';
+
+  @override
+  String get pdRevoke => 'Cabut';
+
+  @override
+  String pdRevokeTitle(String label) {
+    return 'Cabut $label?';
+  }
+
+  @override
+  String get pdRevokeBody =>
+      'HP ini langsung keluar dari mode Pos. Kalo mau dipake lagi, pasang ulang pake QR baru.';
+
+  @override
+  String get pdRenameLabel => 'Nama HP Pos';
+
+  @override
+  String get pdRenameHint => 'Contoh: Pos Gerbang Utara';
+
+  @override
+  String get pdLabelInvalid => 'Nama HP Pos 2 sampe 40 huruf.';
+
+  @override
+  String get pdSave => 'Simpen';
+
+  @override
+  String get pdRenamed => 'Nama HP Pos disimpen.';
+
+  @override
+  String get pdRevokedDone => 'HP Pos dicabut.';
+
+  @override
+  String get pdDemoOnly => 'Di mode demo, daftar HP Pos kagak ada.';
+
+  @override
+  String get pdLoadFailed => 'Daftar HP Pos belon bisa dimuat.';
+
+  @override
+  String get cwDraftRestored => 'Isian lu yang tadi udeh dibalikin.';
+
+  @override
+  String get cwStartOver => 'Mulai dari awal';
+
+  @override
+  String get cashAmountReceivedLabel => 'Nominal yang diterima';
+
+  @override
+  String get cashReceiverLabel => 'Yang nerima duit';
+
+  @override
+  String get cashNotesOptionalLabel => 'Catetan (opsional)';
+
+  @override
+  String get voidReasonLabel => 'Alesan batalin';
+
+  @override
+  String get hintBankCsvExample => 'Contoh: 200012;TRSF CR BUDI A12';
+
+  @override
+  String get hintSpecialDuesName => 'Contoh: Benerin jalan gang';
+}

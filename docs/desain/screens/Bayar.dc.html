@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Bayar iuran</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{opacity:.92}
+button{font-family:inherit;cursor:pointer}
+::selection{background:#CFE5DC;color:#14201B}
+:focus-visible{outline:3px solid #F2B544;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F5F6F2;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#14201B;display:flex;flex-direction:column;overflow:hidden">
+  <div style="display:flex;align-items:center;gap:8px;padding:20px 16px 8px">
+    <a href="Main.dc.html" aria-label="Kembali" style="width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#14201B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+    <h1 style="margin:0;font-size:20px;font-weight:800">Bayar iuran</h1>
+    <span style="margin-left:auto;font-size:13px;color:#4F5C56;padding-right:8px">Rumah A-12</span>
+  </div>
+
+  <div style="flex:1;padding:4px 20px 16px;display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:15px;font-weight:700">1. Pilih bulan</span>
+        <span style="font-size:12px;color:#4F5C56">Dimulai dari bulan terlama</span>
+      </div>
+      <div style="display:flex;gap:8px">
+        <sc-for list="{{quick}}" as="q" hint-placeholder-count="3">
+          <button onClick="{{q.pick}}" style="{{q.style}}">{{q.label}}</button>
+        </sc-for>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+        <sc-for list="{{months}}" as="m" hint-placeholder-count="6">
+          <button onClick="{{m.pick}}" aria-pressed="{{m.on}}" style="{{m.style}}">
+            <span style="font-size:15px;font-weight:700">{{m.label}}</span>
+            <span style="font-size:11px;font-weight:600;opacity:.8">{{m.note}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <span style="font-size:15px;font-weight:700">2. Transfer ke rekening</span>
+      <sc-for list="{{accounts}}" as="a" hint-placeholder-count="2">
+        <button onClick="{{a.pick}}" style="{{a.style}}">
+          <span style="{{a.dot}}"></span>
+          <span style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;flex:1">
+            <span style="font-size:14px;font-weight:700">{{a.bank}} · {{a.no}}</span>
+            <span style="font-size:12px;color:#4F5C56">a.n. {{a.name}} ({{a.role}})</span>
+          </span>
+        </button>
+      </sc-for>
+    </div>
+
+    <div style="background:#fff;border:1px solid #E3E7E3;border-radius:18px;box-shadow:0 1px 2px rgba(20,60,45,.05),0 10px 24px -16px rgba(20,60,45,.28);padding:16px;display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;justify-content:space-between;font-size:14px;color:#4F5C56"><span>{{count}} bulan × Rp200.000</span><span>{{subtotal}}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:14px;color:#4F5C56"><span>Kode unik rumah A-12</span><span>+Rp12</span></div>
+      <div style="height:1px;background:#E3E7E3;margin:4px 0"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:14px;font-weight:700">Transfer persis</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:24px;font-weight:800;color:#1B5E47;letter-spacing:-0.01em">{{total}}</span>
+          <button aria-label="Salin nominal" style="width:36px;height:36px;border-radius:10px;border:1px solid #DDE3DF;background:#F5F6F2;display:flex;align-items:center;justify-content:center">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#14201B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button>
+        </div>
+      </div>
+      <span style="font-size:12px;color:#4F5C56">Angka di belakang (12) membantu pengurus mencocokkan transfer Anda dengan mutasi bank.</span>
+    </div>
+  </div>
+
+  <div style="padding:12px 20px 24px;background:#fff;border-top:1px solid #E3E7E3">
+    <a href="W07-Upload-bukti.dc.html" style="box-sizing:border-box;width:100%;height:54px;border-radius:16px;border:none;background:#1B5E47;color:#fff;box-shadow:0 8px 18px -10px rgba(27,94,71,.6);font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m17 8-5-5-5 5"></path><path d="M12 3v12"></path></svg>
+      Sudah transfer, upload bukti</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { n: 1, acc: 0 }; }
+  renderVals() {
+    const labels = [['Des', '2026 · tagihan'], ['Jan', '2027'], ['Feb', '2027'], ['Mar', '2027'], ['Apr', '2027'], ['Mei', '2027']];
+    const n = this.state.n;
+    const rp = (v) => 'Rp' + v.toLocaleString('id-ID');
+    const months = labels.map((l, i) => {
+      const on = i < n;
+      return {
+        label: l[0], note: l[1], on: on ? 'true' : 'false',
+        pick: () => this.setState({ n: i + 1 }),
+        style: 'height:58px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;' +
+          (on ? 'background:#1B5E47;color:#fff;border:2px solid #1B5E47' : 'background:#fff;color:#14201B;border:1px solid #DDE3DF')
+      };
+    });
+    const quick = [[1, '1 bulan'], [3, '3 bulan'], [6, '6 bulan']].map((q) => ({
+      label: q[1], pick: () => this.setState({ n: q[0] }),
+      style: 'flex:1;height:40px;border-radius:999px;font-size:13px;font-weight:700;' +
+        (n === q[0] ? 'background:#E3EFEA;color:#1B5E47;border:2px solid #1B5E47' : 'background:#fff;color:#4F5C56;border:1px solid #DDE3DF')
+    }));
+    const accs = [['BCA', '•••• 4821', 'Rina Wulandari', 'Bendahara'], ['Mandiri', '•••• 7730', 'Hendra Saputra', 'Ketua']];
+    const accounts = accs.map((a, i) => {
+      const on = this.state.acc === i;
+      return {
+        bank: a[0], no: a[1], name: a[2], role: a[3], pick: () => this.setState({ acc: i }),
+        style: 'display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;text-align:left;' +
+          (on ? 'background:#fff;border:2px solid #1B5E47' : 'background:#fff;border:1px solid #DDE3DF'),
+        dot: 'width:18px;height:18px;border-radius:9px;box-sizing:border-box;' + (on ? 'border:6px solid #1B5E47' : 'border:2px solid #9AA6A0')
+      };
+    });
+    return { months, quick, accounts, count: n, subtotal: rp(n * 200000), total: rp(n * 200000 + 12) };
+  }
+}
+</script>
+</body>
+</html>

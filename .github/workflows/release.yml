@@ -1,0 +1,271 @@
+# Rilis Android berdasarkan tag Git.
+#
+#   v1.2.0-beta.3  -> APK rilis -> Firebase App Distribution (grup internal-team)
+#   v1.2.0         -> AAB rilis -> Google Play, jalur internal testing
+#
+# versionName diambil dari tag (tanpa awalan "v"), versionCode dari nomor run
+# workflow ini ditambah VERSION_CODE_OFFSET, sehingga selalu naik dan tidak
+# pernah dobel di Play. Panduan setup secrets: docs/panduan-rilis-otomatis.md
+name: Rilis Android (tag)
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+# Satu tag satu rilis. Tag lain tetap antre, tidak membatalkan yang berjalan.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Baca tag & tentukan tujuan rilis
+    runs-on: ubuntu-latest
+    outputs:
+      channel: ${{ steps.tag.outputs.channel }}
+      version_name: ${{ steps.tag.outputs.version_name }}
+      version_code: ${{ steps.tag.outputs.version_code }}
+    steps:
+      - name: Uraikan tag
+        id: tag
+        env:
+          TAG: ${{ github.ref_name }}
+          OFFSET: ${{ vars.VERSION_CODE_OFFSET || '10000' }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if [[ "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+)$ ]]; then
+            channel=firebase
+          elif [[ "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            channel=play
+          else
+            echo "::error::Tag '$TAG' tidak dikenali. Pakai vX.Y.Z-beta.N (Firebase) atau vX.Y.Z (Play internal)."
+            exit 1
+          fi
+          version_name="${BASH_REMATCH[1]}"
+          version_code=$((RUN_NUMBER + OFFSET))
+          # Batas versionCode Google Play.
+          if [ "$version_code" -gt 2100000000 ]; then
+            echo "::error::versionCode $version_code melebihi batas Play (2100000000)."
+            exit 1
+          fi
+          {
+            echo "channel=$channel"
+            echo "version_name=$version_name"
+            echo "version_code=$version_code"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### Rilis $TAG"
+            echo "- Tujuan: **$channel**"
+            echo "- versionName: \`$version_name\`"
+            echo "- versionCode: \`$version_code\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build-and-release:
+    name: Build & unggah (${{ needs.prepare.outputs.channel }})
+    needs: prepare
+    runs-on: ubuntu-latest
+    # Secrets rilis disimpan di Environment `production` (sama dengan deploy.yml).
+    # Bila Environment ini diberi "Required reviewers", setiap rilis menunggu
+    # persetujuan dulu.
+    environment: production
+    env:
+      CHANNEL: ${{ needs.prepare.outputs.channel }}
+      VERSION_NAME: ${{ needs.prepare.outputs.version_name }}
+      VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
+      GRADLE_OPTS: "-Dorg.gradle.internal.http.connectionTimeout=120000 -Dorg.gradle.internal.http.socketTimeout=120000"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Riwayat penuh untuk catatan rilis (commit sejak tag sebelumnya).
+          fetch-depth: 0
+
+      - name: Cek secrets rilis
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_ANDROID_API_KEY: ${{ secrets.FIREBASE_ANDROID_API_KEY }}
+          FIREBASE_ANDROID_APP_ID: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          required="ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS SUPABASE_URL SUPABASE_PUBLISHABLE_KEY FIREBASE_PROJECT_ID FIREBASE_MESSAGING_SENDER_ID FIREBASE_ANDROID_API_KEY FIREBASE_ANDROID_APP_ID"
+          if [ "$CHANNEL" = "firebase" ]; then
+            required="$required FIREBASE_SERVICE_ACCOUNT_JSON"
+          else
+            required="$required PLAY_SERVICE_ACCOUNT_JSON"
+          fi
+          missing=""
+          for n in $required; do
+            if [ -z "${!n}" ]; then missing="$missing $n"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Secret belum diisi di Environment 'production':$missing (lihat docs/panduan-rilis-otomatis.md)"
+            exit 1
+          fi
+          echo "OK: semua secret untuk jalur $CHANNEL tersedia."
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          flutter-version: '3.38.x'
+          cache: true
+
+      - name: Pasang keystore upload
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+          cat > android/key.properties <<EOF
+          storePassword=${STORE_PASS}
+          keyPassword=${KEY_PASS}
+          keyAlias=${KEY_ALIAS}
+          storeFile=app/upload-keystore.jks
+          EOF
+          keytool -list -keystore android/app/upload-keystore.jks \
+            -storepass "$STORE_PASS" -alias "$KEY_ALIAS" > /dev/null
+          echo "Keystore upload valid."
+
+      - name: Pasang google-services.json (bila ada)
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
+            echo "google-services.json terpasang."
+          else
+            echo "GOOGLE_SERVICES_JSON_BASE64 kosong; dilewati."
+          fi
+
+      # Semua --dart-define ditulis ke satu file di luar repo supaya perintah
+      # build APK dan AAB memakai nilai yang sama persis.
+      - name: Siapkan dart-define
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_STORAGE_BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
+          FIREBASE_ANDROID_API_KEY: ${{ secrets.FIREBASE_ANDROID_API_KEY }}
+          FIREBASE_ANDROID_APP_ID: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+          PUBLIC_WEB_URL: ${{ vars.PUBLIC_WEB_URL }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          keys = [
+              "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "FIREBASE_PROJECT_ID",
+              "FIREBASE_MESSAGING_SENDER_ID", "FIREBASE_STORAGE_BUCKET",
+              "FIREBASE_ANDROID_API_KEY", "FIREBASE_ANDROID_APP_ID",
+              "GOOGLE_WEB_CLIENT_ID", "PUBLIC_WEB_URL",
+          ]
+          d = {k: os.environ.get(k, "") for k in keys}
+          d["DEMO_MODE"] = "false"
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "defines.json"), "w") as f:
+              json.dump(d, f)
+          PY
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Gerbang terakhir sebelum rilis: versi rilis tidak boleh membawa data
+      # uji coba, dan tes harus hijau di commit yang di-tag.
+      - name: Tes sebelum rilis
+        run: |
+          flutter test
+          flutter test --dart-define=DEMO_MODE=false test/onboarding/release_mode_guard_test.dart
+
+      - name: Catatan rilis
+        run: |
+          prev=$(git describe --tags --abbrev=0 "${GITHUB_SHA}^" 2>/dev/null || true)
+          if [ -n "$prev" ]; then
+            range="$prev..$GITHUB_SHA"
+            header="Perubahan sejak $prev:"
+          else
+            range="$GITHUB_SHA"
+            header="Perubahan:"
+          fi
+          {
+            echo "$GITHUB_REF_NAME (build $VERSION_CODE)"
+            echo "$header"
+            git log --no-merges --pretty='- %s' -n 30 $range
+          } > release-notes.txt
+          # Disimpan di workspace (bukan RUNNER_TEMP) karena action Firebase
+          # berjalan di Docker dan hanya melihat folder workspace.
+          # Play membatasi "What's new" 500 karakter.
+          mkdir -p whatsnew
+          head -c 490 release-notes.txt > whatsnew/whatsnew-id-ID
+          cat release-notes.txt
+
+      - name: Build APK (Firebase App Distribution)
+        if: env.CHANNEL == 'firebase'
+        run: |
+          flutter build apk --release --flavor prod \
+            --build-name="$VERSION_NAME" \
+            --build-number="$VERSION_CODE" \
+            --dart-define-from-file="$RUNNER_TEMP/defines.json"
+          ls -lh build/app/outputs/flutter-apk/app-prod-release.apk
+
+      - name: Build AAB (Google Play)
+        if: env.CHANNEL == 'play'
+        run: |
+          flutter build appbundle --release --flavor prod \
+            --build-name="$VERSION_NAME" \
+            --build-number="$VERSION_CODE" \
+            --dart-define-from-file="$RUNNER_TEMP/defines.json"
+          ls -lh build/app/outputs/bundle/prodRelease/app-prod-release.aab
+
+      - name: Hapus keystore dari runner
+        if: always()
+        run: rm -f android/app/upload-keystore.jks android/key.properties android/app/google-services.json
+
+      - name: Simpan hasil build
+        uses: actions/upload-artifact@v4
+        with:
+          name: jaga-komplek-${{ github.ref_name }}
+          path: |
+            build/app/outputs/flutter-apk/app-prod-release.apk
+            build/app/outputs/bundle/prodRelease/app-prod-release.aab
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Unggah ke Firebase App Distribution
+        if: env.CHANNEL == 'firebase'
+        uses: wzieba/Firebase-Distribution-Github-Action@v1
+        with:
+          appId: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
+          serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          groups: ${{ vars.FIREBASE_TESTER_GROUPS || 'internal-team' }}
+          file: build/app/outputs/flutter-apk/app-prod-release.apk
+          releaseNotesFile: release-notes.txt
+
+      # Status `completed` langsung tersedia untuk tester internal. Selama
+      # aplikasi masih "draft" di Play Console (belum pernah dirilis), Play
+      # hanya menerima status `draft`: isi variabel PLAY_RELEASE_STATUS=draft.
+      - name: Unggah ke Google Play (internal testing)
+        if: env.CHANNEL == 'play'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.yubana.jagakomplek
+          releaseFiles: build/app/outputs/bundle/prodRelease/app-prod-release.aab
+          releaseName: ${{ needs.prepare.outputs.version_name }} (${{ needs.prepare.outputs.version_code }})
+          track: internal
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
+          whatsNewDirectory: whatsnew
