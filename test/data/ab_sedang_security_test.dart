@@ -79,4 +79,24 @@ void main() {
       expect(r.flagReason, contains('500 m'));
     });
   });
+
+  group('AB-18 batas notifikasi', () {
+    test('batas ganti nomor WA memakai petunjuk dari server', () {
+      final e = SupabaseErrorMapper.map(
+        const PostgrestException(
+          message: 'RATE_LIMITED',
+          code: 'P0001',
+          hint: 'Ganti nomor WA paling banyak 3 kali seminggu.',
+        ),
+      );
+      expect(e.message, contains('3 kali seminggu'));
+    });
+
+    test('token notifikasi tidak valid diberi pesan jelas', () {
+      expect(
+        SupabaseErrorMapper.map('INVALID_PUSH_TOKEN').code,
+        'INVALID_PUSH_TOKEN',
+      );
+    });
+  });
 }

@@ -120,6 +120,11 @@ final class SupabaseErrorMapper {
       'INVALID_PHOTO_PATH',
       'Foto tidak bisa dipakai. Ambil foto lagi dari aplikasi lalu kirim ulang.',
     ),
+    // AB-18 (0102).
+    (
+      'INVALID_PUSH_TOKEN',
+      'Notifikasi belum bisa diaktifkan. Coba lagi nanti.',
+    ),
     // AB-16/AB-17 (0100+).
     (
       'PHOTO_TOO_OLD',

@@ -465,6 +465,13 @@ class _AdminComplaintsAnnouncementsSectionState
                   value: _important,
                   onChanged: (v) => setState(() => _important = v),
                 ),
+                // AB-18: batas dari server, ditulis supaya tidak mengejutkan.
+                Text(
+                  'Notifikasi ke HP warga paling banyak 5 pengumuman per hari, '
+                  'dan tanda penting 1 kali per hari. Selebihnya tetap terbit '
+                  'di aplikasi.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,

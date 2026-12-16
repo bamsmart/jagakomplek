@@ -1,7 +1,8 @@
 // F6.4: Supabase Edge Function `send-push`
 // Atomically claims `notification_outbox` rows via `claim_pending_notifications`
 // (`FOR UPDATE SKIP LOCKED`) and delivers notifications via FCM HTTP v1 using
-// `FIREBASE_SERVICE_ACCOUNT`, removing UNREGISTERED tokens automatically.
+// `FIREBASE_SERVICE_ACCOUNT`, removing dead tokens automatically (UNREGISTERED,
+// SENDER_ID_MISMATCH, and INVALID_ARGUMENT about the registration token).
 
 import {
   corsHeaders,
@@ -9,6 +10,7 @@ import {
   mintGoogleAccessToken,
   parseServiceAccount,
 } from '../_shared/firebase_admin.ts';
+import { isDeadFcmToken } from '../_shared/fcm_errors.ts';
 
 interface OutboxRow {
   id: string;
@@ -304,11 +306,7 @@ Deno.serve(async (req: Request) => {
           anyDelivered = true;
         } else {
           const errText = await fcmRes.text();
-          const isDeadToken =
-            fcmRes.status === 404 ||
-            errText.includes('UNREGISTERED') ||
-            errText.includes('NOT_FOUND') ||
-            errText.includes('Requested entity was not found');
+          const isDeadToken = isDeadFcmToken(fcmRes.status, errText);
           if (isDeadToken) {
             await fetch(`${supabaseUrl}/rest/v1/push_tokens?id=eq.${target.id}`, {
               method: 'DELETE',
