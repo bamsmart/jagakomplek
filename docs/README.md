@@ -20,6 +20,7 @@ Dokumen rencana kerja & status teknis:
 - `tasklist.md` : daftar tugas teknis tunggal, temuan audit, edge case, dan matriks cakupan use case.
 - `status-sinkron-server.md` : inventaris aksi `KomplekRepository` & UI yang sudah tersimpan di server vs masih lokal.
 - `tasklist-golive-supabase-firebase.md` : langkah provisioning, Firebase Auth/FCM, CI/CD, uji pilot, & Play Store.
+- `tasklist-security-abuse.md` : 31 celah penyalahgunaan (warga, satpam, pengurus, orang luar) beserta perbaikan dan cara uji, diurutkan dari yang paling kritis.
 - `panduan-tahap0-akun.md` : panduan menyiapkan akun server bersama.
 - `panduan-uji-hp-fisik.md` : skenario uji onboarding di HP sungguhan (buat komplek, undangan, HP pos, satpam, kesiapan, warga), termasuk kasus tepi per use case.
 - `skenario-uat-dan-golive.md` : skenario test & UAT end-to-end (Pengurus, Warga, Satpam), panduan reset database (`scripts/reset_testing.sh`), uji portrait/landscape/PWA, dan checklist Go-Live.
