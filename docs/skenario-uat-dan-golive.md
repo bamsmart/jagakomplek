@@ -18,11 +18,12 @@ Sebelum memulai siklus UAT baru, reset database agar tidak ada sisa data uji seb
 # 3. (Opsional) Bersihkan cache build Flutter sekalian
 ./scripts/reset_testing.sh --with-flutter
 
-# 4. Reset database staging/UAT remote (HANYA untuk DB non-produksi!)
-DATABASE_URL="postgresql://..." ./scripts/reset_testing.sh --remote --confirm-remote
+# 4. Reset TOTAL staging (database + Storage + akun Auth), hanya staging
+bash tool/reset/reset_staging.sh --dry-run   # cek isi dulu
+bash tool/reset/reset_staging.sh --seed      # hapus semua lalu isi data contoh
 ```
 
-> **Peringatan:** Jangan pernah menjalankan `--remote --confirm-remote` ke database produksi.
+> **Peringatan:** Script staging menolak proyek produksi dan meminta konfirmasi dua kali. Panduan lengkap: [panduan-reset-staging.md](panduan-reset-staging.md).
 
 ---
 
