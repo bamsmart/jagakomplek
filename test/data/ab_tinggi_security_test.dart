@@ -90,4 +90,14 @@ void main() {
       );
     });
   });
+
+  group('AB-31 tutup alarm dan keluhan', () {
+    test('satpam yang belum masuk shift mendapat pesan jelas', () {
+      final e = SupabaseErrorMapper.map(
+        'PostgrestException(message: NO_ACTIVE_SHIFT, code: P0001)',
+      );
+      expect(e.code, 'NO_ACTIVE_SHIFT');
+      expect(e.message, contains('Masuk shift'));
+    });
+  });
 }

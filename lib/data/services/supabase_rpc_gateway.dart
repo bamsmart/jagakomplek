@@ -661,7 +661,8 @@ final class SupabaseErrorMapper {
     if (upper.contains('NO_ACTIVE_SHIFT')) {
       return const AppException(
         code: 'NO_ACTIVE_SHIFT',
-        message: 'Masuk shift terlebih dahulu sebelum menulis buku jaga.',
+        message:
+            'Masuk shift dulu. Ini hanya untuk satpam yang sedang bertugas.',
       );
     }
     if (upper.contains('ALERT_NOT_FOUND')) {
