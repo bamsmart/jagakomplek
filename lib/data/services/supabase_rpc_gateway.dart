@@ -124,6 +124,10 @@ final class SupabaseErrorMapper {
       'Angka pengaturan di luar batas yang wajar. Periksa lagi nilainya.',
     ),
     ('CONFIG_TOO_LARGE', 'Isi pengaturan terlalu panjang.'),
+    (
+      'POS_THROTTLED',
+      'Terlalu banyak PIN salah dari HP ini. Coba lagi nanti atau minta pengurus memeriksa HP ini.',
+    ),
     // AB-01..AB-05 (0079-0083).
     (
       'EMERGENCY_NEEDS_CONFIRMATION',
