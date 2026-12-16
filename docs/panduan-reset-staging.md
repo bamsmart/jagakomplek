@@ -41,7 +41,7 @@ kondisi kosong supaya pengujian bisa diulang dari nol. Sekali jalan, script ini:
    | `PROD_PROJECT_REF` | Dashboard **produksi** → Project Settings → General → Project ID |
    | `SUPABASE_DB_URL` | Dashboard staging → tombol **Connect** → Session pooler (ganti `[YOUR-PASSWORD]`) |
    | `SUPABASE_URL` | `https://<STAGING_PROJECT_REF>.supabase.co` |
-   | `SUPABASE_SECRET_KEY` | Dashboard staging → Project Settings → API Keys → Secret key (`sb_secret_...`), atau `service_role` key lama |
+   | `SUPABASE_SECRET_KEY` | Dashboard staging → Project Settings → API Keys → Secret key (berawalan `sb_secret`), atau `service_role` key lama |
 
 ## Cara pakai
 

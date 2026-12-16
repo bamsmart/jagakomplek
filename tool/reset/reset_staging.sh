@@ -19,7 +19,7 @@
 #   PROD_PROJECT_REF=tsrqponmlkjihgfedcba      # ref proyek PRODUKSI (penolak)
 #   SUPABASE_DB_URL=postgresql://postgres.<ref>:<password>@<host>:5432/postgres
 #   SUPABASE_URL=https://<ref>.supabase.co
-#   SUPABASE_SECRET_KEY=sb_secret_...          # atau service_role key lama
+#   SUPABASE_SECRET_KEY=<secret key staging>   # atau service_role key lama
 # Panduan lengkap: docs/panduan-reset-staging.md
 set -euo pipefail
 
@@ -88,7 +88,7 @@ show_counts() {
   psql_q -f "$here/count_test_data.sql"
 }
 
-# Kunci rahasia baru (sb_secret_...) hanya boleh di header apikey; kunci
+# Kunci rahasia baru (berawalan sb_secret) hanya boleh di header apikey; kunci
 # service_role lama (JWT) juga dikirim sebagai Bearer.
 storage_api() {
   local method="$1" path="$2" body="${3:-}"
