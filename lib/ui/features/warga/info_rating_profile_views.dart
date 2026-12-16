@@ -716,7 +716,8 @@ class HouseProfileView extends StatelessWidget {
         ),
         content: const Text(
           'Nama, nomor telepon, email, dan token notifikasi Anda akan dihapus dari akun ini. '
-          'Catatan iuran & pembukuan kas komplek tetap disimpan secara anonim untuk transparansi audit warga.',
+          'Catatan iuran & pembukuan kas komplek tetap disimpan secara anonim untuk transparansi audit warga. '
+          'Pengurus perlu menyerahkan jabatannya dulu.',
         ),
         actions: <Widget>[
           TextButton(
@@ -735,9 +736,20 @@ class HouseProfileView extends StatelessWidget {
     final res = await cloudAuth.rpcGateway.requestAccountDeletion();
     if (!context.mounted) return;
     if (res.isFailure) {
+      final error = res.errorOrNull!;
+      // AB-29: pengurus harus menyerahkan jabatan dulu.
+      final message = switch (error.code) {
+        'LAST_KETUA' =>
+          'Akun belum bisa dihapus. Serahkan jabatan ketua dulu lewat serah terima.',
+        'LAST_COMMITTEE' =>
+          'Akun belum bisa dihapus. Anda pengurus terakhir, undang pengurus lain dulu.',
+        'HANDOVER_IN_PROGRESS' =>
+          'Akun belum bisa dihapus. Selesaikan atau batalkan serah terima jabatan dulu.',
+        _ => error.message,
+      };
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(res.errorOrNull!.message)));
+      ).showSnackBar(SnackBar(content: Text(message)));
       return;
     }
     await session!.signOutCloud();
