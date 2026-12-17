@@ -7403,6 +7403,65 @@ class KomplekRepository extends ChangeNotifier {
     return const AppSuccess<void>(null);
   }
 
+  /// Renames the housing complex (0125 `rename_complex`). Cloud complexes
+  /// go through the RPC first; this keeps the local copy in step and covers
+  /// demo mode.
+  AppResult<String> renameComplex(String name) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    final clean = name.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (clean.length < 3 || clean.length > 80) {
+      return const AppFailure(
+        AppException(
+          code: 'INVALID_COMPLEX_NAME',
+          message: 'Nama perumahan 3 sampai 80 huruf.',
+        ),
+      );
+    }
+    final old = _config.complexName;
+    if (old == clean) return AppSuccess<String>(clean);
+    _config = _config.copyWith(complexName: clean);
+    _appendAudit(
+      module: 'settings',
+      action: 'Ubah nama perumahan → $clean',
+      oldValue: old,
+      newValue: clean,
+    );
+    notifyListeners();
+    return AppSuccess<String>(clean);
+  }
+
+  /// Updates the signed-in user's own name and WhatsApp number on this
+  /// device (demo mode, or right after the server accepted the change).
+  /// The new name also replaces the old one on the user's houses.
+  AppResult<void> updateOwnProfile({String? fullName, String? phone}) {
+    final name = fullName?.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (name != null && name.length < 3) {
+      return const AppFailure(
+        AppException(code: 'INVALID_NAME', message: 'Isi nama lengkap.'),
+      );
+    }
+    final oldName = _currentUser.fullName;
+    _currentUser = _currentUser.copyWith(
+      fullName: name ?? _currentUser.fullName,
+      phone: phone ?? _currentUser.phone,
+    );
+    if (name != null && name != oldName) {
+      for (var i = 0; i < _houses.length; i++) {
+        final h = _houses[i];
+        if (!_currentUser.houseIds.contains(h.id)) continue;
+        if (!h.residentNames.contains(oldName)) continue;
+        _houses[i] = h.copyWith(
+          residentNames: <String>[
+            for (final n in h.residentNames) n == oldName ? name : n,
+          ],
+        );
+      }
+    }
+    notifyListeners();
+    return const AppSuccess<void>(null);
+  }
+
   AppResult<void> updateFeatureFlags(FeatureFlags updatedFlags) {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return guardCheck;

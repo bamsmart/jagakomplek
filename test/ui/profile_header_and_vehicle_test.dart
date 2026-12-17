@@ -44,7 +44,7 @@ void main() {
       expect(find.byKey(const ValueKey<String>('my_house_card')), findsNothing);
       expect(find.text('Rumah A-12'), findsOneWidget);
       expect(
-        find.byKey(const ValueKey<String>('my_house_edit_btn')),
+        find.byKey(const ValueKey<String>('my_profile_edit_btn')),
         findsOneWidget,
       );
       expect(find.text('Ubah'), findsOneWidget);

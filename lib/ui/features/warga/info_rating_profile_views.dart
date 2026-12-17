@@ -19,6 +19,7 @@ import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
 import 'package:jaga_komplek/ui/features/warga/my_house_card.dart';
+import 'package:jaga_komplek/ui/features/warga/my_profile_sheet.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
@@ -868,9 +869,9 @@ class HouseProfileView extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         _CompactEditPill(
-          key: const ValueKey<String>('my_house_edit_btn'),
+          key: const ValueKey<String>('my_profile_edit_btn'),
           label: l10n.editShortLabel,
-          onTap: () => unawaited(showMyHouseSheet(context, repository)),
+          onTap: () => unawaited(showMyProfileSheet(context, repository)),
         ),
         const SizedBox(height: 8),
         Text(
