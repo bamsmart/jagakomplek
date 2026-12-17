@@ -892,6 +892,7 @@ final class SupabaseErrorMapper {
 
   /// Codes whose server hint is clearer than a fixed message (0118).
   static const List<(String, String)> _hintFirstErrors = <(String, String)>[
+    ('INVALID_COMPLEX_NAME', 'Nama perumahan 3 sampai 80 huruf.'),
     (
       'HOUSE_HAS_COMMITTEE',
       'Rumah ini sudah dipakai pengurus lain. Satu rumah hanya boleh satu pengurus.',
@@ -2096,6 +2097,17 @@ class SupabaseRpcGateway {
     });
   }
 
+  /// 0125: pengurus pengelola mengubah nama perumahan. Returns the saved
+  /// (tidied) name.
+  Future<AppResult<String>> renameComplex(String name) {
+    return _guard(() async {
+      final res = await _transport.callRpc('rename_complex', <String, dynamic>{
+        'p_name': name,
+      });
+      return (res['name'] as String?) ?? name.trim();
+    });
+  }
+
   Future<AppResult<void>> reviewPhoneChange({
     required String userId,
     required bool approve,
@@ -2184,14 +2196,12 @@ class SupabaseRpcGateway {
     required String deviceFingerprint,
   }) {
     return _guard(() async {
-      final res = await _transport.callRpc(
-        'accept_guard_invite',
-        <String, dynamic>{
-          'p_code': code,
-          'p_new_pin': newPin,
-          'p_device_fingerprint': deviceFingerprint,
-        },
-      );
+      final res = await _transport
+          .callRpc('accept_guard_invite', <String, dynamic>{
+            'p_code': code,
+            'p_new_pin': newPin,
+            'p_device_fingerprint': deviceFingerprint,
+          });
       final value = res['value'] ?? res['guard_id'];
       if (value is! String || value.isEmpty) {
         throw const FormatException(

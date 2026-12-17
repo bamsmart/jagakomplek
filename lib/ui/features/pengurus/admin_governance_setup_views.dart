@@ -20,6 +20,7 @@ import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
 import 'package:jaga_komplek/ui/features/pengurus/committee_access_card.dart';
 import 'package:jaga_komplek/ui/features/pengurus/committee_handover_card.dart';
+import 'package:jaga_komplek/ui/features/pengurus/complex_name_card.dart';
 import 'package:jaga_komplek/ui/features/pengurus/excel_house_importer.dart';
 import 'package:jaga_komplek/ui/features/pengurus/patrol_qr_stickers_view.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
@@ -644,6 +645,8 @@ class _AdminGovernanceSettingsSectionState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        ComplexNameCard(repository: repo),
+        const SizedBox(height: 12),
         CommitteeAccessCard(repository: repo),
         const SizedBox(height: 12),
         CommitteeHandoverCard(repository: repo),

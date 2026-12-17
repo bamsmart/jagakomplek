@@ -125,6 +125,7 @@ Environment yang dipakai.
 | `FIREBASE_STORAGE_BUCKET`, `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_SERVICES_JSON_BASE64` | beta & final | Opsional |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | beta → Firebase | Isi lengkap JSON service account dengan role *Firebase App Distribution Admin* |
 | `PLAY_SERVICE_ACCOUNT_JSON` | final → Play | Isi lengkap JSON service account yang diundang di Play Console; boleh JSON yang sama |
+| `FIREBASE_WEB_VAPID_KEY` | PWA (`deploy.yml`) | Kunci Web Push dari Firebase → Project settings → Cloud Messaging → Web Push certificates; tanpa ini PWA tidak bisa menerima notifikasi |
 
 Variabel opsional (tab *Variables*): `VERSION_CODE_OFFSET` (bawaan `10000`),
 `FIREBASE_TESTER_GROUPS` (bawaan `internal-team`), `PLAY_RELEASE_STATUS`
@@ -185,7 +186,7 @@ Ada tiga peran: warga, satpam, dan pengurus (ditambah peran warga **Pemeriksa Ka
 | --- | --- | --- |
 | Warga (pemilik / penyewa) | Aplikasi mobile / PWA | Lihat tagihan dan kalender bayar rumahnya, upload bukti transfer, lapor **Titip Rumah** miliknya sendiri, lihat status bayar semua rumah, lihat laporan keuangan, kirim keluhan, lihat satpam yang bertugas, buka CCTV dan link komplek |
 | Satpam | Aplikasi mobile | Login awal shift, patroli dengan foto, cek daftar **Titip Rumah** aktif beserta foto patroli, terima reminder, lapor aktivitas tambahan, ajukan tukar shift, lihat poin dan slip gajinya sendiri |
-| Pengurus eksekutif (**Ketua, Bendahara, Koordinator Keamanan, Sekretaris**) | Aplikasi & web admin | **Akses penuh & setara ke semua fitur pengurus**: mengelola data warga/rumah, iuran, rekening, verifikasi transfer, pengeluaran, satpam (**tambah, ubah profil/gaji, hapus bila belum terjadwal, nonaktifkan bila sudah bekerja, & atur PIN custom**), buat QR HP pos, jadwal shift & gaji/kasbon, keluhan, titip rumah, serta pengaturan komplek |
+| Pengurus eksekutif (**Ketua, Bendahara, Koordinator Keamanan, Sekretaris**) | Aplikasi & web admin | **Akses penuh & setara ke semua fitur pengurus**: mengelola data warga/rumah, iuran, rekening, verifikasi transfer, pengeluaran, satpam (**tambah, ubah profil/gaji, hapus bila belum terjadwal, nonaktifkan bila sudah bekerja, & atur PIN custom**), buat QR HP pos, jadwal shift & gaji/kasbon, keluhan, titip rumah, serta pengaturan komplek (termasuk **nama perumahan**) |
 | **Pemeriksa Kas** (2 warga non-pengurus) | Aplikasi & web admin (audit) | **Tetap baca-saja (read-only)** ke seluruh transaksi, bukti, dan audit log serta memberi tanda sudah diperiksa / persetujuan pencairan audit; tidak dapat mengubah data atau menyetujui operasional |
 
 Aturan persetujuan: cukup **satu pengurus eksekutif** yang menyetujui, dan aplikasi selalu mencatat **siapa dan kapan** menyetujui. Pengecualian yang butuh **pengurus inti kedua** (lewat kartu **Perlu persetujuan pengurus** di beranda pengurus): perubahan gaji pokok satpam, pengeluaran di atas batas nominal tertentu, perubahan nomor rekening iuran, gabung rumah, mengubah rumah jadi kosong, kenaikan tarif lebih dari 2x, iuran tambahan lebih dari 2x iuran rutin, kelebihan transfer besar yang akan jadi saldo rumah, pendaftaran pemilik kedua untuk rumah yang sudah punya pemilik, pemberhentian pengurus, dan **(PR #55)** pengumuman yang berisi link atau nomor panjang. Pengurus baru yang bergabung lewat undangan juga baru aktif setelah disetujui pengurus inti (bukan dirinya sendiri). Komplek yang hanya punya satu pengurus inti tetap bisa berjalan: sebagian besar langkah itu langsung berlaku dan pengurus lain diberi tahu bila nanti ada. Aturan anti-benturan kepentingan tetap berlaku: pengurus tidak bisa menyetujui pembayaran rumahnya sendiri, pengeluaran yang ia input, maupun keluhan/urusannya sendiri, dan tidak bisa mencatat bayar tunai, menggabungkan, atau mengubah status rumahnya sendiri. Rinciannya di [Keamanan dan pembatasan penyalahgunaan](#keamanan-dan-pembatasan-penyalahgunaan).
@@ -292,6 +293,13 @@ Penyewa:
 
 Satu rumah bisa punya beberapa akun (misalnya suami dan istri) yang terhubung ke rumah yang sama.
 
+#### Ubah profil sendiri
+
+- Di halaman **Profil & menu lainnya**, tombol **Ubah** di kartu rumah membuka lembar **Ubah profil**: nama pemilik/penghuni dan nomor WhatsApp.
+- **Nama** langsung tersimpan dan ikut berubah di daftar rumah serta kuitansi (`update_my_profile`).
+- **Nomor WhatsApp** harus nomor HP Indonesia (diawali 08, sama dengan aturan server). Nomor pertama langsung tersimpan; ganti nomor diajukan ke ketua atau sekretaris dan nomor lama tetap dipakai sampai disetujui. Nomor yang masih menunggu persetujuan ditampilkan di lembar itu. Paling banyak 3 kali ganti nomor per minggu (`0102`).
+- Pengurus yang sudah punya rumah juga bisa membetulkan blok/nomor rumahnya dari lembar yang sama (**Ubah blok / nomor rumah**), jadi kartu profil cukup punya satu tombol ubah.
+
 #### Pemilik meninggal atau ahli waris belum jelas
 
 - Pengurus menandai rumah dengan status tambahan **"Proses ahli waris"**. Akun pemilik dinonaktifkan, tetapi data dan riwayat rumah tetap utuh.
@@ -357,6 +365,8 @@ Sejak migrasi `0091` (AB-26), kenaikan tarif lebih dari 2x dan iuran tambahan le
 #### Nominal unik dalam pembukuan
 
 Kode unik ditambahkan sebagai rupiah di belakang total, misalnya rumah nomor 12 membayar Rp200.012. Kelebihan Rp12 dicatat otomatis sebagai pemasukan lain-lain "kode unik", sehingga saldo aplikasi tetap sama persis dengan mutasi rekening.
+
+**Kode unik hanya penanda, bukan syarat (PR #63, `0124`).** Syarat pembayaran sah hanya satu: **nominal transfer tidak kurang dari tagihan**. Kode unik dipisahkan sebagai pemasukan lain-lain hanya bila sisa transfer tetap menutup tagihan; warga yang transfer tepat sebesar tagihan (tanpa kode unik) tetap lunas. Bukti tanpa kode unik tidak lagi ditandai mencurigakan, cek kemiripan struk menganggap nominal ≥ tagihan sebagai sesuai, dan verifikasi di server (`app.verify_payment_atomic_impl`) memakai aturan yang sama, jadi bukti lama yang masih menunggu ikut beres tanpa kirim ulang.
 
 #### Pencegahan bukti palsu
 
@@ -1265,6 +1275,7 @@ Aplikasi harus terasa cepat di HP Android kelas menengah dan sinyal lemah, dan d
 - Versi rilis dibangun dengan `DEMO_MODE=false`, jadi akun contoh, tombol pilot, dan komplek uji coba lokal tidak ikut. CI menjalankan tes penjaga kebocoran mode uji coba dengan pengaturan ini.
 - Pengaturan server untuk PWA dan AAB diambil dari secret di GitHub Environment `staging`: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, FIREBASE_PROJECT_ID, FIREBASE_MESSAGING_SENDER_ID, FIREBASE_WEB_API_KEY, FIREBASE_WEB_APP_ID (Android: FIREBASE_ANDROID_API_KEY dan FIREBASE_ANDROID_APP_ID). Kalau ada yang kosong, langkah deploy gagal dan menyebut nama secret yang belum diisi, sehingga PWA yang tidak tersambung ke server tidak pernah terbit.
 - Setiap push ke `main` yang lolos CI otomatis dipasang ke Environment `staging` lewat `deploy.yml`: migrasi database (`supabase db push`), fungsi server `firebase-set-claims`, `send-push`, `quota-check`, dan `archive-photos`, serta PWA ke Cloudflare Workers. Fungsi `cleanup-uploads` belum ikut di workflow ini, jadi dipasang manual. Produksi dipasang lewat `workflow_dispatch` dengan target produksi. Saat ini `staging` dan `production` hanya nama tempat menyimpan secret dan menunjuk ke project Supabase yang sama, jadi migrasi yang di-merge ke `main` langsung terpasang di server yang dipakai.
+- **Notifikasi push (FCM)** baru jalan setelah sisi server diisi (PR #64, sudah dicoba dan berfungsi): (1) Supabase → Edge Functions → Secrets: `FIREBASE_SERVICE_ACCOUNT` (JSON service account Firebase) dan `CRON_SECRET`; (2) Supabase Vault: `project_url`, `cron_secret` (sama dengan `CRON_SECRET`), dan `edge_gateway_jwt`; (3) ekstensi `pg_cron` dan `pg_net` aktif, lalu jalankan `select app.ensure_cron_schedules();`; (4) secret GitHub `FIREBASE_WEB_VAPID_KEY` untuk build PWA. Push web dikirim sebagai pesan data saja (judul dan isi di `data`) supaya tidak tampil ganda, notifikasi saat tab PWA terbuka ditampilkan lewat service worker, dan Android memakai ikon notifikasi putih `ic_stat_jaga`.
 - Aplikasi Android dirilis lewat tag (`release.yml`): tag `vX.Y.Z-beta.N` membangun APK dan membagikannya ke penguji lewat Firebase App Distribution (grup `internal-team`), sedangkan tag `vX.Y.Z` membangun AAB untuk Play Console jalur internal. Variabel `RELEASE_TARGET` (`firebase` atau `play`) memilih tujuannya, dan secret `FIREBASE_SERVICE_ACCOUNT_JSON` dipakai untuk unggah ke App Distribution. Supaya login Google jalan di APK beta, sidik jari SHA-1 dan SHA-256 dari keystore upload harus didaftarkan di aplikasi Android proyek Firebase. Langkah lengkapnya di [panduan-rilis-otomatis.md](docs/panduan-rilis-otomatis.md).
 - Rilis bertahap: dicoba dulu di HP pengurus dan satu satpam, baru dibagikan ke semua.
 - Aplikasi memeriksa versi terbaru dan meminta update jika ada perbaikan penting.
@@ -1357,7 +1368,7 @@ Peningkatan yang disarankan: pengurus pemilik rekening **mengupload file mutasi*
 | --- | --- |
 | Warga transfer kurang dari tagihan | Status "kurang bayar"; pengurus memilih minta kekurangan atau mencatat sebagai saldo titipan rumah. Bulan baru tercentang saat lunas penuh |
 | Warga transfer lebih | Kelebihan menjadi saldo titipan rumah, otomatis dipakai untuk bulan berikutnya, atau dikembalikan dengan bukti |
-| Transfer tanpa kode unik | Tetap bisa diterima; dicocokkan manual dengan nama pengirim dan tanggal |
+| Transfer tanpa kode unik | Sah selama nominal tidak kurang dari tagihan; kode unik hanya penanda untuk memudahkan pencocokan (PR #63, `0124`) |
 | Satu transfer untuk beberapa rumah (pemilik punya dua rumah) | Satu pembayaran bisa dibagi ke beberapa rumah |
 | Transfer dari rekening orang lain (anak, kantor) | Tidak masalah; pencocokan berdasarkan nominal unik, bukan nama |
 | Transfer ke rekening pengurus yang sudah nonaktif | Tetap dicatat, ditandai, dan pengurus lama wajib meneruskannya sebagai transfer antar rekening |
@@ -1409,6 +1420,7 @@ Peningkatan yang disarankan: pengurus pemilik rekening **mengupload file mutasi*
 | Satu orang punya beberapa rumah | Satu akun terhubung ke beberapa rumah, tagihan tetap per rumah |
 | Warga juga pengurus | Satu akun dengan dua peran; tetap tidak bisa menyetujui urusan rumahnya sendiri |
 | Ganti nomor HP | Paling banyak 3 kali per minggu (`0102`). Nomor WA pertama langsung tersimpan. Ganti nomor diajukan ke pengurus dan muncul di kartu **Permintaan ganti nomor WA** di "Perlu tindakan" milik ketua dan sekretaris, dengan tombol Setujui dan Tolak. Nomor sendiri disetujui pengurus lain; hanya bila komplek belum punya ketua atau sekretaris lain, pemohon boleh menyetujui sendiri (tercatat di riwayat). Riwayat tetap di akun yang sama |
+| Ganti nama perumahan | Pengurus pengelola aktif (bukan pemeriksa kas baca-saja) mengubahnya di **Pengurus & pengaturan → Nama perumahan → Ubah**. Nama 3–80 huruf, paling banyak 5 kali sehari, lewat RPC `rename_complex` (`0125`) karena tabel `complexes` tidak bisa diubah langsung dari aplikasi. Nama lama dan baru tercatat di riwayat pengurus (audit log) |
 | HP hilang | Pengurus bisa mengeluarkan akun dari semua perangkat |
 | HP dipakai bergantian oleh dua akun | Keluar akun menghapus pilihan layar dan jawaban "Terima undangan" milik akun sebelumnya. Kode undangan yang dibuka tetap tersimpan supaya "Ganti akun" tidak menghilangkan undangan |
 | Link ke halaman tertentu dibuka sebelum login | Setelah login, halaman itu hanya dibuka bila cocok dengan akunnya: warga yang masih menunggu persetujuan tetap di layar Menunggu, warga biasa tidak dibawa ke layar pengurus atau satpam, dan akun tanpa komplek diarahkan ke "Baru pertama kali?" |
