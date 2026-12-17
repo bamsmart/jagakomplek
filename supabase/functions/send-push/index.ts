@@ -180,6 +180,50 @@ function stringifyPayload(payload: Record<string, unknown>): Record<string, stri
   return out;
 }
 
+// Android: `notification` block so the OS shows it even when the app is
+// closed, on the channel the app created.
+// Web: data-only. With a `notification` block the Firebase SDK in the service
+// worker shows it by itself (no tap routing, and a duplicate from
+// `onBackgroundMessage`), and an open PWA tab gets nothing visible at all.
+// Title and body travel in `data` and the app/service worker shows them.
+function buildFcmMessage(
+  item: Pick<OutboxRow, 'id' | 'channel' | 'title' | 'body' | 'payload'>,
+  target: Pick<PushTokenRow, 'token' | 'platform'>,
+  isUrgent: boolean,
+): Record<string, unknown> {
+  const data: Record<string, string> = {
+    channel: item.channel,
+    outbox_id: item.id,
+    ...stringifyPayload(item.payload),
+  };
+  if (target.platform === 'web') {
+    return {
+      token: target.token,
+      data: { ...data, title: item.title, body: item.body },
+      webpush: {
+        headers: {
+          Urgency: isUrgent ? 'high' : 'normal',
+          TTL: isUrgent ? '3600' : '86400',
+        },
+      },
+    };
+  }
+  return {
+    token: target.token,
+    notification: {
+      title: item.title,
+      body: item.body,
+    },
+    data,
+    android: {
+      priority: isUrgent ? 'HIGH' : 'NORMAL',
+      notification: {
+        channel_id: item.channel,
+      },
+    },
+  };
+}
+
 async function claimOutboxBatch(
   supabaseUrl: string,
   restHeaders: Record<string, string>,
@@ -309,31 +353,7 @@ Deno.serve(async (req: Request) => {
             Authorization: `Bearer ${fcmToken}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({
-            message: {
-              token: target.token,
-              notification: {
-                title: item.title,
-                body: item.body,
-              },
-              data: {
-                channel: item.channel,
-                outbox_id: item.id,
-                ...stringifyPayload(item.payload),
-              },
-              android: {
-                priority: isUrgent ? 'HIGH' : 'NORMAL',
-                notification: {
-                  channel_id: item.channel,
-                },
-              },
-              webpush: {
-                headers: {
-                  Urgency: isUrgent ? 'high' : 'normal',
-                },
-              },
-            },
-          }),
+          body: JSON.stringify({ message: buildFcmMessage(item, target, isUrgent) }),
         });
 
         if (fcmRes.ok) {

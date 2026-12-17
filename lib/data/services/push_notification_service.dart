@@ -7,6 +7,8 @@ import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/sensitive_redactor.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
+import 'package:jaga_komplek/data/services/web_push_display_stub.dart'
+    if (dart.library.js_interop) 'package:jaga_komplek/data/services/web_push_display_web.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -127,6 +129,10 @@ class PushNotificationService {
   String? _syncPermittedInFlightComplexId;
 
   static const String notMeActionId = 'not_me';
+
+  /// White status-bar icon (`res/drawable/ic_stat_jaga.xml`). The adaptive
+  /// launcher icon renders as a grey square (or not at all on Android 8.0).
+  static const String androidSmallIcon = 'ic_stat_jaga';
   static const String _registeredTokenPrefKey = 'jk_fcm_registered_token_v1';
 
   String? get registeredToken => _tokenNotifier.value;
@@ -246,7 +252,7 @@ class PushNotificationService {
 
     if (!kIsWeb) {
       const initSettings = InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings(androidSmallIcon),
       );
       try {
         await _local.initialize(
@@ -465,7 +471,6 @@ class PushNotificationService {
     if (!_disposed && !_foregroundMessageController.isClosed) {
       _foregroundMessageController.add(Map<String, dynamic>.from(message.data));
     }
-    if (kIsWeb) return;
     final title =
         message.notification?.title ??
         (message.data['title'] as String?) ??
@@ -474,6 +479,17 @@ class PushNotificationService {
         message.notification?.body ??
         (message.data['body'] as String?) ??
         'Ada pembaruan baru.';
+    if (kIsWeb) {
+      // Browsers never show a push themselves while the PWA tab is open and
+      // focused: FCM hands it to `onMessage` only, so show it here through
+      // the messaging service worker (its `notificationclick` routes the tap).
+      showWebForegroundNotification(
+        title: title,
+        body: body,
+        data: message.data,
+      );
+      return;
+    }
     final channelId = _resolveChannelId(message.data);
     final isEmergency = channelId == PushChannels.darurat;
     final msgType = (message.data['type'] as String? ?? '')
