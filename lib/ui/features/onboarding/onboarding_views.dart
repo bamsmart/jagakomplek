@@ -19,9 +19,11 @@ import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_version_footer.dart';
 import 'package:jaga_komplek/ui/core/widgets/bank_name_field.dart';
 import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/house_has_committee_dialog.dart';
+import 'package:jaga_komplek/ui/core/widgets/push_activation_card.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/dues_rate_dialogs.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
@@ -281,6 +283,10 @@ class _CreateComplexViewState extends State<CreateComplexView> {
         // The server is the source of truth: load what it saved (house,
         // account, this month's bill) instead of building data on the phone,
         // then continue with "Komplek siap" and the guided next steps.
+        session.pendingInviteCode = null;
+        session.activeJoinCode = null;
+        session.rejectedRegistration = null;
+        session.inviteAcceptedBeforeSignIn = false;
         session.postLoginIntent = AppRoute.pengurusPersiapan;
         await session.refreshCloudMemberships();
         final hydrated = await session.hydrateActiveCloudComplex();
@@ -338,6 +344,10 @@ class _CreateComplexViewState extends State<CreateComplexView> {
       return;
     }
     unawaited(_drafts.clear(_accountKey));
+    session.pendingInviteCode = null;
+    session.activeJoinCode = null;
+    session.rejectedRegistration = null;
+    session.inviteAcceptedBeforeSignIn = false;
     session.openComplex(repo, initialRoute: AppRoute.pengurusPersiapan);
   }
 
@@ -473,6 +483,8 @@ class _CreateComplexViewState extends State<CreateComplexView> {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  const AppVersionFooter(),
                 ],
               ),
             ),
@@ -725,7 +737,9 @@ String inviteStatusMessage(
       _ =>
         'Permintaan Anda ditolak pengurus. Hubungi $sender kalau ini keliru.',
     },
-    RemoteInviteStatus.pendingApproval || RemoteInviteStatus.active => '',
+    RemoteInviteStatus.pendingApproval ||
+    RemoteInviteStatus.approved ||
+    RemoteInviteStatus.active => '',
   };
 }
 
@@ -769,6 +783,11 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
   String? _error;
   bool _consumedPending = false;
   bool _submitting = false;
+  bool _recheckQueued = false;
+  bool _recheckManual = false;
+  bool _approvedReadyToEnter = false;
+  String? _approvedComplexId;
+  String? _approvedRoleCode;
   bool _openedFromPendingLink = false;
   String? _lastHandledPendingCode;
   AppSession? _listenedSession;
@@ -862,10 +881,9 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       (session.hasActiveCloudComplex ||
           session.pendingOrRejectedRegistration != null);
 
-  AppRoute _leaveRouteFor(AppSession? session) =>
-      _canReturnHomeOnLeave(session)
-          ? session!.currentHomeRoute
-          : AppRoute.startChoice;
+  AppRoute _leaveRouteFor(AppSession? session) => _canReturnHomeOnLeave(session)
+      ? session!.currentHomeRoute
+      : AppRoute.startChoice;
 
   /// The invite no longer works: tell the person plainly, empty the code box,
   /// go back to it, and ask for a new code (or return already signed-in
@@ -964,10 +982,27 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
         if (preview.status == RemoteInviteStatus.pendingApproval) {
           setState(() {
             _preview = preview;
+            _waitingComplexId = preview.complexId;
             _deadInviteMessage = null;
             _stage = _JoinStage.waiting;
           });
           _startWaitingChecks();
+          final push = session?.cloudAuth?.pushService;
+          if (push != null) {
+            unawaited(
+              push.syncTokenIfPermitted(
+                complexId: preview.complexId ?? 'waiting',
+                force: true,
+              ),
+            );
+          }
+          return;
+        }
+        if (preview.status == RemoteInviteStatus.approved) {
+          await _completeApprovedCommitteeJoin(
+            complexId: preview.complexId,
+            roleCode: preview.roleCode,
+          );
           return;
         }
         if (!preview.isActive) {
@@ -1149,20 +1184,31 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
           // app restarts, and it is checked by itself.
           _lastHandledPendingCode = _activeCode;
           session!.pendingInviteCode = _activeCode;
+          final waitingComplexId = res.valueOrNull!.complexId;
           setState(() {
-            _waitingComplexId = res.valueOrNull!.complexId;
+            _waitingComplexId = waitingComplexId;
             _stage = _JoinStage.waiting;
           });
           _startWaitingChecks();
+          final push = session.cloudAuth?.pushService;
+          if (push != null) {
+            unawaited(
+              push.syncTokenIfPermitted(
+                complexId: waitingComplexId.isNotEmpty
+                    ? waitingComplexId
+                    : 'waiting',
+                force: true,
+              ),
+            );
+          }
           return;
         }
         _clearPendingCode();
-        await session!.refreshCloudMemberships();
-        final hydrateRes = await session.hydrateActiveCloudComplex();
+        session!.postLoginIntent = AppRoute.pengurusDashboard;
+        await session.refreshCloudMemberships();
+        await session.hydrateActiveCloudComplex();
         if (!mounted) return;
-        if (hydrateRes.isFailure) {
-          widget.nav.go(AppRoute.pengurusDashboard);
-        }
+        widget.nav.go(AppRoute.pengurusDashboard);
         return;
       } finally {
         if (mounted) {
@@ -1185,12 +1231,12 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     widget.nav.go(AppRoute.pengurusDashboard);
   }
 
-  /// 0118: the waiting screen checks by itself every [_waitingCheckEvery]
-  /// and when the app comes back, so an approval, a rejection, a request
-  /// closed after 24 hours or an expired guard link always reaches the person.
-  static const Duration _waitingCheckEvery = Duration(seconds: 30);
+  /// 0123: the waiting screen checks every [_waitingCheckEvery], on resume, and
+  /// immediately upon incoming FCM approval/rejection pushes.
+  static const Duration _waitingCheckEvery = Duration(seconds: 10);
   Timer? _waitingTimer;
   AppLifecycleListener? _waitingLifecycle;
+  StreamSubscription<Map<String, dynamic>>? _waitingPushSub;
 
   void _startWaitingChecks() {
     _waitingTimer?.cancel();
@@ -1201,6 +1247,18 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     _waitingLifecycle ??= AppLifecycleListener(
       onResume: () => unawaited(_checkApproval(silent: true)),
     );
+    _waitingPushSub?.cancel();
+    final push = AppSessionScope.maybeOf(context)?.cloudAuth?.pushService;
+    if (push != null) {
+      _waitingPushSub = push.foregroundMessages.listen((data) {
+        final type = (data['type'] as String? ?? '').trim().toLowerCase();
+        if (type == 'committee_join_approved' ||
+            type == 'committee_join_rejected' ||
+            type == 'guard_link_approved') {
+          unawaited(_checkApproval(silent: true));
+        }
+      });
+    }
   }
 
   void _stopWaitingChecks() {
@@ -1208,12 +1266,103 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     _waitingTimer = null;
     _waitingLifecycle?.dispose();
     _waitingLifecycle = null;
+    _waitingPushSub?.cancel();
+    _waitingPushSub = null;
   }
 
-  /// "Cek lagi" on the waiting screen (and the automatic check): opens the
-  /// complex once approved, or says plainly that the request is closed.
+  Future<void> _completeApprovedCommitteeJoin({
+    String? complexId,
+    String? roleCode,
+  }) async {
+    final session = AppSessionScope.maybeOf(context);
+    if (session == null) return;
+    final targetComplexId = (complexId != null && complexId.isNotEmpty)
+        ? complexId
+        : (_approvedComplexId ?? _waitingComplexId ?? _preview?.complexId);
+    final targetRoleCode = roleCode ?? _approvedRoleCode ?? _preview?.roleCode;
+    _approvedComplexId = targetComplexId;
+    _approvedRoleCode = targetRoleCode;
+    _stopWaitingChecks();
+
+    final posLabel =
+        CommitteePosition.fromServerCode(targetRoleCode)?.label ?? 'Pengurus';
+    final targetRoute = _waitingGuard
+        ? AppRoute.satpamMasukShift
+        : AppRoute.pengurusDashboard;
+    session.postLoginIntent = targetRoute;
+
+    final membersRes = await session.refreshCloudMemberships();
+    if (!mounted) return;
+    if (membersRes.isFailure) {
+      setState(() {
+        _stage = _JoinStage.waiting;
+        _approvedReadyToEnter = true;
+        _error = membersRes.errorOrNull!.message;
+      });
+      return;
+    }
+    if (targetComplexId != null &&
+        targetComplexId.isNotEmpty &&
+        session.activeCloudComplexId != targetComplexId) {
+      final rpc = session.effectiveRpcGateway;
+      if (rpc != null) {
+        final switchRes = await rpc.switchActiveComplex(targetComplexId);
+        if (!mounted) return;
+        if (switchRes.isFailure) {
+          setState(() {
+            _stage = _JoinStage.waiting;
+            _approvedReadyToEnter = true;
+            _error = switchRes.errorOrNull!.message;
+          });
+          return;
+        }
+        await session.refreshCloudMemberships();
+        if (!mounted) return;
+      }
+    }
+    // Clear the pending invite code before hydrating so `_baseRouteForProfile`
+    // honors `postLoginIntent` (`pengurusDashboard` / `satpamMasukShift`) and
+    // `_ComplexApp` transitions immediately instead of remounting `/gabung`.
+    // Restore it if hydration fails so recovery remains intact across restarts.
+    final savedPendingCode = session.pendingInviteCode;
+    _clearPendingCode();
+    session.postLoginIntent = targetRoute;
+    final hydrateRes = await session.hydrateActiveCloudComplex();
+    if (hydrateRes.isFailure) {
+      if (savedPendingCode != null && savedPendingCode.isNotEmpty) {
+        session.pendingInviteCode = savedPendingCode;
+      }
+      if (!mounted) return;
+      setState(() {
+        _stage = _JoinStage.waiting;
+        _approvedReadyToEnter = true;
+        _error = hydrateRes.errorOrNull!.message;
+      });
+      return;
+    }
+    _approvedReadyToEnter = false;
+    unawaited(HapticFeedback.mediumImpact());
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(context.l10n.joinApprovedSuccess(posLabel)),
+          duration: const Duration(seconds: 5),
+        ),
+      );
+    widget.nav.go(targetRoute);
+  }
+
+  /// "Muat ulang & cek status" on the waiting screen (and the automatic check):
+  /// opens the complex once approved, or says plainly that the request is closed.
   Future<void> _checkApproval({bool silent = false}) async {
-    if (_submitting || _stage != _JoinStage.waiting) return;
+    if (_stage != _JoinStage.waiting) return;
+    if (_submitting) {
+      _recheckQueued = true;
+      _recheckManual = _recheckManual || !silent;
+      return;
+    }
     final session = AppSessionScope.maybeOf(context);
     if (session == null) return;
     final rpc = session.effectiveRpcGateway;
@@ -1222,14 +1371,27 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       if (!silent) _error = null;
     });
     try {
-      // The invite says what happened: still waiting, closed, or used
-      // (approved / confirmed).
+      if (_approvedReadyToEnter) {
+        await _completeApprovedCommitteeJoin(
+          complexId: _approvedComplexId,
+          roleCode: _approvedRoleCode,
+        );
+        return;
+      }
       final code = _activeCode;
+      RemoteInvitePreview? preview;
       if (rpc != null && code.isNotEmpty) {
         final previewRes = await rpc.previewInvite(code);
         if (!mounted) return;
-        final preview = previewRes.valueOrNull;
+        preview = previewRes.valueOrNull;
         if (preview != null) {
+          if (preview.status == RemoteInviteStatus.approved) {
+            await _completeApprovedCommitteeJoin(
+              complexId: preview.complexId ?? _waitingComplexId,
+              roleCode: preview.roleCode ?? _preview?.roleCode,
+            );
+            return;
+          }
           final stillWaiting =
               preview.status == RemoteInviteStatus.pendingApproval ||
               (_waitingGuard && preview.status == RemoteInviteStatus.active);
@@ -1257,7 +1419,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       }
       final res = await session.refreshCloudMemberships();
       if (!mounted) return;
-      final complexId = _waitingComplexId;
+      final complexId = _waitingComplexId ?? _preview?.complexId;
       final complexName = _preview?.complexName;
       final memberships = res.valueOrNull ?? const <RemoteComplexMembership>[];
       final approved =
@@ -1270,26 +1432,44 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
                       ? m.complexId == complexId
                       : m.complexName == complexName,
                 ));
-      if (!approved) {
+      if (approved) {
+        await _completeApprovedCommitteeJoin(
+          complexId: complexId,
+          roleCode: preview?.roleCode ?? _preview?.roleCode,
+        );
+        return;
+      }
+      if (res.isFailure) {
         if (!silent) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.joinWaitingStill)),
-          );
+          setState(() => _error = res.errorOrNull!.message);
         }
         return;
       }
-      _stopWaitingChecks();
-      _clearPendingCode();
-      final hydrateRes = await session.hydrateActiveCloudComplex();
-      if (!mounted) return;
-      unawaited(HapticFeedback.mediumImpact());
-      if (_waitingGuard) {
-        widget.nav.go(AppRoute.satpamMasukShift);
-      } else if (hydrateRes.isFailure) {
-        widget.nav.go(AppRoute.pengurusDashboard);
+      if (res.isSuccess &&
+          preview != null &&
+          preview.status == RemoteInviteStatus.used &&
+          !_waitingGuard) {
+        _stopWaitingChecks();
+        _showDeadInvite(
+          inviteStatusMessage(RemoteInviteStatus.used, InviteKind.pengurus),
+        );
+        return;
+      }
+      if (!silent) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l10n.joinWaitingStill)));
       }
     } finally {
-      if (mounted) setState(() => _submitting = false);
+      if (mounted) {
+        setState(() => _submitting = false);
+        if (_recheckQueued && _stage == _JoinStage.waiting) {
+          final manual = _recheckManual;
+          _recheckQueued = false;
+          _recheckManual = false;
+          unawaited(_checkApproval(silent: !manual));
+        }
+      }
     }
   }
 
@@ -1339,6 +1519,9 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       setState(() {
         _stage = _JoinStage.enterCode;
         _preview = null;
+        _approvedReadyToEnter = false;
+        _approvedComplexId = null;
+        _approvedRoleCode = null;
         _deadInviteMessage = l10n.joinCancelledMessage;
       });
     } finally {
@@ -1346,55 +1529,96 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     }
   }
 
-  List<Widget> _waitingStage() => <Widget>[
-    Icon(Icons.hourglass_top_rounded, size: 40, color: AppColors.primary),
-    const SizedBox(height: 10),
-    Text(
-      context.l10n.joinWaitingTitle,
-      key: const ValueKey<String>('join_waiting_title'),
-      textAlign: TextAlign.center,
-      style: TextStyle(
-        fontFamily: AppTypography.displayFont,
-        fontSize: 18,
-        fontWeight: FontWeight.w700,
+  List<Widget> _waitingStage() {
+    final session = AppSessionScope.maybeOf(context);
+    final l10n = context.l10n;
+    if (_approvedReadyToEnter) {
+      return <Widget>[
+        Icon(Icons.verified_rounded, size: 42, color: AppColors.successText),
+        const SizedBox(height: 10),
+        Text(
+          l10n.joinApprovedReadyTitle,
+          key: const ValueKey<String>('join_waiting_title'),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: AppTypography.displayFont,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          key: const ValueKey<String>('join_waiting_check_btn'),
+          onPressed: _submitting ? null : () => unawaited(_checkApproval()),
+          icon: _submitting
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.refresh_rounded),
+          label: Text(l10n.joinApprovedEnterBtn),
+        ),
+      ];
+    }
+    return <Widget>[
+      Icon(Icons.hourglass_top_rounded, size: 40, color: AppColors.primary),
+      const SizedBox(height: 10),
+      Text(
+        l10n.joinWaitingTitle,
+        key: const ValueKey<String>('join_waiting_title'),
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontFamily: AppTypography.displayFont,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+        ),
       ),
-    ),
-    const SizedBox(height: 6),
-    Text(
-      _waitingGuard
-          ? context.l10n.joinWaitingGuardBody
-          : context.l10n.joinWaitingBody,
-      textAlign: TextAlign.center,
-      style: TextStyle(
-        fontSize: 14,
-        color: AppColors.textSecondary,
-        height: 1.4,
+      const SizedBox(height: 6),
+      Text(
+        _waitingGuard ? l10n.joinWaitingGuardBody : l10n.joinWaitingBody,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 14,
+          color: AppColors.textSecondary,
+          height: 1.4,
+        ),
       ),
-    ),
-    const SizedBox(height: 16),
-    const SizedBox(height: 8),
-    Text(
-      context.l10n.joinWaitingAuto,
-      key: const ValueKey<String>('join_waiting_auto_note'),
-      textAlign: TextAlign.center,
-      style: TextStyle(fontSize: 14, color: AppColors.textMuted),
-    ),
-    const SizedBox(height: 16),
-    FilledButton.icon(
-      key: const ValueKey<String>('join_waiting_check_btn'),
-      onPressed: _submitting ? null : () => unawaited(_checkApproval()),
-      icon: const Icon(Icons.refresh_rounded),
-      label: Text(context.l10n.joinWaitingCheck),
-    ),
-    if (!_waitingGuard) ...<Widget>[
-      const SizedBox(height: 4),
-      TextButton(
-        key: const ValueKey<String>('join_waiting_cancel_btn'),
-        onPressed: _submitting ? null : () => unawaited(_cancelRequest()),
-        child: Text(context.l10n.joinCancelRequest),
+      if (!widget.repository.isDemoMode &&
+          session?.cloudAuth != null) ...<Widget>[
+        const SizedBox(height: 16),
+        PushActivationCard(session: session!),
+      ],
+      const SizedBox(height: 14),
+      Text(
+        l10n.joinWaitingAuto,
+        key: const ValueKey<String>('join_waiting_auto_note'),
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 14, color: AppColors.textMuted),
       ),
-    ],
-  ];
+      const SizedBox(height: 16),
+      FilledButton.icon(
+        key: const ValueKey<String>('join_waiting_check_btn'),
+        onPressed: _submitting ? null : () => unawaited(_checkApproval()),
+        icon: _submitting
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.refresh_rounded),
+        label: Text(l10n.joinWaitingCheck),
+      ),
+      if (!_waitingGuard) ...<Widget>[
+        const SizedBox(height: 4),
+        TextButton(
+          key: const ValueKey<String>('join_waiting_cancel_btn'),
+          onPressed: _submitting ? null : () => unawaited(_cancelRequest()),
+          child: Text(l10n.joinCancelRequest),
+        ),
+      ],
+    ];
+  }
 
   Future<void> _acceptGuard() async {
     if (_submitting) return;
@@ -1454,6 +1678,12 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
             _stage = _JoinStage.waiting;
           });
           _startWaitingChecks();
+          unawaited(
+            cloudAuth.pushService.syncTokenIfPermitted(
+              complexId: 'guard_waiting',
+              force: true,
+            ),
+          );
           return;
         }
         await session.hydrateActiveCloudComplex();
@@ -1514,32 +1744,39 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
         child: SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          child: AppSurfaceCard(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                ...switch (_stage) {
-                  _JoinStage.enterCode => _codeStage(),
-                  _JoinStage.warga => _residentStage(repo),
-                  _JoinStage.pengurus => _committeeStage(repo),
-                  _JoinStage.satpam => _guardStage(repo),
-                  _JoinStage.waiting => _waitingStage(),
-                },
-                if (_error != null) ...<Widget>[
-                  const SizedBox(height: 12),
-                  Text(
-                    _error!,
-                    key: const ValueKey<String>('join_error_text'),
-                    style: TextStyle(
-                      color: AppColors.dangerText,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ],
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              AppSurfaceCard(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    ...switch (_stage) {
+                      _JoinStage.enterCode => _codeStage(),
+                      _JoinStage.warga => _residentStage(repo),
+                      _JoinStage.pengurus => _committeeStage(repo),
+                      _JoinStage.satpam => _guardStage(repo),
+                      _JoinStage.waiting => _waitingStage(),
+                    },
+                    if (_error != null) ...<Widget>[
+                      const SizedBox(height: 12),
+                      Text(
+                        _error!,
+                        key: const ValueKey<String>('join_error_text'),
+                        style: TextStyle(
+                          color: AppColors.dangerText,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              const AppVersionFooter(),
+            ],
           ),
         ),
       ),

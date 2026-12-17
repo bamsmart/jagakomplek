@@ -13,6 +13,7 @@ import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_version_footer.dart';
 import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/push_activation_card.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
@@ -456,6 +457,8 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 8),
+                const AppVersionFooter(),
               ],
             ),
           ),
@@ -884,6 +887,8 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
                   ],
                 ),
               ),
+              const SizedBox(height: 8),
+              const AppVersionFooter(),
             ],
           ),
         ),
@@ -968,8 +973,12 @@ class _ProfileCompletionViewState extends State<ProfileCompletionView> {
 
   void _goHome() {
     final user = widget.repository.currentUser;
+    final session = AppSessionScope.maybeOf(context);
+    final preferDashboard =
+        session?.postLoginIntent == AppRoute.pengurusDashboard;
+    if (preferDashboard) session?.postLoginIntent = null;
     widget.nav.go(
-      user.hasCommitteeRole && user.houseIds.isEmpty
+      user.hasCommitteeRole && (user.houseIds.isEmpty || preferDashboard)
           ? AppRoute.pengurusDashboard
           : AppRoute.wargaHome,
     );
@@ -1042,122 +1051,143 @@ class _ProfileCompletionViewState extends State<ProfileCompletionView> {
             ? const Center(child: CircularProgressIndicator())
             : SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
-                child: AppSurfaceCard(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Text(
-                        _hasMissing
-                            ? 'Ada data wajib yang belum terisi. Lengkapi dulu sebelum lanjut.'
-                            : 'Rumah Anda sudah disetujui. Data di bawah ini opsional dan bisa diubah kapan saja di Profil.',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textSecondary,
-                          height: 1.4,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      TextField(
-                        key: const ValueKey<String>('profile_name_field'),
-                        controller: _name,
-                        textCapitalization: TextCapitalization.words,
-                        inputFormatters: AppInputFormatters.personName,
-                        decoration: InputDecoration(
-                          labelText: context.l10n.fieldFullNameKtp,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      TextField(
-                        key: const ValueKey<String>('profile_phone_field'),
-                        controller: _phone,
-                        keyboardType: TextInputType.phone,
-                        inputFormatters: AppInputFormatters.phone,
-                        decoration: InputDecoration(
-                          labelText: context.l10n.fieldActiveWhatsapp,
-                          helperText: phoneLocked
-                              ? 'Nomor baru dikirim ke pengurus untuk disetujui.'
-                              : null,
-                        ),
-                      ),
-                      if (_state?.pendingPhone != null) ...<Widget>[
-                        const SizedBox(height: 6),
-                        Text(
-                          'Menunggu persetujuan nomor ${_state!.pendingPhone}.',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: AppColors.warningText,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    AppSurfaceCard(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Text(
+                            _hasMissing
+                                ? 'Ada data wajib yang belum terisi. Lengkapi dulu sebelum lanjut.'
+                                : 'Rumah Anda sudah disetujui. Data di bawah ini opsional dan bisa diubah kapan saja di Profil.',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: AppColors.textSecondary,
+                              height: 1.4,
+                            ),
                           ),
-                        ),
-                      ],
-                      const SizedBox(height: 16),
-                      Text(
-                        'Kontak darurat (opsional)',
-                        style: AppTypography.title(15, weight: FontWeight.w700),
+                          const SizedBox(height: 14),
+                          TextField(
+                            key: const ValueKey<String>('profile_name_field'),
+                            controller: _name,
+                            textCapitalization: TextCapitalization.words,
+                            inputFormatters: AppInputFormatters.personName,
+                            decoration: InputDecoration(
+                              labelText: context.l10n.fieldFullNameKtp,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          TextField(
+                            key: const ValueKey<String>('profile_phone_field'),
+                            controller: _phone,
+                            keyboardType: TextInputType.phone,
+                            inputFormatters: AppInputFormatters.phone,
+                            decoration: InputDecoration(
+                              labelText: context.l10n.fieldActiveWhatsapp,
+                              helperText: phoneLocked
+                                  ? 'Nomor baru dikirim ke pengurus untuk disetujui.'
+                                  : null,
+                            ),
+                          ),
+                          if (_state?.pendingPhone != null) ...<Widget>[
+                            const SizedBox(height: 6),
+                            Text(
+                              'Menunggu persetujuan nomor ${_state!.pendingPhone}.',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: AppColors.warningText,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 16),
+                          Text(
+                            'Kontak darurat (opsional)',
+                            style: AppTypography.title(
+                              15,
+                              weight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            key: const ValueKey<String>(
+                              'profile_emergency_name',
+                            ),
+                            controller: _emergencyName,
+                            textCapitalization: TextCapitalization.words,
+                            inputFormatters: AppInputFormatters.personName,
+                            decoration: InputDecoration(
+                              labelText: context.l10n.fieldEmergencyContactName,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          TextField(
+                            key: const ValueKey<String>(
+                              'profile_emergency_phone',
+                            ),
+                            controller: _emergencyPhone,
+                            keyboardType: TextInputType.phone,
+                            inputFormatters: AppInputFormatters.phone,
+                            decoration: InputDecoration(
+                              labelText:
+                                  context.l10n.fieldEmergencyContactPhone,
+                            ),
+                          ),
+                          SwitchListTile(
+                            key: const ValueKey<String>(
+                              'profile_reminder_switch',
+                            ),
+                            contentPadding: EdgeInsets.zero,
+                            value: _reminder,
+                            onChanged: (v) => setState(() => _reminder = v),
+                            title: Text(context.l10n.profileWaReminderTitle),
+                            subtitle: Text(
+                              context.l10n.profileWaReminderSubtitle,
+                            ),
+                          ),
+                          Text(
+                            'Anggota keluarga dan kendaraan bisa ditambahkan nanti dari menu Rumah.',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          if (_error != null) ...<Widget>[
+                            const SizedBox(height: 10),
+                            Text(
+                              _error!,
+                              style: TextStyle(color: AppColors.dangerText),
+                            ),
+                          ],
+                          const SizedBox(height: 16),
+                          AppPrimaryButton(
+                            key: const ValueKey<String>('profile_save_btn'),
+                            label: _saving
+                                ? 'Menyimpan...'
+                                : 'Simpan dan lanjut',
+                            icon: Icons.check_rounded,
+                            onPressed: _saving
+                                ? null
+                                : () => unawaited(_save(skip: false)),
+                          ),
+                          if (!_hasMissing) ...<Widget>[
+                            const SizedBox(height: 8),
+                            TextButton(
+                              key: const ValueKey<String>('profile_skip_btn'),
+                              onPressed: _saving
+                                  ? null
+                                  : () => unawaited(_save(skip: true)),
+                              child: const Text('Lewati, isi nanti'),
+                            ),
+                          ],
+                        ],
                       ),
-                      const SizedBox(height: 8),
-                      TextField(
-                        key: const ValueKey<String>('profile_emergency_name'),
-                        controller: _emergencyName,
-                        textCapitalization: TextCapitalization.words,
-                        inputFormatters: AppInputFormatters.personName,
-                        decoration: InputDecoration(
-                          labelText: context.l10n.fieldEmergencyContactName,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      TextField(
-                        key: const ValueKey<String>('profile_emergency_phone'),
-                        controller: _emergencyPhone,
-                        keyboardType: TextInputType.phone,
-                        inputFormatters: AppInputFormatters.phone,
-                        decoration: InputDecoration(
-                          labelText: context.l10n.fieldEmergencyContactPhone,
-                        ),
-                      ),
-                      SwitchListTile(
-                        key: const ValueKey<String>('profile_reminder_switch'),
-                        contentPadding: EdgeInsets.zero,
-                        value: _reminder,
-                        onChanged: (v) => setState(() => _reminder = v),
-                        title: Text(context.l10n.profileWaReminderTitle),
-                        subtitle: Text(context.l10n.profileWaReminderSubtitle),
-                      ),
-                      Text(
-                        'Anggota keluarga dan kendaraan bisa ditambahkan nanti dari menu Rumah.',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      if (_error != null) ...<Widget>[
-                        const SizedBox(height: 10),
-                        Text(
-                          _error!,
-                          style: TextStyle(color: AppColors.dangerText),
-                        ),
-                      ],
-                      const SizedBox(height: 16),
-                      AppPrimaryButton(
-                        key: const ValueKey<String>('profile_save_btn'),
-                        label: _saving ? 'Menyimpan...' : 'Simpan dan lanjut',
-                        icon: Icons.check_rounded,
-                        onPressed: _saving
-                            ? null
-                            : () => unawaited(_save(skip: false)),
-                      ),
-                      if (!_hasMissing) ...<Widget>[
-                        const SizedBox(height: 8),
-                        TextButton(
-                          key: const ValueKey<String>('profile_skip_btn'),
-                          onPressed: _saving
-                              ? null
-                              : () => unawaited(_save(skip: true)),
-                          child: const Text('Lewati, isi nanti'),
-                        ),
-                      ],
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 8),
+                    const AppVersionFooter(),
+                  ],
                 ),
               ),
       ),

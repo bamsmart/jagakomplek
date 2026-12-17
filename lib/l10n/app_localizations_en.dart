@@ -2397,7 +2397,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The officer who invited you has been told. Once they approve, you can go straight in as an officer.';
 
   @override
-  String get joinWaitingCheck => 'Check again';
+  String get joinWaitingCheck => 'Refresh & check status';
 
   @override
   String get joinWaitingStill => 'Not approved yet. Try again in a moment.';
@@ -2797,7 +2797,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get joinWaitingAuto =>
-      'This screen checks by itself every 30 seconds.';
+      'This screen checks by itself every 10 seconds.';
 
   @override
   String get joinCancelRequest => 'Withdraw request';
@@ -2956,7 +2956,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inviteSheetSubtitle =>
-      'Pick a position, enter their WhatsApp number, then send. Once they open the link, just tap Approve.';
+      'Pick a position, then create a link to share. Once they open the link, just tap Approve.';
 
   @override
   String get inviteHistoryTitle => 'Invite history';
@@ -3003,5 +3003,58 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String inviteWarnActiveLink(String role, String code) {
     return 'There is still an unopened $role link ($code). Resend that link, or revoke it first before creating a new one.';
+  }
+
+  @override
+  String inviteCreateLinkBtn(String role) {
+    return 'Create $role link';
+  }
+
+  @override
+  String inviteLinkActiveUntil(String time) {
+    return 'Link is active until $time WIB and can only be used by one person.';
+  }
+
+  @override
+  String get inviteExpiredMakeNew =>
+      'Link is past 10 minutes. Create a new link so it can still be opened.';
+
+  @override
+  String get inviteCopyLinkBtn => 'Copy link';
+
+  @override
+  String get inviteShareLinkBtn => 'Share';
+
+  @override
+  String get inviteLinkCopied => 'Invite link copied.';
+
+  @override
+  String get inviteMakeAnotherBtn => 'Pick another position';
+
+  @override
+  String get inviteRenewLinkBtn => 'Create new link';
+
+  @override
+  String joinApprovedSuccess(String role) {
+    return 'Welcome! You are now active as $role.';
+  }
+
+  @override
+  String get setupCommitteeGuide =>
+      'Easy steps:\n1. Pick a position (e.g. Treasurer).\n2. Tap Create link.\n3. Copy or share the link with them.';
+
+  @override
+  String get setupCommitteeHint =>
+      'Tap \"Create link\" above to continue to the next step.';
+
+  @override
+  String get joinApprovedReadyTitle => 'Your request has been approved';
+
+  @override
+  String get joinApprovedEnterBtn => 'Refresh & enter';
+
+  @override
+  String appVersionLabel(String version) {
+    return 'Version $version';
   }
 }

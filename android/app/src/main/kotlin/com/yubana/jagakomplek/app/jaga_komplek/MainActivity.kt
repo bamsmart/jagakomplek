@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.ClipData
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -101,6 +102,8 @@ class MainActivity : FlutterFragmentActivity() {
                     "getPersistentFilesDir" -> result.success(filesDir.absolutePath)
                     // Lets Dart pick system bar colors the OS version can draw.
                     "sdkInt" -> result.success(Build.VERSION.SDK_INT)
+                    // Exposes APK versionName+versionCode for onboarding footers.
+                    "appVersion" -> handleAppVersion(result)
                     // Invite links and guard PINs are shared straight to WhatsApp.
                     "shareText" -> handleShareText(call, result)
                     // AB-01: committee invite straight to one WhatsApp chat.
@@ -112,6 +115,34 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun handleAppVersion(result: MethodChannel.Result) {
+        try {
+            val info: PackageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.getPackageInfo(
+                    packageName,
+                    PackageManager.PackageInfoFlags.of(0L),
+                )
+            } else {
+                packageManager.getPackageInfo(packageName, 0)
+            }
+            val versionName = info.versionName.orEmpty().trim()
+            val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                info.longVersionCode
+            } else {
+                info.versionCode.toLong()
+            }
+            val formatted = if (versionName.isNotEmpty()) {
+                "$versionName+$versionCode"
+            } else {
+                versionCode.toString()
+            }
+            result.success(formatted)
+        } catch (_: Exception) {
+            result.success(null)
+        }
     }
 
     private fun handleShareText(call: MethodCall, result: MethodChannel.Result) {

@@ -1,21 +1,35 @@
-// 0118: undangan pengurus tidak boleh menggantung, dan satu rumah hanya
-// boleh satu pengurus. Lihat docs/usecase/Onboarding.md.
+// 0118 & 0123: undangan pengurus tidak boleh menggantung, satu rumah hanya
+// boleh satu pengurus, undangan link tanpa wajib nomor HP, dan kelancaran
+// alur pembuatan komplek + FCM. Lihat docs/usecase/Onboarding.md.
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jaga_komplek/core/l10n/regional_localizations_delegates.dart';
+import 'package:jaga_komplek/core/result/app_result.dart';
+import 'package:jaga_komplek/core/utils/app_version.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/connectivity_monitor.dart';
+import 'package:jaga_komplek/data/services/firebase_supabase_bootstrap.dart';
+import 'package:jaga_komplek/data/services/offline_photo_store.dart';
 import 'package:jaga_komplek/data/services/push_notification_service.dart';
 import 'package:jaga_komplek/data/services/supabase_data_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_snapshot_hydrator.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
+import 'package:jaga_komplek/l10n/app_localizations.dart';
 import 'package:jaga_komplek/main.dart' show AppRouterDelegate;
+import 'package:jaga_komplek/ui/features/auth/login_and_pin_views.dart';
+import 'package:jaga_komplek/ui/features/onboarding/intro_splash_view.dart';
 import 'package:jaga_komplek/ui/features/onboarding/onboarding_views.dart';
+import 'package:jaga_komplek/ui/features/onboarding/start_choice_view.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/warga/bills_and_payment_views.dart'
     show PaymentDraftController;
+import 'package:jaga_komplek/ui/features/warga/warga_onboarding_views.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -54,6 +68,107 @@ class _Fake implements SupabaseRpcTransport {
     calls[functionName] = (calls[functionName] ?? 0) + 1;
     return listAnswers[functionName] ?? const <Map<String, dynamic>>[];
   }
+}
+
+class _FakePushService extends Fake implements PushNotificationService {
+  final StreamController<Map<String, dynamic>> foregroundController =
+      StreamController<Map<String, dynamic>>.broadcast();
+  final List<({String? complexId, bool force})> syncCalls =
+      <({String? complexId, bool force})>[];
+  bool _disposed = false;
+
+  @override
+  final ValueNotifier<String?> tokenListenable = ValueNotifier<String?>(null);
+
+  @override
+  Stream<Map<String, dynamic>> get foregroundMessages =>
+      foregroundController.stream;
+
+  @override
+  Future<bool> syncTokenIfPermitted({
+    String? complexId,
+    bool force = false,
+  }) async {
+    syncCalls.add((complexId: complexId, force: force));
+    return true;
+  }
+
+  @override
+  Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+    tokenListenable.dispose();
+    await foregroundController.close();
+  }
+}
+
+class _NoopPhotoBlobStore extends Fake implements OfflinePhotoBlobStore {}
+
+class _FakeDataGateway extends Fake implements SupabaseDataGateway {
+  @override
+  final OfflinePhotoBlobStore photoBlobStore = _NoopPhotoBlobStore();
+
+  @override
+  Stream<ComplexLiveEvent> subscribeComplexLiveEvents(
+    String complexId, {
+    String primaryRole = 'warga',
+    bool isCommittee = true,
+    bool isPosDevice = false,
+  }) => const Stream<ComplexLiveEvent>.empty();
+}
+
+class _FakeUser extends Fake implements fb_auth.User {
+  @override
+  String get uid => 'u_test';
+
+  @override
+  bool get isAnonymous => false;
+
+  @override
+  String? get email => 'rina@example.com';
+
+  @override
+  String? get displayName => 'Rina Lestari';
+}
+
+class _FakeCloudAuth extends Fake implements FirebaseSupabaseSessionService {
+  _FakeCloudAuth({required this.pushService, required this.rpcGateway});
+
+  @override
+  final PushNotificationService pushService;
+
+  @override
+  final SupabaseRpcGateway rpcGateway;
+
+  @override
+  final SupabaseDataGateway dataGateway = _FakeDataGateway();
+
+  @override
+  Stream<fb_auth.User?> get authStateChanges =>
+      const Stream<fb_auth.User?>.empty();
+
+  @override
+  final fb_auth.User? currentFirebaseUser = _FakeUser();
+}
+
+class _NoopConnectivityMonitor extends Fake implements ConnectivityMonitor {
+  @override
+  bool get isOnline => true;
+
+  @override
+  Stream<bool> get onStatusChanged => const Stream<bool>.empty();
+
+  @override
+  void start() {}
+
+  @override
+  void reportNetworkSuccess() {}
+
+  @override
+  void reportNetworkFailure() {}
+
+  @override
+  void dispose() {}
 }
 
 Map<String, dynamic> _request({String? conflict}) => <String, dynamic>{
@@ -513,98 +628,98 @@ void main() {
       expect(repo.onboardingApprovalsWaiting, 1);
     });
 
-    testWidgets('panel Ajak pengurus menampilkan tombol Setujui di atas daftar', (
-      tester,
-    ) async {
-      await tester.binding.setSurfaceSize(const Size(390, 1200));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final fake = _Fake()
-        ..listAnswers['list_committee_join_requests'] = <Map<String, dynamic>>[
-          _request(),
-        ]
-        ..listAnswers['list_invites'] = <Map<String, dynamic>>[
-          <String, dynamic>{
-            'code': '5WTJ9JNW',
-            'kind': 'pengurus',
-            'role_code': 'bendahara',
-            'inviter_name': 'Pak Ketua',
-            'created_at': '2026-12-16T09:55:00Z',
-            'expires_at': '2026-12-16T10:05:00Z',
-            'used_at': '2026-12-16T09:57:00Z',
-            'join_request_id': 'req-1',
-            'join_request_status': 'menunggu',
-            'join_request_name': 'Rina',
-          },
-        ];
-      final repo = SupabaseSnapshotHydrator.buildRepository(
-        profile: const RemoteSessionProfile(
-          hasActiveComplex: true,
-          complexId: 'c1',
-          complexName: 'Griya Asri',
-          userId: 'u_ketua',
-          fullName: 'Pak Ketua',
-          isApproved: true,
-          committeeRoles: <String>['ketua'],
-        ),
-        snapshot: const RemoteComplexSnapshot(
-          complexId: 'c1',
-          houses: <Map<String, dynamic>>[],
-          registrationRequests: <Map<String, dynamic>>[],
-          bankAccounts: <Map<String, dynamic>>[],
-          feeComponents: <Map<String, dynamic>>[],
-          guards: <Map<String, dynamic>>[],
-          checkpoints: <Map<String, dynamic>>[],
-          announcements: <Map<String, dynamic>>[],
-          complaints: <Map<String, dynamic>>[],
-          configurations: <String, dynamic>{},
-        ),
-        clock: () => WibDateTime.wib(2026, 12, 16, 17),
-      );
-      final session = AppSession(
-        repo,
-        rpcGatewayOverride: SupabaseRpcGateway(fake),
-        realtimeDebounceDuration: Duration.zero,
-      );
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: appLocalizationsDelegates,
-          home: AppSessionScope(
-            session: session,
-            child: Scaffold(
-              body: SingleChildScrollView(child: InviteCommitteePanel(repo)),
+    testWidgets(
+      'panel Ajak pengurus menampilkan tombol Setujui di atas daftar',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(390, 1200));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final fake = _Fake()
+          ..listAnswers['list_committee_join_requests'] =
+              <Map<String, dynamic>>[_request()]
+          ..listAnswers['list_invites'] = <Map<String, dynamic>>[
+            <String, dynamic>{
+              'code': '5WTJ9JNW',
+              'kind': 'pengurus',
+              'role_code': 'bendahara',
+              'inviter_name': 'Pak Ketua',
+              'created_at': '2026-12-16T09:55:00Z',
+              'expires_at': '2026-12-16T10:05:00Z',
+              'used_at': '2026-12-16T09:57:00Z',
+              'join_request_id': 'req-1',
+              'join_request_status': 'menunggu',
+              'join_request_name': 'Rina',
+            },
+          ];
+        final repo = SupabaseSnapshotHydrator.buildRepository(
+          profile: const RemoteSessionProfile(
+            hasActiveComplex: true,
+            complexId: 'c1',
+            complexName: 'Griya Asri',
+            userId: 'u_ketua',
+            fullName: 'Pak Ketua',
+            isApproved: true,
+            committeeRoles: <String>['ketua'],
+          ),
+          snapshot: const RemoteComplexSnapshot(
+            complexId: 'c1',
+            houses: <Map<String, dynamic>>[],
+            registrationRequests: <Map<String, dynamic>>[],
+            bankAccounts: <Map<String, dynamic>>[],
+            feeComponents: <Map<String, dynamic>>[],
+            guards: <Map<String, dynamic>>[],
+            checkpoints: <Map<String, dynamic>>[],
+            announcements: <Map<String, dynamic>>[],
+            complaints: <Map<String, dynamic>>[],
+            configurations: <String, dynamic>{},
+          ),
+          clock: () => WibDateTime.wib(2026, 12, 16, 17),
+        );
+        final session = AppSession(
+          repo,
+          rpcGatewayOverride: SupabaseRpcGateway(fake),
+          realtimeDebounceDuration: Duration.zero,
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            home: AppSessionScope(
+              session: session,
+              child: Scaffold(
+                body: SingleChildScrollView(child: InviteCommitteePanel(repo)),
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-      await tester.pump();
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pump();
 
-      expect(
-        find.byKey(const ValueKey<String>('join_request_card')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey<String>('join_request_approve_req-1')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey<String>('invite_row_5WTJ9JNW')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey<String>('invite_time_5WTJ9JNW')),
-        findsOneWidget,
-      );
-      expect(find.textContaining('16 Des 2026 · 16.55 WIB'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey<String>('invite_approve_5WTJ9JNW')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey<String>('invite_reject_5WTJ9JNW')),
-        findsOneWidget,
-      );
-    });
+        expect(
+          find.byKey(const ValueKey<String>('join_request_card')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('join_request_approve_req-1')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('invite_row_5WTJ9JNW')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('invite_time_5WTJ9JNW')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('16 Des 2026 · 16.55 WIB'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey<String>('invite_approve_5WTJ9JNW')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('invite_reject_5WTJ9JNW')),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets(
       'baris riwayat menampilkan ikon sesuai status, tanggal WIB, dan aksi inline Setujui/Tolak/Batalkan',
@@ -616,9 +731,8 @@ void main() {
             'status': 'disetujui',
           }
           ..answers['revoke_invite'] = <String, dynamic>{}
-          ..listAnswers['list_committee_join_requests'] = <Map<String, dynamic>>[
-            _request(),
-          ]
+          ..listAnswers['list_committee_join_requests'] =
+              <Map<String, dynamic>>[_request()]
           ..listAnswers['list_invites'] = <Map<String, dynamic>>[
             <String, dynamic>{
               'code': 'JOINED11',
@@ -860,7 +974,10 @@ void main() {
       'deep link saat sudah di dasbor menumpuk halaman gabung tanpa menghapus riwayat',
       () async {
         final repo = cloudCommitteeRepo(houseIds: const <String>['h1']);
-        final session = AppSession(repo, realtimeDebounceDuration: Duration.zero);
+        final session = AppSession(
+          repo,
+          realtimeDebounceDuration: Duration.zero,
+        );
         final nav = AppNavigationController(
           initialRoute: AppRoute.pengurusDashboard,
         );
@@ -890,7 +1007,10 @@ void main() {
       'tombol kembali dari halaman gabung mengembalikan pengurus ke beranda',
       (tester) async {
         final repo = cloudCommitteeRepo(houseIds: const <String>['h1']);
-        final session = AppSession(repo, realtimeDebounceDuration: Duration.zero);
+        final session = AppSession(
+          repo,
+          realtimeDebounceDuration: Duration.zero,
+        );
         final nav = AppNavigationController(initialRoute: AppRoute.joinInvite);
 
         await tester.pumpWidget(
@@ -911,4 +1031,599 @@ void main() {
       },
     );
   });
+
+  group(
+    'Alur mulus pembuatan komplek, share link in-app, dan FCM persetujuan (0123)',
+    () {
+      test(
+        'membuka persiapan komplek baru menghapus pendingInviteCode lama agar tidak memicu undangan tidak berlaku',
+        () async {
+          final fake = _Fake()
+            ..answers['get_my_session_profile'] = <String, dynamic>{
+              'has_active_complex': true,
+              'complex_id': 'c_new',
+              'complex_name': 'Griya Baru',
+              'user_id': 'u_ketua',
+              'full_name': 'Pak Ketua',
+              'is_approved': true,
+              'committee_roles': <String>['ketua'],
+              'house_ids': <String>['h1'],
+            };
+          final push = _FakePushService();
+          final rpc = SupabaseRpcGateway(fake);
+          final session =
+              AppSession(
+                  SupabaseSnapshotHydrator.createAwaitingAuthRepository(),
+                  cloudAuth: _FakeCloudAuth(pushService: push, rpcGateway: rpc),
+                  rpcGatewayOverride: rpc,
+                  connectivityMonitor: _NoopConnectivityMonitor(),
+                  realtimeDebounceDuration: Duration.zero,
+                  fetchSnapshotOverride: (complexId) async =>
+                      AppSuccess<RemoteComplexSnapshot>(
+                        RemoteComplexSnapshot(
+                          complexId: complexId,
+                          houses: const <Map<String, dynamic>>[],
+                          registrationRequests: const <Map<String, dynamic>>[],
+                          bankAccounts: const <Map<String, dynamic>>[],
+                          feeComponents: const <Map<String, dynamic>>[],
+                          guards: const <Map<String, dynamic>>[],
+                          checkpoints: const <Map<String, dynamic>>[],
+                          announcements: const <Map<String, dynamic>>[],
+                          complaints: const <Map<String, dynamic>>[],
+                          configurations: const <String, dynamic>{},
+                        ),
+                      ),
+                )
+                ..pendingInviteCode = 'DEAD9999'
+                ..postLoginIntent = AppRoute.pengurusPersiapan;
+          addTearDown(() async {
+            await push.dispose();
+            session.dispose();
+          });
+
+          final res = await session.hydrateActiveCloudComplex();
+          expect(res.isSuccess, isTrue);
+          expect(session.pendingInviteCode, isNull);
+          expect(session.initialRoute, AppRoute.pengurusPersiapan);
+          expect(push.syncCalls.any((c) => c.complexId == 'c_new'), isTrue);
+        },
+      );
+
+      testWidgets(
+        'InviteCommitteePanel mode cloud membuat link tanpa nomor WhatsApp dan menampilkan Salin link / Bagikan',
+        (tester) async {
+          await tester.binding.setSurfaceSize(const Size(390, 1200));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          final fake = _Fake()
+            ..answers['create_committee_invite'] = <String, dynamic>{
+              'value': 'LINK7788',
+            }
+            ..listAnswers['list_invites'] = const <Map<String, dynamic>>[]
+            ..listAnswers['list_committee_join_requests'] =
+                const <Map<String, dynamic>>[];
+          final repo = SupabaseSnapshotHydrator.buildRepository(
+            profile: const RemoteSessionProfile(
+              hasActiveComplex: true,
+              complexId: 'c1',
+              complexName: 'Griya Asri',
+              userId: 'u_ketua',
+              fullName: 'Pak Ketua',
+              isApproved: true,
+              committeeRoles: <String>['ketua'],
+            ),
+            snapshot: const RemoteComplexSnapshot(
+              complexId: 'c1',
+              houses: <Map<String, dynamic>>[],
+              registrationRequests: <Map<String, dynamic>>[],
+              bankAccounts: <Map<String, dynamic>>[],
+              feeComponents: <Map<String, dynamic>>[],
+              guards: <Map<String, dynamic>>[],
+              checkpoints: <Map<String, dynamic>>[],
+              announcements: <Map<String, dynamic>>[],
+              complaints: <Map<String, dynamic>>[],
+              configurations: <String, dynamic>{},
+            ),
+            clock: () => WibDateTime.wib(2026, 12, 16, 17),
+          );
+          final session = AppSession(
+            repo,
+            rpcGatewayOverride: SupabaseRpcGateway(fake),
+            realtimeDebounceDuration: Duration.zero,
+          );
+
+          await tester.pumpWidget(
+            MaterialApp(
+              localizationsDelegates: appLocalizationsDelegates,
+              home: AppSessionScope(
+                session: session,
+                child: Scaffold(
+                  body: SingleChildScrollView(
+                    child: InviteCommitteePanel(repo),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 20));
+          await tester.pump();
+
+          expect(
+            find.byKey(const ValueKey<String>('invite_phone_field')),
+            findsNothing,
+          );
+          expect(
+            find.byKey(const ValueKey<String>('invite_create_btn')),
+            findsOneWidget,
+          );
+
+          await tester.tap(
+            find.byKey(const ValueKey<String>('invite_create_btn')),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            fake.lastParams['create_committee_invite']?.containsKey(
+              'p_target_phone',
+            ),
+            isFalse,
+          );
+          expect(
+            find.byKey(const ValueKey<String>('invite_code_text')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const ValueKey<String>('invite_copy_btn')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const ValueKey<String>('invite_share_btn')),
+            findsOneWidget,
+          );
+        },
+      );
+
+      testWidgets(
+        'layar menunggu merespons FCM committee_join_approved dan preview status approved tanpa Undangan tidak berlaku',
+        (tester) async {
+          await tester.binding.setSurfaceSize(const Size(390, 1400));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          final fake = _Fake()
+            ..answers['preview_invite'] = <String, dynamic>{
+              'status': 'active',
+              'kind': 'pengurus',
+              'code': 'ABCD2345',
+              'complex_id': 'c1',
+              'complex_name': 'Griya Asri',
+              'role_code': 'bendahara',
+              'inviter_name': 'Pak Ketua',
+            }
+            ..answers['accept_committee_invite_v2'] = <String, dynamic>{
+              'status': 'pending_approval',
+              'complex_id': 'c1',
+              'role_code': 'bendahara',
+            }
+            ..listAnswers['my_complexes'] = <Map<String, dynamic>>[
+              <String, dynamic>{
+                'complex_id': 'c1',
+                'complex_name': 'Griya Asri',
+                'is_active_choice': true,
+              },
+            ]
+            ..answers['switch_active_complex'] = const <String, dynamic>{}
+            ..answers['get_my_session_profile'] = <String, dynamic>{
+              'has_active_complex': true,
+              'complex_id': 'c1',
+              'complex_name': 'Griya Asri',
+              'user_id': 'u_bendahara',
+              'full_name': 'Rina Lestari',
+              'is_approved': true,
+              'committee_roles': <String>['bendahara'],
+              'house_ids': <String>['h_a2'],
+            };
+          final push = _FakePushService();
+          final rpc = SupabaseRpcGateway(fake);
+          final session = AppSession(
+            SupabaseSnapshotHydrator.createAwaitingAuthRepository(),
+            cloudAuth: _FakeCloudAuth(pushService: push, rpcGateway: rpc),
+            rpcGatewayOverride: rpc,
+            connectivityMonitor: _NoopConnectivityMonitor(),
+            realtimeDebounceDuration: Duration.zero,
+            fetchSnapshotOverride: (complexId) async =>
+                AppSuccess<RemoteComplexSnapshot>(
+                  RemoteComplexSnapshot(
+                    complexId: complexId,
+                    houses: const <Map<String, dynamic>>[],
+                    registrationRequests: const <Map<String, dynamic>>[],
+                    bankAccounts: const <Map<String, dynamic>>[],
+                    feeComponents: const <Map<String, dynamic>>[],
+                    guards: const <Map<String, dynamic>>[],
+                    checkpoints: const <Map<String, dynamic>>[],
+                    announcements: const <Map<String, dynamic>>[],
+                    complaints: const <Map<String, dynamic>>[],
+                    configurations: const <String, dynamic>{},
+                    myOnboarding: const <String, dynamic>{
+                      'profile_completed': false,
+                      'missing': <String>[],
+                    },
+                  ),
+                ),
+          )..pendingInviteCode = 'ABCD2345';
+          final nav = AppNavigationController(
+            initialRoute: AppRoute.joinInvite,
+          );
+          addTearDown(() async {
+            nav.dispose();
+            await push.dispose();
+            session.dispose();
+          });
+
+          await tester.pumpWidget(
+            MaterialApp(
+              locale: const Locale('id'),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: appLocalizationsDelegates,
+              home: AppSessionScope(
+                session: session,
+                child: JoinWithCodeView(
+                  repository: session.repository,
+                  nav: nav,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          await tester.enterText(
+            find.byKey(const ValueKey<String>('join_name_field')),
+            'Rina Lestari',
+          );
+          await tester.enterText(
+            find.byKey(const ValueKey<String>('join_phone_field')),
+            '081200000001',
+          );
+          await tester.enterText(
+            find.byKey(const ValueKey<String>('join_block_field')),
+            'A',
+          );
+          await tester.enterText(
+            find.byKey(const ValueKey<String>('join_number_field')),
+            '2',
+          );
+          await tester.pump();
+          await tester.tap(
+            find.byKey(const ValueKey<String>('join_accept_btn')),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            find.byKey(const ValueKey<String>('join_waiting_title')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const ValueKey<String>('activate_push_btn')),
+            findsOneWidget,
+          );
+          expect(
+            push.syncCalls.any((c) => c.complexId == 'c1' && c.force),
+            isTrue,
+          );
+
+          // Ketua approves -> server preview now returns 'approved' and FCM arrives.
+          fake.answers['preview_invite'] = <String, dynamic>{
+            'status': 'approved',
+            'request_status': 'disetujui',
+            'kind': 'pengurus',
+            'code': 'ABCD2345',
+            'complex_id': 'c1',
+            'complex_name': 'Griya Asri',
+            'role_code': 'bendahara',
+          };
+          push.foregroundController.add(<String, dynamic>{
+            'type': 'committee_join_approved',
+            'complex_id': 'c1',
+          });
+          await tester.pumpAndSettle();
+
+          expect(session.pendingInviteCode, isNull);
+          expect(session.initialRoute, AppRoute.pengurusDashboard);
+          expect(nav.currentRoute, AppRoute.pengurusDashboard);
+          expect(find.textContaining('Undangan tidak berlaku'), findsNothing);
+          expect(
+            find.textContaining(
+              'Selamat! Anda resmi bergabung sebagai Bendahara',
+            ),
+            findsOneWidget,
+          );
+        },
+      );
+
+      test(
+        'hydrateActiveCloudComplex bersamaan menunggu hidrasi aktif lalu mengambil data terbaru',
+        () async {
+          final fake = _Fake()
+            ..answers['get_my_session_profile'] = <String, dynamic>{
+              'has_active_complex': false,
+            };
+          final firstSnapshot = Completer<void>();
+          var fetchCalls = 0;
+          final rpc = SupabaseRpcGateway(fake);
+          final session = AppSession(
+            SupabaseSnapshotHydrator.createAwaitingAuthRepository(),
+            rpcGatewayOverride: rpc,
+            realtimeDebounceDuration: Duration.zero,
+            fetchSnapshotOverride: (complexId) async {
+              fetchCalls++;
+              if (fetchCalls == 1) {
+                await firstSnapshot.future;
+              }
+              return AppSuccess<RemoteComplexSnapshot>(
+                RemoteComplexSnapshot(
+                  complexId: complexId,
+                  houses: const <Map<String, dynamic>>[],
+                  registrationRequests: const <Map<String, dynamic>>[],
+                  bankAccounts: const <Map<String, dynamic>>[],
+                  feeComponents: const <Map<String, dynamic>>[],
+                  guards: const <Map<String, dynamic>>[],
+                  checkpoints: const <Map<String, dynamic>>[],
+                  announcements: const <Map<String, dynamic>>[],
+                  complaints: const <Map<String, dynamic>>[],
+                  configurations: const <String, dynamic>{},
+                  myOnboarding: const <String, dynamic>{
+                    'profile_completed': false,
+                    'missing': <String>[],
+                  },
+                ),
+              );
+            },
+          );
+          addTearDown(session.dispose);
+
+          // First call starts with no active complex, then switches to approved
+          // committee while an explicit hydration is queued behind it.
+          fake.answers['get_my_session_profile'] = <String, dynamic>{
+            'has_active_complex': true,
+            'complex_id': 'c1',
+            'complex_name': 'Griya Asri',
+            'user_id': 'u_bendahara',
+            'full_name': 'Rina Lestari',
+            'is_approved': true,
+            'committee_roles': const <String>[],
+            'house_ids': const <String>[],
+          };
+          final bgHydrate = session.hydrateActiveCloudComplex(
+            preserveRoute: true,
+          );
+          await Future<void>.delayed(Duration.zero);
+
+          fake.answers['get_my_session_profile'] = <String, dynamic>{
+            'has_active_complex': true,
+            'complex_id': 'c1',
+            'complex_name': 'Griya Asri',
+            'user_id': 'u_bendahara',
+            'full_name': 'Rina Lestari',
+            'is_approved': true,
+            'committee_roles': <String>['bendahara'],
+            'house_ids': <String>['h_a2'],
+          };
+          session.postLoginIntent = AppRoute.pengurusDashboard;
+          final explicitHydrate = session.hydrateActiveCloudComplex();
+          firstSnapshot.complete();
+
+          await bgHydrate;
+          final explicitRes = await explicitHydrate;
+          expect(explicitRes.isSuccess, isTrue);
+          expect(fetchCalls, 2);
+          expect(session.initialRoute, AppRoute.pengurusDashboard);
+          expect(session.repository.config.complexId, 'c1');
+        },
+      );
+
+      testWidgets(
+        'jika hidrasi gagal setelah disetujui, layar menunggu menampilkan Muat ulang & masuk lalu masuk saat dicoba lagi',
+        (tester) async {
+          await tester.binding.setSurfaceSize(const Size(390, 1400));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          final fake = _Fake()
+            ..answers['preview_invite'] = <String, dynamic>{
+              'status': 'active',
+              'kind': 'pengurus',
+              'code': 'ABCD2345',
+              'complex_id': 'c1',
+              'complex_name': 'Griya Asri',
+              'role_code': 'bendahara',
+              'inviter_name': 'Pak Ketua',
+            }
+            ..answers['accept_committee_invite_v2'] = <String, dynamic>{
+              'status': 'pending_approval',
+              'complex_id': 'c1',
+              'role_code': 'bendahara',
+            }
+            ..listAnswers['my_complexes'] = <Map<String, dynamic>>[
+              <String, dynamic>{
+                'complex_id': 'c1',
+                'complex_name': 'Griya Asri',
+                'is_active_choice': true,
+              },
+            ]
+            ..answers['switch_active_complex'] = const <String, dynamic>{}
+            ..answers['get_my_session_profile'] = <String, dynamic>{
+              'has_active_complex': true,
+              'complex_id': 'c1',
+              'complex_name': 'Griya Asri',
+              'user_id': 'u_bendahara',
+              'full_name': 'Rina Lestari',
+              'is_approved': true,
+              'committee_roles': <String>['bendahara'],
+              'house_ids': <String>['h_a2'],
+            };
+          var failSnapshot = true;
+          final push = _FakePushService();
+          final rpc = SupabaseRpcGateway(fake);
+          final session = AppSession(
+            SupabaseSnapshotHydrator.createAwaitingAuthRepository(),
+            cloudAuth: _FakeCloudAuth(pushService: push, rpcGateway: rpc),
+            rpcGatewayOverride: rpc,
+            connectivityMonitor: _NoopConnectivityMonitor(),
+            realtimeDebounceDuration: Duration.zero,
+            fetchSnapshotOverride: (complexId) async {
+              if (failSnapshot) {
+                return const AppFailure<RemoteComplexSnapshot>(
+                  AppException(
+                    code: 'NETWORK_ERROR',
+                    message: 'Koneksi terputus sementara.',
+                  ),
+                );
+              }
+              return AppSuccess<RemoteComplexSnapshot>(
+                RemoteComplexSnapshot(
+                  complexId: complexId,
+                  houses: const <Map<String, dynamic>>[],
+                  registrationRequests: const <Map<String, dynamic>>[],
+                  bankAccounts: const <Map<String, dynamic>>[],
+                  feeComponents: const <Map<String, dynamic>>[],
+                  guards: const <Map<String, dynamic>>[],
+                  checkpoints: const <Map<String, dynamic>>[],
+                  announcements: const <Map<String, dynamic>>[],
+                  complaints: const <Map<String, dynamic>>[],
+                  configurations: const <String, dynamic>{},
+                ),
+              );
+            },
+          )..pendingInviteCode = 'ABCD2345';
+          final nav = AppNavigationController(
+            initialRoute: AppRoute.joinInvite,
+          );
+          addTearDown(() async {
+            nav.dispose();
+            await push.dispose();
+            session.dispose();
+          });
+
+          await tester.pumpWidget(
+            MaterialApp(
+              locale: const Locale('id'),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: appLocalizationsDelegates,
+              home: AppSessionScope(
+                session: session,
+                child: JoinWithCodeView(
+                  repository: session.repository,
+                  nav: nav,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          await tester.enterText(
+            find.byKey(const ValueKey<String>('join_name_field')),
+            'Rina Lestari',
+          );
+          await tester.enterText(
+            find.byKey(const ValueKey<String>('join_phone_field')),
+            '081200000001',
+          );
+          await tester.enterText(
+            find.byKey(const ValueKey<String>('join_block_field')),
+            'A',
+          );
+          await tester.enterText(
+            find.byKey(const ValueKey<String>('join_number_field')),
+            '2',
+          );
+          await tester.pump();
+          await tester.tap(
+            find.byKey(const ValueKey<String>('join_accept_btn')),
+          );
+          await tester.pumpAndSettle();
+
+          fake.answers['preview_invite'] = <String, dynamic>{
+            'status': 'approved',
+            'request_status': 'disetujui',
+            'kind': 'pengurus',
+            'code': 'ABCD2345',
+            'complex_id': 'c1',
+            'complex_name': 'Griya Asri',
+            'role_code': 'bendahara',
+          };
+          await tester.tap(
+            find.byKey(const ValueKey<String>('join_waiting_check_btn')),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            find.byKey(const ValueKey<String>('join_waiting_title')),
+            findsOneWidget,
+          );
+          expect(find.text('Permintaan Anda sudah disetujui'), findsOneWidget);
+          expect(find.text('Muat ulang & masuk'), findsOneWidget);
+          expect(session.pendingInviteCode, 'ABCD2345');
+          expect(nav.currentRoute, AppRoute.joinInvite);
+
+          final previewCallsBeforeRetry = fake.calls['preview_invite'] ?? 0;
+          failSnapshot = false;
+          await tester.tap(
+            find.byKey(const ValueKey<String>('join_waiting_check_btn')),
+          );
+          await tester.pumpAndSettle();
+
+          expect(fake.calls['preview_invite'], previewCallsBeforeRetry);
+          expect(session.pendingInviteCode, isNull);
+          expect(session.initialRoute, AppRoute.pengurusDashboard);
+          expect(nav.currentRoute, AppRoute.pengurusDashboard);
+        },
+      );
+
+      testWidgets(
+        'AppVersionFooter tampil di halaman onboarding dan autentikasi',
+        (tester) async {
+          await tester.binding.setSurfaceSize(const Size(390, 1400));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          AppVersionInfo.debugReset(override: '2.1.0+42');
+          addTearDown(() => AppVersionInfo.debugReset());
+
+          final demoRepo = KomplekRepository.createPilotDemo();
+          final session = AppSession(demoRepo);
+          final nav = AppNavigationController(initialRoute: AppRoute.login);
+          addTearDown(() {
+            nav.dispose();
+            session.dispose();
+          });
+
+          Future<void> expectFooterOn(Widget page) async {
+            await tester.pumpWidget(
+              MaterialApp(
+                locale: const Locale('id'),
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: appLocalizationsDelegates,
+                home: AppSessionScope(session: session, child: page),
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(
+              find.byKey(const ValueKey<String>('app_version_footer')),
+              findsOneWidget,
+            );
+            expect(find.text('Versi 2.1.0+42'), findsOneWidget);
+          }
+
+          await expectFooterOn(LoginView(repository: demoRepo, nav: nav));
+          await expectFooterOn(StartChoiceView(nav: nav));
+          await expectFooterOn(
+            CreateComplexView(repository: demoRepo, nav: nav),
+          );
+          await expectFooterOn(
+            JoinWithCodeView(repository: demoRepo, nav: nav),
+          );
+          await expectFooterOn(
+            RegisterHouseView(repository: demoRepo, nav: nav),
+          );
+          await expectFooterOn(
+            PendingApprovalView(repository: demoRepo, nav: nav),
+          );
+          await expectFooterOn(IntroSplashView(onFinished: () {}));
+        },
+      );
+    },
+  );
 }

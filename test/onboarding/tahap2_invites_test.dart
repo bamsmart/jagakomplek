@@ -115,11 +115,30 @@ void main() {
       );
     });
 
+    test('status approved membawa complexId untuk masuk dasbor mulus', () {
+      final approved = RemoteInvitePreview.fromJson(<String, dynamic>{
+        'status': 'approved',
+        'kind': 'pengurus',
+        'code': 'ABCD2345',
+        'complex_id': 'cx-approved-1',
+        'complex_name': 'Griya Asri',
+        'role_code': 'bendahara',
+      });
+      expect(approved.status, RemoteInviteStatus.approved);
+      expect(approved.complexId, 'cx-approved-1');
+      expect(approved.isActive, isFalse);
+      expect(
+        inviteStatusMessage(RemoteInviteStatus.approved, InviteKind.pengurus),
+        isEmpty,
+      );
+    });
+
     test('setiap status punya pesan sendiri', () {
       final messages = <String>{
         for (final s in RemoteInviteStatus.values)
           if (s != RemoteInviteStatus.active &&
-              s != RemoteInviteStatus.pendingApproval)
+              s != RemoteInviteStatus.pendingApproval &&
+              s != RemoteInviteStatus.approved)
             inviteStatusMessage(s, InviteKind.pengurus),
       };
       expect(messages.length, 5);

@@ -695,7 +695,7 @@
   "joinRequestRejected": "Panjaluke {name} ditolak.",
   "joinWaitingTitle": "Ngenteni persetujuan",
   "joinWaitingBody": "Pengurus sing ngundang wis dikabari. Sawise disetujui, sampeyan bisa langsung mlebu dadi pengurus.",
-  "joinWaitingCheck": "Cek maneh",
+  "joinWaitingCheck": "Muat manèh & priksa status",
   "joinWaitingStill": "Durung disetujoni. Cobanen maneh sedhela engkas.",
   "inviteCopiedPasteWa": "Wis disalin. Tempelen ing WhatsApp.",
   "bankChangeListTitle": "Owah-owahan rekening",
@@ -813,7 +813,7 @@
   "inviteRowRejected": "Ditolak",
   "inviteRowExpired": "Ora diputusaké 24 jam, panjaluk ditutup",
   "inviteRowCancelled": "Dibatalaké déning wongé",
-  "joinWaitingAuto": "Layar iki mriksa dhéwé saben 30 detik.",
+  "joinWaitingAuto": "Layar iki mriksa dhéwé saben 10 detik.",
   "joinCancelRequest": "Batalaké panjaluk",
   "joinCancelConfirmTitle": "Batalaké panjaluk?",
   "joinCancelConfirmBody": "Pengurus ora bisa nyetujoni panjaluk iki manèh. Yèn arep gabung manèh, sampéyan butuh link anyar.",
@@ -859,7 +859,7 @@
     "placeholders": { "phone": { "type": "String" } }
   },
   "inviteSheetTitle": "Ajak pengurus",
-  "inviteSheetSubtitle": "Pilih jabatan, isi nomer WhatsApp-é, banjur kirim. Sawisé wongé mbukak link, sampéyan mung kari menet Setujui.",
+  "inviteSheetSubtitle": "Pilih jabatan, banjur gawé link kanggo dibagèkaké. Sawisé wongé mbukak link, sampéyan mung kari menet Setujui.",
   "inviteHistoryTitle": "Riwayat undangan",
   "inviteRowWaitingOpen": "Ngenteni dibukak · laku nganti {time} WIB",
   "@inviteRowWaitingOpen": {
@@ -883,5 +883,19 @@
   "inviteWarnActiveLink": "Isih ana link {role} sing durung dibukak ({code}). Kirim ulang link kuwi, utawa batalaké dhisik sadurungé gawé sing anyar.",
   "@inviteWarnActiveLink": {
     "placeholders": { "role": { "type": "String" }, "code": { "type": "String" } }
-  }
+  },
+  "inviteCreateLinkBtn": "Gawé link {role}",
+  "inviteLinkActiveUntil": "Link aktif nganti {time} WIB lan mung bisa dienggo wong siji.",
+  "inviteExpiredMakeNew": "Link wis liwat 10 menit. Gawé link anyar supaya isih bisa dibukak.",
+  "inviteCopyLinkBtn": "Salin link",
+  "inviteShareLinkBtn": "Bagèkaké",
+  "inviteLinkCopied": "Link undangan disalin.",
+  "inviteMakeAnotherBtn": "Pilih jabatan liya",
+  "inviteRenewLinkBtn": "Gawé link anyar",
+  "joinApprovedSuccess": "Sugeng! Sampéyan resmi gabung minangka {role}.",
+  "setupCommitteeGuide": "Cara gampang:\n1. Pilih jabatan (umpama Bendahara).\n2. Tutul tombol Gawé link.\n3. Salin utawa bagèkaké link menyang wongé.",
+  "setupCommitteeHint": "Tutul \"Gawé link\" ing dhuwur kanggo nerusaké menyang langkah sabanjuré.",
+  "joinApprovedReadyTitle": "Panyuwunan sampéyan wis disetujoni",
+  "joinApprovedEnterBtn": "Muat manèh & mlebu",
+  "appVersionLabel": "Vèrsi {version}"
 }

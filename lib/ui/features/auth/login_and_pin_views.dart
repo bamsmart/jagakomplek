@@ -23,6 +23,7 @@ import 'package:jaga_komplek/firebase_options.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_version_footer.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
@@ -456,6 +457,8 @@ class _LoginViewState extends State<LoginView> {
                     ),
                   ],
                 ],
+                const SizedBox(height: 12),
+                const AppVersionFooter(),
               ],
             ),
           ),

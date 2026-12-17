@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_version_footer.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -331,6 +332,7 @@ class _IntroSplashViewState extends State<IntroSplashView> {
                           child: Text(isLast ? s.startNow : s.next),
                         ),
                       ),
+                      const AppVersionFooter(padding: EdgeInsets.only(top: 10)),
                     ],
                   ),
                 ),

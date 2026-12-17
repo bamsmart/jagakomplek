@@ -4,7 +4,7 @@
 >
 > Serah terima jabatan dan pemberhentian pengurus punya dokumen rinci sendiri (`docs/usecase/Pergantian_pengurus.md`). Di sini keduanya hanya diringkas sejauh menyentuh onboarding.
 
-> **Status 17 Des 2026.** Migrasi `0118_onboarding_pengurus_tanpa_gantung.sql` menutup defect "ketua tidak punya tombol Setujui" dan menambah aturan **satu rumah satu pengurus**. Celah yang masih terbuka ditandai **[CELAH]** dan dikumpulkan di bagian 9. Keputusan yang perlu dikonfirmasi pemilik produk ada di bagian 10.
+> **Status 17 Des 2026.** Migrasi `0123_smooth_onboarding_dan_fcm.sql` menyempurnakan alur mulus: undangan pengurus cukup buat & salin/bagikan link tanpa wajib nomor WhatsApp, rumah pengurus baru langsung aktif saat disetujui Ketua tanpa menunggu persetujuan pengurus lain, `preview_invite` mengembalikan `approved` agar layar menunggu langsung masuk komplek tanpa glitch "Undangan tidak berlaku", glitch komplek baru ditutup, dan FCM diperbaiki (background handler Android, pendaftaran token sejak calon menunggu, trigger dispatch outbox interaktif, dan sinkronisasi ulang saat pindah komplek). Celah yang masih terbuka ditandai **[CELAH]** dan dikumpulkan di bagian 9. Keputusan yang perlu dikonfirmasi pemilik produk ada di bagian 10.
 
 ---
 
@@ -42,7 +42,7 @@
 | --- | --- | --- | --- | --- |
 | Membuat komplek | Calon ketua | "Buat komplek baru" | Tidak perlu | UC-01 |
 | Persiapan komplek | Ketua | Kartu Kesiapan, layar Persiapan | Tidak perlu | UC-02 |
-| Mengundang pengurus | Pengurus inti | Link WhatsApp 10 menit | Pengurus inti lain | UC-03, UC-04, UC-05 |
+| Mengundang pengurus | Pengurus inti | Link undangan 10 menit (salin / bagikan) | Pengurus inti lain | UC-03, UC-04, UC-05 |
 | Satu rumah satu pengurus | Calon pengurus | Isian rumah di link pengurus | Ditolak server | UC-06 |
 | Warga mendaftar rumah | Warga, penyewa, keluarga | Kode atau link komplek | Pengurus inti (kadang dua) | UC-07, UC-08 |
 | Pemilik mendaftarkan penyewa | Pemilik rumah | Menu Sewa | Pengurus inti | UC-09 |
@@ -79,7 +79,7 @@ Rute aplikasi (`lib/ui/routing/app_router.dart`): `login /masuk`, `startChoice /
 | # | Aturan | Di mana ditegakkan |
 | --- | --- | --- |
 | A1 | Membuat komplek dan membuka undangan wajib akun asli, bukan anonim. | `create_complex_v2`, `preview_invite`, `accept_*` (`ANONYMOUS_NOT_ALLOWED`) |
-| A2 | Link pengurus berlaku 10 menit, sekali pakai, terikat satu nomor WhatsApp tujuan. Jabatan ketua tidak bisa diundang. | `create_committee_invite` (0079, 0118) |
+| A2 | Link pengurus berlaku 10 menit, sekali pakai, tidak wajib diisi nomor WhatsApp (opsional jika dibagikan ke warga terpilih). Jabatan ketua tidak bisa diundang. | `create_committee_invite` (0079, 0118, 0123) |
 | A3 | Membuka link pengurus **tidak** memberi akses. Akses baru ada setelah pengurus inti lain menekan Setujui. | `accept_committee_invite_v2`, `decide_committee_join_request` |
 | A4 | Permintaan pengurus yang 24 jam tidak diputuskan menjadi `kedaluwarsa`. Link undangannya sendiri hanya berlaku 10 menit untuk dibuka dan diisi. | `app.expire_committee_join_requests` + pg_cron tiap jam (0118) |
 | A5 | Pembuka link boleh membatalkan permintaannya sendiri selama masih `menunggu`. | `cancel_my_committee_join_request` (0118) |
@@ -138,15 +138,14 @@ Rute aplikasi (`lib/ui/routing/app_router.dart`): `login /masuk`, `startChoice /
  │  (akhir)  │ │  (akhir)  │ │   (akhir)   │ │   (akhir)    │
  └───────────┘ └───────────┘ └─────────────┘ └──────────────┘
 
-Disetujui: users dibuat/diaktifkan, committee_terms dibuka, pendaftaran rumah
-(registration_requests) dibuat 'pending' untuk rumahnya → lihat 5.3.
+Disetujui: users dibuat/diaktifkan, committee_terms dibuka, rumah langsung dibuat/diaktifkan di houses + house_members dan tagihan bulan berjalan terbit (0123; tidak menunggu persetujuan pengurus lain). Jika calon masih menunggu dan menerima push FCM atau refresh, preview_invite mengembalikan status 'approved'.
 Akun pembuka link dihapus selagi menunggu → 'dibatalkan' (trigger 0118).
 ```
 
 ### 5.3 Pendaftaran rumah (`registration_requests.status`)
 
 ```
-   submit_registration_v2 / resubmit_registration / disetujuinya pengurus baru
+   submit_registration_v2 / resubmit_registration
                   │
                   ▼
            ┌─────────────┐  pemilik ganda + pengurus inti > 1
@@ -226,7 +225,7 @@ Diagram lengkap ada di `docs/usecase/Pergantian_pengurus.md` bagian 3.3. Ringkas
 3. Mengisi rekening komplek.
 4. Mengisi iuran keamanan/kebersihan (minimal satu lebih dari Rp0) dan periode.
 5. Aplikasi mengirim `create_complex_v2` dengan `p_client_op_id` (idempoten).
-6. Server membuat semua data dan mengembalikan komplek. Aplikasi memuat komplek dan membuka Persiapan.
+6. Server membuat semua data dan mengembalikan komplek. Aplikasi membersihkan `pendingInviteCode` lama (bila sebelumnya pengguna pernah membuka link undangan yang gagal/kedaluwarsa) sebelum memuat komplek dan membuka Persiapan (`pengurusPersiapan`), sehingga tidak pernah terjadi glitch "Undangan tidak berlaku" saat pertama kali membuat komplek.
 
 **Alur alternatif**
 - 5a. Jaringan putus sesudah server membuat komplek: menekan tombol lagi mengembalikan komplek yang sama (tidak dobel).
@@ -272,21 +271,21 @@ Diagram lengkap ada di `docs/usecase/Pergantian_pengurus.md` bagian 3.3. Ringkas
 | **Aktor utama** | Pengundang (pengurus inti), calon pengurus, penyetuju (pengurus inti selain calon) |
 | **Prasyarat** | Pengundang pengurus inti; selain ketua sudah menjabat 7 hari. Calon pengurus punya akun Google. |
 | **Pemicu** | Pengundang menekan "Ajak pengurus" (dasbor, Pengaturan pengurus, atau layar Persiapan). |
-| **Pascakondisi** | Calon pengurus menjadi pengurus aktif dengan jabatan yang diundang, rumahnya masuk antrean pendaftaran rumah. |
+| **Pascakondisi** | Calon pengurus menjadi pengurus aktif dengan jabatan yang diundang dan rumahnya langsung tercatat aktif di komplek (`houses` + `house_members`) beserta tagihan bulan berjalan, tanpa perlu menunggu persetujuan pengurus lain. |
 | **Layar** | Pengundang: `InviteCommitteePanel` (`admin_onboarding_views.dart`). Penyetuju: `CommitteeJoinRequestsCard` (di dasbor dan di bawah judul sheet *"Ajak pengurus"*) serta tombol **Setujui** / **Tolak** langsung di kartu riwayat undangan `InviteCommitteePanel`. Calon: `JoinWithCodeView` (`onboarding_views.dart`, rute `joinInvite`), tahap `pengurus` lalu `waiting`. |
 | **RPC** | `create_committee_invite`, `preview_invite`, `accept_committee_invite_v2`, `list_committee_join_requests`, `decide_committee_join_request`, `list_invites`, `revoke_invite`, `cancel_my_committee_join_request`. |
-| **Tabel** | `complex_invites`, `committee_join_requests`, `users`, `committee_terms`, `registration_requests`, `user_active_complex`, `notifications`, `audit_logs`. |
+| **Tabel** | `complex_invites`, `committee_join_requests`, `users`, `committee_terms`, `houses`, `house_members`, `bills`, `push_tokens`, `user_active_complex`, `notification_outbox`, `audit_logs`. |
 
 **Alur utama**
-1. Pengundang memilih jabatan (bendahara, sekretaris, koordinator keamanan, pemeriksa kas) dan nomor WhatsApp atau warga terdaftar.
-2. Server membuat link 10 menit. Pengundang mengirimnya lewat WhatsApp.
+1. Pengundang memilih jabatan (bendahara, sekretaris, koordinator keamanan, pemeriksa kas), lalu mengetuk **Buat link {Jabatan}** tanpa perlu menginputkan nomor WhatsApp.
+2. Server membuat link 10 menit. Pengundang tetap berada di dalam aplikasi dan langsung melihat kode + tautan, lalu bisa menekan **Salin link** atau **Bagikan** (share sheet OS) sesuai kebutuhan.
 3. Calon membuka link, masuk Google, dan melihat "Anda diundang menjadi … di …".
-4. Calon mengisi nama, blok, nomor rumah, dan dihuni/disewa, lalu menekan kirim. Nomor WhatsApp sudah terbawa dari undangan ketua (`preview_invite` mengembalikan `target_phone`, dan `accept_committee_invite_v2` memakai `target_phone` itu bila `p_phone` kosong; isian nomor HP hanya muncul bila undangan tidak membawa nomor).
-5. Server memeriksa aturan A6 (satu rumah satu pengurus), membuat permintaan `menunggu`, menandai link dipakai, dan mengirim notifikasi `committee_join_request` ke pengurus inti.
-6. Calon melihat layar "Menunggu persetujuan". Layar memeriksa sendiri tiap 30 detik dan saat aplikasi dibuka lagi. Kode link disimpan, jadi layar ini kembali walau aplikasi ditutup.
-7. Di HP pengurus inti, kartu "Menunggu persetujuan Anda" muncul sendiri: `complex_invites` ada di realtime, perubahan undangan memicu kartu memuat ulang. Jumlahnya juga masuk "Perlu tindakan". Di bagian "Riwayat undangan" pada `InviteCommitteePanel`, setiap baris menampilkan status (ikon + lencana), tanggal dan jam pembuatan dalam WIB (`Dibuat {tanggal} · {jam} WIB`), serta aksi langsung: **Batalkan** (*revoke*) saat link masih `aktif` belum dibuka, dan **Tolak** / **Setujui** langsung di kartu baris saat permintaan berstatus `menunggu`. Hanya undangan yang sudah `disetujui` / bergabung yang memakai ikon centang hijau.
-8. Penyetuju menekan **Setujui** (dari `CommitteeJoinRequestsCard` maupun langsung dari baris undangan di `InviteCommitteePanel`). Server memeriksa A6 sekali lagi, membuat akun dan jabatan, membuka pendaftaran rumah, memindahkan komplek aktif calon, lalu mengirim `committee_join_approved` ke calon dan `committee_joined` ke pengurus lain.
-9. Layar menunggu calon mendeteksi undangan sudah `used` dan keanggotaan baru ada, lalu membuka dasbor pengurus.
+4. Calon mengisi nama, nomor HP, blok, nomor rumah, dan dihuni/disewa, lalu menekan kirim. (Jika undangan lama membawa `target_phone`, `preview_invite` mengembalikannya sehingga nomor HP terisi otomatis).
+5. Server memeriksa aturan A6 (satu rumah satu pengurus), membuat permintaan `menunggu`, menandai link dipakai, dan mengirim notifikasi `committee_join_request` ke pengurus inti (langsung dipicu via `notification_outbox` trigger agar FCM cepat sampai).
+6. Calon melihat layar "Menunggu persetujuan" yang menampilkan kartu aktivasi notifikasi (`PushActivationCard`) agar calon pengguna baru bisa memberi izin notifikasi dan mendaftarkan token FCM sejak menunggu (sekaligus sinkronisasi otomatis bila izin sudah ada). Layar memeriksa sendiri tiap **10 detik**, saat aplikasi dibuka lagi, dan langsung bereaksi seketika saat push FCM `committee_join_approved` / `committee_join_rejected` tiba. Kode link disimpan, jadi layar ini kembali walau aplikasi ditutup.
+7. Di HP pengurus inti, kartu "Menunggu persetujuan Anda" muncul sendiri: `complex_invites` ada di realtime, pesan FCM `committee_join_request` memicu pemuatan ulang seketika, dan jumlahnya masuk "Perlu tindakan". Di bagian "Riwayat undangan" pada `InviteCommitteePanel`, setiap baris menampilkan status (ikon + lencana), tanggal dan jam pembuatan dalam WIB (`Dibuat {tanggal} · {jam} WIB`), serta aksi langsung: **Batalkan** (*revoke*) saat link masih `aktif` belum dibuka, dan **Tolak** / **Setujui** langsung di kartu baris saat permintaan berstatus `menunggu`. Hanya undangan yang sudah `disetujui` / bergabung yang memakai ikon centang hijau.
+8. Penyetuju menekan **Setujui** (dari `CommitteeJoinRequestsCard` maupun langsung dari baris undangan di `InviteCommitteePanel`). Server memeriksa A6 sekali lagi, membuat akun dan jabatan, **langsung mengaktifkan rumah calon pengurus** (`houses` + `house_members` aktif + menerbitkan tagihan bulan berjalan dan menutup `registration_requests` pending jika ada), memindahkan komplek aktif calon, menautkan token FCM calon yang menunggu ke `user_id`, lalu mengirim push `committee_join_approved` ke calon dan `committee_joined` ke pengurus lain.
+9. Saat calon mengetuk **Muat ulang & cek status**, timer 10 detik berjalan, aplikasi dibuka kembali, atau FCM masuk (termasuk jika ditekan saat polling latar masih berlangsung—permintaan diantrekan, bukan dibuang), `preview_invite` mengembalikan `status = 'approved'`. Aplikasi menyegarkan keanggotaan, beralih ke komplek baru bila perlu, membersihkan `pendingInviteCode` sebelum hidrasi akhir agar `_ComplexApp` langsung membuka `pengurusDashboard` (tidak tertahan di `/gabung` atau `wargaDataDiri`, karena `decide_committee_join_request` menandai `profile_completed_at` saat data rumah terisi dan `_resolveRouteForProfile` tidak mengalihkan `pengurusDashboard` selama tidak ada kolom wajib yang kosong), serta menampilkan ucapan selamat bergabung. Bila penyegaran/hidrasi jaringan gagal sementara setelah disetujui, `pendingInviteCode` dipertahankan dan layar menunggu masuk ke mode pemulihan dengan tombol **Muat ulang & masuk** agar pengguna tinggal memuat ulang & masuk langsung ke dasbor pengurus.
 
 **Alur alternatif**
 - 7a. Daftar permintaan gagal dimuat padahal undangan menyatakan ada yang menunggu: kartu tetap muncul dengan pesan dan tombol "Muat ulang" (dulu kartu disembunyikan).
@@ -558,7 +557,7 @@ Rincian ada di `docs/usecase/Pergantian_pengurus.md`. Yang menyentuh onboarding:
 | --- | --- | --- | --- | --- |
 | Link pengurus | aktif | dipakai, dicabut, kedaluwarsa | calon, pengundang, waktu | 10 menit |
 | Permintaan pengurus | menunggu | disetujui, ditolak, dibatalkan, kedaluwarsa | penyetuju, calon, cron | 24 jam |
-| Layar menunggu calon pengurus | menunggu | masuk dasbor, pesan ditolak/kedaluwarsa/dibatalkan, batal sendiri | pemeriksaan 30 detik + saat dibuka | ikut permintaan |
+| Layar menunggu calon pengurus | menunggu | masuk dasbor, pesan ditolak/kedaluwarsa/dibatalkan, batal sendiri | pemeriksaan 10 detik + FCM + saat dibuka | ikut permintaan |
 | Kartu Setujui pengurus | muncul/tersembunyi | dimuat ulang saat undangan berubah, saat aplikasi dibuka, atau tombol "Muat ulang" | realtime `complex_invites` | — |
 | Pendaftaran rumah | pending | approved, rejected, cancelled | pengurus, pendaftar, hapus akun | **tidak ada** [CELAH H10] |
 | Pendaftaran rumah | rejected | pendaftaran baru, cancelled | pendaftar | — |
@@ -636,7 +635,7 @@ Keputusan yang diambil saat 0118 dibuat, dengan pilihan paling aman. **Perlu dik
 | K4 | Pengurus yang sudah aktif dan berbagi rumah sebelum 0118 tidak diubah otomatis. Dasbor pengurus inti menampilkan rumah ganda beserta nama pengurusnya (0120), dan ketua yang memutuskan siapa yang tetap. | Membetulkannya berarti mengganti rumah atau mengakhiri jabatan seseorang, dan itu keputusan ketua. |
 | K5 | Pengurus inti melihat nama dan jabatan pemakai rumah; calon pengurus tidak. | Calon belum anggota komplek; nama warga tidak dibuka ke orang luar. |
 | K6 | Setujui pada permintaan lebih dari 24 jam tetap ditolak server dengan `JOIN_REQUEST_EXPIRED` (bukan dijawab "kedaluwarsa"). | Aplikasi versi lama tidak salah mengira berhasil. |
-| K7 | Calon pengurus baru yang ditolak tidak mendapat push (belum punya token); hasilnya dilihat di layar menunggu. Calon yang sudah warga mendapat push. | Token push hanya ada untuk anggota komplek. |
+| K7 | Calon pengurus baru yang menunggu persetujuan sekarang dapat mendaftarkan token FCM sementara (`upsert_push_token` + pembersihan AB-25 bila dibatalkan/ditolak/kedaluwarsa) dan saat disetujui token ditautkan ke `user_id` baru agar push `committee_join_approved` tetap terkirim. | Calon langsung mendapat respons seketika tanpa bergantung pada polling manual. |
 | K8 | Aplikasi versi lama menampilkan pesan umum untuk `HOUSE_HAS_COMMITTEE`. Perlu rilis aplikasi supaya pesan jelas muncul. | Aturan tetap ditegakkan server. |
 | K9 | Nomor HP di riwayat perubahan (audit log) disamarkan jadi 4 digit terakhir saat ditulis (0119). Nomor lengkap calon pengurus tetap ada di data undangan. | Riwayat perubahan dibaca semua pengurus inti dan pemeriksa kas; nomor lengkap tidak perlu di sana. |
 | K10 | Catatan audit lama tidak diubah (audit hanya boleh ditambah). Aplikasi menyembunyikan catatan "UPDATE" lama yang punya catatan terbaca dalam 10 detik untuk data yang sama, dan menampilkan sisanya dengan rapi. | Riwayat lama tetap utuh di server. |
@@ -669,7 +668,7 @@ Keputusan yang diambil saat 0118 dibuat, dengan pilihan paling aman. **Perlu dik
   1. Ketua membuka dasbor, lalu calon pengurus membuka link di HP lain. Tanpa menyentuh HP ketua, kartu "Menunggu persetujuan Anda" muncul dan angka "Perlu tindakan" bertambah.
   2. Calon mengisi rumah ketua. Dialog "Rumah ini sudah punya pengurus" muncul, link tetap bisa dipakai setelah rumah dibetulkan.
   3. Calon menutup aplikasi di layar menunggu, membuka lagi: layar menunggu kembali.
-  4. Ketua menolak: layar calon berubah menjadi pesan ditolak dalam 30 detik.
+  4. Ketua menolak atau menyetujui: layar calon berubah seketika lewat FCM atau dalam 10 detik saat polling.
 
 ---
 
@@ -682,3 +681,5 @@ Keputusan yang diambil saat 0118 dibuat, dengan pilihan paling aman. **Perlu dik
 | 17 Des 2026 | Atas pilihan Bams, batas ketua menyetujui calon pengurus diubah dari 7 hari menjadi 24 jam (K1); cron kedaluwarsa berjalan tiap jam. Link undangan tetap 10 menit. |
 | 17 Des 2026 | Atas pilihan Bams (K4), migrasi `0120` menambah `list_shared_committee_houses()` (hanya baca). Aplikasi: kartu "Satu rumah dipakai dua pengurus" di dasbor pengurus inti dengan tombol ke daftar pengurus. Tidak ada data yang diubah. |
 | 17 Des 2026 | Perbaikan UI/UX `InviteCommitteePanel` (`admin_onboarding_views.dart`) untuk UC-03: setiap baris riwayat undangan pengurus menampilkan tanggal dan jam pembuatan dalam WIB, ikon dan lencana status akurat per state (centang hijau hanya untuk yang sudah bergabung), tombol aksi inline **Setujui** dan **Tolak** saat `menunggu` serta **Batalkan** (*revoke*) saat link `aktif`, penempatan judul sheet di paling atas di atas `CommitteeJoinRequestsCard`, kotak peringatan jabatan ganda yang lebih jelas, dan lokalisasi penuh 5 bahasa (`id`, `en`, `jv`, `su`, `bew`). |
+| 17 Des 2026 | Migrasi `0123` & pembaruan aplikasi: (1) perbaikan FCM (background handler Android di `main.dart`, sinkronisasi ulang token saat pindah komplek/pending, trigger `notification_outbox` untuk pesan interaktif, kartu aktivasi notifikasi di layar menunggu + pendaftaran token calon pengurus & satpam menunggu + cleanup AB-25), (2) pembersihan `pendingInviteCode` saat membuat komplek baru agar tidak memicu glitch "Undangan tidak berlaku", (3) undangan pengurus tanpa wajib nomor WhatsApp dengan tombol in-app **Salin link** dan **Bagikan**, (4) `preview_invite` mengembalikan `approved` serta layar menunggu mengecek tiap 10 detik + merespons FCM seketika tanpa glitch saat refresh, dan (5) rumah pengurus baru langsung aktif (`houses` + `house_members` + tagihan bulan berjalan) begitu disetujui Ketua tanpa menunggu persetujuan pengurus lain. |
+| 17 Des 2026 | Perbaikan pengalihan otomatis calon pengurus setelah disetujui Ketua & footer versi aplikasi: (1) `decide_committee_join_request` (`0123`) menandai `profile_completed_at` saat rumah terisi dan `_resolveRouteForProfile` langsung menuju `pengurusDashboard`, (2) `hydrateActiveCloudComplex` mengantre di belakang hidrasi yang sedang berjalan agar pemanggilan eksplisit tidak mendapat snapshot kosong, (3) `JoinWithCodeView` mengantrekan aksi **Muat ulang & cek status**, membersihkan `pendingInviteCode` tepat sebelum hidrasi agar `_ComplexApp` langsung pindah ke `pengurusDashboard`, serta menyediakan tombol pemulihan **Muat ulang & masuk** bila hidrasi gagal sementara, dan (4) menambahkan `AppVersionFooter` (`Versi {version}`) di paling bawah seluruh halaman awal, masuk, dan onboarding (`IntroSplashView`, `LoginView`, `StartChoiceView`, `CreateComplexView`, `JoinWithCodeView`, `RegisterHouseView`, `PendingApprovalView`, `ProfileCompletionView`). |

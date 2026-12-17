@@ -1,8 +1,8 @@
 -- supabase/tests/41_ab01_committee_invite_approval_test.sql
--- AB-01: undangan pengurus dikirim ke nomor WhatsApp, berlaku 10 menit,
+-- AB-01 / 0123: undangan pengurus (nomor WhatsApp opsional), berlaku 10 menit,
 -- sekali pakai, dan baru memberi akses setelah disetujui pengurus inti.
 BEGIN;
-SELECT plan(24);
+SELECT plan(25);
 
 CREATE OR REPLACE FUNCTION pg_temp.as_user(p_sub TEXT, p_verified BOOLEAN DEFAULT TRUE)
 RETURNS VOID
@@ -53,18 +53,24 @@ FROM public.create_complex_v2(
   100000, 50000, 'op-t41-create'
 ) \gset
 
--- 1-2. Nomor WhatsApp wajib dan dirapikan ke format 62.
+-- 1-2. Undangan bisa dibuat tanpa nomor WhatsApp (0123), tetap menolak format salah jika diisi.
+SELECT public.create_committee_invite('bendahara') AS inv_no_phone \gset
+SELECT ok(
+  length(:'inv_no_phone') >= 6,
+  '1a. Undangan pengurus bisa dibuat tanpa nomor WhatsApp'
+);
+SELECT public.revoke_invite(:'inv_no_phone');
 SELECT throws_ok(
-  $q$SELECT public.create_committee_invite('bendahara')$q$,
+  $q$SELECT public.create_committee_invite('bendahara', '123')$q$,
   'P0001', 'INVALID_TARGET_PHONE',
-  '1. Undangan pengurus tanpa nomor WhatsApp ditolak'
+  '1b. Jika nomor WhatsApp diisi tetapi tidak valid tetap ditolak'
 );
 SELECT public.create_committee_invite('bendahara', '0812-4100-0102') AS inv_b \gset
 RESET ROLE;
 SELECT is(
   (SELECT target_phone FROM complex_invites WHERE code = :'inv_b'),
   '6281241000102',
-  '2. Nomor WhatsApp disimpan dalam format 62'
+  '2. Nomor WhatsApp disimpan dalam format 62 saat diisi'
 );
 
 -- 3. Berlaku 10 menit.

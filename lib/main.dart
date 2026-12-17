@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -43,6 +45,23 @@ import 'package:jaga_komplek/ui/features/warga/warga_secondary_views.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
+
+/// Top-level FCM background handler (Android) so background/terminated pushes
+/// wake the isolate cleanly and initialize Firebase when needed.
+@pragma('vm:entry-point')
+Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  if (kIsWeb) return;
+  if (Firebase.apps.isEmpty &&
+      DefaultFirebaseOptions.isCurrentPlatformConfigured) {
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    } catch (_) {
+      // Safe if Firebase was already initialized by the main isolate.
+    }
+  }
+}
 
 Future<void> main() async {
   // Links shared over WhatsApp are plain paths (`/gabung/KODE`, `/pos/KODE`).
@@ -140,6 +159,11 @@ Future<void> main() async {
   }
 
   if (isProdSession) {
+    if (!kIsWeb) {
+      FirebaseMessaging.onBackgroundMessage(
+        _firebaseMessagingBackgroundHandler,
+      );
+    }
     ClientErrorReporter(rpcGateway: cloudAuth.rpcGateway).installGlobalHandlers(
       currentRoute: () => activeNavGetter().currentRoute.path,
     );

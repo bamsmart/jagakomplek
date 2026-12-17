@@ -230,11 +230,29 @@ void main() {
         expect(syncedAgain, isTrue);
         expect(transport.calls.length, 1);
 
+        // Switching complex or forcing re-sync ensures push_tokens attaches cleanly.
+        final syncedSwitch = await push.syncTokenIfPermitted(complexId: 'cx-2');
+        expect(syncedSwitch, isTrue);
+        expect(transport.calls.length, 2);
+
+        final syncedSameComplex = await push.syncTokenIfPermitted(
+          complexId: 'cx-2',
+        );
+        expect(syncedSameComplex, isTrue);
+        expect(transport.calls.length, 2);
+
+        final syncedForced = await push.syncTokenIfPermitted(
+          complexId: 'cx-2',
+          force: true,
+        );
+        expect(syncedForced, isTrue);
+        expect(transport.calls.length, 3);
+
         // Rotated token on onTokenRefresh uploads automatically.
         messaging.tokenRefreshController.add('fcm-token-456');
         await Future<void>.delayed(Duration.zero);
         expect(push.registeredToken, 'fcm-token-456');
-        expect(transport.calls.length, 2);
+        expect(transport.calls.length, 4);
         expect(transport.calls.last.params['p_token'], 'fcm-token-456');
       },
     );

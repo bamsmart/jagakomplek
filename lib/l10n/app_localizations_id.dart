@@ -2403,7 +2403,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Pengurus yang mengundang sudah diberi tahu. Setelah disetujui, Anda bisa langsung masuk sebagai pengurus.';
 
   @override
-  String get joinWaitingCheck => 'Cek lagi';
+  String get joinWaitingCheck => 'Muat ulang & cek status';
 
   @override
   String get joinWaitingStill => 'Belum disetujui. Coba lagi sebentar lagi.';
@@ -2799,7 +2799,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get inviteRowCancelled => 'Dibatalkan oleh orangnya';
 
   @override
-  String get joinWaitingAuto => 'Layar ini memeriksa sendiri setiap 30 detik.';
+  String get joinWaitingAuto => 'Layar ini memeriksa sendiri setiap 10 detik.';
 
   @override
   String get joinCancelRequest => 'Batalkan permintaan';
@@ -2958,7 +2958,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get inviteSheetSubtitle =>
-      'Pilih jabatan, isi nomor WhatsApp-nya, lalu kirim. Setelah orangnya membuka link, Anda tinggal menekan Setujui.';
+      'Pilih jabatan, lalu buat link untuk dibagikan. Setelah orangnya membuka link, Anda tinggal menekan Setujui.';
 
   @override
   String get inviteHistoryTitle => 'Riwayat undangan';
@@ -3005,5 +3005,58 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String inviteWarnActiveLink(String role, String code) {
     return 'Masih ada link $role yang belum dibuka ($code). Kirim ulang link itu, atau batalkan dulu sebelum membuat yang baru.';
+  }
+
+  @override
+  String inviteCreateLinkBtn(String role) {
+    return 'Buat link $role';
+  }
+
+  @override
+  String inviteLinkActiveUntil(String time) {
+    return 'Link aktif sampai $time WIB dan hanya bisa dipakai satu orang.';
+  }
+
+  @override
+  String get inviteExpiredMakeNew =>
+      'Link sudah lewat 10 menit. Buat link baru agar tetap bisa dibuka.';
+
+  @override
+  String get inviteCopyLinkBtn => 'Salin link';
+
+  @override
+  String get inviteShareLinkBtn => 'Bagikan';
+
+  @override
+  String get inviteLinkCopied => 'Link undangan disalin.';
+
+  @override
+  String get inviteMakeAnotherBtn => 'Pilih jabatan lain';
+
+  @override
+  String get inviteRenewLinkBtn => 'Buat link baru';
+
+  @override
+  String joinApprovedSuccess(String role) {
+    return 'Selamat! Anda resmi bergabung sebagai $role.';
+  }
+
+  @override
+  String get setupCommitteeGuide =>
+      'Cara mudah:\n1. Pilih jabatan (misal Bendahara).\n2. Ketuk tombol Buat link.\n3. Salin atau bagikan link ke orangnya.';
+
+  @override
+  String get setupCommitteeHint =>
+      'Ketuk \"Buat link\" di atas untuk lanjut ke langkah berikutnya.';
+
+  @override
+  String get joinApprovedReadyTitle => 'Permintaan Anda sudah disetujui';
+
+  @override
+  String get joinApprovedEnterBtn => 'Muat ulang & masuk';
+
+  @override
+  String appVersionLabel(String version) {
+    return 'Versi $version';
   }
 }

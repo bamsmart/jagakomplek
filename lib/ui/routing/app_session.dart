@@ -165,6 +165,7 @@ class AppSession extends ChangeNotifier {
   String? _activeCloudComplexId;
   bool _restoringCloudSession = false;
   bool _hydratingSnapshot = false;
+  Future<AppResult<KomplekRepository>>? _hydrateInFlight;
 
   /// A change arrived (or a screen was opened) while a load was running:
   /// load once more when it finishes, so the newest data is never skipped.
@@ -309,6 +310,7 @@ class AppSession extends ChangeNotifier {
     }
     return AppRoute.wargaHome;
   }
+
   DateTime? get cachedSnapshotSavedAtUtc => _cachedSnapshotSavedAtUtc;
   String? get posRevokedReason => _posRevokedReason;
   AppException? get pendingCloudError => _pendingCloudError;
@@ -679,10 +681,38 @@ class AppSession extends ChangeNotifier {
         ),
       );
     }
-    if (_hydratingSnapshot) {
-      _refreshQueued = true;
-      return AppSuccess<KomplekRepository>(_repository);
+    while (_hydratingSnapshot) {
+      if (preserveRoute && inPlaceIfSameComplex) {
+        _refreshQueued = true;
+        return AppSuccess<KomplekRepository>(_repository);
+      }
+      final inFlight = _hydrateInFlight;
+      if (inFlight == null) break;
+      await inFlight;
+      if (_disposed) {
+        return AppSuccess<KomplekRepository>(_repository);
+      }
     }
+    final future = _runHydrateActiveCloudComplex(
+      rpc: rpc,
+      preserveRoute: preserveRoute,
+      inPlaceIfSameComplex: inPlaceIfSameComplex,
+    );
+    _hydrateInFlight = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(_hydrateInFlight, future)) {
+        _hydrateInFlight = null;
+      }
+    }
+  }
+
+  Future<AppResult<KomplekRepository>> _runHydrateActiveCloudComplex({
+    required SupabaseRpcGateway rpc,
+    required bool preserveRoute,
+    required bool inPlaceIfSameComplex,
+  }) async {
     final epoch = _sessionEpoch;
     _hydratingSnapshot = true;
     // Titik sinkron berikutnya: saat pemuatan dimulai, bukan selesai, supaya
@@ -742,7 +772,11 @@ class AppSession extends ChangeNotifier {
         if (cloudAuth != null &&
             !_repository.isDemoMode &&
             profile.registrationStatus == 'pending') {
-          unawaited(cloudAuth!.pushService.syncTokenIfPermitted());
+          unawaited(
+            cloudAuth!.pushService.syncTokenIfPermitted(
+              complexId: 'pending:${profile.registrationRequestId ?? ''}',
+            ),
+          );
         }
         // No complex yet: go where the person asked to go before signing in,
         // or to the invite they opened; if the account has a pending or rejected
@@ -833,10 +867,10 @@ class AppSession extends ChangeNotifier {
         openComplex(hydrated, initialRoute: targetRoute);
       }
 
-      if (!inPlaceIfSameComplex &&
-          cloudAuth != null &&
-          !_repository.isDemoMode) {
-        unawaited(cloudAuth!.pushService.syncTokenIfPermitted());
+      if (cloudAuth != null && !_repository.isDemoMode) {
+        unawaited(
+          cloudAuth!.pushService.syncTokenIfPermitted(complexId: complexId),
+        );
       }
       if (_repository.syncQueue.pendingCount > 0) {
         unawaited(flushOfflineQueueWithBackoff());
@@ -979,16 +1013,31 @@ class AppSession extends ChangeNotifier {
   }) {
     final route = _baseRouteForProfile(profile);
     // Tahap 5.6: "Lengkapi data diri" once after approval, before Beranda.
-    if ((route == AppRoute.wargaHome || route == AppRoute.pengurusDashboard) &&
-        myOnboarding.isNotEmpty &&
-        RemoteOnboardingState.fromJson(myOnboarding).needsProfilePage) {
-      return AppRoute.wargaDataDiri;
+    // Approved committee members who already filled their profile & house on
+    // the invite form land directly on pengurusDashboard unless required fields
+    // are actually missing.
+    if (myOnboarding.isNotEmpty) {
+      final onboarding = RemoteOnboardingState.fromJson(myOnboarding);
+      if (route == AppRoute.wargaHome && onboarding.needsProfilePage) {
+        return AppRoute.wargaDataDiri;
+      }
+      if (route == AppRoute.pengurusDashboard &&
+          onboarding.needsProfilePage &&
+          onboarding.missing.isNotEmpty) {
+        return AppRoute.wargaDataDiri;
+      }
     }
     return route;
   }
 
   AppRoute _baseRouteForProfile(RemoteSessionProfile profile) {
     final rawIntent = _consumePostLoginIntent();
+    // Creating a new complex must never be hijacked by an older invite code
+    // saved on this device before the user decided to create their own complex.
+    if (rawIntent == AppRoute.pengurusPersiapan ||
+        rawIntent == AppRoute.createComplex) {
+      pendingInviteCode = null;
+    }
     if (profile.isPosDevice) {
       if (_repository.currentGuard != null) {
         if (rawIntent == AppRoute.wargaDarurat ||

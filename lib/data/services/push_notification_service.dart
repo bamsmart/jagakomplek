@@ -113,6 +113,8 @@ class PushNotificationService {
   final FlutterLocalNotificationsPlugin _local;
 
   final ValueNotifier<String?> _tokenNotifier = ValueNotifier<String?>(null);
+  final StreamController<Map<String, dynamic>> _foregroundMessageController =
+      StreamController<Map<String, dynamic>>.broadcast();
   StreamSubscription<String>? _tokenRefreshSub;
   StreamSubscription<RemoteMessage>? _foregroundMsgSub;
   StreamSubscription<RemoteMessage>? _openedAppSub;
@@ -120,12 +122,20 @@ class PushNotificationService {
   bool _disposed = false;
   bool _isRegisteringManually = false;
   bool _syncedInCurrentSession = false;
+  String? _syncedComplexId;
   Future<bool>? _syncPermittedInFlight;
+  String? _syncPermittedInFlightComplexId;
 
   static const String notMeActionId = 'not_me';
   static const String _registeredTokenPrefKey = 'jk_fcm_registered_token_v1';
 
   String? get registeredToken => _tokenNotifier.value;
+
+  /// Broadcast stream of FCM `data` payloads received while the app is open
+  /// or opened from a notification, so active views (like approval waiting
+  /// screens) can react instantaneously without waiting for the next timer tick.
+  Stream<Map<String, dynamic>> get foregroundMessages =>
+      _foregroundMessageController.stream;
 
   /// Reactive listenable reflecting the currently registered FCM token so UI
   /// activation cards update immediately across cold-start restores and token
@@ -281,6 +291,9 @@ class PushNotificationService {
 
     _foregroundMsgSub = FirebaseMessaging.onMessage.listen(_showForeground);
     _openedAppSub = FirebaseMessaging.onMessageOpenedApp.listen((msg) {
+      if (!_disposed && !_foregroundMessageController.isClosed) {
+        _foregroundMessageController.add(Map<String, dynamic>.from(msg.data));
+      }
       final route = PushRouteResolver.resolveRoute(msg.data);
       if (route != null && onNotificationRoute != null) {
         onNotificationRoute(route);
@@ -327,22 +340,38 @@ class PushNotificationService {
   /// Silently checks OS/browser push permission and uploads the FCM
   /// registration token to Supabase `push_tokens` when already granted.
   ///
-  /// Safe to call after sign-in or complex hydration when [initialize] ran
-  /// while signed out. Never triggers a permission prompt.
-  Future<bool> syncTokenIfPermitted() {
+  /// Safe to call after sign-in, waiting approval, or complex hydration
+  /// (including complex switches via [complexId]) without prompting.
+  Future<bool> syncTokenIfPermitted({
+    String? complexId,
+    bool force = false,
+  }) async {
     if (_disposed || _isRegisteringManually) {
-      return Future<bool>.value(false);
+      return false;
     }
     final inFlight = _syncPermittedInFlight;
-    if (inFlight != null) return inFlight;
-    final run = _syncTokenIfPermittedOnce().whenComplete(() {
-      _syncPermittedInFlight = null;
-    });
+    if (inFlight != null) {
+      if (!force &&
+          (complexId == null || complexId == _syncPermittedInFlightComplexId)) {
+        return inFlight;
+      }
+      await inFlight;
+      if (_disposed || _isRegisteringManually) return false;
+    }
+    _syncPermittedInFlightComplexId = complexId;
+    final run = _syncTokenIfPermittedOnce(complexId: complexId, force: force)
+        .whenComplete(() {
+          _syncPermittedInFlight = null;
+          _syncPermittedInFlightComplexId = null;
+        });
     _syncPermittedInFlight = run;
     return run;
   }
 
-  Future<bool> _syncTokenIfPermittedOnce() async {
+  Future<bool> _syncTokenIfPermittedOnce({
+    String? complexId,
+    bool force = false,
+  }) async {
     try {
       await flushPendingTokenDeletions();
       final settings = await _messaging.getNotificationSettings();
@@ -352,7 +381,10 @@ class PushNotificationService {
       }
       final token = (await _fetchFcmToken())?.trim() ?? '';
       if (token.isEmpty) return false;
-      if (_syncedInCurrentSession && registeredToken == token) {
+      if (!force &&
+          _syncedInCurrentSession &&
+          registeredToken == token &&
+          (complexId == null || complexId == _syncedComplexId)) {
         return true;
       }
       final res = await rpcGateway.upsertPushToken(
@@ -361,6 +393,9 @@ class PushNotificationService {
       );
       if (res.isFailure) return false;
       _syncedInCurrentSession = true;
+      if (complexId != null) {
+        _syncedComplexId = complexId;
+      }
       _setToken(token);
       await _persistToken(token);
       return true;
@@ -427,6 +462,9 @@ class PushNotificationService {
   }
 
   Future<void> _showForeground(RemoteMessage message) async {
+    if (!_disposed && !_foregroundMessageController.isClosed) {
+      _foregroundMessageController.add(Map<String, dynamic>.from(message.data));
+    }
     if (kIsWeb) return;
     final title =
         message.notification?.title ??
@@ -443,32 +481,36 @@ class PushNotificationService {
         .toLowerCase();
     final isShiftStarted = msgType == 'shift_started';
 
-    await _local.show(
-      id: message.hashCode & 0x7fffffff,
-      title: title,
-      body: body,
-      notificationDetails: NotificationDetails(
-        android: AndroidNotificationDetails(
-          channelId,
-          channelId == PushChannels.darurat
-              ? 'Alarm Darurat Komplek'
-              : 'Notifikasi Jaga Komplek',
-          importance: isEmergency ? Importance.max : Importance.high,
-          priority: isEmergency ? Priority.max : Priority.high,
-          fullScreenIntent: isEmergency,
-          actions: isShiftStarted
-              ? const <AndroidNotificationAction>[
-                  AndroidNotificationAction(
-                    notMeActionId,
-                    'Bukan saya (Kunci PIN)',
-                    showsUserInterface: true,
-                  ),
-                ]
-              : null,
+    try {
+      await _local.show(
+        id: message.hashCode & 0x7fffffff,
+        title: title,
+        body: body,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            channelId,
+            channelId == PushChannels.darurat
+                ? 'Alarm Darurat Komplek'
+                : 'Notifikasi Jaga Komplek',
+            importance: isEmergency ? Importance.max : Importance.high,
+            priority: isEmergency ? Priority.max : Priority.high,
+            fullScreenIntent: isEmergency,
+            actions: isShiftStarted
+                ? const <AndroidNotificationAction>[
+                    AndroidNotificationAction(
+                      notMeActionId,
+                      'Bukan saya (Kunci PIN)',
+                      showsUserInterface: true,
+                    ),
+                  ]
+                : null,
+          ),
         ),
-      ),
-      payload: encodeNotificationPayload(message.data),
-    );
+        payload: encodeNotificationPayload(message.data),
+      );
+    } catch (_) {
+      // Safe when local notification plugin is not initialized in tests.
+    }
   }
 
   String _resolveChannelId(Map<String, dynamic> data) {
@@ -646,6 +688,7 @@ class PushNotificationService {
     final explicit = explicitToken?.trim();
     final stored = registeredToken ?? await _loadPersistedToken();
     _syncedInCurrentSession = false;
+    _syncedComplexId = null;
     _setToken(null);
     await _persistToken(null);
     final List<String> tokensToDelete;
@@ -722,6 +765,7 @@ class PushNotificationService {
     await _tokenRefreshSub?.cancel();
     await _foregroundMsgSub?.cancel();
     await _openedAppSub?.cancel();
+    await _foregroundMessageController.close();
     _tokenNotifier.dispose();
   }
 }

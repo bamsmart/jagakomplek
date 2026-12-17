@@ -1376,21 +1376,20 @@ class SupabaseRpcGateway {
     });
   }
 
-  /// Committee invite sent to a WhatsApp number (AB-01): it lasts 10
-  /// minutes, works once, and the person who opens it becomes a committee
-  /// member only after an executive approves.
+  /// Committee invite (AB-01 / 0123): it lasts 10 minutes, works once, and
+  /// the person who opens it becomes a committee member after approval.
+  /// [targetPhone] is optional; when provided it pre-fills their phone.
   Future<AppResult<String>> createCommitteeInvite(
     String roleCode, {
-    required String targetPhone,
+    String? targetPhone,
   }) {
     return _guard(() async {
-      final res = await _transport.callRpc(
-        'create_committee_invite',
-        <String, dynamic>{
-          'p_role_code': roleCode,
-          'p_target_phone': targetPhone.trim(),
-        },
-      );
+      final cleanPhone = targetPhone?.trim() ?? '';
+      final res = await _transport
+          .callRpc('create_committee_invite', <String, dynamic>{
+            'p_role_code': roleCode,
+            if (cleanPhone.isNotEmpty) 'p_target_phone': cleanPhone,
+          });
       final value = res['value'] ?? res['code'];
       if (value is! String || value.isEmpty) {
         throw const FormatException(
@@ -4167,7 +4166,7 @@ class RemoteComplexDirectoryEntry {
   final bool isDedicatedServer;
 }
 
-/// Status of an invite code as reported by `preview_invite` (0018).
+/// Status of an invite code as reported by `preview_invite` (0018, 0123).
 enum RemoteInviteStatus {
   active,
   used,
@@ -4177,6 +4176,9 @@ enum RemoteInviteStatus {
 
   /// The caller opened this committee link and waits for approval (0079).
   pendingApproval,
+
+  /// The caller's committee join request was approved (0123).
+  approved,
 
   /// The caller's request on this committee link was rejected (0079), ran
   /// out after 24 hours or was withdrawn (0118, see [RemoteInvitePreview.requestStatus]).
@@ -4193,6 +4195,7 @@ class RemoteInvitePreview {
     required this.status,
     required this.code,
     this.kind,
+    this.complexId,
     this.complexName,
     this.roleCode,
     this.guardName,
@@ -4210,6 +4213,7 @@ class RemoteInvitePreview {
       'revoked' => RemoteInviteStatus.revoked,
       'not_found' => RemoteInviteStatus.notFound,
       'pending_approval' => RemoteInviteStatus.pendingApproval,
+      'approved' => RemoteInviteStatus.approved,
       'rejected' => RemoteInviteStatus.rejected,
       _ => throw const FormatException(
         'Format respon preview_invite tidak valid',
@@ -4226,6 +4230,7 @@ class RemoteInvitePreview {
       status: status,
       code: (json['code'] as String?) ?? '',
       kind: kind,
+      complexId: json['complex_id'] as String?,
       complexName: json['complex_name'] as String?,
       roleCode: json['role_code'] as String?,
       guardName: json['guard_name'] as String?,
@@ -4247,6 +4252,7 @@ class RemoteInvitePreview {
   final RemoteInviteStatus status;
   final String code;
   final InviteKind? kind;
+  final String? complexId;
   final String? complexName;
   final String? roleCode;
   final String? guardName;

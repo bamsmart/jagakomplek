@@ -1142,7 +1142,7 @@
   },
   "joinWaitingTitle": "Menunggu persetujuan",
   "joinWaitingBody": "Pengurus yang mengundang sudah diberi tahu. Setelah disetujui, Anda bisa langsung masuk sebagai pengurus.",
-  "joinWaitingCheck": "Cek lagi",
+  "joinWaitingCheck": "Muat ulang & cek status",
   "joinWaitingStill": "Belum disetujui. Coba lagi sebentar lagi.",
   "inviteCopiedPasteWa": "Disalin. Tempel di WhatsApp.",
   "bankChangeListTitle": "Perubahan rekening",
@@ -1328,7 +1328,7 @@
   "inviteRowRejected": "Ditolak",
   "inviteRowExpired": "Tidak diputuskan 24 jam, permintaan ditutup",
   "inviteRowCancelled": "Dibatalkan oleh orangnya",
-  "joinWaitingAuto": "Layar ini memeriksa sendiri setiap 30 detik.",
+  "joinWaitingAuto": "Layar ini memeriksa sendiri setiap 10 detik.",
   "joinCancelRequest": "Batalkan permintaan",
   "joinCancelConfirmTitle": "Batalkan permintaan?",
   "joinCancelConfirmBody": "Pengurus tidak bisa lagi menyetujui permintaan ini. Kalau ingin bergabung lagi, Anda perlu link baru.",
@@ -1375,7 +1375,7 @@
     "placeholders": { "phone": { "type": "String" } }
   },
   "inviteSheetTitle": "Ajak pengurus",
-  "inviteSheetSubtitle": "Pilih jabatan, isi nomor WhatsApp-nya, lalu kirim. Setelah orangnya membuka link, Anda tinggal menekan Setujui.",
+  "inviteSheetSubtitle": "Pilih jabatan, lalu buat link untuk dibagikan. Setelah orangnya membuka link, Anda tinggal menekan Setujui.",
   "inviteHistoryTitle": "Riwayat undangan",
   "inviteRowWaitingOpen": "Menunggu dibuka · berlaku s/d {time} WIB",
   "@inviteRowWaitingOpen": {
@@ -1399,5 +1399,31 @@
   "inviteWarnActiveLink": "Masih ada link {role} yang belum dibuka ({code}). Kirim ulang link itu, atau batalkan dulu sebelum membuat yang baru.",
   "@inviteWarnActiveLink": {
     "placeholders": { "role": { "type": "String" }, "code": { "type": "String" } }
+  },
+  "inviteCreateLinkBtn": "Buat link {role}",
+  "@inviteCreateLinkBtn": {
+    "placeholders": { "role": { "type": "String" } }
+  },
+  "inviteLinkActiveUntil": "Link aktif sampai {time} WIB dan hanya bisa dipakai satu orang.",
+  "@inviteLinkActiveUntil": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "inviteExpiredMakeNew": "Link sudah lewat 10 menit. Buat link baru agar tetap bisa dibuka.",
+  "inviteCopyLinkBtn": "Salin link",
+  "inviteShareLinkBtn": "Bagikan",
+  "inviteLinkCopied": "Link undangan disalin.",
+  "inviteMakeAnotherBtn": "Pilih jabatan lain",
+  "inviteRenewLinkBtn": "Buat link baru",
+  "joinApprovedSuccess": "Selamat! Anda resmi bergabung sebagai {role}.",
+  "@joinApprovedSuccess": {
+    "placeholders": { "role": { "type": "String" } }
+  },
+  "setupCommitteeGuide": "Cara mudah:\n1. Pilih jabatan (misal Bendahara).\n2. Ketuk tombol Buat link.\n3. Salin atau bagikan link ke orangnya.",
+  "setupCommitteeHint": "Ketuk \"Buat link\" di atas untuk lanjut ke langkah berikutnya.",
+  "joinApprovedReadyTitle": "Permintaan Anda sudah disetujui",
+  "joinApprovedEnterBtn": "Muat ulang & masuk",
+  "appVersionLabel": "Versi {version}",
+  "@appVersionLabel": {
+    "placeholders": { "version": { "type": "String" } }
   }
 }

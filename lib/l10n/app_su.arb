@@ -695,7 +695,7 @@
   "joinRequestRejected": "Paménta {name} ditolak.",
   "joinWaitingTitle": "Ngantosan persetujuan",
   "joinWaitingBody": "Pangurus anu ngondang parantos dibéjaan. Saparantos disatujuan, anjeun tiasa langsung lebet janten pangurus.",
-  "joinWaitingCheck": "Cék deui",
+  "joinWaitingCheck": "Muat deui & pariksa status",
   "joinWaitingStill": "Teu acan disatujuan. Cobian deui sakedap deui.",
   "inviteCopiedPasteWa": "Parantos disalin. Tempelkeun di WhatsApp.",
   "bankChangeListTitle": "Parobahan rekening",
@@ -813,7 +813,7 @@
   "inviteRowRejected": "Ditolak",
   "inviteRowExpired": "Teu diputuskeun 24 jam, pamundut ditutup",
   "inviteRowCancelled": "Dibolaykeun ku jalmana",
-  "joinWaitingAuto": "Layar ieu mariksa nyalira unggal 30 detik.",
+  "joinWaitingAuto": "Layar ieu mariksa nyalira unggal 10 detik.",
   "joinCancelRequest": "Bolaykeun pamundut",
   "joinCancelConfirmTitle": "Bolaykeun pamundut?",
   "joinCancelConfirmBody": "Pengurus moal tiasa nyatujuan pamundut ieu deui. Upami hoyong gabung deui, anjeun peryogi link énggal.",
@@ -859,7 +859,7 @@
     "placeholders": { "phone": { "type": "String" } }
   },
   "inviteSheetTitle": "Ajak pangurus",
-  "inviteSheetSubtitle": "Pilih jabatan, eusian nomer WhatsApp-na, teras kirim. Saatos anjeunna muka link, anjeun kantun mencét Setujui.",
+  "inviteSheetSubtitle": "Pilih jabatan, teras damel link kanggo dibagikeun. Saatos anjeunna muka link, anjeun kantun mencét Setujui.",
   "inviteHistoryTitle": "Riwayat uleman",
   "inviteRowWaitingOpen": "Ngantosan dibuka · lumaku dugi ka {time} WIB",
   "@inviteRowWaitingOpen": {
@@ -883,5 +883,19 @@
   "inviteWarnActiveLink": "Masih aya link {role} anu teu acan dibuka ({code}). Kirim deui link éta, atanapi bolaykeun heula sateuacan ngadamel anu énggal.",
   "@inviteWarnActiveLink": {
     "placeholders": { "role": { "type": "String" }, "code": { "type": "String" } }
-  }
+  },
+  "inviteCreateLinkBtn": "Damel link {role}",
+  "inviteLinkActiveUntil": "Link aktip dugi ka {time} WIB sareng mung tiasa dianggo ku hiji jalmi.",
+  "inviteExpiredMakeNew": "Link parantos langkung ti 10 menit. Damel link énggal supados masih tiasa dibuka.",
+  "inviteCopyLinkBtn": "Salin link",
+  "inviteShareLinkBtn": "Bagikeun",
+  "inviteLinkCopied": "Link uleman disalin.",
+  "inviteMakeAnotherBtn": "Pilih jabatan séjén",
+  "inviteRenewLinkBtn": "Damel link énggal",
+  "joinApprovedSuccess": "Wilujeng! Anjeun resmi gabung salaku {role}.",
+  "setupCommitteeGuide": "Cara gampil:\n1. Pilih jabatan (misalna Bendahara).\n2. Toél tombol Damel link.\n3. Salin atanapi bagikeun link ka jalmina.",
+  "setupCommitteeHint": "Toél \"Damel link\" di luhur kanggo neraskeun ka léngkah salajengna.",
+  "joinApprovedReadyTitle": "Paménta anjeun tos disatujuan",
+  "joinApprovedEnterBtn": "Muat deui & lebet",
+  "appVersionLabel": "Vérsi {version}"
 }

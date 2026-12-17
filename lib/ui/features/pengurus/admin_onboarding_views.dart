@@ -643,10 +643,6 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
   String? _error;
   bool _busy = false;
   bool _loadedFromServer = false;
-  final TextEditingController _phone = TextEditingController();
-
-  /// WhatsApp number (`62...`) the last cloud link was sent to.
-  String? _sentTo;
   Timer? _expiryTick;
 
   KomplekRepository get _repo => widget.repository;
@@ -673,7 +669,6 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
     _lifecycle?.dispose();
     _repo.removeListener(_onRepositoryChanged);
     _expiryTick?.cancel();
-    _phone.dispose();
     super.dispose();
   }
 
@@ -711,7 +706,7 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
         'Link hanya bisa dipakai sekali. Mohon jangan diteruskan ke orang lain.';
   }
 
-  /// Demo mode keeps the old two-step flow: make a link, then share it.
+  /// Demo mode: make a 10-minute link and show Copy / Share in-app.
   void _createDemo() {
     final res = _repo.createCommitteeInvite(_position);
     setState(() {
@@ -720,32 +715,22 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
     });
   }
 
-  /// Cloud mode, one tap: make a 10-minute link for this number and open
-  /// WhatsApp with the message ready. [resend] replaces the previous link.
-  Future<void> _sendViaWhatsApp({bool resend = false}) async {
+  /// Cloud mode: make a 10-minute one-person invite link directly in-app
+  /// without requiring a phone number, then copy or share it cleanly.
+  Future<void> _createCloud({bool replacePrevious = false}) async {
     if (_busy) return;
     final rpc = _rpc;
     if (rpc == null) return;
-    final number = resend
-        ? _sentTo
-        : AppInputValidators.toWhatsAppNumber(_phone.text);
-    if (number == null) {
-      setState(() => _error = context.l10n.invitePhoneRequired);
-      return;
-    }
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
       final old = _invite;
-      if (resend && old != null && old.isUsableAt(_repo.nowWib)) {
+      if (replacePrevious && old != null && old.isUsableAt(_repo.nowWib)) {
         await rpc.revokeInvite(old.code);
       }
-      final res = await rpc.createCommitteeInvite(
-        _position.serverCode,
-        targetPhone: number,
-      );
+      final res = await rpc.createCommitteeInvite(_position.serverCode);
       if (!mounted) return;
       if (res.isFailure) {
         setState(() => _error = res.errorOrNull!.message);
@@ -760,30 +745,26 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
         expiresAtWib: now.add(ComplexInvite.committeeValidity),
         createdByName: _repo.currentUser.fullName,
       );
-      setState(() {
-        _sentTo = number;
-        _invite = invite;
-      });
+      setState(() => _invite = invite);
       _watchExpiry(invite);
       unawaited(HapticFeedback.mediumImpact());
-      final opened = await ShareService.openWhatsApp(
-        phone: number,
-        text: _message(invite),
-      );
-      if (!opened && mounted) {
-        ScaffoldMessenger.maybeOf(context)
-          ?..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(content: Text(context.l10n.inviteCopiedPasteWa)),
-          );
-      }
       await _refreshFromServer();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  /// Redraws once the link passes 10 minutes, so "Kirim ulang" shows.
+  Future<void> _copyLink(BuildContext context, ComplexInvite invite) async {
+    unawaited(HapticFeedback.lightImpact());
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final copied = context.l10n.inviteLinkCopied;
+    await Clipboard.setData(ClipboardData(text: invite.link));
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(copied)));
+  }
+
+  /// Redraws once the link passes 10 minutes, so "Buat link baru" shows.
   void _watchExpiry(ComplexInvite invite) {
     _expiryTick?.cancel();
     final left = invite.expiresAtWib.difference(_repo.nowWib);
@@ -797,9 +778,7 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
     _expiryTick?.cancel();
     setState(() {
       _invite = null;
-      _sentTo = null;
       _error = null;
-      _phone.clear();
     });
   }
 
@@ -901,74 +880,92 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
     return null;
   }
 
+  List<Widget> _buildShareInviteBlock(
+    BuildContext context,
+    ComplexInvite invite, {
+    required bool cloud,
+  }) {
+    final l10n = context.l10n;
+    final now = _repo.nowWib;
+    final expired = !now.isBefore(invite.expiresAtWib);
+    return <Widget>[
+      const SizedBox(height: 14),
+      _CodeBox(code: invite.code, link: invite.link),
+      const SizedBox(height: 10),
+      Container(
+        key: const ValueKey<String>('invite_sent_card'),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: expired ? AppColors.warningBg : AppColors.successBg,
+          borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+        ),
+        child: Text(
+          expired
+              ? l10n.inviteExpiredMakeNew
+              : l10n.inviteLinkActiveUntil(
+                  WibDateTime.formatClock(invite.expiresAtWib),
+                ),
+          style: TextStyle(
+            fontSize: 14,
+            height: 1.4,
+            color: expired ? AppColors.warningText : AppColors.successText,
+          ),
+        ),
+      ),
+      const SizedBox(height: 12),
+      Row(
+        children: <Widget>[
+          Expanded(
+            child: AppPrimaryButton(
+              key: const ValueKey<String>('invite_copy_btn'),
+              label: l10n.inviteCopyLinkBtn,
+              icon: Icons.copy_rounded,
+              onPressed: _busy
+                  ? null
+                  : () => unawaited(_copyLink(context, invite)),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: AppSecondaryButton(
+              key: const ValueKey<String>('invite_share_btn'),
+              label: l10n.inviteShareLinkBtn,
+              icon: Icons.share_rounded,
+              onPressed: _busy
+                  ? null
+                  : () => unawaited(_share(context, _message(invite))),
+            ),
+          ),
+        ],
+      ),
+      if (cloud && expired) ...<Widget>[
+        const SizedBox(height: 6),
+        TextButton.icon(
+          key: const ValueKey<String>('invite_renew_btn'),
+          onPressed: _busy
+              ? null
+              : () => unawaited(_createCloud(replacePrevious: true)),
+          icon: const Icon(Icons.refresh_rounded, size: 18),
+          label: Text(l10n.inviteRenewLinkBtn),
+        ),
+      ],
+      const SizedBox(height: 4),
+      TextButton(
+        key: const ValueKey<String>('invite_other_position_btn'),
+        onPressed: _busy ? null : _startOver,
+        child: Text(l10n.inviteMakeAnotherBtn),
+      ),
+    ];
+  }
+
   List<Widget> _cloudForm(BuildContext context) {
     final l10n = context.l10n;
     final invite = _invite;
-    final sentTo = _sentTo;
-    if (invite != null && sentTo != null) {
-      final now = _repo.nowWib;
-      final expired = !now.isBefore(invite.expiresAtWib);
-      return <Widget>[
-        const SizedBox(height: 14),
-        Container(
-          key: const ValueKey<String>('invite_sent_card'),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: expired ? AppColors.warningBg : AppColors.successBg,
-            borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-          ),
-          child: Text(
-            expired
-                ? l10n.inviteExpiredResend
-                : l10n.inviteSentTo(
-                    AppInputValidators.formatIndonesianPhone(sentTo),
-                    WibDateTime.formatClock(invite.expiresAtWib),
-                  ),
-            style: TextStyle(
-              fontSize: 14,
-              height: 1.4,
-              color: expired ? AppColors.warningText : AppColors.successText,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        AppPrimaryButton(
-          key: const ValueKey<String>('invite_resend_btn'),
-          label: l10n.inviteResend,
-          icon: Icons.send_rounded,
-          onPressed: _busy
-              ? null
-              : () => unawaited(_sendViaWhatsApp(resend: true)),
-        ),
-        const SizedBox(height: 4),
-        TextButton(
-          key: const ValueKey<String>('invite_other_number_btn'),
-          onPressed: _busy ? null : _startOver,
-          child: Text(l10n.inviteOtherNumber),
-        ),
-      ];
+    if (invite != null) {
+      return _buildShareInviteBlock(context, invite, cloud: true);
     }
     return <Widget>[
-      const SizedBox(height: 12),
-      TextField(
-        key: const ValueKey<String>('invite_phone_field'),
-        controller: _phone,
-        keyboardType: TextInputType.phone,
-        inputFormatters: AppInputFormatters.phone,
-        decoration: InputDecoration(
-          labelText: l10n.invitePhoneLabel,
-          hintText: l10n.invitePhoneHint,
-          prefixIcon: const Icon(Icons.chat_rounded),
-          suffixIcon: ContactPickerIconButton(
-            mediaService: _repo.mediaOcrService,
-            phoneController: _phone,
-          ),
-        ),
-        onChanged: (_) {
-          if (_error != null) setState(() => _error = null);
-        },
-      ),
-      const SizedBox(height: 8),
+      const SizedBox(height: 10),
       Text(
         l10n.inviteApprovalNote,
         key: const ValueKey<String>('invite_bound_note'),
@@ -980,10 +977,10 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
       ),
       const SizedBox(height: 16),
       AppPrimaryButton(
-        key: const ValueKey<String>('invite_send_wa_btn'),
-        label: l10n.inviteSendWhatsApp,
-        icon: Icons.send_rounded,
-        onPressed: _busy ? null : () => unawaited(_sendViaWhatsApp()),
+        key: const ValueKey<String>('invite_create_btn'),
+        label: l10n.inviteCreateLinkBtn(_position.label),
+        icon: Icons.link_rounded,
+        onPressed: _busy ? null : () => unawaited(_createCloud()),
       ),
     ];
   }
@@ -1004,8 +1001,7 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
     final isRejected = !isJoined && i.joinRequestStatus == 'ditolak';
     final isCancelledByPerson =
         !isJoined && i.joinRequestStatus == 'dibatalkan';
-    final isRequestExpired =
-        !isJoined && i.joinRequestStatus == 'kedaluwarsa';
+    final isRequestExpired = !isJoined && i.joinRequestStatus == 'kedaluwarsa';
     final isRevoked =
         !isJoined &&
         !isPendingApproval &&
@@ -1210,7 +1206,7 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
                 selected: _position == p,
                 onSelected: (_) => setState(() {
                   _position = p;
-                  if (!cloud) _invite = null;
+                  _invite = null;
                   _error = null;
                 }),
               ),
@@ -1256,20 +1252,12 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
           if (invite == null)
             AppPrimaryButton(
               key: const ValueKey<String>('invite_create_btn'),
-              label: 'Buat link ${_position.label}',
+              label: l10n.inviteCreateLinkBtn(_position.label),
               icon: Icons.link_rounded,
               onPressed: _createDemo,
             )
-          else ...<Widget>[
-            _CodeBox(code: invite.code, link: invite.link),
-            const SizedBox(height: 12),
-            AppPrimaryButton(
-              key: const ValueKey<String>('invite_share_btn'),
-              label: l10n.inviteSendWhatsApp,
-              icon: Icons.send_rounded,
-              onPressed: () => unawaited(_share(context, _message(invite))),
-            ),
-          ],
+          else
+            ..._buildShareInviteBlock(context, invite, cloud: false),
         ],
         if (_error != null) ...<Widget>[
           const SizedBox(height: 10),
@@ -4248,6 +4236,8 @@ class _CommitteeJoinRequestsCardState extends State<CommitteeJoinRequestsCard>
       const <RemoteCommitteeJoinRequest>[];
   String? _busyId;
   String? _error;
+  StreamSubscription<Map<String, dynamic>>? _pushSub;
+  bool _pushListened = false;
 
   /// The last list could not be loaded; shown instead of hiding the card.
   String? _loadError;
@@ -4269,6 +4259,24 @@ class _CommitteeJoinRequestsCardState extends State<CommitteeJoinRequestsCard>
   void didChangeDependencies() {
     super.didChangeDependencies();
     startReloading();
+    if (!_pushListened) {
+      _pushListened = true;
+      final push = AppSessionScope.maybeOf(context)?.cloudAuth?.pushService;
+      if (push != null) {
+        _pushSub = push.foregroundMessages.listen((data) {
+          final type = (data['type'] as String? ?? '').trim().toLowerCase();
+          if (type == 'committee_join_request') {
+            unawaited(_load());
+          }
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _pushSub?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {

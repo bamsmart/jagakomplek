@@ -695,7 +695,7 @@
   "joinRequestRejected": "{name}'s request was rejected.",
   "joinWaitingTitle": "Waiting for approval",
   "joinWaitingBody": "The officer who invited you has been told. Once they approve, you can go straight in as an officer.",
-  "joinWaitingCheck": "Check again",
+  "joinWaitingCheck": "Refresh & check status",
   "joinWaitingStill": "Not approved yet. Try again in a moment.",
   "inviteCopiedPasteWa": "Copied. Paste it in WhatsApp.",
   "bankChangeListTitle": "Bank account changes",
@@ -801,7 +801,7 @@
   "inviteRowRejected": "Rejected",
   "inviteRowExpired": "Not decided within 24 hours, request closed",
   "inviteRowCancelled": "Withdrawn by the person",
-  "joinWaitingAuto": "This screen checks by itself every 30 seconds.",
+  "joinWaitingAuto": "This screen checks by itself every 10 seconds.",
   "joinCancelRequest": "Withdraw request",
   "joinCancelConfirmTitle": "Withdraw request?",
   "joinCancelConfirmBody": "The officers can no longer approve this request. To join later you need a new link.",
@@ -847,7 +847,7 @@
     "placeholders": { "phone": { "type": "String" } }
   },
   "inviteSheetTitle": "Invite officer",
-  "inviteSheetSubtitle": "Pick a position, enter their WhatsApp number, then send. Once they open the link, just tap Approve.",
+  "inviteSheetSubtitle": "Pick a position, then create a link to share. Once they open the link, just tap Approve.",
   "inviteHistoryTitle": "Invite history",
   "inviteRowWaitingOpen": "Waiting to be opened · valid until {time} WIB",
   "@inviteRowWaitingOpen": {
@@ -871,5 +871,19 @@
   "inviteWarnActiveLink": "There is still an unopened {role} link ({code}). Resend that link, or revoke it first before creating a new one.",
   "@inviteWarnActiveLink": {
     "placeholders": { "role": { "type": "String" }, "code": { "type": "String" } }
-  }
+  },
+  "inviteCreateLinkBtn": "Create {role} link",
+  "inviteLinkActiveUntil": "Link is active until {time} WIB and can only be used by one person.",
+  "inviteExpiredMakeNew": "Link is past 10 minutes. Create a new link so it can still be opened.",
+  "inviteCopyLinkBtn": "Copy link",
+  "inviteShareLinkBtn": "Share",
+  "inviteLinkCopied": "Invite link copied.",
+  "inviteMakeAnotherBtn": "Pick another position",
+  "inviteRenewLinkBtn": "Create new link",
+  "joinApprovedSuccess": "Welcome! You are now active as {role}.",
+  "setupCommitteeGuide": "Easy steps:\n1. Pick a position (e.g. Treasurer).\n2. Tap Create link.\n3. Copy or share the link with them.",
+  "setupCommitteeHint": "Tap \"Create link\" above to continue to the next step.",
+  "joinApprovedReadyTitle": "Your request has been approved",
+  "joinApprovedEnterBtn": "Refresh & enter",
+  "appVersionLabel": "Version {version}"
 }

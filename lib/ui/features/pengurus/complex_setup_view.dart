@@ -398,6 +398,7 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
 
   List<Widget> _pengurusStage() {
     final ok = _hasInvitedCommittee;
+    final l10n = context.l10n;
     return <Widget>[
       AppSurfaceCard(
         padding: const EdgeInsets.all(18),
@@ -408,12 +409,7 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
               'Undang 1 pengurus dulu',
               'Supaya ada pengurus lain yang membantu cek pembayaran dan kas.',
             ),
-            _simpleGuideBox(
-              'Cara mudah:\n'
-              '1. Pilih jabatan (misal Bendahara).\n'
-              '2. Ketuk tombol Buat link.\n'
-              '3. Kirim link lewat WhatsApp ke orangnya.',
-            ),
+            _simpleGuideBox(l10n.setupCommitteeGuide),
             const SizedBox(height: 14),
             InviteCommitteePanel(_repo, showTitle: false),
           ],
@@ -422,7 +418,7 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
       const SizedBox(height: 14),
       if (!ok)
         Text(
-          'Ketuk "Buat link" di atas untuk lanjut ke langkah berikutnya.',
+          l10n.setupCommitteeHint,
           key: const ValueKey<String>('setup_pengurus_hint'),
           style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
         ),

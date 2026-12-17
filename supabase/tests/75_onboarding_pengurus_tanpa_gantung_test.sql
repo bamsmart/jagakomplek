@@ -1,9 +1,10 @@
 -- supabase/tests/75_onboarding_pengurus_tanpa_gantung_test.sql
--- 0118: satu rumah satu pengurus, permintaan pengurus kedaluwarsa 24 jam,
--- pembuka link bisa membatalkan, dan pembuka link tahu hasil permintaannya.
+-- 0118 & 0123: satu rumah satu pengurus, permintaan pengurus kedaluwarsa 24 jam,
+-- pembuka link bisa membatalkan, pembuka link tahu hasil permintaannya, rumah
+-- langsung aktif setelah disetujui, dan pending candidate bisa daftar FCM.
 -- Lihat docs/usecase/Onboarding.md.
 BEGIN;
-SELECT plan(31);
+SELECT plan(34);
 
 CREATE OR REPLACE FUNCTION pg_temp.as_user(p_sub TEXT)
 RETURNS VOID
@@ -278,17 +279,31 @@ SELECT is(
 );
 RESET ROLE;
 
--- 27-28. Hapus akun menutup permintaan yang menunggu.
+-- 27-28. Rumah bendahara langsung aktif setelah disetujui (0123), dan hapus akun menutup pendaftaran yang menunggu.
 SELECT ok(
-  EXISTS (SELECT 1 FROM registration_requests rr JOIN users u ON u.id = rr.user_id
-          WHERE u.auth_uid = 't75_bendahara' AND rr.status = 'pending'),
-  '27. Bendahara yang baru disetujui punya pendaftaran rumah yang menunggu'
+  EXISTS (
+    SELECT 1 FROM house_members hm
+    JOIN users u ON u.id = hm.user_id
+    WHERE u.auth_uid = 't75_bendahara' AND hm.is_active
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM registration_requests rr
+    JOIN users u ON u.id = rr.user_id
+    WHERE u.auth_uid = 't75_bendahara' AND rr.status = 'pending'
+  ),
+  '27. Bendahara yang baru disetujui langsung punya rumah aktif tanpa menunggu persetujuan pengurus lain'
 );
-SELECT id AS uid_b FROM users WHERE auth_uid = 't75_bendahara' \gset
-UPDATE users SET auth_uid = NULL, is_active = FALSE WHERE id = :'uid_b';
+
+INSERT INTO users (id, complex_id, auth_uid, full_name, phone, primary_role, is_approved)
+VALUES ('75000000-0000-4000-8000-000000000002', :'cx', 't75_hapus', 'Warga Hapus', '081275000109',
+        'warga', FALSE);
+INSERT INTO registration_requests (complex_id, user_id, proposed_block, proposed_number, member_type, house_status, status)
+VALUES (:'cx', '75000000-0000-4000-8000-000000000002', 'F', '09', 'owner', 'occupied', 'pending');
+UPDATE users SET auth_uid = NULL, is_active = FALSE
+WHERE id = '75000000-0000-4000-8000-000000000002';
 SELECT ok(
   NOT EXISTS (SELECT 1 FROM registration_requests rr
-              WHERE rr.user_id = :'uid_b' AND rr.status = 'pending'),
+              WHERE rr.user_id = '75000000-0000-4000-8000-000000000002' AND rr.status = 'pending'),
   '28. Setelah akun dihapus, pendaftaran rumahnya tidak lagi menunggu'
 );
 
@@ -303,6 +318,33 @@ SELECT ok(
   NOT has_function_privilege('anon', 'public.cancel_my_committee_join_request(text)', 'EXECUTE')
   AND has_function_privilege('authenticated', 'public.cancel_my_committee_join_request(text)', 'EXECUTE'),
   '30. Batal permintaan hanya untuk akun yang masuk'
+);
+
+-- 31-33. 0123: preview_invite mengembalikan status 'approved' setelah disetujui, dan calon menunggu bisa daftar/cleanup token FCM.
+SELECT pg_temp.as_user('t75_bendahara');
+SELECT is(
+  ((public.preview_invite(:'inv_b')) ->> 'status') || '/' || ((public.preview_invite(:'inv_b')) ->> 'complex_id'),
+  'approved/' || :'cx',
+  '31. preview_invite mengembalikan status approved untuk calon yang sudah disetujui'
+);
+RESET ROLE;
+
+SELECT pg_temp.as_user('t75_ketua');
+SELECT public.create_committee_invite('sekretaris') AS inv_fcm \gset
+RESET ROLE;
+SELECT pg_temp.as_user('t75_calon_fcm');
+SELECT public.accept_committee_invite_v2(:'inv_fcm', 'Calon FCM', '081275000110', 'G', '01', 'occupied');
+SELECT lives_ok(
+  $q$SELECT public.upsert_push_token('t75-pending-fcm-token', 'android')$q$,
+  '32. Calon pengurus yang menunggu persetujuan bisa menyimpan token FCM sementara'
+);
+RESET ROLE;
+SELECT pg_temp.as_user('t75_calon_fcm');
+SELECT public.cancel_my_committee_join_request(:'inv_fcm');
+RESET ROLE;
+SELECT ok(
+  NOT EXISTS (SELECT 1 FROM push_tokens WHERE token = 't75-pending-fcm-token'),
+  '33. Token FCM sementara dibersihkan saat permintaan dibatalkan'
 );
 
 SELECT * FROM finish();

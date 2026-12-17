@@ -4277,7 +4277,7 @@ abstract class AppLocalizations {
   /// No description provided for @joinWaitingCheck.
   ///
   /// In id, this message translates to:
-  /// **'Cek lagi'**
+  /// **'Muat ulang & cek status'**
   String get joinWaitingCheck;
 
   /// No description provided for @joinWaitingStill.
@@ -4913,7 +4913,7 @@ abstract class AppLocalizations {
   /// No description provided for @joinWaitingAuto.
   ///
   /// In id, this message translates to:
-  /// **'Layar ini memeriksa sendiri setiap 30 detik.'**
+  /// **'Layar ini memeriksa sendiri setiap 10 detik.'**
   String get joinWaitingAuto;
 
   /// No description provided for @joinCancelRequest.
@@ -5045,7 +5045,7 @@ abstract class AppLocalizations {
   /// No description provided for @inviteSheetSubtitle.
   ///
   /// In id, this message translates to:
-  /// **'Pilih jabatan, isi nomor WhatsApp-nya, lalu kirim. Setelah orangnya membuka link, Anda tinggal menekan Setujui.'**
+  /// **'Pilih jabatan, lalu buat link untuk dibagikan. Setelah orangnya membuka link, Anda tinggal menekan Setujui.'**
   String get inviteSheetSubtitle;
 
   /// No description provided for @inviteHistoryTitle.
@@ -5101,6 +5101,90 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Masih ada link {role} yang belum dibuka ({code}). Kirim ulang link itu, atau batalkan dulu sebelum membuat yang baru.'**
   String inviteWarnActiveLink(String role, String code);
+
+  /// No description provided for @inviteCreateLinkBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Buat link {role}'**
+  String inviteCreateLinkBtn(String role);
+
+  /// No description provided for @inviteLinkActiveUntil.
+  ///
+  /// In id, this message translates to:
+  /// **'Link aktif sampai {time} WIB dan hanya bisa dipakai satu orang.'**
+  String inviteLinkActiveUntil(String time);
+
+  /// No description provided for @inviteExpiredMakeNew.
+  ///
+  /// In id, this message translates to:
+  /// **'Link sudah lewat 10 menit. Buat link baru agar tetap bisa dibuka.'**
+  String get inviteExpiredMakeNew;
+
+  /// No description provided for @inviteCopyLinkBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Salin link'**
+  String get inviteCopyLinkBtn;
+
+  /// No description provided for @inviteShareLinkBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Bagikan'**
+  String get inviteShareLinkBtn;
+
+  /// No description provided for @inviteLinkCopied.
+  ///
+  /// In id, this message translates to:
+  /// **'Link undangan disalin.'**
+  String get inviteLinkCopied;
+
+  /// No description provided for @inviteMakeAnotherBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih jabatan lain'**
+  String get inviteMakeAnotherBtn;
+
+  /// No description provided for @inviteRenewLinkBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Buat link baru'**
+  String get inviteRenewLinkBtn;
+
+  /// No description provided for @joinApprovedSuccess.
+  ///
+  /// In id, this message translates to:
+  /// **'Selamat! Anda resmi bergabung sebagai {role}.'**
+  String joinApprovedSuccess(String role);
+
+  /// No description provided for @setupCommitteeGuide.
+  ///
+  /// In id, this message translates to:
+  /// **'Cara mudah:\n1. Pilih jabatan (misal Bendahara).\n2. Ketuk tombol Buat link.\n3. Salin atau bagikan link ke orangnya.'**
+  String get setupCommitteeGuide;
+
+  /// No description provided for @setupCommitteeHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Ketuk \"Buat link\" di atas untuk lanjut ke langkah berikutnya.'**
+  String get setupCommitteeHint;
+
+  /// No description provided for @joinApprovedReadyTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Permintaan Anda sudah disetujui'**
+  String get joinApprovedReadyTitle;
+
+  /// No description provided for @joinApprovedEnterBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Muat ulang & masuk'**
+  String get joinApprovedEnterBtn;
+
+  /// No description provided for @appVersionLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Versi {version}'**
+  String appVersionLabel(String version);
 }
 
 class _AppLocalizationsDelegate
