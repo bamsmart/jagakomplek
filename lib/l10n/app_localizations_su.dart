@@ -2792,7 +2792,7 @@ class AppLocalizationsSu extends AppLocalizations {
   String get inviteRowRejected => 'Ditolak';
 
   @override
-  String get inviteRowExpired => 'Teu diputuskeun 7 dinten, pamundut ditutup';
+  String get inviteRowExpired => 'Teu diputuskeun 24 jam, pamundut ditutup';
 
   @override
   String get inviteRowCancelled => 'Dibolaykeun ku jalmana';

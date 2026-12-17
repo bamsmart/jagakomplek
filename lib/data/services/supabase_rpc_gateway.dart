@@ -278,7 +278,7 @@ final class SupabaseErrorMapper {
     ),
     (
       'JOIN_REQUEST_EXPIRED',
-      'Permintaan ini sudah lebih dari 7 hari. Kirim link undangan baru.',
+      'Permintaan ini sudah lebih dari 24 jam. Kirim link undangan baru.',
     ),
     (
       'TOO_NEW',
@@ -898,7 +898,7 @@ final class SupabaseErrorMapper {
     ),
     (
       'JOIN_REQUEST_EXPIRED',
-      'Permintaan ini sudah lebih dari 7 hari. Kirim link undangan baru.',
+      'Permintaan ini sudah lebih dari 24 jam. Kirim link undangan baru.',
     ),
   ];
 
@@ -4181,7 +4181,7 @@ enum RemoteInviteStatus {
   pendingApproval,
 
   /// The caller's request on this committee link was rejected (0079), ran
-  /// out after 7 days or was withdrawn (0118, see [RemoteInvitePreview.requestStatus]).
+  /// out after 24 hours or was withdrawn (0118, see [RemoteInvitePreview.requestStatus]).
   rejected,
 }
 

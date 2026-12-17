@@ -2790,7 +2790,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inviteRowRejected => 'Rejected';
 
   @override
-  String get inviteRowExpired => 'Not decided within 7 days, request closed';
+  String get inviteRowExpired => 'Not decided within 24 hours, request closed';
 
   @override
   String get inviteRowCancelled => 'Withdrawn by the person';

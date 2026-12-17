@@ -4901,7 +4901,7 @@ abstract class AppLocalizations {
   /// No description provided for @inviteRowExpired.
   ///
   /// In id, this message translates to:
-  /// **'Tidak diputuskan 7 hari, permintaan ditutup'**
+  /// **'Tidak diputuskan 24 jam, permintaan ditutup'**
   String get inviteRowExpired;
 
   /// No description provided for @inviteRowCancelled.

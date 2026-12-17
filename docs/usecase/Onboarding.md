@@ -81,7 +81,7 @@ Rute aplikasi (`lib/ui/routing/app_router.dart`): `login /masuk`, `startChoice /
 | A1 | Membuat komplek dan membuka undangan wajib akun asli, bukan anonim. | `create_complex_v2`, `preview_invite`, `accept_*` (`ANONYMOUS_NOT_ALLOWED`) |
 | A2 | Link pengurus berlaku 10 menit, sekali pakai, terikat satu nomor WhatsApp tujuan. Jabatan ketua tidak bisa diundang. | `create_committee_invite` (0079, 0118) |
 | A3 | Membuka link pengurus **tidak** memberi akses. Akses baru ada setelah pengurus inti lain menekan Setujui. | `accept_committee_invite_v2`, `decide_committee_join_request` |
-| A4 | Permintaan pengurus yang 7 hari tidak diputuskan menjadi `kedaluwarsa`. | `app.expire_committee_join_requests` + pg_cron harian (0118) |
+| A4 | Permintaan pengurus yang 24 jam tidak diputuskan menjadi `kedaluwarsa`. Link undangannya sendiri hanya berlaku 10 menit untuk dibuka dan diisi. | `app.expire_committee_join_requests` + pg_cron tiap jam (0118) |
 | A5 | Pembuka link boleh membatalkan permintaannya sendiri selama masih `menunggu`. | `cancel_my_committee_join_request` (0118) |
 | A6 | **Satu rumah satu pengurus.** Calon pengurus tidak boleh memakai rumah yang sudah dipakai pengurus aktif, atau rumah yang sedang diajukan calon pengurus lain. Dicek di tiga tempat: saat membuat undangan untuk warga terpilih, saat link dibuka, dan sekali lagi saat Setujui ditekan. | `app.house_committee_holder` (0118), kode `HOUSE_HAS_COMMITTEE` |
 | A7 | Pesan A6 untuk calon pengurus tidak menyebut nama orang lain (dia belum anggota). Pesan untuk pengurus inti menyebut nama dan jabatan pemakai rumah. | `accept_committee_invite_v2`, `decide_committee_join_request`, `list_committee_join_requests` |
@@ -129,8 +129,8 @@ Rute aplikasi (`lib/ui/routing/app_router.dart`): `login /masuk`, `startChoice /
                      │  menunggu   │◀─ status tetap menunggu, pengurus diminta Tolak
                      └─────────────┘
        │             │              │                  │
-       │ Setujui     │ Tolak        │ Batalkan         │ 7 hari tanpa keputusan
-       │ (pengurus   │ (pengurus    │ (pembuka link)   │ (cron harian, atau saat
+       │ Setujui     │ Tolak        │ Batalkan         │ 24 jam tanpa keputusan
+       │ (pengurus   │ (pengurus    │ (pembuka link)   │ (cron tiap jam, atau saat
        │  inti lain) │  inti lain)  │                  │  permintaan dibaca)
        ▼             ▼              ▼                  ▼
  ┌───────────┐ ┌───────────┐ ┌─────────────┐ ┌──────────────┐
@@ -157,7 +157,7 @@ Akun pembuka link dihapus selagi menunggu → 'dibatalkan' (trigger 0118).
       │         │ +alasan  │ (pendaftar,     │ pengurus kedua       │
       │         │          │  atau akun      │ (finance_approvals)  │
       ▼         ▼          │  dihapus)       └──────────────────────┘
-┌──────────┐ ┌──────────┐  │                    │ Setujui      │ Tolak / 7 hari
+┌──────────┐ ┌──────────┐  │                    │ Setujui      │ Tolak / 24 jam
 │ approved │ │ rejected │  │                    ▼              ▼
 │ (akhir)  │ └──────────┘  ▼               approved     kembali 'pending' [CELAH H9]
 └──────────┘   │    │   ┌───────────┐
@@ -294,7 +294,7 @@ Diagram lengkap ada di `docs/usecase/Pergantian_pengurus.md` bagian 3.3. Ringkas
 - 7c. Aplikasi pengurus berada di latar belakang: saat dibuka lagi kartu memuat ulang.
 - 8a. Penyetuju menekan **Tolak**: status `ditolak`. Calon yang sudah warga komplek mendapat notifikasi `committee_join_rejected`. Calon baru melihat hasilnya di layar menunggu: "Permintaan Anda ditolak pengurus. Hubungi pengurus yang mengundang kalau ini keliru."
 - 6a. Calon menekan **Batalkan permintaan** (UC-05).
-- 6b. Tidak ada yang memutuskan dalam 7 hari (UC-04).
+- 6b. Tidak ada yang memutuskan dalam 24 jam (UC-04).
 - 4a. Calon mengisi rumah yang sudah dipakai pengurus lain (UC-06).
 
 **Pengecualian**: `FORBIDDEN`, `INVALID_ROLE`, `TOO_NEW`, `INVALID_TARGET`, `INVALID_TARGET_PHONE`, `INVITE_LIMIT`, `RATE_LIMITED`, `ANONYMOUS_NOT_ALLOWED`, `TOO_MANY_ATTEMPTS`, `INVITE_NOT_FOUND`, `INVITE_REVOKED`, `INVITE_USED`, `INVITE_EXPIRED`, `INVALID_NAME`, `INVALID_PHONE`, `INVALID_ADDRESS`, `INVALID_HOUSE_STATUS`, `ALREADY_MEMBER`, `HOUSE_HAS_COMMITTEE`, `NOT_FOUND`, `JOIN_REQUEST_CLOSED`, `JOIN_REQUEST_EXPIRED`.
@@ -316,18 +316,18 @@ Semua sudah diperbaiki (lihat bagian 13).
 | | |
 | --- | --- |
 | **Aktor utama** | Server |
-| **Prasyarat** | Permintaan `menunggu` lebih dari 7 hari. |
+| **Prasyarat** | Permintaan `menunggu` lebih dari 24 jam. |
 | **Pemicu** | pg_cron `jk-committee-join-requests-expire` (03.20 UTC setiap hari), atau RPC yang membaca permintaan (`list_committee_join_requests`, `preview_invite`, `accept_committee_invite_v2`). |
 | **Pascakondisi** | Status `kedaluwarsa`, undangan disentuh (`updated_at`) supaya HP pengurus memuat ulang. |
 | **RPC** | `app.expire_committee_join_requests(p_complex_id)` (hanya service_role). |
 
 **Alur utama**
 1. Server menutup permintaan lama.
-2. Kartu pengurus tidak lagi menampilkannya. Baris undangan menulis "Tidak diputuskan 7 hari, permintaan ditutup".
-3. Layar menunggu calon menampilkan "Permintaan Anda tidak diputuskan pengurus dalam 7 hari, jadi ditutup. Minta link baru …".
+2. Kartu pengurus tidak lagi menampilkannya. Baris undangan menulis "Tidak diputuskan 24 jam, permintaan ditutup".
+3. Layar menunggu calon menampilkan "Permintaan Anda tidak diputuskan pengurus dalam 24 jam, jadi ditutup. Minta link baru …".
 
 **Alur alternatif**
-- 1a. Pengurus menekan Setujui pada permintaan yang baru lewat 7 hari sebelum cron berjalan: server menolak dengan `JOIN_REQUEST_EXPIRED` dan pesan "Permintaan ini sudah lebih dari 7 hari dan ditutup. Kirim link undangan baru kalau masih perlu." (perilaku ini dipertahankan supaya aplikasi versi lama tidak salah mengira berhasil).
+- 1a. Pengurus menekan Setujui pada permintaan yang baru lewat 24 jam sebelum cron berjalan: server menolak dengan `JOIN_REQUEST_EXPIRED` dan pesan "Permintaan ini sudah lebih dari 24 jam dan ditutup. Kirim link undangan baru kalau masih perlu." (perilaku ini dipertahankan supaya aplikasi versi lama tidak salah mengira berhasil).
 
 ---
 
@@ -350,7 +350,7 @@ Semua sudah diperbaiki (lihat bagian 13).
 | | |
 | --- | --- |
 | **Aktor utama** | Calon pengurus, pengundang, penyetuju |
-| **Prasyarat** | Rumah yang diisi (atau rumah warga terpilih) sudah dipakai pengurus aktif, sedang diajukan pengurus aktif (pendaftaran rumah menunggu), atau sedang diajukan calon pengurus lain yang permintaannya masih `menunggu` (7 hari terakhir). Orang yang sama tidak dihitung. |
+| **Prasyarat** | Rumah yang diisi (atau rumah warga terpilih) sudah dipakai pengurus aktif, sedang diajukan pengurus aktif (pendaftaran rumah menunggu), atau sedang diajukan calon pengurus lain yang permintaannya masih `menunggu` (24 jam terakhir). Orang yang sama tidak dihitung. |
 | **Pemicu** | Salah satu dari tiga titik cek di bawah. |
 | **Pascakondisi** | Tidak ada dua pengurus yang tercatat di satu rumah. |
 | **RPC / fungsi** | `app.house_committee_holder` (pencocokan blok/nomor memakai `app.normalize_house_block` dan `app.normalize_house_number`, jadi " a " = "A" dan "001" = "1"), `app.user_house_addresses`. |
@@ -554,7 +554,7 @@ Rincian ada di `docs/usecase/Pergantian_pengurus.md`. Yang menyentuh onboarding:
 | Objek | Status tidak akhir | Jalan keluar | Siapa/apa yang menjalankan | Batas waktu |
 | --- | --- | --- | --- | --- |
 | Link pengurus | aktif | dipakai, dicabut, kedaluwarsa | calon, pengundang, waktu | 10 menit |
-| Permintaan pengurus | menunggu | disetujui, ditolak, dibatalkan, kedaluwarsa | penyetuju, calon, cron | 7 hari |
+| Permintaan pengurus | menunggu | disetujui, ditolak, dibatalkan, kedaluwarsa | penyetuju, calon, cron | 24 jam |
 | Layar menunggu calon pengurus | menunggu | masuk dasbor, pesan ditolak/kedaluwarsa/dibatalkan, batal sendiri | pemeriksaan 30 detik + saat dibuka | ikut permintaan |
 | Kartu Setujui pengurus | muncul/tersembunyi | dimuat ulang saat undangan berubah, saat aplikasi dibuka, atau tombol "Muat ulang" | realtime `complex_invites` | — |
 | Pendaftaran rumah | pending | approved, rejected, cancelled | pengurus, pendaftar, hapus akun | **tidak ada** [CELAH H10] |
@@ -589,7 +589,7 @@ Pesan yang dilihat pengguna berasal dari HINT server. Untuk `HOUSE_HAS_COMMITTEE
 | `ALREADY_MEMBER` | Sudah memegang jabatan itu | — |
 | **`HOUSE_HAS_COMMITTEE`** | Rumah sudah dipakai pengurus lain (A6) | Lihat tabel UC-06. |
 | `JOIN_REQUEST_CLOSED` | Permintaan sudah diputuskan, dibatalkan, atau kedaluwarsa | Pesan menyebut alasannya. |
-| `JOIN_REQUEST_EXPIRED` | Setujui pada permintaan lebih dari 7 hari | Kirim link undangan baru kalau masih perlu. |
+| `JOIN_REQUEST_EXPIRED` | Setujui pada permintaan lebih dari 24 jam | Kirim link undangan baru kalau masih perlu. |
 | `NOT_FOUND` | Permintaan tidak ada / bukan milik akun ini | Permintaan tidak ditemukan. |
 | `FORBIDDEN` | Bukan pengurus inti, atau menyetujui permintaan sendiri | — |
 | `OTHER_REGISTRATION_PENDING` | Masih ada pendaftaran menunggu di komplek lain | Batalkan pendaftaran tersebut dulu. |
@@ -627,12 +627,12 @@ Keputusan yang diambil saat 0118 dibuat, dengan pilihan paling aman. **Perlu dik
 
 | # | Keputusan | Alasan |
 | --- | --- | --- |
-| K1 | Permintaan pengurus kedaluwarsa setelah 7 hari (sama dengan batas Setujui yang sudah ada). | Tidak ada status yang tinggal selamanya. |
-| K2 | Calon pengurus yang masih menunggu (7 hari terakhir) ikut "memakai" rumah, jadi dua calon tidak bisa mengajukan rumah yang sama bersamaan. | Mencegah dua-duanya disetujui. |
+| K1 | Ketua punya 24 jam untuk menyetujui calon pengurus; lewat itu permintaannya kedaluwarsa (dipilih Bams, 17 Des 2026; sebelumnya 7 hari). Link undangan tetap hanya berlaku 10 menit untuk dibuka dan diisi. | Tidak ada status yang tinggal lama, dan ketua tetap sempat membuka notifikasi. |
+| K2 | Calon pengurus yang masih menunggu (24 jam terakhir) ikut "memakai" rumah, jadi dua calon tidak bisa mengajukan rumah yang sama bersamaan. | Mencegah dua-duanya disetujui. |
 | K3 | Aturan satu rumah satu pengurus hanya untuk undangan pengurus baru. Serah terima jabatan tidak diperiksa. | Serah terima memindahkan jabatan antar orang; aturan untuknya perlu dibahas sendiri. |
 | K4 | Pengurus yang sudah aktif dan berbagi rumah sebelum 0118 dibiarkan. | Tidak mengubah jabatan yang sudah berjalan. |
 | K5 | Pengurus inti melihat nama dan jabatan pemakai rumah; calon pengurus tidak. | Calon belum anggota komplek; nama warga tidak dibuka ke orang luar. |
-| K6 | Setujui pada permintaan lebih dari 7 hari tetap ditolak server dengan `JOIN_REQUEST_EXPIRED` (bukan dijawab "kedaluwarsa"). | Aplikasi versi lama tidak salah mengira berhasil. |
+| K6 | Setujui pada permintaan lebih dari 24 jam tetap ditolak server dengan `JOIN_REQUEST_EXPIRED` (bukan dijawab "kedaluwarsa"). | Aplikasi versi lama tidak salah mengira berhasil. |
 | K7 | Calon pengurus baru yang ditolak tidak mendapat push (belum punya token); hasilnya dilihat di layar menunggu. Calon yang sudah warga mendapat push. | Token push hanya ada untuk anggota komplek. |
 | K8 | Aplikasi versi lama menampilkan pesan umum untuk `HOUSE_HAS_COMMITTEE`. Perlu rilis aplikasi supaya pesan jelas muncul. | Aturan tetap ditegakkan server. |
 | K9 | Nomor HP di riwayat perubahan (audit log) disamarkan jadi 4 digit terakhir saat ditulis (0119). Nomor lengkap calon pengurus tetap ada di data undangan. | Riwayat perubahan dibaca semua pengurus inti dan pemeriksa kas; nomor lengkap tidak perlu di sana. |
@@ -674,5 +674,6 @@ Keputusan yang diambil saat 0118 dibuat, dengan pilihan paling aman. **Perlu dik
 
 | Tanggal | Perubahan |
 | --- | --- |
-| 17 Des 2026 | Dokumen dibuat. Migrasi `0118`: status `kedaluwarsa` dan `dibatalkan`, cron harian, `cancel_my_committee_join_request`, aturan satu rumah satu pengurus (`HOUSE_HAS_COMMITTEE`), notifikasi `committee_join_approved` / `committee_join_rejected`, `preview_invite.request_status`, kolom baru `list_invites` dan `list_committee_join_requests`, trigger hapus akun. Aplikasi: kartu Setujui dan kartu HP satpam memuat ulang sendiri, hitungan "Perlu tindakan", notifikasi onboarding dirutekan, layar menunggu memeriksa sendiri dan bisa dibatalkan, kode link pengurus disimpan selama menunggu, dialog rumah sudah dipakai. |
+| 17 Des 2026 | Dokumen dibuat. Migrasi `0118`: status `kedaluwarsa` dan `dibatalkan`, cron tiap jam (kedaluwarsa 24 jam), `cancel_my_committee_join_request`, aturan satu rumah satu pengurus (`HOUSE_HAS_COMMITTEE`), notifikasi `committee_join_approved` / `committee_join_rejected`, `preview_invite.request_status`, kolom baru `list_invites` dan `list_committee_join_requests`, trigger hapus akun. Aplikasi: kartu Setujui dan kartu HP satpam memuat ulang sendiri, hitungan "Perlu tindakan", notifikasi onboarding dirutekan, layar menunggu memeriksa sendiri dan bisa dibatalkan, kode link pengurus disimpan selama menunggu, dialog rumah sudah dipakai. |
 | 17 Des 2026 | Migrasi `0119` (riwayat perubahan pengurus): satu perubahan rumah tidak lagi tercatat dua kali, catatan otomatis hanya berisi kolom yang berubah dengan judul berbahasa Indonesia, judul ubah rumah menyebut alamat lama dan baru, pelaku tertulis dengan nama, nomor HP disamarkan. Aplikasi: label kategori sesuai bahasa, baris "Kolom: lama → baru", catatan ganda lama disembunyikan. |
+| 17 Des 2026 | Atas pilihan Bams, batas ketua menyetujui calon pengurus diubah dari 7 hari menjadi 24 jam (K1); cron kedaluwarsa berjalan tiap jam. Link undangan tetap 10 menit. |

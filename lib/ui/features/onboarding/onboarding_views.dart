@@ -719,7 +719,7 @@ String inviteStatusMessage(
       'Kode tidak ditemukan. Periksa lagi kodenya, atau tempel link lengkap dari WhatsApp.',
     RemoteInviteStatus.rejected => switch (outcome) {
       JoinRequestOutcome.expired =>
-        'Permintaan Anda tidak diputuskan pengurus dalam 7 hari, jadi ditutup. Minta link baru ke $sender kalau masih ingin bergabung.',
+        'Permintaan Anda tidak diputuskan pengurus dalam 24 jam, jadi ditutup. Minta link baru ke $sender kalau masih ingin bergabung.',
       JoinRequestOutcome.cancelled =>
         'Anda sudah membatalkan permintaan ini. Minta link baru ke $sender kalau ingin bergabung lagi.',
       _ =>
@@ -1124,7 +1124,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
 
   /// 0118: the waiting screen checks by itself every [_waitingCheckEvery]
   /// and when the app comes back, so an approval, a rejection, a request
-  /// closed after 7 days or an expired guard link always reaches the person.
+  /// closed after 24 hours or an expired guard link always reaches the person.
   static const Duration _waitingCheckEvery = Duration(seconds: 30);
   Timer? _waitingTimer;
   AppLifecycleListener? _waitingLifecycle;

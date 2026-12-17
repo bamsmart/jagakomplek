@@ -811,7 +811,7 @@
     "placeholders": { "name": { "type": "String" } }
   },
   "inviteRowRejected": "Ditolak",
-  "inviteRowExpired": "Ora diputusaké 7 dina, panjaluk ditutup",
+  "inviteRowExpired": "Ora diputusaké 24 jam, panjaluk ditutup",
   "inviteRowCancelled": "Dibatalaké déning wongé",
   "joinWaitingAuto": "Layar iki mriksa dhéwé saben 30 detik.",
   "joinCancelRequest": "Batalaké panjaluk",

@@ -1,5 +1,5 @@
 -- supabase/tests/75_onboarding_pengurus_tanpa_gantung_test.sql
--- 0118: satu rumah satu pengurus, permintaan pengurus kedaluwarsa 7 hari,
+-- 0118: satu rumah satu pengurus, permintaan pengurus kedaluwarsa 24 jam,
 -- pembuka link bisa membatalkan, dan pembuka link tahu hasil permintaannya.
 -- Lihat docs/usecase/Onboarding.md.
 BEGIN;
@@ -175,7 +175,7 @@ SELECT ok(
   '17. Undangan disentuh supaya HP pengurus lain memuat ulang'
 );
 
--- 18-21. Permintaan yang 7 hari tidak diputuskan ditutup.
+-- 18-21. Permintaan yang 24 jam tidak diputuskan ditutup.
 SELECT pg_temp.as_user('t75_ketua');
 SELECT public.create_committee_invite('koordinator_keamanan', '081275000105') AS inv_k \gset
 SELECT public.create_committee_invite('pemeriksa_kas', '081275000106') AS inv_p \gset
@@ -186,7 +186,7 @@ RESET ROLE;
 SELECT pg_temp.as_user('t75_pemeriksa');
 SELECT public.accept_committee_invite_v2(:'inv_p', 'Pemeriksa T75', '081275000106', 'D', '01', 'occupied');
 RESET ROLE;
-UPDATE committee_join_requests SET requested_at = NOW() - INTERVAL '8 days'
+UPDATE committee_join_requests SET requested_at = NOW() - INTERVAL '25 hours'
 WHERE invite_id IN (SELECT id FROM complex_invites WHERE code IN (:'inv_k', :'inv_p'));
 SELECT r.id AS req_k FROM committee_join_requests r
 JOIN complex_invites ci ON ci.id = r.invite_id WHERE ci.code = :'inv_k' \gset
@@ -198,7 +198,7 @@ SELECT is(
   split_part(pg_temp.error_of(format(
     $q$SELECT public.decide_committee_join_request(%L, TRUE)$q$, :'req_p')), '|', 1),
   'JOIN_REQUEST_EXPIRED',
-  '18. Setujui setelah 7 hari ditolak server'
+  '18. Setujui setelah 24 jam ditolak server'
 );
 SELECT is(
   (SELECT e ->> 'status' FROM jsonb_array_elements(public.list_committee_join_requests()) e
@@ -212,7 +212,7 @@ SELECT is((public.preview_invite(:'inv_k')) ->> 'request_status', 'kedaluwarsa',
   '20. Pembuka link melihat permintaannya kedaluwarsa');
 RESET ROLE;
 SELECT is(app.expire_committee_join_requests(), 0,
-  '21. Tidak ada lagi permintaan lewat 7 hari yang masih menunggu');
+  '21. Tidak ada lagi permintaan lewat 24 jam yang masih menunggu');
 
 -- 22-24. Cek ulang saat Setujui: rumah sudah dipakai pengurus lain.
 SELECT pg_temp.as_user('t75_ketua');

@@ -2788,7 +2788,7 @@ class AppLocalizationsBew extends AppLocalizations {
   String get inviteRowRejected => 'Ditolak';
 
   @override
-  String get inviteRowExpired => 'Kagak diputusin 7 hari, permintaan ditutup';
+  String get inviteRowExpired => 'Kagak diputusin 24 jam, permintaan ditutup';
 
   @override
   String get inviteRowCancelled => 'Dibatalin ama orangnya';

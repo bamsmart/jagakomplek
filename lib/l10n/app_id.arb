@@ -1326,7 +1326,7 @@
     "placeholders": { "name": { "type": "String" } }
   },
   "inviteRowRejected": "Ditolak",
-  "inviteRowExpired": "Tidak diputuskan 7 hari, permintaan ditutup",
+  "inviteRowExpired": "Tidak diputuskan 24 jam, permintaan ditutup",
   "inviteRowCancelled": "Dibatalkan oleh orangnya",
   "joinWaitingAuto": "Layar ini memeriksa sendiri setiap 30 detik.",
   "joinCancelRequest": "Batalkan permintaan",

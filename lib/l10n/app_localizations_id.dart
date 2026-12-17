@@ -2793,7 +2793,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get inviteRowRejected => 'Ditolak';
 
   @override
-  String get inviteRowExpired => 'Tidak diputuskan 7 hari, permintaan ditutup';
+  String get inviteRowExpired => 'Tidak diputuskan 24 jam, permintaan ditutup';
 
   @override
   String get inviteRowCancelled => 'Dibatalkan oleh orangnya';

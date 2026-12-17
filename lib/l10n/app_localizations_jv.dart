@@ -2794,7 +2794,7 @@ class AppLocalizationsJv extends AppLocalizations {
   String get inviteRowRejected => 'Ditolak';
 
   @override
-  String get inviteRowExpired => 'Ora diputusaké 7 dina, panjaluk ditutup';
+  String get inviteRowExpired => 'Ora diputusaké 24 jam, panjaluk ditutup';
 
   @override
   String get inviteRowCancelled => 'Dibatalaké déning wongé';

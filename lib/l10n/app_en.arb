@@ -799,7 +799,7 @@
   "inviteRowWaiting": "{name} opened the link. Tap Approve above.",
   "inviteRowJoined": "Joined: {name}",
   "inviteRowRejected": "Rejected",
-  "inviteRowExpired": "Not decided within 7 days, request closed",
+  "inviteRowExpired": "Not decided within 24 hours, request closed",
   "inviteRowCancelled": "Withdrawn by the person",
   "joinWaitingAuto": "This screen checks by itself every 30 seconds.",
   "joinCancelRequest": "Withdraw request",

@@ -5,7 +5,7 @@
 --     menunggu) ditolak dengan HOUSE_HAS_COMMITTEE dan pesan yang jelas. Dicek
 --     saat membuat undangan untuk warga terpilih, saat link dibuka, dan sekali
 --     lagi saat pengurus inti menekan Setujui.
---   * Permintaan pengurus yang 7 hari tidak diputuskan menjadi 'kedaluwarsa'
+--   * Permintaan pengurus yang 24 jam tidak diputuskan menjadi 'kedaluwarsa'
 --     (dulu tetap 'menunggu' selamanya dan tombol Setujui gagal).
 --   * Pembuka link bisa membatalkan permintaannya sendiri ('dibatalkan').
 --   * preview_invite memberi tahu pembuka link bila permintaannya ditolak,
@@ -27,8 +27,8 @@ ALTER TABLE public.committee_join_requests
   ADD CONSTRAINT committee_join_requests_status_check
   CHECK (status IN ('menunggu', 'disetujui', 'ditolak', 'kedaluwarsa', 'dibatalkan'));
 
--- Menutup permintaan yang 7 hari tidak diputuskan. Dipanggil oleh RPC yang
--- membaca permintaan dan oleh pg_cron sekali sehari.
+-- Menutup permintaan yang 24 jam tidak diputuskan. Dipanggil oleh RPC yang
+-- membaca permintaan dan oleh pg_cron tiap jam.
 CREATE OR REPLACE FUNCTION app.expire_committee_join_requests(p_complex_id UUID DEFAULT NULL)
 RETURNS INTEGER
 LANGUAGE plpgsql
@@ -42,7 +42,7 @@ BEGIN
     UPDATE public.committee_join_requests
     SET status = 'kedaluwarsa', decided_at = NOW()
     WHERE status = 'menunggu'
-      AND requested_at < NOW() - INTERVAL '7 days'
+      AND requested_at < NOW() - INTERVAL '24 hours'
       AND (p_complex_id IS NULL OR complex_id = p_complex_id)
     RETURNING invite_id
   ),
@@ -66,7 +66,7 @@ BEGIN
   IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_cron') THEN
     PERFORM cron.schedule(
       'jk-committee-join-requests-expire',
-      '20 3 * * *',
+      '20 * * * *',
       $cron$SELECT app.expire_committee_join_requests();$cron$
     );
   ELSE
@@ -140,7 +140,7 @@ AS $$
   CROSS JOIN target t
   WHERE r.complex_id = p_complex_id
     AND r.status = 'menunggu'
-    AND r.requested_at >= NOW() - INTERVAL '7 days'
+    AND r.requested_at >= NOW() - INTERVAL '24 hours'
     AND r.house_block IS NOT NULL
     AND (p_skip_request IS NULL OR r.id <> p_skip_request)
     AND (p_skip_auth_uid IS NULL OR r.auth_uid <> p_skip_auth_uid)
@@ -447,7 +447,7 @@ BEGIN
              ci.target_phone AS invited_phone,
              r.status, r.status = 'menunggu' AS is_open,
              r.requested_at, r.decided_at,
-             r.requested_at + INTERVAL '7 days' AS expires_at,
+             r.requested_at + INTERVAL '24 hours' AS expires_at,
              decider.full_name AS decided_by_name,
              CASE WHEN r.status = 'menunggu' AND r.house_block IS NOT NULL THEN (
                SELECT format('Rumah %s-%s sudah dipakai %s (%s).',
@@ -516,7 +516,7 @@ BEGIN
   IF v_req.status <> 'menunggu' THEN
     RAISE EXCEPTION 'JOIN_REQUEST_CLOSED' USING HINT = CASE v_req.status
       WHEN 'dibatalkan' THEN 'Permintaan ini sudah dibatalkan oleh orangnya.'
-      WHEN 'kedaluwarsa' THEN 'Permintaan ini sudah lewat 7 hari. Kirim link undangan baru kalau masih perlu.'
+      WHEN 'kedaluwarsa' THEN 'Permintaan ini sudah lewat 24 jam. Kirim link undangan baru kalau masih perlu.'
       ELSE 'Permintaan ini sudah diputuskan.'
     END;
   END IF;
@@ -547,12 +547,12 @@ BEGIN
     RETURN jsonb_build_object('status', 'ditolak');
   END IF;
 
-  -- Seperti 0079: Setujui setelah 7 hari gagal. Barisnya ditutup
+  -- Setujui setelah 24 jam gagal (0079 memberi 7 hari). Barisnya ditutup
   -- 'kedaluwarsa' oleh list_committee_join_requests dan pg_cron (RAISE di
   -- sini membatalkan perubahan apa pun di transaksi ini).
-  IF v_req.requested_at < NOW() - INTERVAL '7 days' THEN
+  IF v_req.requested_at < NOW() - INTERVAL '24 hours' THEN
     RAISE EXCEPTION 'JOIN_REQUEST_EXPIRED'
-      USING HINT = 'Permintaan ini sudah lebih dari 7 hari dan ditutup. Kirim link undangan baru kalau masih perlu.';
+      USING HINT = 'Permintaan ini sudah lebih dari 24 jam dan ditutup. Kirim link undangan baru kalau masih perlu.';
   END IF;
 
   SELECT id INTO v_user_id FROM users
@@ -700,7 +700,7 @@ BEGIN
     JOIN complex_invites ci ON ci.id = r.invite_id
     WHERE ci.code = v_res ->> 'code' AND r.auth_uid = app.current_sub();
     IF FOUND THEN
-      IF v_req.status = 'menunggu' AND v_req.requested_at < NOW() - INTERVAL '7 days' THEN
+      IF v_req.status = 'menunggu' AND v_req.requested_at < NOW() - INTERVAL '24 hours' THEN
         PERFORM app.expire_committee_join_requests(v_req.complex_id);
         v_req.status := 'kedaluwarsa';
       END IF;
@@ -752,7 +752,7 @@ BEGIN
              ci.created_at, ci.expires_at, ci.used_at, ci.revoked_at,
              ci.pending_at,
              jr.id AS join_request_id,
-             CASE WHEN jr.status = 'menunggu' AND jr.requested_at < NOW() - INTERVAL '7 days'
+             CASE WHEN jr.status = 'menunggu' AND jr.requested_at < NOW() - INTERVAL '24 hours'
                   THEN 'kedaluwarsa' ELSE jr.status END AS join_request_status,
              jr.full_name AS join_request_name
       FROM complex_invites ci
@@ -806,5 +806,5 @@ CREATE TRIGGER trg_close_requests_of_deleted_account
   EXECUTE FUNCTION app.trg_close_requests_of_deleted_account();
 
 INSERT INTO public.schema_migrations (version, description)
-VALUES ('0118', 'Onboarding pengurus: satu rumah satu pengurus, permintaan kedaluwarsa 7 hari, batal sendiri, status permintaan di list_invites dan preview_invite, hapus akun menutup permintaan')
+VALUES ('0118', 'Onboarding pengurus: satu rumah satu pengurus, permintaan kedaluwarsa 24 jam, batal sendiri, status permintaan di list_invites dan preview_invite, hapus akun menutup permintaan')
 ON CONFLICT (version) DO NOTHING;

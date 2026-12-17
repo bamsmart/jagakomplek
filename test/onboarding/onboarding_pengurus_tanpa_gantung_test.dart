@@ -163,7 +163,7 @@ void main() {
           InviteKind.pengurus,
           outcome: JoinRequestOutcome.expired,
         ),
-        contains('7 hari'),
+        contains('24 jam'),
       );
     });
   });
