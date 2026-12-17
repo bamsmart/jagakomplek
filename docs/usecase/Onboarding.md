@@ -1,0 +1,678 @@
+# Onboarding (Mulai Pakai, Bergabung, dan Persetujuan)
+
+> Satu-satunya rujukan untuk semua alur onboarding Jaga Komplek: membuat komplek, mengundang pengurus, warga mendaftar rumah, satpam, HP Pos, sampai keluar dan hapus akun. Siapa pun yang memperbaiki atau mengubah onboarding cukup membaca dokumen ini. Setiap alur ditulis dengan aktor, prasyarat, alur utama, alur alternatif, pengecualian, status akhir, layar, RPC, dan tabel.
+>
+> Serah terima jabatan dan pemberhentian pengurus punya dokumen rinci sendiri (`docs/usecase/Pergantian_pengurus.md`). Di sini keduanya hanya diringkas sejauh menyentuh onboarding.
+
+> **Status 17 Des 2026.** Migrasi `0118_onboarding_pengurus_tanpa_gantung.sql` menutup defect "ketua tidak punya tombol Setujui" dan menambah aturan **satu rumah satu pengurus**. Celah yang masih terbuka ditandai **[CELAH]** dan dikumpulkan di bagian 9. Keputusan yang perlu dikonfirmasi pemilik produk ada di bagian 10.
+
+---
+
+## Daftar isi
+
+1. Cara memakai dokumen ini
+2. Peta alur onboarding
+3. Aktor
+4. Aturan bisnis
+5. Status dan diagram (state machine)
+6. Use case
+7. Pemeriksaan: setiap status punya jalan keluar
+8. Kode error onboarding
+9. Celah yang belum ditutup
+10. Keputusan
+11. Notifikasi dan tujuan saat diketuk
+12. Tes dan cara menguji
+13. Riwayat perubahan
+
+---
+
+## 1. Cara memakai dokumen ini
+
+- **Mengubah alur?** Cari use case-nya di bagian 6, ubah kodenya, lalu perbarui use case, diagram di bagian 5, dan tabel di bagian 7 dalam PR yang sama.
+- **Menambah status baru?** Status itu wajib punya jalan keluar (disetujui, ditolak, dibatalkan, atau kedaluwarsa) dan wajib muncul di tabel bagian 7. Status tanpa jalan keluar adalah alur menggantung.
+- **Menambah notifikasi?** Daftarkan tipenya di `PushRouteResolver.resolveRoute` (`lib/data/services/push_notification_service.dart`) dan di tabel bagian 11. Notifikasi yang tidak dirutekan tidak membuka apa pun saat diketuk.
+- **Menambah kartu persetujuan di dasbor pengurus?** Kartu wajib memuat ulang sendiri saat data yang ditunggunya berubah (pakai mixin `_ReloadWhenChanged` di `admin_onboarding_views.dart`) dan wajib dihitung di "Perlu tindakan". Kartu yang hanya memuat sekali adalah akar defect di bagian 6, UC-03.
+- **Versi fungsi server.** Migrasi bernomor paling tinggi yang `CREATE OR REPLACE` sebuah fungsi adalah versi yang berlaku. Banyak fungsi dibungkus pola `public.x` → `app._x_impl`; periksa keduanya.
+
+---
+
+## 2. Peta alur onboarding
+
+| Jalur | Siapa | Masuk lewat | Siapa yang menyetujui | Use case |
+| --- | --- | --- | --- | --- |
+| Membuat komplek | Calon ketua | "Buat komplek baru" | Tidak perlu | UC-01 |
+| Persiapan komplek | Ketua | Kartu Kesiapan, layar Persiapan | Tidak perlu | UC-02 |
+| Mengundang pengurus | Pengurus inti | Link WhatsApp 10 menit | Pengurus inti lain | UC-03, UC-04, UC-05 |
+| Satu rumah satu pengurus | Calon pengurus | Isian rumah di link pengurus | Ditolak server | UC-06 |
+| Warga mendaftar rumah | Warga, penyewa, keluarga | Kode atau link komplek | Pengurus inti (kadang dua) | UC-07, UC-08 |
+| Pemilik mendaftarkan penyewa | Pemilik rumah | Menu Sewa | Pengurus inti | UC-09 |
+| Satpam HP pos bersama | Pengurus | Tambah satpam + PIN | Tidak perlu | UC-10 |
+| Satpam HP pribadi | Satpam | Link 24 jam | Pengurus | UC-11 |
+| HP Pos | Pengurus + HP pos | QR 3 menit | Pengurus | UC-12 |
+| Pindah komplek | Siapa saja | Profil → Pindah komplek | Tidak perlu | UC-13 |
+| Keluar: mundur, diberhentikan, serah terima | Pengurus | Pengaturan pengurus | Lihat dokumen Pergantian pengurus | UC-14 |
+| Hapus akun | Siapa saja | Profil → Hapus akun | Tidak perlu | UC-15 |
+
+Rute aplikasi (`lib/ui/routing/app_router.dart`): `login /masuk`, `startChoice /awal`, `createComplex /mulai`, `joinInvite /gabung`, `wargaDaftar /warga/daftar`, `wargaMenunggu /warga/menunggu`, `wargaDataDiri /warga/data-diri`, `wargaSewa /warga/sewa`, `pengurusDashboard /pengurus`, `pengurusPersiapan /pengurus/persiapan`, `pengurusTambahSatpam /pengurus/satpam/tambah`, `pengurusQrHpPos /pengurus/satpam/qr-pos`, `satpamMasukShift /satpam/masuk-shift`.
+
+---
+
+## 3. Aktor
+
+| Aktor | Siapa | Catatan |
+| --- | --- | --- |
+| Calon ketua | Orang yang membuat komplek | Wajib akun Google atau email asli (bukan anonim). |
+| Pengurus inti | Ketua, sekretaris, bendahara, koordinator keamanan | `canManageCommitteeFeatures`. Pemeriksa kas hanya membaca. |
+| Pengundang | Pengurus inti | Selain ketua, harus sudah menjabat 7 hari. |
+| Calon pengurus | Orang yang membuka link pengurus | Bisa orang baru atau warga yang sudah terdaftar. Belum punya akses sampai disetujui. |
+| Penyetuju | Pengurus inti selain calon itu sendiri | Siapa saja di antara pengurus inti, tidak harus pengundang. |
+| Warga / penyewa / keluarga | Pendaftar rumah | Wajib akun Google. |
+| Pemilik rumah lama | Pemilik aktif rumah yang diklaim orang lain | Diberi tahu (AB-09). |
+| Satpam | Penjaga | HP pos bersama (PIN) atau HP pribadi (link + konfirmasi). |
+| HP Pos | HP bersama di pos | Dipasangkan lewat QR, disetujui pengurus. |
+| Server | Supabase | Menjalankan aturan, kedaluwarsa, dan notifikasi. |
+
+---
+
+## 4. Aturan bisnis
+
+| # | Aturan | Di mana ditegakkan |
+| --- | --- | --- |
+| A1 | Membuat komplek dan membuka undangan wajib akun asli, bukan anonim. | `create_complex_v2`, `preview_invite`, `accept_*` (`ANONYMOUS_NOT_ALLOWED`) |
+| A2 | Link pengurus berlaku 10 menit, sekali pakai, terikat satu nomor WhatsApp tujuan. Jabatan ketua tidak bisa diundang. | `create_committee_invite` (0079, 0118) |
+| A3 | Membuka link pengurus **tidak** memberi akses. Akses baru ada setelah pengurus inti lain menekan Setujui. | `accept_committee_invite_v2`, `decide_committee_join_request` |
+| A4 | Permintaan pengurus yang 7 hari tidak diputuskan menjadi `kedaluwarsa`. | `app.expire_committee_join_requests` + pg_cron harian (0118) |
+| A5 | Pembuka link boleh membatalkan permintaannya sendiri selama masih `menunggu`. | `cancel_my_committee_join_request` (0118) |
+| A6 | **Satu rumah satu pengurus.** Calon pengurus tidak boleh memakai rumah yang sudah dipakai pengurus aktif, atau rumah yang sedang diajukan calon pengurus lain. Dicek di tiga tempat: saat membuat undangan untuk warga terpilih, saat link dibuka, dan sekali lagi saat Setujui ditekan. | `app.house_committee_holder` (0118), kode `HOUSE_HAS_COMMITTEE` |
+| A7 | Pesan A6 untuk calon pengurus tidak menyebut nama orang lain (dia belum anggota). Pesan untuk pengurus inti menyebut nama dan jabatan pemakai rumah. | `accept_committee_invite_v2`, `decide_committee_join_request`, `list_committee_join_requests` |
+| A8 | Pendaftaran rumah sendiri harus disetujui pengurus lain. | `approve_registration` (`SELF_APPROVAL`) |
+| A9 | Satu akun hanya boleh punya satu pendaftaran rumah yang menunggu, lintas komplek. Paling banyak 3 pendaftaran per hari. | `submit_registration_v2` (0095) |
+| A10 | Mengklaim sebagai pemilik rumah yang sudah punya pemilik aktif butuh persetujuan pengurus kedua bila pengurus inti lebih dari satu. | AB-09 (0095), `queue_finance_approval` |
+| A11 | Link satpam HP pribadi berlaku 24 jam dan HP-nya harus dikonfirmasi pengurus. | AB-14 (0090) |
+| A12 | QR HP Pos berlaku 3 menit; setelah dipindai, pengurus punya 10 menit untuk menyetujui. HP Pos yang 72 jam tidak dipakai harus dipasangkan ulang. | AB-11 (0087) |
+| A13 | Komplek tidak boleh tanpa ketua dan tanpa pengurus. Pengurus terakhir dan ketua terakhir tidak bisa mundur atau menghapus akun. | `resign_from_committee`, `request_account_deletion` (0078, 0085) |
+| A14 | Saat akun dihapus, pendaftaran rumah dan permintaan pengurus yang masih menunggu ikut ditutup. | trigger `trg_close_requests_of_deleted_account` (0118) |
+| A15 | Pembatasan penyalahgunaan: 3 komplek baru per akun per hari, 3 per jaringan per hari, 50 per hari secara global; 10 undangan pengurus per komplek per hari; 4 link pengurus aktif sekaligus. | 0104, 0079 |
+
+---
+
+## 5. Status dan diagram (state machine)
+
+### 5.1 Link undangan pengurus (`complex_invites`, kind `pengurus`)
+
+```
+                 create_committee_invite
+                          │
+                          ▼
+                   ┌─────────────┐  revoke_invite     ┌─────────────┐
+                   │    aktif    │───────────────────▶│  dicabut    │ (akhir)
+                   └─────────────┘                    └─────────────┘
+                     │         │
+      10 menit lewat │         │ accept_committee_invite_v2 (lolos semua cek)
+                     ▼         ▼
+             ┌─────────────┐ ┌──────────────┐
+             │ kedaluwarsa │ │ dipakai      │──▶ lihat 5.2 (permintaan pengurus)
+             │   (akhir)   │ │ (used_at)    │
+             └─────────────┘ └──────────────┘
+
+  HOUSE_HAS_COMMITTEE / INVALID_* saat dibuka: link TETAP aktif,
+  pembuka membetulkan isian lalu mengirim lagi (selama 10 menit belum lewat).
+```
+
+### 5.2 Permintaan pengurus (`committee_join_requests.status`)
+
+```
+                  accept_committee_invite_v2
+                            │
+                            ▼
+                     ┌─────────────┐   Setujui ditolak server (HOUSE_HAS_COMMITTEE):
+                     │  menunggu   │◀─ status tetap menunggu, pengurus diminta Tolak
+                     └─────────────┘
+       │             │              │                  │
+       │ Setujui     │ Tolak        │ Batalkan         │ 7 hari tanpa keputusan
+       │ (pengurus   │ (pengurus    │ (pembuka link)   │ (cron harian, atau saat
+       │  inti lain) │  inti lain)  │                  │  permintaan dibaca)
+       ▼             ▼              ▼                  ▼
+ ┌───────────┐ ┌───────────┐ ┌─────────────┐ ┌──────────────┐
+ │ disetujui │ │  ditolak  │ │ dibatalkan  │ │ kedaluwarsa  │
+ │  (akhir)  │ │  (akhir)  │ │   (akhir)   │ │   (akhir)    │
+ └───────────┘ └───────────┘ └─────────────┘ └──────────────┘
+
+Disetujui: users dibuat/diaktifkan, committee_terms dibuka, pendaftaran rumah
+(registration_requests) dibuat 'pending' untuk rumahnya → lihat 5.3.
+Akun pembuka link dihapus selagi menunggu → 'dibatalkan' (trigger 0118).
+```
+
+### 5.3 Pendaftaran rumah (`registration_requests.status`)
+
+```
+   submit_registration_v2 / resubmit_registration / disetujuinya pengurus baru
+                  │
+                  ▼
+           ┌─────────────┐  pemilik ganda + pengurus inti > 1
+           │   pending   │──────────────────────────────┐
+           └─────────────┘                              ▼
+      │         │          │                 ┌──────────────────────┐
+      │ Setujui │ Tolak    │ Batal           │ antrean persetujuan  │
+      │         │ +alasan  │ (pendaftar,     │ pengurus kedua       │
+      │         │          │  atau akun      │ (finance_approvals)  │
+      ▼         ▼          │  dihapus)       └──────────────────────┘
+┌──────────┐ ┌──────────┐  │                    │ Setujui      │ Tolak / 7 hari
+│ approved │ │ rejected │  │                    ▼              ▼
+│ (akhir)  │ └──────────┘  ▼               approved     kembali 'pending' [CELAH H9]
+└──────────┘   │    │   ┌───────────┐
+               │    └──▶│ cancelled │ (akhir)
+               │        └───────────┘
+               │ Perbaiki data → baris BARU 'pending' (baris lama tetap rejected)
+```
+
+### 5.4 Link satpam HP pribadi (`complex_invites` kind `satpam` + `app.guard_link_requests`)
+
+```
+   add_guard (personal) / renew_guard_invite
+                  │
+                  ▼
+           ┌─────────────┐  accept_guard_invite  ┌──────────────────────┐
+           │    aktif    │──────────────────────▶│ menunggu konfirmasi  │
+           └─────────────┘   (pending_at diisi)  │ (pending_at, request)│
+             │      │                            └──────────────────────┘
+       24 jam│      │ renew / revoke                │          │        │
+             ▼      ▼                    "Benar, ini│  "Bukan" │ 24 jam │
+     ┌─────────────┐ ┌─────────┐            HP-nya" ▼          ▼        ▼
+     │ kedaluwarsa │ │ dicabut │           ┌─────────┐  ┌─────────┐ ┌─────────────┐
+     │  (akhir)    │ │ (akhir) │           │ dipakai │  │ dicabut │ │ kedaluwarsa │
+     └─────────────┘ └─────────┘           │ (akhir) │  │ (akhir) │ │  (akhir)    │
+                                           └─────────┘  └─────────┘ └─────────────┘
+  Layar satpam yang menunggu memeriksa preview_invite tiap 30 detik:
+  dicabut/kedaluwarsa → pesan "minta link baru"; dipakai → masuk shift.
+```
+
+### 5.5 HP Pos (`pos_devices`)
+
+```
+ create_pos_pairing_code ─▶ QR 'waiting' (3 menit) ─▶ dipindai ─▶ 'scanned' / pending_approval
+        │                                                        │        │         │
+        └──3 menit──▶ 'expired' (akhir)          approve_pos_device│ revoke │  10 menit│
+                                                                  ▼        ▼         ▼
+                                                          'approved'  'rejected'  'expired'
+                                                          (aktif)     (akhir)     (akhir)
+                                                              │
+                                                72 jam tidak dipakai → pasang ulang
+```
+
+### 5.6 Serah terima dan pemberhentian
+
+Diagram lengkap ada di `docs/usecase/Pergantian_pengurus.md` bagian 3.3. Ringkasnya: serah terima `menunggu_penerus → diterima → menunggu_saldo → … → selesai`, dengan `ditolak`, `dibatalkan`, `kedaluwarsa` (7 hari, hanya untuk `menunggu_penerus`). Pemberhentian `pending → approved | cancelled | expired` (7 hari) dengan masa tunggu 48 jam untuk ketua.
+
+---
+
+## 6. Use case
+
+### UC-01 Membuat komplek
+
+| | |
+| --- | --- |
+| **Aktor utama** | Calon ketua |
+| **Prasyarat** | Sudah masuk dengan akun asli, online. |
+| **Pemicu** | Menekan "Buat komplek baru" di layar awal. |
+| **Pascakondisi** | Komplek, ketua, rumah ketua, rekening, dan tagihan bulan berjalan tercipta. Ketua dibawa ke layar Persiapan. |
+| **Layar** | `CreateComplexView` (`onboarding_views.dart`), rute `createComplex`. Wizard 4 langkah: data diri, rumah, rekening, iuran. Draf disimpan per akun 14 hari (`CreateComplexDraftStore`). |
+| **RPC** | `create_complex_v2` (→ `app._create_complex_v2_impl`, 0057), `set_dues_period` bila periode bukan 12 bulan. |
+| **Tabel** | `complexes`, `users`, `committee_terms`, `houses`, `house_members`, `bank_accounts`, `bills`, `audit_logs`. |
+
+**Alur utama**
+1. Calon ketua mengisi nama dan nomor WhatsApp.
+2. Mengisi blok, nomor rumah, dan status dihuni/disewa.
+3. Mengisi rekening komplek.
+4. Mengisi iuran keamanan/kebersihan (minimal satu lebih dari Rp0) dan periode.
+5. Aplikasi mengirim `create_complex_v2` dengan `p_client_op_id` (idempoten).
+6. Server membuat semua data dan mengembalikan komplek. Aplikasi memuat komplek dan membuka Persiapan.
+
+**Alur alternatif**
+- 5a. Jaringan putus sesudah server membuat komplek: menekan tombol lagi mengembalikan komplek yang sama (tidak dobel).
+- 6a. Komplek dibuat tetapi gagal dimuat: pesan "Komplek sudah dibuat, tetapi datanya belum termuat … Ketuk tombol sekali lagi; komplek tidak akan dibuat dua kali."
+- 1a. Aplikasi ditutup di tengah: draf dipulihkan sampai 14 hari.
+
+**Pengecualian**: `NOT_SIGNED_IN`, `ANONYMOUS_NOT_ALLOWED`, `INVALID_NAME`, `INVALID_PHONE`, `INVALID_ADDRESS`, `INVALID_HOUSE_STATUS`, `INVALID_ACCOUNT`, `INVALID_FEE`, `RATE_LIMITED`. Kesalahan isian membawa wizard kembali ke langkah yang salah.
+
+**Status akhir**: komplek aktif. Komplek berumur lebih dari 30 hari tanpa warga lain ditandai tidur (`dormant_at`) dan bangun sendiri saat ada warga baru.
+
+**[CELAH H17]** Hasil `set_dues_period` tidak dicek; bila gagal, periode tetap 12 bulan tanpa pemberitahuan.
+**[CELAH H16]** Rancangan menyebut "komplek kosong bisa dihapus pembuatnya", tetapi RPC-nya belum ada.
+
+---
+
+### UC-02 Persiapan komplek dan Kartu Kesiapan
+
+| | |
+| --- | --- |
+| **Aktor utama** | Ketua (dan pengurus inti lain) |
+| **Prasyarat** | UC-01 selesai. |
+| **Pemicu** | Selesai membuat komplek, atau menekan "Lanjutkan persiapan" di Kartu Kesiapan. |
+| **Pascakondisi** | Item wajib kesiapan tercentang satu per satu. |
+| **Layar** | `ComplexSetupView` (`complex_setup_view.dart`, rute `pengurusPersiapan`): siap → pengurus → shift → satpam → QR Pos → terbitkan jadwal. `ComplexReadinessCard` di dasbor. |
+| **RPC** | `get_complex_readiness` (0020). |
+
+**Alur utama**
+1. Ketua melihat ringkasan komplek dan menekan "Mulai atur sekarang".
+2. Langkah pengurus: mengundang minimal satu pengurus (UC-03). Tombol lanjut aktif setelah link dibuat.
+3. Jam shift, satpam (bisa dilewati), QR Pos (opsional), terbitkan jadwal (bisa dilewati).
+
+**Alur alternatif**
+- 1a. "Nanti saja, ke beranda pengurus": Kartu Kesiapan di dasbor tetap menunjukkan sisa langkah.
+
+**Status akhir**: item `pengurus_bergabung` baru tercentang setelah pengurus kedua **disetujui** (bukan saat link dibuat atau dibuka).
+
+---
+
+### UC-03 Mengundang pengurus dan menyetujuinya (defect yang dilaporkan)
+
+| | |
+| --- | --- |
+| **Aktor utama** | Pengundang (pengurus inti), calon pengurus, penyetuju (pengurus inti selain calon) |
+| **Prasyarat** | Pengundang pengurus inti; selain ketua sudah menjabat 7 hari. Calon pengurus punya akun Google. |
+| **Pemicu** | Pengundang menekan "Ajak pengurus" (dasbor, Pengaturan pengurus, atau layar Persiapan). |
+| **Pascakondisi** | Calon pengurus menjadi pengurus aktif dengan jabatan yang diundang, rumahnya masuk antrean pendaftaran rumah. |
+| **Layar** | Pengundang: `InviteCommitteePanel` (`admin_onboarding_views.dart`). Penyetuju: `CommitteeJoinRequestsCard` di dasbor dan di atas panel undangan. Calon: `JoinWithCodeView` (`onboarding_views.dart`, rute `joinInvite`), tahap `pengurus` lalu `waiting`. |
+| **RPC** | `create_committee_invite`, `preview_invite`, `accept_committee_invite_v2`, `list_committee_join_requests`, `decide_committee_join_request`, `list_invites`, `cancel_my_committee_join_request`. |
+| **Tabel** | `complex_invites`, `committee_join_requests`, `users`, `committee_terms`, `registration_requests`, `user_active_complex`, `notifications`, `audit_logs`. |
+
+**Alur utama**
+1. Pengundang memilih jabatan (bendahara, sekretaris, koordinator keamanan, pemeriksa kas) dan nomor WhatsApp atau warga terdaftar.
+2. Server membuat link 10 menit. Pengundang mengirimnya lewat WhatsApp.
+3. Calon membuka link, masuk Google, dan melihat "Anda diundang menjadi … di …".
+4. Calon mengisi nama, nomor WhatsApp, blok, nomor rumah, dan dihuni/disewa, lalu menekan kirim.
+5. Server memeriksa aturan A6 (satu rumah satu pengurus), membuat permintaan `menunggu`, menandai link dipakai, dan mengirim notifikasi `committee_join_request` ke pengurus inti.
+6. Calon melihat layar "Menunggu persetujuan". Layar memeriksa sendiri tiap 30 detik dan saat aplikasi dibuka lagi. Kode link disimpan, jadi layar ini kembali walau aplikasi ditutup.
+7. Di HP pengurus inti, kartu "Menunggu persetujuan Anda" muncul sendiri: `complex_invites` ada di realtime, perubahan undangan memicu kartu memuat ulang. Jumlahnya juga masuk "Perlu tindakan". Baris undangan di panel menulis "{nama} membuka link. Tekan Setujui di atas."
+8. Penyetuju menekan **Setujui**. Server memeriksa A6 sekali lagi, membuat akun dan jabatan, membuka pendaftaran rumah, memindahkan komplek aktif calon, lalu mengirim `committee_join_approved` ke calon dan `committee_joined` ke pengurus lain.
+9. Layar menunggu calon mendeteksi undangan sudah `used` dan keanggotaan baru ada, lalu membuka dasbor pengurus.
+
+**Alur alternatif**
+- 7a. Daftar permintaan gagal dimuat padahal undangan menyatakan ada yang menunggu: kartu tetap muncul dengan pesan dan tombol "Muat ulang" (dulu kartu disembunyikan).
+- 7b. Pengurus mengetuk notifikasi `committee_join_request`: aplikasi membuka dasbor.
+- 7c. Aplikasi pengurus berada di latar belakang: saat dibuka lagi kartu memuat ulang.
+- 8a. Penyetuju menekan **Tolak**: status `ditolak`. Calon yang sudah warga komplek mendapat notifikasi `committee_join_rejected`. Calon baru melihat hasilnya di layar menunggu: "Permintaan Anda ditolak pengurus. Hubungi pengurus yang mengundang kalau ini keliru."
+- 6a. Calon menekan **Batalkan permintaan** (UC-05).
+- 6b. Tidak ada yang memutuskan dalam 7 hari (UC-04).
+- 4a. Calon mengisi rumah yang sudah dipakai pengurus lain (UC-06).
+
+**Pengecualian**: `FORBIDDEN`, `INVALID_ROLE`, `TOO_NEW`, `INVALID_TARGET`, `INVALID_TARGET_PHONE`, `INVITE_LIMIT`, `RATE_LIMITED`, `ANONYMOUS_NOT_ALLOWED`, `TOO_MANY_ATTEMPTS`, `INVITE_NOT_FOUND`, `INVITE_REVOKED`, `INVITE_USED`, `INVITE_EXPIRED`, `INVALID_NAME`, `INVALID_PHONE`, `INVALID_ADDRESS`, `INVALID_HOUSE_STATUS`, `ALREADY_MEMBER`, `HOUSE_HAS_COMMITTEE`, `NOT_FOUND`, `JOIN_REQUEST_CLOSED`, `JOIN_REQUEST_EXPIRED`.
+
+**Status akhir**: `disetujui`, `ditolak`, `dibatalkan`, atau `kedaluwarsa`. Tidak ada status yang tinggal selamanya.
+
+**Akar defect (17 Des 2026).** Server sudah benar (tes pgTAP 41). Yang salah di aplikasi:
+1. `CommitteeJoinRequestsCard` hanya memuat daftar sekali saat pertama dibangun, lalu bersembunyi bila kosong. Ketua yang sudah membuka dasbor atau panel undangan sebelum calon membuka link tidak pernah melihat tombol Setujui.
+2. Kartu tidak dimuat ulang saat undangan berubah, saat aplikasi kembali ke depan, atau saat notifikasi datang. Kesalahan muat ditelan diam-diam.
+3. Notifikasi `committee_join_request` tidak dirutekan, jadi mengetuknya tidak membuka apa pun.
+4. Baris undangan menulis "menunggu persetujuan" tanpa tombol, dan dasbor tidak menghitungnya di "Perlu tindakan".
+
+Semua sudah diperbaiki (lihat bagian 13).
+
+---
+
+### UC-04 Permintaan pengurus kedaluwarsa
+
+| | |
+| --- | --- |
+| **Aktor utama** | Server |
+| **Prasyarat** | Permintaan `menunggu` lebih dari 7 hari. |
+| **Pemicu** | pg_cron `jk-committee-join-requests-expire` (03.20 UTC setiap hari), atau RPC yang membaca permintaan (`list_committee_join_requests`, `preview_invite`, `accept_committee_invite_v2`). |
+| **Pascakondisi** | Status `kedaluwarsa`, undangan disentuh (`updated_at`) supaya HP pengurus memuat ulang. |
+| **RPC** | `app.expire_committee_join_requests(p_complex_id)` (hanya service_role). |
+
+**Alur utama**
+1. Server menutup permintaan lama.
+2. Kartu pengurus tidak lagi menampilkannya. Baris undangan menulis "Tidak diputuskan 7 hari, permintaan ditutup".
+3. Layar menunggu calon menampilkan "Permintaan Anda tidak diputuskan pengurus dalam 7 hari, jadi ditutup. Minta link baru …".
+
+**Alur alternatif**
+- 1a. Pengurus menekan Setujui pada permintaan yang baru lewat 7 hari sebelum cron berjalan: server menolak dengan `JOIN_REQUEST_EXPIRED` dan pesan "Permintaan ini sudah lebih dari 7 hari dan ditutup. Kirim link undangan baru kalau masih perlu." (perilaku ini dipertahankan supaya aplikasi versi lama tidak salah mengira berhasil).
+
+---
+
+### UC-05 Calon pengurus membatalkan permintaannya
+
+| | |
+| --- | --- |
+| **Aktor utama** | Calon pengurus |
+| **Prasyarat** | Permintaannya `menunggu`. |
+| **Pemicu** | Menekan "Batalkan permintaan" di layar menunggu, lalu "Batalkan" di dialog konfirmasi. |
+| **Pascakondisi** | Status `dibatalkan`, kode link dihapus dari HP, kembali ke isian kode dengan pesan "Permintaan Anda sudah dibatalkan …". |
+| **RPC** | `cancel_my_committee_join_request(p_code)` (0118). |
+
+**Pengecualian**: `NOT_FOUND` (kode bukan milik akun ini), `JOIN_REQUEST_CLOSED` (sudah diputuskan). Pengurus yang menekan Setujui/Tolak sesudahnya mendapat `JOIN_REQUEST_CLOSED` dengan pesan "Permintaan ini sudah dibatalkan oleh orangnya."
+
+---
+
+### UC-06 Satu rumah satu pengurus
+
+| | |
+| --- | --- |
+| **Aktor utama** | Calon pengurus, pengundang, penyetuju |
+| **Prasyarat** | Rumah yang diisi (atau rumah warga terpilih) sudah dipakai pengurus aktif, sedang diajukan pengurus aktif (pendaftaran rumah menunggu), atau sedang diajukan calon pengurus lain yang permintaannya masih `menunggu` (7 hari terakhir). Orang yang sama tidak dihitung. |
+| **Pemicu** | Salah satu dari tiga titik cek di bawah. |
+| **Pascakondisi** | Tidak ada dua pengurus yang tercatat di satu rumah. |
+| **RPC / fungsi** | `app.house_committee_holder` (pencocokan blok/nomor memakai `app.normalize_house_block` dan `app.normalize_house_number`, jadi " a " = "A" dan "001" = "1"), `app.user_house_addresses`. |
+
+**Titik cek dan pesannya** (kode selalu `HOUSE_HAS_COMMITTEE`, pesan ada di HINT dan ditampilkan apa adanya):
+
+| Titik | Yang melihat | Pesan |
+| --- | --- | --- |
+| Membuat undangan untuk warga terpilih | Pengundang | "Rumah A-01 sudah dipakai {nama} ({jabatan}). Satu rumah hanya boleh satu pengurus. Pilih warga dari rumah lain." |
+| Membuka link, mengisi alamat baru | Calon pengurus | "Rumah A-01 sudah dipakai pengurus lain. Satu rumah hanya boleh satu pengurus. Periksa lagi blok dan nomor rumah Anda, atau hubungi ketua yang mengundang Anda." |
+| Membuka link, calon sudah warga di rumah itu | Calon pengurus | "Rumah Anda (A-01) sudah tercatat sebagai rumah pengurus lain. Satu rumah hanya boleh satu pengurus. Hubungi ketua yang mengundang Anda." |
+| Menekan Setujui | Penyetuju | "Rumah A-01 sudah dipakai {nama} ({jabatan}). Satu rumah hanya boleh satu pengurus. Tolak permintaan ini, lalu undang orang dari rumah lain." |
+| Daftar permintaan | Penyetuju | Baris peringatan "Peringatan: Rumah A-01 sudah dipakai {nama} ({jabatan}). Satu rumah hanya boleh satu pengurus." sebelum Setujui ditekan. |
+
+**Alur utama (calon pengurus)**
+1. Calon mengisi rumah yang sudah dipakai pengurus lain dan menekan kirim.
+2. Server menolak **sebelum** link ditandai dipakai, jadi link masih bisa dipakai.
+3. Aplikasi menampilkan dialog "Rumah ini sudah punya pengurus" berisi pesan di atas, juga teks merah di bawah isian. Setelah "Mengerti", kursor pindah ke isian blok.
+4. Calon membetulkan rumah dan mengirim lagi selama 10 menit link belum lewat.
+
+**Alur alternatif**
+- 4a. Rumahnya memang benar dan sudah ada pengurus: calon menghubungi ketua. Ketua bisa mencabut link dan mengundang orang dari rumah lain.
+
+**Batas aturan**: aturan ini hanya untuk undangan pengurus. Serah terima jabatan dan pengurus yang sudah aktif sebelum 0118 tidak diperiksa (lihat Keputusan K3, K4).
+
+---
+
+### UC-07 Warga mendaftar rumah
+
+| | |
+| --- | --- |
+| **Aktor utama** | Warga, penyewa, atau keluarga |
+| **Prasyarat** | Akun Google; punya kode atau link komplek. |
+| **Pemicu** | Memasukkan kode komplek di "Gabung" atau membuka link komplek. |
+| **Pascakondisi** | Warga disetujui, rumah dibuat bila belum ada, tagihan bulan berjalan terbit. |
+| **Layar** | `JoinWithCodeView` (tahap warga) → `RegisterHouseView` (`warga_onboarding_views.dart`, rute `wargaDaftar`) → `PendingApprovalView` (rute `wargaMenunggu`) → `ProfileCompletionView` (rute `wargaDataDiri`) atau Beranda. Pengurus: kartu pendaftaran di dasbor. |
+| **RPC** | `preview_invite`, `lookup_complex_server`, `submit_registration_v2`, `resubmit_registration`, `get_my_onboarding_state`, `cancel_my_registration`, `approve_registration` (setuju dan tolak), `decide_finance_approval` (AB-09). |
+| **Tabel** | `registration_requests`, `users`, `houses`, `house_members`, `bills`, `finance_approvals`, `notifications`. |
+
+**Alur utama**
+1. Warga memasukkan kode; aplikasi memeriksa server khusus komplek bila ada.
+2. Warga mengisi nama, WhatsApp, status (pemilik/penyewa/keluarga), dihuni/disewa, blok, dan nomor.
+3. Server membuat pendaftaran `pending` dan mengirim `registration_submitted` ke ketua (digabung paling banyak satu per 15 menit).
+4. Warga melihat layar menunggu yang memeriksa tiap 15 detik dan saat aplikasi dibuka.
+5. Pengurus inti (bukan pemilik rumah itu sendiri) menekan Setujui.
+6. Warga diberi tahu, aplikasi memuat komplek, lalu meminta melengkapi data diri bila perlu.
+
+**Alur alternatif**
+- 5a. Ditolak dengan alasan: warga melihat dialog "Pengurus menolak pendaftaran rumah X. Alasan: …", pilihan "Perbaiki data" (pendaftaran baru) atau "Ke halaman awal".
+- 4a. Warga menekan batal: status `cancelled`.
+- 5b. Pemilik ganda (UC-08).
+- 1a. Aplikasi ditutup: saat dibuka lagi, sesi membawa warga ke layar menunggu.
+
+**Pengecualian**: `ANONYMOUS_NOT_ALLOWED`, `RATE_LIMITED`, `COMPLEX_NOT_FOUND`, `INVALID_REGISTRATION`, `INVALID_PHONE`, `INVALID_ADDRESS`, `OTHER_REGISTRATION_PENDING`, `NOT_FOUND`, `FORBIDDEN`, `SELF_APPROVAL`, `ALREADY_REVIEWED`, `HOUSE_LIMIT`, `CANNOT_CANCEL`.
+
+**Status akhir**: `approved`, `rejected` (bisa diperbaiki), `cancelled`.
+
+**[CELAH H10]** Pendaftaran `pending` tidak punya batas waktu dan notifikasi hanya ke peran ketua. Bila ketua tidak aktif, tidak ada yang diingatkan. Warga tetap punya jalan keluar (batal).
+
+---
+
+### UC-08 Pemilik rumah ganda (AB-09)
+
+| | |
+| --- | --- |
+| **Aktor utama** | Pengurus inti pertama, pengurus inti kedua, pendaftar, pemilik lama |
+| **Prasyarat** | Pendaftar mengaku pemilik rumah yang sudah punya pemilik aktif; pengurus inti lebih dari satu. |
+| **Pemicu** | Pengurus pertama menekan Setujui. |
+| **Pascakondisi** | Setelah pengurus kedua setuju, pendaftaran `approved`. |
+| **Layar** | `FinanceApprovalsCard` di dasbor. |
+| **RPC** | `approve_registration` → `queue_finance_approval` (kind `owner_registration`) → `decide_finance_approval`. |
+
+**Alur utama**
+1. Pemilik lama mendapat notifikasi `owner_claim` saat pendaftaran masuk.
+2. Pengurus pertama menekan Setujui: "Sudah dikirim ke pengurus lain. Perubahan berlaku setelah disetujui."
+3. Pengurus kedua menyetujui di kartu persetujuan.
+
+**Pengecualian**: `APPROVAL_ALREADY_PENDING`, `REQUEST_NOT_FOUND`, `APPROVAL_EXPIRED` (7 hari), `SELF_APPROVAL`.
+
+**[CELAH H9]** Bila pengurus kedua menolak atau persetujuan lewat 7 hari, pendaftaran kembali `pending` tanpa memberi tahu pendaftar; pengurus pertama harus memutuskan lagi. Ada jalan keluar (pengurus memutuskan lagi atau pendaftar batal), tetapi tidak ada yang diberi tahu.
+
+---
+
+### UC-09 Pemilik mendaftarkan penyewa
+
+| | |
+| --- | --- |
+| **Aktor utama** | Pemilik rumah |
+| **Layar** | `RegisterTenantView` (`warga_onboarding_views.dart`, rute `wargaSewa`). |
+| **RPC** | `register_tenant` (0058). |
+
+**[CELAH H11]** `register_tenant` membuat pendaftaran dengan `user_id` kosong. Menyetujuinya akan gagal karena `house_members.user_id` wajib diisi, dan tidak ada jalur bagi penyewa untuk mengklaim baris itu. Perlu diverifikasi di server percobaan sebelum diperbaiki. Sementara itu, penyewa bisa mendaftar sendiri lewat UC-07 dengan status penyewa.
+
+---
+
+### UC-10 Satpam dengan HP pos bersama
+
+| | |
+| --- | --- |
+| **Aktor utama** | Pengurus |
+| **Prasyarat** | Pengurus inti. |
+| **Pemicu** | "Tambah satpam" dengan mode HP pos bersama. |
+| **Pascakondisi** | Satpam terdaftar dengan PIN 6 angka; masuk shift di HP Pos dengan PIN. |
+| **Layar** | `AdminAddGuardView` (rute `pengurusTambahSatpam`), `GuardSetupPanel`, `showSetGuardPinDialog`. |
+| **RPC** | `add_guard` (0072, idempoten), `add_guard_quick` (0069), `choose_guard_pin`, `reset_guard_pin` (0086). |
+
+**Pengecualian**: `FORBIDDEN`, `GUARD_EXISTS`, `INVALID_NAME`, `INVALID_PIN_FORMAT`, `WEAK_PIN`, `PIN_IN_USE`, `RATE_LIMITED`.
+
+---
+
+### UC-11 Satpam dengan HP pribadi
+
+| | |
+| --- | --- |
+| **Aktor utama** | Satpam, pengurus |
+| **Prasyarat** | Satpam sudah ditambahkan dengan mode HP pribadi; satpam punya akun Google. |
+| **Pemicu** | Satpam membuka link 24 jam. |
+| **Pascakondisi** | HP satpam terhubung; satpam masuk shift dengan PIN pilihannya. |
+| **Layar** | Satpam: `JoinWithCodeView` tahap satpam lalu menunggu. Pengurus: `GuardLinkRequestsCard` di dasbor ("HP satpam menunggu konfirmasi", tombol "Benar, ini HP-nya" / "Bukan"), `showRenewGuardLinkDialog`. |
+| **RPC** | `preview_invite`, `accept_guard_invite` (0090), `list_guard_link_requests`, `decide_guard_link`, `renew_guard_invite`. |
+| **Tabel** | `complex_invites` (`pending_at`), `app.guard_link_requests`, `users`, `guard_devices`. |
+
+**Alur utama**
+1. Satpam membuka link, masuk Google, memilih PIN 6 angka.
+2. Server mencatat permintaan, mengisi `pending_at`, dan mengirim `guard_link_pending` (hanya saat pertama dibuka).
+3. Kartu pengurus muncul sendiri (memuat ulang saat undangan satpam berubah dan saat aplikasi kembali ke depan) dan masuk hitungan "Perlu tindakan".
+4. Pengurus menekan "Benar, ini HP-nya". Satpam mendapat `guard_link_approved`.
+5. Layar menunggu satpam memeriksa tiap 30 detik; saat link sudah dipakai, satpam dibawa ke Masuk shift.
+
+**Alur alternatif**
+- 4a. "Bukan": link dicabut. Layar satpam menampilkan "Link ini sudah dibatalkan oleh koordinator keamanan …".
+- 4b. Link lewat 24 jam sebelum dikonfirmasi: kartu pengurus tidak lagi menampilkannya; layar satpam menampilkan "Link ini sudah kedaluwarsa … Minta link baru". Pengurus membuat link baru (`renew_guard_invite`).
+
+**Pengecualian**: `NOT_SIGNED_IN`, `INVALID_PIN_FORMAT`, `WEAK_PIN`, `INVITE_NOT_FOUND`, `INVITE_REVOKED`, `INVITE_USED`, `INVITE_EXPIRED`, `INVITE_IN_USE`, `ACCOUNT_IN_USE`, `REQUEST_NOT_FOUND`, `GUARD_NOT_FOUND`.
+
+**[CELAH H15]** PIN lewat link hanya menolak 5 PIN mudah, belum memakai aturan PIN lengkap F-09 (`app.validate_guard_pin`, `PIN_IN_USE`).
+**[CELAH H4-satpam]** Kode link satpam tidak disimpan selama menunggu. Bila aplikasi ditutup, satpam harus membuka link lagi untuk melihat statusnya (link masih bisa dibuka karena belum dipakai).
+
+---
+
+### UC-12 Memasangkan HP Pos
+
+| | |
+| --- | --- |
+| **Aktor utama** | Pengurus, HP Pos |
+| **Pemicu** | Pengurus membuka "QR HP Pos" (rute `pengurusQrHpPos`); HP pos memindai. |
+| **Pascakondisi** | HP Pos aktif (maksimal 5 per komplek). |
+| **Layar** | `PosDeviceQrPanel` (memantau tiap 3 detik), `_PosScannedApproval`, `PosDeviceListCard`. HP Pos: `login_and_pin_views.dart`, menunggu persetujuan paling lama 10 menit. |
+| **RPC** | `create_pos_pairing_code`, `pair_pos_device`, `pos_pairing_code_status`, `approve_pos_device`, `revoke_pos_device`, `my_pos_pairing_status`, `list_pos_devices`. |
+
+**Pengecualian**: `FORBIDDEN`, `PAIR_CODE_INVALID`, `PAIR_CODE_USED`, `PAIR_CODE_EXPIRED`, `POS_LIMIT`, `DEVICE_IN_USE`, `POS_NOT_FOUND`, `POS_PAIRING_EXPIRED`.
+
+**[CELAH H14]** HP yang sudah memindai hanya bisa disetujui dari panel QR yang masih terbuka; daftar HP Pos tidak menampilkan yang menunggu. Ada jalan keluar: HP Pos berhenti menunggu setelah 10 menit, lalu pengurus membuat QR baru.
+
+---
+
+### UC-13 Beberapa komplek dan pindah komplek
+
+| | |
+| --- | --- |
+| **Aktor utama** | Siapa saja yang anggota lebih dari satu komplek |
+| **Layar** | `_CloudComplexSwitcherCard` di Profil ("Pindah komplek"). |
+| **RPC** | `my_complexes` (hanya keanggotaan aktif dan disetujui), `switch_active_complex`. |
+
+**Catatan**: pendaftaran yang menunggu dan permintaan pengurus yang menunggu tidak muncul di daftar komplek. Calon pengurus dan pendaftar kembali ke layarnya sendiri lewat kode yang disimpan (pengurus) atau status pendaftaran di profil sesi (warga). Hanya boleh ada satu pendaftaran rumah menunggu lintas komplek (`OTHER_REGISTRATION_PENDING`).
+
+**[CELAH]** Belum ada "keluar dari komplek/rumah" untuk warga. Jalur yang ada: ubah status rumah, gabung rumah, atau hapus akun.
+
+---
+
+### UC-14 Mundur, diberhentikan, dan serah terima
+
+Rincian ada di `docs/usecase/Pergantian_pengurus.md`. Yang menyentuh onboarding:
+
+- Mundur (`resign_from_committee`) ditolak bila pengurus terakhir (`LAST_COMMITTEE`), ketua terakhir (`LAST_KETUA`), atau serah terima berjalan (`HANDOVER_IN_PROGRESS`).
+- Pemberhentian (AB-21, 0105) butuh penyetuju yang menjabat 30 hari; ketua butuh 2 penyetuju dan masa tunggu 48 jam. Usulan kedaluwarsa 7 hari.
+- **[CELAH H12]** Serah terima yang sudah memindahkan saldo lalu penerusnya keluar tidak bisa diselesaikan atau dibatalkan, dan memblokir mundur serta hapus akun.
+- **[CELAH H13]** Komplek yang kehilangan ketua tidak punya jalur ketua baru (link pengurus menolak jabatan ketua; serah terima paksa belum dibuat).
+
+---
+
+### UC-15 Hapus akun
+
+| | |
+| --- | --- |
+| **Aktor utama** | Siapa saja |
+| **Layar** | Profil → Hapus akun (`info_rating_profile_views.dart`). |
+| **RPC** | `request_account_deletion` (0085), trigger `trg_close_requests_of_deleted_account` (0118). |
+
+**Alur utama**
+1. Server memastikan akun boleh berhenti dari semua jabatannya (A13).
+2. Data akun dianonimkan ("Mantan Warga"), jabatan diakhiri, token push dihapus.
+3. Sejak 0118: pendaftaran rumah `pending` milik akun itu menjadi `cancelled`, dan permintaan pengurus `menunggu` menjadi `dibatalkan`, jadi pengurus tidak lagi bisa menyetujui akun yang sudah tidak ada.
+
+**Pengecualian**: `LAST_COMMITTEE`, `LAST_KETUA`, `HANDOVER_IN_PROGRESS`.
+
+---
+
+## 7. Pemeriksaan: setiap status punya jalan keluar
+
+| Objek | Status tidak akhir | Jalan keluar | Siapa/apa yang menjalankan | Batas waktu |
+| --- | --- | --- | --- | --- |
+| Link pengurus | aktif | dipakai, dicabut, kedaluwarsa | calon, pengundang, waktu | 10 menit |
+| Permintaan pengurus | menunggu | disetujui, ditolak, dibatalkan, kedaluwarsa | penyetuju, calon, cron | 7 hari |
+| Layar menunggu calon pengurus | menunggu | masuk dasbor, pesan ditolak/kedaluwarsa/dibatalkan, batal sendiri | pemeriksaan 30 detik + saat dibuka | ikut permintaan |
+| Kartu Setujui pengurus | muncul/tersembunyi | dimuat ulang saat undangan berubah, saat aplikasi dibuka, atau tombol "Muat ulang" | realtime `complex_invites` | — |
+| Pendaftaran rumah | pending | approved, rejected, cancelled | pengurus, pendaftar, hapus akun | **tidak ada** [CELAH H10] |
+| Pendaftaran rumah | rejected | pendaftaran baru, cancelled | pendaftar | — |
+| Antrean pemilik ganda | pending | approved, rejected, kedaluwarsa | pengurus kedua | 7 hari (lalu kembali ke pengurus pertama) [CELAH H9] |
+| Link satpam | aktif | dibuka, dicabut, kedaluwarsa | satpam, pengurus, waktu | 24 jam |
+| HP satpam menunggu | menunggu konfirmasi | dipakai, dicabut, kedaluwarsa | pengurus, waktu | 24 jam |
+| Layar menunggu satpam | menunggu | masuk shift, pesan dicabut/kedaluwarsa | pemeriksaan 30 detik + saat dibuka | 24 jam |
+| QR HP Pos | waiting | scanned, expired | HP pos, waktu | 3 menit |
+| HP Pos dipindai | pending_approval | approved, rejected, expired | pengurus, waktu | 10 menit |
+| Serah terima | menunggu_penerus | diterima, ditolak, dibatalkan, kedaluwarsa | penerus, pengurus | 7 hari |
+| Serah terima | diterima … siap_selesai | selesai, dibatalkan | pengurus | **tidak ada**; macet bila saldo sudah pindah dan penerus keluar [CELAH H12] |
+| Pemberhentian | pending | approved, cancelled, expired | penyetuju, ketua, waktu | 7 hari (+48 jam untuk ketua) |
+| Komplek tanpa ketua | — | **tidak ada** | — | [CELAH H13] |
+
+---
+
+## 8. Kode error onboarding
+
+Pesan yang dilihat pengguna berasal dari HINT server. Untuk `HOUSE_HAS_COMMITTEE`, `JOIN_REQUEST_CLOSED`, dan `JOIN_REQUEST_EXPIRED` aplikasi menampilkan HINT apa adanya (`_hintFirstErrors` di `supabase_rpc_gateway.dart`); kode lain dipetakan ke pesan tetap di `SupabaseErrorMapper`.
+
+| Kode | Kapan | Pesan (ringkas) |
+| --- | --- | --- |
+| `ANONYMOUS_NOT_ALLOWED` | Akun anonim membuat komplek/membuka undangan | Masuk dengan akun Google dulu. |
+| `RATE_LIMITED` | Batas harian/jam terlampaui | Coba lagi besok / satu jam lagi. |
+| `TOO_MANY_ATTEMPTS` | Terlalu banyak kode salah | Coba lagi satu jam lagi, atau minta link baru. |
+| `INVITE_NOT_FOUND` / `INVITE_REVOKED` / `INVITE_USED` / `INVITE_EXPIRED` | Link tidak dikenal, dicabut, dipakai, lewat | Minta link baru. |
+| `INVITE_LIMIT` | Sudah 4 link pengurus aktif | Tunggu 10 menit atau batalkan link yang tidak dipakai. |
+| `INVALID_ROLE` | Jabatan tidak bisa diundang (termasuk ketua) | Pilih jabatan yang diundang. |
+| `TOO_NEW` | Pengundang selain ketua menjabat kurang dari 7 hari | Minta ketua yang mengundang. |
+| `INVALID_TARGET` / `INVALID_TARGET_PHONE` | Tujuan undangan salah | Nomor WhatsApp belum benar / warga tidak ditemukan. |
+| `ALREADY_MEMBER` | Sudah memegang jabatan itu | — |
+| **`HOUSE_HAS_COMMITTEE`** | Rumah sudah dipakai pengurus lain (A6) | Lihat tabel UC-06. |
+| `JOIN_REQUEST_CLOSED` | Permintaan sudah diputuskan, dibatalkan, atau kedaluwarsa | Pesan menyebut alasannya. |
+| `JOIN_REQUEST_EXPIRED` | Setujui pada permintaan lebih dari 7 hari | Kirim link undangan baru kalau masih perlu. |
+| `NOT_FOUND` | Permintaan tidak ada / bukan milik akun ini | Permintaan tidak ditemukan. |
+| `FORBIDDEN` | Bukan pengurus inti, atau menyetujui permintaan sendiri | — |
+| `OTHER_REGISTRATION_PENDING` | Masih ada pendaftaran menunggu di komplek lain | Batalkan pendaftaran tersebut dulu. |
+| `SELF_APPROVAL` | Menyetujui pendaftaran/persetujuan sendiri | Harus pengurus lain. |
+| `SENT_FOR_APPROVAL` | AB-09 diteruskan ke pengurus kedua (bukan error) | Sudah dikirim ke pengurus lain. |
+| `APPROVAL_EXPIRED` | Persetujuan pengurus kedua lewat 7 hari | Minta diajukan ulang. |
+| `INVITE_IN_USE` / `ACCOUNT_IN_USE` | Link satpam dibuka di HP lain / akun sudah warga | Pakai akun Google lain untuk satpam. |
+| `PAIR_CODE_*`, `POS_LIMIT`, `DEVICE_IN_USE`, `POS_PAIRING_EXPIRED` | HP Pos | Buat QR baru. |
+| `LAST_COMMITTEE` / `LAST_KETUA` / `HANDOVER_IN_PROGRESS` | Mundur atau hapus akun | Ajak pengurus lain / serahkan jabatan dulu. |
+
+---
+
+## 9. Celah yang belum ditutup
+
+| # | Celah | Akibat | Saran |
+| --- | --- | --- | --- |
+| H4-satpam | Kode link satpam tidak disimpan selama menunggu | Setelah aplikasi ditutup satpam harus membuka link lagi | Simpan kode seperti jalur pengurus |
+| H9 | Antrean pemilik ganda ditolak/lewat 7 hari: pendaftaran kembali pending tanpa kabar | Pendaftar menunggu tanpa tahu | Beri tahu pengurus pertama dan pendaftar |
+| H10 | Pendaftaran rumah pending tanpa batas waktu, notifikasi hanya ke ketua | Bila ketua tidak aktif tidak ada yang diingatkan | Kirim ke semua pengurus inti, pengingat setelah 3 hari |
+| H11 | `register_tenant` membuat baris tanpa akun | Tidak bisa disetujui | Verifikasi lalu ubah jadi undangan penyewa |
+| H12 | Serah terima macet setelah saldo pindah dan penerus keluar | Memblokir mundur dan hapus akun | Serah terima paksa (Tahap 4 Pergantian pengurus) |
+| H13 | Komplek tanpa ketua | Tidak ada jalur ketua baru | Serah terima paksa / pemilihan ketua |
+| H14 | HP Pos dipindai hanya bisa disetujui dari panel QR | Pengurus yang menutup panel harus mengulang | Tampilkan HP menunggu di daftar HP Pos |
+| H15 | PIN lewat link satpam tidak memakai aturan F-09 | PIN lemah/dobel bisa lolos | Pakai `app.validate_guard_pin` |
+| H16 | Hapus komplek kosong belum ada | Bertentangan dengan rancangan | Putuskan: buat RPC atau ubah rancangan |
+| H17 | Hasil `set_dues_period` diabaikan saat membuat komplek | Periode iuran salah tanpa kabar | Tampilkan peringatan bila gagal |
+| H19 | `FinanceApprovalsCard` dan `PhoneChangeRequestsCard` masih memuat sekali | Pola sama dengan defect UC-03 | Pakai `_ReloadWhenChanged` dengan kunci yang sesuai |
+| H20 | Aturan satu rumah satu pengurus tidak diperiksa di serah terima jabatan dan untuk pengurus yang sudah aktif sebelum 0118 | Dua pengurus satu rumah masih mungkin lewat serah terima | Lihat Keputusan K3, K4 |
+
+---
+
+## 10. Keputusan
+
+Keputusan yang diambil saat 0118 dibuat, dengan pilihan paling aman. **Perlu dikonfirmasi Bams.**
+
+| # | Keputusan | Alasan |
+| --- | --- | --- |
+| K1 | Permintaan pengurus kedaluwarsa setelah 7 hari (sama dengan batas Setujui yang sudah ada). | Tidak ada status yang tinggal selamanya. |
+| K2 | Calon pengurus yang masih menunggu (7 hari terakhir) ikut "memakai" rumah, jadi dua calon tidak bisa mengajukan rumah yang sama bersamaan. | Mencegah dua-duanya disetujui. |
+| K3 | Aturan satu rumah satu pengurus hanya untuk undangan pengurus baru. Serah terima jabatan tidak diperiksa. | Serah terima memindahkan jabatan antar orang; aturan untuknya perlu dibahas sendiri. |
+| K4 | Pengurus yang sudah aktif dan berbagi rumah sebelum 0118 dibiarkan. | Tidak mengubah jabatan yang sudah berjalan. |
+| K5 | Pengurus inti melihat nama dan jabatan pemakai rumah; calon pengurus tidak. | Calon belum anggota komplek; nama warga tidak dibuka ke orang luar. |
+| K6 | Setujui pada permintaan lebih dari 7 hari tetap ditolak server dengan `JOIN_REQUEST_EXPIRED` (bukan dijawab "kedaluwarsa"). | Aplikasi versi lama tidak salah mengira berhasil. |
+| K7 | Calon pengurus baru yang ditolak tidak mendapat push (belum punya token); hasilnya dilihat di layar menunggu. Calon yang sudah warga mendapat push. | Token push hanya ada untuk anggota komplek. |
+| K8 | Aplikasi versi lama menampilkan pesan umum untuk `HOUSE_HAS_COMMITTEE`. Perlu rilis aplikasi supaya pesan jelas muncul. | Aturan tetap ditegakkan server. |
+| K9 | Nomor HP di riwayat perubahan (audit log) disamarkan jadi 4 digit terakhir saat ditulis (0119). Nomor lengkap calon pengurus tetap ada di data undangan. | Riwayat perubahan dibaca semua pengurus inti dan pemeriksa kas; nomor lengkap tidak perlu di sana. |
+| K10 | Catatan audit lama tidak diubah (audit hanya boleh ditambah). Aplikasi menyembunyikan catatan "UPDATE" lama yang punya catatan terbaca dalam 10 detik untuk data yang sama, dan menampilkan sisanya dengan rapi. | Riwayat lama tetap utuh di server. |
+
+---
+
+## 11. Notifikasi dan tujuan saat diketuk
+
+| Tipe | Penerima | Dikirim oleh | Tujuan saat diketuk |
+| --- | --- | --- | --- |
+| `committee_join_request` | Pengurus inti | `accept_committee_invite_v2` | Dasbor pengurus |
+| `committee_joined` | Pengurus lain | `decide_committee_join_request` | Dasbor pengurus |
+| `committee_join_approved` | Pengurus baru | `decide_committee_join_request` (0118) | Dasbor pengurus |
+| `committee_join_rejected` | Calon yang sudah warga | `decide_committee_join_request` (0118) | Beranda warga |
+| `registration_submitted` | Ketua | `submit_registration_v2` | Dasbor pengurus |
+| `registration_approved` | Pendaftar | `approve_registration` | Beranda warga |
+| `registration_rejected` | Pendaftar | `approve_registration` | Layar menunggu warga |
+| `owner_claim` | Pemilik lama | `submit_registration_v2` | Dasbor pengurus |
+| `guard_link_pending` | Pengurus | `accept_guard_invite` | Dasbor pengurus |
+| `guard_link_approved` | Satpam | `decide_guard_link` | Masuk shift |
+| `committee_handover_*`, `committee_removal_*`, `committee_resigned`, `committee_account_deleted`, `finance_approval` | Pengurus | 0078, 0085, 0091, 0105 | **Belum dirutekan** |
+
+---
+
+## 12. Tes dan cara menguji
+
+- pgTAP: `supabase/tests/75_onboarding_pengurus_tanpa_gantung_test.sql` (aturan satu rumah satu pengurus, batal, tolak, kedaluwarsa, notifikasi, hapus akun), `41_ab01_committee_invite_approval_test.sql`, `23_pending_registrant_flow_test.sql`, `57_ab09_registration_limits_test.sql`, `52_ab14_guard_link_confirmation_test.sql`, `49_ab11_pos_pairing_approval_test.sql`, `40_committee_handover_v2_test.sql`, `67_ab21_committee_removal_test.sql`. `76_audit_log_terbaca_test.sql` (riwayat perubahan tanpa catatan ganda, nama pelaku, HP disamarkan). Jalankan `bash tool/sql_test/run.sh`.
+- Flutter: `test/ui/audit_log_format_test.dart` (tampilan riwayat perubahan), `test/onboarding/onboarding_pengurus_tanpa_gantung_test.dart` (kartu Setujui muncul sendiri, dialog rumah sudah dipakai, batal dari layar menunggu, pesan, notifikasi), `test/onboarding/tahap2_invites_test.dart`, `test/data/ab01_ab05_security_gateway_test.dart`.
+- HP fisik: `docs/panduan-uji-hp-fisik.md`. Skenario wajib untuk defect ini:
+  1. Ketua membuka dasbor, lalu calon pengurus membuka link di HP lain. Tanpa menyentuh HP ketua, kartu "Menunggu persetujuan Anda" muncul dan angka "Perlu tindakan" bertambah.
+  2. Calon mengisi rumah ketua. Dialog "Rumah ini sudah punya pengurus" muncul, link tetap bisa dipakai setelah rumah dibetulkan.
+  3. Calon menutup aplikasi di layar menunggu, membuka lagi: layar menunggu kembali.
+  4. Ketua menolak: layar calon berubah menjadi pesan ditolak dalam 30 detik.
+
+---
+
+## 13. Riwayat perubahan
+
+| Tanggal | Perubahan |
+| --- | --- |
+| 17 Des 2026 | Dokumen dibuat. Migrasi `0118`: status `kedaluwarsa` dan `dibatalkan`, cron harian, `cancel_my_committee_join_request`, aturan satu rumah satu pengurus (`HOUSE_HAS_COMMITTEE`), notifikasi `committee_join_approved` / `committee_join_rejected`, `preview_invite.request_status`, kolom baru `list_invites` dan `list_committee_join_requests`, trigger hapus akun. Aplikasi: kartu Setujui dan kartu HP satpam memuat ulang sendiri, hitungan "Perlu tindakan", notifikasi onboarding dirutekan, layar menunggu memeriksa sendiri dan bisa dibatalkan, kode link pengurus disimpan selama menunggu, dialog rumah sudah dipakai. |
+| 17 Des 2026 | Migrasi `0119` (riwayat perubahan pengurus): satu perubahan rumah tidak lagi tercatat dua kali, catatan otomatis hanya berisi kolom yang berubah dengan judul berbahasa Indonesia, judul ubah rumah menyebut alamat lama dan baru, pelaku tertulis dengan nama, nomor HP disamarkan. Aplikasi: label kategori sesuai bahasa, baris "Kolom: lama → baru", catatan ganda lama disembunyikan. |

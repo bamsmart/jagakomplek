@@ -106,6 +106,7 @@ SELECT is(
         'create_committee_invite',
         'decide_bank_account_change',
         'decide_committee_join_request',
+        'cancel_my_committee_join_request',
         'list_committee_join_requests',
         'list_bank_account_changes',
         'request_bank_account_change',

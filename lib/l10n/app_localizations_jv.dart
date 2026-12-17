@@ -2760,4 +2760,177 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get guardPinConfirmAction => 'Lanjut';
+
+  @override
+  String joinRequestsLoadFailed(String message) {
+    return 'Ana wong sing ngenteni persetujuan, nanging dhaftare durung bisa dimuat. $message';
+  }
+
+  @override
+  String get joinRequestsRetry => 'Muat maneh';
+
+  @override
+  String joinRequestHouseConflict(String text) {
+    return 'Pènget: $text Siji omah mung olèh siji pengurus.';
+  }
+
+  @override
+  String get houseHasCommitteeTitle => 'Omah iki wis duwé pengurus';
+
+  @override
+  String get houseHasCommitteeOk => 'Ngerti';
+
+  @override
+  String inviteRowWaiting(String name) {
+    return '$name mbukak link. Penet Setujui ing dhuwur.';
+  }
+
+  @override
+  String inviteRowJoined(String name) {
+    return 'Wis gabung: $name';
+  }
+
+  @override
+  String get inviteRowRejected => 'Ditolak';
+
+  @override
+  String get inviteRowExpired => 'Ora diputusaké 7 dina, panjaluk ditutup';
+
+  @override
+  String get inviteRowCancelled => 'Dibatalaké déning wongé';
+
+  @override
+  String get joinWaitingAuto => 'Layar iki mriksa dhéwé saben 30 detik.';
+
+  @override
+  String get joinCancelRequest => 'Batalaké panjaluk';
+
+  @override
+  String get joinCancelConfirmTitle => 'Batalaké panjaluk?';
+
+  @override
+  String get joinCancelConfirmBody =>
+      'Pengurus ora bisa nyetujoni panjaluk iki manèh. Yèn arep gabung manèh, sampéyan butuh link anyar.';
+
+  @override
+  String get joinCancelKeep => 'Tetep ngenteni';
+
+  @override
+  String get joinCancelConfirm => 'Batalaké';
+
+  @override
+  String get joinCancelledMessage =>
+      'Panjaluk sampéyan wis dibatalaké. Njaluk link anyar marang pengurus yèn arep gabung manèh.';
+
+  @override
+  String auditModule(String module) {
+    String _temp0 = intl.Intl.selectLogic(module, {
+      'houses': 'Omah',
+      'payments': 'Pambayaran',
+      'transactions': 'Kas',
+      'finance': 'Keuangan',
+      'billing': 'Tagihan',
+      'committee': 'Pengurus',
+      'pengurus': 'Pengurus',
+      'approvals': 'Persetujuan',
+      'privacy': 'Privasi',
+      'privasi': 'Privasi',
+      'satpam': 'Satpam',
+      'guards': 'Satpam',
+      'payroll': 'Bayaran',
+      'schedule': 'Jadwal',
+      'schedules': 'Jadwal',
+      'patrol': 'Patroli',
+      'setup': 'Setelan',
+      'config': 'Setelan',
+      'vehicles': 'Kendaraan',
+      'pos_devices': 'HP Pos',
+      'announcements': 'Woro-woro',
+      'house_watch': 'Titip omah',
+      'house_watches': 'Titip omah',
+      'residents': 'Warga',
+      'ratings': 'Biji',
+      'emergency': 'Darurat',
+      'links': 'Tautan',
+      'other': 'Liyane',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String auditField(String field) {
+    String _temp0 = intl.Intl.selectLogic(field, {
+      'block': 'Blok',
+      'number': 'Nomer',
+      'status': 'Status',
+      'gang': 'Gang',
+      'amount_idr': 'Jumlah',
+      'role': 'Jabatan',
+      'target_phone': 'No. HP',
+      'phone': 'No. HP',
+      'full_name': 'Jeneng',
+      'name': 'Jeneng',
+      'note': 'Cathetan',
+      'reason': 'Alesan',
+      'description': 'Katerangan',
+      'category': 'Kategori',
+      'tx_type': 'Jinis',
+      'tx_date': 'Tanggal',
+      'heir_process': 'Proses warisan',
+      'agreement_note': 'Cathetan kesepakatan',
+      'is_active': 'Aktif',
+      'expires_at': 'Laku nganti',
+      'other': '-',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String auditValue(String value) {
+    String _temp0 = intl.Intl.selectLogic(value, {
+      'occupied': 'Dienggoni',
+      'rented': 'Disewa',
+      'vacant': 'Kosong',
+      'pending': 'Ngenteni',
+      'approved': 'Disetujoni',
+      'rejected': 'Ditolak',
+      'verified': 'Wis dicek',
+      'paid': 'Lunas',
+      'cancelled': 'Dibatalake',
+      'income': 'Mlebu',
+      'expense': 'Metu',
+      'other': '-',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String auditRawAction(String op) {
+    String _temp0 = intl.Intl.selectLogic(op, {
+      'INSERT': 'Nambah data',
+      'UPDATE': 'Ngowahi data',
+      'DELETE': 'Mbusak data',
+      'other': 'Ngowahi data',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String auditHouseEdited(String address) {
+    return 'Ngowahi data omah $address';
+  }
+
+  @override
+  String auditHouseMoved(String from, String to) {
+    return 'Ngowahi data omah $from → $to';
+  }
+
+  @override
+  String get auditYes => 'Iya';
+
+  @override
+  String get auditNo => 'Ora';
+
+  @override
+  String get auditEmpty => 'Durung ana cathetan owah-owahan.';
 }

@@ -346,6 +346,19 @@ extension KomplekOnboarding on KomplekRepository {
   List<ComplexInvite> get invites =>
       UnmodifiableListView<ComplexInvite>(_invites);
 
+  /// 0118: links that someone opened and that wait for a core officer:
+  /// committee requests (Setujui/Tolak) and guard phones to confirm. Counted
+  /// in "Perlu tindakan" so the approval cannot be missed.
+  int get onboardingApprovalsWaiting {
+    final now = nowWib;
+    return _invites
+        .where(
+          (i) =>
+              i.waitsForCommitteeApproval || i.waitsForGuardConfirmationAt(now),
+        )
+        .length;
+  }
+
   /// Replaces the invite list with the server's (`list_invites`, Tahap 2.3).
   void replaceInvitesFromServer(List<ComplexInvite> invites) {
     _invites

@@ -790,5 +790,61 @@
   "qrTurnOnSeeStickers": "Deleng QR dhisik",
   "guardPinConfirmTitle": "PIN {name}",
   "guardPinConfirmBody": "Ketik PIN satpam iki. Ing HP Pos, PIN mesthekake pengajuan lan mungkasi shift mung ditindakake satpam kasebut dhewe.",
-  "guardPinConfirmAction": "Lanjut"
+  "guardPinConfirmAction": "Lanjut",
+  "joinRequestsLoadFailed": "Ana wong sing ngenteni persetujuan, nanging dhaftare durung bisa dimuat. {message}",
+  "@joinRequestsLoadFailed": {
+    "placeholders": { "message": { "type": "String" } }
+  },
+  "joinRequestsRetry": "Muat maneh",
+  "joinRequestHouseConflict": "Pènget: {text} Siji omah mung olèh siji pengurus.",
+  "@joinRequestHouseConflict": {
+    "placeholders": { "text": { "type": "String" } }
+  },
+  "houseHasCommitteeTitle": "Omah iki wis duwé pengurus",
+  "houseHasCommitteeOk": "Ngerti",
+  "inviteRowWaiting": "{name} mbukak link. Penet Setujui ing dhuwur.",
+  "@inviteRowWaiting": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "inviteRowJoined": "Wis gabung: {name}",
+  "@inviteRowJoined": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "inviteRowRejected": "Ditolak",
+  "inviteRowExpired": "Ora diputusaké 7 dina, panjaluk ditutup",
+  "inviteRowCancelled": "Dibatalaké déning wongé",
+  "joinWaitingAuto": "Layar iki mriksa dhéwé saben 30 detik.",
+  "joinCancelRequest": "Batalaké panjaluk",
+  "joinCancelConfirmTitle": "Batalaké panjaluk?",
+  "joinCancelConfirmBody": "Pengurus ora bisa nyetujoni panjaluk iki manèh. Yèn arep gabung manèh, sampéyan butuh link anyar.",
+  "joinCancelKeep": "Tetep ngenteni",
+  "joinCancelConfirm": "Batalaké",
+  "joinCancelledMessage": "Panjaluk sampéyan wis dibatalaké. Njaluk link anyar marang pengurus yèn arep gabung manèh.",
+  "auditModule": "{module, select, houses{Omah} payments{Pambayaran} transactions{Kas} finance{Keuangan} billing{Tagihan} committee{Pengurus} pengurus{Pengurus} approvals{Persetujuan} privacy{Privasi} privasi{Privasi} satpam{Satpam} guards{Satpam} payroll{Bayaran} schedule{Jadwal} schedules{Jadwal} patrol{Patroli} setup{Setelan} config{Setelan} vehicles{Kendaraan} pos_devices{HP Pos} announcements{Woro-woro} house_watch{Titip omah} house_watches{Titip omah} residents{Warga} ratings{Biji} emergency{Darurat} links{Tautan} other{Liyane}}",
+  "@auditModule": {
+    "placeholders": { "module": { "type": "String" } }
+  },
+  "auditField": "{field, select, block{Blok} number{Nomer} status{Status} gang{Gang} amount_idr{Jumlah} role{Jabatan} target_phone{No. HP} phone{No. HP} full_name{Jeneng} name{Jeneng} note{Cathetan} reason{Alesan} description{Katerangan} category{Kategori} tx_type{Jinis} tx_date{Tanggal} heir_process{Proses warisan} agreement_note{Cathetan kesepakatan} is_active{Aktif} expires_at{Laku nganti} other{-}}",
+  "@auditField": {
+    "placeholders": { "field": { "type": "String" } }
+  },
+  "auditValue": "{value, select, occupied{Dienggoni} rented{Disewa} vacant{Kosong} pending{Ngenteni} approved{Disetujoni} rejected{Ditolak} verified{Wis dicek} paid{Lunas} cancelled{Dibatalake} income{Mlebu} expense{Metu} other{-}}",
+  "@auditValue": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+  "auditRawAction": "{op, select, INSERT{Nambah data} UPDATE{Ngowahi data} DELETE{Mbusak data} other{Ngowahi data}}",
+  "@auditRawAction": {
+    "placeholders": { "op": { "type": "String" } }
+  },
+  "auditHouseEdited": "Ngowahi data omah {address}",
+  "@auditHouseEdited": {
+    "placeholders": { "address": { "type": "String" } }
+  },
+  "auditHouseMoved": "Ngowahi data omah {from} → {to}",
+  "@auditHouseMoved": {
+    "placeholders": { "from": { "type": "String" }, "to": { "type": "String" } }
+  },
+  "auditYes": "Iya",
+  "auditNo": "Ora",
+  "auditEmpty": "Durung ana cathetan owah-owahan."
 }

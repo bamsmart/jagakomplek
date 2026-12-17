@@ -790,5 +790,49 @@
   "qrTurnOnSeeStickers": "See QRs first",
   "guardPinConfirmTitle": "PIN for {name}",
   "guardPinConfirmBody": "Type this guard's PIN. On the post phone, the PIN makes sure requests and ending a shift are done only by that guard.",
-  "guardPinConfirmAction": "Continue"
+  "guardPinConfirmAction": "Continue",
+  "joinRequestsLoadFailed": "Someone is waiting for approval, but the list could not be loaded. {message}",
+  "joinRequestsRetry": "Reload",
+  "joinRequestHouseConflict": "Warning: {text} One house can have only one officer.",
+  "houseHasCommitteeTitle": "This house already has an officer",
+  "houseHasCommitteeOk": "Got it",
+  "inviteRowWaiting": "{name} opened the link. Tap Approve above.",
+  "inviteRowJoined": "Joined: {name}",
+  "inviteRowRejected": "Rejected",
+  "inviteRowExpired": "Not decided within 7 days, request closed",
+  "inviteRowCancelled": "Withdrawn by the person",
+  "joinWaitingAuto": "This screen checks by itself every 30 seconds.",
+  "joinCancelRequest": "Withdraw request",
+  "joinCancelConfirmTitle": "Withdraw request?",
+  "joinCancelConfirmBody": "The officers can no longer approve this request. To join later you need a new link.",
+  "joinCancelKeep": "Keep waiting",
+  "joinCancelConfirm": "Withdraw",
+  "joinCancelledMessage": "Your request was withdrawn. Ask an officer for a new link if you want to join again.",
+  "auditModule": "{module, select, houses{Houses} payments{Payments} transactions{Cash} finance{Finance} billing{Bills} committee{Committee} pengurus{Committee} approvals{Approvals} privacy{Privacy} privasi{Privacy} satpam{Guards} guards{Guards} payroll{Payroll} schedule{Schedule} schedules{Schedule} patrol{Patrol} setup{Settings} config{Settings} vehicles{Vehicles} pos_devices{Post phone} announcements{Announcements} house_watch{House watch} house_watches{House watch} residents{Residents} ratings{Ratings} emergency{Emergency} links{Links} other{Other}}",
+  "@auditModule": {
+    "placeholders": { "module": { "type": "String" } }
+  },
+  "auditField": "{field, select, block{Block} number{Number} status{Status} gang{Lane} amount_idr{Amount} role{Position} target_phone{Phone} phone{Phone} full_name{Name} name{Name} note{Note} reason{Reason} description{Description} category{Category} tx_type{Type} tx_date{Date} heir_process{Inheritance in progress} agreement_note{Agreement note} is_active{Active} expires_at{Valid until} other{-}}",
+  "@auditField": {
+    "placeholders": { "field": { "type": "String" } }
+  },
+  "auditValue": "{value, select, occupied{Occupied} rented{Rented} vacant{Vacant} pending{Waiting} approved{Approved} rejected{Rejected} verified{Verified} paid{Paid} cancelled{Cancelled} income{Income} expense{Expense} other{-}}",
+  "@auditValue": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+  "auditRawAction": "{op, select, INSERT{Add data} UPDATE{Change data} DELETE{Delete data} other{Change data}}",
+  "@auditRawAction": {
+    "placeholders": { "op": { "type": "String" } }
+  },
+  "auditHouseEdited": "Change house {address}",
+  "@auditHouseEdited": {
+    "placeholders": { "address": { "type": "String" } }
+  },
+  "auditHouseMoved": "Change house {from} → {to}",
+  "@auditHouseMoved": {
+    "placeholders": { "from": { "type": "String" }, "to": { "type": "String" } }
+  },
+  "auditYes": "Yes",
+  "auditNo": "No",
+  "auditEmpty": "No change records yet."
 }

@@ -373,6 +373,11 @@ class AuditLogEntry {
     required this.action,
     required this.oldValue,
     required this.newValue,
+    this.actorUserId,
+    this.targetTable,
+    this.targetId,
+    this.oldData,
+    this.newData,
   });
 
   final String id;
@@ -382,6 +387,14 @@ class AuditLogEntry {
   final String action;
   final String oldValue;
   final String newValue;
+
+  /// 0119: data mentah dari server, supaya layar bisa menampilkan hanya kolom
+  /// yang berubah dengan label yang terbaca (lihat audit_log_format.dart).
+  final String? actorUserId;
+  final String? targetTable;
+  final String? targetId;
+  final Map<String, Object?>? oldData;
+  final Map<String, Object?>? newData;
 }
 
 @immutable

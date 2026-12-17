@@ -21,6 +21,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/bank_name_field.dart';
 import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
+import 'package:jaga_komplek/ui/core/widgets/house_has_committee_dialog.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/dues_rate_dialogs.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
@@ -697,7 +698,11 @@ class _WizardProgress extends StatelessWidget {
 }
 
 /// One plain message per dead-code status, by who sends new links.
-String inviteStatusMessage(RemoteInviteStatus status, InviteKind? kind) {
+String inviteStatusMessage(
+  RemoteInviteStatus status,
+  InviteKind? kind, {
+  JoinRequestOutcome? outcome,
+}) {
   final sender = switch (kind) {
     InviteKind.satpam => 'koordinator keamanan',
     InviteKind.pengurus => 'pengurus yang mengundang',
@@ -712,8 +717,14 @@ String inviteStatusMessage(RemoteInviteStatus status, InviteKind? kind) {
       'Link ini sudah dibatalkan oleh $sender. Minta link baru kalau memang diundang.',
     RemoteInviteStatus.notFound =>
       'Kode tidak ditemukan. Periksa lagi kodenya, atau tempel link lengkap dari WhatsApp.',
-    RemoteInviteStatus.rejected =>
-      'Permintaan Anda ditolak pengurus. Hubungi $sender kalau ini keliru.',
+    RemoteInviteStatus.rejected => switch (outcome) {
+      JoinRequestOutcome.expired =>
+        'Permintaan Anda tidak diputuskan pengurus dalam 7 hari, jadi ditutup. Minta link baru ke $sender kalau masih ingin bergabung.',
+      JoinRequestOutcome.cancelled =>
+        'Anda sudah membatalkan permintaan ini. Minta link baru ke $sender kalau ingin bergabung lagi.',
+      _ =>
+        'Permintaan Anda ditolak pengurus. Hubungi $sender kalau ini keliru.',
+    },
     RemoteInviteStatus.pendingApproval || RemoteInviteStatus.active => '',
   };
 }
@@ -763,6 +774,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
   /// page shows a clear card and asks for a new code instead of a red line.
   String? _deadInviteMessage;
   final FocusNode _codeFocus = FocusNode();
+  final FocusNode _blockFocus = FocusNode();
 
   static const Set<String> deadInviteErrorCodes = <String>{
     'INVITE_EXPIRED',
@@ -797,6 +809,8 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
 
   @override
   void dispose() {
+    _stopWaitingChecks();
+    _blockFocus.dispose();
     _codeFocus.dispose();
     _code.dispose();
     _name.dispose();
@@ -902,10 +916,17 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
             _deadInviteMessage = null;
             _stage = _JoinStage.waiting;
           });
+          _startWaitingChecks();
           return;
         }
         if (!preview.isActive) {
-          _showDeadInvite(inviteStatusMessage(preview.status, preview.kind));
+          _showDeadInvite(
+            inviteStatusMessage(
+              preview.status,
+              preview.kind,
+              outcome: preview.requestOutcome,
+            ),
+          );
           return;
         }
         setState(() => _deadInviteMessage = null);
@@ -1048,21 +1069,31 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
           final err = res.errorOrNull!;
           if (deadInviteErrorCodes.contains(err.code)) {
             _showDeadInvite(err.message);
+          } else if (err.code == 'HOUSE_HAS_COMMITTEE') {
+            // 0118: the link still works; the person fixes the address.
+            setState(() => _error = err.message);
+            unawaited(HapticFeedback.heavyImpact());
+            await showHouseHasCommitteeDialog(context, message: err.message);
+            if (mounted) _blockFocus.requestFocus();
           } else {
             setState(() => _error = err.message);
           }
           return;
         }
-        _clearPendingCode();
         unawaited(HapticFeedback.mediumImpact());
         if (res.valueOrNull!.pendingApproval) {
-          // AB-01: no committee access until an executive approves.
+          // AB-01: no committee access until an executive approves. 0118:
+          // the code stays saved, so the waiting screen comes back after the
+          // app restarts, and it is checked by itself.
+          session!.pendingInviteCode = _activeCode;
           setState(() {
             _waitingComplexId = res.valueOrNull!.complexId;
             _stage = _JoinStage.waiting;
           });
+          _startWaitingChecks();
           return;
         }
+        _clearPendingCode();
         await session!.refreshCloudMemberships();
         final hydrateRes = await session.hydrateActiveCloudComplex();
         if (!mounted) return;
@@ -1091,33 +1122,101 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     widget.nav.go(AppRoute.pengurusDashboard);
   }
 
-  /// "Cek lagi" on the waiting screen: opens the complex once approved.
-  Future<void> _checkApproval() async {
-    if (_submitting) return;
+  /// 0118: the waiting screen checks by itself every [_waitingCheckEvery]
+  /// and when the app comes back, so an approval, a rejection, a request
+  /// closed after 7 days or an expired guard link always reaches the person.
+  static const Duration _waitingCheckEvery = Duration(seconds: 30);
+  Timer? _waitingTimer;
+  AppLifecycleListener? _waitingLifecycle;
+
+  void _startWaitingChecks() {
+    _waitingTimer?.cancel();
+    _waitingTimer = Timer.periodic(
+      _waitingCheckEvery,
+      (_) => unawaited(_checkApproval(silent: true)),
+    );
+    _waitingLifecycle ??= AppLifecycleListener(
+      onResume: () => unawaited(_checkApproval(silent: true)),
+    );
+  }
+
+  void _stopWaitingChecks() {
+    _waitingTimer?.cancel();
+    _waitingTimer = null;
+    _waitingLifecycle?.dispose();
+    _waitingLifecycle = null;
+  }
+
+  /// "Cek lagi" on the waiting screen (and the automatic check): opens the
+  /// complex once approved, or says plainly that the request is closed.
+  Future<void> _checkApproval({bool silent = false}) async {
+    if (_submitting || _stage != _JoinStage.waiting) return;
     final session = AppSessionScope.maybeOf(context);
     if (session == null) return;
+    final rpc = session.effectiveRpcGateway;
     setState(() {
       _submitting = true;
-      _error = null;
+      if (!silent) _error = null;
     });
     try {
+      // The invite says what happened: still waiting, closed, or used
+      // (approved / confirmed).
+      final code = _activeCode;
+      if (rpc != null && code.isNotEmpty) {
+        final previewRes = await rpc.previewInvite(code);
+        if (!mounted) return;
+        final preview = previewRes.valueOrNull;
+        if (preview != null) {
+          final stillWaiting =
+              preview.status == RemoteInviteStatus.pendingApproval ||
+              (_waitingGuard && preview.status == RemoteInviteStatus.active);
+          if (stillWaiting) {
+            if (!silent) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(context.l10n.joinWaitingStill)),
+              );
+            }
+            return;
+          }
+          if (preview.status != RemoteInviteStatus.used) {
+            _stopWaitingChecks();
+            _showDeadInvite(
+              inviteStatusMessage(
+                preview.status,
+                preview.kind ??
+                    (_waitingGuard ? InviteKind.satpam : InviteKind.pengurus),
+                outcome: preview.requestOutcome,
+              ),
+            );
+            return;
+          }
+        }
+      }
       final res = await session.refreshCloudMemberships();
       if (!mounted) return;
       final complexId = _waitingComplexId;
       final complexName = _preview?.complexName;
+      final memberships = res.valueOrNull ?? const <RemoteComplexMembership>[];
       final approved =
           res.isSuccess &&
-          (res.valueOrNull ?? const <RemoteComplexMembership>[]).any(
-            (m) => complexId != null
-                ? m.complexId == complexId
-                : m.complexName == complexName,
-          );
+          memberships.isNotEmpty &&
+          (complexId == null && complexName == null
+              ? true
+              : memberships.any(
+                  (m) => complexId != null
+                      ? m.complexId == complexId
+                      : m.complexName == complexName,
+                ));
       if (!approved) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(context.l10n.joinWaitingStill)));
+        if (!silent) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(context.l10n.joinWaitingStill)),
+          );
+        }
         return;
       }
+      _stopWaitingChecks();
+      _clearPendingCode();
       final hydrateRes = await session.hydrateActiveCloudComplex();
       if (!mounted) return;
       unawaited(HapticFeedback.mediumImpact());
@@ -1126,6 +1225,59 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       } else if (hydrateRes.isFailure) {
         widget.nav.go(AppRoute.pengurusDashboard);
       }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  /// 0118: the person withdraws a committee request that still waits.
+  Future<void> _cancelRequest() async {
+    if (_submitting) return;
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        key: const ValueKey<String>('join_cancel_dialog'),
+        title: AppDialogTitle(
+          title: l10n.joinCancelConfirmTitle,
+          closeResult: false,
+        ),
+        content: Text(l10n.joinCancelConfirmBody),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.joinCancelKeep),
+          ),
+          FilledButton(
+            key: const ValueKey<String>('join_cancel_confirm'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.joinCancelConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final rpc = AppSessionScope.maybeOf(context)?.effectiveRpcGateway;
+    if (rpc == null) return;
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      final res = await rpc.cancelMyCommitteeJoinRequest(_activeCode);
+      if (!mounted) return;
+      if (res.isFailure) {
+        setState(() => _error = res.errorOrNull!.message);
+        return;
+      }
+      _stopWaitingChecks();
+      _clearPendingCode();
+      _code.clear();
+      setState(() {
+        _stage = _JoinStage.enterCode;
+        _preview = null;
+        _deadInviteMessage = l10n.joinCancelledMessage;
+      });
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -1157,12 +1309,28 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       ),
     ),
     const SizedBox(height: 16),
+    const SizedBox(height: 8),
+    Text(
+      context.l10n.joinWaitingAuto,
+      key: const ValueKey<String>('join_waiting_auto_note'),
+      textAlign: TextAlign.center,
+      style: TextStyle(fontSize: 14, color: AppColors.textMuted),
+    ),
+    const SizedBox(height: 16),
     FilledButton.icon(
       key: const ValueKey<String>('join_waiting_check_btn'),
-      onPressed: _submitting ? null : _checkApproval,
+      onPressed: _submitting ? null : () => unawaited(_checkApproval()),
       icon: const Icon(Icons.refresh_rounded),
       label: Text(context.l10n.joinWaitingCheck),
     ),
+    if (!_waitingGuard) ...<Widget>[
+      const SizedBox(height: 4),
+      TextButton(
+        key: const ValueKey<String>('join_waiting_cancel_btn'),
+        onPressed: _submitting ? null : () => unawaited(_cancelRequest()),
+        child: Text(context.l10n.joinCancelRequest),
+      ),
+    ],
   ];
 
   Future<void> _acceptGuard() async {
@@ -1222,6 +1390,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
             _waitingGuard = true;
             _stage = _JoinStage.waiting;
           });
+          _startWaitingChecks();
           return;
         }
         await session.hydrateActiveCloudComplex();
@@ -1521,6 +1690,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
           AddressFields(
             block: _block,
             number: _number,
+            blockFocus: _blockFocus,
             keyPrefix: 'join',
             helper: context.l10n.helperFounderHouse,
             onChanged: () {
@@ -1730,6 +1900,7 @@ class AddressFields extends StatelessWidget {
     required this.keyPrefix,
     this.helper,
     this.onChanged,
+    this.blockFocus,
   });
 
   final TextEditingController block;
@@ -1737,6 +1908,10 @@ class AddressFields extends StatelessWidget {
   final String keyPrefix;
   final String? helper;
   final VoidCallback? onChanged;
+
+  /// Lets the form move the cursor back to the block, e.g. after the
+  /// "one house, one officer" alert (0118).
+  final FocusNode? blockFocus;
 
   @override
   Widget build(BuildContext context) {
@@ -1751,6 +1926,7 @@ class AddressFields extends StatelessWidget {
               child: TextFormField(
                 key: ValueKey<String>('${keyPrefix}_block_field'),
                 controller: block,
+                focusNode: blockFocus,
                 textCapitalization: TextCapitalization.characters,
                 onChanged: (_) => onChanged?.call(),
                 inputFormatters: <TextInputFormatter>[

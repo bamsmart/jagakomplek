@@ -720,6 +720,17 @@ final class SupabaseErrorMapper {
         return AppException(code: 'INVALID_DATE', message: hint);
       }
     }
+    // 0118: the server hint names the house (and, for the committee, who
+    // uses it) or says why a request is closed, so it is shown as is.
+    for (final (code, fallback) in _hintFirstErrors) {
+      if (upper.contains(code)) {
+        final hint = error is PostgrestException ? error.hint?.trim() : null;
+        return AppException(
+          code: code,
+          message: (hint != null && hint.isNotEmpty) ? hint : fallback,
+        );
+      }
+    }
     // Form validation raised by onboarding RPCs (0017, 0018).
     for (final (code, message) in _formErrors) {
       if (upper.contains(code)) {
@@ -874,6 +885,22 @@ final class SupabaseErrorMapper {
       message: _withDebugDetail('Login Google gagal. Coba lagi sebentar.', raw),
     );
   }
+
+  /// Codes whose server hint is clearer than a fixed message (0118).
+  static const List<(String, String)> _hintFirstErrors = <(String, String)>[
+    (
+      'HOUSE_HAS_COMMITTEE',
+      'Rumah ini sudah dipakai pengurus lain. Satu rumah hanya boleh satu pengurus.',
+    ),
+    (
+      'JOIN_REQUEST_CLOSED',
+      'Permintaan ini sudah disetujui, ditolak, atau dibatalkan.',
+    ),
+    (
+      'JOIN_REQUEST_EXPIRED',
+      'Permintaan ini sudah lebih dari 7 hari. Kirim link undangan baru.',
+    ),
+  ];
 
   static String _withDebugDetail(String message, String raw) {
     if (!kDebugMode) return message;
@@ -1546,6 +1573,17 @@ class SupabaseRpcGateway {
       await _transport.callRpc(
         'decide_committee_join_request',
         <String, dynamic>{'p_request_id': requestId, 'p_approve': approve},
+      );
+    });
+  }
+
+  /// 0118: the person who opened a committee link withdraws the request
+  /// while it still waits for approval.
+  Future<AppResult<void>> cancelMyCommitteeJoinRequest(String code) {
+    return _guard(() async {
+      await _transport.callRpc(
+        'cancel_my_committee_join_request',
+        <String, dynamic>{'p_code': code},
       );
     });
   }
@@ -4142,9 +4180,13 @@ enum RemoteInviteStatus {
   /// The caller opened this committee link and waits for approval (0079).
   pendingApproval,
 
-  /// The caller's request on this committee link was rejected (0079).
+  /// The caller's request on this committee link was rejected (0079), ran
+  /// out after 7 days or was withdrawn (0118, see [RemoteInvitePreview.requestStatus]).
   rejected,
 }
+
+/// Why a committee request is no longer waiting (0118 `request_status`).
+enum JoinRequestOutcome { rejected, expired, cancelled }
 
 /// What a code opens, before the person fills in anything (Tahap 2.1).
 @immutable
@@ -4158,6 +4200,7 @@ class RemoteInvitePreview {
     this.guardName,
     this.inviterName,
     this.expiresAt,
+    this.requestOutcome,
   });
 
   factory RemoteInvitePreview.fromJson(Map<String, dynamic> json) {
@@ -4189,6 +4232,15 @@ class RemoteInvitePreview {
       guardName: json['guard_name'] as String?,
       inviterName: json['inviter_name'] as String?,
       expiresAt: expires is String ? DateTime.tryParse(expires) : null,
+      requestOutcome: switch (json['request_status']) {
+        'kedaluwarsa' => JoinRequestOutcome.expired,
+        'dibatalkan' => JoinRequestOutcome.cancelled,
+        'ditolak' => JoinRequestOutcome.rejected,
+        _ =>
+          status == RemoteInviteStatus.rejected
+              ? JoinRequestOutcome.rejected
+              : null,
+      },
     );
   }
 
@@ -4200,6 +4252,9 @@ class RemoteInvitePreview {
   final String? guardName;
   final String? inviterName;
   final DateTime? expiresAt;
+
+  /// Set when [status] is [RemoteInviteStatus.rejected].
+  final JoinRequestOutcome? requestOutcome;
 
   bool get isActive => status == RemoteInviteStatus.active;
 }
@@ -4218,6 +4273,10 @@ class RemoteInviteRow {
     this.guardName,
     this.usedByName,
     this.isRevoked = false,
+    this.joinRequestId,
+    this.joinRequestStatus,
+    this.joinRequestName,
+    this.pendingAt,
   });
 
   factory RemoteInviteRow.fromJson(Map<String, dynamic> json) {
@@ -4248,6 +4307,12 @@ class RemoteInviteRow {
                 (kind == InviteKind.pengurus ? '' : 'Sudah'))
           : null,
       isRevoked: json['revoked_at'] != null,
+      joinRequestId: json['join_request_id'] as String?,
+      joinRequestStatus: json['join_request_status'] as String?,
+      joinRequestName: json['join_request_name'] as String?,
+      pendingAt: json['pending_at'] is String
+          ? DateTime.tryParse(json['pending_at'] as String)
+          : null,
     );
   }
 
@@ -4262,6 +4327,16 @@ class RemoteInviteRow {
   final String? usedByName;
   final bool isRevoked;
 
+  /// 0118: the committee request made from this link, if any.
+  final String? joinRequestId;
+
+  /// `menunggu`, `disetujui`, `ditolak`, `kedaluwarsa` or `dibatalkan`.
+  final String? joinRequestStatus;
+  final String? joinRequestName;
+
+  /// AB-14: a guard's phone opened this link and waits for confirmation.
+  final DateTime? pendingAt;
+
   ComplexInvite toComplexInvite() => ComplexInvite(
     code: code,
     kind: kind,
@@ -4272,6 +4347,10 @@ class RemoteInviteRow {
     guardId: guardId,
     usedByName: usedByName,
     isRevoked: isRevoked,
+    joinRequestId: joinRequestId,
+    joinRequestStatus: joinRequestStatus,
+    joinRequestName: joinRequestName,
+    guardPhonePending: pendingAt != null && usedByName == null,
   );
 }
 
@@ -4654,6 +4733,7 @@ class RemoteCommitteeJoinRequest {
     this.houseLabel,
     this.invitedByName,
     this.requestedAt,
+    this.houseConflict,
   });
 
   factory RemoteCommitteeJoinRequest.fromJson(Map<String, dynamic> json) {
@@ -4670,6 +4750,7 @@ class RemoteCommitteeJoinRequest {
       houseLabel: json['house_label'] as String?,
       invitedByName: json['invited_by_name'] as String?,
       requestedAt: requested is String ? DateTime.tryParse(requested) : null,
+      houseConflict: json['house_conflict'] as String?,
     );
   }
 
@@ -4678,13 +4759,17 @@ class RemoteCommitteeJoinRequest {
   final String roleLabel;
   final String fullName;
 
-  /// `menunggu`, `disetujui` or `ditolak`.
+  /// `menunggu`, `disetujui`, `ditolak`, `kedaluwarsa` or `dibatalkan`.
   final String status;
   final String? email;
   final String? phone;
   final String? houseLabel;
   final String? invitedByName;
   final DateTime? requestedAt;
+
+  /// 0118: set when the house is already used by another officer, e.g.
+  /// "Rumah A-02 sudah dipakai Budi (Bendahara)."
+  final String? houseConflict;
 
   bool get isOpen => status == 'menunggu';
 }

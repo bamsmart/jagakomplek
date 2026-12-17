@@ -17,6 +17,7 @@ Patroli satpam terpantau, iuran tercatat, warga tenang
 | [`docs/desain/screens/`](docs/desain/screens/) | 98 layar desain UI: `P..` web admin pengurus, `S..` aplikasi satpam, `W..` aplikasi warga |
 | [`docs/desain/canvas.json`](docs/desain/canvas.json) | Susunan kanvas desain |
 | [`docs/rancangan/Rancangan-Aplikasi-Komplek.md`](docs/rancangan/Rancangan-Aplikasi-Komplek.md) | Dokumen rancangan lengkap (isinya sama dengan bagian *Rancangan aplikasi* di README ini, per 16 Des 2026) |
+| [`docs/usecase/Onboarding.md`](docs/usecase/Onboarding.md) | Use case onboarding lengkap: komplek baru, undangan dan persetujuan pengurus, warga, satpam, HP Pos, hapus akun, dan alur yang belum tertutup |
 | [`docs/usecase/Pergantian_pengurus.md`](docs/usecase/Pergantian_pengurus.md) | Use case pergantian pengurus dan serah terima jabatan (Tahap 1–5) |
 | [`docs/tasklist-security-abuse.md`](docs/tasklist-security-abuse.md) | Daftar celah penyalahgunaan AB-01 sampai AB-31, perbaikan, dan status PR-nya |
 | [`docs/panduan-penerapan-keamanan.md`](docs/panduan-penerapan-keamanan.md) | Urutan migrasi, fungsi server, jadwal pg_cron, dan pengaturan konsol untuk perbaikan keamanan |
@@ -1288,7 +1289,9 @@ Data dan akun di aplikasi milik komplek, bukan milik orang tertentu, sehingga sa
 ##### Pengurus baru lewat undangan
 
 - Link undangan pengurus dikirim ke **nomor WhatsApp penerima**, berlaku **10 menit** dan sekali pakai (migrasi `0079`, AB-01). Paling banyak 4 link aktif dan 10 link per hari per komplek. Link pengurus lama yang belum dipakai dicabut saat migrasi ini dipasang.
-- Penerima membuka link, masuk dengan Google, mengisi nama dan rumah, lalu melihat layar **Menunggu persetujuan**. Ia baru menjadi pengurus setelah pengurus inti menekan **Setujui** di kartu permintaan di dasbor pengurus (bukan dirinya sendiri). Permintaan yang tidak diputuskan dalam 7 hari tidak bisa disetujui lagi.
+- Penerima membuka link, masuk dengan Google, mengisi nama dan rumah, lalu melihat layar **Menunggu persetujuan**. Ia baru menjadi pengurus setelah pengurus inti menekan **Setujui** di kartu permintaan di dasbor pengurus (bukan dirinya sendiri). Kartu itu muncul sendiri begitu link dibuka dan ikut dihitung di "Perlu tindakan". Layar menunggu memeriksa sendiri tiap 30 detik, kembali walau aplikasi ditutup, dan bisa dibatalkan oleh penerima. Permintaan yang tidak diputuskan dalam 7 hari ditutup sebagai kedaluwarsa (migrasi `0118`).
+- **Satu rumah satu pengurus** (migrasi `0118`): calon pengurus yang mengisi rumah yang sudah dipakai pengurus lain, atau rumah yang sedang diajukan calon pengurus lain, ditolak dengan pesan yang menyebut rumahnya. Dicek saat membuat undangan untuk warga terpilih, saat link dibuka, dan saat Setujui ditekan.
+- Rincian semua alur onboarding (komplek baru, pengurus, warga, satpam, HP Pos, hapus akun) ada di `docs/usecase/Onboarding.md`.
 - Jabatan yang bisa diundang: bendahara, koordinator keamanan, sekretaris, dan pemeriksa kas. **Ketua tidak bisa diberikan lewat link**; ketua baru lewat serah terima jabatan.
 - Selain ketua, pengurus yang baru menjabat kurang dari 7 hari belum bisa mengundang pengurus lain. Akun anonim dan akun HP Pos tidak bisa membuka atau menerima undangan.
 

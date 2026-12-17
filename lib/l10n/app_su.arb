@@ -790,5 +790,61 @@
   "qrTurnOnSeeStickers": "Tingali QR heula",
   "guardPinConfirmTitle": "PIN {name}",
   "guardPinConfirmBody": "Ketik PIN satpam ieu. Dina HP Pos, PIN mastikeun pangajuan sareng ngeureunkeun shift ngan dilakukeun ku satpam éta nyalira.",
-  "guardPinConfirmAction": "Teraskeun"
+  "guardPinConfirmAction": "Teraskeun",
+  "joinRequestsLoadFailed": "Aya nu nungguan persetujuan, tapi daptarna teu acan tiasa dimuat. {message}",
+  "@joinRequestsLoadFailed": {
+    "placeholders": { "message": { "type": "String" } }
+  },
+  "joinRequestsRetry": "Muat deui",
+  "joinRequestHouseConflict": "Perhatosan: {text} Hiji bumi ngan ukur hiji pengurus.",
+  "@joinRequestHouseConflict": {
+    "placeholders": { "text": { "type": "String" } }
+  },
+  "houseHasCommitteeTitle": "Bumi ieu parantos gaduh pengurus",
+  "houseHasCommitteeOk": "Ngartos",
+  "inviteRowWaiting": "{name} muka link. Pencét Setujui di luhur.",
+  "@inviteRowWaiting": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "inviteRowJoined": "Parantos gabung: {name}",
+  "@inviteRowJoined": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "inviteRowRejected": "Ditolak",
+  "inviteRowExpired": "Teu diputuskeun 7 dinten, pamundut ditutup",
+  "inviteRowCancelled": "Dibolaykeun ku jalmana",
+  "joinWaitingAuto": "Layar ieu mariksa nyalira unggal 30 detik.",
+  "joinCancelRequest": "Bolaykeun pamundut",
+  "joinCancelConfirmTitle": "Bolaykeun pamundut?",
+  "joinCancelConfirmBody": "Pengurus moal tiasa nyatujuan pamundut ieu deui. Upami hoyong gabung deui, anjeun peryogi link énggal.",
+  "joinCancelKeep": "Tetep nungguan",
+  "joinCancelConfirm": "Bolaykeun",
+  "joinCancelledMessage": "Pamundut anjeun parantos dibolaykeun. Pundut link énggal ka pengurus upami hoyong gabung deui.",
+  "auditModule": "{module, select, houses{Imah} payments{Pamayaran} transactions{Kas} finance{Kauangan} billing{Tagihan} committee{Pangurus} pengurus{Pangurus} approvals{Persetujuan} privacy{Privasi} privasi{Privasi} satpam{Satpam} guards{Satpam} payroll{Gajih} schedule{Jadwal} schedules{Jadwal} patrol{Patroli} setup{Setélan} config{Setélan} vehicles{Kandaraan} pos_devices{HP Pos} announcements{Wawaran} house_watch{Titip imah} house_watches{Titip imah} residents{Warga} ratings{Peunteun} emergency{Darurat} links{Tautan} other{Lianna}}",
+  "@auditModule": {
+    "placeholders": { "module": { "type": "String" } }
+  },
+  "auditField": "{field, select, block{Blok} number{Nomer} status{Status} gang{Gang} amount_idr{Jumlah} role{Jabatan} target_phone{No. HP} phone{No. HP} full_name{Ngaran} name{Ngaran} note{Catetan} reason{Alesan} description{Katerangan} category{Kategori} tx_type{Jenis} tx_date{Tanggal} heir_process{Prosés warisan} agreement_note{Catetan kasapukan} is_active{Aktip} expires_at{Lumaku dugi ka} other{-}}",
+  "@auditField": {
+    "placeholders": { "field": { "type": "String" } }
+  },
+  "auditValue": "{value, select, occupied{Dicicingan} rented{Disewa} vacant{Kosong} pending{Ngantosan} approved{Disatujuan} rejected{Ditolak} verified{Parantos dipariksa} paid{Lunas} cancelled{Dibolaykeun} income{Asup} expense{Kaluar} other{-}}",
+  "@auditValue": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+  "auditRawAction": "{op, select, INSERT{Nambahan data} UPDATE{Ngarobah data} DELETE{Mupus data} other{Ngarobah data}}",
+  "@auditRawAction": {
+    "placeholders": { "op": { "type": "String" } }
+  },
+  "auditHouseEdited": "Ngarobah data imah {address}",
+  "@auditHouseEdited": {
+    "placeholders": { "address": { "type": "String" } }
+  },
+  "auditHouseMoved": "Ngarobah data imah {from} → {to}",
+  "@auditHouseMoved": {
+    "placeholders": { "from": { "type": "String" }, "to": { "type": "String" } }
+  },
+  "auditYes": "Muhun",
+  "auditNo": "Henteu",
+  "auditEmpty": "Teu acan aya catetan parobahan."
 }

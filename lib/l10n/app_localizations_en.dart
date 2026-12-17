@@ -2756,4 +2756,178 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guardPinConfirmAction => 'Continue';
+
+  @override
+  String joinRequestsLoadFailed(String message) {
+    return 'Someone is waiting for approval, but the list could not be loaded. $message';
+  }
+
+  @override
+  String get joinRequestsRetry => 'Reload';
+
+  @override
+  String joinRequestHouseConflict(String text) {
+    return 'Warning: $text One house can have only one officer.';
+  }
+
+  @override
+  String get houseHasCommitteeTitle => 'This house already has an officer';
+
+  @override
+  String get houseHasCommitteeOk => 'Got it';
+
+  @override
+  String inviteRowWaiting(String name) {
+    return '$name opened the link. Tap Approve above.';
+  }
+
+  @override
+  String inviteRowJoined(String name) {
+    return 'Joined: $name';
+  }
+
+  @override
+  String get inviteRowRejected => 'Rejected';
+
+  @override
+  String get inviteRowExpired => 'Not decided within 7 days, request closed';
+
+  @override
+  String get inviteRowCancelled => 'Withdrawn by the person';
+
+  @override
+  String get joinWaitingAuto =>
+      'This screen checks by itself every 30 seconds.';
+
+  @override
+  String get joinCancelRequest => 'Withdraw request';
+
+  @override
+  String get joinCancelConfirmTitle => 'Withdraw request?';
+
+  @override
+  String get joinCancelConfirmBody =>
+      'The officers can no longer approve this request. To join later you need a new link.';
+
+  @override
+  String get joinCancelKeep => 'Keep waiting';
+
+  @override
+  String get joinCancelConfirm => 'Withdraw';
+
+  @override
+  String get joinCancelledMessage =>
+      'Your request was withdrawn. Ask an officer for a new link if you want to join again.';
+
+  @override
+  String auditModule(String module) {
+    String _temp0 = intl.Intl.selectLogic(module, {
+      'houses': 'Houses',
+      'payments': 'Payments',
+      'transactions': 'Cash',
+      'finance': 'Finance',
+      'billing': 'Bills',
+      'committee': 'Committee',
+      'pengurus': 'Committee',
+      'approvals': 'Approvals',
+      'privacy': 'Privacy',
+      'privasi': 'Privacy',
+      'satpam': 'Guards',
+      'guards': 'Guards',
+      'payroll': 'Payroll',
+      'schedule': 'Schedule',
+      'schedules': 'Schedule',
+      'patrol': 'Patrol',
+      'setup': 'Settings',
+      'config': 'Settings',
+      'vehicles': 'Vehicles',
+      'pos_devices': 'Post phone',
+      'announcements': 'Announcements',
+      'house_watch': 'House watch',
+      'house_watches': 'House watch',
+      'residents': 'Residents',
+      'ratings': 'Ratings',
+      'emergency': 'Emergency',
+      'links': 'Links',
+      'other': 'Other',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String auditField(String field) {
+    String _temp0 = intl.Intl.selectLogic(field, {
+      'block': 'Block',
+      'number': 'Number',
+      'status': 'Status',
+      'gang': 'Lane',
+      'amount_idr': 'Amount',
+      'role': 'Position',
+      'target_phone': 'Phone',
+      'phone': 'Phone',
+      'full_name': 'Name',
+      'name': 'Name',
+      'note': 'Note',
+      'reason': 'Reason',
+      'description': 'Description',
+      'category': 'Category',
+      'tx_type': 'Type',
+      'tx_date': 'Date',
+      'heir_process': 'Inheritance in progress',
+      'agreement_note': 'Agreement note',
+      'is_active': 'Active',
+      'expires_at': 'Valid until',
+      'other': '-',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String auditValue(String value) {
+    String _temp0 = intl.Intl.selectLogic(value, {
+      'occupied': 'Occupied',
+      'rented': 'Rented',
+      'vacant': 'Vacant',
+      'pending': 'Waiting',
+      'approved': 'Approved',
+      'rejected': 'Rejected',
+      'verified': 'Verified',
+      'paid': 'Paid',
+      'cancelled': 'Cancelled',
+      'income': 'Income',
+      'expense': 'Expense',
+      'other': '-',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String auditRawAction(String op) {
+    String _temp0 = intl.Intl.selectLogic(op, {
+      'INSERT': 'Add data',
+      'UPDATE': 'Change data',
+      'DELETE': 'Delete data',
+      'other': 'Change data',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String auditHouseEdited(String address) {
+    return 'Change house $address';
+  }
+
+  @override
+  String auditHouseMoved(String from, String to) {
+    return 'Change house $from → $to';
+  }
+
+  @override
+  String get auditYes => 'Yes';
+
+  @override
+  String get auditNo => 'No';
+
+  @override
+  String get auditEmpty => 'No change records yet.';
 }

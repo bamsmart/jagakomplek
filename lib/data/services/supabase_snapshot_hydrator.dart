@@ -860,11 +860,16 @@ final class SupabaseSnapshotHydrator {
           AuditLogEntry(
             id: row['id'] as String,
             occurredAtWib: _parseTimestampWib(row['created_at']) ?? nowWib,
-            actorName: (row['actor_label'] as String?) ?? 'Sistem',
+            actorName: _auditActorName(row, userById),
             module: (row['module'] as String?) ?? 'sistem',
             action: (row['action'] as String?) ?? '',
             oldValue: row['old_value']?.toString() ?? '-',
             newValue: row['new_value']?.toString() ?? '-',
+            actorUserId: row['actor_user_id'] as String?,
+            targetTable: row['target_table'] as String?,
+            targetId: row['target_id'] as String?,
+            oldData: _auditData(row['old_value']),
+            newData: _auditData(row['new_value']),
           ),
     ];
 
@@ -2430,6 +2435,39 @@ final class SupabaseSnapshotHydrator {
     'missed_round' => PointEntryType.missedRound,
     _ => PointEntryType.adjustment,
   };
+
+  /// 0119: label umum yang ditulis RPC lama ("Pengurus", "Ketua", ...) diganti
+  /// nama orangnya bila akunnya dikenal.
+  static const Set<String> _genericAuditActorLabels = <String>{
+    'Pengurus',
+    'Ketua',
+    'Satpam/Pengurus',
+    'Warga/Pengurus',
+    'Pemilik/Pengurus',
+  };
+
+  static String _auditActorName(
+    Map<String, dynamic> row,
+    Map<String, Map<String, dynamic>> userById,
+  ) {
+    final label = (row['actor_label'] as String?)?.trim();
+    final actorId = row['actor_user_id'] as String?;
+    if (label == null || label.isEmpty) return 'Sistem';
+    if (actorId != null && _genericAuditActorLabels.contains(label)) {
+      final name = (userById[actorId]?['full_name'] as String?)?.trim();
+      if (name != null && name.isNotEmpty) return name;
+    }
+    return label;
+  }
+
+  static Map<String, Object?>? _auditData(Object? raw) {
+    if (raw is Map) {
+      return <String, Object?>{
+        for (final entry in raw.entries) entry.key.toString(): entry.value,
+      };
+    }
+    return null;
+  }
 
   static DateTime? _parseTimestampWib(Object? raw) {
     final utc = _parseTimestampUtc(raw);

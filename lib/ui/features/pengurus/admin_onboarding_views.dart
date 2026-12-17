@@ -24,6 +24,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/bank_name_field.dart';
 import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
+import 'package:jaga_komplek/ui/core/widgets/house_has_committee_dialog.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
@@ -335,6 +336,78 @@ SupabaseRpcGateway? _cloudRpc(
     ? null
     : AppSessionScope.maybeOf(context)?.effectiveRpcGateway;
 
+/// 0118: approval cards used to load once, when first built. A ketua who
+/// already had the home screen or "Ajak pengurus" open when the invitee
+/// opened the link never saw Setujui. Cards with this mixin load again when
+/// the part of the complex they depend on changes (complex_invites is live,
+/// so the change arrives by realtime) and when the app comes back to the
+/// foreground.
+mixin _ReloadWhenChanged<T extends StatefulWidget> on State<T> {
+  KomplekRepository get reloadRepository;
+
+  /// What the card depends on. A new value starts a reload.
+  Object? reloadKey();
+
+  Future<void> reloadFromServer();
+
+  static const Duration _minGap = Duration(seconds: 2);
+
+  bool _reloadStarted = false;
+  bool _reloading = false;
+  Object? _lastKey;
+  DateTime? _lastReload;
+  Timer? _reloadTimer;
+  AppLifecycleListener? _lifecycle;
+
+  /// Call from didChangeDependencies; loads now and starts listening.
+  void startReloading() {
+    if (_reloadStarted) return;
+    _reloadStarted = true;
+    _lastKey = reloadKey();
+    reloadRepository.addListener(_onRepositoryChanged);
+    _lifecycle = AppLifecycleListener(onResume: _scheduleReload);
+    _scheduleReload();
+  }
+
+  void _onRepositoryChanged() {
+    if (!mounted) return;
+    final key = reloadKey();
+    if (key == _lastKey) return;
+    _lastKey = key;
+    if (!_reloading) _scheduleReload();
+  }
+
+  void _scheduleReload() {
+    if (!mounted || (_reloadTimer?.isActive ?? false)) return;
+    final last = _lastReload;
+    final since = last == null ? _minGap : DateTime.now().difference(last);
+    _reloadTimer = Timer(
+      since >= _minGap ? Duration.zero : _minGap - since,
+      () => unawaited(_runReload()),
+    );
+  }
+
+  Future<void> _runReload() async {
+    if (!mounted) return;
+    _lastReload = DateTime.now();
+    _reloading = true;
+    try {
+      await reloadFromServer();
+    } finally {
+      _reloading = false;
+      if (mounted) _lastKey = reloadKey();
+    }
+  }
+
+  @override
+  void dispose() {
+    _reloadTimer?.cancel();
+    _lifecycle?.dispose();
+    if (_reloadStarted) reloadRepository.removeListener(_onRepositoryChanged);
+    super.dispose();
+  }
+}
+
 /// True when this is a real (cloud) complex but the server connection is
 /// missing. Saving on the phone alone would be lost on the next start and
 /// never reach the other phones, so the form refuses instead.
@@ -578,8 +651,27 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
 
   KomplekRepository get _repo => widget.repository;
 
+  AppLifecycleListener? _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // 0118: the list of links shows "menunggu persetujuan" as soon as the
+    // invitee opens one (complex_invites is live), and reloads on resume.
+    _repo.addListener(_onRepositoryChanged);
+    _lifecycle = AppLifecycleListener(
+      onResume: () => unawaited(_refreshFromServer()),
+    );
+  }
+
+  void _onRepositoryChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    _lifecycle?.dispose();
+    _repo.removeListener(_onRepositoryChanged);
     _expiryTick?.cancel();
     _phone.dispose();
     super.dispose();
@@ -941,9 +1033,7 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
             title: Text('${i.position?.label ?? 'Pengurus'} · ${i.code}'),
             subtitle: Text(
               i.isUsed
-                  ? (i.usedByName!.isEmpty
-                        ? 'Sudah dibuka, menunggu persetujuan'
-                        : 'Sudah bergabung: ${i.usedByName}')
+                  ? _openedLinkStatus(context.l10n, i)
                   : i.isRevoked
                   ? 'Dibatalkan'
                   : !now.isBefore(i.expiresAtWib)
@@ -960,6 +1050,22 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
       ],
     );
   }
+}
+
+/// 0118: what happened after someone opened a committee link. The Setujui
+/// and Tolak buttons are on the card at the top of the same sheet.
+String _openedLinkStatus(AppLocalizations l10n, ComplexInvite i) {
+  final name = (i.joinRequestName ?? '').trim();
+  if ((i.usedByName ?? '').isNotEmpty) {
+    return l10n.inviteRowJoined(i.usedByName!);
+  }
+  return switch (i.joinRequestStatus) {
+    'ditolak' => l10n.inviteRowRejected,
+    'kedaluwarsa' => l10n.inviteRowExpired,
+    'dibatalkan' => l10n.inviteRowCancelled,
+    'disetujui' => l10n.inviteRowJoined(name),
+    _ => l10n.inviteRowWaiting(name.isEmpty ? '-' : name),
+  };
 }
 
 /// Sheet helper for adding guards (Add Guard only — QR HP Pos & schedule
@@ -3909,19 +4015,33 @@ class CommitteeJoinRequestsCard extends StatefulWidget {
       _CommitteeJoinRequestsCardState();
 }
 
-class _CommitteeJoinRequestsCardState extends State<CommitteeJoinRequestsCard> {
+class _CommitteeJoinRequestsCardState extends State<CommitteeJoinRequestsCard>
+    with _ReloadWhenChanged<CommitteeJoinRequestsCard> {
   List<RemoteCommitteeJoinRequest> _requests =
       const <RemoteCommitteeJoinRequest>[];
-  bool _loaded = false;
   String? _busyId;
   String? _error;
+
+  /// The last list could not be loaded; shown instead of hiding the card.
+  String? _loadError;
+
+  @override
+  KomplekRepository get reloadRepository => widget.repository;
+
+  @override
+  Object? reloadKey() => <String>[
+    for (final i in widget.repository.invites)
+      if (i.kind == InviteKind.pengurus)
+        '${i.code}:${i.isUsed}:${i.joinRequestStatus}',
+  ].join('|');
+
+  @override
+  Future<void> reloadFromServer() => _load();
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_loaded) return;
-    _loaded = true;
-    unawaited(_load());
+    startReloading();
   }
 
   Future<void> _load() async {
@@ -3931,8 +4051,24 @@ class _CommitteeJoinRequestsCardState extends State<CommitteeJoinRequestsCard> {
     final res = await rpc.listCommitteeJoinRequests();
     if (!mounted) return;
     final rows = res.valueOrNull;
-    if (rows == null) return;
-    setState(() => _requests = rows.where((r) => r.isOpen).toList());
+    if (rows == null) {
+      // Only worth showing when the invite list says someone is waiting.
+      final waiting = widget.repository.invites.any(
+        (i) => i.waitsForCommitteeApproval,
+      );
+      setState(
+        () => _loadError = waiting
+            ? context.l10n.joinRequestsLoadFailed(
+                res.errorOrNull?.message ?? '',
+              )
+            : null,
+      );
+      return;
+    }
+    setState(() {
+      _requests = rows.where((r) => r.isOpen).toList();
+      _loadError = null;
+    });
   }
 
   Future<void> _decide(
@@ -3951,7 +4087,13 @@ class _CommitteeJoinRequestsCardState extends State<CommitteeJoinRequestsCard> {
       final res = await rpc.decideCommitteeJoinRequest(r.id, approve: approve);
       if (!mounted) return;
       if (res.isFailure) {
-        setState(() => _error = res.errorOrNull!.message);
+        final error = res.errorOrNull!;
+        setState(() => _error = error.message);
+        if (error.code == 'HOUSE_HAS_COMMITTEE') {
+          unawaited(
+            showHouseHasCommitteeDialog(context, message: error.message),
+          );
+        }
         unawaited(_load());
         return;
       }
@@ -3971,7 +4113,9 @@ class _CommitteeJoinRequestsCardState extends State<CommitteeJoinRequestsCard> {
 
   @override
   Widget build(BuildContext context) {
-    if (_requests.isEmpty && _error == null) return const SizedBox.shrink();
+    if (_requests.isEmpty && _error == null && _loadError == null) {
+      return const SizedBox.shrink();
+    }
     final l10n = context.l10n;
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
@@ -4021,6 +4165,18 @@ class _CommitteeJoinRequestsCardState extends State<CommitteeJoinRequestsCard> {
                         color: AppColors.textSecondary,
                       ),
                     ),
+                    if (r.houseConflict != null)
+                      Padding(
+                        key: ValueKey<String>('join_request_conflict_${r.id}'),
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          l10n.joinRequestHouseConflict(r.houseConflict!),
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.dangerText,
+                          ),
+                        ),
+                      ),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: <Widget>[
@@ -4047,6 +4203,22 @@ class _CommitteeJoinRequestsCardState extends State<CommitteeJoinRequestsCard> {
             if (_error != null) ...<Widget>[
               const SizedBox(height: 10),
               Text(_error!, style: TextStyle(color: AppColors.dangerText)),
+            ],
+            if (_loadError != null) ...<Widget>[
+              const SizedBox(height: 10),
+              Text(
+                _loadError!,
+                key: const ValueKey<String>('join_request_load_error'),
+                style: TextStyle(color: AppColors.dangerText),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  key: const ValueKey<String>('join_request_retry'),
+                  onPressed: () => unawaited(_load()),
+                  child: Text(l10n.joinRequestsRetry),
+                ),
+              ),
             ],
           ],
         ),
@@ -4126,18 +4298,29 @@ class GuardLinkRequestsCard extends StatefulWidget {
   State<GuardLinkRequestsCard> createState() => _GuardLinkRequestsCardState();
 }
 
-class _GuardLinkRequestsCardState extends State<GuardLinkRequestsCard> {
+class _GuardLinkRequestsCardState extends State<GuardLinkRequestsCard>
+    with _ReloadWhenChanged<GuardLinkRequestsCard> {
   List<RemoteGuardLinkRequest> _requests = const <RemoteGuardLinkRequest>[];
-  bool _loaded = false;
   String? _busyId;
   String? _error;
 
   @override
+  KomplekRepository get reloadRepository => widget.repository;
+
+  @override
+  Object? reloadKey() => <String>[
+    for (final i in widget.repository.invites)
+      if (i.kind == InviteKind.satpam)
+        '${i.code}:${i.isUsed}:${i.isRevoked}:${i.guardPhonePending}',
+  ].join('|');
+
+  @override
+  Future<void> reloadFromServer() => _load();
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_loaded) return;
-    _loaded = true;
-    unawaited(_load());
+    startReloading();
   }
 
   Future<void> _load() async {

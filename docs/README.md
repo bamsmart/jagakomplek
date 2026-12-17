@@ -22,6 +22,7 @@ Dokumen rencana kerja & status teknis:
 - `tasklist-golive-supabase-firebase.md` : langkah provisioning, Firebase Auth/FCM, CI/CD, uji pilot, & Play Store.
 - `tasklist-security-abuse.md` : 31 celah penyalahgunaan (warga, satpam, pengurus, orang luar) beserta perbaikan dan cara uji, diurutkan dari yang paling kritis, dengan status migrasi dan PR per celah.
 - `panduan-penerapan-keamanan.md` : urutan PR dan migrasi perbaikan keamanan, fungsi server yang dipasang ulang, nama secret, jadwal pg_cron, pengaturan konsol (termasuk App Check), dan dampak ke pengguna.
+- `usecase/Onboarding.md` : satu rujukan untuk semua alur onboarding (komplek baru, undangan dan persetujuan pengurus, warga, satpam, HP Pos, hapus akun), diagram status, kode error, dan celah yang belum ditutup.
 - `usecase/Pergantian_pengurus.md` : use case serah terima jabatan pengurus (Tahap 1–5) dan status pembangunannya.
 - `panduan-rilis-otomatis.md` : rilis Android lewat tag ke Firebase App Distribution (beta) dan Google Play internal testing.
 - `panduan-reset-staging.md` : cara mengosongkan data staging untuk uji ulang.

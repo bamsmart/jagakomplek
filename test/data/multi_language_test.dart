@@ -538,6 +538,27 @@ void main() {
 
         final template = maps['id']!;
         final placeholderRegex = RegExp(r'\{([a-zA-Z0-9_]+)\}');
+        // ICU select: bandingkan variabel pemilih dan daftar pilihannya, bukan
+        // teks tiap pilihan (teks satu kata seperti {Rumah} bukan placeholder).
+        final selectRegex = RegExp(
+          r'^\{([a-zA-Z0-9_]+), select, (.*)\}$',
+          dotAll: true,
+        );
+        final selectCaseRegex = RegExp(r'([a-zA-Z0-9_]+)\{[^{}]*\}');
+        Set<String> placeholdersOf(String message) {
+          final select = selectRegex.firstMatch(message.trim());
+          if (select != null) {
+            return <String>{
+              select.group(1)!,
+              for (final m in selectCaseRegex.allMatches(select.group(2)!))
+                'case:${m.group(1)}',
+            };
+          }
+          return placeholderRegex
+              .allMatches(message)
+              .map((m) => m.group(1)!)
+              .toSet();
+        }
 
         for (final code in <String>['en', 'jv', 'su', 'bew']) {
           final target = maps[code]!;
@@ -547,14 +568,8 @@ void main() {
             reason: '[$code] ARB keys differ from app_id.arb',
           );
           for (final key in template.keys) {
-            final expectedPh = placeholderRegex
-                .allMatches(template[key]!)
-                .map((m) => m.group(1)!)
-                .toSet();
-            final actualPh = placeholderRegex
-                .allMatches(target[key]!)
-                .map((m) => m.group(1)!)
-                .toSet();
+            final expectedPh = placeholdersOf(template[key]!);
+            final actualPh = placeholdersOf(target[key]!);
             expect(
               actualPh,
               equals(expectedPh),

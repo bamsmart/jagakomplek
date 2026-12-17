@@ -1305,5 +1305,61 @@
     }
   },
   "guardPinConfirmBody": "Ketik PIN satpam ini. Di HP Pos, PIN memastikan pengajuan dan akhir shift hanya dilakukan oleh satpam itu sendiri.",
-  "guardPinConfirmAction": "Lanjut"
+  "guardPinConfirmAction": "Lanjut",
+  "joinRequestsLoadFailed": "Ada orang yang menunggu persetujuan, tapi daftarnya belum bisa dimuat. {message}",
+  "@joinRequestsLoadFailed": {
+    "placeholders": { "message": { "type": "String" } }
+  },
+  "joinRequestsRetry": "Muat ulang",
+  "joinRequestHouseConflict": "Peringatan: {text} Satu rumah hanya boleh satu pengurus.",
+  "@joinRequestHouseConflict": {
+    "placeholders": { "text": { "type": "String" } }
+  },
+  "houseHasCommitteeTitle": "Rumah ini sudah punya pengurus",
+  "houseHasCommitteeOk": "Mengerti",
+  "inviteRowWaiting": "{name} membuka link. Tekan Setujui di atas.",
+  "@inviteRowWaiting": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "inviteRowJoined": "Sudah bergabung: {name}",
+  "@inviteRowJoined": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "inviteRowRejected": "Ditolak",
+  "inviteRowExpired": "Tidak diputuskan 7 hari, permintaan ditutup",
+  "inviteRowCancelled": "Dibatalkan oleh orangnya",
+  "joinWaitingAuto": "Layar ini memeriksa sendiri setiap 30 detik.",
+  "joinCancelRequest": "Batalkan permintaan",
+  "joinCancelConfirmTitle": "Batalkan permintaan?",
+  "joinCancelConfirmBody": "Pengurus tidak bisa lagi menyetujui permintaan ini. Kalau ingin bergabung lagi, Anda perlu link baru.",
+  "joinCancelKeep": "Tetap menunggu",
+  "joinCancelConfirm": "Batalkan",
+  "joinCancelledMessage": "Permintaan Anda sudah dibatalkan. Minta link baru ke pengurus kalau ingin bergabung lagi.",
+  "auditModule": "{module, select, houses{Rumah} payments{Pembayaran} transactions{Kas} finance{Keuangan} billing{Tagihan} committee{Pengurus} pengurus{Pengurus} approvals{Persetujuan} privacy{Privasi} privasi{Privasi} satpam{Satpam} guards{Satpam} payroll{Gaji} schedule{Jadwal} schedules{Jadwal} patrol{Patroli} setup{Pengaturan} config{Pengaturan} vehicles{Kendaraan} pos_devices{HP Pos} announcements{Pengumuman} house_watch{Titip rumah} house_watches{Titip rumah} residents{Warga} ratings{Penilaian} emergency{Darurat} links{Tautan} other{Lainnya}}",
+  "@auditModule": {
+    "placeholders": { "module": { "type": "String" } }
+  },
+  "auditField": "{field, select, block{Blok} number{Nomor} status{Status} gang{Gang} amount_idr{Jumlah} role{Jabatan} target_phone{No. HP} phone{No. HP} full_name{Nama} name{Nama} note{Catatan} reason{Alasan} description{Keterangan} category{Kategori} tx_type{Jenis} tx_date{Tanggal} heir_process{Proses waris} agreement_note{Catatan kesepakatan} is_active{Aktif} expires_at{Berlaku sampai} other{-}}",
+  "@auditField": {
+    "placeholders": { "field": { "type": "String" } }
+  },
+  "auditValue": "{value, select, occupied{Dihuni} rented{Disewa} vacant{Kosong} pending{Menunggu} approved{Disetujui} rejected{Ditolak} verified{Terverifikasi} paid{Lunas} cancelled{Dibatalkan} income{Pemasukan} expense{Pengeluaran} other{-}}",
+  "@auditValue": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+  "auditRawAction": "{op, select, INSERT{Tambah data} UPDATE{Ubah data} DELETE{Hapus data} other{Ubah data}}",
+  "@auditRawAction": {
+    "placeholders": { "op": { "type": "String" } }
+  },
+  "auditHouseEdited": "Ubah data rumah {address}",
+  "@auditHouseEdited": {
+    "placeholders": { "address": { "type": "String" } }
+  },
+  "auditHouseMoved": "Ubah data rumah {from} → {to}",
+  "@auditHouseMoved": {
+    "placeholders": { "from": { "type": "String" }, "to": { "type": "String" } }
+  },
+  "auditYes": "Ya",
+  "auditNo": "Tidak",
+  "auditEmpty": "Belum ada catatan perubahan."
 }

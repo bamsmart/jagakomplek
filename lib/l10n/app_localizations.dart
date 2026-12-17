@@ -4849,6 +4849,162 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Lanjut'**
   String get guardPinConfirmAction;
+
+  /// No description provided for @joinRequestsLoadFailed.
+  ///
+  /// In id, this message translates to:
+  /// **'Ada orang yang menunggu persetujuan, tapi daftarnya belum bisa dimuat. {message}'**
+  String joinRequestsLoadFailed(String message);
+
+  /// No description provided for @joinRequestsRetry.
+  ///
+  /// In id, this message translates to:
+  /// **'Muat ulang'**
+  String get joinRequestsRetry;
+
+  /// No description provided for @joinRequestHouseConflict.
+  ///
+  /// In id, this message translates to:
+  /// **'Peringatan: {text} Satu rumah hanya boleh satu pengurus.'**
+  String joinRequestHouseConflict(String text);
+
+  /// No description provided for @houseHasCommitteeTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah ini sudah punya pengurus'**
+  String get houseHasCommitteeTitle;
+
+  /// No description provided for @houseHasCommitteeOk.
+  ///
+  /// In id, this message translates to:
+  /// **'Mengerti'**
+  String get houseHasCommitteeOk;
+
+  /// No description provided for @inviteRowWaiting.
+  ///
+  /// In id, this message translates to:
+  /// **'{name} membuka link. Tekan Setujui di atas.'**
+  String inviteRowWaiting(String name);
+
+  /// No description provided for @inviteRowJoined.
+  ///
+  /// In id, this message translates to:
+  /// **'Sudah bergabung: {name}'**
+  String inviteRowJoined(String name);
+
+  /// No description provided for @inviteRowRejected.
+  ///
+  /// In id, this message translates to:
+  /// **'Ditolak'**
+  String get inviteRowRejected;
+
+  /// No description provided for @inviteRowExpired.
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak diputuskan 7 hari, permintaan ditutup'**
+  String get inviteRowExpired;
+
+  /// No description provided for @inviteRowCancelled.
+  ///
+  /// In id, this message translates to:
+  /// **'Dibatalkan oleh orangnya'**
+  String get inviteRowCancelled;
+
+  /// No description provided for @joinWaitingAuto.
+  ///
+  /// In id, this message translates to:
+  /// **'Layar ini memeriksa sendiri setiap 30 detik.'**
+  String get joinWaitingAuto;
+
+  /// No description provided for @joinCancelRequest.
+  ///
+  /// In id, this message translates to:
+  /// **'Batalkan permintaan'**
+  String get joinCancelRequest;
+
+  /// No description provided for @joinCancelConfirmTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Batalkan permintaan?'**
+  String get joinCancelConfirmTitle;
+
+  /// No description provided for @joinCancelConfirmBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengurus tidak bisa lagi menyetujui permintaan ini. Kalau ingin bergabung lagi, Anda perlu link baru.'**
+  String get joinCancelConfirmBody;
+
+  /// No description provided for @joinCancelKeep.
+  ///
+  /// In id, this message translates to:
+  /// **'Tetap menunggu'**
+  String get joinCancelKeep;
+
+  /// No description provided for @joinCancelConfirm.
+  ///
+  /// In id, this message translates to:
+  /// **'Batalkan'**
+  String get joinCancelConfirm;
+
+  /// No description provided for @joinCancelledMessage.
+  ///
+  /// In id, this message translates to:
+  /// **'Permintaan Anda sudah dibatalkan. Minta link baru ke pengurus kalau ingin bergabung lagi.'**
+  String get joinCancelledMessage;
+
+  /// No description provided for @auditModule.
+  ///
+  /// In id, this message translates to:
+  /// **'{module, select, houses{Rumah} payments{Pembayaran} transactions{Kas} finance{Keuangan} billing{Tagihan} committee{Pengurus} pengurus{Pengurus} approvals{Persetujuan} privacy{Privasi} privasi{Privasi} satpam{Satpam} guards{Satpam} payroll{Gaji} schedule{Jadwal} schedules{Jadwal} patrol{Patroli} setup{Pengaturan} config{Pengaturan} vehicles{Kendaraan} pos_devices{HP Pos} announcements{Pengumuman} house_watch{Titip rumah} house_watches{Titip rumah} residents{Warga} ratings{Penilaian} emergency{Darurat} links{Tautan} other{Lainnya}}'**
+  String auditModule(String module);
+
+  /// No description provided for @auditField.
+  ///
+  /// In id, this message translates to:
+  /// **'{field, select, block{Blok} number{Nomor} status{Status} gang{Gang} amount_idr{Jumlah} role{Jabatan} target_phone{No. HP} phone{No. HP} full_name{Nama} name{Nama} note{Catatan} reason{Alasan} description{Keterangan} category{Kategori} tx_type{Jenis} tx_date{Tanggal} heir_process{Proses waris} agreement_note{Catatan kesepakatan} is_active{Aktif} expires_at{Berlaku sampai} other{-}}'**
+  String auditField(String field);
+
+  /// No description provided for @auditValue.
+  ///
+  /// In id, this message translates to:
+  /// **'{value, select, occupied{Dihuni} rented{Disewa} vacant{Kosong} pending{Menunggu} approved{Disetujui} rejected{Ditolak} verified{Terverifikasi} paid{Lunas} cancelled{Dibatalkan} income{Pemasukan} expense{Pengeluaran} other{-}}'**
+  String auditValue(String value);
+
+  /// No description provided for @auditRawAction.
+  ///
+  /// In id, this message translates to:
+  /// **'{op, select, INSERT{Tambah data} UPDATE{Ubah data} DELETE{Hapus data} other{Ubah data}}'**
+  String auditRawAction(String op);
+
+  /// No description provided for @auditHouseEdited.
+  ///
+  /// In id, this message translates to:
+  /// **'Ubah data rumah {address}'**
+  String auditHouseEdited(String address);
+
+  /// No description provided for @auditHouseMoved.
+  ///
+  /// In id, this message translates to:
+  /// **'Ubah data rumah {from} → {to}'**
+  String auditHouseMoved(String from, String to);
+
+  /// No description provided for @auditYes.
+  ///
+  /// In id, this message translates to:
+  /// **'Ya'**
+  String get auditYes;
+
+  /// No description provided for @auditNo.
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak'**
+  String get auditNo;
+
+  /// No description provided for @auditEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada catatan perubahan.'**
+  String get auditEmpty;
 }
 
 class _AppLocalizationsDelegate

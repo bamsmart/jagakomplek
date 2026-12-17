@@ -45,7 +45,15 @@ final class PushRouteResolver {
       'shift_assigned' => AppRoute.satpamJadwal,
       'shift_hijack_reported' ||
       'registration_submitted' ||
-      'phone_change_requested' => AppRoute.pengurusDashboard,
+      'phone_change_requested' ||
+      // Onboarding approvals wait on the dashboard's "Perlu tindakan" (0118).
+      'committee_join_request' ||
+      'committee_joined' ||
+      'committee_join_approved' ||
+      'guard_link_pending' ||
+      'owner_claim' => AppRoute.pengurusDashboard,
+      'guard_link_approved' => AppRoute.satpamMasukShift,
+      'committee_join_rejected' => AppRoute.wargaHome,
       'registration_approved' => AppRoute.wargaHome,
       'registration_rejected' => AppRoute.wargaMenunggu,
       'rating_reminder' => AppRoute.wargaRating,

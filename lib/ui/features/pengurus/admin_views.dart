@@ -22,6 +22,7 @@ import 'package:jaga_komplek/ui/features/pengurus/admin_governance_setup_views.d
 import 'package:jaga_komplek/ui/features/pengurus/admin_guards_patrol_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_residents_billing_views.dart';
+import 'package:jaga_komplek/ui/features/pengurus/audit_log_format.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
@@ -837,7 +838,10 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
     final actionNeededCount =
         pendingPayments.length +
         claimedOffers.length +
-        waitingSecondApprovalTx.length;
+        waitingSecondApprovalTx.length +
+        (widget.repository.currentUser.canManageCommitteeFeatures
+            ? widget.repository.onboardingApprovalsWaiting
+            : 0);
     final totalBalance = widget.repository.bankAccounts.fold<int>(
       0,
       (s, a) => s + a.balanceIdr,
@@ -1322,7 +1326,8 @@ class AuditLogView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final logs = repository.auditLogs;
+    final l10n = context.l10n;
+    final logs = AuditLogFormat.visible(repository.auditLogs);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -1349,7 +1354,7 @@ class AuditLogView extends StatelessWidget {
                     padding: const EdgeInsets.all(20),
                     child: AppSurfaceCard(
                       child: Text(
-                        'Belum ada catatan audit aktivitas.',
+                        l10n.auditEmpty,
                         style: TextStyle(color: AppColors.textSecondary),
                       ),
                     ),
@@ -1360,6 +1365,7 @@ class AuditLogView extends StatelessWidget {
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final entry = logs[index];
+                      final changes = AuditLogFormat.changeLines(l10n, entry);
                       return AppSurfaceCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1367,7 +1373,10 @@ class AuditLogView extends StatelessWidget {
                             Row(
                               children: <Widget>[
                                 StatusPill(
-                                  label: entry.module.toUpperCase(),
+                                  label: AuditLogFormat.moduleLabel(
+                                    l10n,
+                                    entry.module,
+                                  ),
                                   tone: SemanticTone.neutral,
                                 ),
                                 const SizedBox(width: 8),
@@ -1386,22 +1395,24 @@ class AuditLogView extends StatelessWidget {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              entry.action,
+                              AuditLogFormat.title(l10n, entry),
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.textPrimary,
                               ),
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Perubahan: ${entry.oldValue} → ${entry.newValue}',
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: AppColors.textSecondary,
-                                fontFeatures: AppTypography.tabular,
+                            for (final line in changes) ...<Widget>[
+                              const SizedBox(height: 6),
+                              Text(
+                                line,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: AppColors.textSecondary,
+                                  fontFeatures: AppTypography.tabular,
+                                ),
                               ),
-                            ),
+                            ],
                           ],
                         ),
                       );

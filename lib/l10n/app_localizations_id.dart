@@ -2759,4 +2759,177 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get guardPinConfirmAction => 'Lanjut';
+
+  @override
+  String joinRequestsLoadFailed(String message) {
+    return 'Ada orang yang menunggu persetujuan, tapi daftarnya belum bisa dimuat. $message';
+  }
+
+  @override
+  String get joinRequestsRetry => 'Muat ulang';
+
+  @override
+  String joinRequestHouseConflict(String text) {
+    return 'Peringatan: $text Satu rumah hanya boleh satu pengurus.';
+  }
+
+  @override
+  String get houseHasCommitteeTitle => 'Rumah ini sudah punya pengurus';
+
+  @override
+  String get houseHasCommitteeOk => 'Mengerti';
+
+  @override
+  String inviteRowWaiting(String name) {
+    return '$name membuka link. Tekan Setujui di atas.';
+  }
+
+  @override
+  String inviteRowJoined(String name) {
+    return 'Sudah bergabung: $name';
+  }
+
+  @override
+  String get inviteRowRejected => 'Ditolak';
+
+  @override
+  String get inviteRowExpired => 'Tidak diputuskan 7 hari, permintaan ditutup';
+
+  @override
+  String get inviteRowCancelled => 'Dibatalkan oleh orangnya';
+
+  @override
+  String get joinWaitingAuto => 'Layar ini memeriksa sendiri setiap 30 detik.';
+
+  @override
+  String get joinCancelRequest => 'Batalkan permintaan';
+
+  @override
+  String get joinCancelConfirmTitle => 'Batalkan permintaan?';
+
+  @override
+  String get joinCancelConfirmBody =>
+      'Pengurus tidak bisa lagi menyetujui permintaan ini. Kalau ingin bergabung lagi, Anda perlu link baru.';
+
+  @override
+  String get joinCancelKeep => 'Tetap menunggu';
+
+  @override
+  String get joinCancelConfirm => 'Batalkan';
+
+  @override
+  String get joinCancelledMessage =>
+      'Permintaan Anda sudah dibatalkan. Minta link baru ke pengurus kalau ingin bergabung lagi.';
+
+  @override
+  String auditModule(String module) {
+    String _temp0 = intl.Intl.selectLogic(module, {
+      'houses': 'Rumah',
+      'payments': 'Pembayaran',
+      'transactions': 'Kas',
+      'finance': 'Keuangan',
+      'billing': 'Tagihan',
+      'committee': 'Pengurus',
+      'pengurus': 'Pengurus',
+      'approvals': 'Persetujuan',
+      'privacy': 'Privasi',
+      'privasi': 'Privasi',
+      'satpam': 'Satpam',
+      'guards': 'Satpam',
+      'payroll': 'Gaji',
+      'schedule': 'Jadwal',
+      'schedules': 'Jadwal',
+      'patrol': 'Patroli',
+      'setup': 'Pengaturan',
+      'config': 'Pengaturan',
+      'vehicles': 'Kendaraan',
+      'pos_devices': 'HP Pos',
+      'announcements': 'Pengumuman',
+      'house_watch': 'Titip rumah',
+      'house_watches': 'Titip rumah',
+      'residents': 'Warga',
+      'ratings': 'Penilaian',
+      'emergency': 'Darurat',
+      'links': 'Tautan',
+      'other': 'Lainnya',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String auditField(String field) {
+    String _temp0 = intl.Intl.selectLogic(field, {
+      'block': 'Blok',
+      'number': 'Nomor',
+      'status': 'Status',
+      'gang': 'Gang',
+      'amount_idr': 'Jumlah',
+      'role': 'Jabatan',
+      'target_phone': 'No. HP',
+      'phone': 'No. HP',
+      'full_name': 'Nama',
+      'name': 'Nama',
+      'note': 'Catatan',
+      'reason': 'Alasan',
+      'description': 'Keterangan',
+      'category': 'Kategori',
+      'tx_type': 'Jenis',
+      'tx_date': 'Tanggal',
+      'heir_process': 'Proses waris',
+      'agreement_note': 'Catatan kesepakatan',
+      'is_active': 'Aktif',
+      'expires_at': 'Berlaku sampai',
+      'other': '-',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String auditValue(String value) {
+    String _temp0 = intl.Intl.selectLogic(value, {
+      'occupied': 'Dihuni',
+      'rented': 'Disewa',
+      'vacant': 'Kosong',
+      'pending': 'Menunggu',
+      'approved': 'Disetujui',
+      'rejected': 'Ditolak',
+      'verified': 'Terverifikasi',
+      'paid': 'Lunas',
+      'cancelled': 'Dibatalkan',
+      'income': 'Pemasukan',
+      'expense': 'Pengeluaran',
+      'other': '-',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String auditRawAction(String op) {
+    String _temp0 = intl.Intl.selectLogic(op, {
+      'INSERT': 'Tambah data',
+      'UPDATE': 'Ubah data',
+      'DELETE': 'Hapus data',
+      'other': 'Ubah data',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String auditHouseEdited(String address) {
+    return 'Ubah data rumah $address';
+  }
+
+  @override
+  String auditHouseMoved(String from, String to) {
+    return 'Ubah data rumah $from → $to';
+  }
+
+  @override
+  String get auditYes => 'Ya';
+
+  @override
+  String get auditNo => 'Tidak';
+
+  @override
+  String get auditEmpty => 'Belum ada catatan perubahan.';
 }

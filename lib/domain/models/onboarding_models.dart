@@ -108,6 +108,10 @@ class ComplexInvite {
     this.guardId,
     this.usedByName,
     this.isRevoked = false,
+    this.joinRequestId,
+    this.joinRequestStatus,
+    this.joinRequestName,
+    this.guardPhonePending = false,
   });
 
   /// Personal-phone guard invites expire after a week.
@@ -127,8 +131,33 @@ class ComplexInvite {
   final String? usedByName;
   final bool isRevoked;
 
+  /// 0118: the committee request made when someone opened this link.
+  final String? joinRequestId;
+
+  /// `menunggu`, `disetujui`, `ditolak`, `kedaluwarsa` or `dibatalkan`.
+  final String? joinRequestStatus;
+
+  /// Name the person typed when opening the link.
+  final String? joinRequestName;
+
+  /// AB-14: a guard's own phone opened this link and waits for a committee
+  /// member to confirm it.
+  final bool guardPhonePending;
+
   String get link => OnboardingLinks.join(code);
   bool get isUsed => usedByName != null;
+
+  /// Someone opened this committee link and waits for Setujui or Tolak.
+  bool get waitsForCommitteeApproval =>
+      kind == InviteKind.pengurus && joinRequestStatus == 'menunggu';
+
+  /// A guard's phone waits for confirmation and the link still counts.
+  bool waitsForGuardConfirmationAt(DateTime nowWib) =>
+      kind == InviteKind.satpam &&
+      guardPhonePending &&
+      !isRevoked &&
+      !isUsed &&
+      nowWib.isBefore(expiresAtWib);
 
   bool isUsableAt(DateTime nowWib) =>
       !isRevoked && !isUsed && nowWib.isBefore(expiresAtWib);
@@ -144,6 +173,10 @@ class ComplexInvite {
       guardId: guardId,
       usedByName: usedByName ?? this.usedByName,
       isRevoked: isRevoked ?? this.isRevoked,
+      joinRequestId: joinRequestId,
+      joinRequestStatus: joinRequestStatus,
+      joinRequestName: joinRequestName,
+      guardPhonePending: guardPhonePending,
     );
   }
 }
