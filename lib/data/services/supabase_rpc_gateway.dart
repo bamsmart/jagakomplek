@@ -163,6 +163,10 @@ final class SupabaseErrorMapper {
     ),
     ('INVALID_RATING', 'Pilih nilai 1 sampai 5.'),
     (
+      'INVALID_COMPLAINT',
+      'Ceritakan keluhan minimal 10 huruf supaya petugas paham masalahnya.',
+    ),
+    (
       'COMPLAINT_NOT_CLOSED',
       'Keluhan ini masih diproses, jadi belum perlu dibuka ulang.',
     ),

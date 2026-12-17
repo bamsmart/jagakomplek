@@ -1339,6 +1339,7 @@ class AppSession extends ChangeNotifier {
       ),
       onCloudSubmitComplaint: (complaint) async {
         String? beforeUrl;
+        AppException? photoIssue;
         if (complaint.beforePhotoBytes != null &&
             complaint.beforePhotoBytes!.isNotEmpty &&
             cloudAuth?.storageService != null) {
@@ -1353,18 +1354,53 @@ class AppSession extends ChangeNotifier {
             bytes: complaint.beforePhotoBytes!,
           );
           if (up.isFailure) {
-            return AppFailure<String>(up.errorOrNull!);
+            // Foto hanya pelengkap: keluhan tetap dikirim tanpa foto supaya
+            // laporan warga tidak hilang hanya karena unggahan gagal.
+            photoIssue = up.errorOrNull;
+          } else {
+            beforeUrl = up.valueOrNull;
           }
-          beforeUrl = up.valueOrNull;
         }
-        return rpc.submitComplaint(
+        // Satu id operasi untuk kiriman ulang tanpa foto, supaya server tidak
+        // mencatat keluhan dua kali.
+        final opId = SupabaseDataGateway.normalizeOperationUuid(
+          'complaint_${complaint.id}',
+        );
+        var res = await rpc.submitComplaint(
           houseId: complaint.houseId,
           category: complaint.category.label,
           description: complaint.description,
           isAnonymous: complaint.isAnonymous,
           locationLabel: complaint.locationLabel,
           beforePhotoUrl: beforeUrl,
+          clientOperationId: opId,
         );
+        final rpcCode = res.errorOrNull?.code;
+        if (beforeUrl != null &&
+            (rpcCode == 'INVALID_PHOTO_PATH' || rpcCode == 'PHOTO_TOO_OLD')) {
+          photoIssue = res.errorOrNull;
+          res = await rpc.submitComplaint(
+            houseId: complaint.houseId,
+            category: complaint.category.label,
+            description: complaint.description,
+            isAnonymous: complaint.isAnonymous,
+            locationLabel: complaint.locationLabel,
+            clientOperationId: SupabaseDataGateway.normalizeOperationUuid(
+              'complaint_nophoto_${complaint.id}',
+            ),
+          );
+        }
+        if (res.isSuccess && photoIssue != null) {
+          _handleCloudWriteFailure(
+            AppException(
+              code: 'COMPLAINT_PHOTO_SKIPPED',
+              message:
+                  'Keluhan sudah terkirim, tapi fotonya belum bisa diunggah '
+                  '(${photoIssue.message}). Tambahkan keterangan bila perlu.',
+            ),
+          );
+        }
+        return res;
       },
       onCloudRecordExpense: (clientOpId, expense) {
         final d = expense.txDateWib;

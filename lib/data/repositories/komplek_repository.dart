@@ -3028,6 +3028,20 @@ class KomplekRepository extends ChangeNotifier {
 
   /// Submits a citizen payment proof with OCR check, duplicate proof check,
   /// and sets affected bills to `pendingVerification`.
+  /// Remaining dues of [house] for [months], minus the house credit balance.
+  int _netDueForMonths(House house, Set<BillingMonth> months) {
+    final subtotal = _bills
+        .where(
+          (b) =>
+              b.houseId == house.id &&
+              months.contains(b.month) &&
+              b.status != BillStatus.paid &&
+              b.status != BillStatus.exempt,
+        )
+        .fold<int>(0, (s, b) => s + b.remainingIdr);
+    return (subtotal - house.creditBalanceIdr).clamp(0, subtotal);
+  }
+
   AppResult<PaymentSubmission> submitPayment({
     required House house,
     required List<BillingMonth> selectedMonths,
@@ -3118,11 +3132,20 @@ class KomplekRepository extends ChangeNotifier {
     final sha256 = proofHashes?.sha256;
     final sig = proofHashes?.perceptualSig;
 
-    final baseAmount =
-        baseAmountIdr ??
-        (totalTransferIdr > house.uniqueCode
-            ? totalTransferIdr - house.uniqueCode
-            : totalTransferIdr);
+    // Kode unik hanya penanda: yang wajib hanya nominal tidak kurang dari
+    // tagihan. Bagian kode unik dihitung dari nominal sebenarnya supaya
+    // transfer tanpa kode unik tidak dianggap kurang bayar saat diverifikasi.
+    final dueIdr = _netDueForMonths(house, payableMonths);
+    final split = billingEngine.splitUniqueCode(
+      totalTransferIdr: totalTransferIdr,
+      dueIdr: dueIdr,
+      uniqueCode: house.uniqueCode,
+    );
+    final baseAmount = (baseAmountIdr ?? split.baseAmountIdr).clamp(
+      0,
+      totalTransferIdr,
+    );
+    final uniqueCodePortion = totalTransferIdr - baseAmount;
 
     final hasRealProof = proofImageBytes != null;
     final ocrStatusLabel = switch (parsedOcr?.status) {
@@ -3143,7 +3166,7 @@ class KomplekRepository extends ChangeNotifier {
       bankAccountId: bankAccountId,
       months: selectedMonths,
       baseAmountIdr: baseAmount,
-      uniqueCodeIdr: house.uniqueCode,
+      uniqueCodeIdr: uniqueCodePortion,
       totalTransferIdr: totalTransferIdr,
       submittedAtWib: nowWib,
       proofSha256: sha256,
@@ -3444,9 +3467,12 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
 
-    final baseAmount = combinedTotalIdr > house.uniqueCode
-        ? combinedTotalIdr - house.uniqueCode
-        : combinedTotalIdr;
+    final split = billingEngine.splitUniqueCode(
+      totalTransferIdr: combinedTotalIdr,
+      dueIdr: _netDueForMonths(house, targetMonths.toSet()),
+      uniqueCode: house.uniqueCode,
+    );
+    final baseAmount = split.baseAmountIdr;
 
     var submission = PaymentSubmission(
       id: 'pay_batch_${DateTime.now().microsecondsSinceEpoch}',
@@ -3458,7 +3484,7 @@ class KomplekRepository extends ChangeNotifier {
       bankAccountId: bankAccountId,
       months: targetMonths,
       baseAmountIdr: baseAmount,
-      uniqueCodeIdr: house.uniqueCode,
+      uniqueCodeIdr: split.uniqueCodeIdr,
       totalTransferIdr: combinedTotalIdr,
       submittedAtWib: nowWib,
       proofSha256: first.sha256,
@@ -6775,6 +6801,22 @@ class KomplekRepository extends ChangeNotifier {
 
   /// Submits a resident complaint enforcing anonymous max 2/month limit and
   /// stripping location when anonymous.
+  /// Server failure of a complaint, worded for the complaint form so the
+  /// resident never sees a generic or payment-related message.
+  static AppException _complaintFailure(AppException error) {
+    final reason = switch (error.code) {
+      // Keep the debug-only detail line the mapper adds in debug builds.
+      'SERVER_ERROR' =>
+        'Server sedang bermasalah. Coba kirim lagi beberapa saat lagi.'
+            '${error.message.contains('\n') ? error.message.substring(error.message.indexOf('\n')) : ''}',
+      _ => error.message,
+    };
+    return AppException(
+      code: error.code,
+      message: 'Keluhan belum terkirim ke pengurus. $reason',
+    );
+  }
+
   AppResult<Complaint> submitComplaint({
     required ComplaintCategory category,
     required String description,
@@ -6881,7 +6923,7 @@ class KomplekRepository extends ChangeNotifier {
               }
               notifyListeners();
             }
-            _reportCloudWriteFailure(res.errorOrNull!);
+            _reportCloudWriteFailure(_complaintFailure(res.errorOrNull!));
           }
         }),
       );

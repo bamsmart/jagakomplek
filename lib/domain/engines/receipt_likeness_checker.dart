@@ -48,6 +48,11 @@ abstract final class ReceiptLikenessChecker {
     required String? ocrText,
     required int expectedAmountIdr,
     required List<BankAccount> complexAccounts,
+
+    /// Lowest amount that still settles the bill (the bill without the house
+    /// unique code). A receipt whose amount is at least this counts as a
+    /// match: the unique code is only a marker, never required.
+    int? minAcceptedAmountIdr,
     BankAccount? selectedAccount,
     bool ocrAvailable = true,
   }) {
@@ -159,14 +164,19 @@ abstract final class ReceiptLikenessChecker {
     // 3. Amount match or Rupiah format (+25 pts) — match whole numbers only
     // so e.g. 50000 does not match inside "150000" or an account number.
     final parsedOcr = BankOcrNormalizer.parse(raw);
-    final expectedStr = expectedAmountIdr.toString();
     final digitsNormalized = lower.replaceAll(RegExp(r'[.,]'), '');
-    final hasExactAmount =
-        expectedAmountIdr > 0 &&
-        (parsedOcr.amountIdr == expectedAmountIdr ||
+    bool mentionsAmount(int amount) =>
+        amount > 0 &&
+        (parsedOcr.amountIdr == amount ||
             RegExp(
-              '(?<!\\d)${RegExp.escape(expectedStr)}(?!\\d)',
+              '(?<!\\d)${RegExp.escape(amount.toString())}(?!\\d)',
             ).hasMatch(digitsNormalized));
+    final minAccepted = minAcceptedAmountIdr ?? 0;
+    final coversBill =
+        minAccepted > 0 &&
+        ((parsedOcr.amountIdr ?? 0) >= minAccepted ||
+            mentionsAmount(minAccepted));
+    final hasExactAmount = mentionsAmount(expectedAmountIdr) || coversBill;
     final hasRupiahPattern =
         RegExp(r'(rp|idr)\s*[\d.,]+').hasMatch(lower) ||
         RegExp(r'\d{2,3}[.,]\d{3}').hasMatch(lower);
