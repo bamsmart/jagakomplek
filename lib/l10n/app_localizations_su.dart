@@ -2931,4 +2931,19 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String get auditEmpty => 'Teu acan aya catetan parobahan.';
+
+  @override
+  String get sharedHousesTitle => 'Hiji imah dipaké ku dua pangurus';
+
+  @override
+  String get sharedHousesHint =>
+      'Hiji imah ngan meunang hiji pangurus. Imah di handap kacatet saméméh aturan éta aya. Pilih saha nu tetep, teras gentos imah atanapi réngsékeun jabatan pangurus nu séjén. Teu aya data nu dihapus otomatis.';
+
+  @override
+  String sharedHousesRow(String house, String names) {
+    return 'Imah $house: $names';
+  }
+
+  @override
+  String get sharedHousesOpenCommittee => 'Buka daptar pangurus';
 }

@@ -1361,5 +1361,12 @@
   },
   "auditYes": "Ya",
   "auditNo": "Tidak",
-  "auditEmpty": "Belum ada catatan perubahan."
+  "auditEmpty": "Belum ada catatan perubahan.",
+  "sharedHousesTitle": "Satu rumah dipakai dua pengurus",
+  "sharedHousesHint": "Satu rumah hanya boleh satu pengurus. Rumah di bawah ini tercatat sebelum aturan itu berlaku. Pilih siapa yang tetap, lalu ganti rumah atau akhiri jabatan pengurus yang lain. Tidak ada data yang dihapus otomatis.",
+  "sharedHousesRow": "Rumah {house}: {names}",
+  "@sharedHousesRow": {
+    "placeholders": { "house": { "type": "String" }, "names": { "type": "String" } }
+  },
+  "sharedHousesOpenCommittee": "Buka daftar pengurus"
 }

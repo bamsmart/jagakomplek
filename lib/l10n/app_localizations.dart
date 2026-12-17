@@ -5005,6 +5005,30 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Belum ada catatan perubahan.'**
   String get auditEmpty;
+
+  /// No description provided for @sharedHousesTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Satu rumah dipakai dua pengurus'**
+  String get sharedHousesTitle;
+
+  /// No description provided for @sharedHousesHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Satu rumah hanya boleh satu pengurus. Rumah di bawah ini tercatat sebelum aturan itu berlaku. Pilih siapa yang tetap, lalu ganti rumah atau akhiri jabatan pengurus yang lain. Tidak ada data yang dihapus otomatis.'**
+  String get sharedHousesHint;
+
+  /// No description provided for @sharedHousesRow.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah {house}: {names}'**
+  String sharedHousesRow(String house, String names);
+
+  /// No description provided for @sharedHousesOpenCommittee.
+  ///
+  /// In id, this message translates to:
+  /// **'Buka daftar pengurus'**
+  String get sharedHousesOpenCommittee;
 }
 
 class _AppLocalizationsDelegate

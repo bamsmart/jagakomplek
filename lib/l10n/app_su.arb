@@ -846,5 +846,12 @@
   },
   "auditYes": "Muhun",
   "auditNo": "Henteu",
-  "auditEmpty": "Teu acan aya catetan parobahan."
+  "auditEmpty": "Teu acan aya catetan parobahan.",
+  "sharedHousesTitle": "Hiji imah dipaké ku dua pangurus",
+  "sharedHousesHint": "Hiji imah ngan meunang hiji pangurus. Imah di handap kacatet saméméh aturan éta aya. Pilih saha nu tetep, teras gentos imah atanapi réngsékeun jabatan pangurus nu séjén. Teu aya data nu dihapus otomatis.",
+  "sharedHousesRow": "Imah {house}: {names}",
+  "@sharedHousesRow": {
+    "placeholders": { "house": { "type": "String" }, "names": { "type": "String" } }
+  },
+  "sharedHousesOpenCommittee": "Buka daptar pangurus"
 }

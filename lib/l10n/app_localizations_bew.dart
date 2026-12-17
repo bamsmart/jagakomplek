@@ -2927,4 +2927,19 @@ class AppLocalizationsBew extends AppLocalizations {
 
   @override
   String get auditEmpty => 'Belon ade catetan perubahan.';
+
+  @override
+  String get sharedHousesTitle => 'Atu rume dipake dua pengurus';
+
+  @override
+  String get sharedHousesHint =>
+      'Atu rume cuman boleh atu pengurus. Rume di bawah ini kecatet sebelon aturan entu ade. Pilih sape nyang tetep, terus ganti rume atawa udahin jabatan pengurus nyang laen. Kagak ade data nyang diapus otomatis.';
+
+  @override
+  String sharedHousesRow(String house, String names) {
+    return 'Rume $house: $names';
+  }
+
+  @override
+  String get sharedHousesOpenCommittee => 'Buka daptar pengurus';
 }

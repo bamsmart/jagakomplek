@@ -2930,4 +2930,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get auditEmpty => 'No change records yet.';
+
+  @override
+  String get sharedHousesTitle => 'One house used by two officers';
+
+  @override
+  String get sharedHousesHint =>
+      'Each house may have only one officer. The houses below were recorded before that rule. Choose who stays, then change the other officer\'s house or end their term. Nothing is deleted automatically.';
+
+  @override
+  String sharedHousesRow(String house, String names) {
+    return 'House $house: $names';
+  }
+
+  @override
+  String get sharedHousesOpenCommittee => 'Open officer list';
 }

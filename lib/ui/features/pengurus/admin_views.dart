@@ -369,6 +369,12 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
         ],
         if (CommitteeJoinRequestsCard.canReview(repo))
           CommitteeJoinRequestsCard(repository: repo),
+        if (SharedCommitteeHousesCard.canReview(repo))
+          SharedCommitteeHousesCard(
+            repository: repo,
+            onOpenCommittee: () =>
+                widget.nav.selectAdminSection('Pengurus & pengaturan'),
+          ),
         if (GuardLinkRequestsCard.canReview(repo))
           GuardLinkRequestsCard(repository: repo),
         if (FinanceApprovalsCard.canReview(repo))

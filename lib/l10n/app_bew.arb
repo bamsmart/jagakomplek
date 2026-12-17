@@ -846,5 +846,12 @@
   },
   "auditYes": "Iye",
   "auditNo": "Kagak",
-  "auditEmpty": "Belon ade catetan perubahan."
+  "auditEmpty": "Belon ade catetan perubahan.",
+  "sharedHousesTitle": "Atu rume dipake dua pengurus",
+  "sharedHousesHint": "Atu rume cuman boleh atu pengurus. Rume di bawah ini kecatet sebelon aturan entu ade. Pilih sape nyang tetep, terus ganti rume atawa udahin jabatan pengurus nyang laen. Kagak ade data nyang diapus otomatis.",
+  "sharedHousesRow": "Rume {house}: {names}",
+  "@sharedHousesRow": {
+    "placeholders": { "house": { "type": "String" }, "names": { "type": "String" } }
+  },
+  "sharedHousesOpenCommittee": "Buka daptar pengurus"
 }

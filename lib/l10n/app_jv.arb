@@ -846,5 +846,12 @@
   },
   "auditYes": "Iya",
   "auditNo": "Ora",
-  "auditEmpty": "Durung ana cathetan owah-owahan."
+  "auditEmpty": "Durung ana cathetan owah-owahan.",
+  "sharedHousesTitle": "Siji omah dienggo pengurus loro",
+  "sharedHousesHint": "Siji omah mung oleh siji pengurus. Omah ing ngisor iki kacathet sadurunge aturan kuwi ana. Pilih sapa sing tetep, banjur ganti omah utawa rampungake jabatan pengurus liyane. Ora ana data sing dibusak otomatis.",
+  "sharedHousesRow": "Omah {house}: {names}",
+  "@sharedHousesRow": {
+    "placeholders": { "house": { "type": "String" }, "names": { "type": "String" } }
+  },
+  "sharedHousesOpenCommittee": "Bukak daftar pengurus"
 }
