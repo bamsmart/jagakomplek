@@ -57,7 +57,11 @@ if (firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith('__')) {
   const messaging = firebase.messaging();
 
   messaging.onBackgroundMessage(function (payload) {
-    const notif = payload.notification || {};
+    // A message with a `notification` block is already shown by the Firebase
+    // SDK; showing it again here doubled every push. `send-push` sends web
+    // pushes as data-only so this worker shows them and routes the tap.
+    if (payload.notification) return;
+    const notif = {};
     const data = payload.data || {};
     const title = notif.title || data.title || 'Jaga Komplek';
     const isEmergency = data.channel === 'darurat' || data.type === 'emergency';

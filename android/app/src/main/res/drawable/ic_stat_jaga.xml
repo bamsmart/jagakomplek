@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon kecil notifikasi (status bar). Android hanya memakai bentuk alfa,
+     jadi ikon harus putih polos tanpa latar. Ikon peluncur adaptif
+     (mipmap/ic_launcher) tampil sebagai kotak abu-abu atau gagal tampil. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,3L2,11.5h3V21h5.5v-5.5h3V21H19v-9.5h3L12,3z" />
+</vector>
