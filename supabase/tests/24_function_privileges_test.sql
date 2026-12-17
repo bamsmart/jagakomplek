@@ -179,6 +179,7 @@ SELECT is(
         'renew_guard_invite',
         'list_guard_link_requests',
         'decide_guard_link',
+        'rename_complex',
         'rename_pos_device',
         'touch_pos_device',
         'merge_houses',
