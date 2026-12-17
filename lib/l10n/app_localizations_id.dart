@@ -2932,4 +2932,19 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get auditEmpty => 'Belum ada catatan perubahan.';
+
+  @override
+  String get sharedHousesTitle => 'Satu rumah dipakai dua pengurus';
+
+  @override
+  String get sharedHousesHint =>
+      'Satu rumah hanya boleh satu pengurus. Rumah di bawah ini tercatat sebelum aturan itu berlaku. Pilih siapa yang tetap, lalu ganti rumah atau akhiri jabatan pengurus yang lain. Tidak ada data yang dihapus otomatis.';
+
+  @override
+  String sharedHousesRow(String house, String names) {
+    return 'Rumah $house: $names';
+  }
+
+  @override
+  String get sharedHousesOpenCommittee => 'Buka daftar pengurus';
 }

@@ -834,5 +834,12 @@
   },
   "auditYes": "Yes",
   "auditNo": "No",
-  "auditEmpty": "No change records yet."
+  "auditEmpty": "No change records yet.",
+  "sharedHousesTitle": "One house used by two officers",
+  "sharedHousesHint": "Each house may have only one officer. The houses below were recorded before that rule. Choose who stays, then change the other officer's house or end their term. Nothing is deleted automatically.",
+  "sharedHousesRow": "House {house}: {names}",
+  "@sharedHousesRow": {
+    "placeholders": { "house": { "type": "String" }, "names": { "type": "String" } }
+  },
+  "sharedHousesOpenCommittee": "Open officer list"
 }

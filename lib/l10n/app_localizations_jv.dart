@@ -2933,4 +2933,19 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get auditEmpty => 'Durung ana cathetan owah-owahan.';
+
+  @override
+  String get sharedHousesTitle => 'Siji omah dienggo pengurus loro';
+
+  @override
+  String get sharedHousesHint =>
+      'Siji omah mung oleh siji pengurus. Omah ing ngisor iki kacathet sadurunge aturan kuwi ana. Pilih sapa sing tetep, banjur ganti omah utawa rampungake jabatan pengurus liyane. Ora ana data sing dibusak otomatis.';
+
+  @override
+  String sharedHousesRow(String house, String names) {
+    return 'Omah $house: $names';
+  }
+
+  @override
+  String get sharedHousesOpenCommittee => 'Bukak daftar pengurus';
 }

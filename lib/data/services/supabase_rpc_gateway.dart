@@ -1564,6 +1564,28 @@ class SupabaseRpcGateway {
     });
   }
 
+  /// 0120: houses used by two or more active officers (read only). Officers
+  /// who shared a house before 0118 are left as they were; the core
+  /// committee sees them here and decides who stays.
+  Future<AppResult<List<RemoteSharedCommitteeHouse>>>
+  listSharedCommitteeHouses() {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'list_shared_committee_houses',
+        const <String, dynamic>{},
+      );
+      final raw = res['value'] ?? res['items'];
+      if (raw is! List) return const <RemoteSharedCommitteeHouse>[];
+      return <RemoteSharedCommitteeHouse>[
+        for (final item in raw)
+          if (item is Map)
+            RemoteSharedCommitteeHouse.fromJson(
+              Map<String, dynamic>.from(item),
+            ),
+      ];
+    });
+  }
+
   /// AB-01: approve or reject one committee join request.
   Future<AppResult<void>> decideCommitteeJoinRequest(
     String requestId, {
@@ -4717,6 +4739,53 @@ class RemoteBankAccountChangeRow {
   final DateTime? effectiveAt;
 
   bool get isOpen => status == 'menunggu' || status == 'disetujui';
+}
+
+/// One row of `list_shared_committee_houses()` (0120): a house used by two
+/// or more active officers.
+@immutable
+class RemoteSharedCommitteeHouse {
+  const RemoteSharedCommitteeHouse({
+    required this.houseLabel,
+    required this.officers,
+  });
+
+  factory RemoteSharedCommitteeHouse.fromJson(Map<String, dynamic> json) {
+    final raw = json['officers'];
+    return RemoteSharedCommitteeHouse(
+      houseLabel: (json['house_label'] as String?) ?? '-',
+      officers: <RemoteSharedHouseOfficer>[
+        if (raw is List)
+          for (final item in raw)
+            if (item is Map)
+              RemoteSharedHouseOfficer(
+                userId: '${item['user_id'] ?? ''}',
+                fullName: (item['full_name'] as String?) ?? '-',
+                roleLabel: (item['role_label'] as String?) ?? '',
+              ),
+      ],
+    );
+  }
+
+  /// For example "A-01".
+  final String houseLabel;
+
+  /// The ketua first, then by name.
+  final List<RemoteSharedHouseOfficer> officers;
+}
+
+/// One officer in [RemoteSharedCommitteeHouse.officers].
+@immutable
+class RemoteSharedHouseOfficer {
+  const RemoteSharedHouseOfficer({
+    required this.userId,
+    required this.fullName,
+    required this.roleLabel,
+  });
+
+  final String userId;
+  final String fullName;
+  final String roleLabel;
 }
 
 /// One row of `list_committee_join_requests()` (AB-01, 0079).

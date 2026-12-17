@@ -374,7 +374,9 @@ Semua sudah diperbaiki (lihat bagian 13).
 **Alur alternatif**
 - 4a. Rumahnya memang benar dan sudah ada pengurus: calon menghubungi ketua. Ketua bisa mencabut link dan mengundang orang dari rumah lain.
 
-**Batas aturan**: aturan ini hanya untuk undangan pengurus. Serah terima jabatan dan pengurus yang sudah aktif sebelum 0118 tidak diperiksa (lihat Keputusan K3, K4).
+**Batas aturan**: aturan ini hanya untuk undangan pengurus. Serah terima jabatan dan pengurus yang sudah aktif sebelum 0118 tidak ditolak otomatis (lihat Keputusan K3, K4).
+
+**Rumah ganda yang sudah ada (0120)**: dasbor pengurus inti menampilkan kartu "Satu rumah dipakai dua pengurus" bila ada rumah yang dipakai dua pengurus aktif atau lebih. Kartu menyebut alamat rumah dan nama serta jabatan setiap pengurus (ketua lebih dulu), dan tombol "Buka daftar pengurus" membuka bagian Pengurus & pengaturan. Ketua memilih siapa yang tetap, lalu mengganti rumah pengurus lain (Rumah & warga) atau mengakhiri jabatannya. Data diambil dari `list_shared_committee_houses()`, yang hanya membaca: tidak ada jabatan, anggota rumah, atau rumah yang diubah atau dihapus. "Memakai rumah" sama dengan aturan di atas: anggota rumah aktif, atau pendaftaran rumahnya masih menunggu. Kartu hilang sendiri setelah tinggal satu pengurus di rumah itu. Bila daftar gagal dimuat, kartu tidak tampil.
 
 ---
 
@@ -617,7 +619,7 @@ Pesan yang dilihat pengguna berasal dari HINT server. Untuk `HOUSE_HAS_COMMITTEE
 | H16 | Hapus komplek kosong belum ada | Bertentangan dengan rancangan | Putuskan: buat RPC atau ubah rancangan |
 | H17 | Hasil `set_dues_period` diabaikan saat membuat komplek | Periode iuran salah tanpa kabar | Tampilkan peringatan bila gagal |
 | H19 | `FinanceApprovalsCard` dan `PhoneChangeRequestsCard` masih memuat sekali | Pola sama dengan defect UC-03 | Pakai `_ReloadWhenChanged` dengan kunci yang sesuai |
-| H20 | Aturan satu rumah satu pengurus tidak diperiksa di serah terima jabatan dan untuk pengurus yang sudah aktif sebelum 0118 | Dua pengurus satu rumah masih mungkin lewat serah terima | Lihat Keputusan K3, K4 |
+| H20 | Aturan satu rumah satu pengurus tidak ditolak di serah terima jabatan | Dua pengurus satu rumah masih mungkin lewat serah terima | Kartu peringatan 0120 (UC-06) menampilkannya di dasbor; lihat Keputusan K3, K4 |
 
 ---
 
@@ -630,7 +632,7 @@ Keputusan yang diambil saat 0118 dibuat, dengan pilihan paling aman. **Perlu dik
 | K1 | Ketua punya 24 jam untuk menyetujui calon pengurus; lewat itu permintaannya kedaluwarsa (dipilih Bams, 17 Des 2026; sebelumnya 7 hari). Link undangan tetap hanya berlaku 10 menit untuk dibuka dan diisi. | Tidak ada status yang tinggal lama, dan ketua tetap sempat membuka notifikasi. |
 | K2 | Calon pengurus yang masih menunggu (24 jam terakhir) ikut "memakai" rumah, jadi dua calon tidak bisa mengajukan rumah yang sama bersamaan. | Mencegah dua-duanya disetujui. |
 | K3 | Aturan satu rumah satu pengurus hanya untuk undangan pengurus baru. Serah terima jabatan tidak diperiksa. | Serah terima memindahkan jabatan antar orang; aturan untuknya perlu dibahas sendiri. |
-| K4 | Pengurus yang sudah aktif dan berbagi rumah sebelum 0118 dibiarkan. | Tidak mengubah jabatan yang sudah berjalan. |
+| K4 | Pengurus yang sudah aktif dan berbagi rumah sebelum 0118 tidak diubah otomatis. Dasbor pengurus inti menampilkan rumah ganda beserta nama pengurusnya (0120), dan ketua yang memutuskan siapa yang tetap. | Membetulkannya berarti mengganti rumah atau mengakhiri jabatan seseorang, dan itu keputusan ketua. |
 | K5 | Pengurus inti melihat nama dan jabatan pemakai rumah; calon pengurus tidak. | Calon belum anggota komplek; nama warga tidak dibuka ke orang luar. |
 | K6 | Setujui pada permintaan lebih dari 24 jam tetap ditolak server dengan `JOIN_REQUEST_EXPIRED` (bukan dijawab "kedaluwarsa"). | Aplikasi versi lama tidak salah mengira berhasil. |
 | K7 | Calon pengurus baru yang ditolak tidak mendapat push (belum punya token); hasilnya dilihat di layar menunggu. Calon yang sudah warga mendapat push. | Token push hanya ada untuk anggota komplek. |
@@ -660,8 +662,8 @@ Keputusan yang diambil saat 0118 dibuat, dengan pilihan paling aman. **Perlu dik
 
 ## 12. Tes dan cara menguji
 
-- pgTAP: `supabase/tests/75_onboarding_pengurus_tanpa_gantung_test.sql` (aturan satu rumah satu pengurus, batal, tolak, kedaluwarsa, notifikasi, hapus akun), `41_ab01_committee_invite_approval_test.sql`, `23_pending_registrant_flow_test.sql`, `57_ab09_registration_limits_test.sql`, `52_ab14_guard_link_confirmation_test.sql`, `49_ab11_pos_pairing_approval_test.sql`, `40_committee_handover_v2_test.sql`, `67_ab21_committee_removal_test.sql`. `76_audit_log_terbaca_test.sql` (riwayat perubahan tanpa catatan ganda, nama pelaku, HP disamarkan). Jalankan `bash tool/sql_test/run.sh`.
-- Flutter: `test/ui/audit_log_format_test.dart` (tampilan riwayat perubahan), `test/onboarding/onboarding_pengurus_tanpa_gantung_test.dart` (kartu Setujui muncul sendiri, dialog rumah sudah dipakai, batal dari layar menunggu, pesan, notifikasi), `test/onboarding/tahap2_invites_test.dart`, `test/data/ab01_ab05_security_gateway_test.dart`.
+- pgTAP: `supabase/tests/75_onboarding_pengurus_tanpa_gantung_test.sql` (aturan satu rumah satu pengurus, batal, tolak, kedaluwarsa, notifikasi, hapus akun), `41_ab01_committee_invite_approval_test.sql`, `23_pending_registrant_flow_test.sql`, `57_ab09_registration_limits_test.sql`, `52_ab14_guard_link_confirmation_test.sql`, `49_ab11_pos_pairing_approval_test.sql`, `40_committee_handover_v2_test.sql`, `67_ab21_committee_removal_test.sql`. `76_audit_log_terbaca_test.sql` (riwayat perubahan tanpa catatan ganda, nama pelaku, HP disamarkan), `77_peringatan_rumah_ganda_pengurus_test.sql` (daftar rumah ganda, hanya baca, hanya pengurus inti). Jalankan `bash tool/sql_test/run.sh`.
+- Flutter: `test/ui/audit_log_format_test.dart` (tampilan riwayat perubahan), `test/onboarding/onboarding_pengurus_tanpa_gantung_test.dart` (kartu Setujui muncul sendiri, dialog rumah sudah dipakai, batal dari layar menunggu, pesan, notifikasi), `test/onboarding/peringatan_rumah_ganda_test.dart` (kartu rumah ganda di dasbor), `test/onboarding/tahap2_invites_test.dart`, `test/data/ab01_ab05_security_gateway_test.dart`.
 - HP fisik: `docs/panduan-uji-hp-fisik.md`. Skenario wajib untuk defect ini:
   1. Ketua membuka dasbor, lalu calon pengurus membuka link di HP lain. Tanpa menyentuh HP ketua, kartu "Menunggu persetujuan Anda" muncul dan angka "Perlu tindakan" bertambah.
   2. Calon mengisi rumah ketua. Dialog "Rumah ini sudah punya pengurus" muncul, link tetap bisa dipakai setelah rumah dibetulkan.
@@ -677,3 +679,4 @@ Keputusan yang diambil saat 0118 dibuat, dengan pilihan paling aman. **Perlu dik
 | 17 Des 2026 | Dokumen dibuat. Migrasi `0118`: status `kedaluwarsa` dan `dibatalkan`, cron tiap jam (kedaluwarsa 24 jam), `cancel_my_committee_join_request`, aturan satu rumah satu pengurus (`HOUSE_HAS_COMMITTEE`), notifikasi `committee_join_approved` / `committee_join_rejected`, `preview_invite.request_status`, kolom baru `list_invites` dan `list_committee_join_requests`, trigger hapus akun. Aplikasi: kartu Setujui dan kartu HP satpam memuat ulang sendiri, hitungan "Perlu tindakan", notifikasi onboarding dirutekan, layar menunggu memeriksa sendiri dan bisa dibatalkan, kode link pengurus disimpan selama menunggu, dialog rumah sudah dipakai. |
 | 17 Des 2026 | Migrasi `0119` (riwayat perubahan pengurus): satu perubahan rumah tidak lagi tercatat dua kali, catatan otomatis hanya berisi kolom yang berubah dengan judul berbahasa Indonesia, judul ubah rumah menyebut alamat lama dan baru, pelaku tertulis dengan nama, nomor HP disamarkan. Aplikasi: label kategori sesuai bahasa, baris "Kolom: lama → baru", catatan ganda lama disembunyikan. |
 | 17 Des 2026 | Atas pilihan Bams, batas ketua menyetujui calon pengurus diubah dari 7 hari menjadi 24 jam (K1); cron kedaluwarsa berjalan tiap jam. Link undangan tetap 10 menit. |
+| 17 Des 2026 | Atas pilihan Bams (K4), migrasi `0120` menambah `list_shared_committee_houses()` (hanya baca). Aplikasi: kartu "Satu rumah dipakai dua pengurus" di dasbor pengurus inti dengan tombol ke daftar pengurus. Tidak ada data yang diubah. |

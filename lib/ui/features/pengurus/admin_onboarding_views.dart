@@ -4227,6 +4227,129 @@ class _CommitteeJoinRequestsCardState extends State<CommitteeJoinRequestsCard>
   }
 }
 
+/// 0120: houses used by two or more officers, recorded before the
+/// one-house-one-officer rule (0118). The list is read only: the core
+/// committee decides who stays, then changes the other officer's house or
+/// ends their term. Hidden when no house is shared.
+class SharedCommitteeHousesCard extends StatefulWidget {
+  const SharedCommitteeHousesCard({
+    super.key,
+    required this.repository,
+    this.onOpenCommittee,
+  });
+
+  final KomplekRepository repository;
+
+  /// Opens the officer list, where a term can be ended.
+  final VoidCallback? onOpenCommittee;
+
+  /// Whether the current user may see the card at all.
+  static bool canReview(KomplekRepository repository) =>
+      repository.currentUser.canManageCommitteeFeatures;
+
+  @override
+  State<SharedCommitteeHousesCard> createState() =>
+      _SharedCommitteeHousesCardState();
+}
+
+class _SharedCommitteeHousesCardState extends State<SharedCommitteeHousesCard>
+    with _ReloadWhenChanged<SharedCommitteeHousesCard> {
+  List<RemoteSharedCommitteeHouse> _houses =
+      const <RemoteSharedCommitteeHouse>[];
+
+  @override
+  KomplekRepository get reloadRepository => widget.repository;
+
+  @override
+  Object? reloadKey() => <String>[
+    '${widget.repository.houses.length}',
+    for (final i in widget.repository.invites)
+      if (i.kind == InviteKind.pengurus) '${i.code}:${i.joinRequestStatus}',
+  ].join('|');
+
+  @override
+  Future<void> reloadFromServer() => _load();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    startReloading();
+  }
+
+  Future<void> _load() async {
+    if (!SharedCommitteeHousesCard.canReview(widget.repository)) return;
+    final rpc = _cloudRpc(context, widget.repository);
+    if (rpc == null) return;
+    final res = await rpc.listSharedCommitteeHouses();
+    if (!mounted) return;
+    // A warning only: when it cannot be loaded, keep the last list.
+    final rows = res.valueOrNull;
+    if (rows == null) return;
+    setState(() => _houses = rows);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_houses.isEmpty) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: AppSurfaceCard(
+        key: const ValueKey<String>('shared_houses_card'),
+        padding: const EdgeInsets.all(16),
+        borderColor: AppColors.dangerText,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              l10n.sharedHousesTitle,
+              style: TextStyle(
+                fontFamily: AppTypography.displayFont,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.sharedHousesHint,
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            ),
+            for (final h in _houses)
+              Padding(
+                key: ValueKey<String>('shared_house_row_${h.houseLabel}'),
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(
+                  l10n.sharedHousesRow(
+                    h.houseLabel,
+                    <String>[
+                      for (final o in h.officers)
+                        o.roleLabel.isEmpty
+                            ? o.fullName
+                            : '${o.fullName} (${o.roleLabel})',
+                    ].join(', '),
+                  ),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            if (widget.onOpenCommittee != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  key: const ValueKey<String>('shared_houses_open_committee'),
+                  onPressed: widget.onOpenCommittee,
+                  child: Text(l10n.sharedHousesOpenCommittee),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// AB-14: "Link baru" for a guard who uses their own phone. Older unused
 /// links for the guard stop working; the new one lasts 24 hours and the
 /// phone that opens it waits for a committee member to confirm it.
