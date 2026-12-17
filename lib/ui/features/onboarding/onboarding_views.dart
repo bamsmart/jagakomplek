@@ -769,6 +769,9 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
   String? _error;
   bool _consumedPending = false;
   bool _submitting = false;
+  bool _openedFromPendingLink = false;
+  String? _lastHandledPendingCode;
+  AppSession? _listenedSession;
 
   /// Set when the opened invite is expired, used, revoked or unknown: the
   /// page shows a clear card and asks for a new code instead of a red line.
@@ -791,11 +794,20 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final session = AppSessionScope.maybeOf(context);
+    if (!identical(_listenedSession, session)) {
+      _listenedSession?.pendingInviteSignal.removeListener(
+        _onPendingInviteSignal,
+      );
+      _listenedSession = session;
+      _listenedSession?.pendingInviteSignal.addListener(_onPendingInviteSignal);
+    }
     if (_consumedPending) return;
     _consumedPending = true;
-    final session = AppSessionScope.maybeOf(context);
     final pending = session?.pendingInviteCode;
     if (pending != null) {
+      _lastHandledPendingCode = pending;
+      _openedFromPendingLink = true;
       // The saved code stays until the server has processed it (Tahap 2.7):
       // it is cleared on success, on a dead code, or when the person leaves.
       _code.text = pending;
@@ -807,8 +819,24 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     }
   }
 
+  void _onPendingInviteSignal() {
+    if (!mounted || _submitting) return;
+    final pending = _listenedSession?.pendingInviteCode;
+    if (pending == null || pending == _lastHandledPendingCode) return;
+    _lastHandledPendingCode = pending;
+    _openedFromPendingLink = true;
+    _code.text = pending;
+    if (_isCloud) {
+      unawaited(_next());
+    }
+  }
+
   @override
   void dispose() {
+    _listenedSession?.pendingInviteSignal.removeListener(
+      _onPendingInviteSignal,
+    );
+    _listenedSession = null;
     _stopWaitingChecks();
     _blockFocus.dispose();
     _codeFocus.dispose();
@@ -823,21 +851,29 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
   }
 
   void _clearPendingCode() {
+    _lastHandledPendingCode = null;
     AppSessionScope.maybeOf(context)?.pendingInviteCode = null;
   }
 
+  bool _canReturnHomeOnLeave(AppSession? session) =>
+      session != null &&
+      !widget.repository.isDemoMode &&
+      session.isSignedIn &&
+      (session.hasActiveCloudComplex ||
+          session.pendingOrRejectedRegistration != null);
+
+  AppRoute _leaveRouteFor(AppSession? session) =>
+      _canReturnHomeOnLeave(session)
+          ? session!.currentHomeRoute
+          : AppRoute.startChoice;
+
   /// The invite no longer works: tell the person plainly, empty the code box,
-  /// go back to it, and ask for a new code.
+  /// go back to it, and ask for a new code (or return already signed-in
+  /// members to their Home when opened from an old link).
   void _showDeadInvite(String message) {
+    final session = AppSessionScope.maybeOf(context);
     _clearPendingCode();
     _code.clear();
-    setState(() {
-      _stage = _JoinStage.enterCode;
-      _preview = null;
-      _invite = null;
-      _error = null;
-      _deadInviteMessage = message;
-    });
     unawaited(HapticFeedback.heavyImpact());
     ScaffoldMessenger.maybeOf(context)
       ?..hideCurrentSnackBar()
@@ -847,6 +883,19 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
           duration: const Duration(seconds: 6),
         ),
       );
+    if (_openedFromPendingLink && _canReturnHomeOnLeave(session)) {
+      if (!widget.nav.pop()) {
+        widget.nav.go(session!.currentHomeRoute);
+      }
+      return;
+    }
+    setState(() {
+      _stage = _JoinStage.enterCode;
+      _preview = null;
+      _invite = null;
+      _error = null;
+      _deadInviteMessage = message;
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _codeFocus.requestFocus();
     });
@@ -867,7 +916,9 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     _clearPendingCode();
     session?.activeJoinCode = null;
     session?.inviteAcceptedBeforeSignIn = false;
-    widget.nav.go(AppRoute.startChoice);
+    if (!widget.nav.pop()) {
+      widget.nav.go(_leaveRouteFor(session));
+    }
   }
 
   void _acceptResidentInvite() {
@@ -1045,9 +1096,20 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       ? CommitteePosition.fromServerCode(_preview!.roleCode)
       : _invite?.position;
 
+  /// Valid phone number carried by the committee invite (`target_phone`).
+  /// When set, the invitee does not need to type their WhatsApp number again.
+  String? get _invitedPhone {
+    final raw = _preview?.targetPhone?.trim();
+    if (raw == null || raw.isEmpty) return null;
+    final normalized = AppInputValidators.normalizeIndonesianPhone(raw);
+    if (!RegExp(r'^0[2-9]\d{8,12}$').hasMatch(normalized)) return null;
+    return normalized;
+  }
+
   Future<void> _acceptCommittee() async {
     if (_submitting) return;
     if (!(_committeeFormKey.currentState?.validate() ?? false)) return;
+    final phone = _invitedPhone ?? _phone.text.trim();
     final session = AppSessionScope.maybeOf(context);
     final rpc = session?.effectiveRpcGateway;
     if (!widget.repository.isDemoMode && rpc != null) {
@@ -1059,7 +1121,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
         final res = await rpc.acceptCommitteeInviteV2(
           code: _activeCode,
           fullName: _name.text.trim(),
-          phone: _phone.text.trim(),
+          phone: phone,
           houseBlock: _block.text.trim(),
           houseNumber: _number.text.trim(),
           houseRented: _houseRented,
@@ -1085,6 +1147,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
           // AB-01: no committee access until an executive approves. 0118:
           // the code stays saved, so the waiting screen comes back after the
           // app restarts, and it is checked by itself.
+          _lastHandledPendingCode = _activeCode;
           session!.pendingInviteCode = _activeCode;
           setState(() {
             _waitingComplexId = res.valueOrNull!.complexId;
@@ -1111,7 +1174,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     final res = widget.repository.acceptCommitteeInvite(
       code: _activeCode,
       fullName: _name.text,
-      phone: _phone.text,
+      phone: phone,
     );
     if (res.isFailure) {
       setState(() => _error = res.errorOrNull!.message);
@@ -1439,8 +1502,11 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
               });
               return;
             }
+            final session = AppSessionScope.maybeOf(context);
             _clearPendingCode();
-            if (!widget.nav.pop()) widget.nav.go(AppRoute.startChoice);
+            if (!widget.nav.pop()) {
+              widget.nav.go(_leaveRouteFor(session));
+            }
           },
         ),
       ),
@@ -1550,6 +1616,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       textInputAction: TextInputAction.done,
       autocorrect: false,
       onChanged: (_) {
+        _openedFromPendingLink = false;
         if (_error != null) setState(() => _error = null);
       },
       onSubmitted: (_) => _next(),
@@ -1661,31 +1728,63 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
             decoration: InputDecoration(labelText: context.l10n.fieldYourName),
           ),
           const SizedBox(height: 12),
-          TextFormField(
-            key: const ValueKey<String>('join_phone_field'),
-            controller: _phone,
-            keyboardType: TextInputType.phone,
-            textInputAction: TextInputAction.done,
-            inputFormatters: AppInputFormatters.phone,
-            validator: (v) => AppInputValidators.validateIndonesianPhone(
-              v,
-              fieldName: 'Nomor WhatsApp',
-            ),
-            onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
-            },
-            decoration: InputDecoration(
-              labelText: context.l10n.fieldActiveWhatsapp,
-              suffixIcon: ContactPickerIconButton(
-                mediaService: widget.repository.mediaOcrService,
-                phoneController: _phone,
-                nameController: _name,
-                onPicked: (_) {
-                  if (_error != null) setState(() => _error = null);
-                },
+          if (_invitedPhone case final invitedPhone?)
+            Container(
+              key: const ValueKey<String>('join_invited_phone_display'),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSubtle,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    Icons.chat_rounded,
+                    size: 18,
+                    color: AppColors.textSecondary,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      context.l10n.joinInvitedPhoneNote(
+                        AppInputValidators.formatIndonesianPhone(invitedPhone),
+                      ),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            TextFormField(
+              key: const ValueKey<String>('join_phone_field'),
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              textInputAction: TextInputAction.done,
+              inputFormatters: AppInputFormatters.phone,
+              validator: (v) => AppInputValidators.validateIndonesianPhone(
+                v,
+                fieldName: 'Nomor WhatsApp',
+              ),
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+              decoration: InputDecoration(
+                labelText: context.l10n.fieldActiveWhatsapp,
+                suffixIcon: ContactPickerIconButton(
+                  mediaService: widget.repository.mediaOcrService,
+                  phoneController: _phone,
+                  nameController: _name,
+                  onPicked: (_) {
+                    if (_error != null) setState(() => _error = null);
+                  },
+                ),
               ),
             ),
-          ),
           const SizedBox(height: 12),
           AddressFields(
             block: _block,

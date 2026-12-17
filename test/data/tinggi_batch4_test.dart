@@ -15,11 +15,11 @@ import 'package:jaga_komplek/ui/features/pengurus/excel_house_importer.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeFirebaseMessaging extends Fake implements FirebaseMessaging {
-  bool unregisteredCalled = false;
+  bool deleteTokenCalled = false;
 
   @override
-  Future<void> unregister() async {
-    unregisteredCalled = true;
+  Future<void> deleteToken() async {
+    deleteTokenCalled = true;
   }
 }
 
@@ -197,7 +197,7 @@ void main() {
         );
 
         await push.unregisterCurrentToken(explicitToken: 'fcm-tok-1');
-        expect(messaging.unregisteredCalled, isTrue);
+        expect(messaging.deleteTokenCalled, isTrue);
         expect(rpc.deletedTokens, isEmpty);
 
         // Next session comes online -> flushPendingTokenDeletions deletes it

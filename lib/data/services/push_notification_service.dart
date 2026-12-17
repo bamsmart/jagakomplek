@@ -119,6 +119,8 @@ class PushNotificationService {
   bool _initialized = false;
   bool _disposed = false;
   bool _isRegisteringManually = false;
+  bool _syncedInCurrentSession = false;
+  Future<bool>? _syncPermittedInFlight;
 
   static const String notMeActionId = 'not_me';
   static const String _registeredTokenPrefKey = 'jk_fcm_registered_token_v1';
@@ -298,33 +300,74 @@ class PushNotificationService {
       debugPrint('Skip initial push message check: $safe');
     }
 
-    _tokenRefreshSub = _messaging.onRegistered.listen((newToken) {
+    // Use FCM registration tokens (`onTokenRefresh` + `getToken`) rather than
+    // FID (`register`): Android FID mode throws unless enabled in the manifest
+    // and requires newer GMS, while `send-push` targets `message.token`.
+    // ignore: deprecated_member_use
+    _tokenRefreshSub = _messaging.onTokenRefresh.listen((newToken) {
       final clean = newToken.trim();
       if (clean.isEmpty || _isRegisteringManually) return;
       unawaited(_syncRefreshedToken(clean));
     });
 
     // If the user is already signed in and previously granted OS/browser push
-    // permission, silently refresh registration without showing a prompt.
+    // permission, silently refresh and upload the FCM token without prompting.
     if (hasSignedInUser) {
-      try {
-        final settings = await _messaging.getNotificationSettings();
-        if (settings.authorizationStatus == AuthorizationStatus.authorized ||
-            settings.authorizationStatus == AuthorizationStatus.provisional) {
-          unawaited(
-            _messaging
-                .register(
-                  vapidKey: kIsWeb && webVapidKey.isNotEmpty
-                      ? webVapidKey
-                      : null,
-                )
-                .catchError((Object _) {}),
-          );
-        }
-      } catch (err) {
-        final safe = SensitiveRedactor.redact('$err', singleLine: true);
-        debugPrint('Skip silent push token refresh: $safe');
+      unawaited(syncTokenIfPermitted());
+    }
+  }
+
+  Future<String?> _fetchFcmToken() {
+    // ignore: deprecated_member_use
+    return _messaging.getToken(
+      vapidKey: kIsWeb && webVapidKey.isNotEmpty ? webVapidKey : null,
+    );
+  }
+
+  /// Silently checks OS/browser push permission and uploads the FCM
+  /// registration token to Supabase `push_tokens` when already granted.
+  ///
+  /// Safe to call after sign-in or complex hydration when [initialize] ran
+  /// while signed out. Never triggers a permission prompt.
+  Future<bool> syncTokenIfPermitted() {
+    if (_disposed || _isRegisteringManually) {
+      return Future<bool>.value(false);
+    }
+    final inFlight = _syncPermittedInFlight;
+    if (inFlight != null) return inFlight;
+    final run = _syncTokenIfPermittedOnce().whenComplete(() {
+      _syncPermittedInFlight = null;
+    });
+    _syncPermittedInFlight = run;
+    return run;
+  }
+
+  Future<bool> _syncTokenIfPermittedOnce() async {
+    try {
+      await flushPendingTokenDeletions();
+      final settings = await _messaging.getNotificationSettings();
+      if (settings.authorizationStatus != AuthorizationStatus.authorized &&
+          settings.authorizationStatus != AuthorizationStatus.provisional) {
+        return false;
       }
+      final token = (await _fetchFcmToken())?.trim() ?? '';
+      if (token.isEmpty) return false;
+      if (_syncedInCurrentSession && registeredToken == token) {
+        return true;
+      }
+      final res = await rpcGateway.upsertPushToken(
+        token: token,
+        platform: kIsWeb ? 'web' : 'android',
+      );
+      if (res.isFailure) return false;
+      _syncedInCurrentSession = true;
+      _setToken(token);
+      await _persistToken(token);
+      return true;
+    } catch (err) {
+      final safe = SensitiveRedactor.redact('$err', singleLine: true);
+      debugPrint('Skip silent push token refresh: $safe');
+      return false;
     }
   }
 
@@ -334,6 +377,7 @@ class PushNotificationService {
       platform: kIsWeb ? 'web' : 'android',
     );
     if (res.isSuccess) {
+      _syncedInCurrentSession = true;
       _setToken(token);
       await _persistToken(token);
     }
@@ -529,24 +573,22 @@ class PushNotificationService {
       }
 
       if (!kIsWeb) {
-        final androidPlugin = _local
-            .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin
-            >();
-        await androidPlugin?.requestNotificationsPermission();
+        try {
+          final androidPlugin = _local
+              .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin
+              >();
+          await androidPlugin?.requestNotificationsPermission();
+        } catch (_) {
+          // Safe in non-Android / unit-test environments where local
+          // notifications platform singleton is not registered.
+        }
       }
 
       _isRegisteringManually = true;
       final String token;
       try {
-        final tokenFuture = _messaging.onRegistered.first.timeout(
-          const Duration(seconds: 10),
-          onTimeout: () => registeredToken ?? '',
-        );
-        await _messaging.register(
-          vapidKey: kIsWeb && webVapidKey.isNotEmpty ? webVapidKey : null,
-        );
-        token = (await tokenFuture).trim();
+        token = (await _fetchFcmToken())?.trim() ?? '';
       } finally {
         _isRegisteringManually = false;
       }
@@ -567,6 +609,7 @@ class PushNotificationService {
       if (upsertRes.isFailure) {
         return AppFailure<String>(upsertRes.errorOrNull!);
       }
+      _syncedInCurrentSession = true;
       _setToken(token);
       await _persistToken(token);
       return AppSuccess<String>(token);
@@ -602,6 +645,7 @@ class PushNotificationService {
   Future<void> unregisterCurrentToken({String? explicitToken}) async {
     final explicit = explicitToken?.trim();
     final stored = registeredToken ?? await _loadPersistedToken();
+    _syncedInCurrentSession = false;
     _setToken(null);
     await _persistToken(null);
     final List<String> tokensToDelete;
@@ -615,9 +659,10 @@ class PushNotificationService {
     tokensToDelete = combined.toList();
     await _savePendingDeleteTokens(tokensToDelete);
     try {
-      await _messaging.unregister();
+      // ignore: deprecated_member_use
+      await _messaging.deleteToken();
     } catch (_) {
-      // Best-effort FCM unregister; server cleanup is tracked below.
+      // Best-effort FCM deleteToken; server cleanup is tracked below.
     }
     final remaining = <String>[];
     for (final token in tokensToDelete) {

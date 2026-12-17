@@ -11,8 +11,11 @@ import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_snapshot_hydrator.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
+import 'package:jaga_komplek/main.dart' show AppRouterDelegate;
 import 'package:jaga_komplek/ui/features/onboarding/onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
+import 'package:jaga_komplek/ui/features/warga/bills_and_payment_views.dart'
+    show PaymentDraftController;
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,6 +24,8 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 class _Fake implements SupabaseRpcTransport {
   final Map<String, Map<String, dynamic>> answers =
       <String, Map<String, dynamic>>{};
+  final Map<String, List<Map<String, dynamic>>> listAnswers =
+      <String, List<Map<String, dynamic>>>{};
   final Map<String, Map<String, dynamic>> lastParams =
       <String, Map<String, dynamic>>{};
   final Map<String, int> calls = <String, int>{};
@@ -46,7 +51,8 @@ class _Fake implements SupabaseRpcTransport {
     Map<String, dynamic> params,
   ) async {
     lastParams[functionName] = params;
-    return const <Map<String, dynamic>>[];
+    calls[functionName] = (calls[functionName] ?? 0) + 1;
+    return listAnswers[functionName] ?? const <Map<String, dynamic>>[];
   }
 }
 
@@ -346,6 +352,83 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets(
+      'nomor HP dari undangan ketua tidak perlu diisi lagi oleh calon pengurus',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(390, 1400));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final fake = _Fake()
+          ..answers['preview_invite'] = <String, dynamic>{
+            'status': 'active',
+            'kind': 'pengurus',
+            'code': 'ABCD2345',
+            'complex_name': 'Griya Asri',
+            'role_code': 'bendahara',
+            'inviter_name': 'Pak Ketua',
+            'target_phone': '6281200000099',
+          }
+          ..answers['accept_committee_invite_v2'] = <String, dynamic>{
+            'status': 'pending_approval',
+            'complex_id': 'c1',
+            'role_code': 'bendahara',
+          };
+        final session = AppSession(
+          SupabaseSnapshotHydrator.createAwaitingAuthRepository(),
+          rpcGatewayOverride: SupabaseRpcGateway(fake),
+          realtimeDebounceDuration: Duration.zero,
+        )..pendingInviteCode = 'ABCD2345';
+
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            home: AppSessionScope(
+              session: session,
+              child: JoinWithCodeView(
+                repository: session.repository,
+                nav: AppNavigationController(initialRoute: AppRoute.joinInvite),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey<String>('join_phone_field')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('join_invited_phone_display')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('0812-0000-0099'), findsOneWidget);
+
+        await tester.enterText(
+          find.byKey(const ValueKey<String>('join_name_field')),
+          'Yuliani',
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey<String>('join_block_field')),
+          'B',
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey<String>('join_number_field')),
+          '03',
+        );
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey<String>('join_accept_btn')));
+        await tester.pumpAndSettle();
+
+        expect(
+          fake.lastParams['accept_committee_invite_v2']?['p_phone'],
+          '081200000099',
+        );
+        expect(
+          find.byKey(const ValueKey<String>('join_waiting_title')),
+          findsOneWidget,
+        );
+      },
+    );
   });
 
   group('Kartu persetujuan ketua', () {
@@ -353,9 +436,8 @@ void main() {
       tester,
     ) async {
       final fake = _Fake()
-        ..answers['list_committee_join_requests'] = <String, dynamic>{
-          'value': <Map<String, dynamic>>[],
-        };
+        ..listAnswers['list_committee_join_requests'] =
+            const <Map<String, dynamic>>[];
       final repo = SupabaseSnapshotHydrator.buildRepository(
         profile: const RemoteSessionProfile(
           hasActiveComplex: true,
@@ -407,9 +489,9 @@ void main() {
       );
 
       // Calon pengurus membuka link: undangan berubah lewat realtime.
-      fake.answers['list_committee_join_requests'] = <String, dynamic>{
-        'value': <Map<String, dynamic>>[_request()],
-      };
+      fake.listAnswers['list_committee_join_requests'] = <Map<String, dynamic>>[
+        _request(),
+      ];
       repo.replaceInvitesFromServer(<ComplexInvite>[_waitingInvite()]);
       await tester.pump(const Duration(seconds: 3));
       await tester.pump();
@@ -419,8 +501,414 @@ void main() {
         find.byKey(const ValueKey<String>('join_request_card')),
         findsOneWidget,
       );
+      expect(
+        find.byKey(const ValueKey<String>('join_request_approve_req-1')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('join_request_reject_req-1')),
+        findsOneWidget,
+      );
       expect(find.textContaining('Rina'), findsWidgets);
       expect(repo.onboardingApprovalsWaiting, 1);
     });
+
+    testWidgets('panel Ajak pengurus menampilkan tombol Setujui di atas daftar', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(390, 1200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final fake = _Fake()
+        ..listAnswers['list_committee_join_requests'] = <Map<String, dynamic>>[
+          _request(),
+        ]
+        ..listAnswers['list_invites'] = <Map<String, dynamic>>[
+          <String, dynamic>{
+            'code': '5WTJ9JNW',
+            'kind': 'pengurus',
+            'role_code': 'bendahara',
+            'inviter_name': 'Pak Ketua',
+            'created_at': '2026-12-16T09:55:00Z',
+            'expires_at': '2026-12-16T10:05:00Z',
+            'used_at': '2026-12-16T09:57:00Z',
+            'join_request_id': 'req-1',
+            'join_request_status': 'menunggu',
+            'join_request_name': 'Rina',
+          },
+        ];
+      final repo = SupabaseSnapshotHydrator.buildRepository(
+        profile: const RemoteSessionProfile(
+          hasActiveComplex: true,
+          complexId: 'c1',
+          complexName: 'Griya Asri',
+          userId: 'u_ketua',
+          fullName: 'Pak Ketua',
+          isApproved: true,
+          committeeRoles: <String>['ketua'],
+        ),
+        snapshot: const RemoteComplexSnapshot(
+          complexId: 'c1',
+          houses: <Map<String, dynamic>>[],
+          registrationRequests: <Map<String, dynamic>>[],
+          bankAccounts: <Map<String, dynamic>>[],
+          feeComponents: <Map<String, dynamic>>[],
+          guards: <Map<String, dynamic>>[],
+          checkpoints: <Map<String, dynamic>>[],
+          announcements: <Map<String, dynamic>>[],
+          complaints: <Map<String, dynamic>>[],
+          configurations: <String, dynamic>{},
+        ),
+        clock: () => WibDateTime.wib(2026, 12, 16, 17),
+      );
+      final session = AppSession(
+        repo,
+        rpcGatewayOverride: SupabaseRpcGateway(fake),
+        realtimeDebounceDuration: Duration.zero,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          home: AppSessionScope(
+            session: session,
+            child: Scaffold(
+              body: SingleChildScrollView(child: InviteCommitteePanel(repo)),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump();
+
+      expect(
+        find.byKey(const ValueKey<String>('join_request_card')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('join_request_approve_req-1')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('invite_row_5WTJ9JNW')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('invite_time_5WTJ9JNW')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('16 Des 2026 · 16.55 WIB'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('invite_approve_5WTJ9JNW')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('invite_reject_5WTJ9JNW')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+      'baris riwayat menampilkan ikon sesuai status, tanggal WIB, dan aksi inline Setujui/Tolak/Batalkan',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(390, 1400));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final fake = _Fake()
+          ..answers['decide_committee_join_request'] = <String, dynamic>{
+            'status': 'disetujui',
+          }
+          ..answers['revoke_invite'] = <String, dynamic>{}
+          ..listAnswers['list_committee_join_requests'] = <Map<String, dynamic>>[
+            _request(),
+          ]
+          ..listAnswers['list_invites'] = <Map<String, dynamic>>[
+            <String, dynamic>{
+              'code': 'JOINED11',
+              'kind': 'pengurus',
+              'role_code': 'bendahara',
+              'inviter_name': 'Pak Ketua',
+              'created_at': '2026-12-16T08:10:00Z',
+              'expires_at': '2026-12-16T08:20:00Z',
+              'used_at': '2026-12-16T08:12:00Z',
+              'used_by_name': 'Yuliani',
+              'join_request_id': 'req-0',
+              'join_request_status': 'disetujui',
+              'join_request_name': 'Yuliani',
+            },
+            <String, dynamic>{
+              'code': '5WTJ9JNW',
+              'kind': 'pengurus',
+              'role_code': 'bendahara',
+              'inviter_name': 'Pak Ketua',
+              'created_at': '2026-12-16T09:55:00Z',
+              'expires_at': '2026-12-16T10:05:00Z',
+              'used_at': '2026-12-16T09:57:00Z',
+              'join_request_id': 'req-1',
+              'join_request_status': 'menunggu',
+              'join_request_name': 'Rina',
+            },
+            <String, dynamic>{
+              'code': 'CANC1234',
+              'kind': 'pengurus',
+              'role_code': 'bendahara',
+              'inviter_name': 'Pak Ketua',
+              'created_at': '2026-12-16T07:00:00Z',
+              'expires_at': '2026-12-16T07:10:00Z',
+              'used_at': '2026-12-16T07:02:00Z',
+              'join_request_id': 'req-2',
+              'join_request_status': 'dibatalkan',
+              'join_request_name': 'Budi',
+            },
+            <String, dynamic>{
+              'code': 'ACTIVE12',
+              'kind': 'pengurus',
+              'role_code': 'sekretaris',
+              'inviter_name': 'Pak Ketua',
+              'created_at': '2026-12-16T09:58:00Z',
+              'expires_at': '2026-12-16T10:08:00Z',
+            },
+          ];
+        final repo = SupabaseSnapshotHydrator.buildRepository(
+          profile: const RemoteSessionProfile(
+            hasActiveComplex: true,
+            complexId: 'c1',
+            complexName: 'Griya Asri',
+            userId: 'u_ketua',
+            fullName: 'Pak Ketua',
+            isApproved: true,
+            committeeRoles: <String>['ketua'],
+          ),
+          snapshot: const RemoteComplexSnapshot(
+            complexId: 'c1',
+            houses: <Map<String, dynamic>>[],
+            registrationRequests: <Map<String, dynamic>>[],
+            bankAccounts: <Map<String, dynamic>>[],
+            feeComponents: <Map<String, dynamic>>[],
+            guards: <Map<String, dynamic>>[],
+            checkpoints: <Map<String, dynamic>>[],
+            announcements: <Map<String, dynamic>>[],
+            complaints: <Map<String, dynamic>>[],
+            configurations: <String, dynamic>{},
+          ),
+          clock: () => WibDateTime.wib(2026, 12, 16, 17),
+        );
+        final session = AppSession(
+          repo,
+          rpcGatewayOverride: SupabaseRpcGateway(fake),
+          realtimeDebounceDuration: Duration.zero,
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            home: AppSessionScope(
+              session: session,
+              child: Scaffold(
+                body: SingleChildScrollView(child: InviteCommitteePanel(repo)),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pump();
+
+        // Hanya baris yang benar-benar disetujui memakai ikon centang hijau.
+        expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey<String>('invite_row_CANC1234')),
+            matching: find.byIcon(Icons.check_circle_rounded),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey<String>('invite_row_5WTJ9JNW')),
+            matching: find.byIcon(Icons.hourglass_top_rounded),
+          ),
+          findsOneWidget,
+        );
+
+        // Baris aktif menampilkan tombol Batalkan (revoke) dan waktu WIB.
+        expect(
+          find.byKey(const ValueKey<String>('invite_revoke_ACTIVE12')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('16 Des 2026 · 16.58 WIB'), findsOneWidget);
+
+        // Menekan Batalkan di baris aktif memanggil revoke_invite.
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('invite_revoke_ACTIVE12')),
+        );
+        await tester.tap(
+          find.byKey(const ValueKey<String>('invite_revoke_ACTIVE12')),
+        );
+        await tester.pumpAndSettle();
+        expect(fake.calls['revoke_invite'], 1);
+        expect(fake.lastParams['revoke_invite']?['p_code'], 'ACTIVE12');
+
+        // Menekan Setujui langsung di baris menunggu memanggil decide_committee_join_request.
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('invite_approve_5WTJ9JNW')),
+        );
+        await tester.tap(
+          find.byKey(const ValueKey<String>('invite_approve_5WTJ9JNW')),
+        );
+        await tester.pumpAndSettle();
+        expect(fake.calls['decide_committee_join_request'], 1);
+        expect(
+          fake.lastParams['decide_committee_join_request'],
+          <String, dynamic>{'p_request_id': 'req-1', 'p_approve': true},
+        );
+      },
+    );
+  });
+
+  group('Pengurus yang sudah login tidak terjebak di undangan tidak berlaku', () {
+    KomplekRepository cloudCommitteeRepo({required List<String> houseIds}) =>
+        SupabaseSnapshotHydrator.buildRepository(
+          profile: RemoteSessionProfile(
+            hasActiveComplex: true,
+            complexId: 'c1',
+            complexName: 'Griya Asri',
+            userId: 'u_pengurus',
+            fullName: 'Pak Pengurus',
+            isApproved: true,
+            committeeRoles: const <String>['ketua'],
+            houseIds: houseIds,
+          ),
+          snapshot: const RemoteComplexSnapshot(
+            complexId: 'c1',
+            houses: <Map<String, dynamic>>[],
+            registrationRequests: <Map<String, dynamic>>[],
+            bankAccounts: <Map<String, dynamic>>[],
+            feeComponents: <Map<String, dynamic>>[],
+            guards: <Map<String, dynamic>>[],
+            checkpoints: <Map<String, dynamic>>[],
+            announcements: <Map<String, dynamic>>[],
+            complaints: <Map<String, dynamic>>[],
+            configurations: <String, dynamic>{},
+          ),
+          clock: () => WibDateTime.wib(2026, 12, 16, 17),
+        );
+
+    testWidgets(
+      'link tidak berlaku (cold start) mengembalikan pengurus ke beranda',
+      (tester) async {
+        final fake = _Fake()
+          ..answers['preview_invite'] = <String, dynamic>{
+            'status': 'expired',
+            'kind': 'pengurus',
+            'code': 'DEAD1234',
+          };
+        final repo = cloudCommitteeRepo(houseIds: const <String>['h1']);
+        final session = AppSession(
+          repo,
+          rpcGatewayOverride: SupabaseRpcGateway(fake),
+          realtimeDebounceDuration: Duration.zero,
+        )..pendingInviteCode = 'DEAD1234';
+        final nav = AppNavigationController(initialRoute: AppRoute.joinInvite);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            home: AppSessionScope(
+              session: session,
+              child: JoinWithCodeView(repository: repo, nav: nav),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(session.pendingInviteCode, isNull);
+        expect(nav.currentRoute, AppRoute.wargaHome);
+        expect(find.textContaining('Undangan tidak berlaku'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'pengurus tanpa rumah diarahkan ke dasbor saat membuka link tidak berlaku',
+      (tester) async {
+        final fake = _Fake()
+          ..answers['preview_invite'] = <String, dynamic>{
+            'status': 'used',
+            'kind': 'pengurus',
+            'code': 'DEAD1234',
+          };
+        final repo = cloudCommitteeRepo(houseIds: const <String>[]);
+        final session = AppSession(
+          repo,
+          rpcGatewayOverride: SupabaseRpcGateway(fake),
+          realtimeDebounceDuration: Duration.zero,
+        )..pendingInviteCode = 'DEAD1234';
+        final nav = AppNavigationController(initialRoute: AppRoute.joinInvite);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            home: AppSessionScope(
+              session: session,
+              child: JoinWithCodeView(repository: repo, nav: nav),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(session.pendingInviteCode, isNull);
+        expect(nav.currentRoute, AppRoute.pengurusDashboard);
+      },
+    );
+
+    test(
+      'deep link saat sudah di dasbor menumpuk halaman gabung tanpa menghapus riwayat',
+      () async {
+        final repo = cloudCommitteeRepo(houseIds: const <String>['h1']);
+        final session = AppSession(repo, realtimeDebounceDuration: Duration.zero);
+        final nav = AppNavigationController(
+          initialRoute: AppRoute.pengurusDashboard,
+        );
+        final draft = PaymentDraftController.forRepository(repo);
+        final delegate = AppRouterDelegate(
+          session: session,
+          repository: repo,
+          nav: nav,
+          paymentDraft: draft,
+        );
+        addTearDown(() {
+          delegate.dispose();
+          draft.dispose();
+          nav.dispose();
+          session.dispose();
+        });
+
+        await delegate.setNewRoutePath(AppRoute.joinInvite);
+        expect(nav.stack, <AppRoute>[
+          AppRoute.pengurusDashboard,
+          AppRoute.joinInvite,
+        ]);
+      },
+    );
+
+    testWidgets(
+      'tombol kembali dari halaman gabung mengembalikan pengurus ke beranda',
+      (tester) async {
+        final repo = cloudCommitteeRepo(houseIds: const <String>['h1']);
+        final session = AppSession(repo, realtimeDebounceDuration: Duration.zero);
+        final nav = AppNavigationController(initialRoute: AppRoute.joinInvite);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            home: AppSessionScope(
+              session: session,
+              child: JoinWithCodeView(repository: repo, nav: nav),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byTooltip('Kembali'));
+        await tester.pumpAndSettle();
+
+        expect(nav.currentRoute, AppRoute.wargaHome);
+      },
+    );
   });
 }

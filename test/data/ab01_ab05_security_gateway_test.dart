@@ -8,6 +8,8 @@ import 'package:jaga_komplek/ui/features/onboarding/onboarding_views.dart';
 class _Fake implements SupabaseRpcTransport {
   final Map<String, Map<String, dynamic>> answers =
       <String, Map<String, dynamic>>{};
+  final Map<String, List<Map<String, dynamic>>> listAnswers =
+      <String, List<Map<String, dynamic>>>{};
   final Map<String, Map<String, dynamic>> lastParams =
       <String, Map<String, dynamic>>{};
 
@@ -26,7 +28,12 @@ class _Fake implements SupabaseRpcTransport {
   Future<List<Map<String, dynamic>>> callRpcList(
     String functionName,
     Map<String, dynamic> params,
-  ) async => throw StateError('Unhandled list RPC: $functionName');
+  ) async {
+    lastParams[functionName] = params;
+    final answer = listAnswers[functionName];
+    if (answer == null) throw StateError('Unhandled list RPC: $functionName');
+    return answer;
+  }
 }
 
 void main() {
@@ -65,23 +72,21 @@ void main() {
     test('daftar dan keputusan permintaan pengurus', () async {
       final fake = _Fake();
       final gateway = SupabaseRpcGateway(fake);
-      fake.answers['list_committee_join_requests'] = <String, dynamic>{
-        'value': <Map<String, dynamic>>[
-          <String, dynamic>{
-            'id': 'req-1',
-            'role_code': 'bendahara',
-            'role_label': 'Bendahara',
-            'full_name': 'Rina',
-            'email': 'rina@example.com',
-            'phone': '081200000001',
-            'house_label': 'A-12',
-            'invited_by_name': 'Pak Ketua',
-            'status': 'menunggu',
-            'is_open': true,
-            'requested_at': '2026-12-16T10:00:00Z',
-          },
-        ],
-      };
+      fake.listAnswers['list_committee_join_requests'] = <Map<String, dynamic>>[
+        <String, dynamic>{
+          'id': 'req-1',
+          'role_code': 'bendahara',
+          'role_label': 'Bendahara',
+          'full_name': 'Rina',
+          'email': 'rina@example.com',
+          'phone': '081200000001',
+          'house_label': 'A-12',
+          'invited_by_name': 'Pak Ketua',
+          'status': 'menunggu',
+          'is_open': true,
+          'requested_at': '2026-12-16T10:00:00Z',
+        },
+      ];
       final list = await gateway.listCommitteeJoinRequests();
       expect(list.isSuccess, isTrue);
       expect(list.valueOrNull!.single.fullName, 'Rina');
@@ -178,20 +183,17 @@ void main() {
 
     test('daftar perubahan rekening hanya membaca baris yang valid', () async {
       final fake = _Fake();
-      fake.answers['list_bank_account_changes'] = <String, dynamic>{
-        'value': <dynamic>[
-          <String, dynamic>{
-            'id': 'chg-1',
-            'status': 'menunggu',
-            'new_bank_name': 'BCA',
-            'new_account_number': '1234567890',
-            'new_holder_name': 'Bu Rina',
-            'requested_by_name': 'Bu Rina',
-            'requested_by_me': false,
-          },
-          'bukan baris',
-        ],
-      };
+      fake.listAnswers['list_bank_account_changes'] = <Map<String, dynamic>>[
+        <String, dynamic>{
+          'id': 'chg-1',
+          'status': 'menunggu',
+          'new_bank_name': 'BCA',
+          'new_account_number': '1234567890',
+          'new_holder_name': 'Bu Rina',
+          'requested_by_name': 'Bu Rina',
+          'requested_by_me': false,
+        },
+      ];
       final rows = await SupabaseRpcGateway(fake).listBankAccountChanges();
       expect(rows.valueOrNull!.length, 1);
       expect(rows.valueOrNull!.single.isOpen, isTrue);

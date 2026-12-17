@@ -796,7 +796,7 @@
   "joinRequestHouseConflict": "Warning: {text} One house can have only one officer.",
   "houseHasCommitteeTitle": "This house already has an officer",
   "houseHasCommitteeOk": "Got it",
-  "inviteRowWaiting": "{name} opened the link. Tap Approve above.",
+  "inviteRowWaiting": "{name} opened the link. Waiting for officer approval.",
   "inviteRowJoined": "Joined: {name}",
   "inviteRowRejected": "Rejected",
   "inviteRowExpired": "Not decided within 24 hours, request closed",
@@ -841,5 +841,35 @@
   "@sharedHousesRow": {
     "placeholders": { "house": { "type": "String" }, "names": { "type": "String" } }
   },
-  "sharedHousesOpenCommittee": "Open officer list"
+  "sharedHousesOpenCommittee": "Open officer list",
+  "joinInvitedPhoneNote": "WhatsApp number from invite: {phone}",
+  "@joinInvitedPhoneNote": {
+    "placeholders": { "phone": { "type": "String" } }
+  },
+  "inviteSheetTitle": "Invite officer",
+  "inviteSheetSubtitle": "Pick a position, enter their WhatsApp number, then send. Once they open the link, just tap Approve.",
+  "inviteHistoryTitle": "Invite history",
+  "inviteRowWaitingOpen": "Waiting to be opened · valid until {time} WIB",
+  "@inviteRowWaitingOpen": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "inviteRowRevoked": "Cancelled by officer",
+  "inviteRowLinkExpired": "Expired (10-minute limit passed)",
+  "inviteRevokeAction": "Revoke",
+  "inviteTimestampWib": "Created {date} · {time} WIB",
+  "@inviteTimestampWib": {
+    "placeholders": { "date": { "type": "String" }, "time": { "type": "String" } }
+  },
+  "inviteRowBadge": "{status, select, active{Active} pending{Needs approval} joined{Joined} rejected{Rejected} cancelled{Cancelled} revoked{Revoked} expired{Expired} other{-}}",
+  "@inviteRowBadge": {
+    "placeholders": { "status": { "type": "String" } }
+  },
+  "inviteWarnPositionHeld": "{role} is already held by {holders}. Create a new link only if a second person is needed.",
+  "@inviteWarnPositionHeld": {
+    "placeholders": { "role": { "type": "String" }, "holders": { "type": "String" } }
+  },
+  "inviteWarnActiveLink": "There is still an unopened {role} link ({code}). Resend that link, or revoke it first before creating a new one.",
+  "@inviteWarnActiveLink": {
+    "placeholders": { "role": { "type": "String" }, "code": { "type": "String" } }
+  }
 }

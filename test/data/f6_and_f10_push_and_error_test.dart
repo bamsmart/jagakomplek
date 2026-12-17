@@ -1,10 +1,24 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jaga_komplek/core/l10n/regional_localizations_delegates.dart';
+import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/client_error_reporter.dart';
+import 'package:jaga_komplek/data/services/connectivity_monitor.dart';
+import 'package:jaga_komplek/data/services/firebase_supabase_bootstrap.dart';
 import 'package:jaga_komplek/data/services/push_notification_service.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
+import 'package:jaga_komplek/data/services/supabase_snapshot_hydrator.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
+import 'package:jaga_komplek/l10n/app_localizations.dart';
+import 'package:jaga_komplek/ui/core/widgets/push_activation_card.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
+import 'package:jaga_komplek/ui/routing/app_session.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _RecordingRpcTransport implements SupabaseRpcTransport {
   final List<({String fn, Map<String, dynamic> params})> calls =
@@ -26,7 +40,337 @@ class _RecordingRpcTransport implements SupabaseRpcTransport {
   ) async => const <Map<String, dynamic>>[];
 }
 
+NotificationSettings _settings(AuthorizationStatus status) =>
+    NotificationSettings(
+      alert: AppleNotificationSetting.enabled,
+      announcement: AppleNotificationSetting.disabled,
+      authorizationStatus: status,
+      badge: AppleNotificationSetting.enabled,
+      carPlay: AppleNotificationSetting.disabled,
+      lockScreen: AppleNotificationSetting.enabled,
+      notificationCenter: AppleNotificationSetting.enabled,
+      showPreviews: AppleShowPreviewSetting.always,
+      timeSensitive: AppleNotificationSetting.disabled,
+      criticalAlert: AppleNotificationSetting.disabled,
+      sound: AppleNotificationSetting.enabled,
+      providesAppNotificationSettings: AppleNotificationSetting.disabled,
+    );
+
+class _FakeFirebaseMessaging extends Fake implements FirebaseMessaging {
+  AuthorizationStatus permissionStatus = AuthorizationStatus.authorized;
+  AuthorizationStatus requestPermissionResult = AuthorizationStatus.authorized;
+  String? tokenToReturn = 'fcm-token-123';
+  int requestPermissionCalls = 0;
+  int getTokenCalls = 0;
+  int deleteTokenCalls = 0;
+  final StreamController<String> tokenRefreshController =
+      StreamController<String>.broadcast();
+
+  @override
+  Future<NotificationSettings> getNotificationSettings() async =>
+      _settings(permissionStatus);
+
+  @override
+  Future<NotificationSettings> requestPermission({
+    bool alert = true,
+    bool announcement = false,
+    bool badge = true,
+    bool carPlay = false,
+    bool criticalAlert = false,
+    bool provisional = false,
+    bool sound = true,
+    bool providesAppNotificationSettings = false,
+  }) async {
+    requestPermissionCalls++;
+    permissionStatus = requestPermissionResult;
+    return _settings(requestPermissionResult);
+  }
+
+  @override
+  Future<String?> getToken({
+    String? vapidKey,
+    String? serviceWorkerScriptPath,
+  }) async {
+    getTokenCalls++;
+    return tokenToReturn;
+  }
+
+  @override
+  Stream<String> get onTokenRefresh => tokenRefreshController.stream;
+
+  @override
+  Future<RemoteMessage?> getInitialMessage() async => null;
+
+  @override
+  Future<void> deleteToken() async {
+    deleteTokenCalls++;
+  }
+
+  Future<void> dispose() => tokenRefreshController.close();
+}
+
+class _FakeCloudAuth extends Fake implements FirebaseSupabaseSessionService {
+  _FakeCloudAuth({required this.pushService, required this.rpcGateway});
+
+  @override
+  final PushNotificationService pushService;
+
+  @override
+  final SupabaseRpcGateway rpcGateway;
+
+  @override
+  Stream<fb_auth.User?> get authStateChanges => const Stream.empty();
+
+  @override
+  fb_auth.User? get currentFirebaseUser => null;
+}
+
+class _NoopConnectivityMonitor extends Fake implements ConnectivityMonitor {
+  @override
+  Stream<bool> get onStatusChanged => const Stream.empty();
+
+  @override
+  void start() {}
+
+  @override
+  void dispose() {}
+}
+
 void main() {
+  group('PushNotificationService FCM Token Flow', () {
+    test(
+      'requestPermissionAndRegister menggunakan getToken dan menyimpan token ke push_tokens',
+      () async {
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+        final transport = _RecordingRpcTransport();
+        final messaging = _FakeFirebaseMessaging();
+        final push = PushNotificationService(
+          rpcGateway: SupabaseRpcGateway(transport),
+          messaging: messaging,
+        );
+        addTearDown(() async {
+          await push.dispose();
+          await messaging.dispose();
+        });
+
+        final res = await push.requestPermissionAndRegister();
+        expect(res.isSuccess, isTrue);
+        expect(res.valueOrNull, 'fcm-token-123');
+        expect(push.registeredToken, 'fcm-token-123');
+        expect(messaging.requestPermissionCalls, 1);
+        expect(messaging.getTokenCalls, 1);
+        expect(transport.calls.single.fn, 'upsert_push_token');
+        expect(transport.calls.single.params['p_token'], 'fcm-token-123');
+      },
+    );
+
+    test(
+      'requestPermissionAndRegister menolak saat izin ditolak atau token kosong',
+      () async {
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+        final transport = _RecordingRpcTransport();
+        final messaging = _FakeFirebaseMessaging()
+          ..requestPermissionResult = AuthorizationStatus.denied;
+        final push = PushNotificationService(
+          rpcGateway: SupabaseRpcGateway(transport),
+          messaging: messaging,
+        );
+        addTearDown(() async {
+          await push.dispose();
+          await messaging.dispose();
+        });
+
+        final denied = await push.requestPermissionAndRegister();
+        expect(denied.isFailure, isTrue);
+        expect(denied.errorOrNull?.code, 'NOTIF_DENIED');
+        expect(messaging.getTokenCalls, 0);
+
+        messaging
+          ..requestPermissionResult = AuthorizationStatus.authorized
+          ..tokenToReturn = '   ';
+        final empty = await push.requestPermissionAndRegister();
+        expect(empty.isFailure, isTrue);
+        expect(empty.errorOrNull?.code, 'FCM_TOKEN_EMPTY');
+        expect(transport.calls, isEmpty);
+      },
+    );
+
+    test(
+      'syncTokenIfPermitted menyinkronkan token setelah login tanpa memunculkan prompt izin',
+      () async {
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+        final transport = _RecordingRpcTransport();
+        final messaging = _FakeFirebaseMessaging()
+          ..permissionStatus = AuthorizationStatus.notDetermined;
+        final push = PushNotificationService(
+          rpcGateway: SupabaseRpcGateway(transport),
+          messaging: messaging,
+        );
+        addTearDown(() async {
+          await push.dispose();
+          await messaging.dispose();
+        });
+
+        // Started logged out -> nothing uploaded yet.
+        await push.initialize(hasSignedInUser: false);
+        expect(transport.calls, isEmpty);
+
+        // User was already granted OS permission -> syncTokenIfPermitted uploads
+        // token once signed in without triggering requestPermission().
+        messaging.permissionStatus = AuthorizationStatus.authorized;
+        final synced = await push.syncTokenIfPermitted();
+        expect(synced, isTrue);
+        expect(messaging.requestPermissionCalls, 0);
+        expect(push.registeredToken, 'fcm-token-123');
+        expect(transport.calls.length, 1);
+        expect(transport.calls.single.fn, 'upsert_push_token');
+
+        // Calling again in same session with same token avoids duplicate RPC.
+        final syncedAgain = await push.syncTokenIfPermitted();
+        expect(syncedAgain, isTrue);
+        expect(transport.calls.length, 1);
+
+        // Rotated token on onTokenRefresh uploads automatically.
+        messaging.tokenRefreshController.add('fcm-token-456');
+        await Future<void>.delayed(Duration.zero);
+        expect(push.registeredToken, 'fcm-token-456');
+        expect(transport.calls.length, 2);
+        expect(transport.calls.last.params['p_token'], 'fcm-token-456');
+      },
+    );
+  });
+
+  group('PushOptInBanner', () {
+    setUp(() {
+      PushOptInBanner.resetDismissedForTest();
+    });
+
+    testWidgets(
+      'tampil di mode produksi saat token kosong dan hilang setelah diaktifkan',
+      (tester) async {
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+        final transport = _RecordingRpcTransport();
+        final messaging = _FakeFirebaseMessaging();
+        final rpc = SupabaseRpcGateway(transport);
+        final push = PushNotificationService(
+          rpcGateway: rpc,
+          messaging: messaging,
+        );
+        final session = AppSession(
+          SupabaseSnapshotHydrator.createAwaitingAuthRepository(),
+          cloudAuth: _FakeCloudAuth(pushService: push, rpcGateway: rpc),
+          connectivityMonitor: _NoopConnectivityMonitor(),
+        );
+        addTearDown(() async {
+          await push.dispose();
+          await messaging.dispose();
+          session.dispose();
+        });
+
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: AppSessionScope(
+              session: session,
+              child: const Scaffold(body: PushOptInBanner()),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(
+          find.byKey(const ValueKey<String>('push_opt_in_banner')),
+          findsOneWidget,
+        );
+
+        await tester.tap(
+          find.byKey(const ValueKey<String>('push_banner_activate_btn')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(push.registeredToken, 'fcm-token-123');
+        expect(
+          find.byKey(const ValueKey<String>('push_opt_in_banner')),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets('sembunyi saat tombol Nanti ditekan dan saat Demo Mode', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final transport = _RecordingRpcTransport();
+      final messaging = _FakeFirebaseMessaging();
+      final rpc = SupabaseRpcGateway(transport);
+      final push = PushNotificationService(
+        rpcGateway: rpc,
+        messaging: messaging,
+      );
+      final prodSession = AppSession(
+        SupabaseSnapshotHydrator.createAwaitingAuthRepository(),
+        cloudAuth: _FakeCloudAuth(pushService: push, rpcGateway: rpc),
+        connectivityMonitor: _NoopConnectivityMonitor(),
+      );
+      addTearDown(() async {
+        await push.dispose();
+        await messaging.dispose();
+        prodSession.dispose();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AppSessionScope(
+            session: prodSession,
+            child: const Scaffold(body: PushOptInBanner()),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey<String>('push_opt_in_banner')),
+        findsOneWidget,
+      );
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('push_banner_dismiss_btn')),
+      );
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey<String>('push_opt_in_banner')),
+        findsNothing,
+      );
+
+      // Demo mode never shows the banner.
+      PushOptInBanner.resetDismissedForTest();
+      final demoSession = AppSession(
+        KomplekRepository.createPilotDemo(),
+        cloudAuth: _FakeCloudAuth(pushService: push, rpcGateway: rpc),
+        connectivityMonitor: _NoopConnectivityMonitor(),
+      );
+      addTearDown(demoSession.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AppSessionScope(
+            session: demoSession,
+            child: const Scaffold(body: PushOptInBanner()),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey<String>('push_opt_in_banner')),
+        findsNothing,
+      );
+    });
+  });
+
   group('PushRouteResolver (F6.6)', () {
     test('memetakan payload notifikasi FCM ke rute layar yang tepat', () {
       expect(

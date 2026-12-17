@@ -2776,7 +2776,7 @@ class AppLocalizationsBew extends AppLocalizations {
 
   @override
   String inviteRowWaiting(String name) {
-    return '$name buka link. Pencet Setujui di atas.';
+    return '$name buka link. Nunggu persetujuan pengurus.';
   }
 
   @override
@@ -2942,4 +2942,63 @@ class AppLocalizationsBew extends AppLocalizations {
 
   @override
   String get sharedHousesOpenCommittee => 'Buka daptar pengurus';
+
+  @override
+  String joinInvitedPhoneNote(String phone) {
+    return 'Nomor WhatsApp dari undangan: $phone';
+  }
+
+  @override
+  String get inviteSheetTitle => 'Ajak pengurus';
+
+  @override
+  String get inviteSheetSubtitle =>
+      'Pilih jabatan, isi nomor WhatsApp-nye, terus kirim. Abis orangnye buka link, situ tinggal pencet Setujui.';
+
+  @override
+  String get inviteHistoryTitle => 'Riwayat undangan';
+
+  @override
+  String inviteRowWaitingOpen(String time) {
+    return 'Nunggu dibuka · berlaku ampe $time WIB';
+  }
+
+  @override
+  String get inviteRowRevoked => 'Dibatalin pengurus';
+
+  @override
+  String get inviteRowLinkExpired => 'Kedaluwarsa (lewat bates 10 menit)';
+
+  @override
+  String get inviteRevokeAction => 'Batalin';
+
+  @override
+  String inviteTimestampWib(String date, String time) {
+    return 'Dibikin $date · $time WIB';
+  }
+
+  @override
+  String inviteRowBadge(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'active': 'Aktif',
+      'pending': 'Perlu setuju',
+      'joined': 'Gabung',
+      'rejected': 'Ditolak',
+      'cancelled': 'Dibatalin',
+      'revoked': 'Dicabut',
+      'expired': 'Kedaluwarsa',
+      'other': '-',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String inviteWarnPositionHeld(String role, String holders) {
+    return '$role udah dipegang $holders. Bikin link baru cuman kalo emang perlu orang kedua.';
+  }
+
+  @override
+  String inviteWarnActiveLink(String role, String code) {
+    return 'Masih ada link $role nyang belon dibuka ($code). Kirim ulang link entu, atawa batalin dulu sebelon bikin nyang baru.';
+  }
 }

@@ -1080,15 +1080,24 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
       if (nav.hasCustomInitialRoute && configuration == AppRoute.wargaHome) {
         return;
       }
-      // While a saved session is restoring, the session decides the first
-      // screen (an opened /gabung link is already kept as pendingInviteCode).
-      if (nav.currentRoute == AppRoute.loading) return;
     }
+    // While a saved session is restoring, the session decides the first
+    // screen (an opened /gabung link is already kept as pendingInviteCode).
+    if (nav.currentRoute == AppRoute.loading) return;
     if (_needsSignIn(configuration)) {
       if (configuration != AppRoute.joinInvite) {
         session?.postLoginIntent = configuration;
       }
       nav.go(AppRoute.login);
+      return;
+    }
+    final s = session;
+    if (configuration == AppRoute.joinInvite &&
+        s != null &&
+        !repository.isDemoMode &&
+        s.isSignedIn &&
+        (s.hasActiveCloudComplex || s.pendingOrRejectedRegistration != null)) {
+      nav.push(configuration);
       return;
     }
     nav.go(configuration);
@@ -1135,7 +1144,16 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
     // 2. Exit confirmation dialog is ONLY shown on role Home screens (or root login).
     // If on a non-home screen with depth 1 (e.g. deep link), return to its Home route.
     if (!nav.isHomeRoute) {
-      nav.go(nav.fallbackHomeRoute);
+      final s = session;
+      final fallback =
+          (s != null &&
+              !repository.isDemoMode &&
+              s.isSignedIn &&
+              (s.hasActiveCloudComplex ||
+                  s.pendingOrRejectedRegistration != null))
+          ? s.currentHomeRoute
+          : nav.fallbackHomeRoute;
+      nav.go(fallback);
       return;
     }
 

@@ -2782,7 +2782,7 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String inviteRowWaiting(String name) {
-    return '$name mbukak link. Penet Setujui ing dhuwur.';
+    return '$name mbukak link. Ngenteni persetujuan pengurus.';
   }
 
   @override
@@ -2948,4 +2948,63 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get sharedHousesOpenCommittee => 'Bukak daftar pengurus';
+
+  @override
+  String joinInvitedPhoneNote(String phone) {
+    return 'Nomer WhatsApp saka undangan: $phone';
+  }
+
+  @override
+  String get inviteSheetTitle => 'Ajak pengurus';
+
+  @override
+  String get inviteSheetSubtitle =>
+      'Pilih jabatan, isi nomer WhatsApp-é, banjur kirim. Sawisé wongé mbukak link, sampéyan mung kari menet Setujui.';
+
+  @override
+  String get inviteHistoryTitle => 'Riwayat undangan';
+
+  @override
+  String inviteRowWaitingOpen(String time) {
+    return 'Ngenteni dibukak · laku nganti $time WIB';
+  }
+
+  @override
+  String get inviteRowRevoked => 'Dibatalaké pengurus';
+
+  @override
+  String get inviteRowLinkExpired => 'Kedaluwarsa (liwati wates 10 menit)';
+
+  @override
+  String get inviteRevokeAction => 'Batalaké';
+
+  @override
+  String inviteTimestampWib(String date, String time) {
+    return 'Digawé $date · $time WIB';
+  }
+
+  @override
+  String inviteRowBadge(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'active': 'Aktif',
+      'pending': 'Perlu setuju',
+      'joined': 'Gabung',
+      'rejected': 'Ditolak',
+      'cancelled': 'Dibatalaké',
+      'revoked': 'Dicabut',
+      'expired': 'Kedaluwarsa',
+      'other': '-',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String inviteWarnPositionHeld(String role, String holders) {
+    return '$role wis dicekel $holders. Gawé link anyar mung yèn pancèn butuh wong keloro.';
+  }
+
+  @override
+  String inviteWarnActiveLink(String role, String code) {
+    return 'Isih ana link $role sing durung dibukak ($code). Kirim ulang link kuwi, utawa batalaké dhisik sadurungé gawé sing anyar.';
+  }
 }

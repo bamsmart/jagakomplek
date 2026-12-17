@@ -17,6 +17,8 @@ import 'package:jaga_komplek/ui/routing/app_session.dart';
 class _Fake implements SupabaseRpcTransport {
   final Map<String, Map<String, dynamic>> answers =
       <String, Map<String, dynamic>>{};
+  final Map<String, List<Map<String, dynamic>>> listAnswers =
+      <String, List<Map<String, dynamic>>>{};
   final Map<String, int> calls = <String, int>{};
 
   @override
@@ -34,7 +36,12 @@ class _Fake implements SupabaseRpcTransport {
   Future<List<Map<String, dynamic>>> callRpcList(
     String functionName,
     Map<String, dynamic> params,
-  ) async => const <Map<String, dynamic>>[];
+  ) async {
+    calls[functionName] = (calls[functionName] ?? 0) + 1;
+    final answer = listAnswers[functionName];
+    if (answer == null) throw StateError('Unhandled list RPC: $functionName');
+    return answer;
+  }
 }
 
 Map<String, dynamic> _sharedA01() => <String, dynamic>{
@@ -118,9 +125,9 @@ void main() {
       tester,
     ) async {
       final fake = _Fake()
-        ..answers['list_shared_committee_houses'] = <String, dynamic>{
-          'value': <Map<String, dynamic>>[_sharedA01()],
-        };
+        ..listAnswers['list_shared_committee_houses'] = <Map<String, dynamic>>[
+          _sharedA01(),
+        ];
       var opened = 0;
       await _pumpCard(tester, fake, _repo(), onOpenCommittee: () => opened++);
 
@@ -143,9 +150,8 @@ void main() {
 
     testWidgets('tersembunyi saat tidak ada rumah ganda', (tester) async {
       final fake = _Fake()
-        ..answers['list_shared_committee_houses'] = <String, dynamic>{
-          'value': <Map<String, dynamic>>[],
-        };
+        ..listAnswers['list_shared_committee_houses'] =
+            const <Map<String, dynamic>>[];
       await _pumpCard(tester, fake, _repo());
 
       expect(fake.calls['list_shared_committee_houses'], 1);

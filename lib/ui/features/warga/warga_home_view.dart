@@ -16,6 +16,7 @@ import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_schedule_days.dart';
 import 'package:jaga_komplek/ui/core/widgets/hold_emergency_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
+import 'package:jaga_komplek/ui/core/widgets/push_activation_card.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
 import 'package:jaga_komplek/ui/features/pengurus/committee_handover_card.dart';
@@ -244,6 +245,7 @@ class WargaHomeView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
+            const PushOptInBanner(margin: EdgeInsets.only(bottom: 12)),
             if (repository
                 .entrustedHousesForHouse(house.id)
                 .any((e) => e.isActiveOn(repository.nowWib))) ...<Widget>[

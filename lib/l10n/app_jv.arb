@@ -802,7 +802,7 @@
   },
   "houseHasCommitteeTitle": "Omah iki wis duwé pengurus",
   "houseHasCommitteeOk": "Ngerti",
-  "inviteRowWaiting": "{name} mbukak link. Penet Setujui ing dhuwur.",
+  "inviteRowWaiting": "{name} mbukak link. Ngenteni persetujuan pengurus.",
   "@inviteRowWaiting": {
     "placeholders": { "name": { "type": "String" } }
   },
@@ -853,5 +853,35 @@
   "@sharedHousesRow": {
     "placeholders": { "house": { "type": "String" }, "names": { "type": "String" } }
   },
-  "sharedHousesOpenCommittee": "Bukak daftar pengurus"
+  "sharedHousesOpenCommittee": "Bukak daftar pengurus",
+  "joinInvitedPhoneNote": "Nomer WhatsApp saka undangan: {phone}",
+  "@joinInvitedPhoneNote": {
+    "placeholders": { "phone": { "type": "String" } }
+  },
+  "inviteSheetTitle": "Ajak pengurus",
+  "inviteSheetSubtitle": "Pilih jabatan, isi nomer WhatsApp-é, banjur kirim. Sawisé wongé mbukak link, sampéyan mung kari menet Setujui.",
+  "inviteHistoryTitle": "Riwayat undangan",
+  "inviteRowWaitingOpen": "Ngenteni dibukak · laku nganti {time} WIB",
+  "@inviteRowWaitingOpen": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "inviteRowRevoked": "Dibatalaké pengurus",
+  "inviteRowLinkExpired": "Kedaluwarsa (liwati wates 10 menit)",
+  "inviteRevokeAction": "Batalaké",
+  "inviteTimestampWib": "Digawé {date} · {time} WIB",
+  "@inviteTimestampWib": {
+    "placeholders": { "date": { "type": "String" }, "time": { "type": "String" } }
+  },
+  "inviteRowBadge": "{status, select, active{Aktif} pending{Perlu setuju} joined{Gabung} rejected{Ditolak} cancelled{Dibatalaké} revoked{Dicabut} expired{Kedaluwarsa} other{-}}",
+  "@inviteRowBadge": {
+    "placeholders": { "status": { "type": "String" } }
+  },
+  "inviteWarnPositionHeld": "{role} wis dicekel {holders}. Gawé link anyar mung yèn pancèn butuh wong keloro.",
+  "@inviteWarnPositionHeld": {
+    "placeholders": { "role": { "type": "String" }, "holders": { "type": "String" } }
+  },
+  "inviteWarnActiveLink": "Isih ana link {role} sing durung dibukak ({code}). Kirim ulang link kuwi, utawa batalaké dhisik sadurungé gawé sing anyar.",
+  "@inviteWarnActiveLink": {
+    "placeholders": { "role": { "type": "String" }, "code": { "type": "String" } }
+  }
 }

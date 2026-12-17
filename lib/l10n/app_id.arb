@@ -1317,7 +1317,7 @@
   },
   "houseHasCommitteeTitle": "Rumah ini sudah punya pengurus",
   "houseHasCommitteeOk": "Mengerti",
-  "inviteRowWaiting": "{name} membuka link. Tekan Setujui di atas.",
+  "inviteRowWaiting": "{name} membuka link. Menunggu persetujuan pengurus.",
   "@inviteRowWaiting": {
     "placeholders": { "name": { "type": "String" } }
   },
@@ -1368,5 +1368,36 @@
   "@sharedHousesRow": {
     "placeholders": { "house": { "type": "String" }, "names": { "type": "String" } }
   },
-  "sharedHousesOpenCommittee": "Buka daftar pengurus"
+  "sharedHousesOpenCommittee": "Buka daftar pengurus",
+  "joinInvitedPhoneNote": "Nomor WhatsApp dari undangan: {phone}",
+  "@joinInvitedPhoneNote": {
+    "description": "Displayed when the officer invite already carries the phone number entered by the inviter",
+    "placeholders": { "phone": { "type": "String" } }
+  },
+  "inviteSheetTitle": "Ajak pengurus",
+  "inviteSheetSubtitle": "Pilih jabatan, isi nomor WhatsApp-nya, lalu kirim. Setelah orangnya membuka link, Anda tinggal menekan Setujui.",
+  "inviteHistoryTitle": "Riwayat undangan",
+  "inviteRowWaitingOpen": "Menunggu dibuka · berlaku s/d {time} WIB",
+  "@inviteRowWaitingOpen": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "inviteRowRevoked": "Dibatalkan pengurus",
+  "inviteRowLinkExpired": "Kedaluwarsa (melewati batas 10 menit)",
+  "inviteRevokeAction": "Batalkan",
+  "inviteTimestampWib": "Dibuat {date} · {time} WIB",
+  "@inviteTimestampWib": {
+    "placeholders": { "date": { "type": "String" }, "time": { "type": "String" } }
+  },
+  "inviteRowBadge": "{status, select, active{Aktif} pending{Perlu setuju} joined{Bergabung} rejected{Ditolak} cancelled{Dibatalkan} revoked{Dicabut} expired{Kedaluwarsa} other{-}}",
+  "@inviteRowBadge": {
+    "placeholders": { "status": { "type": "String" } }
+  },
+  "inviteWarnPositionHeld": "{role} sudah dipegang {holders}. Buat link baru hanya kalau memang perlu orang kedua.",
+  "@inviteWarnPositionHeld": {
+    "placeholders": { "role": { "type": "String" }, "holders": { "type": "String" } }
+  },
+  "inviteWarnActiveLink": "Masih ada link {role} yang belum dibuka ({code}). Kirim ulang link itu, atau batalkan dulu sebelum membuat yang baru.",
+  "@inviteWarnActiveLink": {
+    "placeholders": { "role": { "type": "String" }, "code": { "type": "String" } }
+  }
 }

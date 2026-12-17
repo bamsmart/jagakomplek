@@ -2781,7 +2781,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String inviteRowWaiting(String name) {
-    return '$name membuka link. Tekan Setujui di atas.';
+    return '$name membuka link. Menunggu persetujuan pengurus.';
   }
 
   @override
@@ -2947,4 +2947,63 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get sharedHousesOpenCommittee => 'Buka daftar pengurus';
+
+  @override
+  String joinInvitedPhoneNote(String phone) {
+    return 'Nomor WhatsApp dari undangan: $phone';
+  }
+
+  @override
+  String get inviteSheetTitle => 'Ajak pengurus';
+
+  @override
+  String get inviteSheetSubtitle =>
+      'Pilih jabatan, isi nomor WhatsApp-nya, lalu kirim. Setelah orangnya membuka link, Anda tinggal menekan Setujui.';
+
+  @override
+  String get inviteHistoryTitle => 'Riwayat undangan';
+
+  @override
+  String inviteRowWaitingOpen(String time) {
+    return 'Menunggu dibuka · berlaku s/d $time WIB';
+  }
+
+  @override
+  String get inviteRowRevoked => 'Dibatalkan pengurus';
+
+  @override
+  String get inviteRowLinkExpired => 'Kedaluwarsa (melewati batas 10 menit)';
+
+  @override
+  String get inviteRevokeAction => 'Batalkan';
+
+  @override
+  String inviteTimestampWib(String date, String time) {
+    return 'Dibuat $date · $time WIB';
+  }
+
+  @override
+  String inviteRowBadge(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'active': 'Aktif',
+      'pending': 'Perlu setuju',
+      'joined': 'Bergabung',
+      'rejected': 'Ditolak',
+      'cancelled': 'Dibatalkan',
+      'revoked': 'Dicabut',
+      'expired': 'Kedaluwarsa',
+      'other': '-',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String inviteWarnPositionHeld(String role, String holders) {
+    return '$role sudah dipegang $holders. Buat link baru hanya kalau memang perlu orang kedua.';
+  }
+
+  @override
+  String inviteWarnActiveLink(String role, String code) {
+    return 'Masih ada link $role yang belum dibuka ($code). Kirim ulang link itu, atau batalkan dulu sebelum membuat yang baru.';
+  }
 }

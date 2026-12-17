@@ -802,7 +802,7 @@
   },
   "houseHasCommitteeTitle": "Bumi ieu parantos gaduh pengurus",
   "houseHasCommitteeOk": "Ngartos",
-  "inviteRowWaiting": "{name} muka link. Pencét Setujui di luhur.",
+  "inviteRowWaiting": "{name} muka link. Ngantosan persetujuan pangurus.",
   "@inviteRowWaiting": {
     "placeholders": { "name": { "type": "String" } }
   },
@@ -853,5 +853,35 @@
   "@sharedHousesRow": {
     "placeholders": { "house": { "type": "String" }, "names": { "type": "String" } }
   },
-  "sharedHousesOpenCommittee": "Buka daptar pangurus"
+  "sharedHousesOpenCommittee": "Buka daptar pangurus",
+  "joinInvitedPhoneNote": "Nomer WhatsApp tina uleman: {phone}",
+  "@joinInvitedPhoneNote": {
+    "placeholders": { "phone": { "type": "String" } }
+  },
+  "inviteSheetTitle": "Ajak pangurus",
+  "inviteSheetSubtitle": "Pilih jabatan, eusian nomer WhatsApp-na, teras kirim. Saatos anjeunna muka link, anjeun kantun mencét Setujui.",
+  "inviteHistoryTitle": "Riwayat uleman",
+  "inviteRowWaitingOpen": "Ngantosan dibuka · lumaku dugi ka {time} WIB",
+  "@inviteRowWaitingOpen": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "inviteRowRevoked": "Dibolaykeun ku pangurus",
+  "inviteRowLinkExpired": "Kadaluwarsa (ngaliwatan wates 10 menit)",
+  "inviteRevokeAction": "Bolaykeun",
+  "inviteTimestampWib": "Didamel {date} · {time} WIB",
+  "@inviteTimestampWib": {
+    "placeholders": { "date": { "type": "String" }, "time": { "type": "String" } }
+  },
+  "inviteRowBadge": "{status, select, active{Aktip} pending{Peryogi satuju} joined{Gabung} rejected{Ditolak} cancelled{Dibolaykeun} revoked{Dicabut} expired{Kadaluwarsa} other{-}}",
+  "@inviteRowBadge": {
+    "placeholders": { "status": { "type": "String" } }
+  },
+  "inviteWarnPositionHeld": "{role} parantos dicepeng ku {holders}. Damel link énggal mung upami leres-leres peryogi jalmi kadua.",
+  "@inviteWarnPositionHeld": {
+    "placeholders": { "role": { "type": "String" }, "holders": { "type": "String" } }
+  },
+  "inviteWarnActiveLink": "Masih aya link {role} anu teu acan dibuka ({code}). Kirim deui link éta, atanapi bolaykeun heula sateuacan ngadamel anu énggal.",
+  "@inviteWarnActiveLink": {
+    "placeholders": { "role": { "type": "String" }, "code": { "type": "String" } }
+  }
 }

@@ -273,19 +273,19 @@ Diagram lengkap ada di `docs/usecase/Pergantian_pengurus.md` bagian 3.3. Ringkas
 | **Prasyarat** | Pengundang pengurus inti; selain ketua sudah menjabat 7 hari. Calon pengurus punya akun Google. |
 | **Pemicu** | Pengundang menekan "Ajak pengurus" (dasbor, Pengaturan pengurus, atau layar Persiapan). |
 | **Pascakondisi** | Calon pengurus menjadi pengurus aktif dengan jabatan yang diundang, rumahnya masuk antrean pendaftaran rumah. |
-| **Layar** | Pengundang: `InviteCommitteePanel` (`admin_onboarding_views.dart`). Penyetuju: `CommitteeJoinRequestsCard` di dasbor dan di atas panel undangan. Calon: `JoinWithCodeView` (`onboarding_views.dart`, rute `joinInvite`), tahap `pengurus` lalu `waiting`. |
-| **RPC** | `create_committee_invite`, `preview_invite`, `accept_committee_invite_v2`, `list_committee_join_requests`, `decide_committee_join_request`, `list_invites`, `cancel_my_committee_join_request`. |
+| **Layar** | Pengundang: `InviteCommitteePanel` (`admin_onboarding_views.dart`). Penyetuju: `CommitteeJoinRequestsCard` (di dasbor dan di bawah judul sheet *"Ajak pengurus"*) serta tombol **Setujui** / **Tolak** langsung di kartu riwayat undangan `InviteCommitteePanel`. Calon: `JoinWithCodeView` (`onboarding_views.dart`, rute `joinInvite`), tahap `pengurus` lalu `waiting`. |
+| **RPC** | `create_committee_invite`, `preview_invite`, `accept_committee_invite_v2`, `list_committee_join_requests`, `decide_committee_join_request`, `list_invites`, `revoke_invite`, `cancel_my_committee_join_request`. |
 | **Tabel** | `complex_invites`, `committee_join_requests`, `users`, `committee_terms`, `registration_requests`, `user_active_complex`, `notifications`, `audit_logs`. |
 
 **Alur utama**
 1. Pengundang memilih jabatan (bendahara, sekretaris, koordinator keamanan, pemeriksa kas) dan nomor WhatsApp atau warga terdaftar.
 2. Server membuat link 10 menit. Pengundang mengirimnya lewat WhatsApp.
 3. Calon membuka link, masuk Google, dan melihat "Anda diundang menjadi … di …".
-4. Calon mengisi nama, nomor WhatsApp, blok, nomor rumah, dan dihuni/disewa, lalu menekan kirim.
+4. Calon mengisi nama, blok, nomor rumah, dan dihuni/disewa, lalu menekan kirim. Nomor WhatsApp sudah terbawa dari undangan ketua (`preview_invite` mengembalikan `target_phone`, dan `accept_committee_invite_v2` memakai `target_phone` itu bila `p_phone` kosong; isian nomor HP hanya muncul bila undangan tidak membawa nomor).
 5. Server memeriksa aturan A6 (satu rumah satu pengurus), membuat permintaan `menunggu`, menandai link dipakai, dan mengirim notifikasi `committee_join_request` ke pengurus inti.
 6. Calon melihat layar "Menunggu persetujuan". Layar memeriksa sendiri tiap 30 detik dan saat aplikasi dibuka lagi. Kode link disimpan, jadi layar ini kembali walau aplikasi ditutup.
-7. Di HP pengurus inti, kartu "Menunggu persetujuan Anda" muncul sendiri: `complex_invites` ada di realtime, perubahan undangan memicu kartu memuat ulang. Jumlahnya juga masuk "Perlu tindakan". Baris undangan di panel menulis "{nama} membuka link. Tekan Setujui di atas."
-8. Penyetuju menekan **Setujui**. Server memeriksa A6 sekali lagi, membuat akun dan jabatan, membuka pendaftaran rumah, memindahkan komplek aktif calon, lalu mengirim `committee_join_approved` ke calon dan `committee_joined` ke pengurus lain.
+7. Di HP pengurus inti, kartu "Menunggu persetujuan Anda" muncul sendiri: `complex_invites` ada di realtime, perubahan undangan memicu kartu memuat ulang. Jumlahnya juga masuk "Perlu tindakan". Di bagian "Riwayat undangan" pada `InviteCommitteePanel`, setiap baris menampilkan status (ikon + lencana), tanggal dan jam pembuatan dalam WIB (`Dibuat {tanggal} · {jam} WIB`), serta aksi langsung: **Batalkan** (*revoke*) saat link masih `aktif` belum dibuka, dan **Tolak** / **Setujui** langsung di kartu baris saat permintaan berstatus `menunggu`. Hanya undangan yang sudah `disetujui` / bergabung yang memakai ikon centang hijau.
+8. Penyetuju menekan **Setujui** (dari `CommitteeJoinRequestsCard` maupun langsung dari baris undangan di `InviteCommitteePanel`). Server memeriksa A6 sekali lagi, membuat akun dan jabatan, membuka pendaftaran rumah, memindahkan komplek aktif calon, lalu mengirim `committee_join_approved` ke calon dan `committee_joined` ke pengurus lain.
 9. Layar menunggu calon mendeteksi undangan sudah `used` dan keanggotaan baru ada, lalu membuka dasbor pengurus.
 
 **Alur alternatif**
@@ -296,6 +296,7 @@ Diagram lengkap ada di `docs/usecase/Pergantian_pengurus.md` bagian 3.3. Ringkas
 - 6a. Calon menekan **Batalkan permintaan** (UC-05).
 - 6b. Tidak ada yang memutuskan dalam 24 jam (UC-04).
 - 4a. Calon mengisi rumah yang sudah dipakai pengurus lain (UC-06).
+- 3a. Pengurus atau warga yang **sudah login dan sudah tergabung di komplek** tidak sengaja mengetuk link yang sudah tidak berlaku (kedaluwarsa/dipakai/dibatalkan): aplikasi membaca status login dan kompleknya, menghapus kode undangan tersimpan, menampilkan pemberitahuan "Undangan tidak berlaku", lalu mengembalikan ke layar sebelumnya atau Home perannya (`AppSession.currentHomeRoute`) — tidak tertahan di halaman undangan tidak berlaku.
 
 **Pengecualian**: `FORBIDDEN`, `INVALID_ROLE`, `TOO_NEW`, `INVALID_TARGET`, `INVALID_TARGET_PHONE`, `INVITE_LIMIT`, `RATE_LIMITED`, `ANONYMOUS_NOT_ALLOWED`, `TOO_MANY_ATTEMPTS`, `INVITE_NOT_FOUND`, `INVITE_REVOKED`, `INVITE_USED`, `INVITE_EXPIRED`, `INVALID_NAME`, `INVALID_PHONE`, `INVALID_ADDRESS`, `INVALID_HOUSE_STATUS`, `ALREADY_MEMBER`, `HOUSE_HAS_COMMITTEE`, `NOT_FOUND`, `JOIN_REQUEST_CLOSED`, `JOIN_REQUEST_EXPIRED`.
 
@@ -680,3 +681,4 @@ Keputusan yang diambil saat 0118 dibuat, dengan pilihan paling aman. **Perlu dik
 | 17 Des 2026 | Migrasi `0119` (riwayat perubahan pengurus): satu perubahan rumah tidak lagi tercatat dua kali, catatan otomatis hanya berisi kolom yang berubah dengan judul berbahasa Indonesia, judul ubah rumah menyebut alamat lama dan baru, pelaku tertulis dengan nama, nomor HP disamarkan. Aplikasi: label kategori sesuai bahasa, baris "Kolom: lama → baru", catatan ganda lama disembunyikan. |
 | 17 Des 2026 | Atas pilihan Bams, batas ketua menyetujui calon pengurus diubah dari 7 hari menjadi 24 jam (K1); cron kedaluwarsa berjalan tiap jam. Link undangan tetap 10 menit. |
 | 17 Des 2026 | Atas pilihan Bams (K4), migrasi `0120` menambah `list_shared_committee_houses()` (hanya baca). Aplikasi: kartu "Satu rumah dipakai dua pengurus" di dasbor pengurus inti dengan tombol ke daftar pengurus. Tidak ada data yang diubah. |
+| 17 Des 2026 | Perbaikan UI/UX `InviteCommitteePanel` (`admin_onboarding_views.dart`) untuk UC-03: setiap baris riwayat undangan pengurus menampilkan tanggal dan jam pembuatan dalam WIB, ikon dan lencana status akurat per state (centang hijau hanya untuk yang sudah bergabung), tombol aksi inline **Setujui** dan **Tolak** saat `menunggu` serta **Batalkan** (*revoke*) saat link `aktif`, penempatan judul sheet di paling atas di atas `CommitteeJoinRequestsCard`, kotak peringatan jabatan ganda yang lebih jelas, dan lokalisasi penuh 5 bahasa (`id`, `en`, `jv`, `su`, `bew`). |

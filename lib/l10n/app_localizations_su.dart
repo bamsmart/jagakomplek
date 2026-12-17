@@ -2780,7 +2780,7 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String inviteRowWaiting(String name) {
-    return '$name muka link. Pencét Setujui di luhur.';
+    return '$name muka link. Ngantosan persetujuan pangurus.';
   }
 
   @override
@@ -2946,4 +2946,63 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String get sharedHousesOpenCommittee => 'Buka daptar pangurus';
+
+  @override
+  String joinInvitedPhoneNote(String phone) {
+    return 'Nomer WhatsApp tina uleman: $phone';
+  }
+
+  @override
+  String get inviteSheetTitle => 'Ajak pangurus';
+
+  @override
+  String get inviteSheetSubtitle =>
+      'Pilih jabatan, eusian nomer WhatsApp-na, teras kirim. Saatos anjeunna muka link, anjeun kantun mencét Setujui.';
+
+  @override
+  String get inviteHistoryTitle => 'Riwayat uleman';
+
+  @override
+  String inviteRowWaitingOpen(String time) {
+    return 'Ngantosan dibuka · lumaku dugi ka $time WIB';
+  }
+
+  @override
+  String get inviteRowRevoked => 'Dibolaykeun ku pangurus';
+
+  @override
+  String get inviteRowLinkExpired => 'Kadaluwarsa (ngaliwatan wates 10 menit)';
+
+  @override
+  String get inviteRevokeAction => 'Bolaykeun';
+
+  @override
+  String inviteTimestampWib(String date, String time) {
+    return 'Didamel $date · $time WIB';
+  }
+
+  @override
+  String inviteRowBadge(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'active': 'Aktip',
+      'pending': 'Peryogi satuju',
+      'joined': 'Gabung',
+      'rejected': 'Ditolak',
+      'cancelled': 'Dibolaykeun',
+      'revoked': 'Dicabut',
+      'expired': 'Kadaluwarsa',
+      'other': '-',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String inviteWarnPositionHeld(String role, String holders) {
+    return '$role parantos dicepeng ku $holders. Damel link énggal mung upami leres-leres peryogi jalmi kadua.';
+  }
+
+  @override
+  String inviteWarnActiveLink(String role, String code) {
+    return 'Masih aya link $role anu teu acan dibuka ($code). Kirim deui link éta, atanapi bolaykeun heula sateuacan ngadamel anu énggal.';
+  }
 }

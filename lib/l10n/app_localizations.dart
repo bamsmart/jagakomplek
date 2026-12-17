@@ -4883,7 +4883,7 @@ abstract class AppLocalizations {
   /// No description provided for @inviteRowWaiting.
   ///
   /// In id, this message translates to:
-  /// **'{name} membuka link. Tekan Setujui di atas.'**
+  /// **'{name} membuka link. Menunggu persetujuan pengurus.'**
   String inviteRowWaiting(String name);
 
   /// No description provided for @inviteRowJoined.
@@ -5029,6 +5029,78 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Buka daftar pengurus'**
   String get sharedHousesOpenCommittee;
+
+  /// Displayed when the officer invite already carries the phone number entered by the inviter
+  ///
+  /// In id, this message translates to:
+  /// **'Nomor WhatsApp dari undangan: {phone}'**
+  String joinInvitedPhoneNote(String phone);
+
+  /// No description provided for @inviteSheetTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Ajak pengurus'**
+  String get inviteSheetTitle;
+
+  /// No description provided for @inviteSheetSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih jabatan, isi nomor WhatsApp-nya, lalu kirim. Setelah orangnya membuka link, Anda tinggal menekan Setujui.'**
+  String get inviteSheetSubtitle;
+
+  /// No description provided for @inviteHistoryTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Riwayat undangan'**
+  String get inviteHistoryTitle;
+
+  /// No description provided for @inviteRowWaitingOpen.
+  ///
+  /// In id, this message translates to:
+  /// **'Menunggu dibuka · berlaku s/d {time} WIB'**
+  String inviteRowWaitingOpen(String time);
+
+  /// No description provided for @inviteRowRevoked.
+  ///
+  /// In id, this message translates to:
+  /// **'Dibatalkan pengurus'**
+  String get inviteRowRevoked;
+
+  /// No description provided for @inviteRowLinkExpired.
+  ///
+  /// In id, this message translates to:
+  /// **'Kedaluwarsa (melewati batas 10 menit)'**
+  String get inviteRowLinkExpired;
+
+  /// No description provided for @inviteRevokeAction.
+  ///
+  /// In id, this message translates to:
+  /// **'Batalkan'**
+  String get inviteRevokeAction;
+
+  /// No description provided for @inviteTimestampWib.
+  ///
+  /// In id, this message translates to:
+  /// **'Dibuat {date} · {time} WIB'**
+  String inviteTimestampWib(String date, String time);
+
+  /// No description provided for @inviteRowBadge.
+  ///
+  /// In id, this message translates to:
+  /// **'{status, select, active{Aktif} pending{Perlu setuju} joined{Bergabung} rejected{Ditolak} cancelled{Dibatalkan} revoked{Dicabut} expired{Kedaluwarsa} other{-}}'**
+  String inviteRowBadge(String status);
+
+  /// No description provided for @inviteWarnPositionHeld.
+  ///
+  /// In id, this message translates to:
+  /// **'{role} sudah dipegang {holders}. Buat link baru hanya kalau memang perlu orang kedua.'**
+  String inviteWarnPositionHeld(String role, String holders);
+
+  /// No description provided for @inviteWarnActiveLink.
+  ///
+  /// In id, this message translates to:
+  /// **'Masih ada link {role} yang belum dibuka ({code}). Kirim ulang link itu, atau batalkan dulu sebelum membuat yang baru.'**
+  String inviteWarnActiveLink(String role, String code);
 }
 
 class _AppLocalizationsDelegate

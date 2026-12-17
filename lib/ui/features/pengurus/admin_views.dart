@@ -341,6 +341,13 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        const PushOptInBanner(
+          description:
+              'Aktifkan notifikasi supaya alarm darurat, persetujuan pengurus, bukti bayar, dan pendaftaran warga langsung masuk.',
+          successMessage:
+              'Notifikasi perangkat aktif! Alarm darurat & notifikasi pengurus akan langsung masuk.',
+          margin: EdgeInsets.only(bottom: 14),
+        ),
         if (repo.currentUser.hasCommitteeRole &&
             pendingRegistrations.any(
               (r) => r.requesterUserId == repo.currentUser.id,
@@ -351,11 +358,11 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
               children: <Widget>[
                 Icon(Icons.home_work_outlined, color: AppColors.warningText),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Rumah Anda menunggu persetujuan pengurus lain. '
+                    'Rumah Anda menunggu persetujuan pengurus lain (menu ${AppStrings.current.adminSectionLabel('Rumah & warga')} → Menunggu). '
                     'Menu pengurus tetap bisa dipakai; tagihan iuran rumah Anda muncul setelah disetujui.',
-                    style: TextStyle(fontSize: 14, height: 1.4),
+                    style: const TextStyle(fontSize: 14, height: 1.4),
                   ),
                 ),
               ],

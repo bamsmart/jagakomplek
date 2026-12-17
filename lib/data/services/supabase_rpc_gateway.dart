@@ -1548,19 +1548,11 @@ class SupabaseRpcGateway {
   Future<AppResult<List<RemoteCommitteeJoinRequest>>>
   listCommitteeJoinRequests() {
     return _guard(() async {
-      final res = await _transport.callRpc(
+      final rows = await _transport.callRpcList(
         'list_committee_join_requests',
         const <String, dynamic>{},
       );
-      final raw = res['value'] ?? res['items'];
-      if (raw is! List) return const <RemoteCommitteeJoinRequest>[];
-      return <RemoteCommitteeJoinRequest>[
-        for (final item in raw)
-          if (item is Map)
-            RemoteCommitteeJoinRequest.fromJson(
-              Map<String, dynamic>.from(item),
-            ),
-      ];
+      return rows.map(RemoteCommitteeJoinRequest.fromJson).toList();
     });
   }
 
@@ -1570,19 +1562,11 @@ class SupabaseRpcGateway {
   Future<AppResult<List<RemoteSharedCommitteeHouse>>>
   listSharedCommitteeHouses() {
     return _guard(() async {
-      final res = await _transport.callRpc(
+      final rows = await _transport.callRpcList(
         'list_shared_committee_houses',
         const <String, dynamic>{},
       );
-      final raw = res['value'] ?? res['items'];
-      if (raw is! List) return const <RemoteSharedCommitteeHouse>[];
-      return <RemoteSharedCommitteeHouse>[
-        for (final item in raw)
-          if (item is Map)
-            RemoteSharedCommitteeHouse.fromJson(
-              Map<String, dynamic>.from(item),
-            ),
-      ];
+      return rows.map(RemoteSharedCommitteeHouse.fromJson).toList();
     });
   }
 
@@ -1812,19 +1796,11 @@ class SupabaseRpcGateway {
   /// AB-02: open and recent bank account changes of the active complex.
   Future<AppResult<List<RemoteBankAccountChangeRow>>> listBankAccountChanges() {
     return _guard(() async {
-      final res = await _transport.callRpc(
+      final rows = await _transport.callRpcList(
         'list_bank_account_changes',
         const <String, dynamic>{},
       );
-      final raw = res['value'] ?? res['items'];
-      if (raw is! List) return const <RemoteBankAccountChangeRow>[];
-      return <RemoteBankAccountChangeRow>[
-        for (final item in raw)
-          if (item is Map)
-            RemoteBankAccountChangeRow.fromJson(
-              Map<String, dynamic>.from(item),
-            ),
-      ];
+      return rows.map(RemoteBankAccountChangeRow.fromJson).toList();
     });
   }
 
@@ -4221,6 +4197,7 @@ class RemoteInvitePreview {
     this.roleCode,
     this.guardName,
     this.inviterName,
+    this.targetPhone,
     this.expiresAt,
     this.requestOutcome,
   });
@@ -4253,6 +4230,7 @@ class RemoteInvitePreview {
       roleCode: json['role_code'] as String?,
       guardName: json['guard_name'] as String?,
       inviterName: json['inviter_name'] as String?,
+      targetPhone: json['target_phone'] as String?,
       expiresAt: expires is String ? DateTime.tryParse(expires) : null,
       requestOutcome: switch (json['request_status']) {
         'kedaluwarsa' => JoinRequestOutcome.expired,
@@ -4273,6 +4251,7 @@ class RemoteInvitePreview {
   final String? roleCode;
   final String? guardName;
   final String? inviterName;
+  final String? targetPhone;
   final DateTime? expiresAt;
 
   /// Set when [status] is [RemoteInviteStatus.rejected].

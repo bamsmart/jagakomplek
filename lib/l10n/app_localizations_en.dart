@@ -2778,7 +2778,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String inviteRowWaiting(String name) {
-    return '$name opened the link. Tap Approve above.';
+    return '$name opened the link. Waiting for officer approval.';
   }
 
   @override
@@ -2945,4 +2945,63 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sharedHousesOpenCommittee => 'Open officer list';
+
+  @override
+  String joinInvitedPhoneNote(String phone) {
+    return 'WhatsApp number from invite: $phone';
+  }
+
+  @override
+  String get inviteSheetTitle => 'Invite officer';
+
+  @override
+  String get inviteSheetSubtitle =>
+      'Pick a position, enter their WhatsApp number, then send. Once they open the link, just tap Approve.';
+
+  @override
+  String get inviteHistoryTitle => 'Invite history';
+
+  @override
+  String inviteRowWaitingOpen(String time) {
+    return 'Waiting to be opened · valid until $time WIB';
+  }
+
+  @override
+  String get inviteRowRevoked => 'Cancelled by officer';
+
+  @override
+  String get inviteRowLinkExpired => 'Expired (10-minute limit passed)';
+
+  @override
+  String get inviteRevokeAction => 'Revoke';
+
+  @override
+  String inviteTimestampWib(String date, String time) {
+    return 'Created $date · $time WIB';
+  }
+
+  @override
+  String inviteRowBadge(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'active': 'Active',
+      'pending': 'Needs approval',
+      'joined': 'Joined',
+      'rejected': 'Rejected',
+      'cancelled': 'Cancelled',
+      'revoked': 'Revoked',
+      'expired': 'Expired',
+      'other': '-',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String inviteWarnPositionHeld(String role, String holders) {
+    return '$role is already held by $holders. Create a new link only if a second person is needed.';
+  }
+
+  @override
+  String inviteWarnActiveLink(String role, String code) {
+    return 'There is still an unopened $role link ($code). Resend that link, or revoke it first before creating a new one.';
+  }
 }

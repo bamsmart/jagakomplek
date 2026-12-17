@@ -833,8 +833,54 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
     }
   }
 
+  Future<void> _decideInvite(ComplexInvite i, {required bool approve}) async {
+    final requestId = i.joinRequestId;
+    final rpc = _rpc;
+    if (_busy || rpc == null || requestId == null || requestId.isEmpty) return;
+    final l10n = context.l10n;
+    final displayName = (i.joinRequestName ?? '').trim().isNotEmpty
+        ? i.joinRequestName!.trim()
+        : (i.position?.label ?? 'Pengurus');
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final res = await rpc.decideCommitteeJoinRequest(
+        requestId,
+        approve: approve,
+      );
+      if (!mounted) return;
+      if (res.isFailure) {
+        final error = res.errorOrNull!;
+        setState(() => _error = error.message);
+        if (error.code == 'HOUSE_HAS_COMMITTEE') {
+          unawaited(
+            showHouseHasCommitteeDialog(context, message: error.message),
+          );
+        }
+        await _refreshFromServer();
+        return;
+      }
+      unawaited(HapticFeedback.mediumImpact());
+      _snack(
+        messenger,
+        approve
+            ? l10n.joinRequestApproved(displayName)
+            : l10n.joinRequestRejected(displayName),
+      );
+      await _refreshFromServer();
+      if (approve && mounted) {
+        unawaited(_reloadCloud(context));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   /// Warns before a second link goes out for the same position.
-  String? _warningFor(CommitteePosition p) {
+  String? _warningFor(AppLocalizations l10n, CommitteePosition p) {
     final holders = <String>[
       if (_repo.currentUser.committeePositions.contains(p))
         _repo.currentUser.fullName,
@@ -842,8 +888,7 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
         if (u.committeePositions.contains(p)) u.fullName,
     ];
     if (holders.isNotEmpty) {
-      return '${p.label} sudah dipegang ${holders.join(', ')}. '
-          'Buat link baru hanya kalau memang perlu orang kedua.';
+      return l10n.inviteWarnPositionHeld(p.label, holders.join(', '));
     }
     final now = _repo.nowWib;
     final active = _repo.invites.where(
@@ -851,8 +896,7 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
           i.kind == InviteKind.pengurus && i.position == p && i.isUsableAt(now),
     );
     if (active.isNotEmpty) {
-      return 'Masih ada link ${p.label} yang belum dibuka (${active.first.code}). '
-          'Kirim ulang link itu, atau batalkan dulu sebelum membuat yang baru.';
+      return l10n.inviteWarnActiveLink(p.label, active.first.code);
     }
     return null;
   }
@@ -944,21 +988,217 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
     ];
   }
 
+  Widget _buildInviteHistoryCard(
+    BuildContext context,
+    ComplexInvite i,
+    DateTime now,
+  ) {
+    final l10n = context.l10n;
+    final name = (i.joinRequestName ?? '').trim();
+    final usedBy = (i.usedByName ?? '').trim();
+    final isJoined = usedBy.isNotEmpty || i.joinRequestStatus == 'disetujui';
+    final isPendingApproval =
+        !isJoined &&
+        (i.waitsForCommitteeApproval ||
+            (i.isUsed && i.joinRequestStatus == null));
+    final isRejected = !isJoined && i.joinRequestStatus == 'ditolak';
+    final isCancelledByPerson =
+        !isJoined && i.joinRequestStatus == 'dibatalkan';
+    final isRequestExpired =
+        !isJoined && i.joinRequestStatus == 'kedaluwarsa';
+    final isRevoked =
+        !isJoined &&
+        !isPendingApproval &&
+        !isRejected &&
+        !isCancelledByPerson &&
+        !isRequestExpired &&
+        i.isRevoked;
+    final isLinkExpired =
+        !isJoined &&
+        !isPendingApproval &&
+        !isRejected &&
+        !isCancelledByPerson &&
+        !isRequestExpired &&
+        !isRevoked &&
+        !now.isBefore(i.expiresAtWib);
+
+    String withName(String base) => name.isEmpty ? base : '$name · $base';
+
+    final (
+      IconData statusIcon,
+      Color statusIconColor,
+      SemanticTone badgeTone,
+      String badgeKey,
+      String detailText,
+    ) = switch (true) {
+      _ when isJoined => (
+        Icons.check_circle_rounded,
+        AppColors.successText,
+        SemanticTone.success,
+        'joined',
+        l10n.inviteRowJoined(usedBy.isNotEmpty ? usedBy : name),
+      ),
+      _ when isPendingApproval => (
+        Icons.hourglass_top_rounded,
+        AppColors.warningText,
+        SemanticTone.warning,
+        'pending',
+        l10n.inviteRowWaiting(name.isEmpty ? '-' : name),
+      ),
+      _ when isRejected => (
+        Icons.cancel_outlined,
+        AppColors.dangerText,
+        SemanticTone.danger,
+        'rejected',
+        withName(l10n.inviteRowRejected),
+      ),
+      _ when isCancelledByPerson => (
+        Icons.block_rounded,
+        AppColors.textMuted,
+        SemanticTone.neutral,
+        'cancelled',
+        withName(l10n.inviteRowCancelled),
+      ),
+      _ when isRequestExpired => (
+        Icons.timer_off_outlined,
+        AppColors.textMuted,
+        SemanticTone.neutral,
+        'expired',
+        withName(l10n.inviteRowExpired),
+      ),
+      _ when isRevoked => (
+        Icons.block_rounded,
+        AppColors.textMuted,
+        SemanticTone.neutral,
+        'revoked',
+        l10n.inviteRowRevoked,
+      ),
+      _ when isLinkExpired => (
+        Icons.timer_off_outlined,
+        AppColors.textMuted,
+        SemanticTone.neutral,
+        'expired',
+        l10n.inviteRowLinkExpired,
+      ),
+      _ => (
+        Icons.schedule_rounded,
+        AppColors.primary,
+        SemanticTone.neutral,
+        'active',
+        l10n.inviteRowWaitingOpen(WibDateTime.formatClock(i.expiresAtWib)),
+      ),
+    };
+
+    final canRevoke = i.isUsableAt(now);
+    final canDecideInline =
+        isPendingApproval &&
+        _rpc != null &&
+        (i.joinRequestId ?? '').isNotEmpty &&
+        CommitteeJoinRequestsCard.canReview(_repo);
+
+    return AppSurfaceCard(
+      key: ValueKey<String>('invite_row_${i.code}'),
+      borderColor: isPendingApproval ? AppColors.warningBorder : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(statusIcon, size: 20, color: statusIconColor),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${i.position?.label ?? 'Pengurus'} · ${i.code}',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: AppTypography.tabular,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              StatusPill(
+                label: l10n.inviteRowBadge(badgeKey),
+                tone: badgeTone,
+                showIcon: false,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            detailText,
+            style: TextStyle(
+              fontSize: 14,
+              color: AppColors.textPrimary,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.inviteTimestampWib(
+              WibDateTime.formatDayMonthYear(i.createdAtWib),
+              WibDateTime.formatClock(i.createdAtWib),
+            ),
+            key: ValueKey<String>('invite_time_${i.code}'),
+            style: TextStyle(
+              fontSize: 14,
+              color: AppColors.textSecondary,
+              fontFeatures: AppTypography.tabular,
+            ),
+          ),
+          if (canRevoke || canDecideInline) ...<Widget>[
+            const SizedBox(height: 10),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                if (canRevoke)
+                  OutlinedButton(
+                    key: ValueKey<String>('invite_revoke_${i.code}'),
+                    onPressed: _busy ? null : () => unawaited(_revoke(i)),
+                    child: Text(l10n.inviteRevokeAction),
+                  ),
+                if (canDecideInline) ...<Widget>[
+                  TextButton(
+                    key: ValueKey<String>('invite_reject_${i.code}'),
+                    onPressed: _busy
+                        ? null
+                        : () => unawaited(_decideInvite(i, approve: false)),
+                    child: Text(l10n.joinRequestReject),
+                  ),
+                  FilledButton(
+                    key: ValueKey<String>('invite_approve_${i.code}'),
+                    onPressed: _busy
+                        ? null
+                        : () => unawaited(_decideInvite(i, approve: true)),
+                    child: Text(l10n.joinRequestApprove),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final invite = _invite;
     final cloud = _rpc != null;
-    final warning = invite == null ? _warningFor(_position) : null;
+    final warning = invite == null ? _warningFor(l10n, _position) : null;
     final now = _repo.nowWib;
+    final committeeInvites = _repo.invites
+        .where((i) => i.kind == InviteKind.pengurus)
+        .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        if (cloud) CommitteeJoinRequestsCard(repository: _repo),
         if (widget.showTitle)
-          const _SheetTitle(
-            'Ajak pengurus',
-            'Pilih jabatan, isi nomor WhatsApp-nya, lalu kirim. Setelah orangnya membuka link, Anda tinggal menekan Setujui.',
-          ),
+          _SheetTitle(l10n.inviteSheetTitle, l10n.inviteSheetSubtitle),
+        if (cloud) CommitteeJoinRequestsCard(repository: _repo),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -978,13 +1218,34 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
         ),
         if (warning != null) ...<Widget>[
           const SizedBox(height: 12),
-          Text(
-            warning,
-            key: const ValueKey<String>('invite_warning_text'),
-            style: TextStyle(
-              color: AppColors.warningText,
-              fontSize: 14,
-              height: 1.4,
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.warningBg,
+              borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+              border: Border.all(color: AppColors.warningBorder),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Icon(
+                  Icons.info_outline_rounded,
+                  size: 18,
+                  color: AppColors.warningText,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    warning,
+                    key: const ValueKey<String>('invite_warning_text'),
+                    style: TextStyle(
+                      color: AppColors.warningText,
+                      fontSize: 14,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -1004,7 +1265,7 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
             const SizedBox(height: 12),
             AppPrimaryButton(
               key: const ValueKey<String>('invite_share_btn'),
-              label: 'Kirim lewat WhatsApp',
+              label: l10n.inviteSendWhatsApp,
               icon: Icons.send_rounded,
               onPressed: () => unawaited(_share(context, _message(invite))),
             ),
@@ -1018,54 +1279,20 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
             style: TextStyle(color: AppColors.dangerText),
           ),
         ],
-        const SizedBox(height: 16),
-        for (final i in _repo.invites.where(
-          (i) => i.kind == InviteKind.pengurus,
-        ))
-          ListTile(
-            key: ValueKey<String>('invite_row_${i.code}'),
-            contentPadding: EdgeInsets.zero,
-            dense: true,
-            leading: Icon(
-              i.isUsed ? Icons.check_circle_rounded : Icons.schedule_rounded,
-              color: i.isUsed ? AppColors.successText : AppColors.textMuted,
-            ),
-            title: Text('${i.position?.label ?? 'Pengurus'} · ${i.code}'),
-            subtitle: Text(
-              i.isUsed
-                  ? _openedLinkStatus(context.l10n, i)
-                  : i.isRevoked
-                  ? 'Dibatalkan'
-                  : !now.isBefore(i.expiresAtWib)
-                  ? 'Kedaluwarsa'
-                  : 'Menunggu dibuka',
-            ),
-            trailing: i.isUsableAt(now)
-                ? TextButton(
-                    onPressed: _busy ? null : () => unawaited(_revoke(i)),
-                    child: const Text('Batalkan'),
-                  )
-                : null,
-          ),
+        if (committeeInvites.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 20),
+          const Divider(height: 1),
+          const SizedBox(height: 16),
+          AppSectionHeader(title: l10n.inviteHistoryTitle),
+          const SizedBox(height: 12),
+          for (var idx = 0; idx < committeeInvites.length; idx++) ...<Widget>[
+            if (idx > 0) const SizedBox(height: 10),
+            _buildInviteHistoryCard(context, committeeInvites[idx], now),
+          ],
+        ],
       ],
     );
   }
-}
-
-/// 0118: what happened after someone opened a committee link. The Setujui
-/// and Tolak buttons are on the card at the top of the same sheet.
-String _openedLinkStatus(AppLocalizations l10n, ComplexInvite i) {
-  final name = (i.joinRequestName ?? '').trim();
-  if ((i.usedByName ?? '').isNotEmpty) {
-    return l10n.inviteRowJoined(i.usedByName!);
-  }
-  return switch (i.joinRequestStatus) {
-    'ditolak' => l10n.inviteRowRejected,
-    'kedaluwarsa' => l10n.inviteRowExpired,
-    'dibatalkan' => l10n.inviteRowCancelled,
-    'disetujui' => l10n.inviteRowJoined(name),
-    _ => l10n.inviteRowWaiting(name.isEmpty ? '-' : name),
-  };
 }
 
 /// Sheet helper for adding guards (Add Guard only — QR HP Pos & schedule

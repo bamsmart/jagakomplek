@@ -182,14 +182,23 @@ class AppSession extends ChangeNotifier {
 
   String? _pendingInviteCode;
 
+  /// Increments whenever a new non-empty `/gabung/KODE` link arrives while an
+  /// invite screen may already be mounted.
+  final ValueNotifier<int> pendingInviteSignal = ValueNotifier<int>(0);
+
   /// Code from a `/gabung/KODE` link opened before the join screen showed.
   /// Persisted to device storage so Safari iOS `signInWithRedirect` reloads
   /// never drop an active invite code.
   String? get pendingInviteCode => _pendingInviteCode;
   set pendingInviteCode(String? value) {
     final cleaned = value?.trim();
-    _pendingInviteCode = (cleaned == null || cleaned.isEmpty) ? null : cleaned;
+    final next = (cleaned == null || cleaned.isEmpty) ? null : cleaned;
+    final isNewCode = next != null && next != _pendingInviteCode;
+    _pendingInviteCode = next;
     unawaited(_persistPendingInviteCode(_pendingInviteCode));
+    if (isNewCode && !_disposed) {
+      pendingInviteSignal.value++;
+    }
   }
 
   /// Resident complex code passed from `JoinWithCodeView` to `RegisterHouseView`.
@@ -265,6 +274,41 @@ class AppSession extends ChangeNotifier {
   bool get isRestoringCloudSession => _restoringCloudSession;
   bool get isHydratingSnapshot => _hydratingSnapshot;
   bool get isUsingCachedOfflineSnapshot => _isUsingCachedOfflineSnapshot;
+
+  /// True when this session has an active, real cloud complex hydrated
+  /// (not demo mode and not the awaiting-auth placeholder complex).
+  bool get hasActiveCloudComplex {
+    if (_repository.isDemoMode) return false;
+    final id = _repository.config.complexId.trim();
+    return id.isNotEmpty && id != '00000000-0000-0000-0000-000000000000';
+  }
+
+  /// Default Home screen for the current session state (matching
+  /// [_homeRouteForProfile] for already-hydrated sessions).
+  AppRoute get currentHomeRoute {
+    if (_repository.isGuardPostDevice) {
+      return _repository.currentGuard != null
+          ? AppRoute.satpamHome
+          : AppRoute.satpamMasukShift;
+    }
+    if (!isSignedIn) return AppRoute.login;
+    if (!hasActiveCloudComplex) {
+      return pendingOrRejectedRegistration != null
+          ? AppRoute.wargaMenunggu
+          : AppRoute.startChoice;
+    }
+    final user = _repository.currentUser;
+    if (user.primaryRole == AppRole.satpam) {
+      return AppRoute.satpamHome;
+    }
+    if (!user.isApproved && !user.hasCommitteeRole) {
+      return AppRoute.wargaMenunggu;
+    }
+    if (user.hasCommitteeRole && user.houseIds.isEmpty) {
+      return AppRoute.pengurusDashboard;
+    }
+    return AppRoute.wargaHome;
+  }
   DateTime? get cachedSnapshotSavedAtUtc => _cachedSnapshotSavedAtUtc;
   String? get posRevokedReason => _posRevokedReason;
   AppException? get pendingCloudError => _pendingCloudError;
@@ -695,6 +739,11 @@ class AppSession extends ChangeNotifier {
         } else {
           pendingOrRejectedRegistration = null;
         }
+        if (cloudAuth != null &&
+            !_repository.isDemoMode &&
+            profile.registrationStatus == 'pending') {
+          unawaited(cloudAuth!.pushService.syncTokenIfPermitted());
+        }
         // No complex yet: go where the person asked to go before signing in,
         // or to the invite they opened; if the account has a pending or rejected
         // registration, return them to `wargaMenunggu` so they can track status,
@@ -784,6 +833,11 @@ class AppSession extends ChangeNotifier {
         openComplex(hydrated, initialRoute: targetRoute);
       }
 
+      if (!inPlaceIfSameComplex &&
+          cloudAuth != null &&
+          !_repository.isDemoMode) {
+        unawaited(cloudAuth!.pushService.syncTokenIfPermitted());
+      }
       if (_repository.syncQueue.pendingCount > 0) {
         unawaited(flushOfflineQueueWithBackoff());
       }
@@ -1777,6 +1831,7 @@ class AppSession extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    pendingInviteSignal.dispose();
     _realtimeDebounceTimer?.cancel();
     _offlineRetryTimer?.cancel();
     unawaited(_connectivitySubscription?.cancel());
