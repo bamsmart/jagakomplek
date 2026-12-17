@@ -195,6 +195,25 @@ final class BillingEngine {
     return RupiahFormatter.withUniqueCode(netDue, house.uniqueCode);
   }
 
+  /// Splits a resident transfer into the dues portion and the unique-code
+  /// portion. The unique code is only a marker that helps the treasurer match
+  /// bank mutations: it is never required. The code is counted only when the
+  /// transfer still covers [dueIdr] after taking it out, so a transfer of
+  /// exactly the bill (without the code) is never turned into an underpayment.
+  ({int baseAmountIdr, int uniqueCodeIdr}) splitUniqueCode({
+    required int totalTransferIdr,
+    required int dueIdr,
+    required int uniqueCode,
+  }) {
+    if (uniqueCode > 0 && totalTransferIdr - uniqueCode >= dueIdr) {
+      return (
+        baseAmountIdr: totalTransferIdr - uniqueCode,
+        uniqueCodeIdr: uniqueCode,
+      );
+    }
+    return (baseAmountIdr: totalTransferIdr, uniqueCodeIdr: 0);
+  }
+
   /// Allocates a verified payment amount across unpaid bills for [house],
   /// filling the oldest arrears first (including cross-year arrears).
   ///
@@ -245,7 +264,12 @@ final class BillingEngine {
         house.uniqueCode > 0 &&
         receivedTransferIdr >= house.uniqueCode &&
         (receivedTransferIdr % 1000) == house.uniqueCode;
-    if (matchesExactCode || matchesSuffix) {
+    // The unique code is only a marker: never strip it when that would turn a
+    // transfer that covers the bill into an underpayment.
+    final strippingCausesShortfall =
+        availableFunds >= totalDue &&
+        availableFunds - house.uniqueCode < totalDue;
+    if ((matchesExactCode || matchesSuffix) && !strippingCausesShortfall) {
       uniqueCodeIncomeIdr = house.uniqueCode;
       availableFunds -= house.uniqueCode;
     }
@@ -383,12 +407,8 @@ final class BillingEngine {
           !m.mutationDateWib.isAfter(maxDate),
     );
 
-    if (candidate.uniqueCodeIdr == 0 ||
-        (candidate.baseAmountIdr > 0 &&
-            candidate.totalTransferIdr !=
-                candidate.baseAmountIdr + candidate.uniqueCodeIdr)) {
-      reasons.add('Tanpa kode unik · cek manual');
-    }
+    // A transfer without the house unique code is fine (the code is only a
+    // marker for matching mutations), so it is not flagged as suspicious.
 
     return ProofCheckResult(
       isFlaggedSuspicious: reasons.isNotEmpty,

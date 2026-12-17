@@ -1262,9 +1262,6 @@ class _PayDuesViewState extends State<PayDuesView> {
             proofSignatures: _draft.proofBytes != null
                 ? _draft.proofSignatures
                 : null,
-            baseAmountIdr: transferredIdr >= quote.exactTransferIdr
-                ? transferredIdr - house.uniqueCode
-                : transferredIdr,
             note: note,
             proofCheckScore: proofCheckScore,
             proofCheckVerdict: proofCheckVerdict,
@@ -1375,6 +1372,7 @@ class _PayDuesViewState extends State<PayDuesView> {
       likeness = ReceiptLikenessChecker.check(
         ocrText: ocrText,
         expectedAmountIdr: quote.exactTransferIdr,
+        minAcceptedAmountIdr: quote.minTransferIdr,
         complexAccounts: accounts,
         selectedAccount: selectedAcc,
         ocrAvailable: !kIsWeb,
