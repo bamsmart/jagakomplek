@@ -4,3 +4,6 @@ void showWebForegroundNotification({
   required String body,
   required Map<String, dynamic> data,
 }) {}
+
+/// Only the web build registers a messaging service worker.
+Future<bool> ensureWebMessagingServiceWorker() async => true;

@@ -52,4 +52,45 @@
       return false;
     });
   };
+
+  // Firebase registers its messaging worker inside getToken() and then asks
+  // the push manager to subscribe. On a first visit (or right after an app
+  // update) that worker is still installing, so Chrome answers "Subscription
+  // failed - no active Service Worker" and activation fails. Register it here
+  // with the same URL and scope Firebase uses, and wait until it is active,
+  // so getToken() finds a ready worker.
+  var FCM_SW_URL = '/firebase-messaging-sw.js';
+  var FCM_SW_SCOPE = '/firebase-cloud-messaging-push-scope';
+
+  function waitUntilActive(reg, timeoutMs) {
+    if (reg.active) return Promise.resolve(true);
+    var sw = reg.installing || reg.waiting;
+    if (!sw) return Promise.resolve(!!reg.active);
+    return new Promise(function (resolve) {
+      var done = false;
+      function finish(ok) {
+        if (done) return;
+        done = true;
+        sw.removeEventListener('statechange', onChange);
+        resolve(ok);
+      }
+      function onChange() {
+        if (sw.state === 'activated') finish(true);
+        if (sw.state === 'redundant') finish(false);
+      }
+      sw.addEventListener('statechange', onChange);
+      setTimeout(function () { finish(!!reg.active); }, timeoutMs);
+    });
+  }
+
+  window.jkEnsureMessagingServiceWorker = function () {
+    if (!('serviceWorker' in navigator)) return Promise.resolve(false);
+    return navigator.serviceWorker
+      .register(FCM_SW_URL, { scope: FCM_SW_SCOPE })
+      .then(function (reg) { return waitUntilActive(reg, 10000); })
+      .catch(function (e) {
+        console.warn('Service worker notifikasi gagal dipasang:', e);
+        return false;
+      });
+  };
 })();

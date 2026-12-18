@@ -39,3 +39,24 @@ void showWebForegroundNotification({
     debugPrint('Skip foreground web notification: $err');
   }
 }
+
+/// Defined in `web/push_foreground.js`.
+@JS('jkEnsureMessagingServiceWorker')
+external JSPromise<JSBoolean> _jkEnsureMessagingServiceWorker();
+
+/// Registers `firebase-messaging-sw.js` and waits until it is active, so the
+/// first `getToken()` does not fail with "no active Service Worker".
+/// Returns false when the worker could not be made ready; `getToken()` still
+/// runs then and reports its own error.
+Future<bool> ensureWebMessagingServiceWorker() async {
+  try {
+    final ok = await _jkEnsureMessagingServiceWorker().toDart.timeout(
+      const Duration(seconds: 12),
+    );
+    return ok.toDart;
+  } catch (err) {
+    // Script not loaded (old cached index.html) or no service worker support.
+    debugPrint('Skip messaging service worker warm-up: $err');
+    return false;
+  }
+}

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -86,12 +87,18 @@ class _FakeFirebaseMessaging extends Fake implements FirebaseMessaging {
     return _settings(requestPermissionResult);
   }
 
+  /// Errors thrown by the next `getToken()` calls, in order.
+  final List<Object> getTokenErrors = <Object>[];
+
   @override
   Future<String?> getToken({
     String? vapidKey,
     String? serviceWorkerScriptPath,
   }) async {
     getTokenCalls++;
+    if (getTokenErrors.isNotEmpty) {
+      throw getTokenErrors.removeAt(0);
+    }
     return tokenToReturn;
   }
 
@@ -194,6 +201,91 @@ void main() {
         expect(transport.calls, isEmpty);
       },
     );
+
+    test(
+      'requestPermissionAndRegister mengulang getToken sekali saat service worker belum aktif',
+      () async {
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+        final transport = _RecordingRpcTransport();
+        final messaging = _FakeFirebaseMessaging()
+          ..getTokenErrors.add(
+            FirebaseException(
+              plugin: 'firebase_messaging',
+              code: 'token-subscribe-failed',
+              message:
+                  "AbortError: Failed to execute 'subscribe' on 'PushManager': "
+                  'Subscription failed - no active Service Worker',
+            ),
+          );
+        final push = PushNotificationService(
+          rpcGateway: SupabaseRpcGateway(transport),
+          messaging: messaging,
+          retryDelay: Duration.zero,
+        );
+        addTearDown(() async {
+          await push.dispose();
+          await messaging.dispose();
+        });
+
+        final res = await push.requestPermissionAndRegister();
+        expect(res.isSuccess, isTrue);
+        expect(messaging.getTokenCalls, 2);
+        expect(transport.calls.single.fn, 'upsert_push_token');
+      },
+    );
+
+    test(
+      'requestPermissionAndRegister tidak menampilkan "kendala pada server" untuk error FCM',
+      () async {
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+        final transport = _RecordingRpcTransport();
+        final messaging = _FakeFirebaseMessaging()
+          ..getTokenErrors.addAll(<Object>[
+            FirebaseException(
+              plugin: 'firebase_messaging',
+              code: 'token-subscribe-failed',
+              message: 'Registration failed - push service error',
+            ),
+            FirebaseException(
+              plugin: 'firebase_messaging',
+              code: 'token-subscribe-failed',
+              message: 'Registration failed - push service error',
+            ),
+          ]);
+        final push = PushNotificationService(
+          rpcGateway: SupabaseRpcGateway(transport),
+          messaging: messaging,
+          retryDelay: Duration.zero,
+        );
+        addTearDown(() async {
+          await push.dispose();
+          await messaging.dispose();
+        });
+
+        final res = await push.requestPermissionAndRegister();
+        expect(res.isFailure, isTrue);
+        expect(res.errorOrNull?.code, 'NOTIF_PUSH_SERVICE');
+        expect(res.errorOrNull?.message, isNot(contains('server')));
+        expect(res.errorOrNull?.message, contains('token-subscribe-failed'));
+        expect(transport.calls, isEmpty);
+      },
+    );
+
+    test('PushErrorMapper memetakan izin diblokir dan error tak dikenal', () {
+      final blocked = PushErrorMapper.map(
+        FirebaseException(
+          plugin: 'firebase_messaging',
+          code: 'permission-blocked',
+          message: 'The notification permission was not granted and blocked.',
+        ),
+      );
+      expect(blocked.code, 'NOTIF_DENIED');
+
+      final unknown = PushErrorMapper.map(Exception('weird'));
+      expect(unknown.code, 'FCM_TOKEN_FAILED');
+      expect(unknown.message, isNot(contains('server')));
+      expect(PushErrorMapper.isRetryable(Exception('weird')), isFalse);
+    });
 
     test(
       'syncTokenIfPermitted menyinkronkan token setelah login tanpa memunculkan prompt izin',

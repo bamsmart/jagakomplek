@@ -97,6 +97,117 @@ final class PushRouteResolver {
   }
 }
 
+/// Turns errors from the browser / Firebase Messaging token request into a
+/// message the resident can act on (F6.8).
+///
+/// Without this every `getToken()` failure fell through to the Supabase error
+/// mapper and showed "Terjadi kendala pada server", although the server was
+/// never called. The short code at the end lets the team tell causes apart
+/// from a screenshot.
+final class PushErrorMapper {
+  const PushErrorMapper._();
+
+  static AppException map(Object error) {
+    if (error is AppException) return error;
+    final raw = error.toString();
+    final lower = raw.toLowerCase();
+    final code = _code(raw);
+
+    if (lower.contains('permission-blocked') ||
+        lower.contains('permission denied') ||
+        lower.contains('notallowederror')) {
+      return AppException(
+        code: 'NOTIF_DENIED',
+        message:
+            'Izin notifikasi diblokir browser. Buka ikon gembok di samping '
+            'alamat situs → Notifikasi → Izinkan, lalu coba lagi. ($code)',
+      );
+    }
+    if (lower.contains('permission-default')) {
+      return AppException(
+        code: 'NOTIF_NOT_ANSWERED',
+        message:
+            'Izin notifikasi belum dipilih. Ketuk Aktifkan lagi lalu pilih '
+            '"Izinkan". ($code)',
+      );
+    }
+    if (lower.contains('unsupported-browser') ||
+        lower.contains('only-available-in-window') ||
+        (lower.contains('pushmanager') && lower.contains('undefined'))) {
+      return AppException(
+        code: 'NOTIF_UNSUPPORTED',
+        message:
+            'Browser ini belum mendukung notifikasi. Buka lewat Chrome terbaru, '
+            'atau pasang aplikasi Android Jaga Komplek. ($code)',
+      );
+    }
+    if (lower.contains('push service error') ||
+        lower.contains('push service not available')) {
+      return AppException(
+        code: 'NOTIF_PUSH_SERVICE',
+        message:
+            'Layanan push di browser ini tidak tersedia (sering terjadi di '
+            'browser bawaan HP tanpa layanan Google). Coba buka di Chrome, '
+            'atau pasang aplikasi Android Jaga Komplek. ($code)',
+      );
+    }
+    if (lower.contains('service worker') ||
+        lower.contains('serviceworker') ||
+        lower.contains('failed-service-worker-registration')) {
+      return AppException(
+        code: 'NOTIF_SW_NOT_READY',
+        message:
+            'Notifikasi belum siap di browser ini. Muat ulang halaman lalu '
+            'ketuk Aktifkan lagi. ($code)',
+      );
+    }
+    if (lower.contains('network') ||
+        lower.contains('failed to fetch') ||
+        lower.contains('timeout')) {
+      return AppException(
+        code: 'NOTIF_NETWORK',
+        message:
+            'Koneksi terputus saat mendaftarkan notifikasi. Periksa sinyal '
+            'lalu coba lagi. ($code)',
+      );
+    }
+    if (kDebugMode) {
+      final safe = SensitiveRedactor.redact(raw, singleLine: true);
+      debugPrint('PushErrorMapper FCM_TOKEN_FAILED: $safe');
+    }
+    return AppException(
+      code: 'FCM_TOKEN_FAILED',
+      message:
+          'Notifikasi gagal didaftarkan di perangkat ini. Muat ulang halaman '
+          'lalu coba lagi. ($code)',
+    );
+  }
+
+  /// Whether one more `getToken()` attempt after a short pause may succeed:
+  /// the messaging worker was still activating, or the push subscription was
+  /// aborted mid-way.
+  static bool isRetryable(Object error) {
+    final lower = error.toString().toLowerCase();
+    return lower.contains('no active service worker') ||
+        lower.contains('aborterror') ||
+        lower.contains('token-subscribe-failed') ||
+        lower.contains('failed-service-worker-registration');
+  }
+
+  /// `[firebase_messaging/token-subscribe-failed] ...` → `token-subscribe-failed`.
+  static String _code(String raw) {
+    final bracket = RegExp(
+      r'\[(?:firebase_)?messaging/([a-z0-9-]+)\]',
+    ).firstMatch(raw);
+    if (bracket != null) return 'kode: ${bracket.group(1)}';
+    final plain = RegExp(r'messaging/([a-z0-9-]+)').firstMatch(raw);
+    if (plain != null) return 'kode: ${plain.group(1)}';
+    final dom = RegExp(r'([A-Z][A-Za-z]+Error)').firstMatch(raw);
+    if (dom != null) return 'kode: ${dom.group(1)}';
+    return 'kode: fcm';
+  }
+}
+
 /// Manages Firebase Cloud Messaging (Android + Web Push PWA) and local
 /// notification channels without requesting `POST_NOTIFICATIONS` on cold start
 /// (F6.1–F6.3, F6.6–F6.8).
@@ -104,6 +215,7 @@ class PushNotificationService {
   PushNotificationService({
     required this.rpcGateway,
     this.webVapidKey = '',
+    this.retryDelay = const Duration(seconds: 2),
     FirebaseMessaging? messaging,
     FlutterLocalNotificationsPlugin? localNotifications,
   }) : _messaging = messaging ?? FirebaseMessaging.instance,
@@ -111,6 +223,9 @@ class PushNotificationService {
 
   final SupabaseRpcGateway rpcGateway;
   final String webVapidKey;
+
+  /// Pause before the single `getToken()` retry (see [PushErrorMapper.isRetryable]).
+  final Duration retryDelay;
   final FirebaseMessaging _messaging;
   final FlutterLocalNotificationsPlugin _local;
 
@@ -336,7 +451,25 @@ class PushNotificationService {
     }
   }
 
-  Future<String?> _fetchFcmToken() {
+  Future<String?> _fetchFcmToken() async {
+    if (kIsWeb) {
+      await ensureWebMessagingServiceWorker();
+    }
+    try {
+      return await _getTokenOnce();
+    } catch (err) {
+      if (!PushErrorMapper.isRetryable(err)) rethrow;
+      final safe = SensitiveRedactor.redact('$err', singleLine: true);
+      debugPrint('Retry FCM getToken after: $safe');
+      await Future<void>.delayed(retryDelay);
+      if (kIsWeb) {
+        await ensureWebMessagingServiceWorker();
+      }
+      return _getTokenOnce();
+    }
+  }
+
+  Future<String?> _getTokenOnce() {
     // ignore: deprecated_member_use
     return _messaging.getToken(
       vapidKey: kIsWeb && webVapidKey.isNotEmpty ? webVapidKey : null,
@@ -630,6 +763,21 @@ class PushNotificationService {
         );
       }
 
+      // Chrome may close the prompt by itself ("quiet" notification UI) or
+      // the user may dismiss it: the permission stays "default" and
+      // getToken() would fail with `permission-default`.
+      if (kIsWeb &&
+          settings.authorizationStatus == AuthorizationStatus.notDetermined) {
+        return const AppFailure<String>(
+          AppException(
+            code: 'NOTIF_NOT_ANSWERED',
+            message:
+                'Izin notifikasi belum dipilih. Ketuk Aktifkan lagi lalu pilih "Izinkan". '
+                'Jika tidak muncul, ketuk ikon gembok di samping alamat situs → Notifikasi → Izinkan.',
+          ),
+        );
+      }
+
       if (!kIsWeb) {
         try {
           final androidPlugin = _local
@@ -647,6 +795,8 @@ class PushNotificationService {
       final String token;
       try {
         token = (await _fetchFcmToken())?.trim() ?? '';
+      } catch (err) {
+        return AppFailure<String>(PushErrorMapper.map(err));
       } finally {
         _isRegisteringManually = false;
       }
@@ -672,6 +822,13 @@ class PushNotificationService {
       await _persistToken(token);
       return AppSuccess<String>(token);
     } catch (err) {
+      final raw = '$err';
+      // Permission prompt / Firebase errors are not server errors.
+      if (raw.contains('firebase_messaging/') ||
+          raw.contains('messaging/') ||
+          raw.contains('Notification')) {
+        return AppFailure<String>(PushErrorMapper.map(err));
+      }
       return AppFailure<String>(SupabaseErrorMapper.map(err));
     }
   }
