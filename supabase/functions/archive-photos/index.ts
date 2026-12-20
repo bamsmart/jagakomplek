@@ -44,7 +44,7 @@ async function ensureDriveFolder(
   name: string,
   parentId?: string,
 ): Promise<string> {
-  const safeName = name.replace(/'/g, "\\'");
+  const safeName = name.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
   const parentClause = parentId ? ` and '${parentId}' in parents` : "";
   const query = encodeURIComponent(
     `mimeType='application/vnd.google-apps.folder' and name='${safeName}' and trashed=false${parentClause}`,
@@ -331,14 +331,18 @@ Deno.serve(async (req: Request) => {
     );
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    await supabase.from("job_runs").insert({
-      job_name: "archive-photos",
-      status: "failed",
-      summary: { skipped_unconfigured: message === "DRIVE_OAUTH_NOT_CONFIGURED" },
-      error_message: message,
-      started_at: startedAt,
-      finished_at: new Date().toISOString(),
-    });
+    try {
+      await supabase.from("job_runs").insert({
+        job_name: "archive-photos",
+        status: "failed",
+        summary: { skipped_unconfigured: message === "DRIVE_OAUTH_NOT_CONFIGURED" },
+        error_message: message,
+        started_at: startedAt,
+        finished_at: new Date().toISOString(),
+      });
+    } catch (_) {
+      // Ignore logging failure when database is unreachable.
+    }
     console.error("archive-photos error:", message);
     const publicError =
       message === "DRIVE_OAUTH_NOT_CONFIGURED"

@@ -237,7 +237,9 @@ class OfflineSyncQueue extends ChangeNotifier {
   Future<int> restore() async {
     final store = storage;
     if (store == null) return 0;
+    final restoreGeneration = _generation;
     final snapshot = await store.load();
+    if (_generation != restoreGeneration) return 0;
     _acknowledgedReceipts.addAll(snapshot.receipts);
     var added = 0;
     for (final item in snapshot.items) {

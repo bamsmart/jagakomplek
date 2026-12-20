@@ -197,7 +197,11 @@ class MainActivity : FlutterFragmentActivity() {
     private fun handleShareBytes(call: MethodCall, result: MethodChannel.Result) {
         val bytes = call.argument<ByteArray>("bytes")
         val rawName = call.argument<String>("fileName").orEmpty().ifBlank { "export.xlsx" }
-        val safeName = rawName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val sanitizedName = rawName
+            .replace(Regex("\\.\\.+"), "_")
+            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .trim('.')
+        val safeName = sanitizedName.ifBlank { "export.xlsx" }
         val mimeType = call.argument<String>("mimeType").orEmpty().ifBlank { "application/octet-stream" }
         val subject = call.argument<String>("subject").orEmpty()
         if (bytes == null || bytes.isEmpty()) {

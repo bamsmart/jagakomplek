@@ -476,6 +476,9 @@ class AppSession extends ChangeNotifier {
     if (user == null) {
       final endedByItself = _hadFirebaseUser && !_signingOutOnPurpose;
       _hadFirebaseUser = false;
+      if (_signingOutOnPurpose) {
+        return;
+      }
       if (endedByItself) {
         unawaited(_rememberSignedIn(false));
         _pendingCloudError = const AppException(
@@ -495,6 +498,7 @@ class AppSession extends ChangeNotifier {
       }
       unawaited(_snapshotCache.clear());
       unawaited(_repository.syncQueue.clear());
+      unawaited(BiometricUnlockService.instance.clearAll());
       final blobStore = cloudAuth?.dataGateway.photoBlobStore;
       if (blobStore != null) {
         unawaited(blobStore.clear());
@@ -506,6 +510,13 @@ class AppSession extends ChangeNotifier {
       _pendingRealtimeSlices.clear();
       _needsFullRefresh = false;
       _lastServerSyncUtc = null;
+      _lastHydratedAtUtc = null;
+      _lastPosTouchUtc = null;
+      pendingOrRejectedRegistration = null;
+      activeJoinCode = null;
+      rejectedRegistration = null;
+      postLoginIntent = null;
+      inviteAcceptedBeforeSignIn = false;
       _isUsingCachedOfflineSnapshot = false;
       _cachedSnapshotSavedAtUtc = null;
       if (!_repository.isDemoMode) {
@@ -1832,6 +1843,15 @@ class AppSession extends ChangeNotifier {
     final res = await rpc.switchActiveComplex(complexId);
     if (res.isSuccess) {
       _sessionEpoch++;
+      _realtimeDebounceTimer?.cancel();
+      _offlineRetryTimer?.cancel();
+      _pendingRealtimeSlices.clear();
+      _needsFullRefresh = false;
+      _lastServerSyncUtc = null;
+      _lastHydratedAtUtc = null;
+      _lastPosTouchUtc = null;
+      _isUsingCachedOfflineSnapshot = false;
+      _cachedSnapshotSavedAtUtc = null;
       _activeCloudComplexId = complexId;
       await refreshCloudMemberships();
       if (!_repository.isDemoMode) {
@@ -1860,6 +1880,9 @@ class AppSession extends ChangeNotifier {
     _pendingRealtimeSlices.clear();
     _needsFullRefresh = false;
     _lastServerSyncUtc = null;
+    _lastHydratedAtUtc = null;
+    _lastPosTouchUtc = null;
+    pendingOrRejectedRegistration = null;
     activeJoinCode = null;
     rejectedRegistration = null;
     // The next person on this phone must not inherit a screen or an invite

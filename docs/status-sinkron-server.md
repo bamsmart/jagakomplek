@@ -2,7 +2,7 @@
 
 Dokumen ini mencatat daftar aksi di `KomplekRepository` dan UI (`SupabaseRpcGateway`) serta status keterhubungannya ke server Supabase (RPC / PostgREST / Storage).
 
-Tanggal diperbarui: 16 Desember 2026 (tabel 1A dan 1B dari evaluasi 14 Des 2026, migrasi `0001`–`0046`; tabel 1C menambah RPC dari serah terima jabatan dan perbaikan keamanan, migrasi `0078`–`0106` di `main`)
+Tanggal diperbarui: 20 Desember 2026 (tabel 1A dan 1B mencakup migrasi `0001`–`0046`; tabel 1C mencakup serah terima jabatan, seluruh perbaikan keamanan AB-01..AB-31, perapian sinkron/onboarding/FCM, kode unik, dan ubah nama perumahan pada migrasi `0078`–`0125` di `main`)
 
 ---
 
@@ -37,7 +37,7 @@ Tanggal diperbarui: 16 Desember 2026 (tabel 1A dan 1B dari evaluasi 14 Des 2026,
 | `requestCashAdvance` / `approveCashAdvance` | Kasbon Satpam (S17/P12) | `cash_advances` | `request_cash_advance`, `approve_cash_advance` | **Cloud** (`0043`) |
 | `requestLeaveOrSwap` / `claimShiftOffer` / `approveShiftOffer` | Izin & Tawaran Shift (S12/S13/P09) | `leave_requests`, `shift_offers`, `shift_assignments` | `request_leave_or_swap`, `claim_shift_offer_v2`, `approve_shift_offer` | **Cloud** (`0043`) |
 | `submitGuardRatings` / `updateCoordinatorRating` / `lockMonthlyGuardRatings` | Rating Satpam (W23/P27) | `ratings`, `configurations` | `submit_guard_ratings`, `update_coordinator_rating`, `lock_monthly_guard_ratings` | **Cloud** (`0043`) |
-| `recordCashPaymentByCommittee` | Pembayaran Tunai (P06) | `payments`, `bills`, `transactions` | `record_cash_payment` | **Cloud** (`0044`) |
+| `recordCashPaymentByCommittee` / `reverseCashPaymentByCommittee` | Pembayaran Tunai (P06) | `payments`, `bills`, `transactions` | `record_cash_payment`, `reverse_cash_payment` | **Cloud** (`0044`, `0064`, `0112`) |
 | `recordOtherIncome` / `createAccountTransfer` / `approveSecondExpense` | Keuangan Lanjutan (P15/P16) | `transactions` | `record_other_income`, `create_account_transfer`, `approve_second_expense` | **Cloud** (`0044`) |
 | `submitReconciliation` / `markReconciliationAudited` | Rekonsiliasi Bank (P17) | `reconciliations` | `submit_reconciliation`, `mark_reconciliation_audited` | **Cloud** (`0044`) |
 | `closeMonthlyBookAndPublish` / `markReportAudited` | Tutup Buku & Audit (P18) | `published_reports` | `close_monthly_book`, `mark_report_audited` | **Cloud** (`0044`) |
@@ -58,28 +58,33 @@ Tanggal diperbarui: 16 Desember 2026 (tabel 1A dan 1B dari evaluasi 14 Des 2026,
 | Satpam, Shift & Analitik (`complex_setup_view.dart`, `guard_readiness_actions.dart`, `guard_analytics_view.dart`, `admin_onboarding_views.dart`) | `set_shift_configs`, `publish_shift_schedule`, `add_guard_quick`, `accept_guard_invite`, `reset_guard_pin`, `set_guard_rate`, `assign_shift_guard`, `guard_end_shift`, `upsert_checkpoint`, `deactivate_checkpoint`, `guard_schedule_analytics`, `create_pos_pairing_code`, `pair_pos_device`, `revoke_pos_device` | **Cloud** |
 | Sistem & Akun (`admin_governance_setup_views.dart`, `app_session.dart`) | `get_system_capacity_metrics`, `request_account_deletion`, `my_complexes`, `switch_active_complex`, `get_my_session_profile`, `upsert_push_token`, `delete_push_token`, `log_client_error` | **Cloud** |
 
-### 1C. RPC baru untuk serah terima jabatan dan perbaikan keamanan (16 Des 2026)
+### 1C. RPC serah terima jabatan, keamanan, onboarding, & pemantapan (`0078`–`0125`)
 
-Semua dipanggil lewat `SupabaseRpcGateway`, kecuali `list_contacts` yang lewat `supabase_data_gateway.dart`.
+Semua dipanggil lewat `SupabaseRpcGateway`, kecuali `list_contacts` dan `list_shared_committee_houses` yang lewat `supabase_data_gateway.dart`.
 
 | Fitur | RPC | Migrasi |
 |---|---|---|
 | Serah terima jabatan (PR #45) | `initiate_committee_handover_v2`, `respond_committee_handover`, `cancel_committee_handover`, `complete_committee_handover`, `list_my_handovers`, `list_handover_candidates`, `add_handover_successor_account`, `confirm_handover_balance`, `record_handover_balance_transfer`, `explain_handover_variance`, `resign_from_committee` | `0078` |
-| Undangan pengurus perlu persetujuan (AB-01) | `list_committee_join_requests`, `decide_committee_join_request` | `0079` |
+| Undangan pengurus perlu persetujuan, batal sendiri, & tanpa wajib WA (AB-01) | `list_committee_join_requests`, `decide_committee_join_request`, `cancel_my_committee_join_request` | `0079`, `0118`, `0121`, `0123` |
 | Ganti rekening tujuan iuran (AB-02) | `request_bank_account_change`, `decide_bank_account_change`, `cancel_bank_account_change`, `list_bank_account_changes` | `0080` |
 | HP Pos perlu persetujuan (AB-11) | `approve_pos_device`, `my_pos_pairing_status`, `pos_pairing_code_status` | `0087` |
 | Link satpam dikonfirmasi (AB-14) | `list_guard_link_requests`, `decide_guard_link`, `renew_guard_invite` | `0090` |
-| Persetujuan keuangan pengurus inti kedua (AB-26, AB-09) | `list_finance_approvals`, `decide_finance_approval` | `0091`, `0095` |
+| Persetujuan keuangan pengurus inti kedua (AB-26, AB-09, AB-24) | `list_finance_approvals`, `decide_finance_approval` | `0091`, `0095`, `0109`, `0113` |
 | Buka batas revisi bukti bayar (AB-08) | `request_payment_revision_reset`, `reset_payment_revision_limit` | `0094` |
-| Kontak terbatas (AB-12) | `list_contacts` | `0096` |
+| Kontak terbatas berbasis WIB (AB-12) | `list_contacts` | `0096`, `0115` |
 | QR pos patroli | `list_checkpoint_qr_codes` | `0098` |
 | Pemberhentian pengurus (AB-21) | `request_committee_removal`, `approve_committee_removal`, `cancel_committee_removal`, `list_committee_removal_requests` | `0105` |
-| PIN satpam per aksi di HP Pos (AB-27) | `confirm_guard_pin` | `0106` |
-
-PR #55 (belum di-merge) tidak menambah RPC baru yang dipanggil aplikasi. Perubahannya ada di fungsi yang sudah ada: `submit_guard_ratings`, `report_unauthorized_shift_checkin`, `publish_announcement`, `upsert_complex_link`, `upsert_push_token`, dan `decide_finance_approval` (dipakai juga untuk menyetujui pengumuman yang ditahan).
+| PIN satpam per aksi di HP Pos (AB-27) | `confirm_guard_pin` | `0106`, `0114` |
+| Penilaian satpam jendela tgl 20–akhir bulan, "Bukan saya" < 12 jam, pengumuman sensitif, cleanup token push (AB-22..AB-25) | Pembaruan fungsi `submit_guard_ratings`, `report_unauthorized_shift_checkin`, `publish_announcement`, `upsert_complex_link`, `upsert_push_token`, `decide_finance_approval` | `0107`–`0110` |
+| Delta sync penuh semua tabel & perbaikan `get_my_onboarding_state` | `get_changes_since`, `get_my_onboarding_state` | `0116`, `0117` |
+| Peringatan rumah ganda pengurus | `list_shared_committee_houses` | `0120` |
+| Jadwal cron & dispatch FCM idempoten | `app.ensure_cron_schedules` (18 jadwal), trigger `notification_outbox` interaktif | `0122`, `0123` |
+| Kode unik penanda mutasi | `verify_payment_atomic` (`app.verify_payment_atomic_impl`) | `0124` |
+| Ubah nama perumahan | `rename_complex` | `0125` |
 
 ---
 
-## 2. Catatan Cakupan
+## 2. Catatan Cakupan & Ketahanan Sinkronisasi
 
-Seluruh aksi operasional utama pada `KomplekRepository` dan UI kini sudah memiliki jalur RPC ke Supabase (`0001`–`0046`). *(Catatan: `applyRateChangeProposal` memakai `set_fee_rate` yang dipanggil langsung dari dialog UI).*
+- Seluruh aksi operasional utama pada `KomplekRepository` dan UI kini sudah memiliki jalur RPC ke Supabase (`0001`–`0125`). *(Catatan: `applyRateChangeProposal` memakai `set_fee_rate` yang dipanggil langsung dari dialog UI).*
+- **Ketahanan offline & rollback lokal (20 Des 2026):** `LocalSnapshotCache` (`local_snapshot_cache.dart`) kini menyimpan dan memulihkan seluruh slice `RemoteComplexSnapshot` (termasuk komponen/tarif iuran, saldo awal, rekonsiliasi, laporan diterbitkan, tarif/kasbon satpam, aktivitas tambahan, dan buku poin), `OfflineSyncQueue.restore()` terlindung dari race dengan `clear()`, dan seluruh mutasi optimistik cloud pada `KomplekRepository` melakukan rollback berbasis `id` (bukan indeks list) saat RPC gagal.

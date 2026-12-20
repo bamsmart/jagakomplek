@@ -149,6 +149,8 @@
           overlay.appendChild(shutterBtn);
           document.body.appendChild(overlay);
 
+          var settled = false;
+
           function stopAndClose() {
             try {
               stream.getTracks().forEach(function (t) { t.stop(); });
@@ -158,23 +160,36 @@
             }
           }
 
-          cancelBtn.addEventListener('click', function () {
+          function finishResolve(value) {
+            if (settled) return;
+            settled = true;
             stopAndClose();
-            resolve(null);
+            resolve(value);
+          }
+
+          function finishReject(err) {
+            if (settled) return;
+            settled = true;
+            stopAndClose();
+            reject(err);
+          }
+
+          cancelBtn.addEventListener('click', function () {
+            finishResolve(null);
           });
 
           shutterBtn.addEventListener('click', function () {
-            var w = video.videoWidth || 640;
-            var h = video.videoHeight || 480;
+            if (settled || shutterBtn.disabled) return;
+            if (!video.videoWidth || !video.videoHeight) {
+              return;
+            }
+            shutterBtn.disabled = true;
+            shutterBtn.textContent = 'Memproses...';
+            var w = video.videoWidth;
+            var h = video.videoHeight;
             compressImageSourceToJpegBytes(video, w, h, maxDim, quality).then(
-              function (bytes) {
-                stopAndClose();
-                resolve(bytes);
-              },
-              function (err) {
-                stopAndClose();
-                reject(err);
-              }
+              finishResolve,
+              finishReject
             );
           });
         });

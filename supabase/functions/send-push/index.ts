@@ -9,6 +9,7 @@ import {
   jsonResponse,
   mintGoogleAccessToken,
   parseServiceAccount,
+  timingSafeEqualStrings,
 } from '../_shared/firebase_admin.ts';
 import { isDeadFcmToken } from '../_shared/fcm_errors.ts';
 
@@ -30,26 +31,14 @@ interface PushTokenRow {
   platform: 'android' | 'web';
 }
 
-function timingSafeEqualStr(a: string, b: string): boolean {
-  const enc = new TextEncoder();
-  const ab = enc.encode(a);
-  const bb = enc.encode(b);
-  if (ab.length !== bb.length) return false;
-  let diff = 0;
-  for (let i = 0; i < ab.length; i++) {
-    diff |= ab[i] ^ bb[i];
-  }
-  return diff === 0;
-}
-
 function isAuthorized(req: Request, serviceKey: string): boolean {
   const cronSecret = (Deno.env.get('CRON_SECRET') ?? '').trim();
   const providedCron = (req.headers.get('x-cron-secret') ?? '').trim();
-  if (cronSecret.length > 0 && providedCron.length > 0 && timingSafeEqualStr(providedCron, cronSecret)) {
+  if (cronSecret.length > 0 && providedCron.length > 0 && timingSafeEqualStrings(providedCron, cronSecret)) {
     return true;
   }
   const auth = req.headers.get('Authorization') ?? '';
-  return timingSafeEqualStr(auth, `Bearer ${serviceKey}`);
+  return timingSafeEqualStrings(auth, `Bearer ${serviceKey}`);
 }
 
 const COMMITTEE_ROLES = new Set([
@@ -264,6 +253,9 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
+  if (req.method !== 'POST') {
+    return jsonResponse({ ok: false, error: 'Method not allowed' }, 405);
+  }
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
   if (!supabaseUrl || !serviceKey) {
@@ -431,6 +423,7 @@ Deno.serve(async (req: Request) => {
         // Reclaimed automatically after 3 minutes by `claim_pending_notifications`.
       }
     }
-    return jsonResponse({ ok: false, error: message }, 500);
+    console.error('send-push error:', message);
+    return jsonResponse({ ok: false, error: 'Internal error' }, 500);
   }
 });

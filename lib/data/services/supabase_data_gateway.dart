@@ -1629,24 +1629,33 @@ class SupabaseDataGateway {
                 .map((e) => Map<String, dynamic>.from(e))
                 .toList()
           : const <Map<String, dynamic>>[];
-    } catch (_) {
-      // Server without list_contacts yet: read the columns directly.
-      try {
-        final raw = await _client
-            .from('users')
-            .select('id,phone,email')
-            .eq('complex_id', complexId);
-        contacts = raw
-            .map(
-              (e) => <String, dynamic>{
-                'user_id': e['id'],
-                'phone': e['phone'],
-                'email': e['email'],
-              },
-            )
-            .toList();
-      } catch (_) {
+    } catch (err) {
+      if (isOptionalRpcError(err)) {
+        // Server without list_contacts yet: read the columns directly.
+        try {
+          final raw = await _client
+              .from('users')
+              .select('id,phone,email')
+              .eq('complex_id', complexId);
+          contacts = raw
+              .map(
+                (e) => <String, dynamic>{
+                  'user_id': e['id'],
+                  'phone': e['phone'],
+                  'email': e['email'],
+                },
+              )
+              .toList();
+        } catch (fallbackErr) {
+          if (!isBestEffortRpcError(fallbackErr)) rethrow;
+          _logBestEffortFailure('users_contacts_fallback', fallbackErr);
+          contacts = const <Map<String, dynamic>>[];
+        }
+      } else if (isBestEffortRpcError(err)) {
+        _logBestEffortFailure('list_contacts', err);
         contacts = const <Map<String, dynamic>>[];
+      } else {
+        rethrow;
       }
     }
     return mergeUserContacts(rows, contacts);

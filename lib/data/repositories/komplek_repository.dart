@@ -2822,9 +2822,14 @@ class KomplekRepository extends ChangeNotifier {
       }
     }
 
+    final cleanTenantName = AppInputValidators.sanitizeText(
+      tenantName,
+      maxLength: AppTextLimits.personName,
+      singleLine: true,
+    );
     final req = ResidentRegistrationRequest(
       id: 'reg_tenant_${DateTime.now().microsecondsSinceEpoch}',
-      fullName: '${tenantName.trim()} (Penyewa)',
+      fullName: '$cleanTenantName (Penyewa)',
       phone: AppInputValidators.normalizeIndonesianPhone(tenantPhone),
       email: cleanEmail,
       houseId: house.id,
@@ -2838,7 +2843,7 @@ class KomplekRepository extends ChangeNotifier {
     _appendAudit(
       module: 'houses',
       action:
-          'Pemilik ${house.displayLabel} ajukan penyewa ${tenantName.trim()}',
+          'Pemilik ${house.displayLabel} ajukan penyewa $cleanTenantName',
       oldValue: 'Penghuni tetap',
       newValue: 'Menunggu verifikasi penyewa',
     );
@@ -2850,7 +2855,7 @@ class KomplekRepository extends ChangeNotifier {
       unawaited(
         cloudFn(
           house.id,
-          tenantName.trim(),
+          cleanTenantName,
           req.phone,
           leaseEndDateWib,
           cleanEmail.isEmpty ? null : cleanEmail,
@@ -3945,11 +3950,17 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
     final oldHouse = _houses[idx];
+    final cleanNote = agreementNote == null
+        ? null
+        : AppInputValidators.sanitizeText(
+            agreementNote,
+            maxLength: AppTextLimits.note,
+          );
     final updated = oldHouse.copyWith(
       status: status,
       vacantFeeMode: vacantFeeMode,
       heirProcess: heirProcess,
-      agreementNote: agreementNote,
+      agreementNote: cleanNote,
     );
     _houses[idx] = updated;
     _appendAudit(
@@ -3969,11 +3980,14 @@ class KomplekRepository extends ChangeNotifier {
           status,
           vacantFeeMode,
           heirProcess,
-          agreementNote,
+          cleanNote,
         ).then((res) {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
-              _houses[idx] = oldHouse;
+              final rIdx = _houses.indexWhere((h) => h.id == oldHouse.id);
+              if (rIdx != -1) {
+                _houses[rIdx] = oldHouse;
+              }
               notifyListeners();
             }
             _reportCloudWriteFailure(res.errorOrNull!);
@@ -4162,7 +4176,10 @@ class KomplekRepository extends ChangeNotifier {
         cloudFn(childHouseId, targetHouseId).then((res) {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
-              _houses[childIdx] = child;
+              final rollbackIdx = _houses.indexWhere((h) => h.id == child.id);
+              if (rollbackIdx != -1) {
+                _houses[rollbackIdx] = child;
+              }
               notifyListeners();
             }
             _reportCloudWriteFailure(res.errorOrNull!);
@@ -4243,14 +4260,30 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
 
-    final cleanReceiver = (receiverLabel ?? '').trim().isEmpty
+    final sanitizedReceiver = AppInputValidators.sanitizeText(
+      receiverLabel,
+      maxLength: AppTextLimits.personName,
+      singleLine: true,
+    );
+    final cleanReceiver = sanitizedReceiver.isEmpty
         ? _currentUser.fullName
-        : receiverLabel!.trim();
-    final cleanNotes = (notes ?? '').trim();
+        : sanitizedReceiver;
+    final cleanNotes = AppInputValidators.sanitizeText(
+      notes,
+      maxLength: AppTextLimits.note,
+    );
     final opId = clientOperationId ?? _generateOperationUuid();
     final status = cashAmount < remainingDue
         ? PaymentStatus.underpaid
         : PaymentStatus.approved;
+
+    final prevHouse = house;
+    final prevTouchedBills = <String, BillItem>{
+      for (final b in _bills)
+        if (b.houseId == house.id && b.month == month) b.id: b,
+    };
+    final prevCashAcc = cashAcc;
+    final epoch = _remoteHydrationEpoch;
 
     final submission = PaymentSubmission(
       id: 'cash_${DateTime.now().microsecondsSinceEpoch}',
@@ -4316,10 +4349,11 @@ class KomplekRepository extends ChangeNotifier {
     _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
       balanceIdr: _bankAccounts[accIdx].balanceIdr + cashAmount,
     );
+    final createdTxId = 'tx_${DateTime.now().microsecondsSinceEpoch}';
     _transactions.insert(
       0,
       TransactionEntry(
-        id: 'tx_${DateTime.now().microsecondsSinceEpoch}',
+        id: createdTxId,
         complexId: _config.complexId,
         bankAccountId: cashAcc.id,
         type: TransactionType.income,
@@ -4344,7 +4378,6 @@ class KomplekRepository extends ChangeNotifier {
 
     final cloudFn = _onCloudRecordCashPayment;
     if (cloudFn != null && !isDemoMode) {
-      final epoch = _remoteHydrationEpoch;
       unawaited(
         cloudFn(
           houseId,
@@ -4358,6 +4391,20 @@ class KomplekRepository extends ChangeNotifier {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
               _payments.removeWhere((p) => p.id == submission.id);
+              _bills = _bills.map((b) => prevTouchedBills[b.id] ?? b).toList();
+              final hRollbackIdx = _houses.indexWhere(
+                (h) => h.id == prevHouse.id,
+              );
+              if (hRollbackIdx != -1) {
+                _houses[hRollbackIdx] = prevHouse;
+              }
+              final aRollbackIdx = _bankAccounts.indexWhere(
+                (a) => a.id == prevCashAcc.id,
+              );
+              if (aRollbackIdx != -1) {
+                _bankAccounts[aRollbackIdx] = prevCashAcc;
+              }
+              _transactions.removeWhere((t) => t.id == createdTxId);
               notifyListeners();
             }
             _reportCloudWriteFailure(res.errorOrNull!);
@@ -4402,7 +4449,10 @@ class KomplekRepository extends ChangeNotifier {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
 
-    final cleanReason = reason.trim();
+    final cleanReason = AppInputValidators.sanitizeText(
+      reason,
+      maxLength: AppTextLimits.note,
+    );
     if (cleanReason.length < 3) {
       return _fail('REASON_REQUIRED', 'Isi alasan pembatalan minimal 3 huruf.');
     }
@@ -4436,9 +4486,18 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
 
+    final prevTouchedBills = <String, BillItem>{
+      for (final b in _bills)
+        if (b.houseId == pay.houseId && pay.months.contains(b.month)) b.id: b,
+    };
+    final hIdx = _houses.indexWhere((h) => h.id == pay.houseId);
+    final prevHouse = hIdx == -1 ? null : _houses[hIdx];
+    final accIdx = _bankAccounts.indexWhere((a) => a.id == pay.bankAccountId);
+    final prevAccount = accIdx == -1 ? null : _bankAccounts[accIdx];
+    final epoch = _remoteHydrationEpoch;
+
     // Reverse bill allocations for the payment's months (newest/highest paid first).
     var toRestore = pay.totalTransferIdr;
-    final hIdx = _houses.indexWhere((h) => h.id == pay.houseId);
     if (hIdx != -1 && _houses[hIdx].creditBalanceIdr > 0) {
       final monthTotal = _bills
           .where(
@@ -4480,7 +4539,6 @@ class KomplekRepository extends ChangeNotifier {
     }
     _bills = nextBills;
 
-    final accIdx = _bankAccounts.indexWhere((a) => a.id == pay.bankAccountId);
     if (accIdx != -1) {
       _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
         balanceIdr: _bankAccounts[accIdx].balanceIdr - pay.totalTransferIdr,
@@ -4496,10 +4554,11 @@ class KomplekRepository extends ChangeNotifier {
     );
     _payments[idx] = reversed;
 
+    final revTxId = 'tx_rev_${DateTime.now().microsecondsSinceEpoch}';
     _transactions.insert(
       0,
       TransactionEntry(
-        id: 'tx_rev_${DateTime.now().microsecondsSinceEpoch}',
+        id: revTxId,
         complexId: _config.complexId,
         bankAccountId: pay.bankAccountId,
         type: TransactionType.expense,
@@ -4526,6 +4585,31 @@ class KomplekRepository extends ChangeNotifier {
       unawaited(
         cloudFn(paymentId, cleanReason, opId).then((res) {
           if (res.isFailure) {
+            if (_remoteHydrationEpoch == epoch) {
+              final pRollbackIdx = _payments.indexWhere((p) => p.id == pay.id);
+              if (pRollbackIdx != -1) {
+                _payments[pRollbackIdx] = pay;
+              }
+              _bills = _bills.map((b) => prevTouchedBills[b.id] ?? b).toList();
+              if (prevHouse != null) {
+                final hRollbackIdx = _houses.indexWhere(
+                  (h) => h.id == prevHouse.id,
+                );
+                if (hRollbackIdx != -1) {
+                  _houses[hRollbackIdx] = prevHouse;
+                }
+              }
+              if (prevAccount != null) {
+                final aRollbackIdx = _bankAccounts.indexWhere(
+                  (a) => a.id == prevAccount.id,
+                );
+                if (aRollbackIdx != -1) {
+                  _bankAccounts[aRollbackIdx] = prevAccount;
+                }
+              }
+              _transactions.removeWhere((t) => t.id == revTxId);
+              notifyListeners();
+            }
             _reportCloudWriteFailure(res.errorOrNull!);
           }
         }),
@@ -4802,7 +4886,12 @@ class KomplekRepository extends ChangeNotifier {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
 
-    if (name.trim().isEmpty ||
+    final cleanName = AppInputValidators.sanitizeText(
+      name,
+      maxLength: AppTextLimits.shortText,
+      singleLine: true,
+    );
+    if (cleanName.isEmpty ||
         monthlyAmountIdr <= 0 ||
         installmentMonths <= 0) {
       return const AppFailure(
@@ -4826,10 +4915,7 @@ class KomplekRepository extends ChangeNotifier {
     final comp = FeeComponent(
       id: compId,
       complexId: _config.complexId,
-      name: AppInputValidators.sanitizeText(
-        name,
-        maxLength: AppTextLimits.shortText,
-      ),
+      name: cleanName,
       isRoutine: false,
       billableStatuses: targetStatuses.isEmpty
           ? <HouseStatus>{HouseStatus.occupied, HouseStatus.rented}
@@ -5059,9 +5145,14 @@ class KomplekRepository extends ChangeNotifier {
                 err.code == 'TIMEOUT' || err.code == 'NETWORK_OFFLINE';
             if (!uncertain && _remoteHydrationEpoch == epoch) {
               _transactions.removeWhere((t) => t.id == entry.id);
-              _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
-                balanceIdr: _bankAccounts[accIdx].balanceIdr - amountIdr,
+              final rAccIdx = _bankAccounts.indexWhere(
+                (a) => a.id == bankAccountId,
               );
+              if (rAccIdx != -1) {
+                _bankAccounts[rAccIdx] = _bankAccounts[rAccIdx].copyWith(
+                  balanceIdr: _bankAccounts[rAccIdx].balanceIdr - amountIdr,
+                );
+              }
               notifyListeners();
             }
             _reportCloudWriteFailure(err);
@@ -5116,10 +5207,11 @@ class KomplekRepository extends ChangeNotifier {
       note,
       maxLength: AppTextLimits.note,
     );
+    final transferTxId = 'tx_trf_${DateTime.now().microsecondsSinceEpoch}';
     _transactions.insert(
       0,
       TransactionEntry(
-        id: 'tx_trf_${DateTime.now().microsecondsSinceEpoch}',
+        id: transferTxId,
         complexId: _config.complexId,
         bankAccountId: toAcc.id,
         type: TransactionType.adjustment,
@@ -5143,6 +5235,7 @@ class KomplekRepository extends ChangeNotifier {
 
     final cloudFn = _onCloudCreateAccountTransfer;
     if (cloudFn != null && !isDemoMode) {
+      final epoch = _remoteHydrationEpoch;
       unawaited(
         cloudFn(
           fromAccountId,
@@ -5151,7 +5244,30 @@ class KomplekRepository extends ChangeNotifier {
           cleanNote.isEmpty ? 'Setoran kas' : cleanNote,
         ).then((res) {
           if (res.isFailure) {
-            _reportCloudWriteFailure(res.errorOrNull!);
+            final err = res.errorOrNull!;
+            final uncertain =
+                err.code == 'TIMEOUT' || err.code == 'NETWORK_OFFLINE';
+            if (!uncertain && _remoteHydrationEpoch == epoch) {
+              _transactions.removeWhere((t) => t.id == transferTxId);
+              final rFromIdx = _bankAccounts.indexWhere(
+                (a) => a.id == fromAccountId,
+              );
+              if (rFromIdx != -1) {
+                _bankAccounts[rFromIdx] = _bankAccounts[rFromIdx].copyWith(
+                  balanceIdr: _bankAccounts[rFromIdx].balanceIdr + amountIdr,
+                );
+              }
+              final rToIdx = _bankAccounts.indexWhere(
+                (a) => a.id == toAccountId,
+              );
+              if (rToIdx != -1) {
+                _bankAccounts[rToIdx] = _bankAccounts[rToIdx].copyWith(
+                  balanceIdr: _bankAccounts[rToIdx].balanceIdr - amountIdr,
+                );
+              }
+              notifyListeners();
+            }
+            _reportCloudWriteFailure(err);
           }
         }),
       );
@@ -5202,9 +5318,17 @@ class KomplekRepository extends ChangeNotifier {
         cloudFn(txId).then((r) {
           if (r.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
-              _transactions[idx] = prevTx;
-              if (accIdx != -1 && prevAcc != null) {
-                _bankAccounts[accIdx] = prevAcc;
+              final rTxIdx = _transactions.indexWhere((t) => t.id == prevTx.id);
+              if (rTxIdx != -1) {
+                _transactions[rTxIdx] = prevTx;
+              }
+              if (prevAcc != null) {
+                final rAccIdx = _bankAccounts.indexWhere(
+                  (a) => a.id == prevAcc.id,
+                );
+                if (rAccIdx != -1) {
+                  _bankAccounts[rAccIdx] = prevAcc;
+                }
               }
               notifyListeners();
             }
@@ -5253,6 +5377,9 @@ class KomplekRepository extends ChangeNotifier {
               maxLength: AppTextLimits.note,
             ),
     );
+    final prevRecs = _reconciliations
+        .where((r) => r.accountId == accountId)
+        .toList(growable: false);
     _reconciliations.removeWhere((r) => r.accountId == accountId);
     _reconciliations.insert(0, rec);
     _appendAudit(
@@ -5267,10 +5394,17 @@ class KomplekRepository extends ChangeNotifier {
     if (cloudFn != null && !isDemoMode) {
       final epoch = _remoteHydrationEpoch;
       unawaited(
-        cloudFn(accountId, bankStatementBalanceIdr, varianceNote).then((res) {
+        cloudFn(accountId, bankStatementBalanceIdr, rec.varianceNote).then((
+          res,
+        ) {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
               _reconciliations.removeWhere((r) => r.id == rec.id);
+              for (final prev in prevRecs.reversed) {
+                if (!_reconciliations.any((r) => r.id == prev.id)) {
+                  _reconciliations.insert(0, prev);
+                }
+              }
               notifyListeners();
             }
             _reportCloudWriteFailure(res.errorOrNull!);
@@ -5324,7 +5458,12 @@ class KomplekRepository extends ChangeNotifier {
         cloudFn(recId).then((res) {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
-              _reconciliations[idx] = prevRec;
+              final rIdx = _reconciliations.indexWhere(
+                (r) => r.id == prevRec.id,
+              );
+              if (rIdx != -1) {
+                _reconciliations[rIdx] = prevRec;
+              }
               notifyListeners();
             }
             _reportCloudWriteFailure(res.errorOrNull!);
@@ -5342,11 +5481,26 @@ class KomplekRepository extends ChangeNotifier {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
 
+    final cleanNotes = notes == null
+        ? null
+        : AppInputValidators.sanitizeText(
+            notes,
+            maxLength: AppTextLimits.note,
+          );
+    final futurePaidBillsIdr = _bills
+        .where(
+          (b) => b.status == BillStatus.paid && b.month.compareTo(month) > 0,
+        )
+        .fold<int>(0, (s, b) => s + b.amountIdr);
+    final totalCreditBalanceIdr = _houses.fold<int>(
+      0,
+      (s, h) => s + h.creditBalanceIdr,
+    );
     final summary = financeEngine.summarizeFinances(
       accounts: _bankAccounts,
       transactions: _transactions,
       periodMonth: month,
-      prepaidFutureDuesIdr: 400000,
+      prepaidFutureDuesIdr: futurePaidBillsIdr + totalCreditBalanceIdr,
       config: _config,
     );
     final report = PublishedFinancialReport(
@@ -5358,8 +5512,11 @@ class KomplekRepository extends ChangeNotifier {
       endingBalanceIdr: summary.totalBalanceIdr,
       publishedAtWib: nowWib,
       publishedByName: _currentUser.fullName,
-      notes: notes?.trim(),
+      notes: cleanNotes == null || cleanNotes.isEmpty ? null : cleanNotes,
     );
+    final prevReports = _publishedReports
+        .where((r) => r.id == report.id)
+        .toList(growable: false);
     _publishedReports.removeWhere((r) => r.id == report.id);
     _publishedReports.insert(0, report);
     _appendAudit(
@@ -5375,10 +5532,15 @@ class KomplekRepository extends ChangeNotifier {
     if (cloudFn != null && !isDemoMode) {
       final epoch = _remoteHydrationEpoch;
       unawaited(
-        cloudFn(month, notes?.trim()).then((res) {
+        cloudFn(month, report.notes).then((res) {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
               _publishedReports.removeWhere((r) => r.id == report.id);
+              for (final prev in prevReports.reversed) {
+                if (!_publishedReports.any((r) => r.id == prev.id)) {
+                  _publishedReports.insert(0, prev);
+                }
+              }
               notifyListeners();
             }
             _reportCloudWriteFailure(res.errorOrNull!);
@@ -5431,7 +5593,12 @@ class KomplekRepository extends ChangeNotifier {
         cloudFn(reportId).then((res) {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
-              _publishedReports[idx] = current;
+              final rIdx = _publishedReports.indexWhere(
+                (r) => r.id == current.id,
+              );
+              if (rIdx != -1) {
+                _publishedReports[rIdx] = current;
+              }
               notifyListeners();
             }
             _reportCloudWriteFailure(res.errorOrNull!);
@@ -5731,14 +5898,21 @@ class KomplekRepository extends ChangeNotifier {
         'Sanggahan ini sudah diputuskan sebelumnya.',
       );
     }
+    final cleanNote = decisionNote == null
+        ? null
+        : AppInputValidators.sanitizeText(
+            decisionNote,
+            maxLength: AppTextLimits.note,
+          );
     final updated = current.copyWith(
       isApproved: accept,
       decidedByName: _currentUser.fullName,
-      decisionNote: decisionNote?.trim(),
+      decisionNote: cleanNote,
     );
     _patrolDisputes[idx] = updated;
 
     final rIdx = _patrolRounds.indexWhere((r) => r.id == current.roundId);
+    final prevRound = rIdx == -1 ? null : _patrolRounds[rIdx];
     if (rIdx != -1) {
       _patrolRounds[rIdx] = _patrolRounds[rIdx].copyWith(
         status: accept
@@ -5759,10 +5933,23 @@ class KomplekRepository extends ChangeNotifier {
     if (cloudFn != null && !isDemoMode) {
       final epoch = _remoteHydrationEpoch;
       unawaited(
-        cloudFn(disputeId, accept, decisionNote?.trim()).then((res) {
+        cloudFn(disputeId, accept, cleanNote).then((res) {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
-              _patrolDisputes[idx] = current;
+              final dRollbackIdx = _patrolDisputes.indexWhere(
+                (d) => d.id == current.id,
+              );
+              if (dRollbackIdx != -1) {
+                _patrolDisputes[dRollbackIdx] = current;
+              }
+              if (prevRound != null) {
+                final rRollbackIdx = _patrolRounds.indexWhere(
+                  (r) => r.id == prevRound.id,
+                );
+                if (rRollbackIdx != -1) {
+                  _patrolRounds[rRollbackIdx] = prevRound;
+                }
+              }
               notifyListeners();
             }
             _reportCloudWriteFailure(res.errorOrNull!);
@@ -5796,7 +5983,8 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
     final before = _patrolRounds[rIdx];
-    if (before.status != PatrolRoundStatus.valid) {
+    final credited = before.status != PatrolRoundStatus.valid;
+    if (credited) {
       _creditCompletedRound(before);
     }
     final updated = _patrolRounds[rIdx].copyWith(
@@ -5820,7 +6008,15 @@ class KomplekRepository extends ChangeNotifier {
         cloudFn(roundId, cleanNote).then((res) {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
-              _patrolRounds[rIdx] = before;
+              final rRollbackIdx = _patrolRounds.indexWhere(
+                (r) => r.id == before.id,
+              );
+              if (rRollbackIdx != -1) {
+                _patrolRounds[rRollbackIdx] = before;
+              }
+              if (credited) {
+                _uncreditCompletedRound(before);
+              }
               notifyListeners();
             }
             _reportCloudWriteFailure(res.errorOrNull!);
@@ -5837,7 +6033,8 @@ class KomplekRepository extends ChangeNotifier {
   }) {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
-    if (!_guards.any((g) => g.isActive)) {
+    final activeGuards = _guards.where((g) => g.isActive).toList();
+    if (activeGuards.isEmpty) {
       return _fail('NO_GUARDS', 'Tambah satpam dulu sebelum membuat jadwal.');
     }
     _autoScheduleActive = false;
@@ -5845,12 +6042,12 @@ class KomplekRepository extends ChangeNotifier {
     final report = scheduleEngine.generateMonthlySchedule(
       complexId: _config.complexId,
       month: month,
-      permanentGuards: _guards,
+      permanentGuards: activeGuards,
       shiftConfigs: _shiftConfigs,
     );
-    final reserve = _guards.firstWhere(
+    final reserve = activeGuards.firstWhere(
       (g) => g.guardType == GuardType.reserve,
-      orElse: () => _guards.last,
+      orElse: () => activeGuards.last,
     );
     final prepared = report.assignments.map((a) {
       if (a.guardId == null && autoFillOpenSlotsWithReserve) {
@@ -5959,7 +6156,10 @@ class KomplekRepository extends ChangeNotifier {
         cloudFn(offerId, guardId).then((r) {
           if (r.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
-              _shiftOffers[idx] = prevOffer;
+              final oIdx = _shiftOffers.indexWhere((o) => o.id == prevOffer.id);
+              if (oIdx != -1) {
+                _shiftOffers[oIdx] = prevOffer;
+              }
               notifyListeners();
             }
             _reportCloudWriteFailure(r.errorOrNull!);
@@ -6018,7 +6218,10 @@ class KomplekRepository extends ChangeNotifier {
         cloudFn(offerId).then((res) {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
-              _shiftOffers[idx] = prevOffer;
+              final oIdx = _shiftOffers.indexWhere((o) => o.id == prevOffer.id);
+              if (oIdx != -1) {
+                _shiftOffers[oIdx] = prevOffer;
+              }
               notifyListeners();
             }
             _reportCloudWriteFailure(res.errorOrNull!);
@@ -6151,7 +6354,10 @@ class KomplekRepository extends ChangeNotifier {
         cloudFn(cashAdvanceId).then((res) {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
-              _cashAdvances[idx] = prevAdv;
+              final rIdx = _cashAdvances.indexWhere((a) => a.id == prevAdv.id);
+              if (rIdx != -1) {
+                _cashAdvances[rIdx] = prevAdv;
+              }
               notifyListeners();
             }
             _reportCloudWriteFailure(res.errorOrNull!);
@@ -6217,7 +6423,12 @@ class KomplekRepository extends ChangeNotifier {
         cloudFn(activityId, approve, null).then((res) {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
-              _extraActivities[idx] = current;
+              final rIdx = _extraActivities.indexWhere(
+                (e) => e.id == current.id,
+              );
+              if (rIdx != -1) {
+                _extraActivities[rIdx] = current;
+              }
               if (addedPointEntry != null) {
                 _pointLedger.removeWhere((p) => p.id == addedPointEntry!.id);
               }
@@ -6391,12 +6602,18 @@ class KomplekRepository extends ChangeNotifier {
 
     final cloudFn = _onCloudSetGuardPhoto;
     if (cloudFn != null && !isDemoMode) {
+      final epoch = _remoteHydrationEpoch;
       unawaited(() async {
         final res = await cloudFn(guardId, photoBytes);
         if (res.isFailure) {
-          _guards[index] = old;
+          if (_remoteHydrationEpoch == epoch) {
+            final rIdx = _guards.indexWhere((g) => g.id == old.id);
+            if (rIdx != -1) {
+              _guards[rIdx] = old;
+            }
+            notifyListeners();
+          }
           _reportCloudWriteFailure(res.errorOrNull!);
-          notifyListeners();
         }
       }());
     }
@@ -6990,7 +7207,10 @@ class KomplekRepository extends ChangeNotifier {
         cloudFn(complaintId, guardId, cleanNote).then((res) {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
-              _complaints[idx] = current;
+              final cIdx = _complaints.indexWhere((c) => c.id == current.id);
+              if (cIdx != -1) {
+                _complaints[cIdx] = current;
+              }
               notifyListeners();
             }
             _reportCloudWriteFailure(res.errorOrNull!);
@@ -7089,7 +7309,10 @@ class KomplekRepository extends ChangeNotifier {
         cloudFn(complaintId, afterPhotoBytes, cleanResolution).then((res) {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
-              _complaints[idx] = current;
+              final cIdx = _complaints.indexWhere((c) => c.id == current.id);
+              if (cIdx != -1) {
+                _complaints[cIdx] = current;
+              }
               notifyListeners();
             }
             _reportCloudWriteFailure(res.errorOrNull!);
@@ -7132,7 +7355,10 @@ class KomplekRepository extends ChangeNotifier {
         ) {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
-              _complaints[idx] = current;
+              final cIdx = _complaints.indexWhere((c) => c.id == current.id);
+              if (cIdx != -1) {
+                _complaints[cIdx] = current;
+              }
               notifyListeners();
             }
             _reportCloudWriteFailure(res.errorOrNull!);
@@ -7451,7 +7677,11 @@ class KomplekRepository extends ChangeNotifier {
   AppResult<String> renameComplex(String name) {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
-    final clean = name.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final clean = AppInputValidators.sanitizeText(
+      name,
+      maxLength: AppTextLimits.shortText,
+      singleLine: true,
+    );
     if (clean.length < 3 || clean.length > 80) {
       return const AppFailure(
         AppException(
@@ -7477,7 +7707,13 @@ class KomplekRepository extends ChangeNotifier {
   /// device (demo mode, or right after the server accepted the change).
   /// The new name also replaces the old one on the user's houses.
   AppResult<void> updateOwnProfile({String? fullName, String? phone}) {
-    final name = fullName?.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final name = fullName == null
+        ? null
+        : AppInputValidators.sanitizeText(
+            fullName,
+            maxLength: AppTextLimits.personName,
+            singleLine: true,
+          );
     if (name != null && name.length < 3) {
       return const AppFailure(
         AppException(code: 'INVALID_NAME', message: 'Isi nama lengkap.'),
@@ -7771,6 +8007,8 @@ class KomplekRepository extends ChangeNotifier {
   AppResult<void> lockInitialSetupAndOpen() {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return guardCheck;
+    final prevSteps = _setupCompletedSteps;
+    final prevLocked = _initialSetupLocked;
     _setupCompletedSteps = 11;
     _initialSetupLocked = true;
     _appendAudit(
@@ -7783,9 +8021,15 @@ class KomplekRepository extends ChangeNotifier {
 
     final cloudFn = _onCloudLockInitialSetup;
     if (cloudFn != null && !isDemoMode) {
+      final epoch = _remoteHydrationEpoch;
       unawaited(
         cloudFn().then((res) {
           if (res.isFailure) {
+            if (_remoteHydrationEpoch == epoch) {
+              _setupCompletedSteps = prevSteps;
+              _initialSetupLocked = prevLocked;
+              notifyListeners();
+            }
             _reportCloudWriteFailure(res.errorOrNull!);
           }
         }),
@@ -7840,7 +8084,10 @@ class KomplekRepository extends ChangeNotifier {
         cloudFn(visitId).then((res) {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
-              _guestVisits[idx] = current;
+              final rIdx = _guestVisits.indexWhere((g) => g.id == current.id);
+              if (rIdx != -1) {
+                _guestVisits[rIdx] = current;
+              }
               notifyListeners();
             }
             _reportCloudWriteFailure(res.errorOrNull!);
@@ -7854,11 +8101,17 @@ class KomplekRepository extends ChangeNotifier {
     final idx = _packages.indexWhere((p) => p.id == packageId);
     if (idx == -1) return;
     final current = _packages[idx];
+    final cleanPicker = AppInputValidators.sanitizeText(
+      pickerName,
+      maxLength: AppTextLimits.personName,
+      singleLine: true,
+    );
+    final effectivePicker = cleanPicker.isEmpty ? current.recipientName : cleanPicker;
     _packages[idx] = PackageItem(
       id: current.id,
       houseId: current.houseId,
       houseLabel: current.houseLabel,
-      recipientName: '$pickerName (diambil)',
+      recipientName: '$effectivePicker (diambil)',
       pickupCode: current.pickupCode,
       status: PackageStatus.pickedUp,
       receivedAtWib: current.receivedAtWib,
@@ -7871,10 +8124,13 @@ class KomplekRepository extends ChangeNotifier {
     if (cloudFn != null && !isDemoMode) {
       final epoch = _remoteHydrationEpoch;
       unawaited(
-        cloudFn(packageId, pickerName).then((res) {
+        cloudFn(packageId, effectivePicker).then((res) {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
-              _packages[idx] = current;
+              final rIdx = _packages.indexWhere((p) => p.id == current.id);
+              if (rIdx != -1) {
+                _packages[rIdx] = current;
+              }
               notifyListeners();
             }
             _reportCloudWriteFailure(res.errorOrNull!);
@@ -8556,6 +8812,15 @@ class KomplekRepository extends ChangeNotifier {
     }
     final updated = old.copyWith(isActive: false, endDateWib: nowWib);
     _guards[index] = updated;
+    if (_autoScheduleActive) {
+      if (_guards.any((g) => g.isActive)) {
+        _regenerateStarterSchedule();
+      } else {
+        _shiftAssignments.removeWhere(
+          (a) => a.guardId == guardId && a.startWib.isAfter(nowWib),
+        );
+      }
+    }
     _appendAudit(
       module: 'guards',
       action: 'Nonaktifkan satpam ${old.fullName}',
@@ -8755,6 +9020,20 @@ class KomplekRepository extends ChangeNotifier {
           att.assignmentId == round.assignmentId) {
         _attendances[i] = att.copyWith(
           completedRoundsCount: att.completedRoundsCount + 1,
+        );
+        return;
+      }
+    }
+  }
+
+  void _uncreditCompletedRound(PatrolRound round) {
+    for (var i = _attendances.length - 1; i >= 0; i--) {
+      final att = _attendances[i];
+      if (att.guardId == round.guardId &&
+          att.assignmentId == round.assignmentId) {
+        final nextCount = att.completedRoundsCount - 1;
+        _attendances[i] = att.copyWith(
+          completedRoundsCount: nextCount < 0 ? 0 : nextCount,
         );
         return;
       }

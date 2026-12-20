@@ -16,11 +16,12 @@ Patroli satpam terpantau, iuran tercatat, warga tenang
 | [`docs/panduan-rilis-otomatis.md`](docs/panduan-rilis-otomatis.md) | Rilis Android via tag: Firebase App Distribution & Google Play internal testing |
 | [`docs/desain/screens/`](docs/desain/screens/) | 98 layar desain UI: `P..` web admin pengurus, `S..` aplikasi satpam, `W..` aplikasi warga |
 | [`docs/desain/canvas.json`](docs/desain/canvas.json) | Susunan kanvas desain |
-| [`docs/rancangan/Rancangan-Aplikasi-Komplek.md`](docs/rancangan/Rancangan-Aplikasi-Komplek.md) | Dokumen rancangan lengkap (isinya sama dengan bagian *Rancangan aplikasi* di README ini, per 16 Des 2026) |
+| [`docs/rancangan/Rancangan-Aplikasi-Komplek.md`](docs/rancangan/Rancangan-Aplikasi-Komplek.md) | Dokumen rancangan lengkap (isinya sama dengan bagian *Rancangan aplikasi* di README ini, per 20 Des 2026) |
 | [`docs/usecase/Onboarding.md`](docs/usecase/Onboarding.md) | Use case onboarding lengkap: komplek baru, undangan dan persetujuan pengurus, warga, satpam, HP Pos, hapus akun, dan alur yang belum tertutup |
 | [`docs/usecase/Pergantian_pengurus.md`](docs/usecase/Pergantian_pengurus.md) | Use case pergantian pengurus dan serah terima jabatan (Tahap 1–5) |
 | [`docs/tasklist-security-abuse.md`](docs/tasklist-security-abuse.md) | Daftar celah penyalahgunaan AB-01 sampai AB-31, perbaikan, dan status PR-nya |
 | [`docs/panduan-penerapan-keamanan.md`](docs/panduan-penerapan-keamanan.md) | Urutan migrasi, fungsi server, jadwal pg_cron, dan pengaturan konsol untuk perbaikan keamanan |
+| [`docs/panduan-secrets-dan-konfigurasi.md`](docs/panduan-secrets-dan-konfigurasi.md) | Rujukan tunggal seluruh secret, token, Supabase Vault, GitHub Secrets/Variables, dan `.env` (dapat nilainya dari mana & ditaruh di mana) |
 | [`docs/tasklist-next.md`](docs/tasklist-next.md), [`docs/tasklist-edgecase-advance.md`](docs/tasklist-edgecase-advance.md) | Tugas berikutnya dan edge case lanjutan |
 | [`docs/skenario-uat-dan-golive.md`](docs/skenario-uat-dan-golive.md) | Skenario uji penerimaan dan go-live |
 | [`docs/panduan-uji-hp-fisik.md`](docs/panduan-uji-hp-fisik.md), [`docs/panduan-reset-staging.md`](docs/panduan-reset-staging.md), [`docs/panduan-tahap0-akun.md`](docs/panduan-tahap0-akun.md) | Uji di HP fisik, reset data staging, dan persiapan akun tahap 0 |
@@ -151,9 +152,9 @@ Nilai secret tidak pernah ditampilkan di log.
 
 ## Rancangan aplikasi
 
-Dec 8, 2026 · @Bams · diperbarui 16 Des 2026: serah terima jabatan v2 (migrasi `0078`), perbaikan keamanan AB-01 sampai AB-31 (migrasi `0079`–`0110`), pemindai QR patroli (`0098`), dan rilis Android lewat tag. Ringkasan aturan keamanan ada di [Keamanan dan pembatasan penyalahgunaan](#keamanan-dan-pembatasan-penyalahgunaan).
+Dec 8, 2026 · @Bams · diperbarui 20 Des 2026: serah terima jabatan v2 (migrasi `0078`), perbaikan keamanan AB-01 sampai AB-31 (migrasi `0079`–`0110`), pemindai QR patroli (`0098`), perapian keuangan/satpam/sinkronisasi (`0111`–`0117`), onboarding pengurus tanpa gantung & audit log terbaca (`0118`–`0121`), cron & FCM instan (`0122`–`0123`), kode unik penanda (`0124`), ubah nama perumahan (`0125`), lokalisasi 5 bahasa, sanitasi & hardening kode, serta rilis Android lewat tag. Ringkasan aturan keamanan ada di [Keamanan dan pembatasan penyalahgunaan](#keamanan-dan-pembatasan-penyalahgunaan).
 
-> **Status kode.** Dokumen ini mengikuti `main` per 16 Des 2026 (migrasi sampai `0106`). Aturan yang ditandai **(PR #55)** (AB-22 sampai AB-25, migrasi `0107`–`0110`) baru berlaku setelah PR #55 di-merge. Fitur yang belum dibuat ditandai **belum dibuat**.
+> **Status kode.** Dokumen ini mengikuti `main` per 20 Des 2026 (migrasi `0001`–`0125`, seluruh AB-01 sampai AB-31 termasuk PR #55 sudah masuk di `main`). Fitur yang belum dibuat ditandai **belum dibuat**.
 
 ### Ringkasan
 
@@ -189,7 +190,7 @@ Ada tiga peran: warga, satpam, dan pengurus (ditambah peran warga **Pemeriksa Ka
 | Pengurus eksekutif (**Ketua, Bendahara, Koordinator Keamanan, Sekretaris**) | Aplikasi & web admin | **Akses penuh & setara ke semua fitur pengurus**: mengelola data warga/rumah, iuran, rekening, verifikasi transfer, pengeluaran, satpam (**tambah, ubah profil/gaji, hapus bila belum terjadwal, nonaktifkan bila sudah bekerja, & atur PIN custom**), buat QR HP pos, jadwal shift & gaji/kasbon, keluhan, titip rumah, serta pengaturan komplek (termasuk **nama perumahan**) |
 | **Pemeriksa Kas** (2 warga non-pengurus) | Aplikasi & web admin (audit) | **Tetap baca-saja (read-only)** ke seluruh transaksi, bukti, dan audit log serta memberi tanda sudah diperiksa / persetujuan pencairan audit; tidak dapat mengubah data atau menyetujui operasional |
 
-Aturan persetujuan: cukup **satu pengurus eksekutif** yang menyetujui, dan aplikasi selalu mencatat **siapa dan kapan** menyetujui. Pengecualian yang butuh **pengurus inti kedua** (lewat kartu **Perlu persetujuan pengurus** di beranda pengurus): perubahan gaji pokok satpam, pengeluaran di atas batas nominal tertentu, perubahan nomor rekening iuran, gabung rumah, mengubah rumah jadi kosong, kenaikan tarif lebih dari 2x, iuran tambahan lebih dari 2x iuran rutin, kelebihan transfer besar yang akan jadi saldo rumah, pendaftaran pemilik kedua untuk rumah yang sudah punya pemilik, pemberhentian pengurus, dan **(PR #55)** pengumuman yang berisi link atau nomor panjang. Pengurus baru yang bergabung lewat undangan juga baru aktif setelah disetujui pengurus inti (bukan dirinya sendiri). Komplek yang hanya punya satu pengurus inti tetap bisa berjalan: sebagian besar langkah itu langsung berlaku dan pengurus lain diberi tahu bila nanti ada. Aturan anti-benturan kepentingan tetap berlaku: pengurus tidak bisa menyetujui pembayaran rumahnya sendiri, pengeluaran yang ia input, maupun keluhan/urusannya sendiri, dan tidak bisa mencatat bayar tunai, menggabungkan, atau mengubah status rumahnya sendiri. Rinciannya di [Keamanan dan pembatasan penyalahgunaan](#keamanan-dan-pembatasan-penyalahgunaan).
+Aturan persetujuan: cukup **satu pengurus eksekutif** yang menyetujui, dan aplikasi selalu mencatat **siapa dan kapan** menyetujui. Pengecualian yang butuh **pengurus inti kedua** (lewat kartu **Perlu persetujuan pengurus** di beranda pengurus): perubahan gaji pokok satpam, pengeluaran di atas batas nominal tertentu, perubahan nomor rekening iuran, gabung rumah, mengubah rumah jadi kosong, kenaikan tarif lebih dari 2x (dibanding tarif bulan berjalan, `0113`), iuran tambahan lebih dari 2x iuran rutin, kelebihan transfer besar yang akan jadi saldo rumah, pendaftaran pemilik kedua untuk rumah yang sudah punya pemilik, pemberhentian pengurus, dan pengumuman yang berisi link atau nomor panjang (`0109`). Pengurus baru yang bergabung lewat undangan juga baru aktif setelah disetujui pengurus inti (bukan dirinya sendiri). Komplek yang hanya punya satu pengurus inti tetap bisa berjalan: sebagian besar langkah itu langsung berlaku dan pengurus lain diberi tahu bila nanti ada. Aturan anti-benturan kepentingan tetap berlaku: pengurus tidak bisa menyetujui pembayaran rumahnya sendiri, pengeluaran yang ia input, maupun keluhan/urusannya sendiri, dan tidak bisa mencatat bayar tunai, menggabungkan, atau mengubah status rumahnya sendiri. Rinciannya di [Keamanan dan pembatasan penyalahgunaan](#keamanan-dan-pembatasan-penyalahgunaan).
 
 #### Pengurus juga warga
 
@@ -218,7 +219,8 @@ Satu backend Supabase dipakai bersama oleh aplikasi Flutter (warga, satpam, dan 
 | Tugas terjadwal | Supabase Edge Functions + pg\_cron | Membuat tagihan bulanan, reminder patroli, menandai patroli terlewat, menghitung slip gaji |
 | Notifikasi | Firebase Cloud Messaging | Reminder satpam, status bayar, status keluhan |
 | Baca bukti transfer | Google ML Kit (OCR di HP) | Membaca nominal, tanggal, dan nomor referensi tanpa biaya per gambar |
-| Penyimpanan offline | Antrean kiriman di HP (`offline_sync_queue.dart`, disimpan lewat `shared_preferences`) | Antrean foto patroli, bukti bayar, dan laporan saat tidak ada sinyal. Rencana awal SQLite / Drift belum dipakai |
+| Penyimpanan offline | Antrean kiriman (`offline_sync_queue.dart`) + cache snapshot lokal lengkap (`local_snapshot_cache.dart`, disimpan lewat `shared_preferences`) | Antrean foto patroli, bukti bayar, dan laporan saat tidak ada sinyal, plus cache lengkap tarif, rekening, rekonsiliasi, laporan, kasbon, dan aktivitas agar data tetap tampil saat offline. Rencana awal SQLite / Drift belum dipakai |
+| Lokalisasi | `flutter_localizations` + `intl` (`l10n.yaml`, `lib/l10n/*.arb`, `RegionalLocalizationsDelegates`) | 5 bahasa: Indonesia (`id`), Inggris (`en`), Jawa (`jv`), Sunda (`su`), dan Betawi (`bew`) |
 | Pemindai QR | `mobile_scanner` | Scan stiker QR di pos patroli (migrasi `0098`) |
 | Hosting web (PWA) | Cloudflare Workers (aset statis, `wrangler.jsonc`), dideploy `deploy.yml` | Gratis, tanpa server sendiri |
 | CI/CD | GitHub Actions: `ci.yml` (format, analyze, test, pgTAP, Deno, gitleaks), `deploy.yml` (migrasi, Edge Function, PWA, AAB), `release.yml` (rilis Android lewat tag), `backup-and-keepalive.yml` (backup harian dan cek jadwal) | Lihat README bagian Rilis Android dan `docs/panduan-rilis-otomatis.md` |
@@ -360,7 +362,7 @@ Sejak migrasi `0091` (AB-26), kenaikan tarif lebih dari 2x dan iuran tambahan le
 
 - Rekening pertama dan ganti label rekening langsung berlaku.
 - **Mengganti nomor rekening** perlu disetujui pengurus inti lain dan baru berlaku **24 jam setelah disetujui**. Pengurus lain diberi tahu (migrasi `0080`, AB-02). Pengajuan bisa dibatalkan sebelum berlaku.
-- Pengumuman tidak boleh menjadi jalan pintas untuk rekening lain: **(PR #55)** pengumuman yang berisi link atau nomor panjang diberi peringatan "bayar iuran hanya ke rekening di halaman pembayaran aplikasi".
+- Pengumuman tidak boleh menjadi jalan pintas untuk rekening lain: pengumuman yang berisi link atau nomor panjang diberi peringatan "bayar iuran hanya ke rekening di halaman pembayaran aplikasi" (`0109`).
 
 #### Nominal unik dalam pembukuan
 
@@ -668,15 +670,13 @@ Setiap bulan satpam mendapat rating 1–5 bintang, dan rating itu menjadi pengal
 - Rating di bawah 2,5 dua bulan berturut-turut memunculkan peringatan untuk dibicarakan pengurus dengan satpamnya.
 - Pengali dan bobot bisa diubah di konfigurasi.
 
-**Jendela penilaian (PR #55, migrasi `0107`, keputusan Bams 16 Des 2026):**
+**Jendela penilaian (AB-22, migrasi `0107`):**
 
 - Warga hanya bisa menilai satpam untuk **bulan berjalan**, mulai **tanggal 20 sampai akhir bulan** (jam WIB). Sebelum tanggal 20 layar penilaian menampilkan "Penilaian dibuka tanggal 20–[akhir bulan] [bulan]" dan tombol kirim belum aktif. Setelah bulan berganti, penilaian bulan itu tertutup sendiri; pengurus tetap bisa menguncinya lebih awal. Bulan lalu tidak bisa dinilai lagi.
 - Notifikasi pengingat penilaian dikirim tanggal 20 pukul 08.00 WIB (jadwal `jk-monthly-rating-reminder`).
 - Satpam yang dinilai harus satpam komplek itu, satu nilai per satpam, paling banyak 50 satpam per kiriman.
 - **Rumah baru** (anggota pertamanya disetujui kurang dari 14 hari) tetap bisa mengirim nilai, tetapi nilainya disimpan dengan `is_counted = false` dan tidak ikut menentukan bonus satpam.
 - Slip gaji tetap memakai nilai bulan yang sudah lewat.
-
-Sebelum PR #55 di-merge, server masih menerima penilaian untuk bulan mana pun.
 
 #### Hadiah warga teraktif
 
@@ -692,7 +692,7 @@ Setiap bulan, **satu rumah dengan skor keaktifan tertinggi** dicatat sebagai pem
 | Membayar iuran bulan itu paling lambat tanggal 10 | 5 | 1 kali |
 | Hadir di kegiatan warga (tercatat lewat absen kegiatan) | 5 per kegiatan | 2 kegiatan (10 poin) |
 
-- **Ikut jendela penilaian (PR #55, keputusan Bams 16 Des 2026):** poin rating dan bonus 24 jam pertama memakai jendela tanggal 20 sampai akhir bulan. Waktu kirim diambil dari server (`ratings.created_at`), jadi tetap terbaca setelah aplikasi dibuka ulang. Sebelum PR #55 di-merge, aplikasi masih memakai jendela tanggal 1–7.
+- **Ikut jendela penilaian (AB-22, migrasi `0107`):** poin rating dan bonus 24 jam pertama memakai jendela tanggal 20 sampai akhir bulan. Waktu kirim diambil dari server (`ratings.created_at`), jadi tetap terbaca setelah aplikasi dibuka ulang.
 - **Skor maksimal 45 poin per bulan.** Jika skor sama, pemenangnya rumah yang paling cepat menyelesaikan rating (jam server, sampai detik).
 - **Keluhan hanya dihitung jika valid:** keluhan yang ditolak, duplikat (digabung dengan laporan warga lain), atau bercanda tidak mendapat poin. Untuk keluhan yang digabung, hanya pelapor pertama yang mendapat poin.
 - Keluhan dihitung pada bulan statusnya menjadi diproses. Pengurus tidak bisa menilai keluhan dari rumahnya sendiri.
@@ -1299,8 +1299,8 @@ Data dan akun di aplikasi milik komplek, bukan milik orang tertentu, sehingga sa
 
 ##### Pengurus baru lewat undangan
 
-- Link undangan pengurus dikirim ke **nomor WhatsApp penerima**, berlaku **10 menit** dan sekali pakai (migrasi `0079`, AB-01). Paling banyak 4 link aktif dan 10 link per hari per komplek. Link pengurus lama yang belum dipakai dicabut saat migrasi ini dipasang.
-- Penerima membuka link, masuk dengan Google, mengisi nama dan rumah, lalu melihat layar **Menunggu persetujuan**. Ia baru menjadi pengurus setelah pengurus inti menekan **Setujui** di kartu permintaan di dasbor pengurus (bukan dirinya sendiri). Kartu itu muncul sendiri begitu link dibuka dan ikut dihitung di "Perlu tindakan". Layar menunggu memeriksa sendiri tiap 30 detik, kembali walau aplikasi ditutup, dan bisa dibatalkan oleh penerima. Permintaan yang tidak diputuskan dalam 24 jam ditutup sebagai kedaluwarsa (migrasi `0118`).
+- Link undangan pengurus berlaku **10 menit** dan sekali pakai (migrasi `0079`, `0118`, `0123`, AB-01). Nomor WhatsApp penerima bersifat **opsional** sejak `0123`: pengurus cukup membuat lalu **Salin link** atau **Bagikan** (atau memilih warga tertentu). Paling banyak 4 link aktif dan 10 link per hari per komplek.
+- Penerima membuka link, masuk dengan Google, mengisi nama dan rumah, lalu melihat layar **Menunggu persetujuan**. Ia baru menjadi pengurus setelah pengurus inti menekan **Setujui** di kartu permintaan di dasbor pengurus (bukan dirinya sendiri). Begitu disetujui, rumah pengurus baru langsung aktif beserta tagihan bulan berjalan (`0123`). Kartu persetujuan muncul sendiri begitu link dibuka dan ikut dihitung di "Perlu tindakan". Layar menunggu memeriksa sendiri tiap 10 detik, merespons notifikasi FCM seketika, kembali walau aplikasi ditutup, dan bisa dibatalkan oleh penerima. Permintaan yang tidak diputuskan dalam 24 jam ditutup sebagai kedaluwarsa (migrasi `0118`).
 - **Satu rumah satu pengurus** (migrasi `0118`): calon pengurus yang mengisi rumah yang sudah dipakai pengurus lain, atau rumah yang sedang diajukan calon pengurus lain, ditolak dengan pesan yang menyebut rumahnya. Dicek saat membuat undangan untuk warga terpilih, saat link dibuka, dan saat Setujui ditekan.
 - Rincian semua alur onboarding (komplek baru, pengurus, warga, satpam, HP Pos, hapus akun) ada di `docs/usecase/Onboarding.md`.
 - Jabatan yang bisa diundang: bendahara, koordinator keamanan, sekretaris, dan pemeriksa kas. **Ketua tidak bisa diberikan lewat link**; ketua baru lewat serah terima jabatan.
@@ -1590,7 +1590,7 @@ Bagian ini merangkum aturan yang ditambahkan untuk menutup celah penyalahgunaan 
 
 #### Akses pengurus
 
-- **Undangan pengurus** lewat nomor WhatsApp, berlaku 10 menit, sekali pakai, lalu disetujui pengurus inti lain. Rinciannya di [Pengurus baru lewat undangan](#pengurus-baru-lewat-undangan) (AB-01, `0079`).
+- **Undangan pengurus** berlaku 10 menit, sekali pakai (nomor WhatsApp opsional sejak `0123`), lalu disetujui pengurus inti lain dalam 24 jam. Rinciannya di [Pengurus baru lewat undangan](#pengurus-baru-lewat-undangan) (AB-01, `0079`, `0118`, `0123`).
 - **Pemberhentian pengurus** butuh penyetuju yang sudah menjabat 30 hari dan bukan undangan pengusul; ketua butuh 2 penyetuju dan masa tunggu 48 jam. Rinciannya di [Berhenti, diberhentikan, dan hapus akun](#berhenti-diberhentikan-dan-hapus-akun) (AB-21, `0105`).
 - **Pengaturan komplek** hanya menerima kunci yang dikenal dengan batas nilai per kunci; toleransi selisih serah terima paling banyak Rp100.000 dan tidak bisa dinaikkan selama serah terima berjalan; perubahan nilai yang menyangkut uang dikabarkan ke semua pengurus (AB-30, `0084`).
 - **HP Pos baru** perlu disetujui pengurus di layar QR, dan HP Pos yang 72 jam tidak dipakai otomatis nonaktif (AB-11, `0087`).
@@ -1599,22 +1599,22 @@ Bagian ini merangkum aturan yang ditambahkan untuk menutup celah penyalahgunaan 
 #### Keuangan
 
 - **Rekening tujuan iuran**: rekening pertama langsung tersimpan; ganti nomor rekening perlu persetujuan pengurus inti kedua dan baru berlaku 24 jam kemudian (AB-02, `0080`).
-- **Perubahan besar** (gabung rumah, ubah rumah jadi kosong, kenaikan tarif lebih dari 2x, iuran tambahan lebih dari 2x iuran rutin) perlu pengurus inti kedua lewat kartu "Perlu persetujuan pengurus". Pengurus tidak bisa mencatat bayar tunai, membatalkan bayar tunai, menggabungkan, atau mengubah status rumahnya sendiri. Kenaikan tarif dan iuran tambahan otomatis diumumkan, dan semua pengurus menerima ringkasan keuangan tiap Senin 08.00 WIB (AB-26, `0091`).
-- **Bukti bayar**: foto wajib, paling banyak 24 bulan sekali kirim, bukti yang sama tidak bisa dipakai dua kali, batas 3 kali perbaikan dihitung per pengirim (bisa dibuka lewat "Minta dibuka"), dan kelebihan transfer di atas Rp1 juta atau di atas 3x tagihan baru jadi saldo setelah pengurus inti kedua setuju (AB-06, AB-07, AB-08, `0092`–`0094`).
-- **Kasbon** paling banyak setengah gaji pokok (Rp1.000.000 bila gaji pokok belum diisi), satu kasbon berjalan per satpam, dan yang menyetujui bukan yang mengajukan (AB-26).
+- **Perubahan besar** (gabung rumah, ubah rumah jadi kosong, kenaikan tarif lebih dari 2x dibanding tarif bulan berjalan `0113`, iuran tambahan lebih dari 2x iuran rutin) perlu pengurus inti kedua lewat kartu "Perlu persetujuan pengurus". Pengurus tidak bisa mencatat bayar tunai, membatalkan bayar tunai, menggabungkan, atau mengubah status rumahnya sendiri. Kenaikan tarif dan iuran tambahan otomatis diumumkan, dan semua pengurus menerima ringkasan keuangan tiap Senin 08.00 WIB (AB-26, `0091`, `0113`).
+- **Bukti bayar**: foto wajib, paling banyak 24 bulan sekali kirim, bukti yang sama tidak bisa dipakai dua kali, batas 3 kali perbaikan dihitung per pengirim (bisa dibuka lewat "Minta dibuka"), dan kelebihan transfer di atas Rp1 juta atau di atas 3x tagihan baru jadi saldo setelah pengurus inti kedua setuju (AB-06, AB-07, AB-08, `0092`–`0094`). Catat tunai tidak membatalkan bukti transfer multi-bulan (`0112`), dan kode unik hanya penanda mutasi (`0124`).
+- **Kasbon** paling banyak setengah gaji pokok (Rp1.000.000 bila gaji pokok belum diisi), satu kasbon berjalan per satpam, potongan otomatis saat gaji dibayar (`0111`), dan yang menyetujui bukan yang mengajukan (AB-26).
 - **Sanggahan** hanya sekali per pembayaran (AB-19, `0103`).
 
 #### Satpam, HP Pos, dan patroli
 
 - **PIN salah dikunci per HP**, jadi satu HP Pos yang terkunci tidak mengunci satpam di HP lain (AB-10, `0086`).
-- **Aksi atas nama sendiri**: dari akunnya, satpam hanya mengajukan kasbon, izin, konfirmasi jadwal, mengakhiri shift, dan melapor aktivitas untuk dirinya. Di HP Pos, semua itu hanya untuk satpam yang sedang masuk shift di HP itu, dan kasbon, izin, serta akhiri shift minta PIN satpam itu sekali per aksi. Laporan aktivitas tambahan paling lama untuk kegiatan 24 jam sebelumnya (AB-27, `0106`).
+- **Aksi atas nama sendiri**: dari akunnya, satpam hanya mengajukan kasbon, izin, ambil tawaran shift (`0114`), konfirmasi jadwal, mengakhiri shift, dan melapor aktivitas untuk dirinya. Di HP Pos, semua itu hanya untuk satpam yang sedang masuk shift di HP itu, dan kasbon, izin, serta akhiri shift minta PIN satpam itu sekali per aksi. Laporan aktivitas tambahan paling lama untuk kegiatan 24 jam sebelumnya (AB-27, `0106`, `0114`).
 - **Patroli** hanya diterima saat shift (AB-28, `0089`). Foto yang sama tidak bisa dikirim ulang dalam 30 hari; foto lebih dari 75 meter dari titik (atau di luar radius titik) atau diambil lebih dari 2 jam sebelum dikirim diberi tanda untuk pengurus. Selfie absen harus diunggah dari HP itu paling lama 10 menit sebelumnya (AB-17, `0101`).
 - **Scan QR pos** bisa diwajibkan pengurus lewat toggle **Wajib scan QR di pos patroli** (`0098`); lihat [Scan QR di pos patroli](#scan-qr-di-pos-patroli).
-- **Tombol "Bukan saya"** hanya untuk absen yang masih berjalan atau selesai kurang dari 12 jam, dan mengunci PIN satpam 24 jam (AB-23, `0108`, **PR #55**).
+- **Tombol "Bukan saya"** hanya untuk absen yang masih berjalan atau selesai kurang dari 12 jam, dan mengunci PIN satpam 24 jam (AB-23, `0108`).
 
 #### Data dan privasi
 
-- **Nomor HP** tidak bisa dibaca langsung dari tabel. Warga hanya melihat nomor pengurus dan satpam; satpam melihat nomor rumah yang alarmnya aktif atau sedang dititipkan; pengurus melihat nomor warga lewat aplikasi versi baru. Warga tidak melihat riwayat alarm rumah lain (AB-12, `0096`).
+- **Nomor HP** tidak bisa dibaca langsung dari tabel. Warga hanya melihat nomor pengurus dan satpam; satpam melihat nomor rumah yang alarmnya aktif atau sedang dititipkan (berbasis tanggal WIB, `0115`); pengurus melihat nomor warga lewat aplikasi versi baru. Warga tidak melihat riwayat alarm rumah lain (AB-12, `0096`, `0115`).
 - **Keluhan tanpa nama** benar-benar tersembunyi dari pengurus; pelapornya disimpan di tabel terpisah yang tidak bisa dibaca pengurus (AB-15, `0099`).
 - **File unggahan** tidak bisa ditimpa orang lain: hanya akun pengunggah yang bisa mengganti file, foto nota pengeluaran tidak bisa diganti setelah dikirim, dan foto profil satpam hanya bisa diganti pengurus inti, satpam itu, atau HP Pos tempat satpam itu sedang shift. Fungsi `cleanup-uploads` memeriksa isi file (harus JPG, PNG, atau WEBP) (AB-16, `0100`).
 
@@ -1622,14 +1622,14 @@ Bagian ini merangkum aturan yang ditambahkan untuk menutup celah penyalahgunaan 
 
 - **Unggahan** paling banyak 30 per akun per hari, 400 per satpam per hari, 2.000 per komplek per hari, dan 200 MB per komplek per 30 hari (tabel `app.storage_quota_settings`). Semua bucket foto privat dengan batas ukuran dan jenis file. Berkas yatim dibersihkan `cleanup-uploads` tiap hari 04.00 WIB; mula-mula hanya mencatat, dan baru menghapus setelah secret `CLEANUP_UPLOADS_DELETE=true` diisi (AB-04, `0082`).
 - **Tombol darurat** lebih dari 3 kali dalam 1 jam atau 5 kali dalam 24 jam dari satu akun perlu konfirmasi pengurus (AB-05, `0083`).
-- **Fungsi server** `send-push`, `quota-check`, `archive-photos`, dan `cleanup-uploads` memakai `verify_jwt = true`; jadwal pg_cron memanggilnya dengan token dari Vault (AB-13, `0097`).
+- **Fungsi server** `send-push`, `quota-check`, `archive-photos`, dan `cleanup-uploads` memakai `verify_jwt = true`; jadwal pg_cron memanggilnya dengan token dari Vault (AB-13, `0097`, dipastikan idempoten lewat `0122`). `send-push` dan `quota-check` menolak method selain POST/OPTIONS (HTTP 405), memakai perbandingan secret konstan waktu, dan menyembunyikan pesan galat internal pada HTTP 500.
 - **Notifikasi**: ganti nomor WA paling banyak 3 kali per minggu, pengumuman ber-notifikasi paling banyak 5 per hari per komplek, pengumuman "penting" 1 per hari, dan paling banyak 3 HP penerima notifikasi per akun (HP ke-4 menggantikan yang paling lama) (AB-18, `0102`).
 - **Tabel yang terus tumbuh** dibersihkan tiap hari 03.30 WIB, dan umpan balik aplikasi paling banyak 3 kali sehari per akun (AB-19, `0103`).
 
-#### Pengumuman dan notifikasi (PR #55)
+#### Pengumuman, notifikasi, dan penilaian
 
 - Pengumuman yang berisi link atau nomor panjang (8 digit atau lebih, misalnya rekening atau nomor HP) diberi peringatan untuk warga: bayar iuran hanya ke rekening di halaman pembayaran aplikasi. Bila komplek punya lebih dari satu pengurus inti, pengumuman seperti itu ditahan sampai pengurus inti lain menyetujuinya; kalau ditolak, pengumuman dihapus. Mengubah link di Info Komplek diberitahukan ke pengurus lain (AB-24, `0109`).
-- Token notifikasi milik pendaftar yang belum disetujui atau sudah ditolak dihapus, dan siaran "semua warga" dari `send-push` hanya ke akun yang sudah disetujui dan aktif (AB-25, `0110`).
+- Token notifikasi milik pendaftar yang belum disetujui atau sudah ditolak dihapus (termasuk token sementara calon pengurus yang dibatalkan/ditolak/kedaluwarsa, `0123`), dan siaran "semua warga" dari `send-push` hanya ke akun yang sudah disetujui dan aktif (AB-25, `0110`, `0123`).
 - Penilaian satpam hanya untuk bulan berjalan, tanggal 20 sampai akhir bulan WIB; lihat [Rating](#rating-bulanan-satpam) (AB-22, `0107`).
 
 #### Yang dicek di dashboard, bukan di kode
@@ -1775,7 +1775,7 @@ Begitu komplek dibuat, muncul kartu **Komplek [nama] sudah siap** berisi ringkas
 
 | Langkah | Yang dilakukan | Syarat lanjut |
 | --- | --- | --- |
-| 1. Undang pengurus | Pilih jabatan (bendahara, koordinator keamanan, sekretaris, pemeriksa kas), isi nomor WhatsApp penerima, lalu kirim link lewat WhatsApp. Penerima membuka link dalam 10 menit, melihat nama komplek dan jabatannya, menerima atau menolak, masuk dengan Google, lalu mengisi nomor WA serta blok dan nomor rumahnya. Ia menunggu sampai pengurus inti menekan **Setujui** di dasbor. Link sekali pakai dan bisa dibatalkan; ada tombol kirim ulang (lihat [Pengurus baru lewat undangan](#pengurus-baru-lewat-undangan)) | Minimal 1 link pengurus dibuat atau 1 pengurus sudah bergabung |
+| 1. Undang pengurus | Pilih jabatan (bendahara, koordinator keamanan, sekretaris, pemeriksa kas), lalu buat dan **Salin link** atau **Bagikan** (nomor WhatsApp opsional sejak `0123`). Penerima membuka link dalam 10 menit, melihat nama komplek dan jabatannya, menerima atau menolak, masuk dengan Google, lalu mengisi nomor WA serta blok dan nomor rumahnya. Ia menunggu sampai pengurus inti menekan **Setujui** di dasbor (rumah langsung aktif setelah disetujui). Link sekali pakai dan bisa dibatalkan; ada tombol kirim ulang (lihat [Pengurus baru lewat undangan](#pengurus-baru-lewat-undangan)) | Minimal 1 link pengurus dibuat atau 1 pengurus sudah bergabung |
 | 2. Jadwal shift satpam | Pilih 2 atau 3 shift, lalu jam mulai tiap shift. Jam selesai mengikuti shift berikutnya | Jam harus bersambung dan menutup 24 jam |
 | 3. Tambah Satpam, QR HP Pos, & Terbitkan Jadwal (dipisah per halaman) | **(a) Halaman Tambah Satpam:** hanya isi nama satpam + pilih HP pos bersama (bisa set **PIN 6 angka custom** atau acak otomatis) atau HP pribadi (link undangan). **(b) Halaman Buat QR HP Pos:** terpisah khusus untuk pairing HP pos. **(c) Halaman Terbitkan Jadwal Shift:** halaman tersendiri khusus menyusun & mengetuk **Terbitkan jadwal & selesai** | Minimal 1 satpam aktif untuk menerbitkan jadwal. Bisa dilewati; info satpam di beranda warga tetap tersembunyi sampai jadwal terbit |
 
@@ -1888,7 +1888,7 @@ Setiap persetujuan, penolakan, perubahan status rumah, perubahan nominal, peruba
 | links / announcements | pusat informasi dan pengumuman |
 | audit\_logs | catatan semua aktivitas penting |
 
-Tabel tambahan dari keputusan terbaru: **bank\_accounts** (rekening tujuan transfer, minimal satu, aktif/nonaktif), **fee\_rates** (tarif berversi per komponen dengan tanggal berlaku), **house\_fee\_rules** (pengecualian per rumah, misalnya rumah kosong bebas), **opening\_balances** (saldo awal per rekening, terkunci), **account\_transfers** (transfer antar rekening saat serah terima), **committee\_terms** (periode jabatan pengurus), **committee\_handovers** dan **committee\_handover\_accounts** (serah terima jabatan, laporan, dan selisih saldo per rekening; tabel lama **handovers** usang sejak `0078`), **devices** (HP terdaftar per satpam), dan **sync\_queue\_receipts** (ID unik kiriman dari HP untuk mencegah data dobel). Untuk alur Mulai pakai: **complex\_invites** (link undangan pengurus, 10 menit dan terikat nomor WA; link satpam HP pribadi, 24 jam; keduanya sekali pakai), **registration\_requests** (pendaftaran warga dengan blok dan nomor yang diketik sendiri), **user\_active\_complex** (komplek yang sedang dibuka bila satu akun Google tergabung di beberapa komplek), dan kolom **complexes.join\_code** (kode link warga dan poster QR). Dari perbaikan keamanan (`0079`–`0106`): **committee\_join\_requests** (permintaan bergabung dari undangan pengurus), **bank\_account\_changes** (pengajuan ganti rekening), **committee\_removal\_approvals** (persetujuan pemberhentian pengurus), rahasia QR `qr_secret` di **checkpoints** (kode cadangan 8 huruf diturunkan dari rahasia itu), serta tabel internal di skema `app` yang tidak dibaca aplikasi langsung: `finance_approvals` (kartu Perlu persetujuan pengurus), `storage_quota_settings`, `guard_pin_failures`, `pin_session_throttle`, `guard_pin_confirmations`, `guard_link_requests`, `complaint_reporters`, `upload_scans`, dan `deleted_officer_records`. **(PR #55)** Kolom `ratings.is_counted`, `announcements.has_sensitive_content` dan `announcements.is_held`.
+Tabel tambahan dari keputusan terbaru: **bank\_accounts** (rekening tujuan transfer, minimal satu, aktif/nonaktif), **fee\_rates** (tarif berversi per komponen dengan tanggal berlaku), **house\_fee\_rules** (pengecualian per rumah, misalnya rumah kosong bebas), **opening\_balances** (saldo awal per rekening, terkunci), **account\_transfers** (transfer antar rekening saat serah terima), **committee\_terms** (periode jabatan pengurus), **committee\_handovers** dan **committee\_handover\_accounts** (serah terima jabatan, laporan, dan selisih saldo per rekening; tabel lama **handovers** usang sejak `0078`), **devices** (HP terdaftar per satpam), dan **sync\_queue\_receipts** (ID unik kiriman dari HP untuk mencegah data dobel). Untuk alur Mulai pakai: **complex\_invites** (link undangan pengurus, 10 menit, nomor WA opsional sejak `0123`; link satpam HP pribadi, 24 jam; keduanya sekali pakai), **registration\_requests** (pendaftaran warga dengan blok dan nomor yang diketik sendiri), **user\_active\_complex** (komplek yang sedang dibuka bila satu akun Google tergabung di beberapa komplek), dan kolom **complexes.join\_code** (kode link warga dan poster QR). Dari perbaikan keamanan dan pemantapan (`0079`–`0125`): **committee\_join\_requests** (permintaan bergabung dari undangan pengurus, kedaluwarsa 24 jam sejak `0118`), **bank\_account\_changes** (pengajuan ganti rekening), **committee\_removal\_approvals** (persetujuan pemberhentian pengurus), rahasia QR `qr_secret` di **checkpoints** (kode cadangan 8 huruf diturunkan dari rahasia itu), kolom `ratings.is_counted`, `announcements.has_sensitive_content`, `announcements.is_held`, serta tabel internal di skema `app` yang tidak dibaca aplikasi langsung: `finance_approvals` (kartu Perlu persetujuan pengurus), `storage_quota_settings`, `guard_pin_failures`, `pin_session_throttle`, `guard_pin_confirmations`, `guard_link_requests`, `complaint_reporters`, `upload_scans`, dan `deleted_officer_records`.
 
 Tabel untuk kehadiran dan gaji: **attendance** (kehadiran per shift), **leave\_requests** (izin dan sakit), **shift\_offers** (penawaran shift ke calon pengganti), **guard\_rates** (gaji pokok satpam tetap dan tarif per shift cadangan, berversi), **cash\_advances** (kasbon dan cicilannya), **ratings** (rating satpam dan skor keaktifan dan pemenang bulanan). Kolom tambahan di **guards**: jenis (tetap atau cadangan) dan tanggal mulai kerja untuk menghitung THR.
 

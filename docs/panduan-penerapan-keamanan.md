@@ -16,7 +16,8 @@ Langkah di sini dikerjakan oleh pengelola proyek di konsol masing-masing. Jangan
 | #52 | AB-15, AB-16, AB-17, AB-18 | `0099`–`0102` | #51 | Merge 16 Des 2026 |
 | #53 | AB-19, AB-20, AB-21, AB-27 | `0103`–`0106` | #52 | Merge 16 Des 2026 |
 | #54 | Perbaikan tipe `cleanup-uploads` agar lolos `deno check` | – | #53 | Merge 16 Des 2026 |
-| #55 | AB-22, AB-23, AB-24, AB-25 | `0107`–`0110` | `main` terbaru, tidak bergantung PR lain | **Belum di-merge** |
+| #55 | AB-22, AB-23, AB-24, AB-25 | `0107`–`0110` | #54 | Merge (`main`) |
+| Lanjutan | Perapian kasbon, bayar tunai, tarif bertahap, aksi satpam, kontak WIB, delta sync penuh, onboarding pengurus 24 jam, audit log terbaca, peringatan rumah ganda, cron idempoten, FCM instan, kode unik penanda, & `rename_complex` | `0111`–`0125` | #55 | Merge (`main`) |
 
 Migrasi harus terpasang berurutan. Push ke `main` yang lolos CI otomatis menjalankan `supabase db push` ke Environment `staging` lewat `deploy.yml`. Saat ini `staging` dan `production` di GitHub menunjuk ke project Supabase yang sama (lihat README), jadi merge ke `main` langsung memasang migrasi di server yang dipakai. Jadwalkan merge PR keamanan bersamaan dengan rilis aplikasi dan langkah konsol di bawah. Rilis aplikasi versi baru sesudah migrasinya terpasang, karena beberapa layar baru memanggil fungsi database yang baru ada di migrasi itu.
 
@@ -35,6 +36,7 @@ supabase functions deploy cleanup-uploads
 | #52 | `cleanup-uploads`, `send-push` | Pemeriksaan isi file dan batas notifikasi |
 | #53 | `quota-check` | Laporan kuota menyebut 5 tabel terbesar |
 | #55 | `send-push` | Siaran semua warga hanya ke akun yang sudah disetujui |
+| Hardening (20 Des 2026) | `send-push`, `quota-check`, `archive-photos`, `cleanup-uploads` | Tolak non-POST/OPTIONS (HTTP 405), `quota-check` terima `Authorization: Bearer <CRON_SECRET>`, `send-push` pakai `timingSafeEqualStrings` & HTTP 500 generik, `_shared/firebase_admin.ts` refresh JWKS bila `kid` berubah, proteksi `job_runs` saat DB galat |
 
 ## Secret dan Vault
 
@@ -45,16 +47,18 @@ Hanya nama yang ditulis di sini. Isinya diambil dari konsol dan tidak pernah mas
 
 ## Jadwal pg_cron
 
-Pastikan ekstensi `pg_cron` menyala (Database → Extensions). Kalau mati saat migrasi, migrasi tetap jalan dengan peringatan tetapi jadwalnya tidak dibuat; setelah dinyalakan, jalankan ulang blok `cron.schedule` di akhir migrasi yang disebut. Cek dengan `SELECT jobname, schedule FROM cron.job;`.
+Pastikan ekstensi `pg_cron` dan `pg_net` menyala (Database → Extensions). Sejak migrasi `0122`, seluruh 18 jadwal (termasuk `jk-invoke-send-push` tiap menit) dapat didaftarkan atau diperbaiki secara idempoten dengan `SELECT app.ensure_cron_schedules();`. Cek dengan `SELECT jobname, schedule FROM cron.job;`.
 
 | Jadwal | Kapan (WIB) | Isi | Migrasi |
 | --- | --- | --- | --- |
-| `jk-invoke-cleanup-uploads` | Tiap hari 04.00 | Panggil `cleanup-uploads` | `0082` |
-| `ab26_weekly_finance_summary` | Senin 08.00 | Ringkasan keuangan mingguan ke semua pengurus | `0091` |
-| `jk-growing-tables-cleanup` | Tiap hari 03.30 | Hapus tanda terima sinkron lebih dari 30 hari dan catatan buka link lebih dari 7 hari | `0103` |
-| `jk-dormant-complexes` | Tiap hari 03.45 | Tandai komplek kosong supaya tidak dibuatkan tagihan | `0104` |
-| `jk-committee-removals` | Tiap 15 menit | Jalankan pemberhentian ketua yang masa tunggunya lewat | `0105` |
-| `jk-monthly-rating-reminder` | Tanggal 20, 08.00 (`0 1 20 * *`) | Pengingat penilaian satpam | `0107` (**PR #55**) |
+| `jk-invoke-send-push` | Tiap menit | Dispatch antrean notifikasi FCM (`send-push`) | `0010`, `0122` |
+| `jk-invoke-cleanup-uploads` | Tiap hari 04.00 | Panggil `cleanup-uploads` | `0082`, `0122` |
+| `ab26_weekly_finance_summary` | Senin 08.00 | Ringkasan keuangan mingguan ke semua pengurus | `0091`, `0122` |
+| `jk-growing-tables-cleanup` | Tiap hari 03.30 | Hapus tanda terima sinkron lebih dari 30 hari dan catatan buka link lebih dari 7 hari | `0103`, `0122` |
+| `jk-dormant-complexes` | Tiap hari 03.45 | Tandai komplek kosong supaya tidak dibuatkan tagihan | `0104`, `0122` |
+| `jk-committee-removals` | Tiap 15 menit | Jalankan pemberhentian ketua yang masa tunggunya lewat | `0105`, `0122` |
+| `jk-monthly-rating-reminder` | Tanggal 20, 08.00 (`0 1 20 * *`) | Pengingat penilaian satpam | `0107`, `0122` |
+| `jk-expire-committee-join-requests` | Tiap jam | Tandai kedaluwarsa permintaan calon pengurus yang > 24 jam | `0118`, `0122` |
 
 ## Pengaturan di konsol (tidak terlihat di kode)
 
@@ -85,14 +89,14 @@ Pastikan ekstensi `pg_cron` menyala (Database → Extensions). Kalau mati saat m
 
 ## Dampak ke pengguna yang perlu diumumkan
 
-- **Undangan pengurus**: link lama yang belum dipakai dibatalkan saat migrasi `0079`. Aplikasi lama tidak bisa membuat link pengurus karena kini wajib nomor WA, jadi rilis aplikasi baru bersamaan dengan migrasi.
+- **Undangan pengurus**: link lama yang belum dipakai dibatalkan saat migrasi `0079`. Sejak `0123`, nomor WA bersifat opsional (pengurus cukup salin/bagikan link 10 menit), persetujuan ketua berlaku 24 jam (`0118`), dan rumah pengurus baru langsung aktif saat disetujui Ketua.
 - **HP Pos**: HP Pos baru perlu disetujui pengurus; HP Pos yang 72 jam tidak dipakai perlu dipasang ulang. Setelah rilis, satpam perlu absen masuk lagi di HP Pos supaya daftar titip rumah muncul.
 - **Link satpam** berlaku 24 jam dan dikonfirmasi pengurus dengan "Benar, ini HP-nya".
-- **Keuangan**: aturan pengurus inti kedua, gabung rumah tidak lagi otomatis menghapus tagihan lama, kenaikan tarif dan iuran tambahan diumumkan otomatis, batas kasbon.
-- **Bukti bayar**: foto wajib, paling banyak 24 bulan, bukti yang sama ditolak, 3 kali perbaikan per pengirim dengan tombol "Minta dibuka".
-- **Kontak**: warga hanya melihat nomor pengurus dan satpam. Pengurus dengan aplikasi lama tidak melihat nomor warga sampai memperbarui aplikasi.
+- **Keuangan**: aturan pengurus inti kedua (termasuk kenaikan tarif > 2x dibanding tarif bulan berjalan `0113`), gabung rumah tidak lagi otomatis menghapus tagihan lama, kenaikan tarif dan iuran tambahan diumumkan otomatis, batas kasbon & potong gaji otomatis (`0111`).
+- **Bukti bayar**: foto wajib, paling banyak 24 bulan, bukti yang sama ditolak, 3 kali perbaikan per pengirim dengan tombol "Minta dibuka", catat tunai tidak membatalkan transfer multi-bulan (`0112`), dan kode unik hanya penanda mutasi (`0124`).
+- **Kontak**: warga hanya melihat nomor pengurus dan satpam (tanggal titip rumah berbasis WIB, `0115`). Pengurus dengan aplikasi lama tidak melihat nomor warga sampai memperbarui aplikasi.
 - **Pemindai QR**: pengurus mencetak QR dari **Pengaturan → Lihat QR pos untuk dicetak**, menempelnya di pos, lalu menyalakan **Wajib scan QR di pos patroli** setelah semua HP satpam memakai versi baru dan antrean foto offline kosong. Foto offline tanpa scan yang terkirim setelah toggle menyala akan ditolak.
 - **Keluhan, foto, dan notifikasi**: 5 keluhan per hari, keluhan sama dalam 24 jam digabung, buka ulang 3 kali dalam 14 hari; keluhan tanpa nama dengan foto dari aplikasi lama ditolak; batas notifikasi dan ganti nomor WA.
-- **HP Pos dan PIN (migrasi `0106`)**: rilis aplikasi baru secepatnya, karena HP Pos dengan aplikasi lama tidak bisa mengajukan kasbon, izin, atau mengakhiri shift sampai diperbarui. Selama itu pengurus inti tetap bisa mengakhiri shift satpam.
+- **HP Pos dan PIN (migrasi `0106`, `0114`)**: rilis aplikasi baru secepatnya, karena HP Pos dengan aplikasi lama tidak bisa mengajukan kasbon, izin, mengambil tawaran shift, atau mengakhiri shift sampai diperbarui. Selama itu pengurus inti tetap bisa mengakhiri shift satpam.
 - **Pemberhentian pengurus**: komplek yang baru dibuat belum bisa memberhentikan pengurus selama 30 hari pertama.
-- **Setelah PR #55**: penilaian satpam hanya bulan berjalan tanggal 20 sampai akhir bulan, dan poin keaktifan warga untuk rating ikut jendela itu (+5 bila dikirim tanggal 20 sebelum pukul 24.00 WIB); "Bukan saya" hanya untuk absen kurang dari 12 jam dan kunci PIN 24 jam (kunci lama yang lebih dari 30 hari dipendekkan jadi 24 jam saat migrasi `0108`); pengumuman berisi link atau nomor panjang diberi peringatan dan bisa ditahan; pendaftar yang ditolak tidak lagi menerima notifikasi komplek.
+- **Penilaian, pengumuman, & notifikasi (`0107`–`0110`, `0123`)**: penilaian satpam hanya bulan berjalan tanggal 20 sampai akhir bulan, dan poin keaktifan warga untuk rating ikut jendela itu (+5 bila dikirim tanggal 20 sebelum pukul 24.00 WIB); "Bukan saya" hanya untuk absen kurang dari 12 jam dan kunci PIN 24 jam; pengumuman berisi link atau nomor panjang diberi peringatan dan bisa ditahan; pendaftar yang ditolak tidak lagi menerima notifikasi komplek.

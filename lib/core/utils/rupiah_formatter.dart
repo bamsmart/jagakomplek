@@ -44,7 +44,7 @@ final class RupiahFormatter {
     return buffer.toString();
   }
 
-  /// Parses formatted Rupiah digit strings (`"10.000"`, `"Rp 150.000,00"`) into [int?].
+  /// Parses formatted Rupiah digit strings (`"10.000"`, `"Rp10.000"`, `"Rp 150.000,00"`) into [int?].
   /// Strips trailing 1-2 decimal digits (`,00` / `.00`) and rejects negative or
   /// abbreviated strings (`"-50.000"`, `"1,5 jt"`).
   static int? tryParseDigits(String raw) {
@@ -52,7 +52,7 @@ final class RupiahFormatter {
     if (trimmed.isEmpty || trimmed.contains('-')) return null;
     // Reject unexpected letters (e.g. "1,5jt") other than currency prefix Rp/IDR.
     final withoutCurrency = trimmed.replaceAll(
-      RegExp(r'\b(rp|idr)\b', caseSensitive: false),
+      RegExp(r'\b(?:rp\.?|idr)(?=\b|\d|\s)', caseSensitive: false),
       '',
     );
     if (RegExp(r'[A-Za-z]').hasMatch(withoutCurrency)) return null;

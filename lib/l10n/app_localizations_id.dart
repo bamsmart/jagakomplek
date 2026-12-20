@@ -285,6 +285,18 @@ class AppLocalizationsId extends AppLocalizations {
   String get quickTileRating => 'Rating';
 
   @override
+  String get quickTileInfo => 'Info';
+
+  @override
+  String get scheduleToday => 'Hari ini';
+
+  @override
+  String get scheduleTomorrow => 'Besok';
+
+  @override
+  String get menuGroupApp => 'Pengaturan & lainnya';
+
+  @override
   String get announcementRead => 'Dibaca';
 
   @override

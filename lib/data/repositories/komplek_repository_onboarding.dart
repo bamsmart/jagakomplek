@@ -28,10 +28,12 @@ KomplekRepository _buildNewComplex({
   final cleanName = AppInputValidators.sanitizeText(
     complexName,
     maxLength: AppTextLimits.shortText,
+    singleLine: true,
   );
   final cleanFounder = AppInputValidators.sanitizeText(
     founderName,
     maxLength: AppTextLimits.personName,
+    singleLine: true,
   );
   final founderId = founderUserIdOverride ?? 'user_founder';
 
@@ -753,9 +755,17 @@ extension KomplekOnboarding on KomplekRepository {
     if (guardCheck.isFailure) {
       return AppFailure<BankAccount>(guardCheck.errorOrNull!);
     }
-    final bank = bankName.trim();
+    final bank = AppInputValidators.sanitizeText(
+      bankName,
+      maxLength: AppTextLimits.shortText,
+      singleLine: true,
+    );
     final number = accountNumber.replaceAll(RegExp(r'[^0-9]'), '');
-    final holder = holderName.trim();
+    final holder = AppInputValidators.sanitizeText(
+      holderName,
+      maxLength: AppTextLimits.personName,
+      singleLine: true,
+    );
     if (bank.isEmpty || holder.isEmpty) {
       return KomplekRepository._fail(
         'INVALID_ACCOUNT',
@@ -823,9 +833,17 @@ extension KomplekOnboarding on KomplekRepository {
     if (idx == -1) {
       return KomplekRepository._fail('NOT_FOUND', 'Rekening tidak ditemukan.');
     }
-    final bank = bankName.trim();
+    final bank = AppInputValidators.sanitizeText(
+      bankName,
+      maxLength: AppTextLimits.shortText,
+      singleLine: true,
+    );
     final number = accountNumber.replaceAll(RegExp(r'[^0-9]'), '');
-    final holder = holderName.trim();
+    final holder = AppInputValidators.sanitizeText(
+      holderName,
+      maxLength: AppTextLimits.personName,
+      singleLine: true,
+    );
     if (bank.isEmpty || holder.isEmpty) {
       return KomplekRepository._fail(
         'INVALID_ACCOUNT',
@@ -924,6 +942,7 @@ extension KomplekOnboarding on KomplekRepository {
     final cleanName = AppInputValidators.sanitizeText(
       fullName,
       maxLength: AppTextLimits.personName,
+      singleLine: true,
     );
     if (_guards.any(
       (g) => g.isActive && g.fullName.toLowerCase() == cleanName.toLowerCase(),
@@ -1420,16 +1439,6 @@ extension KomplekOnboarding on KomplekRepository {
     final found = _usableInvite(code, InviteKind.satpam);
     if (found.isFailure) return AppFailure(found.errorOrNull!);
     final invite = found.valueOrNull!;
-    final pinError = AppInputValidators.validatePin(newPin);
-    if (pinError != null) {
-      return KomplekRepository._fail('INVALID_PIN_FORMAT', pinError);
-    }
-    if (isWeakPin(newPin)) {
-      return KomplekRepository._fail(
-        'WEAK_PIN',
-        'PIN terlalu mudah ditebak. Pakai 6 angka yang tidak berurutan.',
-      );
-    }
     final guard = _guardById(invite.guardId!);
     if (guard == null || !guard.isActive) {
       return KomplekRepository._fail(
@@ -1437,7 +1446,27 @@ extension KomplekOnboarding on KomplekRepository {
         'Data satpam tidak ditemukan. Minta link baru ke koordinator.',
       );
     }
-    pinAuthService.resetPinByCoordinator(guardId: guard.id, newPin: newPin);
+    final pinError = AppInputValidators.validatePin(newPin);
+    if (pinError != null) {
+      return KomplekRepository._fail('INVALID_PIN_FORMAT', pinError);
+    }
+    if (isWeakPin(newPin, phone: guard.phone)) {
+      return KomplekRepository._fail(
+        'WEAK_PIN',
+        'PIN terlalu mudah ditebak (termasuk 6 angka terakhir nomor HP satpam). Pakai 6 angka lain yang tidak berurutan.',
+      );
+    }
+    if (pinAuthService.isPinUsedByOtherGuard(
+      newPin.trim(),
+      excludeGuardId: guard.id,
+      activeGuardIds: _guards.where((g) => g.isActive).map((g) => g.id),
+    )) {
+      return KomplekRepository._fail('PIN_IN_USE', _pinInUseMessage);
+    }
+    pinAuthService.resetPinByCoordinator(
+      guardId: guard.id,
+      newPin: newPin.trim(),
+    );
     _boundGuardId = guard.id;
     _isGuardPostDevice = false;
     final idx = _invites.indexWhere((i) => i.code == invite.code);

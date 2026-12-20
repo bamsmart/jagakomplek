@@ -6,6 +6,7 @@ This repository (`jaga_komplek`) is a **Flutter & Dart** application (`sdk: ^3.1
 
 **ALWAYS load and follow the `flutter-apps` skill** before planning, writing, refactoring, debugging, building, or testing code in this repository:
 - Primary skill: `flutter-apps` (`~/.gemini/config/skills/flutter-apps/SKILL.md` or `~/.android-studio/skills/flutter-apps/SKILL.md`)
+- Localization skill (for any UI copy / `.arb` changes across `id`, `en`, `jv`, `su`, `bew`): `flutter-localization` (`.agents/skills/flutter-localization/SKILL.md`)
 - Load the relevant playbook under `flutter-apps/references/` on demand:
   - `flutter-cli.md` — Flutter CLI commands, build targets (`apk`, `appbundle`, `web --wasm`), & `dart mcp-server`
   - `architecture-best-practices.md` — Layered MVVM (`UI`, `Domain`, `Data`) & Repository pattern

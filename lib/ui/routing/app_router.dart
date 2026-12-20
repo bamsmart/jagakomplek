@@ -262,7 +262,7 @@ class AppNavigationController extends ChangeNotifier {
   }
 
   void push(AppRoute route) {
-    if (_stack.last == route) return;
+    if (_stack.isNotEmpty && _stack.last == route) return;
     // Keep every page key unique inside Navigator.pages by promoting an
     // existing route instead of creating duplicate ValueKey(route.path) entries.
     _stack.remove(route);
@@ -288,7 +288,7 @@ class AppNavigationController extends ChangeNotifier {
   /// Opens the patrol camera screen optionally pre-selecting a specific gang.
   void openPatrolCamera({String? checkpointId}) {
     _selectedPatrolCheckpointId = checkpointId;
-    if (_stack.last == AppRoute.satpamPatroli) {
+    if (_stack.isNotEmpty && _stack.last == AppRoute.satpamPatroli) {
       notifyListeners();
       return;
     }
@@ -329,7 +329,7 @@ class AppNavigationController extends ChangeNotifier {
       go(AppRoute.wargaHome);
       return;
     }
-    if (_stack.last == target) return;
+    if (_stack.isNotEmpty && _stack.last == target) return;
     if (_stack.isEmpty || _stack.first != AppRoute.wargaHome) {
       _stack.insert(0, AppRoute.wargaHome);
     }
@@ -354,7 +354,7 @@ class AppNavigationController extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    if (_adminSectionStack.last == section) {
+    if (_adminSectionStack.isNotEmpty && _adminSectionStack.last == section) {
       notifyListeners();
       return;
     }

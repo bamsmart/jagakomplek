@@ -285,6 +285,18 @@ class AppLocalizationsJv extends AppLocalizations {
   String get quickTileRating => 'Rating';
 
   @override
+  String get quickTileInfo => 'Info';
+
+  @override
+  String get scheduleToday => 'Dina iki';
+
+  @override
+  String get scheduleTomorrow => 'Sesuk';
+
+  @override
+  String get menuGroupApp => 'Setelan & liyane';
+
+  @override
   String get announcementRead => 'Diwaca';
 
   @override

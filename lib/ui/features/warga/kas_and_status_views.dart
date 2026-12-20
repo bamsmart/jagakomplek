@@ -115,26 +115,8 @@ class ComplexCashView extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: _FlowTile(
-                    label: 'Masuk ${period.shortName}',
-                    amountIdr: summary.incomeInPeriodIdr,
-                    color: AppColors.successText,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _FlowTile(
-                    label: 'Keluar ${period.shortName}',
-                    amountIdr: summary.expenseInPeriodIdr,
-                    color: AppColors.dangerText,
-                  ),
-                ),
-              ],
-            ),
+            // Masuk and keluar for the month are in the chart's summary
+            // just below, so they are not repeated as separate tiles.
             const SizedBox(height: 12),
             CashflowChartCard(
               report: const CashflowAnalyticsEngine().analyze(
@@ -252,56 +234,73 @@ class ComplexCashView extends StatelessWidget {
               style: AppTypography.title(16, weight: FontWeight.w700),
             ),
             const SizedBox(height: 10),
-            for (final tx in recentExpenses)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: AppSurfaceCard(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-                  child: Row(
-                    children: <Widget>[
-                      AppTintedIcon(
-                        icon: _expenseIcon(tx),
-                        size: 40,
-                        borderRadius: AppSpacing.r(8),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              tx.description,
-                              style: AppTypography.title(
-                                15.5,
-                                weight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              '${tx.category} · ${WibDateTime.formatDayMonthYear(tx.txDateWib)}${tx.isWaitingSecondApproval ? ' · Menunggu persetujuan ketua' : ''}',
-                              style: TextStyle(
-                                fontSize: 14,
-                                height: 1.4,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        RupiahFormatter.format(tx.amountIdr),
-                        style: AppTypography.amount(
-                          fontSize: 15,
-                          color: AppColors.dangerText,
-                        ),
-                      ),
+            if (recentExpenses.isNotEmpty)
+              AppSurfaceCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: <Widget>[
+                    for (var i = 0; i < recentExpenses.length; i++) ...<Widget>[
+                      if (i > 0)
+                        Divider(height: 1, indent: 64, color: AppColors.border),
+                      _ExpenseRow(tx: recentExpenses[i]),
                     ],
-                  ),
+                  ],
                 ),
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ExpenseRow extends StatelessWidget {
+  const _ExpenseRow({required this.tx});
+
+  final TransactionEntry tx;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
+      child: Row(
+        children: <Widget>[
+          AppTintedIcon(
+            icon: _expenseIcon(tx),
+            size: 36,
+            iconSize: 18,
+            borderRadius: AppSpacing.r(10),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  tx.description,
+                  style: AppTypography.title(15, weight: FontWeight.w700),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${tx.category} · ${WibDateTime.formatDayMonthYear(tx.txDateWib)}${tx.isWaitingSecondApproval ? ' · Menunggu persetujuan ketua' : ''}',
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 1.35,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            RupiahFormatter.format(tx.amountIdr),
+            style: AppTypography.amount(
+              fontSize: 15,
+              color: AppColors.dangerText,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -316,43 +315,6 @@ IconData _expenseIcon(TransactionEntry tx) {
   if (t.contains('baik') || t.contains('pompa')) return Icons.build_outlined;
   if (t.contains('gaji') || t.contains('satpam')) return Icons.badge_outlined;
   return Icons.receipt_long_outlined;
-}
-
-class _FlowTile extends StatelessWidget {
-  const _FlowTile({
-    required this.label,
-    required this.amountIdr,
-    required this.color,
-  });
-
-  final String label;
-  final int amountIdr;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppSurfaceCard(
-      padding: const EdgeInsets.fromLTRB(18, 14, 14, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            label,
-            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              RupiahFormatter.format(amountIdr),
-              style: AppTypography.displayAmount(fontSize: 18, color: color),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// W11-Status-semua-rumah: House numbers grid ONLY (no Rupiah amounts shown),
@@ -467,40 +429,13 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   AppProgressBar(value: total == 0 ? 0 : paid / total),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: _HeroStat(
-                          count: paid,
-                          label: l10n.statusPaid,
-                          dot: AppColors.onlineDot,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _HeroStat(
-                          count: pending,
-                          label: l10n.statusPendingShort,
-                          dot: AppColors.accent,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _HeroStat(
-                          count: unpaid,
-                          label: l10n.statusUnpaidTiny,
-                          dot: AppColors.dangerBorder,
-                        ),
-                      ),
-                    ],
-                  ),
+                  // Per-status counts sit on the filter chips below.
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             TextField(
               key: const ValueKey<String>('status_search_field'),
               onChanged: (v) => setState(() => _query = v),
@@ -659,60 +594,6 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
   ),
   _ => (AppColors.dangerBg, AppColors.dangerText, Icons.cancel),
 };
-
-class _HeroStat extends StatelessWidget {
-  const _HeroStat({
-    required this.count,
-    required this.label,
-    required this.dot,
-  });
-
-  final int count;
-  final String label;
-  final Color dot;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 9, 8, 9),
-      decoration: BoxDecoration(
-        color: AppColors.primaryDeep,
-        borderRadius: BorderRadius.circular(AppSpacing.r(14)),
-      ),
-      child: Row(
-        children: <Widget>[
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  '$count',
-                  style: AppTypography.displayAmount(
-                    fontSize: 16,
-                    color: Colors.white,
-                  ),
-                ),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: AppColors.textOnDarkMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class _MyHouseCard extends StatelessWidget {
   const _MyHouseCard({

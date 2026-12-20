@@ -88,7 +88,10 @@ final class ImageHasher {
     padded[bytes.length] = 0x80;
 
     final dataView = ByteData.view(padded.buffer);
-    dataView.setUint32(paddedLength - 8, (bitLength >> 32) & 0xffffffff);
+    dataView.setUint32(
+      paddedLength - 8,
+      (bitLength ~/ 0x100000000) & 0xffffffff,
+    );
     dataView.setUint32(paddedLength - 4, bitLength & 0xffffffff);
 
     var h0 = 0x6a09e667;

@@ -428,7 +428,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Cicilan ${comp.installmentMonths ?? 1} bulan × ${RupiahFormatter.format(comp.rates.last.amountIdr)} / bulan',
+                            'Cicilan ${comp.installmentMonths ?? 1} bulan × ${RupiahFormatter.format(comp.rates.isEmpty ? 0 : comp.rates.last.amountIdr)} / bulan',
                             style: const TextStyle(fontSize: 14),
                           ),
                           Text(

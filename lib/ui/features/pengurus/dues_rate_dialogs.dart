@@ -201,7 +201,9 @@ Future<void> showRateChangeDialog(
 ) async {
   final thisMonth = BillingMonth.fromWib(repository.nowWib);
   final years = rateEffectiveYears(thisMonth);
-  final current = comp.rateForMonth(thisMonth) ?? comp.rates.last.amountIdr;
+  final current =
+      comp.rateForMonth(thisMonth) ??
+      (comp.rates.isEmpty ? 0 : comp.rates.last.amountIdr);
   final formKey = GlobalKey<FormState>();
   final rateCtrl = TextEditingController(
     text: RupiahFormatter.formatDigits(current),

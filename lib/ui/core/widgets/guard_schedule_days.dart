@@ -82,12 +82,13 @@ class GuardScheduleDays extends StatelessWidget {
     return null;
   }
 
-  String _guardName(ShiftAssignment? slot) {
+  /// The guard's name on [slot], or why the slot has none.
+  static String guardNameFor(KomplekRepository repo, ShiftAssignment? slot) {
     if (slot == null) return 'Belum dijadwalkan';
     if (slot.isWeeklyOffSlot && slot.guardId == null) return 'Libur, kosong';
     final id = slot.guardId;
     if (id == null) return 'Kosong';
-    for (final g in repository.guards) {
+    for (final g in repo.guards) {
       if (g.id == id) return g.fullName;
     }
     return 'Satpam';
@@ -148,7 +149,7 @@ class GuardScheduleDays extends StatelessWidget {
                                     slot != null &&
                                     repository.nowWib.isBefore(slot.endWib);
                                 final label = Text(
-                                  _guardName(slot),
+                                  guardNameFor(repository, slot),
                                   key: ValueKey<String>(
                                     'schedule_slot_${key}_${s.code.name}',
                                   ),

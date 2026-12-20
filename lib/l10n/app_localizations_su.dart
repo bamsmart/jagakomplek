@@ -285,6 +285,18 @@ class AppLocalizationsSu extends AppLocalizations {
   String get quickTileRating => 'Rating';
 
   @override
+  String get quickTileInfo => 'Info';
+
+  @override
+  String get scheduleToday => 'Poé ieu';
+
+  @override
+  String get scheduleTomorrow => 'Isukan';
+
+  @override
+  String get menuGroupApp => 'Setélan & sanésna';
+
+  @override
   String get announcementRead => 'Dibaca';
 
   @override

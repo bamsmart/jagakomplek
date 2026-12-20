@@ -141,18 +141,19 @@ void main() {
     );
   });
 
-  testWidgets('beranda warga menampilkan jadwal hari ini dan besok', (
+  testWidgets('info komplek menampilkan jadwal hari ini dan besok', (
     WidgetTester tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(390, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final repo = _newComplex();
+    final nav = AppNavigationController();
+    addTearDown(nav.dispose);
     await tester.pumpWidget(
-      JagaKomplekApp(
-        repository: repo,
-        navController: AppNavigationController(),
-      ),
+      JagaKomplekApp(repository: repo, navController: nav),
     );
+    await tester.pumpAndSettle();
+    nav.push(AppRoute.wargaInfo);
     await tester.pumpAndSettle();
     expect(
       find.byKey(const ValueKey<String>('home_guard_schedule_card')),

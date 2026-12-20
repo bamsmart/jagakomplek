@@ -1533,7 +1533,8 @@ Future<String?> _askRejectReason(BuildContext context, String name) {
 
 /// "Tarif aktif Rp X" plus the next scheduled change, if any.
 String _rateSummary(FeeComponent c, BillingMonth thisMonth) {
-  final active = c.rateForMonth(thisMonth) ?? c.rates.last.amountIdr;
+  final active =
+      c.rateForMonth(thisMonth) ?? (c.rates.isEmpty ? 0 : c.rates.last.amountIdr);
   final upcoming =
       c.rates.where((r) => r.effectiveMonth.isAfter(thisMonth)).toList()
         ..sort((a, b) => a.effectiveMonth.compareTo(b.effectiveMonth));

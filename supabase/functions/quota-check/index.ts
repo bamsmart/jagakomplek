@@ -19,6 +19,9 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
+  if (req.method !== 'POST') {
+    return jsonResponse({ ok: false, error: 'Method not allowed' }, 405);
+  }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -27,7 +30,10 @@ Deno.serve(async (req: Request) => {
   const providedCron = req.headers.get('x-cron-secret') ?? '';
 
   const validServiceAuth = Boolean(serviceKey) && timingSafeEqualStrings(auth, `Bearer ${serviceKey}`);
-  const validCronAuth = Boolean(cronSecret) && timingSafeEqualStrings(providedCron, cronSecret);
+  const validCronAuth = Boolean(cronSecret) && (
+    timingSafeEqualStrings(providedCron, cronSecret) ||
+    timingSafeEqualStrings(auth, `Bearer ${cronSecret}`)
+  );
 
   if (!supabaseUrl || !serviceKey || (!validServiceAuth && !validCronAuth)) {
     return jsonResponse({ ok: false, error: 'Unauthorized' }, 401);

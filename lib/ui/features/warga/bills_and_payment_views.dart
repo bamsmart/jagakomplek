@@ -237,69 +237,62 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Expanded(
-                        child: HeroOverline('Ringkasan iuran $_selectedYear'),
-                      ),
-                      if (openMonths.isNotEmpty)
-                        StatusPill(
-                          label: '${openMonths.length} belum',
-                          tone: SemanticTone.danger,
-                          icon: Icons.error,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
+                  HeroOverline('Ringkasan iuran $_selectedYear'),
+                  const SizedBox(height: 4),
                   Text(
                     '$paidCount dari 12 bulan lunas',
                     style: AppTypography.title(
-                      24,
+                      22,
                       color: Colors.white,
                       weight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  AppProgressBar(value: paidCount / 12),
                   const SizedBox(height: 12),
-                  Text.rich(
-                    TextSpan(
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: AppColors.textOnDarkMuted,
-                      ),
-                      children: openMonths.isEmpty
-                          ? <InlineSpan>[
-                              TextSpan(
-                                text: advanceMonths > 0
-                                    ? 'Tidak ada tunggakan. $advanceMonths bulan ke depan bisa dibayar di muka.'
-                                    : paidCount == 0
-                                    ? 'Belum ada tagihan terbit tahun ini.'
-                                    : 'Semua tagihan yang terbit sudah lunas.',
-                              ),
-                            ]
-                          : <InlineSpan>[
-                              const TextSpan(text: 'Sisa tagihan aktif: '),
-                              TextSpan(
-                                text: RupiahFormatter.format(openTotal),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.amountOnDark,
+                  AppProgressBar(value: paidCount / 12),
+                  // One open month is already spelled out by its red tile,
+                  // the detail card and the pay button; the hero only adds
+                  // a line when it says something new.
+                  if (openMonths.length != 1 ||
+                      openMonths.first != _selectedMonth) ...<Widget>[
+                    const SizedBox(height: 10),
+                    Text.rich(
+                      TextSpan(
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textOnDarkMuted,
+                        ),
+                        children: openMonths.isEmpty
+                            ? <InlineSpan>[
+                                TextSpan(
+                                  text: advanceMonths > 0
+                                      ? 'Tidak ada tunggakan. $advanceMonths bulan ke depan bisa dibayar di muka.'
+                                      : paidCount == 0
+                                      ? 'Belum ada tagihan terbit tahun ini.'
+                                      : 'Semua tagihan yang terbit sudah lunas.',
                                 ),
-                              ),
-                              TextSpan(
-                                text: openMonths.length == 1
-                                    ? ' (${openMonths.first.label})'
-                                    : ' (${openMonths.length} bulan)',
-                              ),
-                            ],
+                              ]
+                            : <InlineSpan>[
+                                const TextSpan(text: 'Sisa tagihan aktif: '),
+                                TextSpan(
+                                  text: RupiahFormatter.format(openTotal),
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.amountOnDark,
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: openMonths.length == 1
+                                      ? ' (${openMonths.first.label})'
+                                      : ' (${openMonths.length} bulan)',
+                                ),
+                              ],
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             AppSurfaceCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -353,7 +346,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   GridView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
@@ -362,12 +355,12 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                       crossAxisCount: 4,
                       crossAxisSpacing: 8,
                       mainAxisSpacing: 8,
-                      // 100 dp fits two 14 px lines (P2.3) on a 360 dp phone;
-                      // grows with the system text size so nothing is cut.
+                      // Two short lines (month, status); grows with the system
+                      // text size so nothing is cut (P2.3).
                       mainAxisExtent: math.max(
-                        100,
-                        MediaQuery.textScalerOf(context).scale(14) * 1.4 * 2 +
-                            66,
+                        58,
+                        MediaQuery.textScalerOf(context).scale(14) * 1.3 * 2 +
+                            20,
                       ),
                     ),
                     itemBuilder: (context, index) {
@@ -416,15 +409,15 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                       return AppPressable(
                         key: ValueKey<String>('calendar_month_${m.isoMonth}'),
                         onTap: () => setState(() => _selectedMonth = m),
-                        borderRadius: BorderRadius.circular(AppSpacing.r(14)),
+                        borderRadius: BorderRadius.circular(AppSpacing.r(12)),
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 220),
                           curve: Curves.easeOutCubic,
-                          padding: const EdgeInsets.all(6),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
                           decoration: BoxDecoration(
                             color: bg,
                             borderRadius: BorderRadius.circular(
-                              AppSpacing.r(14),
+                              AppSpacing.r(12),
                             ),
                             border: Border.all(
                               color: isSelected
@@ -444,16 +437,26 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                                   color: fg,
                                 ),
                               ),
-                              const SizedBox(height: 4),
-                              Icon(icon, size: 16, color: fg),
                               const SizedBox(height: 2),
-                              Text(
-                                shortText,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: fg,
-                                ),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: <Widget>[
+                                  Icon(icon, size: 13, color: fg),
+                                  const SizedBox(width: 3),
+                                  Flexible(
+                                    child: Text(
+                                      shortText,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.fade,
+                                      softWrap: false,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                        color: fg,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -464,9 +467,9 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             AppSurfaceCard(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -577,8 +580,8 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                       ],
                     ),
                   ],
-                  const SizedBox(height: 16),
-                  if (monthStatus == BillStatus.paid)
+                  if (monthStatus == BillStatus.paid) ...<Widget>[
+                    const SizedBox(height: 16),
                     AppSecondaryButton(
                       label: l10n.viewDigitalReceiptBtn,
                       icon: Icons.receipt_outlined,
@@ -596,6 +599,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                         );
                       },
                     ),
+                  ],
                 ],
               ),
             ),

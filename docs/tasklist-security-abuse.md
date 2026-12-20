@@ -67,9 +67,9 @@ pengurus, menghabiskan kuota/biaya, atau membuka data.
 
 ## 1. Ringkasan
 
-> **Status 16 Des 2026.** AB-01 sampai AB-21 dan AB-26 sampai AB-31 sudah di-merge ke `main` (PR #48 sampai #53, migrasi `0079`–`0106`), ditambah pemindai QR patroli untuk AB-28 (PR #51, `0098`). AB-22 sampai AB-25 ada di PR #55 yang belum di-merge (`0107`–`0110`). Kolom Status di Ringkasan menyebut migrasi dan PR per task. Langkah penerapan di server ada di [panduan-penerapan-keamanan.md](panduan-penerapan-keamanan.md). Beberapa pengaman hanya bisa dicek di konsol (App Check, pendaftaran anonim Firebase, bucket Storage, Realtime, `graphql_public`, peringatan biaya); App Check belum dipasang di kode.
+> **Status 20 Des 2026.** Seluruh AB-01 sampai AB-31 sudah di-merge ke `main` (PR #48 sampai #55, migrasi `0079`–`0110`), ditambah pemindai QR patroli (`0098`) dan perapian lanjutan di `0111`–`0125` (AB-26 tarif bertahap `0113`, AB-27 `claim_shift_offer_v2` `0114`, AB-12 tanggal WIB `0115`, AB-01 kedaluwarsa 24 jam & satu rumah satu pengurus `0118`/`0123`, AB-25 cleanup token calon pengurus `0123`, serta hardening Edge Functions `send-push`/`quota-check`/`archive-photos`/`cleanup-uploads`). Langkah penerapan di server ada di [panduan-penerapan-keamanan.md](panduan-penerapan-keamanan.md). Beberapa pengaman hanya bisa dicek di konsol (App Check, pendaftaran anonim Firebase, bucket Storage, Realtime, `graphql_public`, peringatan biaya); App Check belum dipasang di kode.
 
-| ID | Tingkat | Judul singkat | Pelaku | Status (16 Des 2026) |
+| ID | Tingkat | Judul singkat | Pelaku | Status (20 Des 2026) |
 |---|---|---|---|---|
 | AB-01 | Kritis | Link undangan pengurus = kunci masuk; satu link bocor bisa mengambil alih seluruh pengurus | L3, P | Di `main`, migrasi `0079`, PR #48 |
 | AB-02 | Kritis | Rekening tujuan iuran bisa diganti diam-diam oleh satu pengurus | P | Di `main`, migrasi `0080`, PR #48 |
@@ -97,11 +97,11 @@ pengurus, menghabiskan kuota/biaya, atau membuka data.
 | AB-19 | Sedang | Tabel yang tumbuh tanpa batas (tanda terima sinkron, sanggahan, umpan balik) | W, L2 | Di `main`, migrasi `0103`, PR #53 |
 | AB-20 | Sedang | Komplek palsu massal dengan akun Google baru | L2 | Di `main`, migrasi `0104`, PR #53 |
 | AB-21 | Sedang | Satu pengurus bisa memberhentikan pengurus lain lewat akun boneka | P | Di `main`, migrasi `0105`, PR #53 |
-| AB-27 | Sedang | Satpam atau HP Pos bisa bertindak atas nama satpam lain (kasbon, izin, akhiri shift, foto, aktivitas tambahan) | S, H | Di `main`, migrasi `0106`, PR #53 |
-| AB-22 | Rendah | Penilaian satpam untuk bulan mana pun, termasuk bulan depan | W | PR #55 belum di-merge (migrasi `0107`) |
-| AB-23 | Rendah | "Bukan saya" bisa dipakai pada absen lama dan mengunci PIN 365 hari | S | PR #55 belum di-merge (migrasi `0108`) |
-| AB-24 | Rendah | Pengumuman bisa berisi link atau nomor rekening palsu | P | PR #55 belum di-merge (migrasi `0109`) |
-| AB-25 | Rendah | Token push pendaftar ditolak tidak dibersihkan; token bisa dipindah ke akun lain | L2 | PR #55 belum di-merge (migrasi `0110`) |
+| AB-27 | Sedang | Satpam atau HP Pos bisa bertindak atas nama satpam lain (kasbon, izin, akhiri shift, foto, aktivitas tambahan) | S, H | Di `main`, migrasi `0106` (+`0114`), PR #53 |
+| AB-22 | Rendah | Penilaian satpam untuk bulan mana pun, termasuk bulan depan | W | Di `main`, migrasi `0107`, PR #55 |
+| AB-23 | Rendah | "Bukan saya" bisa dipakai pada absen lama dan mengunci PIN 365 hari | S | Di `main`, migrasi `0108`, PR #55 |
+| AB-24 | Rendah | Pengumuman bisa berisi link atau nomor rekening palsu | P | Di `main`, migrasi `0109`, PR #55 |
+| AB-25 | Rendah | Token push pendaftar ditolak tidak dibersihkan; token bisa dipindah ke akun lain | L2 | Di `main`, migrasi `0110` (+`0123`), PR #55 |
 
 Jumlah: **31 task** — 5 kritis, 14 tinggi, 8 sedang, 4 rendah.
 

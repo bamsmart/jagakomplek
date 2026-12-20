@@ -18,6 +18,7 @@ import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
+import 'package:jaga_komplek/ui/features/warga/guard_on_duty_section.dart';
 import 'package:jaga_komplek/ui/features/warga/my_house_card.dart';
 import 'package:jaga_komplek/ui/features/warga/my_profile_sheet.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
@@ -54,6 +55,15 @@ class ComplexInfoView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            // Who guards now and the next two days: moved here from Beranda
+            // so the home stays short. Beranda still shows the card when
+            // nobody is at the post.
+            if (repository.hasGuardSchedule) ...<Widget>[
+              GuardOnDutyCard(repository: repository),
+              const SizedBox(height: 10),
+              GuardScheduleTodayCard(repository: repository),
+              const SizedBox(height: 16),
+            ],
             const Text(
               'Kamera CCTV komplek',
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
@@ -510,7 +520,7 @@ class HouseProfileView extends StatelessWidget {
           children: <Widget>[
             AppSurfaceCard(
               key: const ValueKey<String>('profile_header_card'),
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
               child: needsHouseSetup
                   ? _buildUnassignedCommitteeHeader(
                       context,
@@ -538,107 +548,63 @@ class HouseProfileView extends StatelessWidget {
               ),
               const SizedBox(height: 12),
             ],
-            AppSurfaceCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: <Widget>[
-                  _MenuRow(
-                    icon: Icons.account_balance_wallet_outlined,
-                    label: context.l10n.menuCashAndReports,
-                    onTap: () => nav.push(AppRoute.wargaKas),
+            // The seven everyday destinations, in one card (as designed).
+            _MenuCard(
+              children: <Widget>[
+                _MenuRow(
+                  icon: Icons.account_balance_wallet_outlined,
+                  label: context.l10n.menuCashAndReports,
+                  onTap: () => nav.push(AppRoute.wargaKas),
+                ),
+                _MenuRow(
+                  icon: Icons.receipt_long_outlined,
+                  label: context.l10n.menuPaymentHistory,
+                  onTap: () => nav.push(AppRoute.wargaRiwayatBayar),
+                ),
+                _MenuRow(
+                  icon: Icons.grid_view_outlined,
+                  label: context.l10n.menuAllHousesCount(
+                    repository.houses.length,
                   ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    icon: Icons.receipt_long_outlined,
-                    label: context.l10n.menuPaymentHistory,
-                    onTap: () => nav.push(AppRoute.wargaRiwayatBayar),
-                  ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    icon: Icons.grid_view_outlined,
-                    label: context.l10n.menuAllHousesCount(
-                      repository.houses.length,
-                    ),
-                    onTap: () => nav.push(AppRoute.wargaStatusRumah),
-                  ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    icon: Icons.campaign_outlined,
-                    label: context.l10n.menuAllAnnouncements,
-                    onTap: () => nav.push(AppRoute.wargaPengumuman),
-                  ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    icon: Icons.videocam_outlined,
-                    label: context.l10n.menuCctvAndContacts,
-                    onTap: () => nav.push(AppRoute.wargaInfo),
-                  ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    icon: Icons.star_outline,
-                    label: context.l10n.menuMonthlyGuardRating,
-                    onTap: () => nav.push(AppRoute.wargaRating),
-                  ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    icon: Icons.person_add_outlined,
-                    label: context.l10n.menuRegisterTenant,
-                    onTap: () => nav.push(AppRoute.wargaSewa),
-                  ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    key: const ValueKey<String>('profile_titip_rumah_row'),
-                    icon: Icons.home_work_outlined,
-                    label: 'Titip rumah (rumah kosong)',
-                    onTap: () => nav.push(AppRoute.wargaTitipRumah),
-                  ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    icon: Icons.notifications_outlined,
-                    label: context.l10n.menuNotificationSettings,
-                    onTap: () => nav.push(AppRoute.wargaNotifikasi),
-                  ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    icon: Icons.groups_outlined,
-                    label:
-                        repository
-                            .config
-                            .featureFlags
-                            .hasAnyCommunityModuleEnabled
-                        ? 'Modul komunitas warga (Aktif)'
-                        : 'Modul komunitas warga (Pilot)',
-                    onTap: () => nav.push(AppRoute.wargaKomunitas),
-                  ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    icon: Icons.feedback_outlined,
-                    label: context.l10n.menuReportIssue,
-                    onTap: () => nav.push(AppRoute.wargaSaran),
-                  ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    icon: Icons.install_mobile_outlined,
-                    label: context.l10n.menuInstallGuide,
-                    onTap: () => nav.push(AppRoute.wargaPasang),
-                  ),
-                ],
-              ),
+                  onTap: () => nav.push(AppRoute.wargaStatusRumah),
+                ),
+                _MenuRow(
+                  icon: Icons.campaign_outlined,
+                  label: context.l10n.menuAllAnnouncements,
+                  onTap: () => nav.push(AppRoute.wargaPengumuman),
+                ),
+                _MenuRow(
+                  icon: Icons.videocam_outlined,
+                  label: context.l10n.menuCctvAndContacts,
+                  onTap: () => nav.push(AppRoute.wargaInfo),
+                ),
+                _MenuRow(
+                  icon: Icons.star_outline,
+                  label: context.l10n.menuMonthlyGuardRating,
+                  onTap: () => nav.push(AppRoute.wargaRating),
+                ),
+                _MenuRow(
+                  icon: Icons.person_add_outlined,
+                  label: context.l10n.menuRegisterTenant,
+                  onTap: () => nav.push(AppRoute.wargaSewa),
+                ),
+              ],
             ),
             const SizedBox(height: 12),
             AppSurfaceCard(
-              padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
+              padding: const EdgeInsets.fromLTRB(18, 4, 10, 4),
               child: SwitchListTile.adaptive(
+                key: const ValueKey<String>('profile_reminder_switch'),
                 contentPadding: EdgeInsets.zero,
                 value: user.whatsappReminderEnabled,
                 onChanged: repository.toggleWhatsappReminder,
                 activeTrackColor: AppColors.successText,
                 title: Text(
                   'Pengingat iuran bulanan',
-                  style: AppTypography.title(17, weight: FontWeight.w700),
+                  style: AppTypography.title(16, weight: FontWeight.w700),
                 ),
                 subtitle: Text(
-                  'Kirim pengingat saat awal bulan & mendekati tanggal 10',
+                  'Notifikasi awal bulan & mendekati tanggal 10',
                   style: TextStyle(
                     fontSize: 14,
                     color: AppColors.textSecondary,
@@ -647,6 +613,44 @@ class HouseProfileView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
+            // Less frequent tools and app settings stay one tap away.
+            _MenuGroup(
+              title: context.l10n.menuGroupApp,
+              children: <Widget>[
+                _MenuRow(
+                  key: const ValueKey<String>('profile_titip_rumah_row'),
+                  icon: Icons.home_work_outlined,
+                  label: 'Titip rumah (rumah kosong)',
+                  onTap: () => nav.push(AppRoute.wargaTitipRumah),
+                ),
+                _MenuRow(
+                  icon: Icons.notifications_outlined,
+                  label: context.l10n.menuNotificationSettings,
+                  onTap: () => nav.push(AppRoute.wargaNotifikasi),
+                ),
+                _MenuRow(
+                  icon: Icons.groups_outlined,
+                  label:
+                      repository
+                          .config
+                          .featureFlags
+                          .hasAnyCommunityModuleEnabled
+                      ? 'Modul komunitas warga (Aktif)'
+                      : 'Modul komunitas warga (Pilot)',
+                  onTap: () => nav.push(AppRoute.wargaKomunitas),
+                ),
+                _MenuRow(
+                  icon: Icons.feedback_outlined,
+                  label: context.l10n.menuReportIssue,
+                  onTap: () => nav.push(AppRoute.wargaSaran),
+                ),
+                _MenuRow(
+                  icon: Icons.install_mobile_outlined,
+                  label: context.l10n.menuInstallGuide,
+                  onTap: () => nav.push(AppRoute.wargaPasang),
+                ),
+              ],
+            ),
             if (!repository.isDemoMode &&
                 AppSessionScope.maybeOf(context)?.cloudAuth != null)
               _CloudComplexSwitcherCard(
@@ -853,25 +857,35 @@ class HouseProfileView extends StatelessWidget {
       children: <Widget>[
         Row(
           children: <Widget>[
-            Expanded(
+            // House labels are short ("G-1"): the code pill shrinks to fit
+            // so the title, Ubah and the code share one line.
+            Flexible(
               child: Text(
                 'Rumah ${house.displayLabel}',
-                style: AppTypography.title(22, weight: FontWeight.w700),
+                style: AppTypography.title(21, weight: FontWeight.w700),
               ),
             ),
             const SizedBox(width: 8),
-            StatusPill(
-              label: 'Kode unik ${house.uniqueCodeFormatted}',
-              tone: SemanticTone.success,
-              icon: Icons.verified_outlined,
+            _CompactEditPill(
+              key: const ValueKey<String>('my_profile_edit_btn'),
+              label: l10n.editShortLabel,
+              onTap: () => unawaited(showMyProfileSheet(context, repository)),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: StatusPill(
+                    label: 'Kode unik ${house.uniqueCodeFormatted}',
+                    tone: SemanticTone.success,
+                    icon: Icons.verified_outlined,
+                  ),
+                ),
+              ),
             ),
           ],
-        ),
-        const SizedBox(height: 8),
-        _CompactEditPill(
-          key: const ValueKey<String>('my_profile_edit_btn'),
-          label: l10n.editShortLabel,
-          onTap: () => unawaited(showMyProfileSheet(context, repository)),
         ),
         const SizedBox(height: 8),
         Text(
@@ -887,7 +901,7 @@ class HouseProfileView extends StatelessWidget {
           'WhatsApp: ${AppInputValidators.formatIndonesianPhone(user.phone)}',
           style: AppTypography.mono(color: AppColors.textPrimary),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         Material(
           key: const ValueKey<String>('profile_activeness_pill'),
           color: AppColors.tertiarySoft,
@@ -896,7 +910,7 @@ class HouseProfileView extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppSpacing.pill),
             onTap: () => nav.push(AppRoute.wargaKeaktifan),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Row(
                 children: <Widget>[
                   Icon(
@@ -925,9 +939,9 @@ class HouseProfileView extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         Divider(height: 1, color: AppColors.border),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         Text(
           l10n.registeredVehiclesCount(houseVehicles.length),
           style: TextStyle(
@@ -936,7 +950,7 @@ class HouseProfileView extends StatelessWidget {
             color: AppColors.textPrimary,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -1240,16 +1254,16 @@ class _MenuRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
         child: Row(
           children: <Widget>[
             AppTintedIcon(
               icon: icon,
-              size: 36,
-              iconSize: 18,
+              size: 32,
+              iconSize: 17,
               borderRadius: AppSpacing.r(8),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 14),
             Expanded(
               child: Text(
                 label,
@@ -1257,9 +1271,63 @@ class _MenuRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Icon(Icons.chevron_right, color: AppColors.textSecondary),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: AppColors.textMuted,
+            ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A titled card of menu rows on the Lainnya hub, divided by hairlines.
+class _MenuGroup extends StatelessWidget {
+  const _MenuGroup({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+            child: Text(
+              title,
+              style: AppTypography.title(15, weight: FontWeight.w700),
+            ),
+          ),
+          _MenuCard(children: children),
+        ],
+      ),
+    );
+  }
+}
+
+/// Menu rows in one card, divided by full-width hairlines.
+class _MenuCard extends StatelessWidget {
+  const _MenuCard({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppSurfaceCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: <Widget>[
+          for (var i = 0; i < children.length; i++) ...<Widget>[
+            if (i > 0) Divider(height: 1, color: AppColors.border),
+            children[i],
+          ],
+        ],
       ),
     );
   }
@@ -1282,12 +1350,12 @@ class _CompactEditPill extends StatelessWidget {
         borderRadius: radius,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Icon(Icons.edit_rounded, size: 15, color: AppColors.primary),
-              const SizedBox(width: 6),
+              Icon(Icons.edit_rounded, size: 14, color: AppColors.primary),
+              const SizedBox(width: 4),
               Text(
                 label,
                 style: TextStyle(

@@ -110,11 +110,19 @@ class SupabaseStorageService {
     }
   }
 
-  static bool _isInvalidStoragePath(String path) =>
-      path.isEmpty ||
-      path.contains('..') ||
-      path.startsWith('/') ||
-      path.startsWith('http');
+  @visibleForTesting
+  static bool isInvalidStoragePath(String path) {
+    if (path.isEmpty) return true;
+    final lower = path.toLowerCase();
+    return path.contains('..') ||
+        path.contains('\\') ||
+        path.contains('\u0000') ||
+        path.contains('?') ||
+        path.contains('#') ||
+        lower.contains('%2e%2e') ||
+        path.startsWith('/') ||
+        lower.startsWith('http');
+  }
 
   /// Creates or returns a cached signed URL valid for [expiresInSeconds].
   Future<AppResult<String>> getSignedUrl({
@@ -123,7 +131,7 @@ class SupabaseStorageService {
     int expiresInSeconds = 1800,
   }) async {
     final cleanPath = path.trim();
-    if (_isInvalidStoragePath(cleanPath)) {
+    if (isInvalidStoragePath(cleanPath)) {
       return const AppFailure<String>(
         AppException(
           code: 'INVALID_STORAGE_PATH',
@@ -164,7 +172,7 @@ class SupabaseStorageService {
     required String path,
   }) async {
     final cleanPath = path.trim();
-    if (_isInvalidStoragePath(cleanPath)) {
+    if (isInvalidStoragePath(cleanPath)) {
       return const AppFailure<Uint8List>(
         AppException(
           code: 'INVALID_STORAGE_PATH',

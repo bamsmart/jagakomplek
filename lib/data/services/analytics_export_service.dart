@@ -100,7 +100,11 @@ abstract final class AnalyticsExportService {
         IntCellValue(r.roundsValid),
         IntCellValue(r.roundsMissed),
         IntCellValue(r.checkpointPhotosDone),
-        IntCellValue(r.checkpointPhotosExpected - r.checkpointPhotosDone),
+        IntCellValue(
+          r.checkpointPhotosExpected > r.checkpointPhotosDone
+              ? r.checkpointPhotosExpected - r.checkpointPhotosDone
+              : 0,
+        ),
         IntCellValue(r.tasksDone),
       ]);
     }

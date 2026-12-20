@@ -79,16 +79,21 @@ final class AppInputValidators {
 
   /// Membersihkan teks bebas sebelum disimpan: buang karakter kontrol /
   /// tak terlihat, rapikan spasi ganda, maksimal 1 baris kosong berturut-turut,
-  /// trim, lalu potong ke [maxLength] karakter.
-  static String sanitizeText(String? raw, {int? maxLength}) {
+  /// trim, lalu potong ke [maxLength] karakter. Bila [singleLine] bernilai
+  /// `true`, semua baris baru dilipat menjadi satu spasi.
+  static String sanitizeText(
+    String? raw, {
+    int? maxLength,
+    bool singleLine = false,
+  }) {
     var text = (raw ?? '')
         .replaceAll('\r\n', '\n')
         .replaceAll('\r', '\n')
         .replaceAll(_controlChars, '')
         .split('\n')
         .map((line) => line.replaceAll(_horizontalSpaces, ' ').trim())
-        .join('\n')
-        .replaceAll(_manyNewlines, '\n\n')
+        .join(singleLine ? ' ' : '\n')
+        .replaceAll(singleLine ? _horizontalSpaces : _manyNewlines, singleLine ? ' ' : '\n\n')
         .trim();
     if (maxLength != null && text.runes.length > maxLength) {
       text = String.fromCharCodes(text.runes.take(maxLength)).trimRight();

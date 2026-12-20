@@ -2,7 +2,7 @@
 
 Disalin dari artifact proyek pada 7 Des 2026.
 
-- `rancangan/Rancangan-Aplikasi-Komplek.md` : dokumen rancangan (fitur, alur, aturan iuran, satpam, keuangan, keamanan). Diperbarui 16 Des 2026 dan isinya sama dengan bagian *Rancangan aplikasi* di README utama.
+- `rancangan/Rancangan-Aplikasi-Komplek.md` : dokumen rancangan (fitur, alur, aturan iuran, satpam, keuangan, keamanan). Diperbarui 20 Des 2026 (migrasi `0001`–`0125`, lokalisasi 5 bahasa, & sanitasi kode) dan isinya sama dengan bagian *Rancangan aplikasi* di README utama.
   Sumber: https://claude.ai/artifact/8t52MRBfANQrhb6a7NNQQE
 - `desain/screens/*.dc.html` : 98 layar desain UI. Awalan nama file:
   - `P..` web admin pengurus (31 layar)
@@ -28,6 +28,7 @@ Dokumen rencana kerja & status teknis:
 - `panduan-reset-staging.md` : cara mengosongkan data staging untuk uji ulang.
 - `tasklist-next.md`, `tasklist-edgecase-advance.md` : tugas berikutnya dan edge case lanjutan.
 - `panduan-tahap0-akun.md` : panduan menyiapkan akun server bersama.
+- `panduan-secrets-dan-konfigurasi.md` : rujukan tunggal seluruh secret, token, Vault, GitHub Secrets/Variables, dan `.env` (dapat nilainya dari mana & ditaruh di mana).
 - `panduan-uji-hp-fisik.md` : skenario uji onboarding di HP sungguhan (buat komplek, undangan, HP pos, satpam, kesiapan, warga), termasuk kasus tepi per use case.
 - `skenario-uat-dan-golive.md` : skenario test & UAT end-to-end (Pengurus, Warga, Satpam), panduan reset database (`scripts/reset_testing.sh`), uji portrait/landscape/PWA, dan checklist Go-Live.
 - `upgrade-flutter.md` : panduan rencana upgrade ke Flutter 3.50+.

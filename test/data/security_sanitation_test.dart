@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -136,5 +137,86 @@ void main() {
         expect(storage.saved.items, isEmpty);
       },
     );
+
+    test(
+      'OfflineSyncQueue.restore aborts if clear() runs while storage load is pending',
+      () async {
+        final completer = Completer<OfflineQueueSnapshot>();
+        final delayedStorage = _DelayedQueueStorage(completer.future);
+        final queue = OfflineSyncQueue(storage: delayedStorage);
+
+        final restoreFuture = queue.restore();
+        await queue.clear();
+        completer.complete(
+          OfflineQueueSnapshot(
+            items: <OfflineSyncItem>[
+              OfflineSyncItem(
+                clientOperationId: 'stale-op-1',
+                type: SyncOperationType.patrolPhoto,
+                payload: const <String, dynamic>{'roundId': 'r1'},
+                clientCapturedAtWib: DateTime.utc(2026, 12, 13),
+                deviceUptimeMs: 0,
+              ),
+            ],
+            receipts: const <String>[],
+          ),
+        );
+
+        final restoredCount = await restoreFuture;
+        expect(restoredCount, 0);
+        expect(queue.pendingCount, 0);
+      },
+    );
+
+    test(
+      'SupabaseStorageService.isInvalidStoragePath rejects traversal, queries, and control chars',
+      () {
+        expect(SupabaseStorageService.isInvalidStoragePath(''), isTrue);
+        expect(
+          SupabaseStorageService.isInvalidStoragePath('c1/2026/12/../secret'),
+          isTrue,
+        );
+        expect(
+          SupabaseStorageService.isInvalidStoragePath('c1/2026/12/%2E%2e/a'),
+          isTrue,
+        );
+        expect(
+          SupabaseStorageService.isInvalidStoragePath('c1\\2026\\a.jpg'),
+          isTrue,
+        );
+        expect(
+          SupabaseStorageService.isInvalidStoragePath('c1/2026/a.jpg?x=1'),
+          isTrue,
+        );
+        expect(
+          SupabaseStorageService.isInvalidStoragePath('c1/2026/a.jpg#frag'),
+          isTrue,
+        );
+        expect(
+          SupabaseStorageService.isInvalidStoragePath('c1/2026/a\u0000.jpg'),
+          isTrue,
+        );
+        expect(
+          SupabaseStorageService.isInvalidStoragePath('https://evil/a.jpg'),
+          isTrue,
+        );
+        expect(
+          SupabaseStorageService.isInvalidStoragePath('c1/u1/2026/12/a.jpg'),
+          isFalse,
+        );
+      },
+    );
   });
+}
+
+class _DelayedQueueStorage implements OfflineQueueStorage {
+  const _DelayedQueueStorage(this._future);
+
+  final Future<OfflineQueueSnapshot> _future;
+
+  @override
+  Future<OfflineQueueSnapshot> load() => _future;
+
+  @override
+  Future<void> save(OfflineQueueSnapshot snapshot) async {}
 }

@@ -200,13 +200,21 @@ Deno.serve(async (req: Request) => {
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    await supabase.from("job_runs").insert({
-      job_name: "cleanup-uploads",
-      status: "failed",
-      started_at: startedAt,
-      finished_at: new Date().toISOString(),
-      error_message: message,
+    try {
+      await supabase.from("job_runs").insert({
+        job_name: "cleanup-uploads",
+        status: "failed",
+        started_at: startedAt,
+        finished_at: new Date().toISOString(),
+        error_message: message,
+      });
+    } catch (_) {
+      // Ignore logging failure when database is unreachable.
+    }
+    console.error("cleanup-uploads error:", message);
+    return new Response(JSON.stringify({ ok: false, error: "CLEANUP_FAILED" }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
     });
-    return new Response(JSON.stringify({ ok: false, error: "CLEANUP_FAILED" }), { status: 500 });
   }
 });

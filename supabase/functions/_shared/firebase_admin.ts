@@ -102,9 +102,9 @@ function pemToDerBytes(pem: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-async function fetchGoogleJwks(): Promise<JsonWebKey[]> {
+async function fetchGoogleJwks(forceRefresh = false): Promise<JsonWebKey[]> {
   const now = Date.now();
-  if (cachedJwks && cachedJwks.expiresAtMs > now) {
+  if (!forceRefresh && cachedJwks && cachedJwks.expiresAtMs > now) {
     return cachedJwks.keys;
   }
   const res = await fetch(GOOGLE_JWKS_URL);
@@ -142,8 +142,12 @@ export async function verifyFirebaseIdToken(
     throw new Error('Unsupported JWT algorithm or missing kid');
   }
 
-  const keys = await fetchGoogleJwks();
-  const jwk = keys.find((k) => (k as JsonWebKey & { kid?: string }).kid === header.kid);
+  let keys = await fetchGoogleJwks();
+  let jwk = keys.find((k) => (k as JsonWebKey & { kid?: string }).kid === header.kid);
+  if (!jwk) {
+    keys = await fetchGoogleJwks(true);
+    jwk = keys.find((k) => (k as JsonWebKey & { kid?: string }).kid === header.kid);
+  }
   if (!jwk) {
     throw new Error('Signing key not found in Firebase JWKS');
   }
