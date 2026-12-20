@@ -19,6 +19,8 @@ import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
+import 'package:jaga_komplek/ui/features/pengurus/committee_payment_dialogs.dart';
 import 'package:jaga_komplek/ui/features/pengurus/dues_rate_dialogs.dart';
 import 'package:jaga_komplek/ui/features/warga/titip_rumah_views.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
@@ -271,106 +273,130 @@ class _AdminHousesResidentsSectionState
                     ),
                   ],
                   const SizedBox(height: 10),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: FilledButton(
-                          key: const ValueKey<String>('house_edit_save_btn'),
-                          onPressed: saving
-                              ? null
-                              : () => save(ctx, setModalState),
-                          child: Text(saving ? 'Menyimpan...' : 'Simpan'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton(
-                          key: const ValueKey<String>(
-                            'house_cash_payment_open_btn',
-                          ),
-                          onPressed: () {
-                            unawaited(
-                              _openRecordCashPaymentDialog(
-                                sheetContext: ctx,
-                                hostContext: context,
-                                house: house,
-                                month: currentMonth,
-                              ),
-                            );
-                          },
-                          child: const Text('Catat bayar tunai'),
-                        ),
-                      ),
-                    ],
-                  ),
                   Builder(
                     builder: (_) {
-                      final nowWib = widget.repository.nowWib;
-                      final recentCash = widget.repository.payments.where((p) {
-                        if (p.houseId != house.id) return false;
-                        if (p.status == PaymentStatus.reversed) return false;
-                        final receipt = p.receiptNumber ?? '';
-                        final isCash =
-                            receipt.startsWith('TUNAI-') ||
-                            receipt.startsWith('KWT-TUNAI-') ||
-                            p.submittedByName.contains('(Tunai)');
-                        if (!isCash) return false;
-                        final recordedAt = p.verifiedAtWib ?? p.submittedAtWib;
-                        return nowWib.difference(recordedAt) <=
-                            const Duration(hours: 24);
-                      }).toList();
-                      if (recentCash.isEmpty) return const SizedBox.shrink();
+                      final isOwnHouse = widget.repository.isCurrentUserHouse(
+                        house.id,
+                      );
+                      final isAuditor =
+                          widget.repository.currentUser.isReadOnlyCommittee;
+                      final isOfflineCloud =
+                          !widget.repository.isDemoMode &&
+                          !widget.repository.syncQueue.isOnline;
+                      final canRecordPayment =
+                          !isOwnHouse && !isAuditor && !isOfflineCloud;
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Bayar tunai 24 jam terakhir',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                            ),
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: FilledButton(
+                                  key: const ValueKey<String>(
+                                    'house_edit_save_btn',
+                                  ),
+                                  onPressed: saving
+                                      ? null
+                                      : () => save(ctx, setModalState),
+                                  child: Text(
+                                    saving ? 'Menyimpan...' : 'Simpan',
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: OutlinedButton(
+                                  key: const ValueKey<String>(
+                                    'house_cash_payment_open_btn',
+                                  ),
+                                  onPressed: !canRecordPayment
+                                      ? null
+                                      : () async {
+                                          final result =
+                                              await showRecordCommitteePaymentSheet(
+                                                context: ctx,
+                                                repository: widget.repository,
+                                                initialHouse: house,
+                                                allowHouseSelection: false,
+                                                allowSaveAndNext: false,
+                                                onInviteSecondOfficer: () {
+                                                  if (ctx.mounted) {
+                                                    Navigator.of(ctx).pop();
+                                                  }
+                                                  if (context.mounted) {
+                                                    unawaited(
+                                                      showInviteCommitteeSheet(
+                                                        context,
+                                                        widget.repository,
+                                                      ),
+                                                    );
+                                                  }
+                                                },
+                                              );
+                                          if (result != null &&
+                                              result.anyRecorded) {
+                                            if (ctx.mounted) {
+                                              Navigator.of(ctx).pop();
+                                            }
+                                            if (context.mounted) {
+                                              final outcome =
+                                                  result.lastOutcome;
+                                              final creditNote =
+                                                  (outcome != null &&
+                                                      outcome
+                                                          .isCreditPendingApproval)
+                                                  ? ctx.l10n.cpCreditPendingSuffix
+                                                  : '';
+                                              _showMessage(
+                                                context,
+                                                'Pembayaran Rumah ${house.displayLabel} dicatat$creditNote.',
+                                              );
+                                            }
+                                          }
+                                        },
+                                  child: Text(ctx.l10n.cpRecordBtn),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 6),
-                          for (final p in recentCash)
-                            Container(
-                              margin: const EdgeInsets.only(bottom: 6),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.surfaceSubtle,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: AppColors.border),
-                              ),
-                              child: Row(
-                                children: <Widget>[
-                                  Expanded(
-                                    child: Text(
-                                      '${RupiahFormatter.format(p.totalTransferIdr, withSpace: true)} · ${p.verifiedByName ?? p.submittedByName}',
-                                      style: const TextStyle(fontSize: 14),
+                          if (isOwnHouse) ...<Widget>[
+                            const SizedBox(height: 10),
+                            SelfHouseGuardBanner(
+                              repository: widget.repository,
+                              onInviteSecondOfficer: () {
+                                if (ctx.mounted) Navigator.of(ctx).pop();
+                                if (context.mounted) {
+                                  unawaited(
+                                    showInviteCommitteeSheet(
+                                      context,
+                                      widget.repository,
                                     ),
-                                  ),
-                                  TextButton(
-                                    key: ValueKey<String>(
-                                      'reverse_cash_btn_${p.id}',
-                                    ),
-                                    onPressed: () {
-                                      unawaited(
-                                        _openReverseCashPaymentDialog(
-                                          sheetContext: ctx,
-                                          hostContext: context,
-                                          house: house,
-                                          payment: p,
-                                        ),
-                                      );
-                                    },
-                                    child: const Text('Batalkan pencatatan'),
-                                  ),
-                                ],
+                                  );
+                                }
+                              },
+                            ),
+                          ] else if (isOfflineCloud) ...<Widget>[
+                            const SizedBox(height: 8),
+                            Text(
+                              ctx.l10n.cpOfflineShortHint,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: AppColors.warningText,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
+                          ],
+                          HouseCommitteePaymentsSection(
+                            repository: widget.repository,
+                            house: house,
+                            hostContext: context,
+                            sheetContext: ctx,
+                            onShowMessage: (msg, {isError = false}) {
+                              if (context.mounted) {
+                                _showMessage(context, msg, isError: isError);
+                              }
+                            },
+                          ),
                         ],
                       );
                     },
@@ -445,273 +471,6 @@ class _AdminHousesResidentsSectionState
         ),
       ),
     );
-  }
-
-  Future<void> _openRecordCashPaymentDialog({
-    required BuildContext sheetContext,
-    required BuildContext hostContext,
-    required House house,
-    required BillingMonth month,
-  }) async {
-    final unpaidDue = widget.repository.bills
-        .where(
-          (b) =>
-              b.houseId == house.id &&
-              b.month == month &&
-              b.status != BillStatus.paid &&
-              b.status != BillStatus.exempt,
-        )
-        .fold<int>(0, (sum, b) => sum + b.remainingIdr);
-
-    final amountCtrl = TextEditingController(
-      text: unpaidDue > 0 ? RupiahFormatter.formatDigits(unpaidDue) : '',
-    );
-    final receiverCtrl = TextEditingController(
-      text: widget.repository.currentUser.fullName,
-    );
-    final notesCtrl = TextEditingController();
-    final nowWib = widget.repository.nowWib;
-    final todayWib = DateTime(nowWib.year, nowWib.month, nowWib.day);
-    var selectedDate = todayWib;
-    String? dialogError;
-
-    final recorded = await showDialog<bool>(
-      context: sheetContext,
-      builder: (dialogCtx) => DisposeOnUnmount(
-        notifiers: <ChangeNotifier>[amountCtrl, receiverCtrl, notesCtrl],
-        child: StatefulBuilder(
-          builder: (dialogCtx, setDialogState) {
-            final parsedAmount = RupiahFormatter.parseDigits(amountCtrl.text);
-            final cleanReceiver = receiverCtrl.text.trim();
-            final canSubmit = parsedAmount > 0 && cleanReceiver.isNotEmpty;
-            final amountLabel = RupiahFormatter.format(
-              parsedAmount,
-              withSpace: true,
-            );
-            final dateText =
-                '${selectedDate.day.toString().padLeft(2, '0')}/'
-                '${selectedDate.month.toString().padLeft(2, '0')}/'
-                '${selectedDate.year}';
-
-            return AlertDialog(
-              scrollable: true,
-              title: AppDialogTitle(
-                title: 'Catat bayar tunai · Rumah ${house.displayLabel}',
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  TextFormField(
-                    key: const ValueKey<String>('cash_payment_amount_field'),
-                    controller: amountCtrl,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: const <TextInputFormatter>[
-                      RupiahInputFormatter(),
-                    ],
-                    onChanged: (_) => setDialogState(() => dialogError = null),
-                    decoration: InputDecoration(
-                      labelText: context.l10n.cashAmountReceivedLabel,
-                      prefixText: 'Rp ',
-                      helperText: unpaidDue > 0
-                          ? 'Sisa tagihan ${month.shortLabel}: ${RupiahFormatter.format(unpaidDue, withSpace: true)}'
-                          : 'Belum ada tagihan belum lunas di ${month.shortLabel}.',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    key: const ValueKey<String>('cash_payment_date_btn'),
-                    onPressed: () async {
-                      final picked = await showDatePicker(
-                        context: dialogCtx,
-                        initialDate: selectedDate,
-                        firstDate: todayWib.subtract(const Duration(days: 365)),
-                        lastDate: todayWib,
-                      );
-                      if (picked != null && dialogCtx.mounted) {
-                        setDialogState(() => selectedDate = picked);
-                      }
-                    },
-                    icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                    label: Text('Tanggal terima: $dateText (WIB)'),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    key: const ValueKey<String>('cash_payment_receiver_field'),
-                    controller: receiverCtrl,
-                    inputFormatters: AppInputFormatters.personName,
-                    onChanged: (_) => setDialogState(() => dialogError = null),
-                    decoration: InputDecoration(
-                      labelText: context.l10n.cashReceiverLabel,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    key: const ValueKey<String>('cash_payment_notes_field'),
-                    controller: notesCtrl,
-                    maxLines: 2,
-                    inputFormatters: AppInputFormatters.note,
-                    decoration: InputDecoration(
-                      labelText: context.l10n.cashNotesOptionalLabel,
-                    ),
-                  ),
-                  if (dialogError != null) ...<Widget>[
-                    const SizedBox(height: 8),
-                    Text(
-                      dialogError!,
-                      key: const ValueKey<String>('cash_payment_error_text'),
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: AppColors.dangerText,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              actions: <Widget>[
-                TextButton(
-                  onPressed: () => Navigator.of(dialogCtx).pop(false),
-                  child: const Text('Batal'),
-                ),
-                FilledButton(
-                  key: const ValueKey<String>('cash_payment_confirm_btn'),
-                  onPressed: !canSubmit
-                      ? null
-                      : () {
-                          final res = widget.repository
-                              .recordCashPaymentByCommittee(
-                                houseId: house.id,
-                                month: month,
-                                amountIdr: parsedAmount,
-                                paidAtWib: selectedDate,
-                                receiverLabel: cleanReceiver,
-                                notes: notesCtrl.text.trim(),
-                              );
-                          if (res.isFailure) {
-                            setDialogState(
-                              () => dialogError = res.errorOrNull!.message,
-                            );
-                            return;
-                          }
-                          Navigator.of(dialogCtx).pop(true);
-                        },
-                  child: Text(
-                    'Catat $amountLabel dari Rumah ${house.displayLabel}',
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-
-    if (recorded == true && sheetContext.mounted) {
-      Navigator.of(sheetContext).pop();
-      if (hostContext.mounted) {
-        _showMessage(hostContext, 'Bayar tunai ${house.displayLabel} dicatat.');
-      }
-    }
-  }
-
-  Future<void> _openReverseCashPaymentDialog({
-    required BuildContext sheetContext,
-    required BuildContext hostContext,
-    required House house,
-    required PaymentSubmission payment,
-  }) async {
-    final reasonCtrl = TextEditingController();
-    String? dialogError;
-
-    final reversed = await showDialog<bool>(
-      context: sheetContext,
-      builder: (dialogCtx) => DisposeOnUnmount(
-        notifiers: <ChangeNotifier>[reasonCtrl],
-        child: StatefulBuilder(
-          builder: (dialogCtx, setDialogState) {
-            final cleanReason = reasonCtrl.text.trim();
-            final canConfirm = cleanReason.length >= 3;
-            return AlertDialog(
-              scrollable: true,
-              title: AppDialogTitle(
-                title: 'Batalkan bayar tunai ${house.displayLabel}?',
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Text(
-                    'Nominal ${RupiahFormatter.format(payment.totalTransferIdr, withSpace: true)} akan dibalikkan dari buku kas dan tagihan.',
-                    style: const TextStyle(fontSize: 14),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    key: const ValueKey<String>('reverse_cash_reason_field'),
-                    controller: reasonCtrl,
-                    autofocus: true,
-                    maxLines: 2,
-                    inputFormatters: AppInputFormatters.note,
-                    onChanged: (_) => setDialogState(() => dialogError = null),
-                    decoration: InputDecoration(
-                      labelText: context.l10n.voidReasonLabel,
-                      helperText: 'Minimal 3 karakter untuk jejak audit.',
-                    ),
-                  ),
-                  if (dialogError != null) ...<Widget>[
-                    const SizedBox(height: 8),
-                    Text(
-                      dialogError!,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: AppColors.dangerText,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              actions: <Widget>[
-                TextButton(
-                  onPressed: () => Navigator.of(dialogCtx).pop(false),
-                  child: const Text('Batal'),
-                ),
-                FilledButton(
-                  key: const ValueKey<String>('reverse_cash_confirm_btn'),
-                  onPressed: !canConfirm
-                      ? null
-                      : () {
-                          final res = widget.repository
-                              .reverseCashPaymentByCommittee(
-                                paymentId: payment.id,
-                                reason: cleanReason,
-                              );
-                          if (res.isFailure) {
-                            setDialogState(
-                              () => dialogError = res.errorOrNull!.message,
-                            );
-                            return;
-                          }
-                          Navigator.of(dialogCtx).pop(true);
-                        },
-                  child: const Text('Ya, batalkan'),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-
-    if (reversed == true && sheetContext.mounted) {
-      Navigator.of(sheetContext).pop();
-      if (hostContext.mounted) {
-        _showMessage(
-          hostContext,
-          'Pencatatan bayar tunai ${house.displayLabel} dibatalkan.',
-        );
-      }
-    }
   }
 
   @override

@@ -1429,5 +1429,147 @@
   "appVersionLabel": "Versi {version}",
   "@appVersionLabel": {
     "placeholders": { "version": { "type": "String" } }
+  },
+  "cpRecordBtn": "Catat pembayaran",
+  "cpQuickEntryBtn": "Catat Transfer / Tunai Warga",
+  "cpSheetTitle": "Catat Pembayaran Warga",
+  "cpSheetTitleHouse": "Catat Pembayaran · Rumah {house}",
+  "@cpSheetTitleHouse": {
+    "placeholders": { "house": { "type": "String" } }
+  },
+  "cpMethodLabel": "Metode pembayaran",
+  "cpMethodTransferWa": "Transfer Bank (via WA)",
+  "cpMethodCash": "Tunai",
+  "cpChannelTransferWa": "Transfer via WA",
+  "cpChannelTransferBank": "Transfer Bank",
+  "cpNoBankAccountWarning": "Belum ada rekening bank aktif. Tambahkan rekening di menu Keuangan terlebih dahulu atau pilih metode Tunai.",
+  "cpCashRegisterMissing": "Akun Kas Tunai tidak ditemukan.",
+  "cpCashDestinationInfo": "Masuk ke {account} (saldo {balance})",
+  "@cpCashDestinationInfo": {
+    "placeholders": { "account": { "type": "String" }, "balance": { "type": "String" } }
+  },
+  "cpCreditBanner": "Rumah {house} memiliki saldo kredit aktif {amount}.",
+  "@cpCreditBanner": {
+    "placeholders": { "house": { "type": "String" }, "amount": { "type": "String" } }
+  },
+  "cpMonthsHeader": "Bulan tagihan ({count} dipilih)",
+  "@cpMonthsHeader": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "cpSelectAllMonths": "Pilih semua ({count})",
+  "@cpSelectAllMonths": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "cpSelectOneMonth": "Pilih 1 bulan",
+  "cpNoUnpaidBillsHouse": "Semua tagihan terbit untuk Rumah {house} sudah lunas atau bebas iuran.",
+  "@cpNoUnpaidBillsHouse": {
+    "placeholders": { "house": { "type": "String" } }
+  },
+  "cpSelectedMonthsTotal": "Total {count} bulan dipilih",
+  "@cpSelectedMonthsTotal": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "cpArrearsBadge": "Tunggakan",
+  "cpAutoMaterializeHint": "Tagihan bulan ini akan diterbitkan otomatis",
+  "cpTransferAmountLabel": "Nominal transfer diterima",
+  "cpMutationDateBtn": "Tanggal mutasi / transfer: {date} (WIB)",
+  "@cpMutationDateBtn": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "cpCashDateBtn": "Tanggal terima: {date} (WIB)",
+  "@cpCashDateBtn": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "cpBookClosedHint": "Buku kas bulan tersebut sudah ditutup. Pilih tanggal pada bulan yang masih terbuka dan tulis tanggal asli di catatan.",
+  "cpProofPhotoTitle": "Foto bukti transfer (dari WhatsApp)",
+  "cpProofPhotoSubtitle": "Disarankan. Otomatis dikompres < 1 MB dan tersimpan ke arsip Rumah {house}.",
+  "@cpProofPhotoSubtitle": {
+    "placeholders": { "house": { "type": "String" } }
+  },
+  "cpBankRefLabel": "Nomor referensi mutasi bank",
+  "cpBankRefHint": "Contoh: TRF-BCA-2026121401",
+  "cpBankRefOptionalHelper": "Opsional jika foto bukti transfer sudah dilampirkan.",
+  "cpBankRefRequiredHelper": "Wajib diisi (min. 3 karakter) bila tidak melampirkan foto bukti.",
+  "cpKp1Hint": "Lampirkan foto bukti transfer atau isi nomor referensi mutasi bank (minimal salah satu).",
+  "cpSenderNameLabel": "Nama pengirim di rekening / WA (opsional)",
+  "cpSenderNameHint": "Contoh: Siti (istri Pak Budi)",
+  "cpNotesTransferHint": "Contoh: Transfer via WA a.n. istri",
+  "cpNotesCashHint": "Contoh: Titip di pos satpam",
+  "cpSubmitWithHouse": "Catat {amount} dari Rumah {house}",
+  "@cpSubmitWithHouse": {
+    "placeholders": { "amount": { "type": "String" }, "house": { "type": "String" } }
+  },
+  "cpSubmitGeneric": "Simpan Pembayaran",
+  "cpSaveAndNextBtn": "Simpan & Catat Berikutnya",
+  "cpDoneBtn": "Selesai",
+  "cpOfflineBanner": "Butuh koneksi internet untuk mencatat pembayaran warga dan mengunggah bukti transfer.",
+  "cpOfflineShortHint": "Butuh koneksi internet untuk mencatat atau membatalkan pembayaran.",
+  "cpBatchRecordedBanner": "Tercatat: Rumah {house} ({amount}) · Total sesi ini: {count} rumah.",
+  "@cpBatchRecordedBanner": {
+    "placeholders": { "house": { "type": "String" }, "amount": { "type": "String" }, "count": { "type": "String" } }
+  },
+  "cpCreditPendingSuffix": " (lebih bayar menunggu persetujuan pengurus kedua)",
+  "cpSelfHouseBanner": "Ini rumah Anda sendiri (SELF_HOUSE). Pencatatan dan pembatalan pembayaran harus dilakukan oleh pengurus inti lain.",
+  "cpSelfHouseSingleOfficerHint": "Komplek baru memiliki 1 pengurus inti aktif. Undang pengurus inti kedua agar pembayaran rumah Anda dapat dicatat atau diverifikasi.",
+  "cpInviteSecondOfficerBtn": "Undang pengurus inti kedua",
+  "cpRecent24hTitle": "Pencatatan pengurus 24 jam terakhir",
+  "cpOlderOver24hTitle": "Pencatatan pengurus sebelumnya (>24 jam)",
+  "cpReverseAction": "Batalkan pencatatan",
+  "cpRequestReverseOver24hAction": "Ajukan Pembatalan (Perlu Persetujuan Pengurus Lain)",
+  "cpReverseDialogTitle": "Batalkan pencatatan {house}?",
+  "@cpReverseDialogTitle": {
+    "placeholders": { "house": { "type": "String" } }
+  },
+  "cpRequestReverseDialogTitle": "Ajukan pembatalan {house}?",
+  "@cpRequestReverseDialogTitle": {
+    "placeholders": { "house": { "type": "String" } }
+  },
+  "cpOver24hApprovalBadge": "Lewat 24 jam · Perlu pengurus lain",
+  "cpApprovalBadgeReverseOver24h": "Pembatalan pembayaran >24 jam",
+  "cpApprovalBadgeOverpayment": "Kelebihan bayar (AB-08)",
+  "cpRecordedByWaBadge": "Dicatat oleh {name} · Transfer via WhatsApp",
+  "@cpRecordedByWaBadge": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "cpRecordedByCashBadge": "Dicatat tunai oleh {name}",
+  "@cpRecordedByCashBadge": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "cpViewTransferProofBtn": "Lihat bukti transfer",
+  "cpBankRefPrefix": "Ref. mutasi: {ref}",
+  "@cpBankRefPrefix": {
+    "placeholders": { "ref": { "type": "String" } }
+  },
+  "cpSenderPrefix": "Pengirim: {sender}",
+  "@cpSenderPrefix": {
+    "placeholders": { "sender": { "type": "String" } }
+  },
+  "cpNotePrefix": "Catatan: {note}",
+  "@cpNotePrefix": {
+    "placeholders": { "note": { "type": "String" } }
+  },
+  "cpReversalReasonPrefix": "Alasan pembatalan: {reason}",
+  "@cpReversalReasonPrefix": {
+    "placeholders": { "reason": { "type": "String" } }
+  },
+  "cpPartialPaidBadge": "Bayar sebagian",
+  "cpAlreadyPaidLabel": "Sudah dibayar",
+  "cpRemainingDueLabel": "Sisa tagihan",
+  "cpPartialPaidSubtitle": "Sudah dibayar {paid} · Sisa tagihan belum lunas",
+  "@cpPartialPaidSubtitle": {
+    "placeholders": { "paid": { "type": "String" } }
+  },
+  "cpPartialHouseNote": "Bayar sebagian · Sisa {remaining}",
+  "@cpPartialHouseNote": {
+    "placeholders": { "remaining": { "type": "String" } }
+  },
+  "cpViewPaymentDetailBtn": "Lihat rincian pembayaran",
+  "cpRecordedByLabel": "Dicatat oleh: {name}",
+  "@cpRecordedByLabel": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "cpVerifiedByLabel": "Diverifikasi oleh: {name}",
+  "@cpVerifiedByLabel": {
+    "placeholders": { "name": { "type": "String" } }
   }
 }

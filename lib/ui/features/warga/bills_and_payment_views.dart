@@ -21,6 +21,7 @@ import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
+import 'package:jaga_komplek/ui/core/widgets/payment_proof_viewer.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
@@ -151,6 +152,31 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: widget.repository,
+      builder: (context, _) => _buildCalendar(context),
+    );
+  }
+
+  PaymentSubmission? _latestPaymentForMonth(
+    String houseId,
+    BillingMonth month,
+  ) {
+    PaymentSubmission? fallback;
+    for (final p in widget.repository.payments) {
+      if (p.houseId != houseId) continue;
+      if (p.status == PaymentStatus.reversed ||
+          p.status == PaymentStatus.rejected) {
+        continue;
+      }
+      if (!p.months.contains(month)) continue;
+      if (p.status == PaymentStatus.approved) return p;
+      fallback ??= p;
+    }
+    return fallback;
+  }
+
+  Widget _buildCalendar(BuildContext context) {
     final house = widget.repository.currentHouse;
     final bills = widget.repository.bills
         .where((b) => b.houseId == house.id && b.month == _selectedMonth)
@@ -159,7 +185,14 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
       house.id,
       _selectedMonth,
     );
+    final totalBilled = bills.fold<int>(0, (s, b) => s + b.amountIdr);
+    final totalPaid = bills.fold<int>(0, (s, b) => s + b.paidAmountIdr);
     final totalRemaining = bills.fold<int>(0, (s, b) => s + b.remainingIdr);
+    final isPartiallyPaid =
+        monthStatus == BillStatus.unpaid &&
+        totalPaid > 0 &&
+        totalRemaining > 0;
+    final matchingPayment = _latestPaymentForMonth(house.id, _selectedMonth);
     final yearStatuses = <BillingMonth, BillStatus>{
       for (var i = 1; i <= 12; i++)
         BillingMonth(_selectedYear, i): widget.repository.houseStatusForMonth(
@@ -480,23 +513,28 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                       ),
                       const SizedBox(width: 8),
                       StatusPill(
-                        label: switch (monthStatus) {
-                          BillStatus.paid => 'Lunas',
-                          BillStatus.pendingVerification => 'Menunggu',
-                          BillStatus.unpaid when selectedIsAdvance =>
-                            'Bisa bayar di muka',
-                          BillStatus.unpaid => 'Belum bayar',
-                          BillStatus.exempt => 'Belum terbit',
-                        },
-                        tone: switch (monthStatus) {
-                          BillStatus.paid => SemanticTone.success,
-                          BillStatus.pendingVerification =>
-                            SemanticTone.warning,
-                          BillStatus.unpaid when selectedIsAdvance =>
-                            SemanticTone.neutral,
-                          BillStatus.unpaid => SemanticTone.danger,
-                          BillStatus.exempt => SemanticTone.neutral,
-                        },
+                        key: const ValueKey<String>('w02_month_status_pill'),
+                        label: isPartiallyPaid
+                            ? l10n.cpPartialPaidBadge
+                            : switch (monthStatus) {
+                                BillStatus.paid => 'Lunas',
+                                BillStatus.pendingVerification => 'Menunggu',
+                                BillStatus.unpaid when selectedIsAdvance =>
+                                  'Bisa bayar di muka',
+                                BillStatus.unpaid => 'Belum bayar',
+                                BillStatus.exempt => 'Belum terbit',
+                              },
+                        tone: isPartiallyPaid
+                            ? SemanticTone.warning
+                            : switch (monthStatus) {
+                                BillStatus.paid => SemanticTone.success,
+                                BillStatus.pendingVerification =>
+                                  SemanticTone.warning,
+                                BillStatus.unpaid when selectedIsAdvance =>
+                                  SemanticTone.neutral,
+                                BillStatus.unpaid => SemanticTone.danger,
+                                BillStatus.exempt => SemanticTone.neutral,
+                              },
                       ),
                     ],
                   ),
@@ -538,6 +576,16 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                                         color: AppColors.textSecondary,
                                       ),
                                     ),
+                                  if (item.paidAmountIdr > 0 &&
+                                      item.remainingIdr > 0)
+                                    Text(
+                                      'Terbayar ${RupiahFormatter.format(item.paidAmountIdr)} · Sisa ${RupiahFormatter.format(item.remainingIdr)}',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: AppColors.warningText,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
                                 ],
                               ),
                             ),
@@ -549,35 +597,101 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                         ),
                       ),
                     const Divider(height: 20),
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            monthStatus == BillStatus.paid
-                                ? 'Total dibayar'
-                                : 'Total tagihan',
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
+                    if (isPartiallyPaid) ...<Widget>[
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              'Total tagihan',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: AppColors.textSecondary,
+                              ),
                             ),
                           ),
-                        ),
-                        Text(
-                          RupiahFormatter.format(
-                            bills.fold<int>(0, (s, b) => s + b.amountIdr),
+                          Text(
+                            RupiahFormatter.format(totalBilled),
+                            style: AppTypography.amount(fontSize: 14),
                           ),
-                          style: AppTypography.displayAmount(
-                            fontSize: 18,
-                            color: AppColors.primary,
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              l10n.cpAlreadyPaidLabel,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: AppColors.successText,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                          Text(
+                            RupiahFormatter.format(totalPaid),
+                            key: const ValueKey<String>('w02_partial_paid_amt'),
+                            style: AppTypography.amount(
+                              fontSize: 14,
+                              color: AppColors.successText,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              l10n.cpRemainingDueLabel,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            RupiahFormatter.format(totalRemaining),
+                            key: const ValueKey<String>('w02_partial_rem_amt'),
+                            style: AppTypography.displayAmount(
+                              fontSize: 18,
+                              color: AppColors.warningText,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ] else
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              monthStatus == BillStatus.paid
+                                  ? 'Total dibayar'
+                                  : 'Total tagihan',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            RupiahFormatter.format(totalBilled),
+                            style: AppTypography.displayAmount(
+                              fontSize: 18,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
                   ],
-                  if (monthStatus == BillStatus.paid) ...<Widget>[
+                  if (monthStatus == BillStatus.paid ||
+                      (isPartiallyPaid && matchingPayment != null)) ...<Widget>[
                     const SizedBox(height: 16),
                     AppSecondaryButton(
-                      label: l10n.viewDigitalReceiptBtn,
+                      key: const ValueKey<String>('w02_view_receipt_btn'),
+                      label: monthStatus == BillStatus.paid
+                          ? l10n.viewDigitalReceiptBtn
+                          : l10n.cpViewPaymentDetailBtn,
                       icon: Icons.receipt_outlined,
                       onPressed: () {
                         showAppModalBottomSheet<void>(
@@ -585,10 +699,10 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                           builder: (_) => _ReceiptSheet(
                             house: house,
                             month: _selectedMonth,
-                            totalPaidIdr: bills.fold<int>(
-                              0,
-                              (s, b) => s + b.amountIdr,
-                            ),
+                            totalPaidIdr: totalPaid > 0
+                                ? totalPaid
+                                : totalBilled,
+                            payment: matchingPayment,
                           ),
                         );
                       },
@@ -609,28 +723,72 @@ class _ReceiptSheet extends StatelessWidget {
     required this.house,
     required this.month,
     required this.totalPaidIdr,
+    this.payment,
   });
 
   final House house;
   final BillingMonth month;
   final int totalPaidIdr;
+  final PaymentSubmission? payment;
 
   @override
   Widget build(BuildContext context) {
-    final code =
-        'KWT-${month.year}${month.month.toString().padLeft(2, '0')}-${house.displayLabel}';
+    final l10n = context.l10n;
+    final p = payment;
+    final code = (p?.receiptNumber?.trim().isNotEmpty ?? false)
+        ? p!.receiptNumber!.trim()
+        : 'KWT-${month.year}${month.month.toString().padLeft(2, '0')}-${house.displayLabel}';
+    final isCash =
+        p != null &&
+        (p.isCommitteeCash ||
+            code.startsWith('TUNAI-') ||
+            code.startsWith('KWT-TUNAI-') ||
+            p.submittedByName.contains('(Tunai)'));
+    final isCommittee =
+        p != null &&
+        (p.isCommitteeRecorded || isCash || code.startsWith('TRF-MNL-'));
+    final verifierName = (p?.verifiedByName?.trim().isNotEmpty ?? false)
+        ? p!.verifiedByName!.trim()
+        : (p?.receiverLabel?.trim().isNotEmpty ?? false)
+        ? p!.receiverLabel!.trim()
+        : 'Pengurus';
+    final effectiveDate = p?.paidAtDateWib ?? p?.submittedAtWib;
+    final cleanRef = p?.bankReference?.trim() ?? '';
+    final hasProof =
+        p != null &&
+        ((p.proofImageBytes != null && p.proofImageBytes!.isNotEmpty) ||
+            (p.proofStoragePath?.trim().isNotEmpty ?? false) ||
+            (p.proofSha256?.trim().isNotEmpty ?? false));
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Align(
-            alignment: Alignment.centerLeft,
-            child: StatusPill(
-              label: context.l10n.officialReceiptBadge,
-              tone: SemanticTone.success,
-            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: <Widget>[
+              StatusPill(
+                label: p?.status == PaymentStatus.underpaid
+                    ? l10n.cpPartialPaidBadge
+                    : l10n.officialReceiptBadge,
+                tone: p?.status == PaymentStatus.underpaid
+                    ? SemanticTone.warning
+                    : SemanticTone.success,
+              ),
+              if (isCommittee)
+                StatusPill(
+                  label: isCash
+                      ? l10n.cpRecordedByCashBadge(verifierName)
+                      : l10n.cpRecordedByWaBadge(verifierName),
+                  tone: isCash ? SemanticTone.success : SemanticTone.neutral,
+                  icon: isCash
+                      ? Icons.payments_outlined
+                      : Icons.verified_user_outlined,
+                ),
+            ],
           ),
           const SizedBox(height: 12),
           Text(
@@ -657,23 +815,93 @@ class _ReceiptSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
+                  'Metode: ${isCash ? l10n.cpMethodCash : l10n.cpChannelTransferBank} · '
                   'Total diterima: ${RupiahFormatter.format(totalPaidIdr)}',
                   style: AppTypography.amount(fontSize: 14),
                 ),
+                if (effectiveDate != null) ...<Widget>[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Tanggal bayar: ${WibDateTime.formatDayMonthYear(effectiveDate)}',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 4),
                 Text(
-                  'Diverifikasi oleh: Rina Wulandari (Bendahara)',
+                  isCommittee
+                      ? l10n.cpRecordedByLabel(verifierName)
+                      : l10n.cpVerifiedByLabel(verifierName),
                   style: TextStyle(
                     fontSize: 14,
                     color: AppColors.textSecondary,
                   ),
                 ),
+                if (cleanRef.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.cpBankRefPrefix(cleanRef),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+                if (p?.senderName?.trim().isNotEmpty ?? false) ...<Widget>[
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.cpSenderPrefix(p!.senderName!.trim()),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+                if (p?.note?.trim().isNotEmpty ?? false) ...<Widget>[
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.cpNotePrefix(p!.note!.trim()),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
+          if (hasProof) ...<Widget>[
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              key: const ValueKey<String>('w02_receipt_view_proof_btn'),
+              onPressed: () => showPaymentProof(
+                context,
+                p,
+                (proofBytes) => <PhotoGalleryItem>[
+                  PhotoGalleryItem(
+                    title: 'Bukti transfer ${house.displayLabel}',
+                    subtitle:
+                        '${month.label} · ${RupiahFormatter.format(p.totalTransferIdr)}',
+                    metaLine: isCommittee
+                        ? l10n.cpRecordedByLabel(verifierName)
+                        : l10n.cpVerifiedByLabel(verifierName),
+                    imageBytes: proofBytes,
+                    badgeLabel: isCash
+                        ? l10n.cpMethodCash
+                        : l10n.cpChannelTransferBank,
+                    accentIcon: Icons.receipt_long_rounded,
+                  ),
+                ],
+              ),
+              icon: const Icon(Icons.photo_outlined, size: 18),
+              label: Text(l10n.cpViewTransferProofBtn),
+            ),
+          ],
           const SizedBox(height: 16),
           AppPrimaryButton(
-            label: context.l10n.close,
+            label: l10n.close,
             onPressed: () => Navigator.of(context).pop(),
           ),
         ],

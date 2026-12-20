@@ -242,7 +242,7 @@ final class SupabaseErrorMapper {
     // Perapian server (0112, 0115).
     (
       'PENDING_TRANSFER_OTHER_MONTHS',
-      'Warga sudah mengirim bukti transfer untuk beberapa bulan termasuk bulan ini. Periksa bukti itu dulu, lalu catat tunai bila masih kurang.',
+      'Warga sudah mengirim bukti transfer untuk beberapa bulan termasuk bulan ini. Periksa bukti di antrean verifikasi dulu.',
     ),
     (
       'ALREADY_CLOSED',
@@ -469,7 +469,7 @@ final class SupabaseErrorMapper {
     ),
     (
       'CREDIT_ALREADY_USED',
-      'Sebagian saldo kredit dari pembayaran tunai ini sudah terpakai untuk tagihan lain.',
+      'Sebagian saldo kredit dari pembayaran ini sudah terpakai untuk tagihan lain sehingga tidak dapat dibatalkan otomatis.',
     ),
     ('REASON_REQUIRED', 'Isi alasan pembatalan minimal 3 huruf.'),
     (
@@ -477,10 +477,44 @@ final class SupabaseErrorMapper {
       'Hanya pencatatan bayar tunai yang dapat dibatalkan lewat menu ini.',
     ),
     (
+      'NOT_COMMITTEE_PAYMENT',
+      'Hanya pembayaran yang dicatat oleh pengurus yang dapat dibatalkan lewat menu ini.',
+    ),
+    (
       'ALREADY_REVERSED',
-      'Pencatatan bayar tunai ini sudah dibatalkan sebelumnya.',
+      'Pencatatan pembayaran ini sudah dibatalkan sebelumnya.',
     ),
     ('NO_UNPAID_BILLS', 'Tidak ada tagihan belum lunas untuk bulan ini.'),
+    // Catat iuran oleh pengurus (CI-03..CI-04, 0126).
+    (
+      'PROOF_OR_REF_REQUIRED',
+      'Untuk transfer bank, lampirkan foto bukti transfer dari warga atau isi nomor referensi mutasi bank.',
+    ),
+    (
+      'DATE_BEFORE_OPENING_BALANCE',
+      'Tanggal mutasi lebih awal dari tanggal Saldo Awal rekening ini. Jika dananya sudah masuk Saldo Awal, catat sebagai Lunas Pra-Aplikasi agar saldo tidak terhitung ganda.',
+    ),
+    (
+      'BOOK_CLOSED',
+      'Buku kas bulan tersebut sudah ditutup. Catat pada bulan yang masih terbuka dan tuliskan tanggal mutasi asli di catatan.',
+    ),
+    ('ALREADY_PAID', 'Seluruh tagihan pada bulan yang dipilih sudah lunas.'),
+    (
+      'SECOND_OFFICER_REQUIRED',
+      'Pembatalan lewat 24 jam butuh persetujuan pengurus inti kedua. Undang satu pengurus lagi terlebih dahulu.',
+    ),
+    (
+      'INVALID_BANK_ACCOUNT',
+      'Rekening bank atau kas tujuan tidak valid atau sudah tidak aktif.',
+    ),
+    (
+      'INVALID_PAYMENT_METHOD',
+      'Pilih metode pembayaran transfer bank atau tunai.',
+    ),
+    ('HOUSE_MERGED', 'Rumah ini sudah digabungkan ke rumah lain.'),
+    ('CROSS_COMPLEX', 'Rumah tidak ditemukan di komplek ini.'),
+    ('PAYMENT_NOT_FOUND', 'Data pembayaran tidak ditemukan.'),
+    ('INVALID_STATE', 'Status pembayaran saat ini tidak dapat dibatalkan.'),
     // Titip rumah (F-10, 0070).
     (
       'WATCH_OVERLAP',
@@ -588,6 +622,13 @@ final class SupabaseErrorMapper {
         code: 'STORAGE_QUOTA',
         message:
             'Batas unggah foto hari ini sudah tercapai. Coba lagi besok atau hubungi pengurus.',
+      );
+    }
+    if (upper.contains('FORBIDDEN_ROLE')) {
+      return const AppException(
+        code: 'FORBIDDEN_ROLE',
+        message:
+            'Hanya pengurus komplek yang dapat mencatat atau membatalkan pembayaran warga.',
       );
     }
     if (upper.contains('42501') ||
@@ -1072,6 +1113,94 @@ class RemoteFinanceApproval {
   final int unpaidIdr;
 
   bool get isHouseMerge => kind == 'merge_houses';
+  bool get isReverseCommitteePayment => kind == 'reverse_committee_payment';
+}
+
+/// Hasil RPC `record_committee_payment` (`0126` / `CI-03`, `CI-09`).
+@immutable
+class RemoteCommitteePaymentResult {
+  const RemoteCommitteePaymentResult({
+    required this.paymentId,
+    required this.status,
+    required this.paymentChannel,
+    required this.receiptNumber,
+    required this.amountIdr,
+    required this.allocatedIdr,
+    required this.surplusIdr,
+    required this.creditStatus,
+    this.creditApprovalId,
+    required this.bankAccountId,
+    this.paidAtDateIso,
+    this.billingMonthsIso = const <String>[],
+  });
+
+  factory RemoteCommitteePaymentResult.fromJson(Map<String, dynamic> json) {
+    final rawMonths = json['billing_months'];
+    return RemoteCommitteePaymentResult(
+      paymentId: '${json['payment_id'] ?? ''}',
+      status: (json['status'] as String?) ?? 'approved',
+      paymentChannel: (json['payment_channel'] as String?) ?? 'committee_transfer',
+      receiptNumber: (json['receipt_number'] as String?) ?? '',
+      amountIdr: (json['amount_idr'] as num?)?.toInt() ?? 0,
+      allocatedIdr: (json['allocated_idr'] as num?)?.toInt() ?? 0,
+      surplusIdr: (json['surplus_idr'] as num?)?.toInt() ?? 0,
+      creditStatus: (json['credit_status'] as String?) ?? 'none',
+      creditApprovalId: json['credit_approval_id']?.toString(),
+      bankAccountId: (json['bank_account_id'] as String?) ?? '',
+      paidAtDateIso: json['paid_at_date']?.toString(),
+      billingMonthsIso: rawMonths is List
+          ? rawMonths.map((e) => e.toString()).toList()
+          : const <String>[],
+    );
+  }
+
+  final String paymentId;
+  final String status;
+  final String paymentChannel;
+  final String receiptNumber;
+  final int amountIdr;
+  final int allocatedIdr;
+  final int surplusIdr;
+  final String creditStatus;
+  final String? creditApprovalId;
+  final String bankAccountId;
+  final String? paidAtDateIso;
+  final List<String> billingMonthsIso;
+
+  bool get isCreditPendingApproval => creditStatus == 'pending_approval';
+}
+
+/// Hasil RPC `reverse_committee_payment` (`0126` / `CI-04`, `CI-09`).
+@immutable
+class RemoteReverseCommitteePaymentResult {
+  const RemoteReverseCommitteePaymentResult({
+    required this.success,
+    required this.pendingApproval,
+    this.approvalId,
+    required this.paymentId,
+    required this.status,
+    required this.reversedAmountIdr,
+  });
+
+  factory RemoteReverseCommitteePaymentResult.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return RemoteReverseCommitteePaymentResult(
+      success: json['success'] == true,
+      pendingApproval: json['pending_approval'] == true,
+      approvalId: json['approval_id']?.toString(),
+      paymentId: '${json['payment_id'] ?? ''}',
+      status: (json['status'] as String?) ?? 'reversed',
+      reversedAmountIdr: (json['reversed_amount_idr'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  final bool success;
+  final bool pendingApproval;
+  final String? approvalId;
+  final String paymentId;
+  final String status;
+  final int reversedAmountIdr;
 }
 
 /// Status QR pemasangan HP Pos di layar pengurus (AB-11).
@@ -3160,6 +3289,98 @@ class SupabaseRpcGateway {
         'p_reason': reason.trim(),
         'p_client_operation_id': opId,
       });
+    });
+  }
+
+  /// Records a resident payment (WhatsApp bank transfer or cash) directly by
+  /// executive committee (`0126` / `CI-03`, `CI-09`).
+  Future<AppResult<RemoteCommitteePaymentResult>> recordCommitteePayment({
+    required String houseId,
+    required List<DateTime> billingMonths,
+    required String paymentMethod,
+    String? bankAccountId,
+    int? amountIdr,
+    DateTime? paidAtDate,
+    String? proofUrl,
+    String? proofSha256,
+    String? proofDhash,
+    String? bankReference,
+    String? senderName,
+    String? receiverLabel,
+    String? notes,
+    String? clientOperationId,
+  }) {
+    final opId = clientOperationId ?? _newUuidV4();
+    return _guard(() async {
+      final monthsIso = billingMonths
+          .map(
+            (m) =>
+                '${m.year.toString().padLeft(4, '0')}-'
+                '${m.month.toString().padLeft(2, '0')}-01',
+          )
+          .toList();
+      final paidIso = paidAtDate == null
+          ? null
+          : '${paidAtDate.year.toString().padLeft(4, '0')}-'
+                '${paidAtDate.month.toString().padLeft(2, '0')}-'
+                '${paidAtDate.day.toString().padLeft(2, '0')}';
+      final cleanProofUrl = proofUrl?.trim();
+      final cleanSha256 = proofSha256?.trim();
+      final cleanDhash = proofDhash?.trim();
+      final cleanRef = bankReference?.trim();
+      final cleanSender = senderName?.trim();
+      final cleanReceiver = receiverLabel?.trim();
+      final cleanNotes = notes?.trim();
+      final res = await _transport.callRpc(
+        'record_committee_payment',
+        <String, dynamic>{
+          'p_house_id': houseId,
+          'p_billing_months': monthsIso,
+          'p_payment_method': paymentMethod.trim().toLowerCase(),
+          if (bankAccountId != null && bankAccountId.trim().isNotEmpty)
+            'p_bank_account_id': bankAccountId.trim(),
+          'p_amount_idr': ?amountIdr,
+          'p_paid_at_date': ?paidIso,
+          if (cleanProofUrl != null && cleanProofUrl.isNotEmpty)
+            'p_proof_url': cleanProofUrl,
+          if (cleanSha256 != null && cleanSha256.isNotEmpty)
+            'p_proof_sha256': cleanSha256,
+          if (cleanDhash != null && cleanDhash.isNotEmpty)
+            'p_proof_dhash': cleanDhash,
+          if (cleanRef != null && cleanRef.isNotEmpty)
+            'p_bank_reference': cleanRef,
+          if (cleanSender != null && cleanSender.isNotEmpty)
+            'p_sender_name': cleanSender,
+          if (cleanReceiver != null && cleanReceiver.isNotEmpty)
+            'p_receiver_label': cleanReceiver,
+          if (cleanNotes != null && cleanNotes.isNotEmpty)
+            'p_notes': cleanNotes,
+          'p_client_operation_id': opId,
+        },
+      );
+      return RemoteCommitteePaymentResult.fromJson(res);
+    });
+  }
+
+  /// Reverses a committee-recorded payment directly within 24 hours, or queues
+  /// an `AB-26` second-officer approval after 24 hours (`0126` / `CI-04`, `CI-09`).
+  Future<AppResult<RemoteReverseCommitteePaymentResult>>
+  reverseCommitteePayment({
+    required String paymentId,
+    required String reason,
+    String? clientOperationId,
+  }) {
+    final opId = clientOperationId ?? _newUuidV4();
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'reverse_committee_payment',
+        <String, dynamic>{
+          'p_payment_id': paymentId,
+          'p_reason': reason.trim(),
+          'p_client_operation_id': opId,
+        },
+      );
+      return RemoteReverseCommitteePaymentResult.fromJson(res);
     });
   }
 

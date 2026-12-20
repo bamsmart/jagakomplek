@@ -32,6 +32,13 @@ class WargaHomeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: repository,
+      builder: (context, _) => _buildHome(context),
+    );
+  }
+
+  Widget _buildHome(BuildContext context) {
     final house = repository.currentHouse;
     final currentMonth = BillingMonth.fromWib(repository.nowWib);
     final monthBills = repository.bills
@@ -39,6 +46,7 @@ class WargaHomeView extends StatelessWidget {
         .toList();
     final houseStatus = repository.houseStatusForMonth(house.id, currentMonth);
     final totalDueIdr = monthBills.fold<int>(0, (s, b) => s + b.remainingIdr);
+    final totalPaidIdr = monthBills.fold<int>(0, (s, b) => s + b.paidAmountIdr);
     final progress = repository.collectionProgressForMonth(currentMonth);
     final unreadCount = repository.announcements
         .where((a) => !a.readHouseIds.contains(house.id))
@@ -203,6 +211,7 @@ class WargaHomeView extends StatelessWidget {
               houseStatus: houseStatus,
               monthLabel: currentMonth.label,
               totalDueIdr: totalDueIdr,
+              totalPaidIdr: totalPaidIdr,
               paidCount: progress.paidCount,
               activeHouseCount: progress.activeHouseCount,
               unpaidCount: progress.unpaidCount,
@@ -306,6 +315,7 @@ class _DuesHeroCard extends StatelessWidget {
     required this.houseStatus,
     required this.monthLabel,
     required this.totalDueIdr,
+    this.totalPaidIdr = 0,
     required this.paidCount,
     required this.activeHouseCount,
     required this.unpaidCount,
@@ -316,6 +326,7 @@ class _DuesHeroCard extends StatelessWidget {
   final BillStatus houseStatus;
   final String monthLabel;
   final int totalDueIdr;
+  final int totalPaidIdr;
   final int paidCount;
   final int activeHouseCount;
   final int unpaidCount;
@@ -412,6 +423,10 @@ class _DuesHeroCard extends StatelessWidget {
                       ? AppStrings.current.heroPaidSubtitle
                       : isPending
                       ? AppStrings.current.heroPendingSubtitle
+                      : totalPaidIdr > 0
+                      ? context.l10n.cpPartialPaidSubtitle(
+                          RupiahFormatter.format(totalPaidIdr),
+                        )
                       : AppStrings.current.heroUnpaidSubtitle(unpaidCount),
                   style: TextStyle(
                     fontSize: 14,

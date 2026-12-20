@@ -3072,4 +3072,274 @@ class AppLocalizationsJv extends AppLocalizations {
   String appVersionLabel(String version) {
     return 'Vèrsi $version';
   }
+
+  @override
+  String get cpRecordBtn => 'Cathet pembayaran';
+
+  @override
+  String get cpQuickEntryBtn => 'Cathet Transfer / Tunai Warga';
+
+  @override
+  String get cpSheetTitle => 'Cathet Pembayaran Warga';
+
+  @override
+  String cpSheetTitleHouse(String house) {
+    return 'Cathet Pembayaran · Griya $house';
+  }
+
+  @override
+  String get cpMethodLabel => 'Cara pembayaran';
+
+  @override
+  String get cpMethodTransferWa => 'Transfer Bank (liwat WA)';
+
+  @override
+  String get cpMethodCash => 'Tunai';
+
+  @override
+  String get cpChannelTransferWa => 'Transfer liwat WA';
+
+  @override
+  String get cpChannelTransferBank => 'Transfer Bank';
+
+  @override
+  String get cpNoBankAccountWarning =>
+      'Dereng wonten rekening bank aktif. Tambahaken rekening ing menu Keuangan rumiyin utawi pilih cara Tunai.';
+
+  @override
+  String get cpCashRegisterMissing => 'Akun Kas Tunai boten kapanggih.';
+
+  @override
+  String cpCashDestinationInfo(String account, String balance) {
+    return 'Mlebet dhateng $account (saldo $balance)';
+  }
+
+  @override
+  String cpCreditBanner(String house, String amount) {
+    return 'Griya $house gadhah saldo krèdit aktif $amount.';
+  }
+
+  @override
+  String cpMonthsHeader(String count) {
+    return 'Wulan tagihan ($count dipilih)';
+  }
+
+  @override
+  String cpSelectAllMonths(String count) {
+    return 'Pilih sedaya ($count)';
+  }
+
+  @override
+  String get cpSelectOneMonth => 'Pilih 1 wulan';
+
+  @override
+  String cpNoUnpaidBillsHouse(String house) {
+    return 'Sedaya tagihan ingkang terbit kanggé Griya $house sampun lunas utawi bébas iuran.';
+  }
+
+  @override
+  String cpSelectedMonthsTotal(String count) {
+    return 'Total $count wulan dipilih';
+  }
+
+  @override
+  String get cpArrearsBadge => 'Tunggakan';
+
+  @override
+  String get cpAutoMaterializeHint =>
+      'Tagihan wulan punika badhé terbit otomatis';
+
+  @override
+  String get cpTransferAmountLabel => 'Nominal transfer dipuntampi';
+
+  @override
+  String cpMutationDateBtn(String date) {
+    return 'Tanggal mutasi / transfer: $date (WIB)';
+  }
+
+  @override
+  String cpCashDateBtn(String date) {
+    return 'Tanggal nampi: $date (WIB)';
+  }
+
+  @override
+  String get cpBookClosedHint =>
+      'Buku kas wulan punika sampun katutup. Pilih tanggal ing wulan ingkang taksih kabuka lan serat tanggal aslinipun ing cathetan.';
+
+  @override
+  String get cpProofPhotoTitle => 'Foto bukti transfer (saking WhatsApp)';
+
+  @override
+  String cpProofPhotoSubtitle(String house) {
+    return 'Dipunsaranaken. Otomatis dikomprès < 1 MB lan kasimpen dhateng arsip Griya $house.';
+  }
+
+  @override
+  String get cpBankRefLabel => 'Nomer référènsi mutasi bank';
+
+  @override
+  String get cpBankRefHint => 'Tuladha: TRF-BCA-2026121401';
+
+  @override
+  String get cpBankRefOptionalHelper =>
+      'Opsional menawi foto bukti transfer sampun dipunlampiraken.';
+
+  @override
+  String get cpBankRefRequiredHelper =>
+      'Wajib diisi (min. 3 karakter) menawi boten nglampiraken foto bukti.';
+
+  @override
+  String get cpKp1Hint =>
+      'Lampiraken foto bukti transfer utawi isi nomer référènsi mutasi bank (minimal salah satunggal).';
+
+  @override
+  String get cpSenderNameLabel => 'Asma pengirim ing rekening / WA (opsional)';
+
+  @override
+  String get cpSenderNameHint => 'Tuladha: Siti (garwanipun Pak Budi)';
+
+  @override
+  String get cpNotesTransferHint => 'Tuladha: Transfer liwat WA a.n. garwa';
+
+  @override
+  String get cpNotesCashHint => 'Tuladha: Titip ing pos satpam';
+
+  @override
+  String cpSubmitWithHouse(String amount, String house) {
+    return 'Cathet $amount saking Griya $house';
+  }
+
+  @override
+  String get cpSubmitGeneric => 'Simpen Pembayaran';
+
+  @override
+  String get cpSaveAndNextBtn => 'Simpen & Cathet Salajengipun';
+
+  @override
+  String get cpDoneBtn => 'Rampung';
+
+  @override
+  String get cpOfflineBanner =>
+      'Betah sambungan internèt kanggé nyathet pembayaran warga lan ngunggah bukti transfer.';
+
+  @override
+  String get cpOfflineShortHint =>
+      'Betah sambungan internèt kanggé nyathet utawi mbatalaken pembayaran.';
+
+  @override
+  String cpBatchRecordedBanner(String house, String amount, String count) {
+    return 'Kacathet: Griya $house ($amount) · Total sèsi punika: $count griya.';
+  }
+
+  @override
+  String get cpCreditPendingSuffix =>
+      ' (langkung bayar ngentosi persetujuan pengurus kaping kalih)';
+
+  @override
+  String get cpSelfHouseBanner =>
+      'Punika griya panjenengan piyambak (SELF_HOUSE). Nyathet lan mbatalaken pembayaran kedah dipuntindakaken pengurus inti sanèsipun.';
+
+  @override
+  String get cpSelfHouseSingleOfficerHint =>
+      'Komplèk nembé gadhah 1 pengurus inti aktif. Undang pengurus inti kaping kalih supados pembayaran griya panjenengan saged kacathet utawi dipunverifikasi.';
+
+  @override
+  String get cpInviteSecondOfficerBtn => 'Undang pengurus inti kaping kalih';
+
+  @override
+  String get cpRecent24hTitle => 'Cathetan pengurus 24 jam pungkasan';
+
+  @override
+  String get cpOlderOver24hTitle => 'Cathetan pengurus sadèrèngipun (>24 jam)';
+
+  @override
+  String get cpReverseAction => 'Batalaken cathetan';
+
+  @override
+  String get cpRequestReverseOver24hAction =>
+      'Ajokaken Pembatalan (Perlu Persetujuan Pengurus Liyane)';
+
+  @override
+  String cpReverseDialogTitle(String house) {
+    return 'Batalaken cathetan $house?';
+  }
+
+  @override
+  String cpRequestReverseDialogTitle(String house) {
+    return 'Ajokaken pembatalan $house?';
+  }
+
+  @override
+  String get cpOver24hApprovalBadge => 'Liwat 24 jam · Perlu pengurus liyane';
+
+  @override
+  String get cpApprovalBadgeReverseOver24h => 'Pembatalan pembayaran >24 jam';
+
+  @override
+  String get cpApprovalBadgeOverpayment => 'Langkung bayar (AB-08)';
+
+  @override
+  String cpRecordedByWaBadge(String name) {
+    return 'Kacathet déning $name · Transfer liwat WhatsApp';
+  }
+
+  @override
+  String cpRecordedByCashBadge(String name) {
+    return 'Kacathet tunai déning $name';
+  }
+
+  @override
+  String get cpViewTransferProofBtn => 'Tingali bukti transfer';
+
+  @override
+  String cpBankRefPrefix(String ref) {
+    return 'Réf. mutasi: $ref';
+  }
+
+  @override
+  String cpSenderPrefix(String sender) {
+    return 'Pengirim: $sender';
+  }
+
+  @override
+  String cpNotePrefix(String note) {
+    return 'Cathetan: $note';
+  }
+
+  @override
+  String cpReversalReasonPrefix(String reason) {
+    return 'Alesan pembatalan: $reason';
+  }
+
+  @override
+  String get cpPartialPaidBadge => 'Bayar sapérangan';
+
+  @override
+  String get cpAlreadyPaidLabel => 'Sampun dibayar';
+
+  @override
+  String get cpRemainingDueLabel => 'Sisa tagihan';
+
+  @override
+  String cpPartialPaidSubtitle(String paid) {
+    return 'Sampun dibayar $paid · Sisa tagihan dereng lunas';
+  }
+
+  @override
+  String cpPartialHouseNote(String remaining) {
+    return 'Bayar sapérangan · Sisa $remaining';
+  }
+
+  @override
+  String get cpViewPaymentDetailBtn => 'Tingali rincian pembayaran';
+
+  @override
+  String cpRecordedByLabel(String name) {
+    return 'Kacathet déning: $name';
+  }
+
+  @override
+  String cpVerifiedByLabel(String name) {
+    return 'Dipunverifikasi déning: $name';
+  }
 }

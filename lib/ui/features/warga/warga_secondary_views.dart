@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
@@ -21,8 +23,8 @@ import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
-/// W09-Riwayat-bayar + W10-Kuitansi + W12-Sanggah-penolakan.
-class PaymentHistoryView extends StatelessWidget {
+/// W08/W09-Riwayat-bayar + W10-Kuitansi + W12-Sanggah-penolakan.
+class PaymentHistoryView extends StatefulWidget {
   const PaymentHistoryView({
     super.key,
     required this.repository,
@@ -31,6 +33,21 @@ class PaymentHistoryView extends StatelessWidget {
 
   final KomplekRepository repository;
   final AppNavigationController nav;
+
+  @override
+  State<PaymentHistoryView> createState() => _PaymentHistoryViewState();
+}
+
+class _PaymentHistoryViewState extends State<PaymentHistoryView> {
+  @override
+  void initState() {
+    super.initState();
+    // Ensure house payment history is complete even in large complexes (>500
+    // payments in global snapshot, CI-08 / CI-14).
+    unawaited(
+      widget.repository.fetchPaymentsForHouse(widget.repository.currentHouse.id),
+    );
+  }
 
   void _openDisputeDialog(BuildContext context, PaymentSubmission payment) {
     final controller = TextEditingController();
@@ -60,7 +77,7 @@ class PaymentHistoryView extends StatelessWidget {
             ),
             FilledButton(
               onPressed: () {
-                final res = repository.submitPaymentDispute(
+                final res = widget.repository.submitPaymentDispute(
                   paymentId: payment.id,
                   reason: controller.text,
                 );
@@ -83,157 +100,284 @@ class PaymentHistoryView extends StatelessWidget {
     );
   }
 
+  static bool _isCashPayment(PaymentSubmission p) {
+    if (p.isCommitteeCash) return true;
+    final receipt = p.receiptNumber ?? '';
+    return receipt.startsWith('TUNAI-') ||
+        receipt.startsWith('KWT-TUNAI-') ||
+        p.submittedByName.contains('(Tunai)');
+  }
+
+  static bool _isCommitteeRecorded(PaymentSubmission p) {
+    if (p.isCommitteeRecorded) return true;
+    final receipt = p.receiptNumber ?? '';
+    return _isCashPayment(p) || receipt.startsWith('TRF-MNL-');
+  }
+
+  static String _recorderDisplayName(PaymentSubmission p) {
+    final verifier = p.verifiedByName?.trim() ?? '';
+    if (verifier.isNotEmpty) return verifier;
+    final receiver = p.receiverLabel?.trim() ?? '';
+    if (receiver.isNotEmpty) return receiver;
+    return p.submittedByName;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final house = repository.currentHouse;
-    final list = repository.payments
-        .where((p) => p.houseId == house.id)
-        .toList();
+    return ListenableBuilder(
+      listenable: widget.repository,
+      builder: (context, _) {
+        final house = widget.repository.currentHouse;
+        final list = widget.repository.payments
+            .where((p) => p.houseId == house.id)
+            .toList();
 
-    return WargaShell(
-      nav: nav,
-      title: context.l10n.paymentHistoryTitle,
-      titleBadge: house.displayLabel,
-      showBackButton: true,
-      body: list.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: AppSurfaceCard(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Icon(
-                        Icons.receipt_long_outlined,
-                        size: 36,
-                        color: AppColors.textMuted,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Belum ada riwayat pembayaran',
-                        style: AppTypography.title(16, weight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Bukti transfer atau pembayaran tunai rumah Anda akan muncul di sini.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            )
-          : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: list.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                final p = list[index];
-                final (String label, SemanticTone tone) = switch (p.status) {
-                  PaymentStatus.approved => ('Lunas', SemanticTone.success),
-                  PaymentStatus.pending => ('Menunggu', SemanticTone.warning),
-                  PaymentStatus.rejected => ('Ditolak', SemanticTone.danger),
-                  PaymentStatus.underpaid => (
-                    'Kurang bayar',
-                    SemanticTone.danger,
-                  ),
-                  PaymentStatus.reversed => (
-                    'Dibatalkan',
-                    SemanticTone.neutral,
-                  ),
-                };
-                return AppSurfaceCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Row(
+        return WargaShell(
+          nav: widget.nav,
+          title: context.l10n.paymentHistoryTitle,
+          titleBadge: house.displayLabel,
+          showBackButton: true,
+          body: list.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: AppSurfaceCard(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              p.months.map((m) => m.shortLabel).join(', '),
-                              style: AppTypography.title(
-                                16,
-                                weight: FontWeight.w700,
-                              ),
+                          Icon(
+                            Icons.receipt_long_outlined,
+                            size: 36,
+                            color: AppColors.textMuted,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Belum ada riwayat pembayaran',
+                            style: AppTypography.title(
+                              16,
+                              weight: FontWeight.w700,
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          StatusPill(label: label, tone: tone),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Bukti transfer atau pembayaran tunai rumah Anda akan muncul di sini.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
                         ],
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Transfer ${RupiahFormatter.format(p.totalTransferIdr)} · ${WibDateTime.formatDayMonthYear(p.submittedAtWib)}',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      if (p.receiptNumber != null)
-                        Text(
-                          'Kuitansi: ${p.receiptNumber} · Verifikator: ${p.verifiedByName ?? '-'}',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      if (p.proofImageBytes != null ||
-                          p.proofStoragePath != null ||
-                          p.proofSha256 != null) ...<Widget>[
-                        const SizedBox(height: 8),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: OutlinedButton.icon(
-                            onPressed: () => showPaymentProof(
-                              context,
-                              p,
-                              (proofBytes) => <PhotoGalleryItem>[
-                                PhotoGalleryItem(
-                                  title: 'Bukti transfer ${p.houseLabel}',
-                                  subtitle:
-                                      '${p.months.map((m) => m.shortLabel).join(', ')} · ${RupiahFormatter.format(p.totalTransferIdr)}',
-                                  metaLine:
-                                      'Dikirim ${WibDateTime.formatDayMonthYear(p.submittedAtWib)} · Ref ${p.bankReference ?? '-'}',
-                                  imageBytes: proofBytes,
-                                  badgeLabel: label,
-                                  badgeTone: tone,
-                                  accentIcon: Icons.receipt_long_rounded,
-                                ),
-                              ],
-                            ),
-                            icon: const Icon(
-                              Icons.receipt_long_outlined,
-                              size: 16,
-                            ),
-                            label: const Text('Lihat bukti transfer'),
-                          ),
-                        ),
-                      ],
-                      if (p.rejectionReason != null) ...<Widget>[
-                        const SizedBox(height: 6),
-                        Text(
-                          'Alasan tolak: ${p.rejectionReason}',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: AppColors.dangerText,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        OutlinedButton(
-                          onPressed: () => _openDisputeDialog(context, p),
-                          child: const Text('Sanggah penolakan (W12)'),
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
-                );
-              },
-            ),
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: list.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final p = list[index];
+                    final (String label, SemanticTone tone) = switch (p.status) {
+                      PaymentStatus.approved => ('Lunas', SemanticTone.success),
+                      PaymentStatus.pending => (
+                        'Menunggu',
+                        SemanticTone.warning,
+                      ),
+                      PaymentStatus.rejected => ('Ditolak', SemanticTone.danger),
+                      PaymentStatus.underpaid => (
+                        'Kurang bayar',
+                        SemanticTone.warning,
+                      ),
+                      PaymentStatus.reversed => (
+                        'Dibatalkan',
+                        SemanticTone.neutral,
+                      ),
+                    };
+                    final l10n = context.l10n;
+                    final isCash = _isCashPayment(p);
+                    final isCommittee = _isCommitteeRecorded(p);
+                    final methodLabel = isCash
+                        ? l10n.cpMethodCash
+                        : l10n.cpChannelTransferBank;
+                    final effectiveDate = p.paidAtDateWib ?? p.submittedAtWib;
+                    final recorder = _recorderDisplayName(p);
+                    final hasProof =
+                        (p.proofImageBytes != null &&
+                            p.proofImageBytes!.isNotEmpty) ||
+                        (p.proofStoragePath?.trim().isNotEmpty ?? false) ||
+                        (p.proofSha256?.trim().isNotEmpty ?? false);
+                    final cleanBankRef = p.bankReference?.trim() ?? '';
+                    final cleanSender = p.senderName?.trim() ?? '';
+                    final cleanNote = p.note?.trim() ?? '';
+                    final reversalReason =
+                        (p.reversalReason?.trim().isNotEmpty ?? false)
+                        ? p.reversalReason!.trim()
+                        : (p.rejectionReason?.trim() ?? '');
+
+                    return AppSurfaceCard(
+                      key: ValueKey<String>('w08_payment_card_${p.id}'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: Text(
+                                  p.months.map((m) => m.shortLabel).join(', '),
+                                  style: AppTypography.title(
+                                    16,
+                                    weight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              StatusPill(label: label, tone: tone),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            '$methodLabel · ${RupiahFormatter.format(p.totalTransferIdr)} · ${WibDateTime.formatDayMonthYear(effectiveDate)}',
+                            key: ValueKey<String>('w08_payment_method_${p.id}'),
+                            style: AppTypography.amount(
+                              fontSize: 14,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          if (isCommittee) ...<Widget>[
+                            const SizedBox(height: 6),
+                            StatusPill(
+                              key: ValueKey<String>(
+                                'w08_committee_badge_${p.id}',
+                              ),
+                              label: isCash
+                                  ? l10n.cpRecordedByCashBadge(recorder)
+                                  : l10n.cpRecordedByWaBadge(recorder),
+                              tone: isCash
+                                  ? SemanticTone.success
+                                  : SemanticTone.neutral,
+                              icon: isCash
+                                  ? Icons.payments_outlined
+                                  : Icons.verified_user_outlined,
+                            ),
+                          ],
+                          if (p.receiptNumber != null &&
+                              p.receiptNumber!.trim().isNotEmpty) ...<Widget>[
+                            const SizedBox(height: 6),
+                            Text(
+                              isCommittee
+                                  ? 'Kuitansi: ${p.receiptNumber}'
+                                  : 'Kuitansi: ${p.receiptNumber} · Verifikator: ${p.verifiedByName ?? '-'}',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                          if (cleanBankRef.isNotEmpty) ...<Widget>[
+                            const SizedBox(height: 3),
+                            Text(
+                              l10n.cpBankRefPrefix(cleanBankRef),
+                              key: ValueKey<String>('w08_bank_ref_${p.id}'),
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                          if (cleanSender.isNotEmpty) ...<Widget>[
+                            const SizedBox(height: 3),
+                            Text(
+                              l10n.cpSenderPrefix(cleanSender),
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                          if (cleanNote.isNotEmpty) ...<Widget>[
+                            const SizedBox(height: 3),
+                            Text(
+                              l10n.cpNotePrefix(cleanNote),
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                          if (hasProof) ...<Widget>[
+                            const SizedBox(height: 8),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: OutlinedButton.icon(
+                                key: ValueKey<String>(
+                                  'w08_view_proof_btn_${p.id}',
+                                ),
+                                onPressed: () => showPaymentProof(
+                                  context,
+                                  p,
+                                  (proofBytes) => <PhotoGalleryItem>[
+                                    PhotoGalleryItem(
+                                      title: isCash
+                                          ? 'Bukti pembayaran ${p.houseLabel}'
+                                          : 'Bukti transfer ${p.houseLabel}',
+                                      subtitle:
+                                          '${p.months.map((m) => m.shortLabel).join(', ')} · ${RupiahFormatter.format(p.totalTransferIdr)}',
+                                      metaLine: isCommittee
+                                          ? '${l10n.cpRecordedByLabel(recorder)} · ${WibDateTime.formatDayMonthYear(effectiveDate)}'
+                                                '${cleanBankRef.isEmpty ? '' : ' · Ref $cleanBankRef'}'
+                                          : 'Dikirim ${WibDateTime.formatDayMonthYear(p.submittedAtWib)}'
+                                                '${cleanBankRef.isEmpty ? '' : ' · Ref $cleanBankRef'}',
+                                      imageBytes: proofBytes,
+                                      badgeLabel: label,
+                                      badgeTone: tone,
+                                      accentIcon: Icons.receipt_long_rounded,
+                                    ),
+                                  ],
+                                ),
+                                icon: const Icon(
+                                  Icons.receipt_long_outlined,
+                                  size: 16,
+                                ),
+                                label: Text(l10n.cpViewTransferProofBtn),
+                              ),
+                            ),
+                          ],
+                          if (p.status == PaymentStatus.reversed &&
+                              reversalReason.isNotEmpty) ...<Widget>[
+                            const SizedBox(height: 6),
+                            Text(
+                              l10n.cpReversalReasonPrefix(reversalReason),
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                color: AppColors.textSecondary,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          ] else if (p.status == PaymentStatus.rejected &&
+                              p.rejectionReason != null) ...<Widget>[
+                            const SizedBox(height: 6),
+                            Text(
+                              'Alasan tolak: ${p.rejectionReason}',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: AppColors.dangerText,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            OutlinedButton(
+                              onPressed: () => _openDisputeDialog(context, p),
+                              child: const Text('Sanggah penolakan (W12)'),
+                            ),
+                          ],
+                        ],
+                      ),
+                    );
+                  },
+                ),
+        );
+      },
     );
   }
 }

@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
 import 'package:flutter/widgets.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/biometric_unlock_service.dart';
 import 'package:jaga_komplek/data/services/connectivity_monitor.dart';
@@ -16,6 +17,7 @@ import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_snapshot_hydrator.dart';
 import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
+import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1659,6 +1661,150 @@ class AppSession extends ChangeNotifier {
             reason: reason,
             clientOperationId: clientOperationId,
           ),
+      onCloudUploadCommitteePaymentProof:
+          cloudAuth == null
+          ? null
+          : (houseId, bytes, clientOperationId) async {
+              final up = await cloudAuth!.dataGateway
+                  .uploadCommitteePaymentProof(
+                    complexId: complexId,
+                    houseId: houseId,
+                    bytes: bytes,
+                    operationId: clientOperationId,
+                  );
+              if (up.isFailure) {
+                return AppFailure(up.errorOrNull!);
+              }
+              final uploaded = up.valueOrNull!;
+              return AppSuccess((
+                storagePath: uploaded.storagePath,
+                sha256: uploaded.sha256,
+                dhash: uploaded.dhash,
+              ));
+            },
+      onCloudRecordCommitteePayment: ({
+        required String houseId,
+        required List<BillingMonth> billingMonths,
+        required CommitteePaymentMethod method,
+        String? bankAccountId,
+        int? amountIdr,
+        DateTime? paidAtDate,
+        String? proofUrl,
+        String? proofSha256,
+        String? proofDhash,
+        String? bankReference,
+        String? senderName,
+        String? receiverLabel,
+        String? notes,
+        required String clientOperationId,
+      }) async {
+        final res = await rpc.recordCommitteePayment(
+          houseId: houseId,
+          billingMonths: billingMonths
+              .map((m) => DateTime(m.year, m.month))
+              .toList(growable: false),
+          paymentMethod: method.apiValue,
+          bankAccountId: bankAccountId,
+          amountIdr: amountIdr,
+          paidAtDate: paidAtDate,
+          proofUrl: proofUrl,
+          proofSha256: proofSha256,
+          proofDhash: proofDhash,
+          bankReference: bankReference,
+          senderName: senderName,
+          receiverLabel: receiverLabel,
+          notes: notes,
+          clientOperationId: clientOperationId,
+        );
+        if (res.isFailure) return AppFailure(res.errorOrNull!);
+        final data = res.valueOrNull!;
+        DateTime? parsedPaidDate;
+        if (data.paidAtDateIso != null && data.paidAtDateIso!.isNotEmpty) {
+          final dt = DateTime.tryParse(data.paidAtDateIso!);
+          if (dt != null) {
+            parsedPaidDate = DateTime(dt.year, dt.month, dt.day);
+          }
+        }
+        final parsedMonths = <BillingMonth>[
+          for (final iso in data.billingMonthsIso)
+            if (DateTime.tryParse(iso) case final dt?)
+              BillingMonth(dt.year, dt.month),
+        ];
+        return AppSuccess((
+          paymentId: data.paymentId,
+          status: data.status,
+          paymentChannel: data.paymentChannel,
+          receiptNumber: data.receiptNumber,
+          amountIdr: data.amountIdr,
+          allocatedIdr: data.allocatedIdr,
+          surplusIdr: data.surplusIdr,
+          creditStatus: data.creditStatus,
+          creditApprovalId: data.creditApprovalId,
+          bankAccountId: data.bankAccountId,
+          paidAtDateWib: parsedPaidDate,
+          billingMonths: parsedMonths.isEmpty ? billingMonths : parsedMonths,
+        ));
+      },
+      onCloudReverseCommitteePayment:
+          (paymentId, reason, clientOperationId) async {
+            final res = await rpc.reverseCommitteePayment(
+              paymentId: paymentId,
+              reason: reason,
+              clientOperationId: clientOperationId,
+            );
+            if (res.isFailure) return AppFailure(res.errorOrNull!);
+            final data = res.valueOrNull!;
+            return AppSuccess((
+              pendingApproval: data.pendingApproval,
+              approvalId: data.approvalId,
+              status: data.status,
+              reversedAmountIdr: data.reversedAmountIdr,
+            ));
+          },
+      onCloudFetchPaymentsForHouse:
+          cloudAuth == null
+          ? null
+          : (houseId) async {
+              final res = await cloudAuth!.dataGateway.fetchPaymentsForHouse(
+                complexId: complexId,
+                houseId: houseId,
+              );
+              if (res.isFailure) return AppFailure(res.errorOrNull!);
+              final rows = res.valueOrNull ?? const <Map<String, dynamic>>[];
+              final houseById = <String, House>{
+                for (final h in repo.houses) h.id: h,
+              };
+              final userById = <String, Map<String, dynamic>>{
+                for (final u in repo.demoAccounts)
+                  u.id: <String, dynamic>{
+                    'id': u.id,
+                    'full_name': u.fullName,
+                  },
+              };
+              final nowWib = repo.nowWib;
+              final mapped = rows
+                  .map(
+                    (row) => SupabaseSnapshotHydrator.mapPaymentRow(
+                      row: row,
+                      complexId: complexId,
+                      houseById: houseById,
+                      userById: userById,
+                      nowWib: nowWib,
+                    ),
+                  )
+                  .toList(growable: false);
+              return AppSuccess<List<PaymentSubmission>>(mapped);
+            },
+      onCloudRefreshCommitteePayments: () async {
+        await _fetchAndApplySlices(
+          complexId: complexId,
+          slices: const <SnapshotSlice>{
+            SnapshotSlice.paymentsAndBills,
+            SnapshotSlice.finance,
+          },
+          epoch: _sessionEpoch,
+        );
+      },
       onCloudRecordOtherIncome:
           (bankAccountId, category, amountIdr, description) =>
               rpc.recordOtherIncome(

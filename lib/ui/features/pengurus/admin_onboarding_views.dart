@@ -4927,6 +4927,20 @@ class _FinanceApprovalsCardState extends State<FinanceApprovalsCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
+                    if (r.isReverseCommitteePayment ||
+                        r.kind == 'overpayment_credit') ...<Widget>[
+                      StatusPill(
+                        key: ValueKey<String>(
+                          'finance_approval_badge_${r.approvalId}',
+                        ),
+                        label: r.isReverseCommitteePayment
+                            ? l10n.cpApprovalBadgeReverseOver24h
+                            : l10n.cpApprovalBadgeOverpayment,
+                        tone: SemanticTone.warning,
+                        showIcon: false,
+                      ),
+                      const SizedBox(height: 6),
+                    ],
                     Text(
                       r.summary,
                       style: const TextStyle(

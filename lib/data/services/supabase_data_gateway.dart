@@ -28,6 +28,22 @@ class PagedResult<T> {
   final bool hasMore;
 }
 
+/// Uploaded transfer proof metadata produced by committee recording (`CI-08`).
+@immutable
+class UploadedCommitteeProof {
+  const UploadedCommitteeProof({
+    required this.storagePath,
+    required this.sha256,
+    required this.dhash,
+    required this.sizeBytes,
+  });
+
+  final String storagePath;
+  final String sha256;
+  final String dhash;
+  final int sizeBytes;
+}
+
 /// Raw complex snapshot loaded from Supabase PostgREST tables for initial sync
 /// (F4.3–F4.7).
 @immutable
@@ -575,6 +591,98 @@ class SupabaseDataGateway {
     page: page,
     pageSize: pageSize,
   );
+
+  /// Fetches payment history scoped to a single [houseId] so house details
+  /// (`P04`) and the 24-hour committee reversal list are never truncated by
+  /// the complex-wide 500-row snapshot cap (`CI-08`).
+  Future<AppResult<List<Map<String, dynamic>>>> fetchPaymentsForHouse({
+    required String complexId,
+    required String houseId,
+    int limit = 200,
+  }) {
+    return _guard(() async {
+      final safeLimit = limit.clamp(1, 500);
+      final dynamic raw = await _client
+          .from('payments')
+          .select(restrictedSelectColumns['payments'] ?? '*')
+          .eq('complex_id', complexId)
+          .eq('house_id', houseId)
+          .order('created_at', ascending: false)
+          .limit(safeLimit);
+      return raw is List
+          ? raw
+                .whereType<Map<dynamic, dynamic>>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList()
+          : <Map<String, dynamic>>[];
+    });
+  }
+
+  /// Maximum size enforced by `storage.buckets` (`0082`) for `payment-proofs`.
+  static const int maxPaymentProofBytes = 1048576;
+
+  /// Computes `sha256` & `dhash` (`AB-07`) and uploads a committee-recorded
+  /// transfer proof into the target house folder
+  /// `payment-proofs/{complexId}/{houseId}/...` so both committee and the
+  /// target house's residents can read it via Storage RLS (`CI-02` / `CI-08`).
+  Future<AppResult<UploadedCommitteeProof>> uploadCommitteePaymentProof({
+    required String complexId,
+    required String houseId,
+    required Uint8List bytes,
+    String? operationId,
+    DateTime? timestampUtc,
+  }) async {
+    if (bytes.isEmpty) {
+      return const AppFailure<UploadedCommitteeProof>(
+        AppException(
+          code: 'EMPTY_IMAGE',
+          message: 'Foto bukti transfer kosong. Silakan pilih foto ulang.',
+        ),
+      );
+    }
+    if (bytes.length > maxPaymentProofBytes) {
+      return const AppFailure<UploadedCommitteeProof>(
+        AppException(
+          code: 'FILE_TOO_LARGE',
+          message:
+              'Ukuran foto bukti terlalu besar (maksimal 1 MB). Pilih ulang atau kompres foto dulu.',
+        ),
+      );
+    }
+    final cleanHouseId = houseId.trim();
+    if (cleanHouseId.isEmpty) {
+      return const AppFailure<UploadedCommitteeProof>(
+        AppException(
+          code: 'HOUSE_NOT_FOUND',
+          message: 'Pilih rumah tujuan terlebih dahulu sebelum mengunggah bukti.',
+        ),
+      );
+    }
+    final sigs = await ImageHasher.computeSignatures(bytes);
+    final rawOp = (operationId ?? '').trim();
+    final objectName = rawOp.isNotEmpty
+        ? 'cm_$rawOp.jpg'
+        : 'cm_${DateTime.now().toUtc().microsecondsSinceEpoch}.jpg';
+    final uploadRes = await storageService.uploadJpeg(
+      bucket: StorageBuckets.paymentProofs,
+      complexId: complexId,
+      ownerUserId: cleanHouseId,
+      objectName: objectName,
+      bytes: bytes,
+      timestampUtc: timestampUtc,
+    );
+    if (uploadRes.isFailure) {
+      return AppFailure<UploadedCommitteeProof>(uploadRes.errorOrNull!);
+    }
+    return AppSuccess<UploadedCommitteeProof>(
+      UploadedCommitteeProof(
+        storagePath: uploadRes.valueOrNull!,
+        sha256: sigs.sha256,
+        dhash: sigs.perceptualSig,
+        sizeBytes: bytes.length,
+      ),
+    );
+  }
 
   /// Paged patrol rounds query (`F4.10`).
   Future<AppResult<PagedResult<Map<String, dynamic>>>> fetchPatrolRoundsPage({

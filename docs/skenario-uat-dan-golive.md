@@ -44,6 +44,7 @@ bash tool/reset/reset_staging.sh --seed      # hapus semua lalu isi data contoh
 | UAT-P09 | Ketua berganti | Ketua: **Serahkan Ketua** -> pilih warga -> penerus menerima -> selesaikan | Komplek tetap punya ketua di setiap langkah; ketua lama tidak bisa **Mundur** sebelum serah terima (pesan "Komplek tidak boleh tanpa ketua") | [ ] |
 | UAT-P10 | Penerus menolak, lalu kedaluwarsa | Kirim tawaran -> penerus **Tolak** dengan alasan. Kirim tawaran baru dan biarkan 7 hari | Pengurus lama melihat **Ditolak** beserta alasan; tawaran kedua menjadi **Kedaluwarsa**; jabatan tidak berpindah | [ ] |
 | UAT-P11 | Batal setelah saldo berpindah | Setelah penerus mengonfirmasi saldo bank, pengurus lama mencoba **Batalkan** | Tombol batal hilang; bila dipanggil, server menolak (`BALANCE_MOVED`) | [ ] |
+| UAT-P12 | Mode pengurus dulu — catat transfer WA + cek tampilan warga & pembatalan 24 jam | Pengurus buka **Keuangan** -> **Catat Transfer / Tunai Warga** (atau **Detail Rumah** `P04` -> **Catat pembayaran**) -> pilih rumah warga (uji juga rumah belum punya akun & rumah sendiri `SELF_HOUSE`), pilih **Transfer Bank (via WA)**, rekening tujuan, 1–2 bulan tagihan, unggah foto bukti WA atau isi nomor referensi (`KP-1`), simpan lalu pakai **Simpan & Catat Berikutnya** untuk rumah ke-2. Login sebagai warga terkait -> cek **Beranda (W01)**, **Tagihan (W02)**, **Riwayat (W08)**, & **Status Semua Rumah (W11)**. Uji pula **Batalkan pencatatan** (`<24 jam`) vs **Ajukan Pembatalan (`>24 jam`, AB-26)** | Rumah sendiri terkunci `SELF_HOUSE` (+ pintasan undang pengurus kedua bila baru 1 pengurus); tanpa foto & ref tombol simpan nonaktif (`KP-1`); saldo rekening bank tujuan bertambah tepat; di layar warga langsung tampil **Lunas** / **Bayar sebagian**, badge *"Dicatat oleh [Pengurus] · Transfer via WhatsApp"*, nomor kuitansi `TRF-MNL-...`, & tombol **Lihat bukti transfer**; pembatalan `<24 jam` langsung membalikkan saldo & status tagihan, sedangkan `>24 jam` masuk antrean Persetujuan Keuangan `AB-26` | [ ] |
 
 ### B. Alur Warga
 
@@ -85,7 +86,7 @@ bash tool/reset/reset_staging.sh --seed      # hapus semua lalu isi data contoh
    - [ ] `flutter test` seluruh unit & widget test lulus.
    - [ ] CI GitHub Actions (`Secret Scan`, `Verify Supabase Migrations`, `pgTAP Tests` `01`–`12`, `Type-check Edge Functions`, `Format, Analyze, Test & Build`) hijau semua.
 2. **Database & Backend (Supabase)**
-   - [ ] Seluruh migrasi `0001`–`0048` sudah ter-apply di project Supabase produksi (`supabase db push`).
+   - [ ] Seluruh migrasi `0001`–`0126` sudah ter-apply di project Supabase produksi (`supabase db push`).
    - [ ] Edge Functions (`firebase-exchange`, `send-push`, `delete-account`, dll.) ter-deploy dan secret terkonfigurasi.
    - [ ] Realtime publication (`0030`) aktif dan RLS sudah diverifikasi.
 3. **Aplikasi Client (Android & PWA)**

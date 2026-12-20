@@ -1634,6 +1634,59 @@ class KomplekRepository extends ChangeNotifier {
     String clientOperationId,
   )?
   _onCloudReverseCashPayment;
+  Future<AppResult<({String storagePath, String sha256, String dhash})>>
+  Function(String houseId, Uint8List bytes, String clientOperationId)?
+  _onCloudUploadCommitteePaymentProof;
+  Future<
+    AppResult<
+      ({
+        String paymentId,
+        String status,
+        String paymentChannel,
+        String receiptNumber,
+        int amountIdr,
+        int allocatedIdr,
+        int surplusIdr,
+        String creditStatus,
+        String? creditApprovalId,
+        String bankAccountId,
+        DateTime? paidAtDateWib,
+        List<BillingMonth> billingMonths,
+      })
+    >
+  >
+  Function({
+    required String houseId,
+    required List<BillingMonth> billingMonths,
+    required CommitteePaymentMethod method,
+    String? bankAccountId,
+    int? amountIdr,
+    DateTime? paidAtDate,
+    String? proofUrl,
+    String? proofSha256,
+    String? proofDhash,
+    String? bankReference,
+    String? senderName,
+    String? receiverLabel,
+    String? notes,
+    required String clientOperationId,
+  })?
+  _onCloudRecordCommitteePayment;
+  Future<
+    AppResult<
+      ({
+        bool pendingApproval,
+        String? approvalId,
+        String status,
+        int reversedAmountIdr,
+      })
+    >
+  >
+  Function(String paymentId, String reason, String clientOperationId)?
+  _onCloudReverseCommitteePayment;
+  Future<AppResult<List<PaymentSubmission>>> Function(String houseId)?
+  _onCloudFetchPaymentsForHouse;
+  Future<void> Function()? _onCloudRefreshCommitteePayments;
   Future<AppResult<String>> Function(
     String bankAccountId,
     String category,
@@ -1898,6 +1951,59 @@ class KomplekRepository extends ChangeNotifier {
       String clientOperationId,
     )?
     onCloudReverseCashPayment,
+    Future<AppResult<({String storagePath, String sha256, String dhash})>>
+    Function(String houseId, Uint8List bytes, String clientOperationId)?
+    onCloudUploadCommitteePaymentProof,
+    Future<
+      AppResult<
+        ({
+          String paymentId,
+          String status,
+          String paymentChannel,
+          String receiptNumber,
+          int amountIdr,
+          int allocatedIdr,
+          int surplusIdr,
+          String creditStatus,
+          String? creditApprovalId,
+          String bankAccountId,
+          DateTime? paidAtDateWib,
+          List<BillingMonth> billingMonths,
+        })
+      >
+    >
+    Function({
+      required String houseId,
+      required List<BillingMonth> billingMonths,
+      required CommitteePaymentMethod method,
+      String? bankAccountId,
+      int? amountIdr,
+      DateTime? paidAtDate,
+      String? proofUrl,
+      String? proofSha256,
+      String? proofDhash,
+      String? bankReference,
+      String? senderName,
+      String? receiverLabel,
+      String? notes,
+      required String clientOperationId,
+    })?
+    onCloudRecordCommitteePayment,
+    Future<
+      AppResult<
+        ({
+          bool pendingApproval,
+          String? approvalId,
+          String status,
+          int reversedAmountIdr,
+        })
+      >
+    >
+    Function(String paymentId, String reason, String clientOperationId)?
+    onCloudReverseCommitteePayment,
+    Future<AppResult<List<PaymentSubmission>>> Function(String houseId)?
+    onCloudFetchPaymentsForHouse,
+    Future<void> Function()? onCloudRefreshCommitteePayments,
     Future<AppResult<String>> Function(
       String bankAccountId,
       String category,
@@ -2029,6 +2135,11 @@ class KomplekRepository extends ChangeNotifier {
     _onCloudLockMonthlyGuardRatings = onCloudLockMonthlyGuardRatings;
     _onCloudRecordCashPayment = onCloudRecordCashPayment;
     _onCloudReverseCashPayment = onCloudReverseCashPayment;
+    _onCloudUploadCommitteePaymentProof = onCloudUploadCommitteePaymentProof;
+    _onCloudRecordCommitteePayment = onCloudRecordCommitteePayment;
+    _onCloudReverseCommitteePayment = onCloudReverseCommitteePayment;
+    _onCloudFetchPaymentsForHouse = onCloudFetchPaymentsForHouse;
+    _onCloudRefreshCommitteePayments = onCloudRefreshCommitteePayments;
     _onCloudRecordOtherIncome = onCloudRecordOtherIncome;
     _onCloudCreateAccountTransfer = onCloudCreateAccountTransfer;
     _onCloudApproveSecondExpense = onCloudApproveSecondExpense;
@@ -4305,6 +4416,14 @@ class KomplekRepository extends ChangeNotifier {
       receiptNumber:
           'TUNAI-${month.year}${month.month.toString().padLeft(2, '0')}-${house.displayLabel}-${DateTime.now().millisecondsSinceEpoch % 10000}',
       note: cleanNotes.isEmpty ? null : cleanNotes,
+      paymentChannel: PaymentChannel.committeeCash,
+      recordedByCommittee: true,
+      paidAtDateWib: DateTime(
+        effectivePaidDate.year,
+        effectivePaidDate.month,
+        effectivePaidDate.day,
+      ),
+      receiverLabel: cleanReceiver,
     );
     _payments.insert(0, submission);
 
@@ -4616,6 +4735,922 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
     return AppSuccess(reversed);
+  }
+
+  /// True when [houseId] belongs to the currently signed-in user (`SELF_HOUSE`).
+  bool isCurrentUserHouse(String houseId) =>
+      _currentUser.houseIds.contains(houseId);
+
+  /// Count of distinct active executive committee accounts known locally
+  /// (used for `AB-08` / `AB-26` guardrails in demo mode and UI hints).
+  int get activeExecutiveCommitteeCount {
+    final ids = <String>{};
+    if (_currentUser.canManageCommitteeFeatures) {
+      ids.add(_currentUser.id);
+    }
+    for (final acc in _demoAccounts) {
+      if (acc.canManageCommitteeFeatures) {
+        ids.add(acc.id);
+      }
+    }
+    return ids.length;
+  }
+
+  static String? _normalizeBankRefForDedup(String? raw) {
+    final cleaned = (raw ?? '')
+        .replaceAll(RegExp(r'[^A-Za-z0-9]'), '')
+        .toUpperCase();
+    if (cleaned.length < 6 || !RegExp(r'[0-9]').hasMatch(cleaned)) {
+      return null;
+    }
+    return cleaned;
+  }
+
+  static PaymentStatus _parsePaymentStatusCode(String raw) => switch (raw) {
+    'approved' => PaymentStatus.approved,
+    'rejected' => PaymentStatus.rejected,
+    'underpaid' => PaymentStatus.underpaid,
+    'reversed' => PaymentStatus.reversed,
+    _ => PaymentStatus.pending,
+  };
+
+  /// Fetches payment history for a single [houseId] (`CI-08` / `CI-10`).
+  ///
+  /// In live cloud mode this queries `public.payments` filtered by `house_id`
+  /// so large complexes with >500 total payments still show complete house
+  /// history in `P04` and the 24-hour committee reversal list.
+  Future<AppResult<List<PaymentSubmission>>> fetchPaymentsForHouse(
+    String houseId,
+  ) async {
+    final cloudFetch = _onCloudFetchPaymentsForHouse;
+    if (!isDemoMode && cloudFetch != null) {
+      final res = await cloudFetch(houseId);
+      if (res.isFailure) return AppFailure(res.errorOrNull!);
+      final fetched = res.valueOrNull ?? const <PaymentSubmission>[];
+      final existingBytesById = <String, Uint8List>{
+        for (final p in _payments)
+          if (p.houseId == houseId && p.proofImageBytes != null)
+            p.id: p.proofImageBytes!,
+      };
+      final merged = fetched
+          .map(
+            (p) => existingBytesById.containsKey(p.id) &&
+                    p.proofImageBytes == null
+                ? p.copyWith(proofImageBytes: existingBytesById[p.id])
+                : p,
+          )
+          .toList()
+        ..sort((a, b) => b.submittedAtWib.compareTo(a.submittedAtWib));
+      final fetchedIds = merged.map((p) => p.id).toSet();
+      _payments
+        ..removeWhere((p) => p.houseId == houseId && fetchedIds.contains(p.id))
+        ..addAll(merged)
+        ..sort((a, b) => b.submittedAtWib.compareTo(a.submittedAtWib));
+      notifyListeners();
+      return AppSuccess<List<PaymentSubmission>>(
+        List<PaymentSubmission>.unmodifiable(merged),
+      );
+    }
+
+    final local = _payments.where((p) => p.houseId == houseId).toList()
+      ..sort((a, b) => b.submittedAtWib.compareTo(a.submittedAtWib));
+    return AppSuccess<List<PaymentSubmission>>(
+      List<PaymentSubmission>.unmodifiable(local),
+    );
+  }
+
+  /// Unified committee payment recording for both WhatsApp bank transfers and
+  /// cash payments (`CI-03` / `CI-10`).
+  ///
+  /// Supports multi-month selection, `KP-1` (photo OR bank reference for bank
+  /// transfer), `SELF_HOUSE` guard, `BOOK_CLOSED`, `underpaid`, `house_credits`
+  /// (`AB-08`), and full idempotency via [clientOperationId].
+  Future<AppResult<CommitteePaymentOutcome>> recordCommitteePayment({
+    required String houseId,
+    required List<BillingMonth> billingMonths,
+    required CommitteePaymentMethod method,
+    String? bankAccountId,
+    int? amountIdr,
+    DateTime? paidAtWib,
+    Uint8List? proofImageBytes,
+    String? proofStoragePath,
+    String? bankReference,
+    String? senderName,
+    String? receiverLabel,
+    String? notes,
+    String? clientOperationId,
+  }) async {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+
+    final house = _houseById(houseId);
+    if (house == null) {
+      return _fail('CROSS_COMPLEX', 'Rumah tidak ditemukan di komplek ini.');
+    }
+    if (house.mergedIntoHouseId != null) {
+      return _fail(
+        'HOUSE_MERGED',
+        'Rumah ini sudah digabungkan ke rumah lain.',
+      );
+    }
+    if (isCurrentUserHouse(house.id)) {
+      return _fail(
+        'SELF_HOUSE',
+        'Ini rumah Anda sendiri. Minta pengurus lain yang mencatat pembayarannya.',
+      );
+    }
+
+    final uniqueMonths = billingMonths.toSet().toList()
+      ..sort((a, b) {
+        final y = a.year.compareTo(b.year);
+        return y != 0 ? y : a.month.compareTo(b.month);
+      });
+    if (uniqueMonths.isEmpty) {
+      return _fail('NO_MONTH_SELECTED', 'Pilih minimal satu bulan tagihan.');
+    }
+    if (uniqueMonths.length > 24) {
+      return _fail(
+        'TOO_MANY_MONTHS',
+        'Maksimal 24 bulan dalam satu kali pencatatan.',
+      );
+    }
+
+    final todayWib = DateTime(nowWib.year, nowWib.month, nowWib.day);
+    final effectivePaidDateOnly = paidAtWib == null
+        ? todayWib
+        : DateTime(paidAtWib.year, paidAtWib.month, paidAtWib.day);
+    if (effectivePaidDateOnly.isAfter(todayWib)) {
+      return _fail(
+        'INVALID_DATE',
+        'Tanggal penerimaan dana tidak boleh di masa depan.',
+      );
+    }
+    final paidMonth = BillingMonth(
+      effectivePaidDateOnly.year,
+      effectivePaidDateOnly.month,
+    );
+    if (_publishedReports.any((r) => !r.isAnnual && r.periodMonth == paidMonth)) {
+      return _fail(
+        'BOOK_CLOSED',
+        'Buku kas bulan tersebut sudah ditutup. Catat pada bulan yang masih terbuka dan tuliskan tanggal mutasi asli di catatan.',
+      );
+    }
+
+    BankAccount? targetAccount;
+    if (method == CommitteePaymentMethod.transfer) {
+      if (bankAccountId == null || bankAccountId.trim().isEmpty) {
+        return _fail(
+          'INVALID_BANK_ACCOUNT',
+          'Pilih rekening bank tujuan transfer.',
+        );
+      }
+      for (final a in _bankAccounts) {
+        if (a.id == bankAccountId.trim() && a.isActive && !a.isCashRegister) {
+          targetAccount = a;
+          break;
+        }
+      }
+      if (targetAccount == null) {
+        return _fail(
+          'INVALID_BANK_ACCOUNT',
+          'Rekening tujuan tidak valid, tidak aktif, atau merupakan akun kas tunai.',
+        );
+      }
+    } else {
+      if (bankAccountId != null && bankAccountId.trim().isNotEmpty) {
+        for (final a in _bankAccounts) {
+          if (a.id == bankAccountId.trim() && a.isActive && a.isCashRegister) {
+            targetAccount = a;
+            break;
+          }
+        }
+      } else {
+        for (final a in _bankAccounts) {
+          if (a.isActive && a.isCashRegister) {
+            targetAccount = a;
+            break;
+          }
+        }
+      }
+      if (targetAccount == null) {
+        return _fail(
+          'INVALID_BANK_ACCOUNT',
+          'Akun kas tunai komplek tidak ditemukan atau sudah tidak aktif.',
+        );
+      }
+    }
+
+    final cleanRef = AppInputValidators.sanitizeText(
+      bankReference,
+      maxLength: 120,
+      singleLine: true,
+    );
+    final cleanProofPath = (proofStoragePath ?? '').trim();
+    final hasBytes = proofImageBytes != null && proofImageBytes.isNotEmpty;
+    if (method == CommitteePaymentMethod.transfer &&
+        !hasBytes &&
+        cleanProofPath.isEmpty &&
+        cleanRef.length < 3) {
+      return _fail(
+        'PROOF_OR_REF_REQUIRED',
+        'Untuk transfer bank, lampirkan foto bukti transfer dari warga atau isi nomor referensi mutasi bank.',
+      );
+    }
+
+    final cleanSender = AppInputValidators.sanitizeText(
+      senderName,
+      maxLength: AppTextLimits.personName,
+      singleLine: true,
+    );
+    final cleanReceiverInput = AppInputValidators.sanitizeText(
+      receiverLabel,
+      maxLength: AppTextLimits.personName,
+      singleLine: true,
+    );
+    final cleanReceiver = cleanReceiverInput.isEmpty
+        ? _currentUser.fullName
+        : cleanReceiverInput;
+    final cleanNotes = AppInputValidators.sanitizeText(
+      notes,
+      maxLength: AppTextLimits.note,
+    );
+    final opId = clientOperationId ?? _generateOperationUuid();
+
+    // -------------------------------------------------------------------------
+    // Live cloud path: upload proof (if bytes given) -> RPC -> slice refresh.
+    // -------------------------------------------------------------------------
+    final cloudRecord = _onCloudRecordCommitteePayment;
+    if (!isDemoMode && cloudRecord != null) {
+      var uploadedPath = cleanProofPath;
+      String? proofSha256;
+      String? proofDhash;
+
+      if (hasBytes) {
+        if (uploadedPath.isEmpty) {
+          final uploadFn = _onCloudUploadCommitteePaymentProof;
+          if (uploadFn == null) {
+            return _fail(
+              'STORAGE_UNAVAILABLE',
+              'Layanan unggah bukti belum siap. Muat ulang halaman lalu coba lagi.',
+            );
+          }
+          final upRes = await uploadFn(house.id, proofImageBytes, opId);
+          if (upRes.isFailure) return AppFailure(upRes.errorOrNull!);
+          final uploaded = upRes.valueOrNull!;
+          uploadedPath = uploaded.storagePath;
+          proofSha256 = uploaded.sha256;
+          proofDhash = uploaded.dhash;
+        } else {
+          final sigs = await ImageHasher.computeSignatures(proofImageBytes);
+          proofSha256 = sigs.sha256;
+          proofDhash = sigs.perceptualSig;
+        }
+      }
+
+      final rpcRes = await cloudRecord(
+        houseId: house.id,
+        billingMonths: uniqueMonths,
+        method: method,
+        bankAccountId: targetAccount.id,
+        amountIdr: amountIdr,
+        paidAtDate: effectivePaidDateOnly,
+        proofUrl: uploadedPath.isEmpty ? null : uploadedPath,
+        proofSha256: proofSha256,
+        proofDhash: proofDhash,
+        bankReference: cleanRef.isEmpty ? null : cleanRef,
+        senderName: cleanSender.isEmpty ? null : cleanSender,
+        receiverLabel: cleanReceiver,
+        notes: cleanNotes.isEmpty ? null : cleanNotes,
+        clientOperationId: opId,
+      );
+      if (rpcRes.isFailure) return AppFailure(rpcRes.errorOrNull!);
+
+      final data = rpcRes.valueOrNull!;
+      final channel = PaymentChannel.fromApi(
+        data.paymentChannel,
+        isCashPayment: method == CommitteePaymentMethod.cash,
+        recordedByCommittee: true,
+        receiptNumber: data.receiptNumber,
+      );
+      final recordedPayment = PaymentSubmission(
+        id: data.paymentId,
+        complexId: _config.complexId,
+        houseId: house.id,
+        houseLabel: house.displayLabel,
+        submittedByUserId: _currentUser.id,
+        submittedByName: _currentUser.fullName,
+        bankAccountId: data.bankAccountId.isNotEmpty
+            ? data.bankAccountId
+            : targetAccount.id,
+        months: data.billingMonths.isNotEmpty
+            ? data.billingMonths
+            : uniqueMonths,
+        baseAmountIdr: data.amountIdr,
+        uniqueCodeIdr: 0,
+        totalTransferIdr: data.amountIdr,
+        submittedAtWib: nowWib,
+        proofSha256: proofSha256,
+        proofPerceptualSig: proofDhash,
+        proofImageBytes: proofImageBytes,
+        proofStoragePath: uploadedPath.isEmpty ? null : uploadedPath,
+        bankReference: cleanRef.isEmpty ? null : cleanRef,
+        status: _parsePaymentStatusCode(data.status),
+        verifiedByUserId: _currentUser.id,
+        verifiedByName: cleanReceiver,
+        verifiedAtWib: nowWib,
+        receiptNumber: data.receiptNumber,
+        note: cleanNotes.isEmpty ? null : cleanNotes,
+        paymentChannel: channel,
+        recordedByCommittee: true,
+        senderName: cleanSender.isEmpty ? null : cleanSender,
+        paidAtDateWib: data.paidAtDateWib ?? effectivePaidDateOnly,
+        receiverLabel: cleanReceiver,
+      );
+
+      _payments
+        ..removeWhere((p) => p.id == recordedPayment.id)
+        ..insert(0, recordedPayment);
+      notifyListeners();
+      await _onCloudRefreshCommitteePayments?.call();
+      return AppSuccess<CommitteePaymentOutcome>(
+        CommitteePaymentOutcome(
+          payment: recordedPayment,
+          allocatedIdr: data.allocatedIdr,
+          surplusIdr: data.surplusIdr,
+          creditStatus: data.creditStatus,
+          creditApprovalId: data.creditApprovalId,
+        ),
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Demo / in-memory path (full parity with CI-03 server rules).
+    // -------------------------------------------------------------------------
+    final selectedSet = uniqueMonths.toSet();
+    final hasOtherMonthPending = _payments.any(
+      (p) =>
+          p.houseId == house.id &&
+          p.status == PaymentStatus.pending &&
+          p.months.any(selectedSet.contains) &&
+          p.months.any((m) => !selectedSet.contains(m)),
+    );
+    if (hasOtherMonthPending) {
+      return _fail(
+        'PENDING_TRANSFER_OTHER_MONTHS',
+        'Warga sudah mengirim bukti transfer untuk beberapa bulan termasuk bulan ini. Periksa bukti di antrean verifikasi dulu.',
+      );
+    }
+
+    String? proofSha256;
+    String? proofDhash;
+    if (hasBytes) {
+      final sigs = await ImageHasher.computeSignatures(proofImageBytes);
+      proofSha256 = sigs.sha256;
+      proofDhash = sigs.perceptualSig;
+    }
+
+    bool isSupersededPending(PaymentSubmission p) =>
+        p.houseId == house.id &&
+        p.status == PaymentStatus.pending &&
+        p.months.every(selectedSet.contains);
+
+    final activePayments = _payments.where(
+      (p) =>
+          (p.status == PaymentStatus.pending ||
+              p.status == PaymentStatus.approved ||
+              p.status == PaymentStatus.underpaid) &&
+          !isSupersededPending(p),
+    );
+
+    if (proofSha256 != null) {
+      for (final other in activePayments) {
+        if (other.proofSha256 == proofSha256) {
+          return _fail(
+            'DUPLICATE_PROOF',
+            'Foto bukti ini sudah pernah dipakai di pembayaran lain.',
+          );
+        }
+        if (proofDhash != null &&
+            other.proofPerceptualSig != null &&
+            other.proofPerceptualSig!.length == 16 &&
+            proofDhash != '0000000000000000' &&
+            ImageHasher.hammingDistance(
+                  other.proofPerceptualSig!,
+                  proofDhash,
+                ) <=
+                6) {
+          return _fail(
+            'DUPLICATE_PROOF',
+            'Foto bukti mirip dengan bukti pembayaran Rumah ${other.houseLabel}.',
+          );
+        }
+      }
+    }
+
+    final refNorm = _normalizeBankRefForDedup(cleanRef);
+    if (refNorm != null) {
+      final dupRef = activePayments.any(
+        (p) =>
+            p.bankAccountId == targetAccount!.id &&
+            _normalizeBankRefForDedup(p.bankReference) == refNorm,
+      );
+      if (dupRef) {
+        return _fail(
+          'DUPLICATE_BANK_REFERENCE',
+          'Nomor referensi transfer ini sudah pernah dicatat di rekening tersebut.',
+        );
+      }
+    }
+
+    final matchingBills = _bills
+        .where(
+          (b) => b.houseId == house.id && selectedSet.contains(b.month),
+        )
+        .toList();
+    final unpaidBills = matchingBills
+        .where(
+          (b) =>
+              (b.status == BillStatus.unpaid ||
+                  b.status == BillStatus.pendingVerification) &&
+              b.remainingIdr > 0,
+        )
+        .toList();
+    final remainingDue = unpaidBills.fold<int>(0, (s, b) => s + b.remainingIdr);
+    if (remainingDue <= 0) {
+      if (matchingBills.any((b) => b.status == BillStatus.paid)) {
+        return _fail(
+          'ALREADY_PAID',
+          'Seluruh tagihan pada bulan yang dipilih sudah lunas.',
+        );
+      }
+      return _fail(
+        'NO_UNPAID_BILLS',
+        'Tidak ada tagihan belum lunas pada bulan yang dipilih.',
+      );
+    }
+
+    final payAmount = amountIdr ?? remainingDue;
+    if (payAmount <= 0 || payAmount > max(remainingDue, 100000) * 50) {
+      return _fail(
+        'INVALID_AMOUNT',
+        'Nominal pembayaran harus lebih dari Rp0 dan dalam batas wajar.',
+      );
+    }
+
+    final unpaidMonths = unpaidBills.map((b) => b.month).toSet().toList()
+      ..sort((a, b) {
+        final y = a.year.compareTo(b.year);
+        return y != 0 ? y : a.month.compareTo(b.month);
+      });
+
+    // Supersede resident pending submissions covered by selected months.
+    for (var i = 0; i < _payments.length; i++) {
+      final p = _payments[i];
+      if (p.houseId == house.id &&
+          p.status == PaymentStatus.pending &&
+          p.months.any(selectedSet.contains)) {
+        _payments[i] = p.copyWith(
+          status: PaymentStatus.rejected,
+          rejectionReason: method == CommitteePaymentMethod.cash
+              ? 'Digantikan pembayaran tunai oleh pengurus'
+              : 'Digantikan pencatatan transfer oleh pengurus',
+          verifiedByUserId: _currentUser.id,
+          verifiedByName: cleanReceiver,
+          verifiedAtWib: nowWib,
+        );
+      }
+    }
+
+    // Allocate chronologically (`oldest-first`) across unpaid bills.
+    final sortedUnpaidIds =
+        (List<BillItem>.from(unpaidBills)..sort((a, b) {
+              final y = a.month.year.compareTo(b.month.year);
+              if (y != 0) return y;
+              final m = a.month.month.compareTo(b.month.month);
+              if (m != 0) return m;
+              return a.id.compareTo(b.id);
+            }))
+            .map((b) => b.id)
+            .toList();
+
+    var remainingAlloc = min(payAmount, remainingDue);
+    final allocByBillId = <String, int>{};
+    for (final billId in sortedUnpaidIds) {
+      if (remainingAlloc <= 0) break;
+      final b = unpaidBills.firstWhere((item) => item.id == billId);
+      final alloc = min(b.remainingIdr, remainingAlloc);
+      if (alloc > 0) {
+        allocByBillId[billId] = alloc;
+        remainingAlloc -= alloc;
+      }
+    }
+
+    final nextBills = <BillItem>[];
+    for (final b in _bills) {
+      final alloc = allocByBillId[b.id];
+      if (alloc != null) {
+        final nextPaid = b.paidAmountIdr + alloc;
+        nextBills.add(
+          b.copyWith(
+            paidAmountIdr: nextPaid,
+            status: nextPaid >= b.amountIdr
+                ? BillStatus.paid
+                : BillStatus.unpaid,
+          ),
+        );
+      } else if (b.houseId == house.id &&
+          selectedSet.contains(b.month) &&
+          b.status == BillStatus.pendingVerification) {
+        nextBills.add(b.copyWith(status: BillStatus.unpaid));
+      } else {
+        nextBills.add(b);
+      }
+    }
+    _bills = nextBills;
+
+    final allocatedIdr = min(payAmount, remainingDue);
+    final surplusIdr = max(payAmount - remainingDue, 0);
+    var creditStatus = 'none';
+    String? creditApprovalId;
+    if (surplusIdr > 0) {
+      final needsSecondApproval =
+          activeExecutiveCommitteeCount > 1 &&
+          (surplusIdr > 1000000 || surplusIdr > 3 * remainingDue);
+      if (needsSecondApproval) {
+        creditStatus = 'pending_approval';
+        creditApprovalId = 'appr_cr_${DateTime.now().microsecondsSinceEpoch}';
+      } else {
+        creditStatus = 'applied';
+        final hIdx = _houses.indexWhere((h) => h.id == house.id);
+        if (hIdx != -1) {
+          _houses[hIdx] = _houses[hIdx].copyWith(
+            creditBalanceIdr: _houses[hIdx].creditBalanceIdr + surplusIdr,
+          );
+        }
+      }
+    }
+
+    final channel = method == CommitteePaymentMethod.cash
+        ? PaymentChannel.committeeCash
+        : PaymentChannel.committeeTransfer;
+    final status = payAmount < remainingDue
+        ? PaymentStatus.underpaid
+        : PaymentStatus.approved;
+    final prefix = method == CommitteePaymentMethod.cash ? 'TUNAI' : 'TRF-MNL';
+    final receiptNumber =
+        '$prefix-${effectivePaidDateOnly.year}${effectivePaidDateOnly.month.toString().padLeft(2, '0')}${effectivePaidDateOnly.day.toString().padLeft(2, '0')}-${house.displayLabel}-${DateTime.now().millisecondsSinceEpoch % 10000}';
+
+    final submission = PaymentSubmission(
+      id: 'cm_${DateTime.now().microsecondsSinceEpoch}',
+      complexId: _config.complexId,
+      houseId: house.id,
+      houseLabel: house.displayLabel,
+      submittedByUserId: _currentUser.id,
+      submittedByName: _currentUser.fullName,
+      bankAccountId: targetAccount.id,
+      months: unpaidMonths,
+      baseAmountIdr: payAmount,
+      uniqueCodeIdr: 0,
+      totalTransferIdr: payAmount,
+      submittedAtWib: nowWib,
+      proofSha256: proofSha256,
+      proofPerceptualSig: proofDhash,
+      proofImageBytes: proofImageBytes,
+      proofStoragePath: cleanProofPath.isEmpty ? null : cleanProofPath,
+      bankReference: cleanRef.isEmpty ? null : cleanRef,
+      status: status,
+      verifiedByUserId: _currentUser.id,
+      verifiedByName: cleanReceiver,
+      verifiedAtWib: nowWib,
+      receiptNumber: receiptNumber,
+      note: cleanNotes.isEmpty ? null : cleanNotes,
+      paymentChannel: channel,
+      recordedByCommittee: true,
+      senderName: cleanSender.isEmpty ? null : cleanSender,
+      paidAtDateWib: effectivePaidDateOnly,
+      receiverLabel: cleanReceiver,
+    );
+    _payments.insert(0, submission);
+
+    final accIdx = _bankAccounts.indexWhere((a) => a.id == targetAccount!.id);
+    if (accIdx != -1) {
+      _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
+        balanceIdr: _bankAccounts[accIdx].balanceIdr + payAmount,
+      );
+    }
+
+    final monthsLabel = unpaidMonths.map((m) => m.shortLabel).join(', ');
+    _transactions.insert(
+      0,
+      TransactionEntry(
+        id: 'tx_cm_${DateTime.now().microsecondsSinceEpoch}',
+        complexId: _config.complexId,
+        bankAccountId: targetAccount.id,
+        type: TransactionType.income,
+        category: method == CommitteePaymentMethod.cash
+            ? 'Iuran Tunai'
+            : 'Iuran warga',
+        amountIdr: payAmount,
+        txDateWib: DateTime(
+          effectivePaidDateOnly.year,
+          effectivePaidDateOnly.month,
+          effectivePaidDateOnly.day,
+          12,
+        ),
+        description:
+            '${method == CommitteePaymentMethod.cash ? 'Pembayaran tunai' : 'Transfer warga (dicatat pengurus)'} '
+            'Rumah ${house.displayLabel} ($monthsLabel)'
+            '${cleanSender.isNotEmpty ? ' · pengirim: $cleanSender' : ''}'
+            '${cleanNotes.isNotEmpty ? ' · $cleanNotes' : ''}'
+            ' · $receiptNumber',
+        inputByUserId: _currentUser.id,
+        inputByName: _currentUser.fullName,
+      ),
+    );
+    _appendAudit(
+      module: 'payments',
+      action: method == CommitteePaymentMethod.cash
+          ? 'Catat bayar tunai ${house.displayLabel} ($monthsLabel)'
+          : 'Catat transfer warga ${house.displayLabel} ($monthsLabel)',
+      oldValue: 'Sisa tagihan ${RupiahFormatter.format(remainingDue)}',
+      newValue:
+          '${status == PaymentStatus.underpaid ? 'Kurang bayar' : 'Lunas'} (${RupiahFormatter.format(payAmount)})',
+    );
+    notifyListeners();
+
+    return AppSuccess<CommitteePaymentOutcome>(
+      CommitteePaymentOutcome(
+        payment: submission,
+        allocatedIdr: allocatedIdr,
+        surplusIdr: surplusIdr,
+        creditStatus: creditStatus,
+        creditApprovalId: creditApprovalId,
+      ),
+    );
+  }
+
+  /// Unified reversal for committee-recorded payments (both WhatsApp transfer
+  /// and cash, `CI-04` / `CI-10`).
+  ///
+  /// Within 24 hours it reverses immediately; past 24 hours it queues an `AB-26`
+  /// second-officer approval (or fails with `SECOND_OFFICER_REQUIRED` when the
+  /// complex only has 1 executive officer).
+  Future<AppResult<CommitteeReversalOutcome>> reverseCommitteePayment({
+    required String paymentId,
+    required String reason,
+    String? clientOperationId,
+  }) async {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+
+    final cleanReason = AppInputValidators.sanitizeText(
+      reason,
+      maxLength: AppTextLimits.note,
+    );
+    if (cleanReason.length < 3) {
+      return _fail('REASON_REQUIRED', 'Isi alasan pembatalan minimal 3 huruf.');
+    }
+
+    final idx = _payments.indexWhere((p) => p.id == paymentId);
+    final existing = idx == -1 ? null : _payments[idx];
+    if (existing != null && isCurrentUserHouse(existing.houseId)) {
+      return _fail(
+        'SELF_HOUSE',
+        'Ini rumah Anda sendiri. Minta pengurus lain yang membatalkannya.',
+      );
+    }
+
+    final opId = clientOperationId ?? _generateOperationUuid();
+    final cloudReverse = _onCloudReverseCommitteePayment;
+    if (!isDemoMode && cloudReverse != null) {
+      final rpcRes = await cloudReverse(paymentId, cleanReason, opId);
+      if (rpcRes.isFailure) return AppFailure(rpcRes.errorOrNull!);
+      final data = rpcRes.valueOrNull!;
+      PaymentSubmission resultPayment;
+      if (existing != null) {
+        resultPayment = data.pendingApproval
+            ? existing
+            : existing.copyWith(
+                status: PaymentStatus.reversed,
+                reversalReason: cleanReason,
+                rejectionReason: cleanReason,
+                verifiedByUserId: _currentUser.id,
+                verifiedByName: _currentUser.fullName,
+                verifiedAtWib: nowWib,
+              );
+        if (!data.pendingApproval && idx != -1) {
+          _payments[idx] = resultPayment;
+          notifyListeners();
+        }
+      } else {
+        resultPayment = PaymentSubmission(
+          id: paymentId,
+          complexId: _config.complexId,
+          houseId: '',
+          houseLabel: '-',
+          submittedByUserId: _currentUser.id,
+          submittedByName: _currentUser.fullName,
+          bankAccountId: '',
+          months: <BillingMonth>[BillingMonth.fromWib(nowWib)],
+          baseAmountIdr: data.reversedAmountIdr,
+          uniqueCodeIdr: 0,
+          totalTransferIdr: data.reversedAmountIdr,
+          submittedAtWib: nowWib,
+          status: _parsePaymentStatusCode(data.status),
+          recordedByCommittee: true,
+          reversalReason: cleanReason,
+        );
+      }
+      await _onCloudRefreshCommitteePayments?.call();
+      return AppSuccess<CommitteeReversalOutcome>(
+        CommitteeReversalOutcome(
+          payment: resultPayment,
+          pendingApproval: data.pendingApproval,
+          approvalId: data.approvalId,
+          reversedAmountIdr: data.reversedAmountIdr,
+        ),
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Demo / in-memory path (full parity with CI-04 server rules).
+    // -------------------------------------------------------------------------
+    if (existing == null) {
+      return _fail('PAYMENT_NOT_FOUND', 'Data pembayaran tidak ditemukan.');
+    }
+    final isCommittee =
+        existing.isCommitteeRecorded ||
+        (existing.receiptNumber ?? '').startsWith('TUNAI-') ||
+        (existing.receiptNumber ?? '').startsWith('KWT-TUNAI-') ||
+        (existing.receiptNumber ?? '').startsWith('TRF-MNL-') ||
+        existing.submittedByName.contains('(Tunai)');
+    if (!isCommittee) {
+      return _fail(
+        'NOT_COMMITTEE_PAYMENT',
+        'Hanya pembayaran yang dicatat oleh pengurus yang dapat dibatalkan lewat menu ini.',
+      );
+    }
+    if (existing.status == PaymentStatus.reversed) {
+      return _fail(
+        'ALREADY_REVERSED',
+        'Pencatatan pembayaran ini sudah dibatalkan sebelumnya.',
+      );
+    }
+    if (existing.status != PaymentStatus.approved &&
+        existing.status != PaymentStatus.underpaid) {
+      return _fail(
+        'INVALID_STATE',
+        'Status pembayaran saat ini tidak dapat dibatalkan.',
+      );
+    }
+
+    final origDate = existing.paidAtDateWib ?? existing.submittedAtWib;
+    final origMonth = BillingMonth(origDate.year, origDate.month);
+    final currentMonth = BillingMonth.fromWib(nowWib);
+    if (_publishedReports.any(
+      (r) =>
+          !r.isAnnual &&
+          (r.periodMonth == origMonth || r.periodMonth == currentMonth),
+    )) {
+      return _fail(
+        'BOOK_CLOSED',
+        'Buku kas bulan transaksi sudah ditutup sehingga pembayaran tidak dapat dibatalkan.',
+      );
+    }
+
+    final recordedAt = existing.verifiedAtWib ?? existing.submittedAtWib;
+    final isOver24h = nowWib.difference(recordedAt) > const Duration(hours: 24);
+    if (isOver24h) {
+      if (activeExecutiveCommitteeCount <= 1) {
+        return _fail(
+          'SECOND_OFFICER_REQUIRED',
+          'Pembatalan lewat 24 jam butuh persetujuan pengurus inti kedua. Undang satu pengurus lagi terlebih dahulu.',
+        );
+      }
+      final approvalId = 'appr_rev_${DateTime.now().microsecondsSinceEpoch}';
+      _appendAudit(
+        module: 'approvals',
+        action:
+            'Ajukan persetujuan: Batalkan pencatatan pembayaran ${existing.houseLabel}',
+        oldValue:
+            '${existing.status.name} (${RupiahFormatter.format(existing.totalTransferIdr)})',
+        newValue: 'Menunggu persetujuan pengurus kedua ($cleanReason)',
+      );
+      notifyListeners();
+      return AppSuccess<CommitteeReversalOutcome>(
+        CommitteeReversalOutcome(
+          payment: existing,
+          pendingApproval: true,
+          approvalId: approvalId,
+          reversedAmountIdr: 0,
+        ),
+      );
+    }
+
+    final hIdx = _houses.indexWhere((h) => h.id == existing.houseId);
+    var toRestore = existing.totalTransferIdr;
+    final paidBillsTotal = _bills
+        .where(
+          (b) =>
+              b.houseId == existing.houseId &&
+              existing.months.contains(b.month),
+        )
+        .fold<int>(0, (s, b) => s + b.paidAmountIdr);
+    if (toRestore > paidBillsTotal) {
+      final expectedCredit = toRestore - paidBillsTotal;
+      if (hIdx != -1) {
+        if (_houses[hIdx].creditBalanceIdr < expectedCredit) {
+          return _fail(
+            'CREDIT_ALREADY_USED',
+            'Sebagian saldo kredit dari pembayaran ini sudah terpakai untuk tagihan lain sehingga tidak dapat dibatalkan otomatis.',
+          );
+        }
+        _houses[hIdx] = _houses[hIdx].copyWith(
+          creditBalanceIdr: _houses[hIdx].creditBalanceIdr - expectedCredit,
+        );
+      }
+      toRestore -= expectedCredit;
+    }
+
+    final nextBills = <BillItem>[];
+    for (final b in _bills) {
+      if (b.houseId == existing.houseId &&
+          existing.months.contains(b.month) &&
+          b.paidAmountIdr > 0 &&
+          toRestore > 0) {
+        final deduct = min(toRestore, b.paidAmountIdr);
+        toRestore -= deduct;
+        final nextPaid = b.paidAmountIdr - deduct;
+        nextBills.add(
+          b.copyWith(
+            paidAmountIdr: nextPaid,
+            status: nextPaid >= b.amountIdr
+                ? BillStatus.paid
+                : BillStatus.unpaid,
+          ),
+        );
+      } else {
+        nextBills.add(b);
+      }
+    }
+    _bills = nextBills;
+
+    final accIdx = _bankAccounts.indexWhere(
+      (a) => a.id == existing.bankAccountId,
+    );
+    if (accIdx != -1) {
+      _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
+        balanceIdr: _bankAccounts[accIdx].balanceIdr - existing.totalTransferIdr,
+      );
+    }
+
+    final reversed = existing.copyWith(
+      status: PaymentStatus.reversed,
+      reversalReason: cleanReason,
+      rejectionReason: cleanReason,
+      verifiedByUserId: _currentUser.id,
+      verifiedByName: _currentUser.fullName,
+      verifiedAtWib: nowWib,
+    );
+    _payments[idx] = reversed;
+
+    _transactions.insert(
+      0,
+      TransactionEntry(
+        id: 'tx_rev_cm_${DateTime.now().microsecondsSinceEpoch}',
+        complexId: _config.complexId,
+        bankAccountId: existing.bankAccountId,
+        type: TransactionType.expense,
+        category: existing.isCommitteeCash
+            ? 'Pembatalan Iuran Tunai'
+            : 'Pembatalan Iuran Transfer',
+        amountIdr: existing.totalTransferIdr,
+        txDateWib: nowWib,
+        description:
+            'Pembatalan ${existing.isCommitteeCash ? 'bayar tunai' : 'transfer warga'} '
+            '${existing.houseLabel} · $cleanReason',
+        inputByUserId: _currentUser.id,
+        inputByName: _currentUser.fullName,
+      ),
+    );
+    _appendAudit(
+      module: 'payments',
+      action: existing.isCommitteeCash
+          ? 'Batalkan pencatatan bayar tunai ${existing.houseLabel}'
+          : 'Batalkan pencatatan pembayaran ${existing.houseLabel}',
+      oldValue:
+          '${existing.status.name} (${RupiahFormatter.format(existing.totalTransferIdr)})',
+      newValue: 'Dibatalkan ($cleanReason)',
+    );
+    notifyListeners();
+
+    return AppSuccess<CommitteeReversalOutcome>(
+      CommitteeReversalOutcome(
+        payment: reversed,
+        pendingApproval: false,
+        reversedAmountIdr: existing.totalTransferIdr,
+      ),
+    );
   }
 
   /// Reads a Rupiah amount from one CSV cell, ignoring cents: `1.250.000,00`,

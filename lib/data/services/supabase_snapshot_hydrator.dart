@@ -2173,6 +2173,23 @@ final class SupabaseSnapshotHydrator {
     );
   }
 
+  /// Maps a single `public.payments` row into a domain [PaymentSubmission].
+  /// Exposed so per-house payment queries (`CI-08`) share the exact same
+  /// mapping logic as full snapshot and incremental slice hydration.
+  static PaymentSubmission mapPaymentRow({
+    required Map<String, dynamic> row,
+    required String complexId,
+    required Map<String, House> houseById,
+    required Map<String, Map<String, dynamic>> userById,
+    required DateTime nowWib,
+  }) => _mapPayment(
+    row: row,
+    complexId: complexId,
+    houseById: houseById,
+    userById: userById,
+    nowWib: nowWib,
+  );
+
   static PaymentSubmission _mapPayment({
     required Map<String, dynamic> row,
     required String complexId,
@@ -2183,11 +2200,30 @@ final class SupabaseSnapshotHydrator {
     final houseId = row['house_id'] as String;
     final submittedBy = (row['submitted_by'] as String?) ?? '';
     final verifiedBy = row['verified_by'] as String?;
+    final receiptNumber = _nonEmpty(row['receipt_number']);
+    final receiverLabel = _nonEmpty(row['receiver_label']);
+    final isCashPayment = row['is_cash_payment'] == true;
+    final recordedByCommittee =
+        row['recorded_by_committee'] == true ||
+        isCashPayment ||
+        (receiptNumber?.startsWith('TUNAI-') ?? false) ||
+        (receiptNumber?.startsWith('TRF-MNL-') ?? false);
+    final paymentChannel = PaymentChannel.fromApi(
+      row['payment_channel'] as String?,
+      isCashPayment: isCashPayment,
+      recordedByCommittee: recordedByCommittee,
+      receiptNumber: receiptNumber,
+    );
     final rawMonths = row['billing_months'];
     final months = <BillingMonth>[
       if (rawMonths is List)
         for (final item in rawMonths) _parseBillingMonth(item, nowWib),
     ];
+    final verifiedByName =
+        (verifiedBy == null
+            ? null
+            : _nonEmpty(userById[verifiedBy]?['full_name'])) ??
+        (recordedByCommittee ? receiverLabel : null);
     return PaymentSubmission(
       id: row['id'] as String,
       complexId: complexId,
@@ -2195,7 +2231,8 @@ final class SupabaseSnapshotHydrator {
       houseLabel: houseById[houseId]?.displayLabel ?? '-',
       submittedByUserId: submittedBy,
       submittedByName:
-          (userById[submittedBy]?['full_name'] as String?) ?? 'Warga',
+          (userById[submittedBy]?['full_name'] as String?) ??
+          (recordedByCommittee ? (receiverLabel ?? 'Pengurus') : 'Warga'),
       bankAccountId: (row['bank_account_id'] as String?) ?? '',
       months: months.isEmpty
           ? <BillingMonth>[BillingMonth.fromWib(nowWib)]
@@ -2212,20 +2249,25 @@ final class SupabaseSnapshotHydrator {
       proofCheckReasons: (row['proof_check_reasons'] as List?)
           ?.map((e) => e.toString())
           .toList(),
-      bankReference: row['bank_reference'] as String?,
+      bankReference: _nonEmpty(row['bank_reference']),
       ocrAmountIdr: (row['ocr_amount_idr'] as num?)?.toInt(),
       ocrDateText: row['ocr_date']?.toString(),
       ocrStatusLabel: row['ocr_status_keyword'] as String?,
       isFlaggedSuspicious: row['is_flagged_suspicious'] == true,
       suspiciousReason: row['suspicious_reason'] as String?,
       status: _parsePaymentStatus(row['status'] as String?),
-      rejectionReason: row['rejection_reason'] as String?,
+      rejectionReason: _nonEmpty(row['rejection_reason']),
       verifiedByUserId: verifiedBy,
-      verifiedByName: verifiedBy == null
-          ? null
-          : (userById[verifiedBy]?['full_name'] as String?),
+      verifiedByName: verifiedByName,
       verifiedAtWib: _parseTimestampWib(row['verified_at']),
-      receiptNumber: row['receipt_number'] as String?,
+      receiptNumber: receiptNumber,
+      note: _nonEmpty(row['notes']),
+      paymentChannel: paymentChannel,
+      recordedByCommittee: recordedByCommittee,
+      senderName: _nonEmpty(row['sender_name']),
+      paidAtDateWib: _parseDateOnlyWib(row['paid_at_date']),
+      receiverLabel: receiverLabel,
+      reversalReason: _nonEmpty(row['reversal_reason']),
       duplicateReviewNote: _nonEmpty(row['duplicate_review_note']),
       duplicateOfPaymentId: _nonEmpty(row['duplicate_of_payment_id']),
       revisionLimitReset: row['revision_limit_reset_at'] != null,

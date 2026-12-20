@@ -19,6 +19,7 @@ import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
+import 'package:jaga_komplek/ui/features/pengurus/committee_payment_dialogs.dart';
 
 /// P15-Kas-rekening + P16-Input-pengeluaran + P17-Rekonsiliasi + P18-Tutup-buku-laporan.
 class AdminFinanceReportsSection extends StatefulWidget {
@@ -42,6 +43,31 @@ class _AdminFinanceReportsSectionState
         content: Text(msg),
       ),
     );
+  }
+
+  Future<void> _openRecordCommitteePayment(BuildContext context) async {
+    final result = await showRecordCommitteePaymentSheet(
+      context: context,
+      repository: widget.repository,
+      allowHouseSelection: true,
+      allowSaveAndNext: true,
+    );
+    if (result == null || !result.anyRecorded || !context.mounted) return;
+    if (result.recordedCount == 1) {
+      final outcome = result.lastOutcome;
+      final creditNote = (outcome != null && outcome.isCreditPendingApproval)
+          ? ' (lebih bayar menunggu persetujuan pengurus kedua)'
+          : '';
+      _showMessage(
+        context,
+        'Pembayaran Rumah ${result.lastHouseLabel ?? '-'} dicatat$creditNote.',
+      );
+    } else {
+      _showMessage(
+        context,
+        '${result.recordedCount} pembayaran warga berhasil dicatat.',
+      );
+    }
   }
 
   void _openExpenseDialog(BuildContext context) {
@@ -703,6 +729,8 @@ class _AdminFinanceReportsSectionState
         ),
         const SizedBox(height: 12),
         if (_subTab == 'Kas & Pengeluaran') ...<Widget>[
+          if (FinanceApprovalsCard.canReview(repo))
+            FinanceApprovalsCard(repository: repo),
           if (summary.cashRegisterOverLimitWarning)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -820,6 +848,21 @@ class _AdminFinanceReportsSectionState
                   spacing: 8,
                   runSpacing: 8,
                   children: <Widget>[
+                    FilledButton.icon(
+                      key: const ValueKey<String>(
+                        'finance_record_committee_payment_btn',
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                      ),
+                      onPressed:
+                          isAuditor ||
+                              (!repo.isDemoMode && !repo.syncQueue.isOnline)
+                          ? null
+                          : () => _openRecordCommitteePayment(context),
+                      icon: const Icon(Icons.receipt_long_rounded, size: 18),
+                      label: Text(context.l10n.cpQuickEntryBtn),
+                    ),
                     FilledButton.icon(
                       key: const ValueKey<String>('open_expense_dialog_btn'),
                       onPressed: isAuditor

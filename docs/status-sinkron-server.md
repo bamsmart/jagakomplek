@@ -37,7 +37,7 @@ Tanggal diperbarui: 20 Desember 2026 (tabel 1A dan 1B mencakup migrasi `0001`–
 | `requestCashAdvance` / `approveCashAdvance` | Kasbon Satpam (S17/P12) | `cash_advances` | `request_cash_advance`, `approve_cash_advance` | **Cloud** (`0043`) |
 | `requestLeaveOrSwap` / `claimShiftOffer` / `approveShiftOffer` | Izin & Tawaran Shift (S12/S13/P09) | `leave_requests`, `shift_offers`, `shift_assignments` | `request_leave_or_swap`, `claim_shift_offer_v2`, `approve_shift_offer` | **Cloud** (`0043`) |
 | `submitGuardRatings` / `updateCoordinatorRating` / `lockMonthlyGuardRatings` | Rating Satpam (W23/P27) | `ratings`, `configurations` | `submit_guard_ratings`, `update_coordinator_rating`, `lock_monthly_guard_ratings` | **Cloud** (`0043`) |
-| `recordCashPaymentByCommittee` / `reverseCashPaymentByCommittee` | Pembayaran Tunai (P06) | `payments`, `bills`, `transactions` | `record_cash_payment`, `reverse_cash_payment` | **Cloud** (`0044`, `0064`, `0112`) |
+| `recordCommitteePayment` / `reverseCommitteePayment` (dan wrapper tunai `recordCashPaymentByCommittee` / `reverseCashPaymentByCommittee`) + `fetchPaymentsForHouse` | Catat Pembayaran Warga — Transfer WA & Tunai (P04 / Keuangan / Verifikasi / W08) | Bucket `payment-proofs`, `payments`, `bills`, `transactions`, `house_credits`, `finance_approvals` | `record_committee_payment`, `reverse_committee_payment`, `record_cash_payment`, `reverse_cash_payment` | **Cloud & Storage** (`0044`, `0064`, `0112`, `0126`) |
 | `recordOtherIncome` / `createAccountTransfer` / `approveSecondExpense` | Keuangan Lanjutan (P15/P16) | `transactions` | `record_other_income`, `create_account_transfer`, `approve_second_expense` | **Cloud** (`0044`) |
 | `submitReconciliation` / `markReconciliationAudited` | Rekonsiliasi Bank (P17) | `reconciliations` | `submit_reconciliation`, `mark_reconciliation_audited` | **Cloud** (`0044`) |
 | `closeMonthlyBookAndPublish` / `markReportAudited` | Tutup Buku & Audit (P18) | `published_reports` | `close_monthly_book`, `mark_report_audited` | **Cloud** (`0044`) |
@@ -58,7 +58,7 @@ Tanggal diperbarui: 20 Desember 2026 (tabel 1A dan 1B mencakup migrasi `0001`–
 | Satpam, Shift & Analitik (`complex_setup_view.dart`, `guard_readiness_actions.dart`, `guard_analytics_view.dart`, `admin_onboarding_views.dart`) | `set_shift_configs`, `publish_shift_schedule`, `add_guard_quick`, `accept_guard_invite`, `reset_guard_pin`, `set_guard_rate`, `assign_shift_guard`, `guard_end_shift`, `upsert_checkpoint`, `deactivate_checkpoint`, `guard_schedule_analytics`, `create_pos_pairing_code`, `pair_pos_device`, `revoke_pos_device` | **Cloud** |
 | Sistem & Akun (`admin_governance_setup_views.dart`, `app_session.dart`) | `get_system_capacity_metrics`, `request_account_deletion`, `my_complexes`, `switch_active_complex`, `get_my_session_profile`, `upsert_push_token`, `delete_push_token`, `log_client_error` | **Cloud** |
 
-### 1C. RPC serah terima jabatan, keamanan, onboarding, & pemantapan (`0078`–`0125`)
+### 1C. RPC serah terima jabatan, keamanan, onboarding, & pemantapan (`0078`–`0126`)
 
 Semua dipanggil lewat `SupabaseRpcGateway`, kecuali `list_contacts` dan `list_shared_committee_houses` yang lewat `supabase_data_gateway.dart`.
 
@@ -81,10 +81,11 @@ Semua dipanggil lewat `SupabaseRpcGateway`, kecuali `list_contacts` dan `list_sh
 | Jadwal cron & dispatch FCM idempoten | `app.ensure_cron_schedules` (18 jadwal), trigger `notification_outbox` interaktif | `0122`, `0123` |
 | Kode unik penanda mutasi | `verify_payment_atomic` (`app.verify_payment_atomic_impl`) | `0124` |
 | Ubah nama perumahan | `rename_complex` | `0125` |
+| Catat iuran oleh pengurus (Transfer WA multi-bulan, Tunai, bukti `payment-proofs`, pembatalan `<24j` & `>24j` AB-26) | `record_committee_payment`, `reverse_committee_payment` (terintegrasi `decide_finance_approval` & kuota pengurus `200/hari`) | `0126` |
 
 ---
 
 ## 2. Catatan Cakupan & Ketahanan Sinkronisasi
 
-- Seluruh aksi operasional utama pada `KomplekRepository` dan UI kini sudah memiliki jalur RPC ke Supabase (`0001`–`0125`). *(Catatan: `applyRateChangeProposal` memakai `set_fee_rate` yang dipanggil langsung dari dialog UI).*
+- Seluruh aksi operasional utama pada `KomplekRepository` dan UI kini sudah memiliki jalur RPC ke Supabase (`0001`–`0126`). *(Catatan: `applyRateChangeProposal` memakai `set_fee_rate` yang dipanggil langsung dari dialog UI).*
 - **Ketahanan offline & rollback lokal (20 Des 2026):** `LocalSnapshotCache` (`local_snapshot_cache.dart`) kini menyimpan dan memulihkan seluruh slice `RemoteComplexSnapshot` (termasuk komponen/tarif iuran, saldo awal, rekonsiliasi, laporan diterbitkan, tarif/kasbon satpam, aktivitas tambahan, dan buku poin), `OfflineSyncQueue.restore()` terlindung dari race dengan `clear()`, dan seluruh mutasi optimistik cloud pada `KomplekRepository` melakukan rollback berbasis `id` (bukan indeks list) saat RPC gagal.

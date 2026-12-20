@@ -3069,4 +3069,274 @@ class AppLocalizationsEn extends AppLocalizations {
   String appVersionLabel(String version) {
     return 'Version $version';
   }
+
+  @override
+  String get cpRecordBtn => 'Record payment';
+
+  @override
+  String get cpQuickEntryBtn => 'Record Resident Transfer / Cash';
+
+  @override
+  String get cpSheetTitle => 'Record Resident Payment';
+
+  @override
+  String cpSheetTitleHouse(String house) {
+    return 'Record Payment · House $house';
+  }
+
+  @override
+  String get cpMethodLabel => 'Payment method';
+
+  @override
+  String get cpMethodTransferWa => 'Bank Transfer (via WA)';
+
+  @override
+  String get cpMethodCash => 'Cash';
+
+  @override
+  String get cpChannelTransferWa => 'Transfer via WA';
+
+  @override
+  String get cpChannelTransferBank => 'Bank Transfer';
+
+  @override
+  String get cpNoBankAccountWarning =>
+      'No active bank account yet. Add a bank account in Finance first or choose Cash.';
+
+  @override
+  String get cpCashRegisterMissing => 'Cash register account not found.';
+
+  @override
+  String cpCashDestinationInfo(String account, String balance) {
+    return 'Deposited to $account (balance $balance)';
+  }
+
+  @override
+  String cpCreditBanner(String house, String amount) {
+    return 'House $house has an active credit balance of $amount.';
+  }
+
+  @override
+  String cpMonthsHeader(String count) {
+    return 'Billing months ($count selected)';
+  }
+
+  @override
+  String cpSelectAllMonths(String count) {
+    return 'Select all ($count)';
+  }
+
+  @override
+  String get cpSelectOneMonth => 'Select 1 month';
+
+  @override
+  String cpNoUnpaidBillsHouse(String house) {
+    return 'All issued bills for House $house are paid or exempt.';
+  }
+
+  @override
+  String cpSelectedMonthsTotal(String count) {
+    return 'Total for $count selected months';
+  }
+
+  @override
+  String get cpArrearsBadge => 'Arrears';
+
+  @override
+  String get cpAutoMaterializeHint =>
+      'This month\'s bill will be issued automatically';
+
+  @override
+  String get cpTransferAmountLabel => 'Transfer amount received';
+
+  @override
+  String cpMutationDateBtn(String date) {
+    return 'Transfer / statement date: $date (WIB)';
+  }
+
+  @override
+  String cpCashDateBtn(String date) {
+    return 'Date received: $date (WIB)';
+  }
+
+  @override
+  String get cpBookClosedHint =>
+      'That month\'s book is closed. Pick a date in an open month and note the original date in notes.';
+
+  @override
+  String get cpProofPhotoTitle => 'Transfer proof photo (from WhatsApp)';
+
+  @override
+  String cpProofPhotoSubtitle(String house) {
+    return 'Recommended. Auto-compressed < 1 MB and saved to House $house\'s archive.';
+  }
+
+  @override
+  String get cpBankRefLabel => 'Bank statement reference number';
+
+  @override
+  String get cpBankRefHint => 'Example: TRF-BCA-2026121401';
+
+  @override
+  String get cpBankRefOptionalHelper =>
+      'Optional if a transfer proof photo is attached.';
+
+  @override
+  String get cpBankRefRequiredHelper =>
+      'Required (min. 3 characters) when no proof photo is attached.';
+
+  @override
+  String get cpKp1Hint =>
+      'Attach a transfer proof photo or enter a bank reference number (at least one).';
+
+  @override
+  String get cpSenderNameLabel => 'Sender name on bank / WA (optional)';
+
+  @override
+  String get cpSenderNameHint => 'Example: Siti (Mr. Budi\'s spouse)';
+
+  @override
+  String get cpNotesTransferHint => 'Example: Transfer via WA from spouse';
+
+  @override
+  String get cpNotesCashHint => 'Example: Left at guard post';
+
+  @override
+  String cpSubmitWithHouse(String amount, String house) {
+    return 'Record $amount from House $house';
+  }
+
+  @override
+  String get cpSubmitGeneric => 'Save Payment';
+
+  @override
+  String get cpSaveAndNextBtn => 'Save & Record Next';
+
+  @override
+  String get cpDoneBtn => 'Done';
+
+  @override
+  String get cpOfflineBanner =>
+      'Internet connection is required to record resident payments and upload transfer proof.';
+
+  @override
+  String get cpOfflineShortHint =>
+      'Internet connection is required to record or reverse payments.';
+
+  @override
+  String cpBatchRecordedBanner(String house, String amount, String count) {
+    return 'Recorded: House $house ($amount) · Session total: $count houses.';
+  }
+
+  @override
+  String get cpCreditPendingSuffix =>
+      ' (overpayment awaiting second officer approval)';
+
+  @override
+  String get cpSelfHouseBanner =>
+      'This is your own house (SELF_HOUSE). Recording and reversing payments must be done by another executive officer.';
+
+  @override
+  String get cpSelfHouseSingleOfficerHint =>
+      'This complex currently has only 1 active executive officer. Invite a second officer so your house\'s payments can be recorded or verified.';
+
+  @override
+  String get cpInviteSecondOfficerBtn => 'Invite second executive officer';
+
+  @override
+  String get cpRecent24hTitle => 'Committee records in the last 24 hours';
+
+  @override
+  String get cpOlderOver24hTitle => 'Earlier committee records (>24 hours)';
+
+  @override
+  String get cpReverseAction => 'Reverse record';
+
+  @override
+  String get cpRequestReverseOver24hAction =>
+      'Request Reversal (Needs Another Officer)';
+
+  @override
+  String cpReverseDialogTitle(String house) {
+    return 'Reverse record for $house?';
+  }
+
+  @override
+  String cpRequestReverseDialogTitle(String house) {
+    return 'Request reversal for $house?';
+  }
+
+  @override
+  String get cpOver24hApprovalBadge => 'Past 24 hours · Needs another officer';
+
+  @override
+  String get cpApprovalBadgeReverseOver24h => 'Payment reversal >24 hours';
+
+  @override
+  String get cpApprovalBadgeOverpayment => 'Overpayment credit (AB-08)';
+
+  @override
+  String cpRecordedByWaBadge(String name) {
+    return 'Recorded by $name · Transfer via WhatsApp';
+  }
+
+  @override
+  String cpRecordedByCashBadge(String name) {
+    return 'Recorded in cash by $name';
+  }
+
+  @override
+  String get cpViewTransferProofBtn => 'View transfer proof';
+
+  @override
+  String cpBankRefPrefix(String ref) {
+    return 'Statement ref: $ref';
+  }
+
+  @override
+  String cpSenderPrefix(String sender) {
+    return 'Sender: $sender';
+  }
+
+  @override
+  String cpNotePrefix(String note) {
+    return 'Note: $note';
+  }
+
+  @override
+  String cpReversalReasonPrefix(String reason) {
+    return 'Reversal reason: $reason';
+  }
+
+  @override
+  String get cpPartialPaidBadge => 'Partially paid';
+
+  @override
+  String get cpAlreadyPaidLabel => 'Paid so far';
+
+  @override
+  String get cpRemainingDueLabel => 'Remaining balance';
+
+  @override
+  String cpPartialPaidSubtitle(String paid) {
+    return 'Paid $paid · Remaining balance unpaid';
+  }
+
+  @override
+  String cpPartialHouseNote(String remaining) {
+    return 'Partially paid · Remaining $remaining';
+  }
+
+  @override
+  String get cpViewPaymentDetailBtn => 'View payment details';
+
+  @override
+  String cpRecordedByLabel(String name) {
+    return 'Recorded by: $name';
+  }
+
+  @override
+  String cpVerifiedByLabel(String name) {
+    return 'Verified by: $name';
+  }
 }

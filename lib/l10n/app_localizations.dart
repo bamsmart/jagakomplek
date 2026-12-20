@@ -5209,6 +5209,426 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Versi {version}'**
   String appVersionLabel(String version);
+
+  /// No description provided for @cpRecordBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Catat pembayaran'**
+  String get cpRecordBtn;
+
+  /// No description provided for @cpQuickEntryBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Catat Transfer / Tunai Warga'**
+  String get cpQuickEntryBtn;
+
+  /// No description provided for @cpSheetTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Catat Pembayaran Warga'**
+  String get cpSheetTitle;
+
+  /// No description provided for @cpSheetTitleHouse.
+  ///
+  /// In id, this message translates to:
+  /// **'Catat Pembayaran · Rumah {house}'**
+  String cpSheetTitleHouse(String house);
+
+  /// No description provided for @cpMethodLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Metode pembayaran'**
+  String get cpMethodLabel;
+
+  /// No description provided for @cpMethodTransferWa.
+  ///
+  /// In id, this message translates to:
+  /// **'Transfer Bank (via WA)'**
+  String get cpMethodTransferWa;
+
+  /// No description provided for @cpMethodCash.
+  ///
+  /// In id, this message translates to:
+  /// **'Tunai'**
+  String get cpMethodCash;
+
+  /// No description provided for @cpChannelTransferWa.
+  ///
+  /// In id, this message translates to:
+  /// **'Transfer via WA'**
+  String get cpChannelTransferWa;
+
+  /// No description provided for @cpChannelTransferBank.
+  ///
+  /// In id, this message translates to:
+  /// **'Transfer Bank'**
+  String get cpChannelTransferBank;
+
+  /// No description provided for @cpNoBankAccountWarning.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada rekening bank aktif. Tambahkan rekening di menu Keuangan terlebih dahulu atau pilih metode Tunai.'**
+  String get cpNoBankAccountWarning;
+
+  /// No description provided for @cpCashRegisterMissing.
+  ///
+  /// In id, this message translates to:
+  /// **'Akun Kas Tunai tidak ditemukan.'**
+  String get cpCashRegisterMissing;
+
+  /// No description provided for @cpCashDestinationInfo.
+  ///
+  /// In id, this message translates to:
+  /// **'Masuk ke {account} (saldo {balance})'**
+  String cpCashDestinationInfo(String account, String balance);
+
+  /// No description provided for @cpCreditBanner.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah {house} memiliki saldo kredit aktif {amount}.'**
+  String cpCreditBanner(String house, String amount);
+
+  /// No description provided for @cpMonthsHeader.
+  ///
+  /// In id, this message translates to:
+  /// **'Bulan tagihan ({count} dipilih)'**
+  String cpMonthsHeader(String count);
+
+  /// No description provided for @cpSelectAllMonths.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih semua ({count})'**
+  String cpSelectAllMonths(String count);
+
+  /// No description provided for @cpSelectOneMonth.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih 1 bulan'**
+  String get cpSelectOneMonth;
+
+  /// No description provided for @cpNoUnpaidBillsHouse.
+  ///
+  /// In id, this message translates to:
+  /// **'Semua tagihan terbit untuk Rumah {house} sudah lunas atau bebas iuran.'**
+  String cpNoUnpaidBillsHouse(String house);
+
+  /// No description provided for @cpSelectedMonthsTotal.
+  ///
+  /// In id, this message translates to:
+  /// **'Total {count} bulan dipilih'**
+  String cpSelectedMonthsTotal(String count);
+
+  /// No description provided for @cpArrearsBadge.
+  ///
+  /// In id, this message translates to:
+  /// **'Tunggakan'**
+  String get cpArrearsBadge;
+
+  /// No description provided for @cpAutoMaterializeHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Tagihan bulan ini akan diterbitkan otomatis'**
+  String get cpAutoMaterializeHint;
+
+  /// No description provided for @cpTransferAmountLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Nominal transfer diterima'**
+  String get cpTransferAmountLabel;
+
+  /// No description provided for @cpMutationDateBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Tanggal mutasi / transfer: {date} (WIB)'**
+  String cpMutationDateBtn(String date);
+
+  /// No description provided for @cpCashDateBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Tanggal terima: {date} (WIB)'**
+  String cpCashDateBtn(String date);
+
+  /// No description provided for @cpBookClosedHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Buku kas bulan tersebut sudah ditutup. Pilih tanggal pada bulan yang masih terbuka dan tulis tanggal asli di catatan.'**
+  String get cpBookClosedHint;
+
+  /// No description provided for @cpProofPhotoTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto bukti transfer (dari WhatsApp)'**
+  String get cpProofPhotoTitle;
+
+  /// No description provided for @cpProofPhotoSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Disarankan. Otomatis dikompres < 1 MB dan tersimpan ke arsip Rumah {house}.'**
+  String cpProofPhotoSubtitle(String house);
+
+  /// No description provided for @cpBankRefLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Nomor referensi mutasi bank'**
+  String get cpBankRefLabel;
+
+  /// No description provided for @cpBankRefHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: TRF-BCA-2026121401'**
+  String get cpBankRefHint;
+
+  /// No description provided for @cpBankRefOptionalHelper.
+  ///
+  /// In id, this message translates to:
+  /// **'Opsional jika foto bukti transfer sudah dilampirkan.'**
+  String get cpBankRefOptionalHelper;
+
+  /// No description provided for @cpBankRefRequiredHelper.
+  ///
+  /// In id, this message translates to:
+  /// **'Wajib diisi (min. 3 karakter) bila tidak melampirkan foto bukti.'**
+  String get cpBankRefRequiredHelper;
+
+  /// No description provided for @cpKp1Hint.
+  ///
+  /// In id, this message translates to:
+  /// **'Lampirkan foto bukti transfer atau isi nomor referensi mutasi bank (minimal salah satu).'**
+  String get cpKp1Hint;
+
+  /// No description provided for @cpSenderNameLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama pengirim di rekening / WA (opsional)'**
+  String get cpSenderNameLabel;
+
+  /// No description provided for @cpSenderNameHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Siti (istri Pak Budi)'**
+  String get cpSenderNameHint;
+
+  /// No description provided for @cpNotesTransferHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Transfer via WA a.n. istri'**
+  String get cpNotesTransferHint;
+
+  /// No description provided for @cpNotesCashHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Titip di pos satpam'**
+  String get cpNotesCashHint;
+
+  /// No description provided for @cpSubmitWithHouse.
+  ///
+  /// In id, this message translates to:
+  /// **'Catat {amount} dari Rumah {house}'**
+  String cpSubmitWithHouse(String amount, String house);
+
+  /// No description provided for @cpSubmitGeneric.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan Pembayaran'**
+  String get cpSubmitGeneric;
+
+  /// No description provided for @cpSaveAndNextBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan & Catat Berikutnya'**
+  String get cpSaveAndNextBtn;
+
+  /// No description provided for @cpDoneBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Selesai'**
+  String get cpDoneBtn;
+
+  /// No description provided for @cpOfflineBanner.
+  ///
+  /// In id, this message translates to:
+  /// **'Butuh koneksi internet untuk mencatat pembayaran warga dan mengunggah bukti transfer.'**
+  String get cpOfflineBanner;
+
+  /// No description provided for @cpOfflineShortHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Butuh koneksi internet untuk mencatat atau membatalkan pembayaran.'**
+  String get cpOfflineShortHint;
+
+  /// No description provided for @cpBatchRecordedBanner.
+  ///
+  /// In id, this message translates to:
+  /// **'Tercatat: Rumah {house} ({amount}) · Total sesi ini: {count} rumah.'**
+  String cpBatchRecordedBanner(String house, String amount, String count);
+
+  /// No description provided for @cpCreditPendingSuffix.
+  ///
+  /// In id, this message translates to:
+  /// **' (lebih bayar menunggu persetujuan pengurus kedua)'**
+  String get cpCreditPendingSuffix;
+
+  /// No description provided for @cpSelfHouseBanner.
+  ///
+  /// In id, this message translates to:
+  /// **'Ini rumah Anda sendiri (SELF_HOUSE). Pencatatan dan pembatalan pembayaran harus dilakukan oleh pengurus inti lain.'**
+  String get cpSelfHouseBanner;
+
+  /// No description provided for @cpSelfHouseSingleOfficerHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Komplek baru memiliki 1 pengurus inti aktif. Undang pengurus inti kedua agar pembayaran rumah Anda dapat dicatat atau diverifikasi.'**
+  String get cpSelfHouseSingleOfficerHint;
+
+  /// No description provided for @cpInviteSecondOfficerBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Undang pengurus inti kedua'**
+  String get cpInviteSecondOfficerBtn;
+
+  /// No description provided for @cpRecent24hTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pencatatan pengurus 24 jam terakhir'**
+  String get cpRecent24hTitle;
+
+  /// No description provided for @cpOlderOver24hTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pencatatan pengurus sebelumnya (>24 jam)'**
+  String get cpOlderOver24hTitle;
+
+  /// No description provided for @cpReverseAction.
+  ///
+  /// In id, this message translates to:
+  /// **'Batalkan pencatatan'**
+  String get cpReverseAction;
+
+  /// No description provided for @cpRequestReverseOver24hAction.
+  ///
+  /// In id, this message translates to:
+  /// **'Ajukan Pembatalan (Perlu Persetujuan Pengurus Lain)'**
+  String get cpRequestReverseOver24hAction;
+
+  /// No description provided for @cpReverseDialogTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Batalkan pencatatan {house}?'**
+  String cpReverseDialogTitle(String house);
+
+  /// No description provided for @cpRequestReverseDialogTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Ajukan pembatalan {house}?'**
+  String cpRequestReverseDialogTitle(String house);
+
+  /// No description provided for @cpOver24hApprovalBadge.
+  ///
+  /// In id, this message translates to:
+  /// **'Lewat 24 jam · Perlu pengurus lain'**
+  String get cpOver24hApprovalBadge;
+
+  /// No description provided for @cpApprovalBadgeReverseOver24h.
+  ///
+  /// In id, this message translates to:
+  /// **'Pembatalan pembayaran >24 jam'**
+  String get cpApprovalBadgeReverseOver24h;
+
+  /// No description provided for @cpApprovalBadgeOverpayment.
+  ///
+  /// In id, this message translates to:
+  /// **'Kelebihan bayar (AB-08)'**
+  String get cpApprovalBadgeOverpayment;
+
+  /// No description provided for @cpRecordedByWaBadge.
+  ///
+  /// In id, this message translates to:
+  /// **'Dicatat oleh {name} · Transfer via WhatsApp'**
+  String cpRecordedByWaBadge(String name);
+
+  /// No description provided for @cpRecordedByCashBadge.
+  ///
+  /// In id, this message translates to:
+  /// **'Dicatat tunai oleh {name}'**
+  String cpRecordedByCashBadge(String name);
+
+  /// No description provided for @cpViewTransferProofBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat bukti transfer'**
+  String get cpViewTransferProofBtn;
+
+  /// No description provided for @cpBankRefPrefix.
+  ///
+  /// In id, this message translates to:
+  /// **'Ref. mutasi: {ref}'**
+  String cpBankRefPrefix(String ref);
+
+  /// No description provided for @cpSenderPrefix.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengirim: {sender}'**
+  String cpSenderPrefix(String sender);
+
+  /// No description provided for @cpNotePrefix.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan: {note}'**
+  String cpNotePrefix(String note);
+
+  /// No description provided for @cpReversalReasonPrefix.
+  ///
+  /// In id, this message translates to:
+  /// **'Alasan pembatalan: {reason}'**
+  String cpReversalReasonPrefix(String reason);
+
+  /// No description provided for @cpPartialPaidBadge.
+  ///
+  /// In id, this message translates to:
+  /// **'Bayar sebagian'**
+  String get cpPartialPaidBadge;
+
+  /// No description provided for @cpAlreadyPaidLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Sudah dibayar'**
+  String get cpAlreadyPaidLabel;
+
+  /// No description provided for @cpRemainingDueLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Sisa tagihan'**
+  String get cpRemainingDueLabel;
+
+  /// No description provided for @cpPartialPaidSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Sudah dibayar {paid} · Sisa tagihan belum lunas'**
+  String cpPartialPaidSubtitle(String paid);
+
+  /// No description provided for @cpPartialHouseNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Bayar sebagian · Sisa {remaining}'**
+  String cpPartialHouseNote(String remaining);
+
+  /// No description provided for @cpViewPaymentDetailBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat rincian pembayaran'**
+  String get cpViewPaymentDetailBtn;
+
+  /// No description provided for @cpRecordedByLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Dicatat oleh: {name}'**
+  String cpRecordedByLabel(String name);
+
+  /// No description provided for @cpVerifiedByLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Diverifikasi oleh: {name}'**
+  String cpVerifiedByLabel(String name);
 }
 
 class _AppLocalizationsDelegate

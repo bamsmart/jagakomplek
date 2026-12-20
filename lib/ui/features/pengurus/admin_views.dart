@@ -23,6 +23,7 @@ import 'package:jaga_komplek/ui/features/pengurus/admin_guards_patrol_views.dart
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_residents_billing_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/audit_log_format.dart';
+import 'package:jaga_komplek/ui/features/pengurus/committee_payment_dialogs.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
@@ -407,6 +408,38 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                 )
               : null,
         ),
+        if (!isAuditor) ...<Widget>[
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              key: const ValueKey<String>(
+                'verify_record_committee_payment_btn',
+              ),
+              onPressed: (!repo.isDemoMode && !repo.syncQueue.isOnline)
+                  ? null
+                  : () async {
+                      final result = await showRecordCommitteePaymentSheet(
+                        context: context,
+                        repository: repo,
+                        allowHouseSelection: true,
+                        allowSaveAndNext: true,
+                      );
+                      if (result == null || !result.anyRecorded || !mounted) {
+                        return;
+                      }
+                      final msg = result.recordedCount == 1
+                          ? 'Pembayaran Rumah ${result.lastHouseLabel ?? '-'} dicatat.'
+                          : '${result.recordedCount} pembayaran warga berhasil dicatat.';
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(SnackBar(content: Text(msg)));
+                    },
+              icon: const Icon(Icons.receipt_long_rounded, size: 18),
+              label: Text(context.l10n.cpQuickEntryBtn),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         if (pendingPayments.isEmpty)
           AppSurfaceCard(

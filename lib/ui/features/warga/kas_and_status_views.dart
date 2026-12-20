@@ -339,6 +339,13 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: widget.repository,
+      builder: (context, _) => _buildStatus(context),
+    );
+  }
+
+  Widget _buildStatus(BuildContext context) {
     final repo = widget.repository;
     final period = BillingMonth.fromWib(repo.nowWib);
     final me = repo.currentHouse;
@@ -381,9 +388,11 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
     final blockNames = blocks.keys.toList()..sort();
 
     final myStatus = statusOf[me.id];
-    final myOwed = repo.bills
+    final myPeriodBills = repo.bills
         .where((b) => b.houseId == me.id && b.month == period)
-        .fold<int>(0, (s, b) => s + b.remainingIdr);
+        .toList();
+    final myOwed = myPeriodBills.fold<int>(0, (s, b) => s + b.remainingIdr);
+    final myPaid = myPeriodBills.fold<int>(0, (s, b) => s + b.paidAmountIdr);
     final pct = total == 0 ? 0 : (paid * 100 / total).round();
 
     final l10n = context.l10n;
@@ -508,6 +517,7 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
                 label: me.displayLabel,
                 status: myStatus,
                 owedIdr: myOwed,
+                paidIdr: myPaid,
                 onPay: () => widget.nav.go(AppRoute.wargaTagihan),
               ),
             ],
@@ -600,12 +610,14 @@ class _MyHouseCard extends StatelessWidget {
     required this.label,
     required this.status,
     required this.owedIdr,
+    this.paidIdr = 0,
     required this.onPay,
   });
 
   final String label;
   final BillStatus status;
   final int owedIdr;
+  final int paidIdr;
   final VoidCallback onPay;
 
   @override
@@ -614,7 +626,9 @@ class _MyHouseCard extends StatelessWidget {
     final note = switch (status) {
       BillStatus.paid => 'Lunas bulan ini',
       BillStatus.pendingVerification => 'Menunggu verifikasi bendahara',
-      _ => 'Belum bayar · ${RupiahFormatter.format(owedIdr)}',
+      _ => paidIdr > 0
+          ? context.l10n.cpPartialHouseNote(RupiahFormatter.format(owedIdr))
+          : 'Belum bayar · ${RupiahFormatter.format(owedIdr)}',
     };
     final canPay =
         status != BillStatus.paid && status != BillStatus.pendingVerification;

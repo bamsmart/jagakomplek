@@ -24,6 +24,10 @@ Dokumen rencana kerja & status teknis:
 - `panduan-penerapan-keamanan.md` : urutan PR dan migrasi perbaikan keamanan, fungsi server yang dipasang ulang, nama secret, jadwal pg_cron, pengaturan konsol (termasuk App Check), dan dampak ke pengguna.
 - `usecase/Onboarding.md` : satu rujukan untuk semua alur onboarding (komplek baru, undangan dan persetujuan pengurus, warga, satpam, HP Pos, hapus akun), diagram status, kode error, dan celah yang belum ditutup.
 - `usecase/Pergantian_pengurus.md` : use case serah terima jabatan pengurus (Tahap 1–5) dan status pembangunannya.
+- `usecase/Migrasi_komplek_dan_tunggakan_lama.md` : use case migrasi komplek lama, tunggakan periode sebelumnya (termasuk bulan bolong-bolong & bayar di muka), matriks tahunan read-only, dan sanggahan data awal (draft review).
+- `usecase/Catat_iuran_oleh_pengurus.md` : use case mode "pengurus dulu" & pencatatan iuran transfer via WhatsApp (input jumlah, bulan, rekening tujuan, dan foto bukti oleh pengurus hingga tampil lunas beserta bukti di menu warga, draft review).
+- `tasklist-migrasi-tunggakan-lama.md` : tasklist implementasi terpisah (`ML-01`–`ML-26`) lengkap dengan target file, dependensi, dan kriteria penerimaan untuk `usecase/Migrasi_komplek_dan_tunggakan_lama.md`.
+- `tasklist-catat-iuran-pengurus.md` : tasklist implementasi terpisah (`CI-01`–`CI-18`) lengkap dengan target file, dependensi, dan kriteria penerimaan untuk `usecase/Catat_iuran_oleh_pengurus.md`.
 - `panduan-rilis-otomatis.md` : rilis Android lewat tag ke Firebase App Distribution (beta) dan Google Play internal testing.
 - `panduan-reset-staging.md` : cara mengosongkan data staging untuk uji ulang.
 - `tasklist-next.md`, `tasklist-edgecase-advance.md` : tugas berikutnya dan edge case lanjutan.

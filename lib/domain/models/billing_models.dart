@@ -6,6 +6,93 @@ enum BillStatus { unpaid, pendingVerification, paid, exempt }
 
 enum PaymentStatus { pending, approved, rejected, underpaid, reversed }
 
+/// Origin channel of a payment record (`CI-01` / `CI-07`).
+enum PaymentChannel {
+  residentApp('resident_app'),
+  committeeTransfer('committee_transfer'),
+  committeeCash('committee_cash');
+
+  const PaymentChannel(this.apiValue);
+
+  final String apiValue;
+
+  String toApi() => apiValue;
+
+  static PaymentChannel fromApi(
+    String? raw, {
+    bool isCashPayment = false,
+    bool recordedByCommittee = false,
+    String? receiptNumber,
+  }) {
+    switch (raw?.trim().toLowerCase()) {
+      case 'committee_transfer':
+        return PaymentChannel.committeeTransfer;
+      case 'committee_cash':
+        return PaymentChannel.committeeCash;
+      case 'resident_app':
+        return PaymentChannel.residentApp;
+    }
+    final receipt = receiptNumber?.trim() ?? '';
+    if (isCashPayment ||
+        receipt.startsWith('TUNAI-') ||
+        receipt.startsWith('KWT-TUNAI-')) {
+      return PaymentChannel.committeeCash;
+    }
+    if (recordedByCommittee || receipt.startsWith('TRF-MNL-')) {
+      return PaymentChannel.committeeTransfer;
+    }
+    return PaymentChannel.residentApp;
+  }
+}
+
+/// Payment method selected by committee in the unified recording dialog (`CI-03`/`CI-10`).
+enum CommitteePaymentMethod {
+  transfer('transfer'),
+  cash('cash');
+
+  const CommitteePaymentMethod(this.apiValue);
+
+  final String apiValue;
+}
+
+/// Outcome of recording a resident payment by committee (`CI-10`).
+@immutable
+class CommitteePaymentOutcome {
+  const CommitteePaymentOutcome({
+    required this.payment,
+    required this.allocatedIdr,
+    required this.surplusIdr,
+    required this.creditStatus,
+    this.creditApprovalId,
+  });
+
+  final PaymentSubmission payment;
+  final int allocatedIdr;
+  final int surplusIdr;
+
+  /// `'none'`, `'applied'`, or `'pending_approval'` (`AB-08`).
+  final String creditStatus;
+  final String? creditApprovalId;
+
+  bool get isCreditPendingApproval => creditStatus == 'pending_approval';
+}
+
+/// Outcome of reversing a committee-recorded payment (`CI-04`/`CI-10`).
+@immutable
+class CommitteeReversalOutcome {
+  const CommitteeReversalOutcome({
+    required this.payment,
+    required this.pendingApproval,
+    this.approvalId,
+    required this.reversedAmountIdr,
+  });
+
+  final PaymentSubmission payment;
+  final bool pendingApproval;
+  final String? approvalId;
+  final int reversedAmountIdr;
+}
+
 enum DisputeStatus { pending, accepted, rejected }
 
 @immutable
@@ -180,6 +267,12 @@ class PaymentSubmission {
     this.verifiedAtWib,
     this.receiptNumber,
     this.note,
+    this.paymentChannel = PaymentChannel.residentApp,
+    this.recordedByCommittee = false,
+    this.senderName,
+    this.paidAtDateWib,
+    this.receiverLabel,
+    this.reversalReason,
     this.proofImageBytes,
     this.proofStoragePath,
     this.proofCheckScore,
@@ -229,6 +322,14 @@ class PaymentSubmission {
   final String? receiptNumber;
   final String? note;
 
+  /// Channel and metadata for payments recorded directly by committee (`CI-07`).
+  final PaymentChannel paymentChannel;
+  final bool recordedByCommittee;
+  final String? senderName;
+  final DateTime? paidAtDateWib;
+  final String? receiverLabel;
+  final String? reversalReason;
+
   /// Individual receipt items when a citizen uploads multiple transfer receipts
   /// in a single grouped verification packet (`#13`).
   final List<ReceiptProofItem> receiptItems;
@@ -240,6 +341,13 @@ class PaymentSubmission {
 
   /// AB-08: pengurus sudah membuka batas perbaikan untuk bukti ini.
   final bool revisionLimitReset;
+
+  String? get notes => note;
+  bool get isCommitteeRecorded =>
+      recordedByCommittee || paymentChannel != PaymentChannel.residentApp;
+  bool get isCommitteeTransfer =>
+      paymentChannel == PaymentChannel.committeeTransfer;
+  bool get isCommitteeCash => paymentChannel == PaymentChannel.committeeCash;
 
   bool get needsDuplicateReview =>
       status == PaymentStatus.pending &&
@@ -257,6 +365,17 @@ class PaymentSubmission {
     String? verifiedByName,
     DateTime? verifiedAtWib,
     String? receiptNumber,
+    String? note,
+    PaymentChannel? paymentChannel,
+    bool? recordedByCommittee,
+    String? senderName,
+    DateTime? paidAtDateWib,
+    String? receiverLabel,
+    String? reversalReason,
+    String? proofStoragePath,
+    String? proofSha256,
+    String? proofPerceptualSig,
+    String? bankReference,
     bool? mutationMatched,
     bool? isFlaggedSuspicious,
     String? suspiciousReason,
@@ -276,11 +395,11 @@ class PaymentSubmission {
       uniqueCodeIdr: uniqueCodeIdr,
       totalTransferIdr: totalTransferIdr,
       submittedAtWib: submittedAtWib,
-      proofSha256: proofSha256,
-      proofPerceptualSig: proofPerceptualSig,
+      proofSha256: proofSha256 ?? this.proofSha256,
+      proofPerceptualSig: proofPerceptualSig ?? this.proofPerceptualSig,
       proofImageBytes: proofImageBytes ?? this.proofImageBytes,
-      proofStoragePath: proofStoragePath,
-      bankReference: bankReference,
+      proofStoragePath: proofStoragePath ?? this.proofStoragePath,
+      bankReference: bankReference ?? this.bankReference,
       ocrAmountIdr: ocrAmountIdr,
       ocrDateText: ocrDateText,
       ocrStatusLabel: ocrStatusLabel,
@@ -293,7 +412,13 @@ class PaymentSubmission {
       verifiedByName: verifiedByName ?? this.verifiedByName,
       verifiedAtWib: verifiedAtWib ?? this.verifiedAtWib,
       receiptNumber: receiptNumber ?? this.receiptNumber,
-      note: note,
+      note: note ?? this.note,
+      paymentChannel: paymentChannel ?? this.paymentChannel,
+      recordedByCommittee: recordedByCommittee ?? this.recordedByCommittee,
+      senderName: senderName ?? this.senderName,
+      paidAtDateWib: paidAtDateWib ?? this.paidAtDateWib,
+      receiverLabel: receiverLabel ?? this.receiverLabel,
+      reversalReason: reversalReason ?? this.reversalReason,
       proofCheckScore: proofCheckScore,
       proofCheckVerdict: proofCheckVerdict,
       proofCheckReasons: proofCheckReasons,
