@@ -275,8 +275,29 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  HeroOverline('Ringkasan iuran $_selectedYear'),
-                  const SizedBox(height: 4),
+                  Row(
+                    children: <Widget>[
+                      const Expanded(child: HeroOverline('Ringkasan iuran')),
+                      for (final year in <int>[_baseYear, _baseYear + 1])
+                        _HeroYearTab(
+                          key: ValueKey<String>('tagihan_year_$year'),
+                          year: year,
+                          selected: _selectedYear == year,
+                          onTap: () => setState(() {
+                            _selectedYear = year;
+                            final nowMonth = BillingMonth.fromWib(
+                              widget.repository.nowWib,
+                            );
+                            _selectedMonth = year == _baseYear
+                                ? (nowMonth.year == _baseYear
+                                      ? nowMonth
+                                      : BillingMonth(_baseYear, 12))
+                                : BillingMonth(year, 1);
+                          }),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
                   Text(
                     '$paidCount dari 12 bulan lunas',
                     style: AppTypography.title(
@@ -335,45 +356,17 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: <Widget>[
-                      ChoiceChip(
-                        label: Text('$_baseYear'),
-                        selected: _selectedYear == _baseYear,
-                        onSelected: (_) {
-                          final nowMonth = BillingMonth.fromWib(
-                            widget.repository.nowWib,
-                          );
-                          setState(() {
-                            _selectedYear = _baseYear;
-                            _selectedMonth = nowMonth.year == _baseYear
-                                ? nowMonth
-                                : BillingMonth(_baseYear, 12);
-                          });
-                        },
+                  if (house.creditBalanceIdr > 0) ...<Widget>[
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: StatusPill(
+                        label:
+                            'Titipan ${RupiahFormatter.format(house.creditBalanceIdr)}',
+                        tone: SemanticTone.success,
                       ),
-                      ChoiceChip(
-                        label: Text('${_baseYear + 1}'),
-                        selected: _selectedYear == _baseYear + 1,
-                        onSelected: (_) {
-                          setState(() {
-                            _selectedYear = _baseYear + 1;
-                            _selectedMonth = BillingMonth(_baseYear + 1, 1);
-                          });
-                        },
-                      ),
-                      if (house.creditBalanceIdr > 0)
-                        StatusPill(
-                          label:
-                              'Titipan ${RupiahFormatter.format(house.creditBalanceIdr)}',
-                          tone: SemanticTone.success,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   GridView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
@@ -1665,16 +1658,24 @@ class _PayDuesViewState extends State<PayDuesView> {
     ),
   );
 
-  Widget _sectionLabel(String text) => Padding(
+  Widget _sectionLabel(String text, int step) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
-    child: Text(
-      text,
-      style: TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.1,
-        color: AppColors.textPrimary,
-      ),
+    child: Row(
+      children: <Widget>[
+        _StepBadge(step),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.1,
+              color: AppColors.textPrimary,
+            ),
+          ),
+        ),
+      ],
     ),
   );
 
@@ -1700,7 +1701,7 @@ class _PayDuesViewState extends State<PayDuesView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        _sectionLabel(l10n.payMonthsLabel),
+        _sectionLabel(l10n.payMonthsLabel, 1),
         // Equal-height chips that grow together when a label wraps.
         IntrinsicHeight(
           child: Row(
@@ -1750,7 +1751,7 @@ class _PayDuesViewState extends State<PayDuesView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        _sectionLabel(context.l10n.payBankLabel),
+        _sectionLabel(context.l10n.payBankLabel, 2),
         LayoutBuilder(
           builder: (context, constraints) {
             final perRow = accounts.length > 1 && constraints.maxWidth >= 560
@@ -2113,11 +2114,7 @@ class _PayDuesViewState extends State<PayDuesView> {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(
-                Icons.upload_file_outlined,
-                size: 20,
-                color: AppColors.textPrimary,
-              ),
+              const _StepBadge(3),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -2779,6 +2776,87 @@ class _MonthCountChip extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Numbered dot that turns the Bayar page into three visible steps.
+class _StepBadge extends StatelessWidget {
+  const _StepBadge(this.step);
+
+  final int step;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Container(
+        width: 24,
+        height: 24,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.primary,
+          shape: BoxShape.circle,
+        ),
+        child: Text(
+          '$step',
+          style: AppTypography.amount(
+            fontSize: 14,
+          ).copyWith(color: AppColors.onPrimary, height: 1),
+        ),
+      ),
+    );
+  }
+}
+
+/// Compact year switch on the dark Tagihan hero.
+class _HeroYearTab extends StatelessWidget {
+  const _HeroYearTab({
+    super.key,
+    required this.year,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final int year;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        borderRadius: BorderRadius.circular(999),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: selected ? AppColors.accent : Colors.transparent,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                '$year',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: AppTypography.tabular,
+                  color: selected
+                      ? AppColors.accentInk
+                      : AppColors.textOnDarkMuted,
+                ),
               ),
             ),
           ),
