@@ -203,34 +203,28 @@ class WargaHomeView extends StatelessWidget {
               totalDueIdr: totalDueIdr,
               paidCount: progress.paidCount,
               activeHouseCount: progress.activeHouseCount,
-              unpaidCount: progress.unpaidCount,
               onPayTap: () => nav.push(AppRoute.wargaBayar),
               onProgressTap: () => nav.push(AppRoute.wargaStatusRumah),
             ),
             const SizedBox(height: 12),
+            // Tagihan and Lapor already live in the bottom bar, so the
+            // shortcuts only lead where the bar does not.
             IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   _QuickTile(
-                    key: const ValueKey<String>('quick_tagihan'),
-                    icon: Icons.receipt_long_outlined,
-                    label: AppStrings.current.quickTileBills,
-                    onTap: () => nav.push(AppRoute.wargaTagihan),
-                  ),
-                  const SizedBox(width: 8),
-                  _QuickTile(
-                    key: const ValueKey<String>('quick_lapor'),
-                    icon: Icons.photo_camera_outlined,
-                    label: AppStrings.current.quickTileReport,
-                    onTap: () => nav.push(AppRoute.wargaLapor),
-                  ),
-                  const SizedBox(width: 8),
-                  _QuickTile(
                     key: const ValueKey<String>('quick_kas'),
-                    icon: Icons.trending_up_rounded,
+                    icon: Icons.account_balance_wallet_outlined,
                     label: AppStrings.current.quickTileCash,
                     onTap: () => nav.push(AppRoute.wargaKas),
+                  ),
+                  const SizedBox(width: 8),
+                  _QuickTile(
+                    key: const ValueKey<String>('quick_info'),
+                    icon: Icons.videocam_outlined,
+                    label: AppStrings.current.quickTileInfo,
+                    onTap: () => nav.push(AppRoute.wargaInfo),
                   ),
                   if (hasGuardSchedule) ...<Widget>[
                     const SizedBox(width: 8),
@@ -304,7 +298,6 @@ class WargaHomeView extends StatelessWidget {
                       ),
                     );
                 },
-                onInfoTap: () => nav.push(AppRoute.wargaInfo),
                 guest: guestCard,
               ),
             if (hasGuardSchedule) ...<Widget>[
@@ -411,7 +404,6 @@ class _DuesHeroCard extends StatelessWidget {
     required this.totalDueIdr,
     required this.paidCount,
     required this.activeHouseCount,
-    required this.unpaidCount,
     required this.onPayTap,
     required this.onProgressTap,
   });
@@ -421,7 +413,6 @@ class _DuesHeroCard extends StatelessWidget {
   final int totalDueIdr;
   final int paidCount;
   final int activeHouseCount;
-  final int unpaidCount;
   final VoidCallback onPayTap;
   final VoidCallback onProgressTap;
 
@@ -509,21 +500,23 @@ class _DuesHeroCard extends StatelessWidget {
                         : null,
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  isPaid
-                      ? AppStrings.current.heroPaidSubtitle
-                      : isPending
-                      ? AppStrings.current.heroPendingSubtitle
-                      : AppStrings.current.heroUnpaidSubtitle(unpaidCount),
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: mutedColor,
-                    height: 1.35,
+                // An open bill needs no sentence: the pill and the progress
+                // row below already say it.
+                if (isPaid || isPending) ...<Widget>[
+                  const SizedBox(height: 4),
+                  Text(
+                    isPaid
+                        ? AppStrings.current.heroPaidSubtitle
+                        : AppStrings.current.heroPendingSubtitle,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: mutedColor,
+                      height: 1.35,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 14),
+                ],
+                const SizedBox(height: 12),
                 InkWell(
                   key: const ValueKey<String>('home_all_houses_progress'),
                   onTap: () {
@@ -551,33 +544,18 @@ class _DuesHeroCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
-                            decoration: BoxDecoration(
-                              color: onHero.withAlpha(26),
-                              borderRadius: BorderRadius.circular(
-                                AppSpacing.buttonRadius,
-                              ),
+                          Text(
+                            AppStrings.current.viewStatusLink,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: linkColor,
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                Text(
-                                  AppStrings.current.viewStatusLink,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: linkColor,
-                                  ),
-                                ),
-                                const SizedBox(width: 2),
-                                Icon(
-                                  Icons.chevron_right_rounded,
-                                  size: 16,
-                                  color: linkColor,
-                                ),
-                              ],
-                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: linkColor,
                           ),
                         ],
                       ),
@@ -635,13 +613,11 @@ class _CurrentGuardCard extends StatelessWidget {
   const _CurrentGuardCard({
     required this.state,
     required this.onCallTap,
-    required this.onInfoTap,
     this.guest,
   });
 
   final GuardCurrentDisplayState state;
   final VoidCallback onCallTap;
-  final VoidCallback onInfoTap;
 
   /// Guest waiting at the gate, shown inside the card under the guard.
   final Widget? guest;
@@ -860,27 +836,6 @@ class _CurrentGuardCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Tooltip(
-                message: 'CCTV & Nomor Penting',
-                child: AppPressable(
-                  onTap: onInfoTap,
-                  borderRadius: BorderRadius.circular(AppSpacing.r(12)),
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AppColors.iconPlate,
-                      borderRadius: BorderRadius.circular(AppSpacing.r(12)),
-                    ),
-                    child: Icon(
-                      Icons.videocam_outlined,
-                      size: 20,
-                      color: AppColors.iconPlateInk,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Tooltip(
                 message:
                     '${state.phoneLabel} (${AppInputValidators.formatIndonesianPhone(state.phoneToCall)})',
                 child: AppPressable(
@@ -1013,21 +968,23 @@ class _QuickTile extends StatelessWidget {
         },
         borderRadius: BorderRadius.circular(AppSpacing.r(12)),
         child: AppSurfaceCard(
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 10),
           borderRadius: AppSpacing.r(12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              Icon(icon, size: 20, color: AppColors.textPrimary),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+              Icon(icon, size: 18, color: AppColors.primary),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
             ],
@@ -1040,6 +997,9 @@ class _QuickTile extends StatelessWidget {
 
 /// Who guards today and tomorrow (read only), so residents know the next
 /// guard without asking. Shown only once a schedule is published.
+///
+/// One row per shift with both days side by side, so the shift names and
+/// hours are written once instead of once per day.
 class _GuardScheduleTodayCard extends StatelessWidget {
   const _GuardScheduleTodayCard({required this.repository});
 
@@ -1049,32 +1009,98 @@ class _GuardScheduleTodayCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = repository.nowWib;
     final today = DateTime.utc(now.year, now.month, now.day);
+    final tomorrow = today.add(const Duration(days: 1));
+    final shifts = GuardScheduleDays.shiftsInOrder(repository);
+    final headStyle = TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.w700,
+      color: AppColors.textMuted,
+    );
+
+    Widget nameCell(DateTime day, ShiftConfig shift) {
+      final slot = GuardScheduleDays.slotFor(repository, day, shift.code);
+      final missing = slot == null || slot.guardId == null;
+      return Text(
+        slot == null
+            ? 'Belum ada'
+            : GuardScheduleDays.guardNameFor(repository, slot),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: missing ? FontWeight.w500 : FontWeight.w700,
+          color: missing ? AppColors.warningText : AppColors.textPrimary,
+        ),
+      );
+    }
+
     return AppSurfaceCard(
       key: const ValueKey<String>('home_guard_schedule_card'),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(
-                Icons.calendar_month_rounded,
-                size: 20,
-                color: AppColors.primary,
+              Expanded(
+                child: Text(
+                  'Jadwal satpam',
+                  style: TextStyle(
+                    fontFamily: AppTypography.displayFont,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-              const SizedBox(width: 8),
-              const Text(
-                'Jadwal satpam',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              SizedBox(
+                width: 86,
+                child: Text(AppStrings.current.scheduleToday, style: headStyle),
+              ),
+              SizedBox(
+                width: 86,
+                child: Text(
+                  AppStrings.current.scheduleTomorrow,
+                  style: headStyle,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          GuardScheduleDays(
-            repository: repository,
-            firstDay: today,
-            dayCount: 2,
-            dayLabel: (d) => d == today ? 'Hari ini' : 'Besok',
-          ),
+          const SizedBox(height: 6),
+          for (final s in shifts) ...<Widget>[
+            Divider(height: 1, color: AppColors.border),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: <InlineSpan>[
+                          TextSpan(
+                            text: s.label,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          TextSpan(text: '  ${s.timeRangeLabel}'),
+                        ],
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppColors.textSecondary,
+                        fontFeatures: AppTypography.tabular,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 86, child: nameCell(today, s)),
+                  SizedBox(width: 86, child: nameCell(tomorrow, s)),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

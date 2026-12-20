@@ -284,6 +284,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickTileRating => 'Rating';
 
   @override
+  String get quickTileInfo => 'Info';
+
+  @override
+  String get scheduleToday => 'Today';
+
+  @override
+  String get scheduleTomorrow => 'Tomorrow';
+
+  @override
+  String get menuGroupDues => 'Dues & finance';
+
+  @override
+  String get menuGroupComplex => 'Complex';
+
+  @override
+  String get menuGroupMyHouse => 'My house';
+
+  @override
+  String get menuGroupApp => 'App';
+
+  @override
   String get announcementRead => 'Read';
 
   @override

@@ -153,6 +153,13 @@ class AppStrings {
   String get quickTileReport => l10n.quickTileReport;
   String get quickTileCash => l10n.quickTileCash;
   String get quickTileRating => l10n.quickTileRating;
+  String get quickTileInfo => l10n.quickTileInfo;
+  String get scheduleToday => l10n.scheduleToday;
+  String get scheduleTomorrow => l10n.scheduleTomorrow;
+  String get menuGroupDues => l10n.menuGroupDues;
+  String get menuGroupComplex => l10n.menuGroupComplex;
+  String get menuGroupMyHouse => l10n.menuGroupMyHouse;
+  String get menuGroupApp => l10n.menuGroupApp;
   String get announcementRead => l10n.announcementRead;
   String get announcementNew => l10n.announcementNew;
 

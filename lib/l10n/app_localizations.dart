@@ -602,6 +602,48 @@ abstract class AppLocalizations {
   /// **'Rating'**
   String get quickTileRating;
 
+  /// No description provided for @quickTileInfo.
+  ///
+  /// In id, this message translates to:
+  /// **'Info'**
+  String get quickTileInfo;
+
+  /// No description provided for @scheduleToday.
+  ///
+  /// In id, this message translates to:
+  /// **'Hari ini'**
+  String get scheduleToday;
+
+  /// No description provided for @scheduleTomorrow.
+  ///
+  /// In id, this message translates to:
+  /// **'Besok'**
+  String get scheduleTomorrow;
+
+  /// No description provided for @menuGroupDues.
+  ///
+  /// In id, this message translates to:
+  /// **'Iuran & keuangan'**
+  String get menuGroupDues;
+
+  /// No description provided for @menuGroupComplex.
+  ///
+  /// In id, this message translates to:
+  /// **'Komplek'**
+  String get menuGroupComplex;
+
+  /// No description provided for @menuGroupMyHouse.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah saya'**
+  String get menuGroupMyHouse;
+
+  /// No description provided for @menuGroupApp.
+  ///
+  /// In id, this message translates to:
+  /// **'Aplikasi'**
+  String get menuGroupApp;
+
   /// No description provided for @announcementRead.
   ///
   /// In id, this message translates to:

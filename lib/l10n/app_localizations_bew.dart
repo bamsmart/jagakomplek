@@ -286,6 +286,27 @@ class AppLocalizationsBew extends AppLocalizations {
   String get quickTileRating => 'Rating';
 
   @override
+  String get quickTileInfo => 'Info';
+
+  @override
+  String get scheduleToday => 'Ari ini';
+
+  @override
+  String get scheduleTomorrow => 'Besok';
+
+  @override
+  String get menuGroupDues => 'Iuran & duit';
+
+  @override
+  String get menuGroupComplex => 'Komplek';
+
+  @override
+  String get menuGroupMyHouse => 'Rume aye';
+
+  @override
+  String get menuGroupApp => 'Aplikasi';
+
+  @override
   String get announcementRead => 'Udeh dibace';
 
   @override

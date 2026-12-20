@@ -538,115 +538,123 @@ class HouseProfileView extends StatelessWidget {
               ),
               const SizedBox(height: 12),
             ],
-            AppSurfaceCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: <Widget>[
-                  _MenuRow(
-                    icon: Icons.account_balance_wallet_outlined,
-                    label: context.l10n.menuCashAndReports,
-                    onTap: () => nav.push(AppRoute.wargaKas),
+            // Grouped by what the resident is looking for, so the hub
+            // reads as four short lists instead of one long one.
+            _MenuGroup(
+              title: context.l10n.menuGroupDues,
+              children: <Widget>[
+                _MenuRow(
+                  icon: Icons.account_balance_wallet_outlined,
+                  label: context.l10n.menuCashAndReports,
+                  onTap: () => nav.push(AppRoute.wargaKas),
+                ),
+                _MenuRow(
+                  icon: Icons.receipt_long_outlined,
+                  label: context.l10n.menuPaymentHistory,
+                  onTap: () => nav.push(AppRoute.wargaRiwayatBayar),
+                ),
+                _MenuRow(
+                  icon: Icons.grid_view_outlined,
+                  label: context.l10n.menuAllHousesCount(
+                    repository.houses.length,
                   ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    icon: Icons.receipt_long_outlined,
-                    label: context.l10n.menuPaymentHistory,
-                    onTap: () => nav.push(AppRoute.wargaRiwayatBayar),
+                  onTap: () => nav.push(AppRoute.wargaStatusRumah),
+                ),
+              ],
+            ),
+            _MenuGroup(
+              title: context.l10n.menuGroupComplex,
+              children: <Widget>[
+                _MenuRow(
+                  icon: Icons.campaign_outlined,
+                  label: context.l10n.menuAllAnnouncements,
+                  onTap: () => nav.push(AppRoute.wargaPengumuman),
+                ),
+                _MenuRow(
+                  icon: Icons.videocam_outlined,
+                  label: context.l10n.menuCctvAndContacts,
+                  onTap: () => nav.push(AppRoute.wargaInfo),
+                ),
+                _MenuRow(
+                  icon: Icons.star_outline,
+                  label: context.l10n.menuMonthlyGuardRating,
+                  onTap: () => nav.push(AppRoute.wargaRating),
+                ),
+                _MenuRow(
+                  icon: Icons.groups_outlined,
+                  label:
+                      repository
+                          .config
+                          .featureFlags
+                          .hasAnyCommunityModuleEnabled
+                      ? 'Modul komunitas warga (Aktif)'
+                      : 'Modul komunitas warga (Pilot)',
+                  onTap: () => nav.push(AppRoute.wargaKomunitas),
+                ),
+              ],
+            ),
+            _MenuGroup(
+              title: context.l10n.menuGroupMyHouse,
+              children: <Widget>[
+                _MenuRow(
+                  icon: Icons.person_add_outlined,
+                  label: context.l10n.menuRegisterTenant,
+                  onTap: () => nav.push(AppRoute.wargaSewa),
+                ),
+                _MenuRow(
+                  key: const ValueKey<String>('profile_titip_rumah_row'),
+                  icon: Icons.home_work_outlined,
+                  label: 'Titip rumah (rumah kosong)',
+                  onTap: () => nav.push(AppRoute.wargaTitipRumah),
+                ),
+                SwitchListTile.adaptive(
+                  contentPadding: const EdgeInsets.fromLTRB(16, 2, 12, 2),
+                  value: user.whatsappReminderEnabled,
+                  onChanged: repository.toggleWhatsappReminder,
+                  activeTrackColor: AppColors.successText,
+                  secondary: AppTintedIcon(
+                    icon: Icons.alarm_outlined,
+                    size: 32,
+                    iconSize: 17,
+                    borderRadius: AppSpacing.r(8),
                   ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    icon: Icons.grid_view_outlined,
-                    label: context.l10n.menuAllHousesCount(
-                      repository.houses.length,
+                  title: Text(
+                    'Pengingat iuran bulanan',
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: AppColors.textPrimary,
                     ),
-                    onTap: () => nav.push(AppRoute.wargaStatusRumah),
                   ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    icon: Icons.campaign_outlined,
-                    label: context.l10n.menuAllAnnouncements,
-                    onTap: () => nav.push(AppRoute.wargaPengumuman),
-                  ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    icon: Icons.videocam_outlined,
-                    label: context.l10n.menuCctvAndContacts,
-                    onTap: () => nav.push(AppRoute.wargaInfo),
-                  ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    icon: Icons.star_outline,
-                    label: context.l10n.menuMonthlyGuardRating,
-                    onTap: () => nav.push(AppRoute.wargaRating),
-                  ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    icon: Icons.person_add_outlined,
-                    label: context.l10n.menuRegisterTenant,
-                    onTap: () => nav.push(AppRoute.wargaSewa),
-                  ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    key: const ValueKey<String>('profile_titip_rumah_row'),
-                    icon: Icons.home_work_outlined,
-                    label: 'Titip rumah (rumah kosong)',
-                    onTap: () => nav.push(AppRoute.wargaTitipRumah),
-                  ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    icon: Icons.notifications_outlined,
-                    label: context.l10n.menuNotificationSettings,
-                    onTap: () => nav.push(AppRoute.wargaNotifikasi),
-                  ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    icon: Icons.groups_outlined,
-                    label:
-                        repository
-                            .config
-                            .featureFlags
-                            .hasAnyCommunityModuleEnabled
-                        ? 'Modul komunitas warga (Aktif)'
-                        : 'Modul komunitas warga (Pilot)',
-                    onTap: () => nav.push(AppRoute.wargaKomunitas),
-                  ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    icon: Icons.feedback_outlined,
-                    label: context.l10n.menuReportIssue,
-                    onTap: () => nav.push(AppRoute.wargaSaran),
-                  ),
-                  Divider(height: 1, color: AppColors.border),
-                  _MenuRow(
-                    icon: Icons.install_mobile_outlined,
-                    label: context.l10n.menuInstallGuide,
-                    onTap: () => nav.push(AppRoute.wargaPasang),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            AppSurfaceCard(
-              padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
-              child: SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                value: user.whatsappReminderEnabled,
-                onChanged: repository.toggleWhatsappReminder,
-                activeTrackColor: AppColors.successText,
-                title: Text(
-                  'Pengingat iuran bulanan',
-                  style: AppTypography.title(17, weight: FontWeight.w700),
-                ),
-                subtitle: Text(
-                  'Kirim pengingat saat awal bulan & mendekati tanggal 10',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: AppColors.textSecondary,
+                  subtitle: Text(
+                    'Awal bulan & menjelang tanggal 10',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
-            const SizedBox(height: 12),
+            _MenuGroup(
+              title: context.l10n.menuGroupApp,
+              children: <Widget>[
+                _MenuRow(
+                  icon: Icons.notifications_outlined,
+                  label: context.l10n.menuNotificationSettings,
+                  onTap: () => nav.push(AppRoute.wargaNotifikasi),
+                ),
+                _MenuRow(
+                  icon: Icons.feedback_outlined,
+                  label: context.l10n.menuReportIssue,
+                  onTap: () => nav.push(AppRoute.wargaSaran),
+                ),
+                _MenuRow(
+                  icon: Icons.install_mobile_outlined,
+                  label: context.l10n.menuInstallGuide,
+                  onTap: () => nav.push(AppRoute.wargaPasang),
+                ),
+              ],
+            ),
             if (!repository.isDemoMode &&
                 AppSessionScope.maybeOf(context)?.cloudAuth != null)
               _CloudComplexSwitcherCard(
@@ -1240,16 +1248,16 @@ class _MenuRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
         child: Row(
           children: <Widget>[
             AppTintedIcon(
               icon: icon,
-              size: 36,
-              iconSize: 18,
+              size: 32,
+              iconSize: 17,
               borderRadius: AppSpacing.r(8),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 14),
             Expanded(
               child: Text(
                 label,
@@ -1257,9 +1265,52 @@ class _MenuRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Icon(Icons.chevron_right, color: AppColors.textSecondary),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: AppColors.textMuted,
+            ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A titled card of menu rows on the Lainnya hub, divided by hairlines.
+class _MenuGroup extends StatelessWidget {
+  const _MenuGroup({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+            child: Text(
+              title,
+              style: AppTypography.title(15, weight: FontWeight.w700),
+            ),
+          ),
+          AppSurfaceCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: <Widget>[
+                for (var i = 0; i < children.length; i++) ...<Widget>[
+                  if (i > 0)
+                    Divider(height: 1, indent: 62, color: AppColors.border),
+                  children[i],
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
