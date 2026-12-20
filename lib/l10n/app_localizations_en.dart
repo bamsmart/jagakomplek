@@ -293,16 +293,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scheduleTomorrow => 'Tomorrow';
 
   @override
-  String get menuGroupDues => 'Dues & finance';
-
-  @override
-  String get menuGroupComplex => 'Complex';
-
-  @override
-  String get menuGroupMyHouse => 'My house';
-
-  @override
-  String get menuGroupApp => 'App';
+  String get menuGroupApp => 'Settings & more';
 
   @override
   String get announcementRead => 'Read';

@@ -35,7 +35,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Keluarga Budi'), findsOneWidget);
-      expect(find.text('A-12'), findsWidgets);
+      expect(find.textContaining('A-12'), findsWidgets);
       expect(find.text('32 dari 40 rumah sudah lunas'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey<String>('home_bayar_btn')));

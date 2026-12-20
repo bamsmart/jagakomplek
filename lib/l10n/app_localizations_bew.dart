@@ -295,16 +295,7 @@ class AppLocalizationsBew extends AppLocalizations {
   String get scheduleTomorrow => 'Besok';
 
   @override
-  String get menuGroupDues => 'Iuran & duit';
-
-  @override
-  String get menuGroupComplex => 'Komplek';
-
-  @override
-  String get menuGroupMyHouse => 'Rume aye';
-
-  @override
-  String get menuGroupApp => 'Aplikasi';
+  String get menuGroupApp => 'Setelan & laennye';
 
   @override
   String get announcementRead => 'Udeh dibace';

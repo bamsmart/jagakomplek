@@ -85,7 +85,7 @@ void main() {
     });
 
     for (final variant in AppThemeVariant.values) {
-      testWidgets('warga home shows the on-duty face (${variant.id})', (
+      testWidgets('info komplek shows the on-duty face (${variant.id})', (
         tester,
       ) async {
         AppThemeController.instance.debugSet(variant);
@@ -104,12 +104,15 @@ void main() {
         repo.setGuardPhoto(guardId: _onDutyGuard(repo).id, photoBytes: _png);
         repo.switchDemoAccount(budi);
 
+        final nav = AppNavigationController();
+        addTearDown(nav.dispose);
         await tester.pumpWidget(
-          JagaKomplekApp(
-            repository: repo,
-            navController: AppNavigationController(),
-          ),
+          JagaKomplekApp(repository: repo, navController: nav),
         );
+        await tester.pumpAndSettle();
+        // The on-duty card lives on Info komplek (Beranda only shows it
+        // when nobody is at the post).
+        nav.push(AppRoute.wargaInfo);
         await tester.pumpAndSettle();
 
         final portrait = find.byKey(const Key('current_guard_portrait'));
