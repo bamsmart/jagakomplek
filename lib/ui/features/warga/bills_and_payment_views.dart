@@ -191,6 +191,44 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
         .where((b) => b.houseId == house.id && openMonths.contains(b.month))
         .fold<int>(0, (s, b) => s + b.remainingIdr);
 
+    // One look per month status, shared by the grid tiles and the legend.
+    (Color, Color, IconData, String) statusStyle(BillingMonth m) =>
+        switch (yearStatuses[m]!) {
+          BillStatus.paid => (
+            AppColors.successBg,
+            AppColors.successText,
+            Icons.check_circle,
+            'Lunas',
+          ),
+          BillStatus.pendingVerification => (
+            AppColors.warningBg,
+            AppColors.warningText,
+            Icons.schedule,
+            'Tunggu',
+          ),
+          BillStatus.unpaid when m.isAfter(nowMonth) => (
+            AppColors.surfaceSubtle,
+            AppColors.textSecondary,
+            Icons.event_available,
+            'Muka',
+          ),
+          BillStatus.unpaid => (
+            AppColors.dangerBg,
+            AppColors.dangerText,
+            Icons.cancel,
+            'Belum',
+          ),
+          BillStatus.exempt => (
+            AppColors.surfaceSubtle,
+            AppColors.textSecondary,
+            Icons.remove_circle_outline,
+            '—',
+          ),
+        };
+    final legend = <(Color, Color, IconData, String)>{
+      for (final m in yearStatuses.keys) statusStyle(m),
+    };
+
     final l10n = context.l10n;
     return WargaShell(
       nav: widget.nav,
@@ -332,17 +370,6 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                           label:
                               'Titipan ${RupiahFormatter.format(house.creditBalanceIdr)}',
                           tone: SemanticTone.success,
-                        )
-                      else
-                        Padding(
-                          padding: const EdgeInsets.only(left: 4, top: 10),
-                          child: Text(
-                            'Ketuk bulan untuk detail',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
                         ),
                     ],
                   ),
@@ -355,114 +382,83 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                       crossAxisCount: 4,
                       crossAxisSpacing: 8,
                       mainAxisSpacing: 8,
-                      // Two short lines (month, status); grows with the system
+                      // Month name over a status icon; grows with the system
                       // text size so nothing is cut (P2.3).
                       mainAxisExtent: math.max(
-                        58,
-                        MediaQuery.textScalerOf(context).scale(14) * 1.3 * 2 +
-                            20,
+                        56,
+                        MediaQuery.textScalerOf(context).scale(15) * 1.3 + 32,
                       ),
                     ),
                     itemBuilder: (context, index) {
                       final m = BillingMonth(_selectedYear, index + 1);
-                      final status = yearStatuses[m]!;
                       final isSelected = m == _selectedMonth;
-
-                      final (
-                        Color bg,
-                        Color fg,
-                        IconData icon,
-                        String shortText,
-                      ) = switch (status) {
-                        BillStatus.paid => (
-                          AppColors.successBg,
-                          AppColors.successText,
-                          Icons.check_circle,
-                          'Lunas',
-                        ),
-                        BillStatus.pendingVerification => (
-                          AppColors.warningBg,
-                          AppColors.warningText,
-                          Icons.schedule,
-                          'Tunggu',
-                        ),
-                        BillStatus.unpaid when m.isAfter(nowMonth) => (
-                          AppColors.surfaceSubtle,
-                          AppColors.textSecondary,
-                          Icons.event_available,
-                          'Muka',
-                        ),
-                        BillStatus.unpaid => (
-                          AppColors.dangerBg,
-                          AppColors.dangerText,
-                          Icons.cancel,
-                          'Belum',
-                        ),
-                        BillStatus.exempt => (
-                          AppColors.surfaceSubtle,
-                          AppColors.textSecondary,
-                          Icons.remove_circle_outline,
-                          '—',
-                        ),
-                      };
-
-                      return AppPressable(
-                        key: ValueKey<String>('calendar_month_${m.isoMonth}'),
-                        onTap: () => setState(() => _selectedMonth = m),
-                        borderRadius: BorderRadius.circular(AppSpacing.r(12)),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 220),
-                          curve: Curves.easeOutCubic,
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          decoration: BoxDecoration(
-                            color: bg,
-                            borderRadius: BorderRadius.circular(
-                              AppSpacing.r(12),
-                            ),
-                            border: Border.all(
-                              color: isSelected
-                                  ? AppColors.darkInk
-                                  : Colors.transparent,
-                              width: 2,
-                            ),
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: <Widget>[
-                              Text(
-                                m.shortName,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                  color: fg,
-                                ),
+                      final (bg, fg, icon, shortText) = statusStyle(m);
+                      return Semantics(
+                        label: '${m.label}: $shortText',
+                        button: true,
+                        selected: isSelected,
+                        excludeSemantics: true,
+                        child: AppPressable(
+                          key: ValueKey<String>('calendar_month_${m.isoMonth}'),
+                          onTap: () => setState(() => _selectedMonth = m),
+                          borderRadius: BorderRadius.circular(AppSpacing.r(12)),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            decoration: BoxDecoration(
+                              color: bg,
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.r(12),
                               ),
-                              const SizedBox(height: 2),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: <Widget>[
-                                  Icon(icon, size: 13, color: fg),
-                                  const SizedBox(width: 3),
-                                  Flexible(
-                                    child: Text(
-                                      shortText,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.fade,
-                                      softWrap: false,
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w700,
-                                        color: fg,
-                                      ),
-                                    ),
+                              border: Border.all(
+                                color: isSelected
+                                    ? AppColors.darkInk
+                                    : Colors.transparent,
+                                width: 2,
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: <Widget>[
+                                Text(
+                                  m.shortName,
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    color: fg,
                                   ),
-                                ],
-                              ),
-                            ],
+                                ),
+                                const SizedBox(height: 4),
+                                Icon(icon, size: 16, color: fg),
+                              ],
+                            ),
                           ),
                         ),
                       );
                     },
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 14,
+                    runSpacing: 6,
+                    children: <Widget>[
+                      for (final (_, fg, icon, label) in legend)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Icon(icon, size: 14, color: fg),
+                            const SizedBox(width: 4),
+                            Text(
+                              label,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
                   ),
                 ],
               ),
@@ -476,11 +472,16 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                   Row(
                     children: <Widget>[
                       Expanded(
-                        child: Text(
-                          'Rincian ${_selectedMonth.label}',
-                          style: AppTypography.title(
-                            17,
-                            weight: FontWeight.w700,
+                        child: Semantics(
+                          header: true,
+                          label: 'Rincian ${_selectedMonth.label}',
+                          excludeSemantics: true,
+                          child: Text(
+                            _selectedMonth.label,
+                            style: AppTypography.title(
+                              17,
+                              weight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
@@ -2374,8 +2375,8 @@ class _PayDuesViewState extends State<PayDuesView> {
                       ),
                     ),
                     Positioned(
-                      right: -4,
-                      bottom: -4,
+                      right: 3,
+                      bottom: 3,
                       child: Container(
                         padding: const EdgeInsets.all(3),
                         decoration: BoxDecoration(
