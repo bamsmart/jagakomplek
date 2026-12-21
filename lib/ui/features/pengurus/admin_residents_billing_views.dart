@@ -8,6 +8,7 @@ import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
@@ -103,6 +104,10 @@ class _AdminHousesResidentsSectionState
             inPlaceIfSameComplex: true,
           );
         }
+      } else if (!widget.repository.isDemoMode) {
+        // A real complex without a server connection: never keep the change
+        // on this phone only, it would be gone on the next start.
+        error = BackendEnvironment.serverNotReadyMessage;
       } else {
         if (addressChanged) {
           final res = widget.repository.updateHouseAddress(

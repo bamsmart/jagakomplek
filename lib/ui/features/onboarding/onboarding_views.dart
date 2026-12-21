@@ -271,7 +271,7 @@ class _CreateComplexViewState extends State<CreateComplexView> {
         // here is applied right after (bills of later months are removed).
         if (_duesMonths != 12) {
           final created = createdRes.valueOrNull!;
-          await cloudAuth.rpcGateway.setDuesPeriod(
+          final periodRes = await cloudAuth.rpcGateway.setDuesPeriod(
             complexId: created.complexId,
             untilMonth: duesPeriodEnd(
               BillingMonth.fromWib(widget.repository.nowWib),
@@ -279,6 +279,17 @@ class _CreateComplexViewState extends State<CreateComplexView> {
             ),
           );
           if (!mounted) return;
+          if (periodRes.isFailure) {
+            // Without this the complex silently bills 12 months. A second tap
+            // is safe: the same operation id returns the same complex.
+            setState(
+              () => _error =
+                  'Komplek sudah dibuat, tetapi masa iuran $_duesMonths bulan '
+                  'belum tersimpan (${periodRes.errorOrNull!.message}). '
+                  'Ketuk tombol sekali lagi untuk mencoba lagi.',
+            );
+            return;
+          }
         }
         // The server is the source of truth: load what it saved (house,
         // account, this month's bill) instead of building data on the phone,
@@ -1218,6 +1229,12 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       }
     }
 
+    if (!widget.repository.isDemoMode) {
+      // A real complex without a server connection: joining on this phone
+      // only would be gone on the next start and never reach the server.
+      setState(() => _error = BackendEnvironment.serverNotReadyMessage);
+      return;
+    }
     final res = widget.repository.acceptCommitteeInvite(
       code: _activeCode,
       fullName: _name.text,
@@ -1698,6 +1715,12 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       }
     }
 
+    if (!widget.repository.isDemoMode) {
+      // A real complex without a server connection: joining on this phone
+      // only would be gone on the next start and never reach the server.
+      setState(() => _error = BackendEnvironment.serverNotReadyMessage);
+      return;
+    }
     final res = widget.repository.acceptGuardInvite(
       code: _activeCode,
       newPin: _pin.text,

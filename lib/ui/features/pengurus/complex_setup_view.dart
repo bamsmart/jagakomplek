@@ -7,6 +7,7 @@ import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/indonesian_banks.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
@@ -128,6 +129,12 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
       _error = null;
     });
     try {
+      if (rpc == null && !_repo.isDemoMode) {
+        // A real complex without a server connection: never keep the shift
+        // plan on this phone only, it would be gone on the next start.
+        setState(() => _error = BackendEnvironment.serverNotReadyMessage);
+        return;
+      }
       if (rpc == null) {
         final res = _repo.setShiftConfigsLocally(plan);
         if (res.isFailure) {
