@@ -3716,4 +3716,122 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get lmApprovalBadgeLegacy => 'Koreksi tunggakan lama';
+
+  @override
+  String lmAllYearsTotal(String amount, int count) {
+    return 'Total semua tunggakan: $amount ($count bln)';
+  }
+
+  @override
+  String lmPayArrears(int count) {
+    return 'Bayar tunggakan ($count bln)';
+  }
+
+  @override
+  String get lmDisputeBtn => 'Sudah bayar? Sanggah';
+
+  @override
+  String lmDisputeDialogTitle(String month) {
+    return 'Sanggah tagihan $month';
+  }
+
+  @override
+  String get lmDisputeDialogBody =>
+      'Ceritakan kapan dan ke siapa Anda membayar dulu. Pengurus akan mencocokkan dengan catatan lama.';
+
+  @override
+  String get lmDisputeReasonLabel => 'Keterangan (wajib)';
+
+  @override
+  String get lmDisputeSend => 'Kirim sanggahan';
+
+  @override
+  String get lmDisputeSent => 'Sanggahan terkirim. Pengurus akan memeriksanya.';
+
+  @override
+  String get lmDisputePending => 'Sanggahan Anda sedang diperiksa pengurus';
+
+  @override
+  String lmDisputeRejectedNote(String note) {
+    return 'Sanggahan sebelumnya ditolak: $note';
+  }
+
+  @override
+  String lmHomePaidButPrior(String month, int count) {
+    return '$month lunas · Masih ada $count bln tunggakan sebelumnya';
+  }
+
+  @override
+  String get lmReviewBanner =>
+      'Pengurus mencatat tunggakan lama untuk rumah Anda. Periksa, lalu sanggah bila sudah dibayar.';
+
+  @override
+  String lmReviewBannerDeadline(String date) {
+    return 'Batas sanggah: $date';
+  }
+
+  @override
+  String get lmReviewBannerAction => 'Periksa catatan';
+
+  @override
+  String lmQuickPayLegacy(int count) {
+    return 'Lunasi tunggakan lama ($count bln)';
+  }
+
+  @override
+  String lmQuickPayUntilNow(int count) {
+    return 'Semua sampai bulan ini ($count bln)';
+  }
+
+  @override
+  String lmSkipWarning(String months) {
+    return 'Masih ada tunggakan lebih lama ($months). Sebaiknya dilunasi lebih dulu.';
+  }
+
+  @override
+  String lmSplitInfo(int count) {
+    return 'Maksimal 24 bulan per transfer. Sisa $count bulan bisa dibayar di transfer berikutnya.';
+  }
+
+  @override
+  String get lmMatrixTab => 'Matriks Tahunan';
+
+  @override
+  String get lmMatrixAllBlocks => 'Semua blok';
+
+  @override
+  String get lmMatrixSearch => 'Cari nomor rumah';
+
+  @override
+  String get lmMatrixEmpty => 'Belum ada data untuk tahun ini.';
+
+  @override
+  String get lmMatrixLoadFailed => 'Gagal memuat matriks. Coba lagi.';
+
+  @override
+  String get lmLegendPaid => 'Lunas';
+
+  @override
+  String get lmLegendUnpaid => 'Belum bayar';
+
+  @override
+  String get lmLegendPartial => 'Kurang bayar';
+
+  @override
+  String get lmLegendPending => 'Menunggu';
+
+  @override
+  String get lmLegendExempt => 'Bebas';
+
+  @override
+  String get lmLegendNone => 'Belum terbit';
+
+  @override
+  String get lmMatrixHint => 'Status iuran tiap rumah, tanpa nominal.';
+
+  @override
+  String get lmPasteExample => 'B2 ❌ Agu Sep Okt Des\nC1 ❌ Des';
+
+  @override
+  String get lmMatrixThisMonth => 'Bulan ini';
 }

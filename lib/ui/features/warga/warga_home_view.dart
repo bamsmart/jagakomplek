@@ -48,6 +48,13 @@ class WargaHomeView extends StatelessWidget {
     final totalDueIdr = monthBills.fold<int>(0, (s, b) => s + b.remainingIdr);
     final totalPaidIdr = monthBills.fold<int>(0, (s, b) => s + b.paidAmountIdr);
     final progress = repository.collectionProgressForMonth(currentMonth);
+    // ML-20: earlier months (other years, pre-app) still owed.
+    final arrears = repository.arrearsForHouse(house.id);
+    final showReviewBanner =
+        repository.legacyReviewOpen &&
+        repository
+            .legacyBillsForHouse(house.id)
+            .any((b) => b.origin.isLegacyDebt);
     final unreadCount = repository.announcements
         .where((a) => !a.readHouseIds.contains(house.id))
         .length;
@@ -207,9 +214,18 @@ class WargaHomeView extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
+            if (showReviewBanner) ...<Widget>[
+              _LegacyReviewBanner(
+                deadline: repository.legacySettings.disputeDeadline,
+                onTap: () => nav.push(AppRoute.wargaTagihan),
+              ),
+              const SizedBox(height: 10),
+            ],
             _DuesHeroCard(
               houseStatus: houseStatus,
               monthLabel: currentMonth.label,
+              priorArrearsCount: arrears.priorMonths.length,
+              priorArrearsIdr: arrears.priorIdr,
               totalDueIdr: totalDueIdr,
               totalPaidIdr: totalPaidIdr,
               paidCount: progress.paidCount,
@@ -314,6 +330,8 @@ class _DuesHeroCard extends StatelessWidget {
   const _DuesHeroCard({
     required this.houseStatus,
     required this.monthLabel,
+    this.priorArrearsCount = 0,
+    this.priorArrearsIdr = 0,
     required this.totalDueIdr,
     this.totalPaidIdr = 0,
     required this.paidCount,
@@ -325,6 +343,10 @@ class _DuesHeroCard extends StatelessWidget {
 
   final BillStatus houseStatus;
   final String monthLabel;
+
+  /// Open months before this one (earlier years included).
+  final int priorArrearsCount;
+  final int priorArrearsIdr;
   final int totalDueIdr;
   final int totalPaidIdr;
   final int paidCount;
@@ -335,7 +357,11 @@ class _DuesHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isPaid = houseStatus == BillStatus.paid;
+    final monthPaid = houseStatus == BillStatus.paid;
+    final hasPrior = priorArrearsCount > 0;
+    // A paid month never shows green while earlier months are still owed.
+    final isPaid = monthPaid && !hasPrior;
+    final paidButPrior = monthPaid && hasPrior;
     final isPending = houseStatus == BillStatus.pendingVerification;
     final heroColor = isPaid
         ? AppColors.heroPaid
@@ -385,12 +411,13 @@ class _DuesHeroCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     StatusPill(
-                      label: isPaid
+                      key: const ValueKey<String>('home_month_status_pill'),
+                      label: monthPaid
                           ? AppStrings.current.statusPaid
                           : isPending
                           ? AppStrings.current.statusPendingShort
                           : AppStrings.current.statusUnpaidShort,
-                      tone: isPaid
+                      tone: monthPaid
                           ? SemanticTone.success
                           : isPending
                           ? SemanticTone.warning
@@ -402,11 +429,14 @@ class _DuesHeroCard extends StatelessWidget {
                 Text(
                   isPaid
                       ? AppStrings.current.heroPaidTitle
+                      : paidButPrior
+                      ? RupiahFormatter.format(priorArrearsIdr)
                       : isPending
                       ? AppStrings.current.heroPendingTitle
-                      : RupiahFormatter.format(totalDueIdr),
+                      : RupiahFormatter.format(totalDueIdr + priorArrearsIdr),
+                  key: const ValueKey<String>('home_hero_amount'),
                   style: AppTypography.displayAmount(
-                    fontSize: isPending ? 22 : 30,
+                    fontSize: isPending && !paidButPrior ? 22 : 30,
                     // Kawung: the open bill reads in gold on the navy hero.
                     color:
                         !isPaid &&
@@ -419,8 +449,19 @@ class _DuesHeroCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
+                  key: const ValueKey<String>('home_hero_subtitle'),
                   isPaid
                       ? AppStrings.current.heroPaidSubtitle
+                      : paidButPrior
+                      ? context.l10n.lmHomePaidButPrior(
+                          monthLabel,
+                          priorArrearsCount,
+                        )
+                      : hasPrior && !isPending
+                      ? context.l10n.lmAllYearsTotal(
+                          RupiahFormatter.format(totalDueIdr + priorArrearsIdr),
+                          priorArrearsCount + (totalDueIdr > 0 ? 1 : 0),
+                        )
                       : isPending
                       ? AppStrings.current.heroPendingSubtitle
                       : totalPaidIdr > 0
@@ -524,7 +565,7 @@ class _DuesHeroCard extends StatelessWidget {
                   const SizedBox(height: 14),
                   AppPrimaryButton(
                     key: const ValueKey<String>('home_bayar_btn'),
-                    label: isPending
+                    label: isPending && !hasPrior
                         ? AppStrings.current.viewBillDetails
                         : AppStrings.current.payNow,
                     trailingIcon: Icons.arrow_forward_rounded,
@@ -668,6 +709,66 @@ class _QuickTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// ML-20: the committee recorded pre-app arrears for this house and the
+/// review window is still open, so the resident can check and dispute them.
+class _LegacyReviewBanner extends StatelessWidget {
+  const _LegacyReviewBanner({required this.deadline, required this.onTap});
+
+  final DateTime? deadline;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final d = deadline;
+    return AppSurfaceCard(
+      key: const ValueKey<String>('home_legacy_review_banner'),
+      backgroundColor: AppColors.warningBg,
+      borderColor: AppColors.warningBorder,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Icon(Icons.fact_check_outlined, color: AppColors.warningText),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  l10n.lmReviewBanner,
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.warningText,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (d != null) ...<Widget>[
+            const SizedBox(height: 6),
+            Text(
+              l10n.lmReviewBannerDeadline(WibDateTime.formatDayMonthYear(d)),
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const ValueKey<String>('home_legacy_review_btn'),
+              onPressed: onTap,
+              icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+              label: Text(l10n.lmReviewBannerAction),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -6247,6 +6247,198 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Koreksi tunggakan lama'**
   String get lmApprovalBadgeLegacy;
+
+  /// No description provided for @lmAllYearsTotal.
+  ///
+  /// In id, this message translates to:
+  /// **'Total semua tunggakan: {amount} ({count} bln)'**
+  String lmAllYearsTotal(String amount, int count);
+
+  /// No description provided for @lmPayArrears.
+  ///
+  /// In id, this message translates to:
+  /// **'Bayar tunggakan ({count} bln)'**
+  String lmPayArrears(int count);
+
+  /// No description provided for @lmDisputeBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Sudah bayar? Sanggah'**
+  String get lmDisputeBtn;
+
+  /// No description provided for @lmDisputeDialogTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Sanggah tagihan {month}'**
+  String lmDisputeDialogTitle(String month);
+
+  /// No description provided for @lmDisputeDialogBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Ceritakan kapan dan ke siapa Anda membayar dulu. Pengurus akan mencocokkan dengan catatan lama.'**
+  String get lmDisputeDialogBody;
+
+  /// No description provided for @lmDisputeReasonLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Keterangan (wajib)'**
+  String get lmDisputeReasonLabel;
+
+  /// No description provided for @lmDisputeSend.
+  ///
+  /// In id, this message translates to:
+  /// **'Kirim sanggahan'**
+  String get lmDisputeSend;
+
+  /// No description provided for @lmDisputeSent.
+  ///
+  /// In id, this message translates to:
+  /// **'Sanggahan terkirim. Pengurus akan memeriksanya.'**
+  String get lmDisputeSent;
+
+  /// No description provided for @lmDisputePending.
+  ///
+  /// In id, this message translates to:
+  /// **'Sanggahan Anda sedang diperiksa pengurus'**
+  String get lmDisputePending;
+
+  /// No description provided for @lmDisputeRejectedNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Sanggahan sebelumnya ditolak: {note}'**
+  String lmDisputeRejectedNote(String note);
+
+  /// No description provided for @lmHomePaidButPrior.
+  ///
+  /// In id, this message translates to:
+  /// **'{month} lunas · Masih ada {count} bln tunggakan sebelumnya'**
+  String lmHomePaidButPrior(String month, int count);
+
+  /// No description provided for @lmReviewBanner.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengurus mencatat tunggakan lama untuk rumah Anda. Periksa, lalu sanggah bila sudah dibayar.'**
+  String get lmReviewBanner;
+
+  /// No description provided for @lmReviewBannerDeadline.
+  ///
+  /// In id, this message translates to:
+  /// **'Batas sanggah: {date}'**
+  String lmReviewBannerDeadline(String date);
+
+  /// No description provided for @lmReviewBannerAction.
+  ///
+  /// In id, this message translates to:
+  /// **'Periksa catatan'**
+  String get lmReviewBannerAction;
+
+  /// No description provided for @lmQuickPayLegacy.
+  ///
+  /// In id, this message translates to:
+  /// **'Lunasi tunggakan lama ({count} bln)'**
+  String lmQuickPayLegacy(int count);
+
+  /// No description provided for @lmQuickPayUntilNow.
+  ///
+  /// In id, this message translates to:
+  /// **'Semua sampai bulan ini ({count} bln)'**
+  String lmQuickPayUntilNow(int count);
+
+  /// No description provided for @lmSkipWarning.
+  ///
+  /// In id, this message translates to:
+  /// **'Masih ada tunggakan lebih lama ({months}). Sebaiknya dilunasi lebih dulu.'**
+  String lmSkipWarning(String months);
+
+  /// No description provided for @lmSplitInfo.
+  ///
+  /// In id, this message translates to:
+  /// **'Maksimal 24 bulan per transfer. Sisa {count} bulan bisa dibayar di transfer berikutnya.'**
+  String lmSplitInfo(int count);
+
+  /// No description provided for @lmMatrixTab.
+  ///
+  /// In id, this message translates to:
+  /// **'Matriks Tahunan'**
+  String get lmMatrixTab;
+
+  /// No description provided for @lmMatrixAllBlocks.
+  ///
+  /// In id, this message translates to:
+  /// **'Semua blok'**
+  String get lmMatrixAllBlocks;
+
+  /// No description provided for @lmMatrixSearch.
+  ///
+  /// In id, this message translates to:
+  /// **'Cari nomor rumah'**
+  String get lmMatrixSearch;
+
+  /// No description provided for @lmMatrixEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada data untuk tahun ini.'**
+  String get lmMatrixEmpty;
+
+  /// No description provided for @lmMatrixLoadFailed.
+  ///
+  /// In id, this message translates to:
+  /// **'Gagal memuat matriks. Coba lagi.'**
+  String get lmMatrixLoadFailed;
+
+  /// No description provided for @lmLegendPaid.
+  ///
+  /// In id, this message translates to:
+  /// **'Lunas'**
+  String get lmLegendPaid;
+
+  /// No description provided for @lmLegendUnpaid.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum bayar'**
+  String get lmLegendUnpaid;
+
+  /// No description provided for @lmLegendPartial.
+  ///
+  /// In id, this message translates to:
+  /// **'Kurang bayar'**
+  String get lmLegendPartial;
+
+  /// No description provided for @lmLegendPending.
+  ///
+  /// In id, this message translates to:
+  /// **'Menunggu'**
+  String get lmLegendPending;
+
+  /// No description provided for @lmLegendExempt.
+  ///
+  /// In id, this message translates to:
+  /// **'Bebas'**
+  String get lmLegendExempt;
+
+  /// No description provided for @lmLegendNone.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum terbit'**
+  String get lmLegendNone;
+
+  /// No description provided for @lmMatrixHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Status iuran tiap rumah, tanpa nominal.'**
+  String get lmMatrixHint;
+
+  /// No description provided for @lmPasteExample.
+  ///
+  /// In id, this message translates to:
+  /// **'B2 ❌ Agu Sep Okt Des\nC1 ❌ Des'**
+  String get lmPasteExample;
+
+  /// No description provided for @lmMatrixThisMonth.
+  ///
+  /// In id, this message translates to:
+  /// **'Bulan ini'**
+  String get lmMatrixThisMonth;
 }
 
 class _AppLocalizationsDelegate

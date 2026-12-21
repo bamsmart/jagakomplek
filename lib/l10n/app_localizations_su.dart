@@ -3715,4 +3715,122 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String get lmApprovalBadgeLegacy => 'Koréksi tunggakan heubeul';
+
+  @override
+  String lmAllYearsTotal(String amount, int count) {
+    return 'Total sadaya tunggakan: $amount ($count bln)';
+  }
+
+  @override
+  String lmPayArrears(int count) {
+    return 'Bayar tunggakan ($count bln)';
+  }
+
+  @override
+  String get lmDisputeBtn => 'Tos mayar? Sanggah';
+
+  @override
+  String lmDisputeDialogTitle(String month) {
+    return 'Sanggah tagihan $month';
+  }
+
+  @override
+  String get lmDisputeDialogBody =>
+      'Caritakeun iraha sareng ka saha anjeun mayar. Pangurus bakal nyocogkeun sareng catetan heubeul.';
+
+  @override
+  String get lmDisputeReasonLabel => 'Katerangan (wajib)';
+
+  @override
+  String get lmDisputeSend => 'Kirim sanggahan';
+
+  @override
+  String get lmDisputeSent => 'Sanggahan dikirim. Pangurus bakal mariksa.';
+
+  @override
+  String get lmDisputePending => 'Sanggahan anjeun nuju dipariksa pangurus';
+
+  @override
+  String lmDisputeRejectedNote(String note) {
+    return 'Sanggahan saméméhna ditolak: $note';
+  }
+
+  @override
+  String lmHomePaidButPrior(String month, int count) {
+    return '$month lunas · Masih aya $count bln tunggakan saméméhna';
+  }
+
+  @override
+  String get lmReviewBanner =>
+      'Pangurus nyatet tunggakan heubeul kanggo bumi anjeun. Pariksa, teras sanggah upami tos dibayar.';
+
+  @override
+  String lmReviewBannerDeadline(String date) {
+    return 'Wates sanggah: $date';
+  }
+
+  @override
+  String get lmReviewBannerAction => 'Pariksa catetan';
+
+  @override
+  String lmQuickPayLegacy(int count) {
+    return 'Lunasan tunggakan heubeul ($count bln)';
+  }
+
+  @override
+  String lmQuickPayUntilNow(int count) {
+    return 'Sadayana dugi ka bulan ieu ($count bln)';
+  }
+
+  @override
+  String lmSkipWarning(String months) {
+    return 'Masih aya tunggakan nu langkung lami ($months). Saéna dilunasan heula.';
+  }
+
+  @override
+  String lmSplitInfo(int count) {
+    return 'Paling seueur 24 bulan per transfer. Sésa $count bulan tiasa dibayar dina transfer salajengna.';
+  }
+
+  @override
+  String get lmMatrixTab => 'Matriks Taunan';
+
+  @override
+  String get lmMatrixAllBlocks => 'Sadaya blok';
+
+  @override
+  String get lmMatrixSearch => 'Milarian nomer bumi';
+
+  @override
+  String get lmMatrixEmpty => 'Teu acan aya data kanggo taun ieu.';
+
+  @override
+  String get lmMatrixLoadFailed => 'Gagal ngamuat matriks. Cobian deui.';
+
+  @override
+  String get lmLegendPaid => 'Lunas';
+
+  @override
+  String get lmLegendUnpaid => 'Teu acan mayar';
+
+  @override
+  String get lmLegendPartial => 'Kirang mayar';
+
+  @override
+  String get lmLegendPending => 'Ngantosan';
+
+  @override
+  String get lmLegendExempt => 'Bébas';
+
+  @override
+  String get lmLegendNone => 'Teu acan medal';
+
+  @override
+  String get lmMatrixHint => 'Status iuran unggal bumi, tanpa nominal.';
+
+  @override
+  String get lmPasteExample => 'B2 ❌ Agu Sep Okt Des\nC1 ❌ Des';
+
+  @override
+  String get lmMatrixThisMonth => 'Bulan ieu';
 }

@@ -15,6 +15,7 @@ import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/domain/engines/payment_proof_checks.dart';
 import 'package:jaga_komplek/domain/engines/receipt_likeness_checker.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
+import 'package:jaga_komplek/domain/models/legacy_migration_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
@@ -24,6 +25,8 @@ import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/payment_proof_viewer.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/features/pengurus/admin_legacy_migration_view.dart';
+import 'package:jaga_komplek/ui/features/warga/legacy_dispute_dialog.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
@@ -69,6 +72,17 @@ class PaymentDraftController extends ChangeNotifier {
   /// Month chip picked on Bayar iuran (oldest unpaid months first).
   int monthCount = 1;
 
+  /// Exact months picked elsewhere (a month on the calendar, or a quick
+  /// "Lunasi tunggakan lama" chip). `null` = use [monthCount] instead.
+  List<BillingMonth>? customMonths;
+
+  /// Pays exactly [months] on Bayar iuran (ML-22).
+  void pickMonths(List<BillingMonth> months) {
+    customMonths = (List<BillingMonth>.from(months.toSet())..sort());
+    amountEdited = false;
+    notifyListeners();
+  }
+
   /// Demo-only "proof attached" switch; `null` until the page first opens.
   bool? demoProofAttached;
   Uint8List? proofBytes;
@@ -92,6 +106,7 @@ class PaymentDraftController extends ChangeNotifier {
     amountEdited = false;
     noteText = '';
     monthCount = 1;
+    customMonths = null;
   }
 
   void updateDraft({
@@ -176,6 +191,67 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
     return fallback;
   }
 
+  /// "Sudah bayar? Sanggah" for one pre-app bill (ML-21).
+  Widget _legacyDisputeRow(BuildContext context, BillItem bill) {
+    final l10n = context.l10n;
+    final repo = widget.repository;
+    final pending = repo.pendingLegacyDisputeForBill(bill.id);
+    LegacyBillDispute? lastRejected;
+    for (final d in repo.legacyDisputes) {
+      if (d.billId != bill.id || d.status != LegacyDisputeStatus.rejected) {
+        continue;
+      }
+      if (lastRejected == null ||
+          d.createdAtUtc.isAfter(lastRejected.createdAtUtc)) {
+        lastRejected = d;
+      }
+    }
+    final note = lastRejected?.decisionNote?.trim();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          if (pending != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: StatusPill(
+                key: ValueKey<String>('w02_dispute_pending_${bill.id}'),
+                label: l10n.lmDisputePending,
+                tone: SemanticTone.warning,
+              ),
+            )
+          else ...<Widget>[
+            if (note != null && note.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  l10n.lmDisputeRejectedNote(note),
+                  style: TextStyle(fontSize: 14, color: AppColors.dangerText),
+                ),
+              ),
+            AppSecondaryButton(
+              key: ValueKey<String>('w02_dispute_btn_${bill.id}'),
+              label: l10n.lmDisputeBtn,
+              icon: Icons.gavel_rounded,
+              onPressed: () async {
+                final sent = await showLegacyDisputeDialog(
+                  context: context,
+                  bill: bill,
+                  backend: legacyBackendFor(context, repo),
+                );
+                if (!sent || !context.mounted) return;
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(SnackBar(content: Text(l10n.lmDisputeSent)));
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildCalendar(BuildContext context) {
     final house = widget.repository.currentHouse;
     final bills = widget.repository.bills
@@ -221,6 +297,25 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
     final openTotal = widget.repository.bills
         .where((b) => b.houseId == house.id && openMonths.contains(b.month))
         .fold<int>(0, (s, b) => s + b.remainingIdr);
+    // ML-21: arrears can sit in earlier years (pre-app months included).
+    final repo = widget.repository;
+    final arrears = repo.arrearsForHouse(house.id);
+    final years = <int>{
+      ...repo.billingYearsForHouse(house.id),
+      _baseYear,
+      _baseYear + 1,
+    }.toList()..sort();
+    int openInYear(int y) =>
+        arrears.openMonths.where((m) => m.year == y).length;
+    final hasArrearsOutsideYear = arrears.openMonths.any(
+      (m) => m.year != _selectedYear,
+    );
+    final reviewOpen = repo.legacyReviewOpen;
+    final disputable = <BillItem>[
+      for (final b in bills)
+        if (b.origin.isLegacyDebt && b.status == BillStatus.unpaid) b,
+    ];
+    final allLegacy = bills.isNotEmpty && bills.every((b) => b.isLegacy);
 
     // One look per month status, shared by the grid tiles and the legend.
     (Color, Color, IconData, String) statusStyle(BillingMonth m) =>
@@ -260,6 +355,27 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
       for (final m in yearStatuses.keys) statusStyle(m),
     };
 
+    final yearTabs = <Widget>[
+      for (final year in years)
+        _HeroYearTab(
+          key: ValueKey<String>('tagihan_year_$year'),
+          year: year,
+          badgeCount: year < nowMonth.year ? openInYear(year) : 0,
+          selected: _selectedYear == year,
+          onTap: () => setState(() {
+            _selectedYear = year;
+            final firstOpen = arrears.openMonths
+                .where((m) => m.year == year)
+                .firstOrNull;
+            _selectedMonth = year == nowMonth.year
+                ? nowMonth
+                : firstOpen ??
+                      (year < nowMonth.year
+                          ? BillingMonth(year, 12)
+                          : BillingMonth(year, 1));
+          }),
+        ),
+    ];
     final l10n = context.l10n;
     return WargaShell(
       nav: widget.nav,
@@ -285,6 +401,19 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                   bankAccountId: widget.draft.selectedBankAccountId,
                   transferIdr: transfer,
                 );
+                widget.draft.pickMonths(<BillingMonth>[_selectedMonth]);
+                widget.nav.push(AppRoute.wargaBayar);
+              },
+            )
+          : arrears.openMonths.isNotEmpty
+          ? AppPrimaryButton(
+              key: const ValueKey<String>('tagihan_bayar_tunggakan_btn'),
+              label: l10n.lmPayArrears(arrears.openMonths.length),
+              trailingIcon: Icons.arrow_forward_rounded,
+              backgroundColor: AppColors.accent,
+              foregroundColor: AppColors.accentInk,
+              onPressed: () {
+                widget.draft.pickMonths(arrears.openMonths);
                 widget.nav.push(AppRoute.wargaBayar);
               },
             )
@@ -306,28 +435,22 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      const Expanded(child: HeroOverline('Ringkasan iuran')),
-                      for (final year in <int>[_baseYear, _baseYear + 1])
-                        _HeroYearTab(
-                          key: ValueKey<String>('tagihan_year_$year'),
-                          year: year,
-                          selected: _selectedYear == year,
-                          onTap: () => setState(() {
-                            _selectedYear = year;
-                            final nowMonth = BillingMonth.fromWib(
-                              widget.repository.nowWib,
-                            );
-                            _selectedMonth = year == _baseYear
-                                ? (nowMonth.year == _baseYear
-                                      ? nowMonth
-                                      : BillingMonth(_baseYear, 12))
-                                : BillingMonth(year, 1);
-                          }),
-                        ),
-                    ],
-                  ),
+                  if (years.length <= 2)
+                    Row(
+                      children: <Widget>[
+                        const Expanded(child: HeroOverline('Ringkasan iuran')),
+                        ...yearTabs,
+                      ],
+                    )
+                  else ...<Widget>[
+                    const HeroOverline('Ringkasan iuran'),
+                    const SizedBox(height: 4),
+                    SingleChildScrollView(
+                      key: const ValueKey<String>('tagihan_year_tabs'),
+                      scrollDirection: Axis.horizontal,
+                      child: Row(children: yearTabs),
+                    ),
+                  ],
                   const SizedBox(height: 6),
                   Text(
                     '$paidCount dari 12 bulan lunas',
@@ -376,6 +499,21 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                                       : ' (${openMonths.length} bulan)',
                                 ),
                               ],
+                      ),
+                    ),
+                  ],
+                  if (hasArrearsOutsideYear) ...<Widget>[
+                    const SizedBox(height: 8),
+                    Text(
+                      l10n.lmAllYearsTotal(
+                        RupiahFormatter.format(arrears.openIdr),
+                        arrears.openMonths.length,
+                      ),
+                      key: const ValueKey<String>('w02_all_years_total'),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.amountOnDark,
                       ),
                     ),
                   ],
@@ -566,6 +704,28 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                                       color: AppColors.textPrimary,
                                     ),
                                   ),
+                                  if (item.isLegacy) ...<Widget>[
+                                    const SizedBox(height: 4),
+                                    StatusPill(
+                                      key: ValueKey<String>(
+                                        'w02_legacy_badge_${item.id}',
+                                      ),
+                                      label: legacyOriginLabel(l10n, item),
+                                      tone: item.origin.isLegacyDebt
+                                          ? SemanticTone.neutral
+                                          : SemanticTone.success,
+                                      showIcon: false,
+                                    ),
+                                  ],
+                                  if (item.legacyNote != null &&
+                                      item.legacyNote!.trim().isNotEmpty)
+                                    Text(
+                                      item.legacyNote!,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
                                   if (item.installmentNote != null)
                                     Text(
                                       item.installmentNote!,
@@ -682,7 +842,10 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                         ],
                       ),
                   ],
-                  if (monthStatus == BillStatus.paid ||
+                  if (reviewOpen && disputable.isNotEmpty)
+                    for (final b in disputable) _legacyDisputeRow(context, b),
+                  if ((monthStatus == BillStatus.paid &&
+                          (matchingPayment != null || !allLegacy)) ||
                       (isPartiallyPaid && matchingPayment != null)) ...<Widget>[
                     const SizedBox(height: 16),
                     AppSecondaryButton(
@@ -1026,6 +1189,8 @@ class _PayDuesViewState extends State<PayDuesView> {
 
   /// Only bills still `unpaid`: months already waiting for verification are
   /// skipped so a second visit never re-bills (and gets rejected for) them.
+  List<BillingMonth> _unpaidMonths() => _monthsWithStatus(BillStatus.unpaid);
+
   List<BillingMonth> _monthsWithStatus(BillStatus status) {
     final house = widget.repository.currentHouse;
     return widget.repository.bills
@@ -1036,15 +1201,30 @@ class _PayDuesViewState extends State<PayDuesView> {
       ..sort();
   }
 
+  /// Server limit per submission (`TOO_MANY_MONTHS`, 0092).
+  static const int _maxMonthsPerTransfer = 24;
+
+  /// Months picked on the calendar or a quick chip that are still unpaid,
+  /// oldest first and capped at 24 (ML-22). `null` = use the count chips.
+  List<BillingMonth>? _customMonths(List<BillingMonth> unpaid) {
+    final picked = _draft.customMonths;
+    if (picked == null) return null;
+    final open = unpaid.toSet();
+    final still = picked.where(open.contains).toList()..sort();
+    if (still.isEmpty) return null;
+    return still.take(_maxMonthsPerTransfer).toList();
+  }
+
   _PayQuote _quote() {
     final repo = widget.repository;
     final house = repo.currentHouse;
     final unpaid = _monthsWithStatus(BillStatus.unpaid);
+    final custom = _customMonths(unpaid);
     final count = _draft.monthCount.clamp(
       1,
       unpaid.isEmpty ? 1 : unpaid.length,
     );
-    final months = unpaid.take(count).toList();
+    final months = custom ?? unpaid.take(count).toList();
     final subtotal = repo.bills
         .where(
           (b) =>
@@ -1922,8 +2102,40 @@ class _PayDuesViewState extends State<PayDuesView> {
         chips.add((count: option, enabled: false));
       }
     }
-    final selected = quote.months.length;
+    final isCustom =
+        _draft.customMonths != null && _customMonths(_unpaidMonths()) != null;
+    final selected = isCustom ? -1 : quote.months.length;
     final hasDisabled = chips.any((c) => !c.enabled);
+    final unpaid = _unpaidMonths();
+    final nowMonth = BillingMonth.fromWib(widget.repository.nowWib);
+    final prior = unpaid.where((m) => m.isBefore(nowMonth)).toList();
+    final untilNow = unpaid.where((m) => !m.isAfter(nowMonth)).toList();
+    final picked = quote.months.toSet();
+    final skipped = quote.months.isEmpty
+        ? const <BillingMonth>[]
+        : unpaid
+              .where(
+                (m) => m.isBefore(quote.months.first) && !picked.contains(m),
+              )
+              .toList();
+    final wanted = isCustom
+        ? _draft.customMonths!.where(unpaid.contains).length
+        : quote.months.length;
+    final leftover = wanted - quote.months.length;
+    bool sameAs(List<BillingMonth> ms) =>
+        isCustom &&
+        quote.months.length == math.min(ms.length, _maxMonthsPerTransfer) &&
+        quote.months.every(ms.contains);
+    Widget quickChip(String key, String label, List<BillingMonth> ms) =>
+        ChoiceChip(
+          key: ValueKey<String>(key),
+          label: Text(label),
+          selected: sameAs(ms),
+          onSelected: (_) => setState(() {
+            _draft.pickMonths(ms);
+            _autofillAmount();
+          }),
+        );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -1943,6 +2155,7 @@ class _PayDuesViewState extends State<PayDuesView> {
                     onTap: chip.enabled
                         ? () => setState(() {
                             _draft.monthCount = chip.count;
+                            _draft.customMonths = null;
                             _autofillAmount();
                           })
                         : null,
@@ -1952,6 +2165,66 @@ class _PayDuesViewState extends State<PayDuesView> {
             ],
           ),
         ),
+        if (prior.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: <Widget>[
+              quickChip(
+                'pay_quick_legacy',
+                l10n.lmQuickPayLegacy(prior.length),
+                prior,
+              ),
+              if (untilNow.length > prior.length)
+                quickChip(
+                  'pay_quick_until_now',
+                  l10n.lmQuickPayUntilNow(untilNow.length),
+                  untilNow,
+                ),
+            ],
+          ),
+        ],
+        if (isCustom && quote.months.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 6),
+          Text(
+            quote.months.map((m) => m.shortLabel).join(', '),
+            key: const ValueKey<String>('pay_custom_months'),
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+        if (skipped.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 6),
+          Text(
+            l10n.lmSkipWarning(
+              skipped.take(3).map((m) => m.shortLabel).join(', ') +
+                  (skipped.length > 3 ? ', …' : ''),
+            ),
+            key: const ValueKey<String>('pay_skip_warning'),
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.35,
+              color: AppColors.warningText,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+        if (leftover > 0) ...<Widget>[
+          const SizedBox(height: 6),
+          Text(
+            l10n.lmSplitInfo(leftover),
+            key: const ValueKey<String>('pay_split_info'),
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.35,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
         if (hasDisabled || pendingNote != null) ...<Widget>[
           const SizedBox(height: 6),
           Text(
@@ -3046,9 +3319,13 @@ class _HeroYearTab extends StatelessWidget {
     required this.year,
     required this.selected,
     required this.onTap,
+    this.badgeCount = 0,
   });
 
   final int year;
+
+  /// Unpaid months in an earlier year (ML-21), shown as a small red count.
+  final int badgeCount;
   final bool selected;
   final VoidCallback onTap;
 
@@ -3073,16 +3350,43 @@ class _HeroYearTab extends StatelessWidget {
                 color: selected ? AppColors.accent : Colors.transparent,
                 borderRadius: BorderRadius.circular(999),
               ),
-              child: Text(
-                '$year',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  fontFeatures: AppTypography.tabular,
-                  color: selected
-                      ? AppColors.accentInk
-                      : AppColors.textOnDarkMuted,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    '$year',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: AppTypography.tabular,
+                      color: selected
+                          ? AppColors.accentInk
+                          : AppColors.textOnDarkMuted,
+                    ),
+                  ),
+                  if (badgeCount > 0) ...<Widget>[
+                    const SizedBox(width: 4),
+                    Container(
+                      key: ValueKey<String>('tagihan_year_badge_$year'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.dangerText,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '$badgeCount',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),

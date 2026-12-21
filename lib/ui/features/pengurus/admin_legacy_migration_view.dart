@@ -15,6 +15,7 @@ import 'package:jaga_komplek/domain/models/legacy_migration_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
@@ -165,33 +166,35 @@ class _AdminLegacyMigrationViewState extends State<AdminLegacyMigrationView> {
     );
     final amount = await showDialog<int>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.lmCellAmountTitle(m.label)),
-        content: TextField(
-          key: const ValueKey<String>('legacy_cell_amount_field'),
-          controller: ctrl,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          inputFormatters: const <TextInputFormatter>[RupiahInputFormatter()],
-          decoration: InputDecoration(
-            labelText: l10n.lmRateLabel,
-            prefixText: 'Rp ',
+      builder: (ctx) => DisposeOnUnmount(
+        notifiers: <ChangeNotifier>[ctrl],
+        child: AlertDialog(
+          title: AppDialogTitle(title: l10n.lmCellAmountTitle(m.label)),
+          content: TextField(
+            key: const ValueKey<String>('legacy_cell_amount_field'),
+            controller: ctrl,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            inputFormatters: const <TextInputFormatter>[RupiahInputFormatter()],
+            decoration: InputDecoration(
+              labelText: l10n.lmRateLabel,
+              prefixText: 'Rp ',
+            ),
           ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.pop(ctx, RupiahFormatter.tryParseDigits(ctrl.text)),
+              child: Text(l10n.saveShortLabel),
+            ),
+          ],
         ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(ctx, RupiahFormatter.tryParseDigits(ctrl.text)),
-            child: Text(l10n.saveShortLabel),
-          ),
-        ],
       ),
     );
-    ctrl.dispose();
     if (amount == null || amount <= 0 || !mounted) return;
     setState(() {
       _cellAmount['$houseId|$m'] = amount;
@@ -368,7 +371,7 @@ class _AdminLegacyMigrationViewState extends State<AdminLegacyMigrationView> {
       context: context,
       builder: (ctx) => AlertDialog(
         key: const ValueKey<String>('legacy_lock_dialog'),
-        title: Text(l10n.lmLockTitle),
+        title: AppDialogTitle(title: l10n.lmLockTitle),
         content: Text(l10n.lmLockBody),
         actions: <Widget>[
           TextButton(
@@ -541,7 +544,8 @@ class _AdminLegacyMigrationViewState extends State<AdminLegacyMigrationView> {
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
           const SizedBox(height: 8),
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               if (_draft.isNotEmpty)
                 TextButton(
@@ -551,7 +555,6 @@ class _AdminLegacyMigrationViewState extends State<AdminLegacyMigrationView> {
                   }),
                   child: Text(l10n.lmDiscard),
                 ),
-              const Spacer(),
               FilledButton.icon(
                 key: const ValueKey<String>('legacy_save_grid_btn'),
                 onPressed: locked || _draft.isEmpty || _saving
@@ -998,7 +1001,7 @@ class _CutoffDialogState extends State<_CutoffDialog> {
     if (!options.contains(_month)) _month = widget.nowMonth;
     return AlertDialog(
       key: const ValueKey<String>('legacy_cutoff_dialog'),
-      title: Text(l10n.lmCutoffTitle),
+      title: AppDialogTitle(title: l10n.lmCutoffTitle),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1162,7 +1165,7 @@ class _PasteWhatsAppDialogState extends State<_PasteWhatsAppDialog> {
       ..sort((a, b) => a.displayLabel.compareTo(b.displayLabel));
     return AlertDialog(
       key: const ValueKey<String>('legacy_paste_dialog'),
-      title: Text(l10n.lmPasteWa),
+      title: AppDialogTitle(title: l10n.lmPasteWa),
       content: SizedBox(
         width: 560,
         child: SingleChildScrollView(
@@ -1181,7 +1184,7 @@ class _PasteWhatsAppDialogState extends State<_PasteWhatsAppDialog> {
                 minLines: 4,
                 maxLines: 8,
                 decoration: InputDecoration(
-                  hintText: 'B2 ❌ Agu Sep Okt Des\nC1 ❌ Des',
+                  hintText: l10n.lmPasteExample,
                   hintMaxLines: 3,
                   labelText: l10n.lmPasteLabel,
                 ),
@@ -1350,32 +1353,34 @@ class LegacyDisputeQueueCard extends StatelessWidget {
       final ctrl = TextEditingController();
       note = await showDialog<String>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(l10n.lmRejectTitle),
-          content: TextField(
-            key: const ValueKey<String>('legacy_reject_reason_field'),
-            controller: ctrl,
-            autofocus: true,
-            maxLength: 300,
-            decoration: InputDecoration(labelText: l10n.lmRejectReason),
+        builder: (ctx) => DisposeOnUnmount(
+          notifiers: <ChangeNotifier>[ctrl],
+          child: AlertDialog(
+            title: AppDialogTitle(title: l10n.lmRejectTitle),
+            content: TextField(
+              key: const ValueKey<String>('legacy_reject_reason_field'),
+              controller: ctrl,
+              autofocus: true,
+              maxLength: 300,
+              decoration: InputDecoration(labelText: l10n.lmRejectReason),
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                key: const ValueKey<String>('legacy_reject_confirm_btn'),
+                onPressed: () {
+                  if (ctrl.text.trim().length < 3) return;
+                  Navigator.pop(ctx, ctrl.text.trim());
+                },
+                child: Text(l10n.lmReject),
+              ),
+            ],
           ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              key: const ValueKey<String>('legacy_reject_confirm_btn'),
-              onPressed: () {
-                if (ctrl.text.trim().length < 3) return;
-                Navigator.pop(ctx, ctrl.text.trim());
-              },
-              child: Text(l10n.lmReject),
-            ),
-          ],
         ),
       );
-      ctrl.dispose();
       if (note == null) return;
     }
     final res = await backend.decideDispute(
@@ -1527,59 +1532,63 @@ class HouseLegacyHistorySection extends StatelessWidget {
     );
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        key: const ValueKey<String>('legacy_adjust_dialog'),
-        title: Text(switch (action) {
-          LegacyAdjustAction.exempt => l10n.lmExemptTitle(bill.month.label),
-          LegacyAdjustAction.adjust => l10n.lmAdjustTitle(bill.month.label),
-          LegacyAdjustAction.delete => l10n.lmDeleteTitle(bill.month.label),
-        }),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            if (action == LegacyAdjustAction.adjust)
-              TextField(
-                key: const ValueKey<String>('legacy_adjust_amount_field'),
-                controller: amountCtrl,
-                keyboardType: TextInputType.number,
-                inputFormatters: const <TextInputFormatter>[
-                  RupiahInputFormatter(),
-                ],
-                decoration: InputDecoration(
-                  labelText: l10n.lmRateLabel,
-                  prefixText: 'Rp ',
+      builder: (ctx) => DisposeOnUnmount(
+        notifiers: <ChangeNotifier>[reasonCtrl, amountCtrl],
+        child: AlertDialog(
+          key: const ValueKey<String>('legacy_adjust_dialog'),
+          title: AppDialogTitle(
+            title: switch (action) {
+              LegacyAdjustAction.exempt => l10n.lmExemptTitle(bill.month.label),
+              LegacyAdjustAction.adjust => l10n.lmAdjustTitle(bill.month.label),
+              LegacyAdjustAction.delete => l10n.lmDeleteTitle(bill.month.label),
+            },
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (action == LegacyAdjustAction.adjust)
+                TextField(
+                  key: const ValueKey<String>('legacy_adjust_amount_field'),
+                  controller: amountCtrl,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: const <TextInputFormatter>[
+                    RupiahInputFormatter(),
+                  ],
+                  decoration: InputDecoration(
+                    labelText: l10n.lmRateLabel,
+                    prefixText: 'Rp ',
+                  ),
                 ),
+              TextField(
+                key: const ValueKey<String>('legacy_adjust_reason_field'),
+                controller: reasonCtrl,
+                maxLength: 300,
+                decoration: InputDecoration(labelText: l10n.lmReasonLabel),
               ),
-            TextField(
-              key: const ValueKey<String>('legacy_adjust_reason_field'),
-              controller: reasonCtrl,
-              maxLength: 300,
-              decoration: InputDecoration(labelText: l10n.lmReasonLabel),
+              if (repository.legacySettings.isLocked)
+                Text(
+                  l10n.lmNeedsSecondOfficer,
+                  style: TextStyle(fontSize: 14, color: AppColors.warningText),
+                ),
+            ],
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.cancel),
             ),
-            if (repository.legacySettings.isLocked)
-              Text(
-                l10n.lmNeedsSecondOfficer,
-                style: TextStyle(fontSize: 14, color: AppColors.warningText),
-              ),
+            FilledButton(
+              key: const ValueKey<String>('legacy_adjust_confirm_btn'),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.saveShortLabel),
+            ),
           ],
         ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            key: const ValueKey<String>('legacy_adjust_confirm_btn'),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(l10n.saveShortLabel),
-          ),
-        ],
       ),
     );
+    // Read before the route unmounts and disposes the controllers.
     final reason = reasonCtrl.text.trim();
     final amount = RupiahFormatter.tryParseDigits(amountCtrl.text);
-    reasonCtrl.dispose();
-    amountCtrl.dispose();
     if (ok != true || !context.mounted) return;
     final api = backend ?? legacyBackendFor(context, repository);
     final res = await api.adjustBill(
@@ -1612,15 +1621,15 @@ class HouseLegacyHistorySection extends StatelessWidget {
           key: const ValueKey<String>('house_legacy_history'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Row(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
-                Expanded(
-                  child: Text(
-                    l10n.lmHistoryTitle,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                    ),
+                Text(
+                  l10n.lmHistoryTitle,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
                 TextButton.icon(
@@ -1671,8 +1680,9 @@ class HouseLegacyHistorySection extends StatelessWidget {
                         child: Text(l10n.lmAdjust),
                       ),
                     ],
-                    if (b.status == BillStatus.unpaid && !own ||
-                        b.origin == BillOrigin.legacyPrepaid)
+                    if (!own &&
+                        (b.status == BillStatus.unpaid ||
+                            b.origin == BillOrigin.legacyPrepaid))
                       PopupMenuItem<LegacyAdjustAction>(
                         value: LegacyAdjustAction.delete,
                         child: Text(l10n.lmDelete),
