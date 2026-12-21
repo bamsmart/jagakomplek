@@ -200,7 +200,7 @@ Lokasi: salin [`.env.reset.example`](../.env.reset.example) menjadi `.env.reset`
 | `PROD_PROJECT_REF` | Reference ID proyek **produksi** (pengaman agar script menolak jalan ke produksi) |
 | `SUPABASE_DB_URL` | Connection string **Session pooler** proyek staging |
 | `SUPABASE_URL` | `https://<STAGING_PROJECT_REF>.supabase.co` |
-| `SUPABASE_SECRET_KEY` | Secret key (`sb_secret_...`) atau `service_role` key proyek **staging** (JANGAN pakai kunci produksi) |
+| `SUPABASE_SECRET_KEY` | Secret key (berawalan `sb_` + `secret_...`) atau `service_role` key proyek **staging** (JANGAN pakai kunci produksi) |
 
 ---
 
