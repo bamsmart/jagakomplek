@@ -3355,4 +3355,8 @@ class AppLocalizationsBew extends AppLocalizations {
 
   @override
   String get caResignCancel => 'Batal';
+
+  @override
+  String get fieldSearchHouseOrResidentHint =>
+      'Cari blok, nomer rumah, atawa nama warga';
 }

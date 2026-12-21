@@ -3360,4 +3360,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get caResignCancel => 'Cancel';
+
+  @override
+  String get fieldSearchHouseOrResidentHint =>
+      'Search block, house number, or resident name';
 }

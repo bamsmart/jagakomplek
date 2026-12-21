@@ -5665,6 +5665,12 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Batal'**
   String get caResignCancel;
+
+  /// No description provided for @fieldSearchHouseOrResidentHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Cari blok, nomor rumah, atau nama warga'**
+  String get fieldSearchHouseOrResidentHint;
 }
 
 class _AppLocalizationsDelegate

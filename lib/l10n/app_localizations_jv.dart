@@ -3362,4 +3362,8 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get caResignCancel => 'Batal';
+
+  @override
+  String get fieldSearchHouseOrResidentHint =>
+      'Goleki blok, nomer omah, utawa jeneng warga';
 }

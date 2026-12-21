@@ -1577,5 +1577,6 @@
   "logoutConfirmAction": "Ya, keluar",
   "caResignSignOutNote": "Setelah mundur, Anda otomatis keluar dari aplikasi dan semua sesi di HP ini dihapus.",
   "caResignAskTitle": "Yakin mau berhenti jadi pengurus?",
-  "caResignCancel": "Batal"
+  "caResignCancel": "Batal",
+  "fieldSearchHouseOrResidentHint": "Cari blok, nomor rumah, atau nama warga"
 }

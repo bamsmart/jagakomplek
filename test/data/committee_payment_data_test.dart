@@ -237,7 +237,7 @@ void main() {
           row: <String, dynamic>{
             'id': 'pay_wa_1',
             'house_id': 'h_a12',
-            'submitted_by_user_id': 'u_bendahara',
+            'submitted_by': 'u_bendahara',
             'billing_months': <String>['2026-12-01', '2027-01-01'],
             'base_amount_idr': 300000,
             'unique_code': 0,
@@ -252,7 +252,7 @@ void main() {
             'sender_name': 'Hendra Wijaya',
             'paid_at_date': '2026-12-20',
             'notes': 'Bukti dari grup WA RT',
-            'verified_by_user_id': 'u_bendahara',
+            'verified_by': 'u_bendahara',
             'verified_at': '2026-12-21T03:00:00Z',
             'created_at': '2026-12-21T03:00:00Z',
             'receipt_number': 'TRF-MNL-202612-0001',
@@ -268,7 +268,7 @@ void main() {
         expect(mapped.isCommitteeTransfer, isTrue);
         expect(mapped.isCommitteeCash, isFalse);
         expect(mapped.senderName, 'Hendra Wijaya');
-        expect(mapped.paidAtDateWib, DateTime(2026, 12, 20));
+        expect(mapped.paidAtDateWib, WibDateTime.wib(2026, 12, 20));
         expect(mapped.notes, 'Bukti dari grup WA RT');
         expect(mapped.bankReference, 'BCA-998877');
         expect(mapped.verifiedByName, 'Bu Sari');
@@ -316,7 +316,7 @@ void main() {
         row: <String, dynamic>{
           'id': 'pay_warga_1',
           'house_id': 'h_a12',
-          'submitted_by_user_id': 'u_warga',
+          'submitted_by': 'u_warga',
           'billing_months': <String>['2026-12-01'],
           'base_amount_idr': 150000,
           'unique_code': 12,
@@ -480,7 +480,7 @@ void main() {
         'SECOND_OFFICER_REQUIRED',
         'STORAGE_QUOTA',
         'INVALID_BANK_ACCOUNT',
-        'INVALID_PAID_DATE',
+        'INVALID_DATE',
         'NOT_COMMITTEE_PAYMENT',
         'ALREADY_REVERSED',
       ];
@@ -658,7 +658,8 @@ void main() {
           isTrue,
         );
 
-        // Overpaid >= 500k triggers AB-08 pending_approval
+        // Surplus > 3x the bill (or > Rp1 juta) triggers AB-08
+        // pending_approval, same rule as app.overpayment_needs_second_approval.
         final dueDec = repo.bills
             .where(
               (b) =>
@@ -671,11 +672,11 @@ void main() {
           billingMonths: const <BillingMonth>[BillingMonth(2026, 12)],
           method: CommitteePaymentMethod.transfer,
           bankAccountId: bank.id,
-          amountIdr: dueDec + 600000,
+          amountIdr: dueDec + 700000,
           bankReference: 'REF-OVER-AB08',
         );
         expect(overRes.isSuccess, isTrue);
-        expect(overRes.valueOrNull!.surplusIdr, 600000);
+        expect(overRes.valueOrNull!.surplusIdr, 700000);
         expect(overRes.valueOrNull!.isCreditPendingApproval, isTrue);
         expect(overRes.valueOrNull!.creditApprovalId, isNotNull);
 

@@ -382,7 +382,7 @@ class _AdminHousesResidentsSectionState
                             Text(
                               ctx.l10n.cpOfflineShortHint,
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: 14,
                                 color: AppColors.warningText,
                                 fontWeight: FontWeight.w600,
                               ),

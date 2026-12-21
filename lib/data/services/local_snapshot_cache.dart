@@ -93,6 +93,7 @@ class LocalSnapshotCache {
           'payslips': snapshot.payslips,
           'ratings': snapshot.ratings,
           'house_watches': snapshot.houseWatches,
+          'legacy_bill_disputes': snapshot.legacyDisputes,
           'house_watch_checks': snapshot.houseWatchChecks,
           'committee_members': snapshot.committeeMembers,
           'invites': snapshot.invites,
@@ -192,6 +193,7 @@ class LocalSnapshotCache {
             ? Map<String, dynamic>.from(snapMap['my_onboarding'] as Map)
             : const <String, dynamic>{},
         accountBalances: rows('account_balances'),
+        legacyDisputes: rows('legacy_bill_disputes'),
       );
 
       final savedAt =

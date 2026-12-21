@@ -12,6 +12,7 @@ import 'package:jaga_komplek/domain/models/committee_handover.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/guard_analytics_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
+import 'package:jaga_komplek/domain/models/legacy_migration_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
@@ -353,6 +354,11 @@ final class SupabaseErrorMapper {
       'Untuk berhenti sendiri, pakai tombol Mundur dari pengurus.',
     ),
     ('INVALID_REASON', 'Tulis alasan 5 sampai 300 huruf.'),
+    // Harus sebelum NOT_COMMITTEE (pencocokan berbasis substring).
+    (
+      'NOT_COMMITTEE_PAYMENT',
+      'Hanya pembayaran yang dicatat oleh pengurus yang dapat dibatalkan lewat menu ini.',
+    ),
     ('NOT_COMMITTEE', 'Orang ini sudah bukan pengurus aktif.'),
     (
       'REMOVAL_PENDING',
@@ -423,7 +429,10 @@ final class SupabaseErrorMapper {
       'Lengkapi nama bank, nomor rekening (angka saja), dan nama pemilik.',
     ),
     ('INVALID_AMOUNT', 'Isi saldo 0 atau lebih.'),
-    ('INVALID_DATE', 'Tanggal saldo tidak boleh di masa depan.'),
+    (
+      'INVALID_DATE',
+      'Tanggal tidak boleh di masa depan. Periksa lagi tanggalnya.',
+    ),
     ('BALANCE_LOCKED', 'Saldo awal sudah dikunci dan tidak bisa diubah.'),
     (
       'INVALID_LINK',
@@ -475,10 +484,6 @@ final class SupabaseErrorMapper {
     (
       'NOT_CASH_PAYMENT',
       'Hanya pencatatan bayar tunai yang dapat dibatalkan lewat menu ini.',
-    ),
-    (
-      'NOT_COMMITTEE_PAYMENT',
-      'Hanya pembayaran yang dicatat oleh pengurus yang dapat dibatalkan lewat menu ini.',
     ),
     (
       'ALREADY_REVERSED',
@@ -764,6 +769,13 @@ final class SupabaseErrorMapper {
       if (hint != null && hint.isNotEmpty) {
         return AppException(code: 'INVALID_DATE', message: hint);
       }
+      // 0126 puts the reason in the message: "INVALID_DATE: Tanggal ...".
+      final detail = RegExp(
+        r'INVALID_DATE:\s*([^,)\n]+)',
+      ).firstMatch(raw)?.group(1)?.trim();
+      if (detail != null && detail.isNotEmpty) {
+        return AppException(code: 'INVALID_DATE', message: detail);
+      }
     }
     // 0118: the server hint names the house (and, for the committee, who
     // uses it) or says why a request is closed, so it is shown as is.
@@ -933,6 +945,72 @@ final class SupabaseErrorMapper {
 
   /// Codes whose server hint is clearer than a fixed message (0118).
   static const List<(String, String)> _hintFirstErrors = <(String, String)>[
+    // Migrasi komplek & tunggakan lama (ML-01..ML-08, 0127).
+    (
+      'PENDING_LEGACY_DISPUTES',
+      'Masih ada sanggahan tunggakan lama yang belum dijawab. Selesaikan dulu sebelum mengunci data awal.',
+    ),
+    (
+      'LEGACY_LOCKED',
+      'Data awal sudah dikunci. Koreksi tunggakan lama sekarang lewat "Bebaskan / ubah" dengan persetujuan pengurus kedua.',
+    ),
+    (
+      'LEGACY_DATA_EXISTS',
+      'Masih ada tunggakan lama yang tercatat. Hapus dulu kalau memang tidak ada tunggakan.',
+    ),
+    (
+      'LEGACY_MONTH_NOT_PAST',
+      'Tunggakan lama hanya untuk bulan sebelum bulan mulai aplikasi.',
+    ),
+    (
+      'PREPAID_MONTH_PAST',
+      'Bayar di muka hanya untuk bulan mulai aplikasi atau sesudahnya.',
+    ),
+    (
+      'INVALID_LEGACY_AMOUNT',
+      'Nominal tunggakan lama harus lebih dari 0 dan masuk akal (maksimal Rp50 juta).',
+    ),
+    (
+      'DUPLICATE_BILL_MONTH',
+      'Bulan yang sama tercatat dua kali untuk rumah ini. Hapus salah satunya.',
+    ),
+    (
+      'CUTOFF_CONFLICT',
+      'Sudah ada pembayaran di bulan sebelum bulan mulai yang dipilih. Pilih bulan yang lebih awal.',
+    ),
+    (
+      'CUTOFF_LOCKED',
+      'Bulan mulai aplikasi tidak bisa diubah setelah data awal dikunci.',
+    ),
+    (
+      'BILL_NOT_UNPAID',
+      'Tagihan ini sudah dibayar atau sedang dicek. Muat ulang data.',
+    ),
+    (
+      'BILL_ALREADY_PROCESSED',
+      'Tagihan ini sudah diproses pengurus lain. Muat ulang data.',
+    ),
+    (
+      'DISPUTE_ALREADY_PENDING',
+      'Sanggahan untuk bulan ini sudah dikirim. Tunggu jawaban pengurus.',
+    ),
+    (
+      'DISPUTE_WINDOW_CLOSED',
+      'Masa sanggah data awal sudah lewat. Hubungi pengurus langsung.',
+    ),
+    (
+      'NOT_LEGACY_BILL',
+      'Hanya tunggakan lama (sebelum aplikasi) yang bisa disanggah atau diubah di sini.',
+    ),
+    ('EMPTY_IMPORT', 'Belum ada baris tunggakan yang bisa disimpan.'),
+    (
+      'IMPORT_TOO_LARGE',
+      'Terlalu banyak baris sekali simpan. Pecah menjadi beberapa bagian.',
+    ),
+    (
+      'INVALID_DEADLINE',
+      'Batas sanggah warga tidak boleh tanggal yang sudah lewat.',
+    ),
     ('INVALID_COMPLEX_NAME', 'Nama perumahan 3 sampai 80 huruf.'),
     (
       'HOUSE_HAS_COMMITTEE',
@@ -4028,6 +4106,147 @@ class SupabaseRpcGateway {
         <String, dynamic>{'p_since': sinceUtc.toUtc().toIso8601String()},
       );
       return RemoteDeltaSummary.fromJson(res);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Migrasi komplek & tunggakan lama (ML-10, 0127).
+  // ---------------------------------------------------------------------------
+
+  static String _isoDate(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
+  /// Sets the first month billed by the app (cut-off).
+  Future<AppResult<Map<String, dynamic>>> setComplexCutoffMonth({
+    required BillingMonth startMonth,
+    int? defaultLegacyRateIdr,
+    DateTime? disputeDeadline,
+  }) {
+    return _guard(
+      () => _transport.callRpc('set_complex_cutoff_month', <String, dynamic>{
+        'p_start_month': '${startMonth.isoMonth}-01',
+        'p_default_legacy_rate_idr': defaultLegacyRateIdr,
+        'p_dispute_deadline': disputeDeadline == null
+            ? null
+            : _isoDate(disputeDeadline),
+      }),
+    );
+  }
+
+  Future<AppResult<void>> confirmNoLegacyArrears() {
+    return _guard(() async {
+      await _transport.callRpc(
+        'confirm_no_legacy_arrears',
+        const <String, dynamic>{},
+      );
+    });
+  }
+
+  Future<AppResult<LegacySaveResult>> upsertHouseLegacyBills({
+    required String houseId,
+    required List<LegacyBillInput> items,
+    bool replace = false,
+    String? clientOperationId,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'upsert_house_legacy_bills',
+        <String, dynamic>{
+          'p_house_id': houseId,
+          'p_items': <Map<String, dynamic>>[for (final i in items) i.toJson()],
+          'p_replace': replace,
+          'p_client_operation_id': clientOperationId,
+        },
+      );
+      return LegacySaveResult.fromJson(res);
+    });
+  }
+
+  Future<AppResult<LegacySaveResult>> batchSaveLegacyArrears({
+    required List<LegacyHouseEntry> entries,
+    bool replaceExisting = false,
+    String? clientOperationId,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'batch_save_legacy_arrears',
+        <String, dynamic>{
+          'p_entries': <Map<String, dynamic>>[
+            for (final e in entries) e.toJson(),
+          ],
+          'p_mode': replaceExisting ? 'replace_legacy_unpaid' : 'skip_existing',
+          'p_client_operation_id': clientOperationId,
+        },
+      );
+      return LegacySaveResult.fromJson(res);
+    });
+  }
+
+  Future<AppResult<LegacyAdjustOutcome>> exemptOrAdjustLegacyBill({
+    required String billId,
+    required LegacyAdjustAction action,
+    int? newAmountIdr,
+    required String reason,
+    String? clientOperationId,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('exempt_or_adjust_legacy_bill', <String, dynamic>{
+            'p_bill_id': billId,
+            'p_action': action.apiValue,
+            'p_new_amount_idr': newAmountIdr,
+            'p_reason': reason,
+            'p_client_operation_id': clientOperationId,
+          });
+      return LegacyAdjustOutcome.fromJson(res);
+    });
+  }
+
+  Future<AppResult<String?>> submitLegacyDispute({
+    required String billId,
+    required String reason,
+    String? proofPath,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'submit_legacy_dispute',
+        <String, dynamic>{
+          'p_bill_id': billId,
+          'p_reason': reason,
+          'p_proof_path': proofPath,
+        },
+      );
+      return res['dispute_id'] as String?;
+    });
+  }
+
+  Future<AppResult<void>> decideLegacyDispute({
+    required String disputeId,
+    required bool approve,
+    String? note,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('decide_legacy_dispute', <String, dynamic>{
+        'p_dispute_id': disputeId,
+        'p_approve': approve,
+        'p_note': note,
+      });
+    });
+  }
+
+  Future<AppResult<List<YearlyHouseStatusRow>>> fetchYearlyHouseStatusMatrix(
+    int year,
+  ) {
+    return _guard(() async {
+      final rows = await _transport.callRpcList(
+        'get_yearly_house_status_matrix',
+        <String, dynamic>{'p_year': year},
+      );
+      return <YearlyHouseStatusRow>[
+        for (final r in rows) ?YearlyHouseStatusRow.fromJson(r),
+      ];
     });
   }
 

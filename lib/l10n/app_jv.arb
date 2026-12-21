@@ -977,5 +977,6 @@
   "logoutConfirmAction": "Nggih, medal",
   "caResignSignOutNote": "Sasampunipun mundur, Panjenengan otomatis medal saking aplikasi lan sedaya sesi ing HP menika dipunbusak.",
   "caResignAskTitle": "Yakin badhe kendel dados pangurus?",
-  "caResignCancel": "Batal"
+  "caResignCancel": "Batal",
+  "fieldSearchHouseOrResidentHint": "Goleki blok, nomer omah, utawa jeneng warga"
 }

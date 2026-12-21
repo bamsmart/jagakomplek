@@ -3361,4 +3361,8 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String get caResignCancel => 'Bolay';
+
+  @override
+  String get fieldSearchHouseOrResidentHint =>
+      'Milarian blok, nomer bumi, atanapi nami warga';
 }

@@ -25,9 +25,11 @@ import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
+import 'package:jaga_komplek/domain/models/legacy_migration_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 
+part 'komplek_repository_legacy.dart';
 part 'komplek_repository_onboarding.dart';
 
 /// Single source of truth for the active complex, exposing reactive state and
@@ -462,6 +464,25 @@ class KomplekRepository extends ChangeNotifier {
       }
       return bill;
     }).toList();
+
+    // ML-12: komplek ini sudah berjalan sebelum aplikasi (mulai Jan 2026).
+    // Catatan grup WA lama: C-09 masih menunggak Agu, Sep, dan Nov 2025
+    // (bolong-bolong, Okt sudah dibayar tunai ke bendahara lama).
+    bills.addAll(<BillItem>[
+      for (final m in const <int>[8, 9, 11])
+        BillItem(
+          id: 'bill_legacy_house_C09_2025-${m.toString().padLeft(2, '0')}',
+          complexId: complexId,
+          houseId: 'house_C09',
+          month: BillingMonth(2025, m),
+          componentId: '',
+          label: 'IPL pra-aplikasi',
+          amountIdr: 150000,
+          origin: BillOrigin.legacyArrears,
+          legacyNote: 'Dari rekap grup WA bendahara lama',
+          createdBy: 'user_rina',
+        ),
+    ]);
 
     final payments = <PaymentSubmission>[
       PaymentSubmission(
@@ -1382,6 +1403,12 @@ class KomplekRepository extends ChangeNotifier {
         ReadinessItem.values.where((i) => i.isOptional),
       )
       .._residentLinkShared = true
+      .._legacySettings = LegacyMigrationSettings(
+        appStartMonth: const BillingMonth(2026, 1),
+        isExplicitStart: true,
+        defaultRateIdr: 150000,
+        disputeDeadline: DateTime(2026, 12, 31),
+      )
       // The pilot is a complex that already runs: its balances and residents
       // predate the app.
       .._openingBalanceAccountIds.addAll(bankAccounts.map((a) => a.id));
@@ -1463,6 +1490,10 @@ class KomplekRepository extends ChangeNotifier {
   NotificationPreference _notificationPreference;
   bool _initialSetupLocked = false;
   int _setupCompletedSteps = 8;
+
+  // Migrasi komplek & tunggakan lama (ML-11).
+  LegacyMigrationSettings _legacySettings = const LegacyMigrationSettings();
+  final List<LegacyBillDispute> _legacyDisputes = <LegacyBillDispute>[];
 
   // Self-serve start (see komplek_repository_onboarding.dart).
   String _joinCode;
@@ -2310,7 +2341,22 @@ class KomplekRepository extends ChangeNotifier {
     List<EntrustedHouseEntry>? entrustedHouses,
     EmergencyAlert? activeEmergencyAlert,
     bool updateEmergency = false,
+    LegacyMigrationSettings? legacySettings,
+    List<LegacyBillDispute>? legacyDisputes,
+    bool? initialSetupLocked,
   }) {
+    if (legacySettings != null) _legacySettings = legacySettings;
+    if (legacyDisputes != null) {
+      _legacyDisputes
+        ..clear()
+        ..addAll(legacyDisputes);
+    }
+    if (initialSetupLocked != null) {
+      _initialSetupLocked = initialSetupLocked;
+      if (initialSetupLocked && _setupCompletedSteps < 11) {
+        _setupCompletedSteps = 11;
+      }
+    }
     if (config != null) {
       _config = config;
       if (_currentUser.auditorCanManage != config.auditorCanManage) {
@@ -2577,6 +2623,9 @@ class KomplekRepository extends ChangeNotifier {
       UnmodifiableListView<AccountReconciliation>(_reconciliations);
   NotificationPreference get notificationPreference => _notificationPreference;
   bool get initialSetupLocked => _initialSetupLocked;
+  LegacyMigrationSettings get legacySettings => _legacySettings;
+  List<LegacyBillDispute> get legacyDisputes =>
+      UnmodifiableListView<LegacyBillDispute>(_legacyDisputes);
   int get setupCompletedSteps => _setupCompletedSteps;
   bool isRatingMonthLocked(BillingMonth m) =>
       _lockedRatingMonths.contains(m.isoMonth);
@@ -9035,10 +9084,22 @@ class KomplekRepository extends ChangeNotifier {
   AppResult<void> lockInitialSetupAndOpen() {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return guardCheck;
+    if (_legacyDisputes.any((d) => d.isPending)) {
+      return _fail(
+        'PENDING_LEGACY_DISPUTES',
+        'Masih ada sanggahan tunggakan lama yang belum dijawab. Selesaikan dulu sebelum mengunci data awal.',
+      );
+    }
     final prevSteps = _setupCompletedSteps;
     final prevLocked = _initialSetupLocked;
+    final prevLegacy = _legacySettings;
     _setupCompletedSteps = 11;
     _initialSetupLocked = true;
+    _legacySettings = _legacySettings.copyWith(
+      isLocked: true,
+      lockedAtUtc: DateTime.now().toUtc(),
+      appStartMonth: _legacySettings.appStartMonth ?? appStartMonth,
+    );
     _appendAudit(
       module: 'setup',
       action: 'Kunci setup awal komplek & buka untuk warga',
@@ -9056,6 +9117,7 @@ class KomplekRepository extends ChangeNotifier {
             if (_remoteHydrationEpoch == epoch) {
               _setupCompletedSteps = prevSteps;
               _initialSetupLocked = prevLocked;
+              _legacySettings = prevLegacy;
               notifyListeners();
             }
             _reportCloudWriteFailure(res.errorOrNull!);

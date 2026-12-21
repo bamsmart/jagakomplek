@@ -90,7 +90,11 @@ class RemoteComplexSnapshot {
     this.readiness = const <String, dynamic>{},
     this.myOnboarding = const <String, dynamic>{},
     this.accountBalances = const <Map<String, dynamic>>[],
+    this.legacyDisputes = const <Map<String, dynamic>>[],
   });
+
+  /// Sanggahan data awal tunggakan lama (ML-11, 0127).
+  final List<Map<String, dynamic>> legacyDisputes;
 
   final String complexId;
   final List<Map<String, dynamic>> houses;
@@ -201,9 +205,11 @@ class RemoteComplexSlice {
     this.complaints,
     this.complaintHistory,
     this.links,
+    this.legacyDisputes,
   });
 
   final SnapshotSlice slice;
+  final List<Map<String, dynamic>>? legacyDisputes;
   final String complexId;
   final List<Map<String, dynamic>>? attendances;
   final List<Map<String, dynamic>>? emergencyAlerts;
@@ -507,6 +513,13 @@ class SupabaseDataGateway {
           ascending: false,
           limit: 300,
         ),
+        _selectListOptional(
+          'legacy_bill_disputes',
+          complexId: complexId,
+          orderBy: 'created_at',
+          ascending: false,
+          limit: 500,
+        ),
       ]);
 
       final configMap = <String, dynamic>{};
@@ -559,6 +572,7 @@ class SupabaseDataGateway {
           await _rpcListBestEffort('list_active_house_watches'),
         ),
         houseWatchChecks: results[36],
+        legacyDisputes: results[37],
         readiness: await _rpcMapBestEffort('get_complex_readiness'),
         myOnboarding: await _rpcMapBestEffort('get_my_onboarding_state'),
         accountBalances: await _rpcListOptional('get_account_balances'),
@@ -726,6 +740,7 @@ class SupabaseDataGateway {
     'complex_invites',
     'house_watches',
     'house_watch_checks',
+    'legacy_bill_disputes',
   ];
 
   /// Maps a Realtime table name (or [ComplexLiveEventKind]) to its
@@ -742,6 +757,7 @@ class SupabaseDataGateway {
         return SnapshotSlice.emergency;
       case 'payments':
       case 'bills':
+      case 'legacy_bill_disputes':
         return SnapshotSlice.paymentsAndBills;
       case 'transactions':
       case 'bank_accounts':
@@ -830,6 +846,7 @@ class SupabaseDataGateway {
       'fee_components',
       'fee_rates',
       'bills',
+      'legacy_bill_disputes',
       'announcements',
       'complaints',
       'guards',
@@ -893,6 +910,13 @@ class SupabaseDataGateway {
                 orderBy: 'bank_name',
               ),
               _rpcListOptional('get_account_balances'),
+              _selectListOptional(
+                'legacy_bill_disputes',
+                complexId: complexId,
+                orderBy: 'created_at',
+                ascending: false,
+                limit: 500,
+              ),
             ],
           );
           return RemoteComplexSlice(
@@ -902,6 +926,7 @@ class SupabaseDataGateway {
             bills: results[1],
             bankAccounts: results[2],
             accountBalances: results[3],
+            legacyDisputes: results[4],
           );
         case SnapshotSlice.finance:
           final results = await Future.wait<List<Map<String, dynamic>>>(

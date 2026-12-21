@@ -16,6 +16,7 @@ import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
+import 'package:jaga_komplek/domain/models/legacy_migration_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 
@@ -312,18 +313,7 @@ final class SupabaseSnapshotHydrator {
     var bills = <BillItem>[
       for (final row in snapshot.bills)
         if (row['id'] is String && row['house_id'] is String)
-          BillItem(
-            id: row['id'] as String,
-            complexId: complexId,
-            houseId: row['house_id'] as String,
-            month: _parseBillingMonth(row['billing_month'], nowWib),
-            componentId: (row['component_id'] as String?) ?? '',
-            label: (row['item_label'] as String?) ?? 'Iuran',
-            amountIdr: (row['amount_idr'] as num?)?.toInt() ?? 0,
-            paidAmountIdr: (row['paid_amount_idr'] as num?)?.toInt() ?? 0,
-            status: _parseBillStatus(row['status'] as String?),
-            isRateHikeDiff: row['is_rate_hike_diff'] == true,
-          ),
+          mapBillRow(row, complexId: complexId, nowWib: nowWib),
     ];
 
     // If a newly created cloud complex already has houses & fee rates but the
@@ -1020,6 +1010,17 @@ final class SupabaseSnapshotHydrator {
         activeGuardId: effectiveActiveGuardId,
       );
     }
+    // ML-11: data migrasi & status kunci data awal ikut dari server, supaya
+    // setelah masuk ulang kunci setup awal tidak terbaca "belum dikunci".
+    repo.applySlicePatch(
+      legacySettings: LegacyMigrationSettings.fromConfigurations(
+        snapshot.configurations,
+      ),
+      legacyDisputes: mapLegacyDisputes(snapshot.legacyDisputes),
+      initialSetupLocked: _configIsTrue(
+        snapshot.configurations['initial_setup_locked'],
+      ),
+    );
     if (currentUser.hasCommitteeRole && currentUser.houseIds.isEmpty) {
       repo.setAppMode(AppMode.pengurus);
     }
@@ -1133,6 +1134,9 @@ final class SupabaseSnapshotHydrator {
           payments: payments,
           bills: bills,
           bankAccounts: bankAccounts,
+          legacyDisputes: slice.legacyDisputes == null
+              ? null
+              : mapLegacyDisputes(slice.legacyDisputes!),
         );
       case SnapshotSlice.finance:
         final txRows = slice.transactions ?? const <Map<String, dynamic>>[];
@@ -1366,6 +1370,14 @@ final class SupabaseSnapshotHydrator {
               : ComplexReadiness.fromJson(readiness),
           updateServerReadiness: readiness != null && readiness.isNotEmpty,
           lockedRatingMonths: lockedRatingMonths,
+          legacySettings: slice.configurations == null
+              ? null
+              : LegacyMigrationSettings.fromConfigurations(
+                  slice.configurations!,
+                ),
+          initialSetupLocked: slice.configurations == null
+              ? null
+              : _configIsTrue(slice.configurations!['initial_setup_locked']),
         );
       case SnapshotSlice.houseWatch:
         if (slice.houseWatches == null) return;
@@ -1528,6 +1540,41 @@ final class SupabaseSnapshotHydrator {
     ];
   }
 
+  /// Satu baris `bills` → [BillItem]. Dipakai snapshot penuh & delta agar
+  /// kolom migrasi tunggakan lama (bill_origin, legacy_note, created_by)
+  /// tidak hilang di salah satu jalur.
+  static bool _configIsTrue(Object? v) => v == true || v == 'true';
+
+  /// Rows of `legacy_bill_disputes` → [LegacyBillDispute] (ML-11).
+  static List<LegacyBillDispute> mapLegacyDisputes(
+    List<Map<String, dynamic>> rows,
+  ) => <LegacyBillDispute>[
+    for (final r in rows) ?LegacyBillDispute.fromJson(r),
+  ];
+
+  static BillItem mapBillRow(
+    Map<String, dynamic> row, {
+    required String complexId,
+    required DateTime nowWib,
+  }) {
+    final note = (row['legacy_note'] as String?)?.trim();
+    return BillItem(
+      id: row['id'] as String,
+      complexId: complexId,
+      houseId: row['house_id'] as String,
+      month: _parseBillingMonth(row['billing_month'], nowWib),
+      componentId: (row['component_id'] as String?) ?? '',
+      label: (row['item_label'] as String?) ?? 'Iuran',
+      amountIdr: (row['amount_idr'] as num?)?.toInt() ?? 0,
+      paidAmountIdr: (row['paid_amount_idr'] as num?)?.toInt() ?? 0,
+      status: _parseBillStatus(row['status'] as String?),
+      isRateHikeDiff: row['is_rate_hike_diff'] == true,
+      origin: BillOrigin.fromApi(row['bill_origin'] as String?),
+      legacyNote: note == null || note.isEmpty ? null : note,
+      createdBy: row['created_by'] as String?,
+    );
+  }
+
   static List<BillItem> _mapBills({
     required String complexId,
     required List<Map<String, dynamic>> billRows,
@@ -1538,18 +1585,7 @@ final class SupabaseSnapshotHydrator {
     var bills = <BillItem>[
       for (final row in billRows)
         if (row['id'] is String && row['house_id'] is String)
-          BillItem(
-            id: row['id'] as String,
-            complexId: complexId,
-            houseId: row['house_id'] as String,
-            month: _parseBillingMonth(row['billing_month'], nowWib),
-            componentId: (row['component_id'] as String?) ?? '',
-            label: (row['item_label'] as String?) ?? 'Iuran',
-            amountIdr: (row['amount_idr'] as num?)?.toInt() ?? 0,
-            paidAmountIdr: (row['paid_amount_idr'] as num?)?.toInt() ?? 0,
-            status: _parseBillStatus(row['status'] as String?),
-            isRateHikeDiff: row['is_rate_hike_diff'] == true,
-          ),
+          mapBillRow(row, complexId: complexId, nowWib: nowWib),
     ];
     if (bills.isEmpty && houses.isNotEmpty && feeComponents.isNotEmpty) {
       const billingEngine = BillingEngine();
