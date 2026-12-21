@@ -748,7 +748,8 @@ class HouseProfileView extends StatelessWidget {
       ).showSnackBar(SnackBar(content: Text(message)));
       return;
     }
-    await session!.signOutCloud();
+    // The account is gone, so its unsent offline data can never be sent.
+    await session!.signOutCloud(keepUnsentOfflineData: false);
     nav.go(AppRoute.login);
   }
 

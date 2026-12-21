@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
@@ -63,9 +65,22 @@ Future<bool> confirmAndSignOut(
 }) async {
   final session = AppSessionScope.maybeOf(context);
   final repo = repository ?? session?.repository;
-  final unsynced = repo == null
+  int countUnsynced() => repo == null
       ? 0
-      : repo.syncQueue.pendingCount + repo.syncQueue.failedItems.length;
+      : repo.syncQueue.pendingCount + repo.syncQueue.deadLetterCount;
+  if (countUnsynced() > 0 && session != null && repo!.syncQueue.isOnline) {
+    // Try to send what is still queued before asking, so a guard signing
+    // out at the end of a shift leaves as little as possible behind.
+    try {
+      await session.flushOfflineQueueWithBackoff().timeout(
+        const Duration(seconds: 10),
+      );
+    } on TimeoutException {
+      // Still sending: whatever is left stays queued for this account.
+    }
+    if (!context.mounted) return false;
+  }
+  final unsynced = countUnsynced();
   final ok = await confirmSignOut(context, unsyncedCount: unsynced);
   if (!ok || !context.mounted) return false;
   await signOutWithoutAsking(

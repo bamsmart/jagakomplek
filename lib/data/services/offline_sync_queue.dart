@@ -159,28 +159,98 @@ class OfflineSyncQueue extends ChangeNotifier {
   int _generation = 0;
   DateTime? _lastSyncedAtWib;
 
+  /// Items waiting to be sent by the account and complex that is active now.
+  ///
+  /// Items kept for another account (after a sign-out) or another complex
+  /// stay on the phone but are left out here, so they never show up as
+  /// "menunggu kirim" for the wrong person.
   List<OfflineSyncItem> get pendingItems =>
-      List<OfflineSyncItem>.unmodifiable(_pending);
+      List<OfflineSyncItem>.unmodifiable(_pending.where(_isInActiveScope));
   List<OfflineSyncItem> get failedItems =>
-      List<OfflineSyncItem>.unmodifiable(_failed);
-  int get pendingCount => _pending.length;
-  int get deadLetterCount => _failed.length;
+      List<OfflineSyncItem>.unmodifiable(_failed.where(_isInActiveScope));
+  int get pendingCount => _pending.where(_isInActiveScope).length;
+  int get deadLetterCount => _failed.where(_isInActiveScope).length;
+
+  /// Items kept on the phone for another account or complex. They are sent
+  /// only once that same account signs in to that same complex again.
+  int get heldForOtherScopeCount =>
+      _pending.where((e) => !_isInActiveScope(e)).length +
+      _failed.where((e) => !_isInActiveScope(e)).length;
   bool get isOnline => _isOnline;
   bool get isSyncing => _isSyncing;
   DateTime? get lastSyncedAtWib => _lastSyncedAtWib;
 
   /// Clears all pending, failed, and acknowledged items in memory and on disk
-  /// (called on sign-out so a subsequent account never inherits prior data).
+  /// (account deletion, POS revoked, demo mode): nothing is kept for later.
   Future<void> clear() async {
     _generation++;
+    // An explicit wipe also empties storage: nothing there needs keeping.
+    _loadedFromStorage = true;
     _pending.clear();
     _failed.clear();
     _acknowledgedReceipts.clear();
+    _unscopedIds.clear();
+    _activeComplexId = null;
+    _activeAuthUid = null;
     _lastSyncedAtWib = null;
     _persist();
     await _saveChain;
     notifyListeners();
   }
+
+  /// How long items kept for a signed-out account stay on the phone.
+  static const Duration signedOutRetention = Duration(days: 30);
+
+  /// Sign-out that keeps unsent data: items stamped with their complex and
+  /// account stay on the phone (hidden from every other account) and are
+  /// sent when that same account signs in to that complex again.
+  ///
+  /// Items without an owner are dropped, because nobody can prove whose they
+  /// are, and so are kept items older than [signedOutRetention]. Returns the
+  /// dropped items so the caller can delete their photo files.
+  Future<List<OfflineSyncItem>> releaseForSignOut({DateTime? now}) async {
+    if (storage != null && !_loadedFromStorage) await restore();
+    _generation++;
+    final cutoff = (now ?? DateTime.now()).subtract(signedOutRetention);
+    bool keep(OfflineSyncItem item) =>
+        !_unscopedIds.contains(item.clientOperationId) &&
+        item.complexId != null &&
+        item.authUid != null &&
+        item.clientCapturedAtWib.isAfter(cutoff);
+    final dropped = <OfflineSyncItem>[
+      ..._pending.where((e) => !keep(e)),
+      ..._failed.where((e) => !keep(e)),
+    ];
+    _pending.retainWhere(keep);
+    _failed.retainWhere(keep);
+    _unscopedIds.clear();
+    _activeComplexId = null;
+    _activeAuthUid = null;
+    _lastSyncedAtWib = null;
+    _persist();
+    await _saveChain;
+    notifyListeners();
+    return dropped;
+  }
+
+  /// Local photo references used by any item still on the phone, including
+  /// items kept for another account.
+  Set<String> get retainedBlobRefs => <String>{
+    for (final item in <OfflineSyncItem>[..._pending, ..._failed])
+      ...blobRefsOf(item),
+  };
+
+  /// Payload keys that point at photos saved in the offline photo store.
+  static const List<String> blobRefKeys = <String>[
+    'photoBlobRef',
+    'beforePhotoBlobRef',
+    'afterPhotoBlobRef',
+  ];
+
+  static List<String> blobRefsOf(OfflineSyncItem item) => <String>[
+    for (final key in blobRefKeys)
+      if (item.payload[key] case final String ref when ref.isNotEmpty) ref,
+  ];
 
   /// Error codes that will never succeed on automatic retry and should be
   /// quarantined immediately so later queued photos keep syncing.
@@ -227,10 +297,12 @@ class OfflineSyncQueue extends ChangeNotifier {
     return Duration(seconds: capped);
   }
 
-  /// Next suggested backoff delay based on the head pending item's retry count.
+  /// Next suggested backoff delay based on the retry count of the first item
+  /// the active account can send (items held for others never set the pace).
   Duration get nextBackoffDelay {
-    if (_pending.isEmpty) return const Duration(seconds: 2);
-    return backoffDelayForRetry(_pending.first.retryCount);
+    final head = _pending.where(_isInActiveScope).firstOrNull;
+    if (head == null) return const Duration(seconds: 2);
+    return backoffDelayForRetry(head.retryCount);
   }
 
   /// Loads items saved before the app was closed. Safe to call once at start.
@@ -240,6 +312,7 @@ class OfflineSyncQueue extends ChangeNotifier {
     final restoreGeneration = _generation;
     final snapshot = await store.load();
     if (_generation != restoreGeneration) return 0;
+    _loadedFromStorage = true;
     _acknowledgedReceipts.addAll(snapshot.receipts);
     var added = 0;
     for (final item in snapshot.items) {
@@ -247,7 +320,7 @@ class OfflineSyncQueue extends ChangeNotifier {
       if (_pending.any((e) => e.clientOperationId == item.clientOperationId)) {
         continue;
       }
-      _pending.add(item);
+      _pending.add(_adoptRestored(item));
       added++;
     }
     for (final failed in snapshot.failedItems) {
@@ -255,7 +328,7 @@ class OfflineSyncQueue extends ChangeNotifier {
       if (_failed.any((e) => e.clientOperationId == failed.clientOperationId)) {
         continue;
       }
-      _failed.add(failed);
+      _failed.add(_adoptRestored(failed));
     }
     _pending.sort(
       (a, b) => a.clientCapturedAtWib.compareTo(b.clientCapturedAtWib),
@@ -267,24 +340,54 @@ class OfflineSyncQueue extends ChangeNotifier {
     return added;
   }
 
-  void _persist() {
-    final store = storage;
-    if (store == null) return;
+  /// A restored item saved without an owner (before items were stamped, or
+  /// queued before sign-in finished) is treated like one queued in this run:
+  /// the first account to become active claims it, unless a sign-out comes
+  /// first, which drops it. Until then it is never sent.
+  OfflineSyncItem _adoptRestored(OfflineSyncItem item) {
+    if (item.complexId != null && item.authUid != null) return item;
+    if (_activeComplexId != null || _activeAuthUid != null) {
+      final stamped = item.withScope(
+        complexId: _activeComplexId,
+        authUid: _activeAuthUid,
+      );
+      if (_hasFullActiveScope) return stamped;
+      _unscopedIds.add(stamped.clientOperationId);
+      return stamped;
+    }
+    _unscopedIds.add(item.clientOperationId);
+    return item;
+  }
+
+  /// Whether [storage] has been read into memory. A queue made fresh after a
+  /// sign-out or for a new complex reads it before its first write, so items
+  /// kept on the phone for another account are never overwritten.
+  bool _loadedFromStorage = false;
+
+  OfflineQueueSnapshot _snapshotNow() {
     // Keep the most recent receipts only; enough to block late duplicates.
     final receipts = _acknowledgedReceipts.toList();
     final recent = receipts.length > 500
         ? receipts.sublist(receipts.length - 500)
         : receipts;
-    final snapshot = OfflineQueueSnapshot(
+    return OfflineQueueSnapshot(
       items: List<OfflineSyncItem>.of(_pending),
       receipts: recent,
       failedItems: List<OfflineSyncItem>.of(_failed),
     );
+  }
+
+  void _persist() {
+    final store = storage;
+    if (store == null) return;
+    final mustLoadFirst = !_loadedFromStorage;
+    final snapshot = mustLoadFirst ? null : _snapshotNow();
     // Serialize writes so an older snapshot never overwrites a newer one, and
     // swallow errors so one failed write never permanently stalls the chain.
     _saveChain = _saveChain.then((_) async {
       try {
-        await store.save(snapshot);
+        if (mustLoadFirst && !_loadedFromStorage) await restore();
+        await store.save(snapshot ?? _snapshotNow());
       } catch (e) {
         final safe = SensitiveRedactor.redact('$e', singleLine: true);
         debugPrint('Offline queue persist error: $safe');
@@ -315,6 +418,9 @@ class OfflineSyncQueue extends ChangeNotifier {
       complexId: _activeComplexId,
       authUid: _activeAuthUid,
     );
+    if (stamped.complexId == null || stamped.authUid == null) {
+      _unscopedIds.add(stamped.clientOperationId);
+    }
     _pending.add(stamped);
     _persist();
     notifyListeners();
@@ -324,22 +430,71 @@ class OfflineSyncQueue extends ChangeNotifier {
   String? _activeComplexId;
   String? _activeAuthUid;
 
+  /// Ids of items queued (or restored) without a full owner stamp since the
+  /// last sign-out. Only these may be claimed by [setActiveScope].
+  final Set<String> _unscopedIds = <String>{};
+
+  bool get _hasFullActiveScope =>
+      _activeComplexId != null && _activeAuthUid != null;
+
+  /// Whether the active account may see and send [item]. With no active
+  /// scope (demo or local mode, or nobody signed in) only items that carry no
+  /// owner stamp count: items kept for a signed-out account stay hidden.
+  bool _isInActiveScope(OfflineSyncItem item) {
+    if (_activeComplexId == null && _activeAuthUid == null) {
+      return item.complexId == null && item.authUid == null;
+    }
+    if (_activeComplexId != null && item.complexId != _activeComplexId) {
+      return false;
+    }
+    if (_activeAuthUid != null && item.authUid != _activeAuthUid) {
+      return false;
+    }
+    return true;
+  }
+
+  /// Sets the complex and account that own new items and may send queued
+  /// ones. Items queued without an owner since the last sign-out are stamped
+  /// with this scope now, so they can never be sent later by another account.
   void setActiveScope({String? complexId, String? authUid}) {
     _activeComplexId = complexId;
     _activeAuthUid = authUid;
+    if (_unscopedIds.isEmpty || (complexId == null && authUid == null)) return;
+    var changed = false;
+    OfflineSyncItem claim(OfflineSyncItem item) {
+      if (!_unscopedIds.contains(item.clientOperationId)) return item;
+      changed = true;
+      final stamped = item.withScope(complexId: complexId, authUid: authUid);
+      if (stamped.complexId != null && stamped.authUid != null) {
+        _unscopedIds.remove(item.clientOperationId);
+      }
+      return stamped;
+    }
+
+    for (var i = 0; i < _pending.length; i++) {
+      _pending[i] = claim(_pending[i]);
+    }
+    for (var i = 0; i < _failed.length; i++) {
+      _failed[i] = claim(_failed[i]);
+    }
+    if (changed) {
+      _persist();
+      notifyListeners();
+    }
   }
 
   /// Moves quarantined dead-letter items back to the pending queue so the user
   /// can manually retry after fixing a permission/setup issue.
   int retryFailedItems() {
-    if (_failed.isEmpty) return 0;
-    final moved = _failed.length;
-    for (final item in _failed) {
+    final mine = _failed.where(_isInActiveScope).toList();
+    if (mine.isEmpty) return 0;
+    final moved = mine.length;
+    for (final item in mine) {
       if (!_pending.any((e) => e.clientOperationId == item.clientOperationId)) {
         _pending.add(item.resetRetry());
       }
     }
-    _failed.clear();
+    _failed.removeWhere(_isInActiveScope);
     _persist();
     notifyListeners();
     return moved;
@@ -349,7 +504,8 @@ class OfflineSyncQueue extends ChangeNotifier {
   /// clear permanently invalid uploads (e.g. duplicates).
   OfflineSyncItem? discardFailedItem(String clientOperationId) {
     final idx = _failed.indexWhere(
-      (item) => item.clientOperationId == clientOperationId,
+      (item) =>
+          item.clientOperationId == clientOperationId && _isInActiveScope(item),
     );
     if (idx == -1) return null;
     final removed = _failed.removeAt(idx);
@@ -360,9 +516,9 @@ class OfflineSyncQueue extends ChangeNotifier {
 
   /// Clears all quarantined [failedItems].
   List<OfflineSyncItem> discardAllFailedItems() {
-    if (_failed.isEmpty) return const <OfflineSyncItem>[];
-    final removed = List<OfflineSyncItem>.of(_failed);
-    _failed.clear();
+    final removed = _failed.where(_isInActiveScope).toList();
+    if (removed.isEmpty) return const <OfflineSyncItem>[];
+    _failed.removeWhere(_isInActiveScope);
     _persist();
     notifyListeners();
     return removed;
@@ -403,12 +559,10 @@ class OfflineSyncQueue extends ChangeNotifier {
           _pending.removeAt(cursor);
           continue;
         }
-        if ((_activeComplexId != null &&
-                item.complexId != null &&
-                item.complexId != _activeComplexId) ||
-            (_activeAuthUid != null &&
-                item.authUid != null &&
-                item.authUid != _activeAuthUid)) {
+        // Items of another account or complex (and, in cloud mode, items
+        // nobody has claimed yet) wait for their owner: never send them as
+        // the account that happens to be active.
+        if (!_isInActiveScope(item)) {
           cursor++;
           continue;
         }

@@ -1018,11 +1018,14 @@ class _RecordCommitteePaymentSheetState
                 ),
               )
             else
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
+              // A Material (not a decorated Container) so the month tiles
+              // paint their ink on it (Flutter 3.50 asserts otherwise).
+              Material(
+                color: AppColors.surfaceSubtle,
+                clipBehavior: Clip.antiAlias,
+                shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppSpacing.r(12)),
-                  border: Border.all(color: AppColors.border),
+                  side: BorderSide(color: AppColors.border),
                 ),
                 child: Column(
                   children: <Widget>[
@@ -1356,11 +1359,13 @@ class _RecordCommitteePaymentSheetState
     }
 
     final visible = matches.take(8).toList(growable: false);
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceSubtle,
+    // A Material so each row's tap ripple shows on top of the background.
+    return Material(
+      color: AppColors.surfaceSubtle,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppSpacing.r(12)),
-        border: Border.all(color: AppColors.border),
+        side: BorderSide(color: AppColors.border),
       ),
       child: Column(
         children: <Widget>[

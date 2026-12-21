@@ -200,6 +200,31 @@ final class FileOfflinePhotoBlobStore implements OfflinePhotoBlobStore {
   }
 
   @override
+  Future<void> clearExcept(Set<String> keepReferences) async {
+    if (keepReferences.isEmpty) return clear();
+    final keep = <String>{};
+    for (final ref in keepReferences) {
+      final file = await _resolveFile(ref);
+      if (file != null) keep.add(file.absolute.path);
+    }
+    try {
+      final dir = await _resolveDir();
+      if (!await dir.exists()) return;
+      for (final entity in dir.listSync()) {
+        if (entity is! File || !entity.path.endsWith('.jpg')) continue;
+        if (keep.contains(entity.absolute.path)) continue;
+        try {
+          await entity.delete();
+        } catch (_) {
+          // Best-effort cleanup.
+        }
+      }
+    } catch (_) {
+      // Ignore listing errors.
+    }
+  }
+
+  @override
   Future<void> clear() async {
     try {
       final dir = await _resolveDir();

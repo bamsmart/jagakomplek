@@ -338,7 +338,8 @@ class AppSession extends ChangeNotifier {
         : 'Akses HP Pos ini sudah berakhir (dicabut pengurus atau 3 hari tidak dipakai). Minta QR baru dari pengurus.';
     _posRevokedReason = message;
     _pendingCloudError = AppException(code: 'POS_REVOKED', message: message);
-    await signOutCloud(preserveNotices: true);
+    // Items from a revoked POS phone can never be accepted again.
+    await signOutCloud(preserveNotices: true, keepUnsentOfflineData: false);
   }
 
   void _handleCloudWriteFailure(AppException error) {
@@ -499,12 +500,10 @@ class AppSession extends ChangeNotifier {
         unawaited(push.unregisterCurrentToken());
       }
       unawaited(_snapshotCache.clear());
-      unawaited(_repository.syncQueue.clear());
+      // An expired session must not cost the guard their unsent patrol
+      // photos: they wait on the phone for the same account to sign in.
+      unawaited(_releaseOfflineQueue(keepUnsentData: true));
       unawaited(BiometricUnlockService.instance.clearAll());
-      final blobStore = cloudAuth?.dataGateway.photoBlobStore;
-      if (blobStore != null) {
-        unawaited(blobStore.clear());
-      }
       final hadMemberships =
           _cloudMemberships.isNotEmpty || _activeCloudComplexId != null;
       _cloudMemberships = const <RemoteComplexMembership>[];
@@ -524,6 +523,7 @@ class AppSession extends ChangeNotifier {
       if (!_repository.isDemoMode) {
         _repository = SupabaseSnapshotHydrator.createAwaitingAuthRepository(
           offlineQueueStorage: const SharedPrefsOfflineQueueStorage(),
+          existingSyncQueue: _repository.syncQueue,
         );
         _initialRoute = AppRoute.login;
         notifyListeners();
@@ -759,8 +759,9 @@ class AppSession extends ChangeNotifier {
         unawaited(_liveEventsSubscription?.cancel());
         _liveEventsSubscription = null;
         _isUsingCachedOfflineSnapshot = false;
-        final emptyRepo =
-            SupabaseSnapshotHydrator.createAwaitingAuthRepository();
+        final emptyRepo = SupabaseSnapshotHydrator.createAwaitingAuthRepository(
+          existingSyncQueue: _repository.syncQueue,
+        );
         if (profile.hasPendingOrRejectedRegistration) {
           if (profile.registrationJoinCode.isNotEmpty) {
             activeJoinCode = profile.registrationJoinCode;
@@ -2042,9 +2043,11 @@ class AppSession extends ChangeNotifier {
     }
   }
 
-  /// "Keluar" from the app: ends the cloud session and deletes everything
-  /// this account left on the phone (offline queue, photos, cached data,
-  /// biometric unlock, drafts, and a pending invite unless [keepPendingInvite]).
+  /// "Keluar" from the app: ends the cloud session and deletes what this
+  /// account left on the phone (cached data, biometric unlock, drafts, and a
+  /// pending invite unless [keepPendingInvite]). Offline data that has not
+  /// reached the server yet stays, visible and sendable only by this same
+  /// account when it signs in again.
   Future<void> signOutAndWipeSession({bool keepPendingInvite = false}) async {
     if (!keepPendingInvite) {
       _pendingInviteCode = null;
@@ -2061,9 +2064,33 @@ class AppSession extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Empties the offline queue at sign-out.
+  ///
+  /// With [keepUnsentData], items that carry their complex and account stay
+  /// on the phone (hidden from every other account) together with their
+  /// photos, and are sent when that account signs in to that complex again.
+  /// Without it (account deleted, POS revoked) everything is deleted.
+  Future<void> _releaseOfflineQueue({required bool keepUnsentData}) async {
+    final queue = _repository.syncQueue;
+    final blobStore =
+        _photoBlobStoreOverride ?? cloudAuth?.dataGateway.photoBlobStore;
+    if (!keepUnsentData) {
+      await queue.clear();
+      await blobStore?.clear();
+      return;
+    }
+    await queue.releaseForSignOut();
+    await blobStore?.clearExcept(queue.retainedBlobRefs);
+  }
+
+  /// Signs out of the cloud session.
+  ///
+  /// Unsent offline data of this account is kept for its next sign-in unless
+  /// [keepUnsentOfflineData] is false (account deletion, POS revoked).
   Future<void> signOutCloud({
     String? fcmToken,
     bool preserveNotices = false,
+    bool keepUnsentOfflineData = true,
   }) async {
     _sessionEpoch++;
     final auth = cloudAuth;
@@ -2072,9 +2099,8 @@ class AppSession extends ChangeNotifier {
     await _liveEventsSubscription?.cancel();
     _liveEventsSubscription = null;
     auth?.storageService.clearCache();
-    await _repository.syncQueue.clear();
+    await _releaseOfflineQueue(keepUnsentData: keepUnsentOfflineData);
     await BiometricUnlockService.instance.clearAll();
-    await auth?.dataGateway.photoBlobStore.clear();
     _cloudMemberships = const <RemoteComplexMembership>[];
     _activeCloudComplexId = null;
     _pendingRealtimeSlices.clear();
@@ -2111,6 +2137,7 @@ class AppSession extends ChangeNotifier {
     if (!_repository.isDemoMode) {
       _repository = SupabaseSnapshotHydrator.createAwaitingAuthRepository(
         offlineQueueStorage: const SharedPrefsOfflineQueueStorage(),
+        existingSyncQueue: _repository.syncQueue,
       );
       _initialRoute = AppRoute.login;
     }

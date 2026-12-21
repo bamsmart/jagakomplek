@@ -1674,7 +1674,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String unsyncedQueueLogoutBody(int count) {
-    return 'There are still $count offline items not yet synced to the server. If you sign out or switch accounts now, those items will be deleted from this device.';
+    return 'There are still $count offline items not yet sent to the server. They stay on this device and are sent automatically when you sign in again with the same account. Other accounts cannot see or send them. If you do not sign in again within 30 days, they are deleted.';
   }
 
   @override

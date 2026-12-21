@@ -42,6 +42,8 @@ void main() {
           deviceUptimeMs: 100,
         ),
       );
+      // No signal, so the item cannot be sent before signing out.
+      repo.syncQueue.setOnline(false);
       final nav = AppNavigationController();
       await tester.pumpWidget(
         JagaKomplekApp(repository: repo, navController: nav),

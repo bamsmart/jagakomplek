@@ -1679,7 +1679,7 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String unsyncedQueueLogoutBody(int count) {
-    return 'Isih ana $count data offline sing durung kasinkron menyang server. Yen metu utawa ganti akun saiki, data kuwi bakal kabusak saka piranti iki.';
+    return 'Isih ana $count data offline sing durung kekirim menyang server. Data kuwi tetep disimpen ing HP iki lan kekirim otomatis yen sampeyan mlebu maneh nganggo akun sing padha. Akun liya ora bisa ndeleng utawa ngirim. Yen ora mlebu maneh sajroning 30 dina, data kuwi dibusak.';
   }
 
   @override

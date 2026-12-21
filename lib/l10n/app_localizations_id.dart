@@ -1680,7 +1680,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String unsyncedQueueLogoutBody(int count) {
-    return 'Masih ada $count data offline yang belum tersinkron ke server. Jika keluar atau ganti akun sekarang, data tersebut akan terhapus dari perangkat ini.';
+    return 'Masih ada $count data offline yang belum terkirim ke server. Data itu tetap disimpan di HP ini dan terkirim otomatis saat Anda masuk lagi dengan akun yang sama. Akun lain tidak bisa melihat atau mengirimnya. Kalau tidak masuk lagi dalam 30 hari, data itu dihapus.';
   }
 
   @override

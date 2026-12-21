@@ -36,7 +36,10 @@ void main() {
       );
       expect(resB.valueOrNull, 0);
       expect(sentToB, isEmpty);
-      expect(queue.pendingCount, 1);
+      // Complex A's item is held, not shown as "menunggu kirim" in B.
+      expect(queue.pendingCount, 0);
+      expect(queue.heldForOtherScopeCount, 1);
+      expect(queue.nextBackoffDelay, const Duration(seconds: 2));
 
       // Switch back to complex A -> item flushes cleanly.
       queue.setActiveScope(complexId: 'cx-a', authUid: 'uid-1');
