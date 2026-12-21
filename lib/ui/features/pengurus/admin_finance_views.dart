@@ -18,6 +18,7 @@ import 'package:jaga_komplek/ui/core/widgets/cashflow_chart_card.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/features/pengurus/admin_legacy_migration_view.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/committee_payment_dialogs.dart';
 
@@ -731,6 +732,11 @@ class _AdminFinanceReportsSectionState
         if (_subTab == 'Kas & Pengeluaran') ...<Widget>[
           if (FinanceApprovalsCard.canReview(repo))
             FinanceApprovalsCard(repository: repo),
+          if (repo.pendingLegacyDisputes.isNotEmpty)
+            LegacyDisputeQueueCard(
+              repository: repo,
+              backend: legacyBackendFor(context, repo),
+            ),
           if (summary.cashRegisterOverLimitWarning)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),

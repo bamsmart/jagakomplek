@@ -26,6 +26,7 @@ import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/house_has_committee_dialog.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/features/pengurus/admin_legacy_migration_view.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
@@ -233,7 +234,7 @@ class ComplexReadinessCard extends StatelessWidget {
       ),
       ReadinessItem.tunggakanLama => (
         'Buka',
-        () => nav.selectAdminSection('Iuran & mutasi'),
+        () => openLegacyMigrationView(context, repository),
       ),
       ReadinessItem.infoKomplek => (
         done ? 'Tambah' : 'Isi',
@@ -4928,13 +4929,16 @@ class _FinanceApprovalsCardState extends State<FinanceApprovalsCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     if (r.isReverseCommitteePayment ||
-                        r.kind == 'overpayment_credit') ...<Widget>[
+                        r.kind == 'overpayment_credit' ||
+                        r.kind == 'legacy_bill_adjust') ...<Widget>[
                       StatusPill(
                         key: ValueKey<String>(
                           'finance_approval_badge_${r.approvalId}',
                         ),
                         label: r.isReverseCommitteePayment
                             ? l10n.cpApprovalBadgeReverseOver24h
+                            : r.kind == 'legacy_bill_adjust'
+                            ? l10n.lmApprovalBadgeLegacy
                             : l10n.cpApprovalBadgeOverpayment,
                         tone: SemanticTone.warning,
                         showIcon: false,

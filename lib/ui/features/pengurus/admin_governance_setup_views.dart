@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
+import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
@@ -18,6 +19,7 @@ import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
+import 'package:jaga_komplek/ui/features/pengurus/admin_legacy_migration_view.dart';
 import 'package:jaga_komplek/ui/features/pengurus/committee_access_card.dart';
 import 'package:jaga_komplek/ui/features/pengurus/committee_handover_card.dart';
 import 'package:jaga_komplek/ui/features/pengurus/complex_name_card.dart';
@@ -867,6 +869,34 @@ class _AdminSystemAndSetupSectionState
         : '',
   );
   List<ImportedHouseRow>? _pendingExcelRows;
+  LegacyExcelPlan? _pendingLegacyPlan;
+
+  /// ML-14: old arrears from the same Excel file go to
+  /// `batch_save_legacy_arrears` (it also creates houses still missing).
+  Future<void> _saveLegacyPlan(
+    BuildContext context,
+    LegacyExcelPlan plan,
+  ) async {
+    final api = legacyBackendFor(context, widget.repository);
+    final res = await api.saveBatch(entries: plan.entries);
+    if (!context.mounted) return;
+    final l10n = context.l10n;
+    switch (res) {
+      case AppSuccess(:final value):
+        _showMessage(
+          context,
+          value.conflicts.isEmpty
+              ? l10n.lmSaved(value.inserted + value.updated, value.deleted)
+              : l10n.lmSavedWithConflicts(
+                  value.inserted + value.updated,
+                  value.conflicts.length,
+                ),
+        );
+      case AppFailure(:final error):
+        _showMessage(context, error.message, isError: true);
+    }
+  }
+
   String? _exportedPreview;
   RemoteSystemCapacityMetrics? _liveMetrics;
   bool _loadingMetrics = false;
@@ -1138,7 +1168,10 @@ class _AdminSystemAndSetupSectionState
                 controller: _csvSetupCtrl,
                 inputFormatters: AppInputFormatters.csv,
                 maxLines: 3,
-                onChanged: (_) => _pendingExcelRows = null,
+                onChanged: (_) {
+                  _pendingExcelRows = null;
+                  _pendingLegacyPlan = null;
+                },
                 decoration: InputDecoration(
                   hintMaxLines: 2,
                   hintText: context.l10n.hintCsvHouses,
@@ -1199,6 +1232,13 @@ class _AdminSystemAndSetupSectionState
                                         '${r.block},${r.number},${r.gang},${r.status}',
                                   )
                                   .join('\n');
+                              final plan = LegacyExcelPlan.build(
+                                validRows,
+                                appStartMonth: repo.appStartMonth,
+                                defaultRateIdr:
+                                    repo.legacySettings.defaultRateIdr,
+                              );
+                              setState(() => _pendingLegacyPlan = plan);
                               _showMessage(
                                 context,
                                 invalidCount > 0
@@ -1216,6 +1256,13 @@ class _AdminSystemAndSetupSectionState
                           },
                     icon: const Icon(Icons.upload_file_outlined, size: 18),
                     label: const Text('Pilih file Excel'),
+                  ),
+                  OutlinedButton.icon(
+                    key: const ValueKey<String>('open_legacy_migration_btn'),
+                    onPressed: () =>
+                        openLegacyMigrationView(context, widget.repository),
+                    icon: const Icon(Icons.history_edu_outlined, size: 18),
+                    label: Text(context.l10n.lmTitle),
                   ),
                   OutlinedButton.icon(
                     onPressed: isAuditor
@@ -1239,8 +1286,10 @@ class _AdminSystemAndSetupSectionState
                                 : repo.importHousesFromCsvSetup(
                                     _csvSetupCtrl.text,
                                   );
+                            final plan = _pendingLegacyPlan;
                             if (res.isSuccess) {
                               _pendingExcelRows = null;
+                              setState(() => _pendingLegacyPlan = null);
                             }
                             _showMessage(
                               context,
@@ -1249,12 +1298,22 @@ class _AdminSystemAndSetupSectionState
                                   : '${res.valueOrNull} baris rumah terbaca. Rumah yang belum ada sudah ditambahkan.',
                               isError: res.isFailure,
                             );
+                            if (res.isSuccess &&
+                                plan != null &&
+                                !plan.isEmpty) {
+                              unawaited(_saveLegacyPlan(context, plan));
+                            }
                           },
                     icon: const Icon(Icons.upload_file, size: 18),
                     label: const Text('Impor rumah'),
                   ),
                 ],
               ),
+              if (_pendingLegacyPlan != null &&
+                  !_pendingLegacyPlan!.isEmpty) ...<Widget>[
+                const SizedBox(height: 8),
+                _LegacyPlanPreview(plan: _pendingLegacyPlan!),
+              ],
             ],
           ),
         ),
@@ -1377,6 +1436,56 @@ class _QuotaBar extends StatelessWidget {
             minHeight: 6,
             borderRadius: BorderRadius.circular(4),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LegacyPlanPreview extends StatelessWidget {
+  const _LegacyPlanPreview({required this.plan});
+
+  final LegacyExcelPlan plan;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Container(
+      key: const ValueKey<String>('excel_legacy_preview'),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: plan.issues.isEmpty
+            ? AppColors.surfaceSubtle
+            : AppColors.warningBg,
+        borderRadius: BorderRadius.circular(AppSpacing.r(10)),
+        border: Border.all(
+          color: plan.issues.isEmpty
+              ? AppColors.border
+              : AppColors.warningBorder,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            l10n.lmExcelPreview(
+              plan.entries.length,
+              plan.monthCount,
+              plan.lumpsumCount,
+              plan.prepaidCount,
+            ),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          ),
+          for (final issue in plan.issues.take(8))
+            Text(
+              '${issue.houseLabel}: ${issue.message}',
+              style: TextStyle(fontSize: 14, color: AppColors.warningText),
+            ),
+          if (plan.issues.length > 8)
+            Text(
+              l10n.lmExcelMoreIssues(plan.issues.length - 8),
+              style: TextStyle(fontSize: 14, color: AppColors.warningText),
+            ),
         ],
       ),
     );

@@ -417,6 +417,12 @@ extension KomplekOnboarding on KomplekRepository {
           ))
         ReadinessItem.wargaPertama,
       if (_links.isNotEmpty) ReadinessItem.infoKomplek,
+      // ML-05: sama dengan server (data lama ada, dikonfirmasi nihil, atau
+      // sudah dikunci).
+      if (_bills.any((b) => b.isLegacy) ||
+          _legacySettings.noneConfirmed ||
+          _legacySettings.isLocked)
+        ReadinessItem.tunggakanLama,
     };
     return ComplexReadiness(
       done: done,

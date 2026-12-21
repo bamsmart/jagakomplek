@@ -3364,4 +3364,355 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fieldSearchHouseOrResidentHint =>
       'Search block, house number, or resident name';
+
+  @override
+  String get lmTitle => 'Migration & Old Arrears';
+
+  @override
+  String get lmCutoffTitle => 'App start month';
+
+  @override
+  String get lmCutoffSubtitle =>
+      'Months before this are recorded as old (pre-app) arrears.';
+
+  @override
+  String get lmCutoffExplain =>
+      'Pick the first month billed through the app. Unpaid automatic bills before it are removed so nothing is billed twice.';
+
+  @override
+  String get lmStartMonthLabel => 'Start month';
+
+  @override
+  String lmStartMonthValue(String month) {
+    return 'Billed by the app from: $month';
+  }
+
+  @override
+  String get lmStartMonthDefault =>
+      'Not chosen yet: using the month the complex was created.';
+
+  @override
+  String lmReviewDeadline(String date) {
+    return 'Residents may dispute until: $date';
+  }
+
+  @override
+  String get lmReviewNoDeadline =>
+      'Residents can dispute until the initial data is locked.';
+
+  @override
+  String lmSummary(int houses, int months, String amount) {
+    return '$houses houses · $months months · $amount';
+  }
+
+  @override
+  String get lmNoArrearsYet => 'No old arrears recorded yet.';
+
+  @override
+  String get lmNoneConfirmed => 'Confirmed: no old arrears.';
+
+  @override
+  String get lmEditCutoff => 'Set start month';
+
+  @override
+  String get lmNoneButton => 'No old arrears';
+
+  @override
+  String get lmDefaultRateLabel => 'Old monthly dues (optional)';
+
+  @override
+  String get lmPickDeadline => 'Pick a dispute deadline (optional)';
+
+  @override
+  String get lmClearDeadline => 'Remove deadline';
+
+  @override
+  String lmCutoffSaved(String month) {
+    return 'App start month: $month.';
+  }
+
+  @override
+  String get lmGridTitle => 'Quick arrears entry';
+
+  @override
+  String get lmGridSubtitle =>
+      'Tap each unpaid month. Long-press for a different amount.';
+
+  @override
+  String get lmRateLabel => 'Amount per month';
+
+  @override
+  String get lmSearchHouse => 'Find house';
+
+  @override
+  String get lmPasteWa => 'Paste list from WhatsApp';
+
+  @override
+  String get lmShow12Months => 'Show 12 months';
+
+  @override
+  String get lmShow24Months => 'Show 24 months';
+
+  @override
+  String get lmNoHouses => 'No houses yet. Import houses from Excel first.';
+
+  @override
+  String get lmHouse => 'House';
+
+  @override
+  String lmDraftSummary(int houses, int months, String amount) {
+    return 'Not saved yet: $houses houses, $months months, $amount';
+  }
+
+  @override
+  String get lmDiscard => 'Discard changes';
+
+  @override
+  String get lmSaveGrid => 'Save arrears';
+
+  @override
+  String get lmRateRequired => 'Enter the amount per month first.';
+
+  @override
+  String lmSaved(int count, int deleted) {
+    return '$count months saved, $deleted removed.';
+  }
+
+  @override
+  String lmSavedWithConflicts(int count, int conflicts) {
+    return '$count months saved. $conflicts rows skipped because they clash with existing bills.';
+  }
+
+  @override
+  String lmCellAmountTitle(String month) {
+    return 'Amount for $month';
+  }
+
+  @override
+  String lmPasteHint(String month) {
+    return 'One house per line, e.g. \"B2 ❌ Aug Sep Oct\". Months without a year are taken as before $month. Unknown houses are not created.';
+  }
+
+  @override
+  String get lmPasteLabel => 'Recap from the WhatsApp group';
+
+  @override
+  String get lmPasteCheck => 'Check';
+
+  @override
+  String get lmPasteNothing => 'No house lines were found.';
+
+  @override
+  String lmPasteApply(int count) {
+    return 'Add to grid ($count)';
+  }
+
+  @override
+  String lmPasteApplied(int count) {
+    return '$count houses added to the grid. Check, then save.';
+  }
+
+  @override
+  String get lmPasteNoMonths => 'no owed months';
+
+  @override
+  String lmLineMatched(String house) {
+    return 'Matched: $house';
+  }
+
+  @override
+  String get lmLineAmbiguous => 'Unclear, choose the house';
+
+  @override
+  String get lmLineUnmatched => 'Unknown house';
+
+  @override
+  String get lmLineNoMonths => 'No owed months';
+
+  @override
+  String lmLineRejected(String months) {
+    return 'Not old arrears (already in the app): $months';
+  }
+
+  @override
+  String lmLineUnknown(String words) {
+    return 'Unknown words: $words';
+  }
+
+  @override
+  String get lmChooseHouse => 'Choose house';
+
+  @override
+  String get lmSkip => 'Skip this line';
+
+  @override
+  String get lmLockSection => 'Lock initial data';
+
+  @override
+  String get lmLockHint =>
+      'After locking, corrections to old arrears need a second officer\'s approval.';
+
+  @override
+  String get lmLockedHint =>
+      'Initial data is locked. Correct it from the house details.';
+
+  @override
+  String get lmLockedPill => 'Locked';
+
+  @override
+  String get lmLockAction => 'Lock initial data';
+
+  @override
+  String get lmLockTitle => 'Lock the initial data now?';
+
+  @override
+  String get lmLockBody =>
+      'The start month can no longer change, residents\' dispute window closes, and later corrections need a second officer.';
+
+  @override
+  String get lmLocked => 'Initial data locked.';
+
+  @override
+  String lmLockBlocked(int count) {
+    return '$count resident disputes still need an answer.';
+  }
+
+  @override
+  String get lmSaveFirst => 'Save or discard the grid changes first.';
+
+  @override
+  String get lmDisputeTitle => 'Initial data disputes';
+
+  @override
+  String get lmDisputeSubtitle =>
+      'Approving marks the month as paid before the app, without adding to cash.';
+
+  @override
+  String get lmDisputeEmpty => 'No disputes waiting.';
+
+  @override
+  String lmDisputeLine(String house, String month, String amount) {
+    return 'House $house · $month · $amount';
+  }
+
+  @override
+  String get lmDisputeOwnHouse =>
+      'Your own house: ask another officer to decide.';
+
+  @override
+  String get lmApproveExempt => 'Approve (exempt)';
+
+  @override
+  String get lmReject => 'Reject';
+
+  @override
+  String get lmRejectTitle => 'Reject dispute';
+
+  @override
+  String get lmRejectReason => 'Reason for rejecting';
+
+  @override
+  String get lmDisputeApproved =>
+      'Dispute approved. The month is now paid before the app.';
+
+  @override
+  String get lmDisputeRejected =>
+      'Dispute rejected. The resident gets the reason.';
+
+  @override
+  String get lmHistoryTitle => 'History & old arrears';
+
+  @override
+  String get lmHistoryEmpty => 'No pre-app data for this house.';
+
+  @override
+  String get lmOpenMigration => 'Manage old arrears';
+
+  @override
+  String get lmExempt => 'Exempt';
+
+  @override
+  String get lmAdjust => 'Change amount';
+
+  @override
+  String get lmDelete => 'Delete';
+
+  @override
+  String lmExemptTitle(String month) {
+    return 'Exempt $month?';
+  }
+
+  @override
+  String lmAdjustTitle(String month) {
+    return 'Change amount for $month';
+  }
+
+  @override
+  String lmDeleteTitle(String month) {
+    return 'Delete the record for $month?';
+  }
+
+  @override
+  String get lmReasonLabel => 'Reason (required)';
+
+  @override
+  String get lmNeedsSecondOfficer =>
+      'Initial data is locked: this change waits for a second officer\'s approval.';
+
+  @override
+  String get lmAdjustPending =>
+      'Request sent. Waiting for a second officer\'s approval.';
+
+  @override
+  String get lmAdjustDone => 'Old arrears record updated.';
+
+  @override
+  String get lmBadgePreApp => 'Pre-app';
+
+  @override
+  String get lmBadgePrepaid => 'Paid before the app';
+
+  @override
+  String get lmBadgeLumpsum => 'Lump-sum arrears';
+
+  @override
+  String get lmBadgeExempt => 'Exempted';
+
+  @override
+  String lmExcelPreview(int houses, int months, int lumpsum, int prepaid) {
+    return 'Old data in the file: $houses houses, $months owed months, $lumpsum lump sums, $prepaid prepaid months. Saved with the import.';
+  }
+
+  @override
+  String lmExcelMoreIssues(int count) {
+    return '…and $count more notes.';
+  }
+
+  @override
+  String lmPriorArrearsBadge(int count) {
+    return 'Owes $count earlier months';
+  }
+
+  @override
+  String get lmRecapButton => 'Copy WA recap';
+
+  @override
+  String lmRecapTitle(String complex, String month) {
+    return 'Dues recap $complex as of $month';
+  }
+
+  @override
+  String get lmRecapAllPaid => 'Every house has paid. Thank you 🙏';
+
+  @override
+  String get lmRecapCopied =>
+      'Recap copied. Paste it in the residents\' WhatsApp group.';
+
+  @override
+  String lmPriorArrearsVerify(int count) {
+    return 'Still owes $count earlier months';
+  }
+
+  @override
+  String get lmApprovalBadgeLegacy => 'Legacy arrears correction';
 }

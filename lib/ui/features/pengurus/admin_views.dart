@@ -20,6 +20,7 @@ import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_finance_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_governance_setup_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_guards_patrol_views.dart';
+import 'package:jaga_komplek/ui/features/pengurus/admin_legacy_migration_view.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_residents_billing_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/audit_log_format.dart';
@@ -387,6 +388,11 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
           GuardLinkRequestsCard(repository: repo),
         if (FinanceApprovalsCard.canReview(repo))
           FinanceApprovalsCard(repository: repo),
+        if (repo.pendingLegacyDisputes.isNotEmpty)
+          LegacyDisputeQueueCard(
+            repository: repo,
+            backend: legacyBackendFor(context, repo),
+          ),
         if (PhoneChangeRequestsCard.canReview(repo))
           PhoneChangeRequestsCard(repository: repo),
         AppSectionHeader(
@@ -526,6 +532,24 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                         ),
                       ],
                     ),
+                    ...() {
+                      final paying = p.months.toSet();
+                      final unpaidPrior = repo
+                          .arrearsForHouse(p.houseId)
+                          .priorMonths
+                          .where((m) => !paying.contains(m))
+                          .length;
+                      if (unpaidPrior == 0) return const <Widget>[];
+                      return <Widget>[
+                        const SizedBox(height: 8),
+                        StatusPill(
+                          key: ValueKey<String>('prior_arrears_verify_${p.id}'),
+                          label: context.l10n.lmPriorArrearsVerify(unpaidPrior),
+                          tone: SemanticTone.warning,
+                          icon: Icons.history_rounded,
+                        ),
+                      ];
+                    }(),
                     if (p.isMultiReceipt) ...<Widget>[
                       const SizedBox(height: 8),
                       Wrap(

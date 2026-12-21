@@ -183,11 +183,12 @@ void main() {
         bills,
         currentMonth: const BillingMonth(2027, 1),
       );
+      // Feb 2027 is not due yet: not counted as arrears.
       expect(s.openMonths, const <BillingMonth>[
         BillingMonth(2026, 10),
         BillingMonth(2026, 12),
-        BillingMonth(2027, 2),
       ]);
+      expect(s.openIdr, 250000);
       expect(s.priorMonths, hasLength(2));
       expect(s.priorIdr, 250000);
       expect(s.currentMonthOpen, isFalse);
@@ -201,7 +202,7 @@ void main() {
       );
       expect(
         YearlyHouseStatus.aggregate(<BillItem>[
-          _bill('x', m, paid: 10, status: BillStatus.unpaid),
+          _bill('x', m, paid: 10),
         ]),
         YearlyHouseStatus.underpaid,
       );
