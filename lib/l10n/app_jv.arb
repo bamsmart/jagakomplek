@@ -971,5 +971,11 @@
   "cpPartialHouseNote": "Bayar sapérangan · Sisa {remaining}",
   "cpViewPaymentDetailBtn": "Tingali rincian pembayaran",
   "cpRecordedByLabel": "Kacathet déning: {name}",
-  "cpVerifiedByLabel": "Dipunverifikasi déning: {name}"
+  "cpVerifiedByLabel": "Dipunverifikasi déning: {name}",
+  "logoutConfirmTitle": "Panjenengan yakin badhe medal?",
+  "logoutConfirmBody": "Sedaya sesi ing HP menika badhe dipunbusak: data offline, foto, kunci sidik driji, lan draf. Panjenengan kedah mlebet malih.",
+  "logoutConfirmAction": "Nggih, medal",
+  "caResignSignOutNote": "Sasampunipun mundur, Panjenengan otomatis medal saking aplikasi lan sedaya sesi ing HP menika dipunbusak.",
+  "caResignAskTitle": "Yakin badhe kendel dados pangurus?",
+  "caResignCancel": "Batal"
 }

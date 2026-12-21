@@ -25,6 +25,7 @@ import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/push_activation_card.dart';
+import 'package:jaga_komplek/ui/core/widgets/sign_out_dialog.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
@@ -707,9 +708,14 @@ class SatpamHomeView extends StatelessWidget {
               const ThemePickerCard(),
               const SizedBox(height: 12),
               AppDangerButton(
+                key: const ValueKey<String>('satpam_sign_out_btn'),
                 label: l10n.guardSwitchAccountBtn,
                 icon: Icons.logout_rounded,
-                onPressed: () => nav.push(AppRoute.login),
+                onPressed: () => confirmAndSignOut(
+                  context,
+                  nav: nav,
+                  repository: repository,
+                ),
               ),
             ],
           ),

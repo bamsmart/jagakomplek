@@ -3341,4 +3341,24 @@ class AppLocalizationsId extends AppLocalizations {
   String cpVerifiedByLabel(String name) {
     return 'Diverifikasi oleh: $name';
   }
+
+  @override
+  String get logoutConfirmTitle => 'Yakin Anda keluar?';
+
+  @override
+  String get logoutConfirmBody =>
+      'Semua sesi di HP ini akan dihapus: data offline, foto tersimpan, kunci sidik jari, dan draf. Anda perlu masuk lagi untuk memakai aplikasi.';
+
+  @override
+  String get logoutConfirmAction => 'Ya, keluar';
+
+  @override
+  String get caResignSignOutNote =>
+      'Setelah mundur, Anda otomatis keluar dari aplikasi dan semua sesi di HP ini dihapus.';
+
+  @override
+  String get caResignAskTitle => 'Yakin mau berhenti jadi pengurus?';
+
+  @override
+  String get caResignCancel => 'Batal';
 }

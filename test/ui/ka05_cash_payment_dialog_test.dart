@@ -26,53 +26,54 @@ void main() {
     // Add resident house B-01 (distinct from founder's own house A-12).
     repo.importHousesFromCsvSetup('B,01,Gang Melati');
     repo.attachCloudSync(
-      onCloudRecordCommitteePayment: ({
-        required String houseId,
-        required List<BillingMonth> billingMonths,
-        required CommitteePaymentMethod method,
-        String? bankAccountId,
-        int? amountIdr,
-        DateTime? paidAtDate,
-        String? proofUrl,
-        String? proofSha256,
-        String? proofDhash,
-        String? bankReference,
-        String? senderName,
-        String? receiverLabel,
-        String? notes,
-        required String clientOperationId,
-      }) async {
-        recordCalls.add(<String, dynamic>{
-          'houseId': houseId,
-          'billingMonths': billingMonths,
-          'method': method,
-          'bankAccountId': bankAccountId,
-          'amountIdr': amountIdr,
-          'paidAtDate': paidAtDate,
-          'receiverLabel': receiverLabel,
-          'notes': notes,
-          'clientOperationId': clientOperationId,
-        });
-        final amt = amountIdr ?? 150000;
-        return AppSuccess((
-          paymentId: 'pay-cloud-1',
-          status: amt < 150000 ? 'underpaid' : 'approved',
-          paymentChannel: method == CommitteePaymentMethod.cash
-              ? 'committee_cash'
-              : 'committee_transfer',
-          receiptNumber: method == CommitteePaymentMethod.cash
-              ? 'TUNAI-001'
-              : 'TRF-MNL-001',
-          amountIdr: amt,
-          allocatedIdr: amt,
-          surplusIdr: 0,
-          creditStatus: 'none',
-          creditApprovalId: null,
-          bankAccountId: bankAccountId ?? 'cash',
-          paidAtDateWib: paidAtDate,
-          billingMonths: billingMonths,
-        ));
-      },
+      onCloudRecordCommitteePayment:
+          ({
+            required String houseId,
+            required List<BillingMonth> billingMonths,
+            required CommitteePaymentMethod method,
+            String? bankAccountId,
+            int? amountIdr,
+            DateTime? paidAtDate,
+            String? proofUrl,
+            String? proofSha256,
+            String? proofDhash,
+            String? bankReference,
+            String? senderName,
+            String? receiverLabel,
+            String? notes,
+            required String clientOperationId,
+          }) async {
+            recordCalls.add(<String, dynamic>{
+              'houseId': houseId,
+              'billingMonths': billingMonths,
+              'method': method,
+              'bankAccountId': bankAccountId,
+              'amountIdr': amountIdr,
+              'paidAtDate': paidAtDate,
+              'receiverLabel': receiverLabel,
+              'notes': notes,
+              'clientOperationId': clientOperationId,
+            });
+            final amt = amountIdr ?? 150000;
+            return AppSuccess((
+              paymentId: 'pay-cloud-1',
+              status: amt < 150000 ? 'underpaid' : 'approved',
+              paymentChannel: method == CommitteePaymentMethod.cash
+                  ? 'committee_cash'
+                  : 'committee_transfer',
+              receiptNumber: method == CommitteePaymentMethod.cash
+                  ? 'TUNAI-001'
+                  : 'TRF-MNL-001',
+              amountIdr: amt,
+              allocatedIdr: amt,
+              surplusIdr: 0,
+              creditStatus: 'none',
+              creditApprovalId: null,
+              bankAccountId: bankAccountId ?? 'cash',
+              paidAtDateWib: paidAtDate,
+              billingMonths: billingMonths,
+            ));
+          },
       onCloudReverseCommitteePayment:
           (paymentId, reason, clientOperationId) async {
             reverseCalls.add(<String, dynamic>{
@@ -139,8 +140,9 @@ void main() {
       );
 
       // Tutup bottom sheet A-12.
-      Navigator.of(tester.element(find.byType(AdminHousesResidentsSection)))
-          .pop();
+      Navigator.of(
+        tester.element(find.byType(AdminHousesResidentsSection)),
+      ).pop();
       await tester.pumpAndSettle();
 
       // 2. Buka detail rumah warga B-01.
@@ -208,10 +210,7 @@ void main() {
 
       expect(recordCalls, hasLength(1));
       expect(recordCalls.single['houseId'], residentHouse.id);
-      expect(
-        recordCalls.single['billingMonths'],
-        <BillingMonth>[currentMonth],
-      );
+      expect(recordCalls.single['billingMonths'], <BillingMonth>[currentMonth]);
       expect(recordCalls.single['method'], CommitteePaymentMethod.cash);
       expect(recordCalls.single['amountIdr'], 100000);
       expect(recordCalls.single['notes'], 'Titip di pos');

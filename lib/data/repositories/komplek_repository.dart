@@ -2953,8 +2953,7 @@ class KomplekRepository extends ChangeNotifier {
     _registrationRequests.insert(0, req);
     _appendAudit(
       module: 'houses',
-      action:
-          'Pemilik ${house.displayLabel} ajukan penyewa $cleanTenantName',
+      action: 'Pemilik ${house.displayLabel} ajukan penyewa $cleanTenantName',
       oldValue: 'Penghuni tetap',
       newValue: 'Menunggu verifikasi penyewa',
     );
@@ -4086,13 +4085,9 @@ class KomplekRepository extends ChangeNotifier {
     if (cloudFn != null && !isDemoMode) {
       final epoch = _remoteHydrationEpoch;
       unawaited(
-        cloudFn(
-          houseId,
-          status,
-          vacantFeeMode,
-          heirProcess,
-          cleanNote,
-        ).then((res) {
+        cloudFn(houseId, status, vacantFeeMode, heirProcess, cleanNote).then((
+          res,
+        ) {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
               final rIdx = _houses.indexWhere((h) => h.id == oldHouse.id);
@@ -4792,15 +4787,17 @@ class KomplekRepository extends ChangeNotifier {
           if (p.houseId == houseId && p.proofImageBytes != null)
             p.id: p.proofImageBytes!,
       };
-      final merged = fetched
-          .map(
-            (p) => existingBytesById.containsKey(p.id) &&
-                    p.proofImageBytes == null
-                ? p.copyWith(proofImageBytes: existingBytesById[p.id])
-                : p,
-          )
-          .toList()
-        ..sort((a, b) => b.submittedAtWib.compareTo(a.submittedAtWib));
+      final merged =
+          fetched
+              .map(
+                (p) =>
+                    existingBytesById.containsKey(p.id) &&
+                        p.proofImageBytes == null
+                    ? p.copyWith(proofImageBytes: existingBytesById[p.id])
+                    : p,
+              )
+              .toList()
+            ..sort((a, b) => b.submittedAtWib.compareTo(a.submittedAtWib));
       final fetchedIds = merged.map((p) => p.id).toSet();
       _payments
         ..removeWhere((p) => p.houseId == houseId && fetchedIds.contains(p.id))
@@ -4889,7 +4886,9 @@ class KomplekRepository extends ChangeNotifier {
       effectivePaidDateOnly.year,
       effectivePaidDateOnly.month,
     );
-    if (_publishedReports.any((r) => !r.isAnnual && r.periodMonth == paidMonth)) {
+    if (_publishedReports.any(
+      (r) => !r.isAnnual && r.periodMonth == paidMonth,
+    )) {
       return _fail(
         'BOOK_CLOSED',
         'Buku kas bulan tersebut sudah ditutup. Catat pada bulan yang masih terbuka dan tuliskan tanggal mutasi asli di catatan.',
@@ -5163,9 +5162,7 @@ class KomplekRepository extends ChangeNotifier {
     }
 
     final matchingBills = _bills
-        .where(
-          (b) => b.houseId == house.id && selectedSet.contains(b.month),
-        )
+        .where((b) => b.houseId == house.id && selectedSet.contains(b.month))
         .toList();
     final unpaidBills = matchingBills
         .where(
@@ -5600,7 +5597,8 @@ class KomplekRepository extends ChangeNotifier {
     );
     if (accIdx != -1) {
       _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
-        balanceIdr: _bankAccounts[accIdx].balanceIdr - existing.totalTransferIdr,
+        balanceIdr:
+            _bankAccounts[accIdx].balanceIdr - existing.totalTransferIdr,
       );
     }
 
@@ -5926,9 +5924,7 @@ class KomplekRepository extends ChangeNotifier {
       maxLength: AppTextLimits.shortText,
       singleLine: true,
     );
-    if (cleanName.isEmpty ||
-        monthlyAmountIdr <= 0 ||
-        installmentMonths <= 0) {
+    if (cleanName.isEmpty || monthlyAmountIdr <= 0 || installmentMonths <= 0) {
       return const AppFailure(
         AppException(
           code: 'INVALID_ADHOC',
@@ -6518,10 +6514,7 @@ class KomplekRepository extends ChangeNotifier {
 
     final cleanNotes = notes == null
         ? null
-        : AppInputValidators.sanitizeText(
-            notes,
-            maxLength: AppTextLimits.note,
-          );
+        : AppInputValidators.sanitizeText(notes, maxLength: AppTextLimits.note);
     final futurePaidBillsIdr = _bills
         .where(
           (b) => b.status == BillStatus.paid && b.month.compareTo(month) > 0,
@@ -9141,7 +9134,9 @@ class KomplekRepository extends ChangeNotifier {
       maxLength: AppTextLimits.personName,
       singleLine: true,
     );
-    final effectivePicker = cleanPicker.isEmpty ? current.recipientName : cleanPicker;
+    final effectivePicker = cleanPicker.isEmpty
+        ? current.recipientName
+        : cleanPicker;
     _packages[idx] = PackageItem(
       id: current.id,
       houseId: current.houseId,

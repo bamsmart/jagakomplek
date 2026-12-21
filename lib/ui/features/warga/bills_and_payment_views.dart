@@ -189,9 +189,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
     final totalPaid = bills.fold<int>(0, (s, b) => s + b.paidAmountIdr);
     final totalRemaining = bills.fold<int>(0, (s, b) => s + b.remainingIdr);
     final isPartiallyPaid =
-        monthStatus == BillStatus.unpaid &&
-        totalPaid > 0 &&
-        totalRemaining > 0;
+        monthStatus == BillStatus.unpaid && totalPaid > 0 && totalRemaining > 0;
     final matchingPayment = _latestPaymentForMonth(house.id, _selectedMonth);
     final yearStatuses = <BillingMonth, BillStatus>{
       for (var i = 1; i <= 12; i++)

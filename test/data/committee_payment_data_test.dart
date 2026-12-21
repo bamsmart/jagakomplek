@@ -556,7 +556,10 @@ void main() {
         );
         expect(okRes.isSuccess, isTrue);
         final outcome = okRes.valueOrNull!;
-        expect(outcome.payment.paymentChannel, PaymentChannel.committeeTransfer);
+        expect(
+          outcome.payment.paymentChannel,
+          PaymentChannel.committeeTransfer,
+        );
         expect(outcome.payment.recordedByCommittee, isTrue);
         expect(outcome.payment.receiptNumber, startsWith('TRF-MNL-'));
         expect(outcome.payment.senderName, 'Hendra A12');
@@ -755,40 +758,41 @@ void main() {
               dhash: 'dhash_0123',
             ));
           },
-          onCloudRecordCommitteePayment: ({
-            required String houseId,
-            required List<BillingMonth> billingMonths,
-            required CommitteePaymentMethod method,
-            String? bankAccountId,
-            int? amountIdr,
-            DateTime? paidAtDate,
-            String? proofUrl,
-            String? proofSha256,
-            String? proofDhash,
-            String? bankReference,
-            String? senderName,
-            String? receiverLabel,
-            String? notes,
-            required String clientOperationId,
-          }) async {
-            rpcCalled = true;
-            sentProofUrl = proofUrl;
-            sentSha256 = proofSha256;
-            return AppSuccess((
-              paymentId: 'pay_cloud_1',
-              status: 'approved',
-              paymentChannel: 'committee_transfer',
-              receiptNumber: 'TRF-MNL-202612-0009',
-              amountIdr: 300000,
-              allocatedIdr: 300000,
-              surplusIdr: 0,
-              creditStatus: 'none',
-              creditApprovalId: null,
-              bankAccountId: 'ba_bca',
-              paidAtDateWib: DateTime(2026, 12, 20),
-              billingMonths: billingMonths,
-            ));
-          },
+          onCloudRecordCommitteePayment:
+              ({
+                required String houseId,
+                required List<BillingMonth> billingMonths,
+                required CommitteePaymentMethod method,
+                String? bankAccountId,
+                int? amountIdr,
+                DateTime? paidAtDate,
+                String? proofUrl,
+                String? proofSha256,
+                String? proofDhash,
+                String? bankReference,
+                String? senderName,
+                String? receiverLabel,
+                String? notes,
+                required String clientOperationId,
+              }) async {
+                rpcCalled = true;
+                sentProofUrl = proofUrl;
+                sentSha256 = proofSha256;
+                return AppSuccess((
+                  paymentId: 'pay_cloud_1',
+                  status: 'approved',
+                  paymentChannel: 'committee_transfer',
+                  receiptNumber: 'TRF-MNL-202612-0009',
+                  amountIdr: 300000,
+                  allocatedIdr: 300000,
+                  surplusIdr: 0,
+                  creditStatus: 'none',
+                  creditApprovalId: null,
+                  bankAccountId: 'ba_bca',
+                  paidAtDateWib: DateTime(2026, 12, 20),
+                  billingMonths: billingMonths,
+                ));
+              },
           onCloudRefreshCommitteePayments: () async {
             refreshCount++;
           },
@@ -832,25 +836,28 @@ void main() {
                   message: 'Ruang penyimpanan penuh.',
                 ),
               ),
-          onCloudRecordCommitteePayment: ({
-            required String houseId,
-            required List<BillingMonth> billingMonths,
-            required CommitteePaymentMethod method,
-            String? bankAccountId,
-            int? amountIdr,
-            DateTime? paidAtDate,
-            String? proofUrl,
-            String? proofSha256,
-            String? proofDhash,
-            String? bankReference,
-            String? senderName,
-            String? receiverLabel,
-            String? notes,
-            required String clientOperationId,
-          }) async {
-            rpcCalled = true;
-            return const AppFailure(AppException(code: 'ERR', message: 'err'));
-          },
+          onCloudRecordCommitteePayment:
+              ({
+                required String houseId,
+                required List<BillingMonth> billingMonths,
+                required CommitteePaymentMethod method,
+                String? bankAccountId,
+                int? amountIdr,
+                DateTime? paidAtDate,
+                String? proofUrl,
+                String? proofSha256,
+                String? proofDhash,
+                String? bankReference,
+                String? senderName,
+                String? receiverLabel,
+                String? notes,
+                required String clientOperationId,
+              }) async {
+                rpcCalled = true;
+                return const AppFailure(
+                  AppException(code: 'ERR', message: 'err'),
+                );
+              },
         );
 
         final res = await repo.recordCommitteePayment(

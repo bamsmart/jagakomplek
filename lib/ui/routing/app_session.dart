@@ -1661,8 +1661,7 @@ class AppSession extends ChangeNotifier {
             reason: reason,
             clientOperationId: clientOperationId,
           ),
-      onCloudUploadCommitteePaymentProof:
-          cloudAuth == null
+      onCloudUploadCommitteePaymentProof: cloudAuth == null
           ? null
           : (houseId, bytes, clientOperationId) async {
               final up = await cloudAuth!.dataGateway
@@ -1682,69 +1681,72 @@ class AppSession extends ChangeNotifier {
                 dhash: uploaded.dhash,
               ));
             },
-      onCloudRecordCommitteePayment: ({
-        required String houseId,
-        required List<BillingMonth> billingMonths,
-        required CommitteePaymentMethod method,
-        String? bankAccountId,
-        int? amountIdr,
-        DateTime? paidAtDate,
-        String? proofUrl,
-        String? proofSha256,
-        String? proofDhash,
-        String? bankReference,
-        String? senderName,
-        String? receiverLabel,
-        String? notes,
-        required String clientOperationId,
-      }) async {
-        final res = await rpc.recordCommitteePayment(
-          houseId: houseId,
-          billingMonths: billingMonths
-              .map((m) => DateTime(m.year, m.month))
-              .toList(growable: false),
-          paymentMethod: method.apiValue,
-          bankAccountId: bankAccountId,
-          amountIdr: amountIdr,
-          paidAtDate: paidAtDate,
-          proofUrl: proofUrl,
-          proofSha256: proofSha256,
-          proofDhash: proofDhash,
-          bankReference: bankReference,
-          senderName: senderName,
-          receiverLabel: receiverLabel,
-          notes: notes,
-          clientOperationId: clientOperationId,
-        );
-        if (res.isFailure) return AppFailure(res.errorOrNull!);
-        final data = res.valueOrNull!;
-        DateTime? parsedPaidDate;
-        if (data.paidAtDateIso != null && data.paidAtDateIso!.isNotEmpty) {
-          final dt = DateTime.tryParse(data.paidAtDateIso!);
-          if (dt != null) {
-            parsedPaidDate = DateTime(dt.year, dt.month, dt.day);
-          }
-        }
-        final parsedMonths = <BillingMonth>[
-          for (final iso in data.billingMonthsIso)
-            if (DateTime.tryParse(iso) case final dt?)
-              BillingMonth(dt.year, dt.month),
-        ];
-        return AppSuccess((
-          paymentId: data.paymentId,
-          status: data.status,
-          paymentChannel: data.paymentChannel,
-          receiptNumber: data.receiptNumber,
-          amountIdr: data.amountIdr,
-          allocatedIdr: data.allocatedIdr,
-          surplusIdr: data.surplusIdr,
-          creditStatus: data.creditStatus,
-          creditApprovalId: data.creditApprovalId,
-          bankAccountId: data.bankAccountId,
-          paidAtDateWib: parsedPaidDate,
-          billingMonths: parsedMonths.isEmpty ? billingMonths : parsedMonths,
-        ));
-      },
+      onCloudRecordCommitteePayment:
+          ({
+            required String houseId,
+            required List<BillingMonth> billingMonths,
+            required CommitteePaymentMethod method,
+            String? bankAccountId,
+            int? amountIdr,
+            DateTime? paidAtDate,
+            String? proofUrl,
+            String? proofSha256,
+            String? proofDhash,
+            String? bankReference,
+            String? senderName,
+            String? receiverLabel,
+            String? notes,
+            required String clientOperationId,
+          }) async {
+            final res = await rpc.recordCommitteePayment(
+              houseId: houseId,
+              billingMonths: billingMonths
+                  .map((m) => DateTime(m.year, m.month))
+                  .toList(growable: false),
+              paymentMethod: method.apiValue,
+              bankAccountId: bankAccountId,
+              amountIdr: amountIdr,
+              paidAtDate: paidAtDate,
+              proofUrl: proofUrl,
+              proofSha256: proofSha256,
+              proofDhash: proofDhash,
+              bankReference: bankReference,
+              senderName: senderName,
+              receiverLabel: receiverLabel,
+              notes: notes,
+              clientOperationId: clientOperationId,
+            );
+            if (res.isFailure) return AppFailure(res.errorOrNull!);
+            final data = res.valueOrNull!;
+            DateTime? parsedPaidDate;
+            if (data.paidAtDateIso != null && data.paidAtDateIso!.isNotEmpty) {
+              final dt = DateTime.tryParse(data.paidAtDateIso!);
+              if (dt != null) {
+                parsedPaidDate = DateTime(dt.year, dt.month, dt.day);
+              }
+            }
+            final parsedMonths = <BillingMonth>[
+              for (final iso in data.billingMonthsIso)
+                if (DateTime.tryParse(iso) case final dt?)
+                  BillingMonth(dt.year, dt.month),
+            ];
+            return AppSuccess((
+              paymentId: data.paymentId,
+              status: data.status,
+              paymentChannel: data.paymentChannel,
+              receiptNumber: data.receiptNumber,
+              amountIdr: data.amountIdr,
+              allocatedIdr: data.allocatedIdr,
+              surplusIdr: data.surplusIdr,
+              creditStatus: data.creditStatus,
+              creditApprovalId: data.creditApprovalId,
+              bankAccountId: data.bankAccountId,
+              paidAtDateWib: parsedPaidDate,
+              billingMonths: parsedMonths.isEmpty
+                  ? billingMonths
+                  : parsedMonths,
+            ));
+          },
       onCloudReverseCommitteePayment:
           (paymentId, reason, clientOperationId) async {
             final res = await rpc.reverseCommitteePayment(
@@ -1761,8 +1763,7 @@ class AppSession extends ChangeNotifier {
               reversedAmountIdr: data.reversedAmountIdr,
             ));
           },
-      onCloudFetchPaymentsForHouse:
-          cloudAuth == null
+      onCloudFetchPaymentsForHouse: cloudAuth == null
           ? null
           : (houseId) async {
               final res = await cloudAuth!.dataGateway.fetchPaymentsForHouse(
@@ -1776,10 +1777,7 @@ class AppSession extends ChangeNotifier {
               };
               final userById = <String, Map<String, dynamic>>{
                 for (final u in repo.demoAccounts)
-                  u.id: <String, dynamic>{
-                    'id': u.id,
-                    'full_name': u.fullName,
-                  },
+                  u.id: <String, dynamic>{'id': u.id, 'full_name': u.fullName},
               };
               final nowWib = repo.nowWib;
               final mapped = rows
@@ -2005,6 +2003,62 @@ class AppSession extends ChangeNotifier {
       }
     }
     return res;
+  }
+
+  /// Local keys that belong to the signed-in person (not to the phone).
+  /// "Keluar" removes them so the next person starts clean. Theme, language,
+  /// the intro splash flag, and the POS PIN state stay because they belong
+  /// to the device.
+  static const List<String> sessionPrefKeys = <String>[
+    _pendingInvitePrefKey,
+    _signedInPrefKey,
+    'jk_push_banner_dismissed_v1',
+    'jk_noon_reminder_last_date_v1',
+  ];
+
+  /// Key prefixes of per-account drafts kept on the phone.
+  static const List<String> sessionPrefPrefixes = <String>[
+    'create_complex_draft_v1_',
+  ];
+
+  /// Removes every per-account value kept in local storage.
+  @visibleForTesting
+  static Future<void> wipeLocalSessionPrefs({
+    bool keepPendingInvite = false,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      for (final key in sessionPrefKeys) {
+        if (keepPendingInvite && key == _pendingInvitePrefKey) continue;
+        await prefs.remove(key);
+      }
+      for (final key in prefs.getKeys().toList()) {
+        if (sessionPrefPrefixes.any(key.startsWith)) {
+          await prefs.remove(key);
+        }
+      }
+    } catch (_) {
+      // Storage unavailable (tests/headless): nothing to wipe.
+    }
+  }
+
+  /// "Keluar" from the app: ends the cloud session and deletes everything
+  /// this account left on the phone (offline queue, photos, cached data,
+  /// biometric unlock, drafts, and a pending invite unless [keepPendingInvite]).
+  Future<void> signOutAndWipeSession({bool keepPendingInvite = false}) async {
+    if (!keepPendingInvite) {
+      _pendingInviteCode = null;
+    }
+    if (_repository.isDemoMode && cloudAuth == null) {
+      // Demo mode keeps no cloud session, but its offline queue still
+      // belongs to the person who just left.
+      await _repository.syncQueue.clear();
+      await _snapshotCache.clear();
+    } else {
+      await signOutCloud();
+    }
+    await wipeLocalSessionPrefs(keepPendingInvite: keepPendingInvite);
+    notifyListeners();
   }
 
   Future<void> signOutCloud({

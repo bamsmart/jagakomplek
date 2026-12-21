@@ -654,7 +654,8 @@ class SupabaseDataGateway {
       return const AppFailure<UploadedCommitteeProof>(
         AppException(
           code: 'HOUSE_NOT_FOUND',
-          message: 'Pilih rumah tujuan terlebih dahulu sebelum mengunggah bukti.',
+          message:
+              'Pilih rumah tujuan terlebih dahulu sebelum mengunggah bukti.',
         ),
       );
     }

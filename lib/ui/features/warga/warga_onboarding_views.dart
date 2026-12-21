@@ -16,6 +16,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_version_footer.dart';
 import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/push_activation_card.dart';
+import 'package:jaga_komplek/ui/core/widgets/sign_out_dialog.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/onboarding/onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
@@ -736,9 +737,9 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
           tooltip: isCloud ? 'Keluar' : null,
           icon: Icon(isCloud ? Icons.logout_rounded : Icons.close),
           onPressed: () async {
-            final session = AppSessionScope.maybeOf(context);
-            if (isCloud && session != null) {
-              await session.signOutCloud();
+            if (isCloud) {
+              await confirmAndSignOut(context, nav: widget.nav);
+              return;
             }
             widget.nav.go(AppRoute.login);
           },

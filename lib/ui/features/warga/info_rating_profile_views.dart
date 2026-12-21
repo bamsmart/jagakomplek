@@ -16,6 +16,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
+import 'package:jaga_komplek/ui/core/widgets/sign_out_dialog.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
 import 'package:jaga_komplek/ui/features/warga/guard_on_duty_section.dart';
@@ -674,44 +675,8 @@ class HouseProfileView extends StatelessWidget {
               ),
               icon: const Icon(Icons.logout_rounded, size: 20),
               label: Text(context.l10n.menuSwitchAccount),
-              onPressed: () async {
-                final unsyncedCount =
-                    repository.syncQueue.pendingCount +
-                    repository.syncQueue.failedItems.length;
-                if (unsyncedCount > 0) {
-                  final confirmed = await showDialog<bool>(
-                    context: context,
-                    builder: (dCtx) => AlertDialog(
-                      scrollable: true,
-                      title: AppDialogTitle(
-                        title: dCtx.l10n.unsyncedQueueLogoutTitle,
-                        closeResult: false,
-                      ),
-                      content: Text(
-                        dCtx.l10n.unsyncedQueueLogoutBody(unsyncedCount),
-                      ),
-                      actions: <Widget>[
-                        TextButton(
-                          onPressed: () => Navigator.of(dCtx).pop(false),
-                          child: Text(dCtx.l10n.cancel),
-                        ),
-                        FilledButton(
-                          onPressed: () => Navigator.of(dCtx).pop(true),
-                          child: Text(dCtx.l10n.unsyncedQueueLogoutConfirm),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (confirmed != true || !context.mounted) return;
-                }
-                final session = AppSessionScope.maybeOf(context);
-                if (!repository.isDemoMode && session?.cloudAuth != null) {
-                  await session!.signOutCloud();
-                  nav.go(AppRoute.login);
-                  return;
-                }
-                nav.push(AppRoute.login);
-              },
+              onPressed: () =>
+                  confirmAndSignOut(context, nav: nav, repository: repository),
             ),
             if (!repository.isDemoMode &&
                 AppSessionScope.maybeOf(context)?.cloudAuth !=

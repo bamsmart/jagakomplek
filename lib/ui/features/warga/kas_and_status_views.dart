@@ -626,9 +626,10 @@ class _MyHouseCard extends StatelessWidget {
     final note = switch (status) {
       BillStatus.paid => 'Lunas bulan ini',
       BillStatus.pendingVerification => 'Menunggu verifikasi bendahara',
-      _ => paidIdr > 0
-          ? context.l10n.cpPartialHouseNote(RupiahFormatter.format(owedIdr))
-          : 'Belum bayar · ${RupiahFormatter.format(owedIdr)}',
+      _ =>
+        paidIdr > 0
+            ? context.l10n.cpPartialHouseNote(RupiahFormatter.format(owedIdr))
+            : 'Belum bayar · ${RupiahFormatter.format(owedIdr)}',
     };
     final canPay =
         status != BillStatus.paid && status != BillStatus.pendingVerification;

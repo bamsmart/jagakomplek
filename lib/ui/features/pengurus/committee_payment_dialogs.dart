@@ -577,7 +577,8 @@ class _RecordCommitteePaymentSheetState
     final hasProof = _proofBytes != null && _proofBytes!.isNotEmpty;
     final hasRef = _bankRefCtrl.text.trim().length >= 3;
     final missingKp1 =
-        _method == CommitteePaymentMethod.transfer && !hasPhotoOrRef(hasProof, hasRef);
+        _method == CommitteePaymentMethod.transfer &&
+        !hasPhotoOrRef(hasProof, hasRef);
     final canSubmit = _canSubmit(
       house: house,
       parsedAmount: parsedAmount,
@@ -787,7 +788,9 @@ class _RecordCommitteePaymentSheetState
             runSpacing: 8,
             children: <Widget>[
               ChoiceChip(
-                key: const ValueKey<String>('committee_payment_method_transfer'),
+                key: const ValueKey<String>(
+                  'committee_payment_method_transfer',
+                ),
                 avatar: const Icon(Icons.account_balance_rounded, size: 17),
                 label: Text(l10n.cpMethodTransferWa),
                 selected: _method == CommitteePaymentMethod.transfer,
@@ -795,7 +798,8 @@ class _RecordCommitteePaymentSheetState
                     ? null
                     : (_) => setState(() {
                         _method = CommitteePaymentMethod.transfer;
-                        if (_selectedBankAccountId == null && banks.isNotEmpty) {
+                        if (_selectedBankAccountId == null &&
+                            banks.isNotEmpty) {
                           _selectedBankAccountId = banks.first.id;
                         }
                         _resetOpId();
@@ -841,10 +845,9 @@ class _RecordCommitteePaymentSheetState
             else
               DropdownButtonFormField<String>(
                 key: const ValueKey<String>('committee_payment_bank_dropdown'),
-                initialValue:
-                    banks.any((b) => b.id == _selectedBankAccountId)
-                        ? _selectedBankAccountId
-                        : banks.first.id,
+                initialValue: banks.any((b) => b.id == _selectedBankAccountId)
+                    ? _selectedBankAccountId
+                    : banks.first.id,
                 isExpanded: true,
                 decoration: InputDecoration(
                   labelText: l10n.fieldDestinationAccount,
@@ -1024,8 +1027,7 @@ class _RecordCommitteePaymentSheetState
                 child: Column(
                   children: <Widget>[
                     for (var i = 0; i < options.length; i++) ...<Widget>[
-                      if (i > 0)
-                        Divider(height: 1, color: AppColors.border),
+                      if (i > 0) Divider(height: 1, color: AppColors.border),
                       _buildMonthTile(options[i], currentMonth, options),
                     ],
                     if (_selectedMonths.isNotEmpty) ...<Widget>[
@@ -1212,9 +1214,7 @@ class _RecordCommitteePaymentSheetState
                 enabled: !_submitting,
                 inputFormatters: AppInputFormatters.personName,
                 onChanged: (_) => setState(_resetOpId),
-                decoration: InputDecoration(
-                  labelText: l10n.cashReceiverLabel,
-                ),
+                decoration: InputDecoration(labelText: l10n.cashReceiverLabel),
               ),
             ],
             const SizedBox(height: 10),
@@ -1263,7 +1263,10 @@ class _RecordCommitteePaymentSheetState
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
                       onPressed: widget.onInviteSecondOfficer,
-                      icon: const Icon(Icons.person_add_alt_1_rounded, size: 16),
+                      icon: const Icon(
+                        Icons.person_add_alt_1_rounded,
+                        size: 16,
+                      ),
                       label: Text(l10n.cpInviteSecondOfficerBtn),
                     ),
                   ],
@@ -1292,7 +1295,10 @@ class _RecordCommitteePaymentSheetState
                   )
                 : Text(
                     house != null && parsedAmount > 0
-                        ? l10n.cpSubmitWithHouse(amountLabel, house.displayLabel)
+                        ? l10n.cpSubmitWithHouse(
+                            amountLabel,
+                            house.displayLabel,
+                          )
                         : l10n.cpSubmitGeneric,
                     textAlign: TextAlign.center,
                   ),
@@ -1368,7 +1374,10 @@ class _RecordCommitteePaymentSheetState
               child: Text(
                 'Menampilkan ${visible.length} dari ${matches.length} rumah. '
                 'Ketik blok/nomor untuk menyaring lebih cepat.',
-                style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: AppColors.textSecondary,
+                ),
               ),
             ),
         ],
@@ -1576,10 +1585,7 @@ class _RecordCommitteePaymentSheetState
       );
     }
     if (parsedAmount > selectedTotalDue) {
-      return TextStyle(
-        color: AppColors.primary,
-        fontWeight: FontWeight.w600,
-      );
+      return TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600);
     }
     return null;
   }
@@ -1693,9 +1699,7 @@ Future<CommitteeReversalOutcome?> showReverseCommitteePaymentDialog({
                   if (dialogErrorCode == 'SECOND_OFFICER_REQUIRED') ...<Widget>[
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
-                      key: const ValueKey<String>(
-                        'reverse_invite_officer_btn',
-                      ),
+                      key: const ValueKey<String>('reverse_invite_officer_btn'),
                       onPressed: () {
                         Navigator.of(dialogCtx).pop();
                         if (onInviteSecondOfficer != null) {
@@ -1818,15 +1822,16 @@ class _HouseCommitteePaymentsSectionState
         final isOfflineCloud = !repo.isDemoMode && !repo.syncQueue.isOnline;
         final canAct = !isOwnHouse && !isAuditor && !isOfflineCloud;
 
-        final committeePayments = repo.payments.where((p) {
-          if (p.houseId != widget.house.id) return false;
-          if (p.status == PaymentStatus.reversed ||
-              p.status == PaymentStatus.rejected) {
-            return false;
-          }
-          return isCommitteeRecordedPayment(p);
-        }).toList()
-          ..sort((a, b) => b.submittedAtWib.compareTo(a.submittedAtWib));
+        final committeePayments =
+            repo.payments.where((p) {
+                if (p.houseId != widget.house.id) return false;
+                if (p.status == PaymentStatus.reversed ||
+                    p.status == PaymentStatus.rejected) {
+                  return false;
+                }
+                return isCommitteeRecordedPayment(p);
+              }).toList()
+              ..sort((a, b) => b.submittedAtWib.compareTo(a.submittedAtWib));
 
         final within24h = <PaymentSubmission>[];
         final over24h = <PaymentSubmission>[];

@@ -454,9 +454,7 @@ void main() {
 
         expect(repoProd.payments, isEmpty);
         expect(
-          repoProd.bankAccounts
-              .firstWhere((a) => a.isCashRegister)
-              .balanceIdr,
+          repoProd.bankAccounts.firstWhere((a) => a.isCashRegister).balanceIdr,
           cashAccBefore.balanceIdr,
         );
         expect(
@@ -490,9 +488,7 @@ void main() {
 
         expect(repoProd.payments.single.status, PaymentStatus.approved);
         expect(
-          repoProd.bankAccounts
-              .firstWhere((a) => a.isCashRegister)
-              .balanceIdr,
+          repoProd.bankAccounts.firstWhere((a) => a.isCashRegister).balanceIdr,
           paidAccBalance,
         );
         expect(

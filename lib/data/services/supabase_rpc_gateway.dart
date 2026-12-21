@@ -1139,7 +1139,8 @@ class RemoteCommitteePaymentResult {
     return RemoteCommitteePaymentResult(
       paymentId: '${json['payment_id'] ?? ''}',
       status: (json['status'] as String?) ?? 'approved',
-      paymentChannel: (json['payment_channel'] as String?) ?? 'committee_transfer',
+      paymentChannel:
+          (json['payment_channel'] as String?) ?? 'committee_transfer',
       receiptNumber: (json['receipt_number'] as String?) ?? '',
       amountIdr: (json['amount_idr'] as num?)?.toInt() ?? 0,
       allocatedIdr: (json['allocated_idr'] as num?)?.toInt() ?? 0,
@@ -3331,33 +3332,31 @@ class SupabaseRpcGateway {
       final cleanSender = senderName?.trim();
       final cleanReceiver = receiverLabel?.trim();
       final cleanNotes = notes?.trim();
-      final res = await _transport.callRpc(
-        'record_committee_payment',
-        <String, dynamic>{
-          'p_house_id': houseId,
-          'p_billing_months': monthsIso,
-          'p_payment_method': paymentMethod.trim().toLowerCase(),
-          if (bankAccountId != null && bankAccountId.trim().isNotEmpty)
-            'p_bank_account_id': bankAccountId.trim(),
-          'p_amount_idr': ?amountIdr,
-          'p_paid_at_date': ?paidIso,
-          if (cleanProofUrl != null && cleanProofUrl.isNotEmpty)
-            'p_proof_url': cleanProofUrl,
-          if (cleanSha256 != null && cleanSha256.isNotEmpty)
-            'p_proof_sha256': cleanSha256,
-          if (cleanDhash != null && cleanDhash.isNotEmpty)
-            'p_proof_dhash': cleanDhash,
-          if (cleanRef != null && cleanRef.isNotEmpty)
-            'p_bank_reference': cleanRef,
-          if (cleanSender != null && cleanSender.isNotEmpty)
-            'p_sender_name': cleanSender,
-          if (cleanReceiver != null && cleanReceiver.isNotEmpty)
-            'p_receiver_label': cleanReceiver,
-          if (cleanNotes != null && cleanNotes.isNotEmpty)
-            'p_notes': cleanNotes,
-          'p_client_operation_id': opId,
-        },
-      );
+      final res = await _transport
+          .callRpc('record_committee_payment', <String, dynamic>{
+            'p_house_id': houseId,
+            'p_billing_months': monthsIso,
+            'p_payment_method': paymentMethod.trim().toLowerCase(),
+            if (bankAccountId != null && bankAccountId.trim().isNotEmpty)
+              'p_bank_account_id': bankAccountId.trim(),
+            'p_amount_idr': ?amountIdr,
+            'p_paid_at_date': ?paidIso,
+            if (cleanProofUrl != null && cleanProofUrl.isNotEmpty)
+              'p_proof_url': cleanProofUrl,
+            if (cleanSha256 != null && cleanSha256.isNotEmpty)
+              'p_proof_sha256': cleanSha256,
+            if (cleanDhash != null && cleanDhash.isNotEmpty)
+              'p_proof_dhash': cleanDhash,
+            if (cleanRef != null && cleanRef.isNotEmpty)
+              'p_bank_reference': cleanRef,
+            if (cleanSender != null && cleanSender.isNotEmpty)
+              'p_sender_name': cleanSender,
+            if (cleanReceiver != null && cleanReceiver.isNotEmpty)
+              'p_receiver_label': cleanReceiver,
+            if (cleanNotes != null && cleanNotes.isNotEmpty)
+              'p_notes': cleanNotes,
+            'p_client_operation_id': opId,
+          });
       return RemoteCommitteePaymentResult.fromJson(res);
     });
   }
@@ -3372,14 +3371,12 @@ class SupabaseRpcGateway {
   }) {
     final opId = clientOperationId ?? _newUuidV4();
     return _guard(() async {
-      final res = await _transport.callRpc(
-        'reverse_committee_payment',
-        <String, dynamic>{
-          'p_payment_id': paymentId,
-          'p_reason': reason.trim(),
-          'p_client_operation_id': opId,
-        },
-      );
+      final res = await _transport
+          .callRpc('reverse_committee_payment', <String, dynamic>{
+            'p_payment_id': paymentId,
+            'p_reason': reason.trim(),
+            'p_client_operation_id': opId,
+          });
       return RemoteReverseCommitteePaymentResult.fromJson(res);
     });
   }

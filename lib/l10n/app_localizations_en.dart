@@ -3339,4 +3339,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String cpVerifiedByLabel(String name) {
     return 'Verified by: $name';
   }
+
+  @override
+  String get logoutConfirmTitle => 'Are you sure you want to sign out?';
+
+  @override
+  String get logoutConfirmBody =>
+      'Every session on this phone will be deleted: offline data, saved photos, fingerprint unlock, and drafts. You will need to sign in again to use the app.';
+
+  @override
+  String get logoutConfirmAction => 'Yes, sign out';
+
+  @override
+  String get caResignSignOutNote =>
+      'After stepping down you are signed out automatically and every session on this phone is deleted.';
+
+  @override
+  String get caResignAskTitle =>
+      'Are you sure you want to stop being a committee member?';
+
+  @override
+  String get caResignCancel => 'Cancel';
 }
