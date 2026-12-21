@@ -333,24 +333,29 @@ class AppDangerButton extends StatelessWidget {
   }
 }
 
-/// Centers mobile-focused screens cleanly on wide tablets/desktops (`maxWidth: 480`)
-/// and automatically honors Android 15–17 edge-to-edge bottom/horizontal system bars.
+/// Centers screens in a column whose width follows the device: 480 on phones,
+/// wider on tablets and desktop browsers ([AppSpacing.contentMaxWidthFor]).
+/// Pass [maxWidth] to pin a fixed width (forms that should stay narrow).
+/// Also honors Android 15–17 edge-to-edge bottom/horizontal system bars.
 class MobileResponsiveFrame extends StatelessWidget {
   const MobileResponsiveFrame({
     super.key,
     required this.child,
-    this.maxWidth = AppSpacing.mobileMaxContentWidth,
+    this.maxWidth,
     this.safeAreaTop = false,
     this.safeAreaBottom = true,
   });
 
   final Widget child;
-  final double maxWidth;
+  final double? maxWidth;
   final bool safeAreaTop;
   final bool safeAreaBottom;
 
   @override
   Widget build(BuildContext context) {
+    final width =
+        maxWidth ??
+        AppSpacing.contentMaxWidthFor(MediaQuery.sizeOf(context).width);
     return SafeArea(
       top: safeAreaTop,
       bottom: safeAreaBottom,
@@ -359,7 +364,7 @@ class MobileResponsiveFrame extends StatelessWidget {
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxWidth),
+          constraints: BoxConstraints(maxWidth: width),
           child: child,
         ),
       ),

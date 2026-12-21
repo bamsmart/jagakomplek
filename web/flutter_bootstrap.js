@@ -77,9 +77,27 @@
   function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
     var version = {{flutter_service_worker_version}};
+    // A page that was already controlled by an older service worker is
+    // running the previous build. When the new worker takes over, ask the
+    // user to reload instead of leaving them on the old version until the
+    // installed PWA happens to be closed.
+    var hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (hadController) showUpdateBanner();
+      hadController = true;
+    });
     var register = function () {
       navigator.serviceWorker
         .register('flutter_service_worker.js?v=' + version)
+        .then(function (reg) {
+          // An installed PWA can stay open for days: look for a new deploy
+          // when it comes back to the foreground and every 30 minutes.
+          var check = function () { reg.update().catch(function () {}); };
+          document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') check();
+          });
+          setInterval(check, 30 * 60 * 1000);
+        })
         .catch(function (e) { console.warn('Service worker gagal dipasang:', e); });
     };
     if ('requestIdleCallback' in window) {
@@ -87,6 +105,29 @@
     } else {
       setTimeout(register, 3000);
     }
+  }
+
+  function showUpdateBanner() {
+    if (document.getElementById('jk-update')) return;
+    var bar = document.createElement('div');
+    bar.id = 'jk-update';
+    bar.setAttribute('role', 'status');
+    bar.style.cssText = 'position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));' +
+      'transform:translateX(-50%);z-index:2147483647;display:flex;gap:12px;align-items:center;' +
+      'max-width:calc(100% - 32px);padding:10px 12px 10px 16px;border-radius:12px;' +
+      'background:#1f2933;color:#fff;font:500 14px/1.35 system-ui,-apple-system,Roboto,sans-serif;' +
+      'box-shadow:0 6px 24px rgba(0,0,0,.25)';
+    var text = document.createElement('span');
+    text.textContent = 'Versi baru aplikasi tersedia.';
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'Muat ulang';
+    btn.style.cssText = 'border:0;border-radius:8px;padding:8px 14px;background:#fff;color:#1f2933;' +
+      'font:600 14px system-ui,-apple-system,Roboto,sans-serif;cursor:pointer;white-space:nowrap';
+    btn.onclick = function () { window.location.reload(); };
+    bar.appendChild(text);
+    bar.appendChild(btn);
+    document.body.appendChild(bar);
   }
 
   // Low-memory phones: keep the engine lean.

@@ -224,6 +224,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
         ),
       ),
       body: MobileResponsiveFrame(
+        maxWidth: AppSpacing.formMaxWidth,
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Form(
@@ -746,6 +747,7 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
         ),
       ),
       body: MobileResponsiveFrame(
+        maxWidth: AppSpacing.formMaxWidth,
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Column(
@@ -1048,6 +1050,7 @@ class _ProfileCompletionViewState extends State<ProfileCompletionView> {
         title: AppBarTitle(context.l10n.profileCompletionTitle),
       ),
       body: MobileResponsiveFrame(
+        maxWidth: AppSpacing.formMaxWidth,
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : SingleChildScrollView(

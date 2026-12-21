@@ -201,6 +201,7 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
           ),
         ),
         body: MobileResponsiveFrame(
+          maxWidth: AppSpacing.formMaxWidth,
           child: ListenableBuilder(
             listenable: _repo,
             builder: (context, _) => SingleChildScrollView(

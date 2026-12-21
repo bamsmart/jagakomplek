@@ -388,6 +388,7 @@ class _CreateComplexViewState extends State<CreateComplexView> {
           leading: AppRoundBackButton(onPressed: _goBack),
         ),
         body: MobileResponsiveFrame(
+          maxWidth: AppSpacing.formMaxWidth,
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             child: Form(
@@ -1741,6 +1742,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
         ),
       ),
       body: MobileResponsiveFrame(
+        maxWidth: AppSpacing.formMaxWidth,
         child: SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),

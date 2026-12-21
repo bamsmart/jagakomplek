@@ -214,6 +214,7 @@ class _LoginViewState extends State<LoginView> {
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: MobileResponsiveFrame(
+          maxWidth: AppSpacing.formMaxWidth,
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
             child: Column(
@@ -1221,6 +1222,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
         ),
       ),
       body: MobileResponsiveFrame(
+        maxWidth: AppSpacing.formMaxWidth,
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           child: Column(

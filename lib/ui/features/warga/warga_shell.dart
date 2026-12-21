@@ -29,6 +29,82 @@ class WargaPersistentShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.current;
+    final destinations = <({IconData icon, IconData selected, String label})>[
+      (
+        icon: Icons.home_outlined,
+        selected: Icons.home_rounded,
+        label: s.navHome,
+      ),
+      (
+        icon: Icons.receipt_long_outlined,
+        selected: Icons.receipt_long_rounded,
+        label: s.navBills,
+      ),
+      (
+        icon: Icons.chat_bubble_outline_rounded,
+        selected: Icons.chat_bubble_rounded,
+        label: s.navReport,
+      ),
+      (
+        icon: Icons.grid_view_outlined,
+        selected: Icons.grid_view_rounded,
+        label: s.navMore,
+      ),
+    ];
+    void onSelect(int index) {
+      HapticFeedback.selectionClick();
+      nav.selectWargaTab(index);
+    }
+
+    final width = MediaQuery.sizeOf(context).width;
+    // Tablets and desktop browsers: navigation moves to a side rail so the
+    // page can use the full height and a wider column.
+    if (width >= AppSpacing.wideBreakpoint) {
+      final extended = width >= AppSpacing.desktopBreakpoint;
+      return _WargaShellScope(
+        child: Scaffold(
+          backgroundColor: AppColors.background,
+          body: Row(
+            children: <Widget>[
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  border: Border(right: BorderSide(color: AppColors.border)),
+                ),
+                child: SafeArea(
+                  right: false,
+                  child: NavigationRail(
+                    key: const ValueKey<String>('warga_side_nav'),
+                    backgroundColor: AppColors.surface,
+                    extended: extended,
+                    minExtendedWidth: 208,
+                    labelType: extended
+                        ? NavigationRailLabelType.none
+                        : NavigationRailLabelType.all,
+                    groupAlignment: -0.9,
+                    selectedIndex: nav.wargaTabIndex,
+                    onDestinationSelected: onSelect,
+                    destinations: <NavigationRailDestination>[
+                      for (final d in destinations)
+                        NavigationRailDestination(
+                          icon: Icon(d.icon),
+                          selectedIcon: Icon(
+                            d.selected,
+                            color: AppColors.primary,
+                          ),
+                          label: Text(d.label),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(child: child),
+            ],
+          ),
+        ),
+      );
+    }
+
     return _WargaShellScope(
       child: Scaffold(
         backgroundColor: AppColors.background,
@@ -48,43 +124,14 @@ class WargaPersistentShell extends StatelessWidget {
             child: NavigationBar(
               key: const ValueKey<String>('warga_bottom_nav'),
               selectedIndex: nav.wargaTabIndex,
-              onDestinationSelected: (index) {
-                HapticFeedback.selectionClick();
-                nav.selectWargaTab(index);
-              },
+              onDestinationSelected: onSelect,
               destinations: <NavigationDestination>[
-                NavigationDestination(
-                  icon: const Icon(Icons.home_outlined),
-                  selectedIcon: Icon(
-                    Icons.home_rounded,
-                    color: AppColors.primary,
+                for (final d in destinations)
+                  NavigationDestination(
+                    icon: Icon(d.icon),
+                    selectedIcon: Icon(d.selected, color: AppColors.primary),
+                    label: d.label,
                   ),
-                  label: s.navHome,
-                ),
-                NavigationDestination(
-                  icon: const Icon(Icons.receipt_long_outlined),
-                  selectedIcon: Icon(
-                    Icons.receipt_long_rounded,
-                    color: AppColors.primary,
-                  ),
-                  label: s.navBills,
-                ),
-                NavigationDestination(
-                  icon: const Icon(Icons.chat_bubble_outline_rounded),
-                  selectedIcon: Icon(
-                    Icons.chat_bubble_rounded,
-                    color: AppColors.primary,
-                  ),
-                  label: s.navReport,
-                ),
-                NavigationDestination(
-                  icon: const Icon(Icons.grid_view_outlined),
-                  selectedIcon: Icon(
-                    Icons.grid_view_rounded,
-                    color: AppColors.primary,
-                  ),
-                  label: s.navMore,
-                ),
               ],
             ),
           ),
@@ -229,7 +276,11 @@ class _BottomActionBar extends StatelessWidget {
         child: Center(
           heightFactor: 1,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
+            constraints: BoxConstraints(
+              maxWidth: AppSpacing.contentMaxWidthFor(
+                MediaQuery.sizeOf(context).width,
+              ),
+            ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
               child: child,
