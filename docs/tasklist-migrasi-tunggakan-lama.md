@@ -4,7 +4,7 @@
 - **Dokumen terkait:** [docs/tasklist-catat-iuran-pengurus.md](./tasklist-catat-iuran-pengurus.md)
 - **Baseline:** migrasi Supabase terakhir `0125_ubah_nama_komplek.sql`, tes pgTAP terakhir `77_peringatan_rumah_ganda_pengurus_test.sql`.
 - **Awalan ID:** `ML-01` s.d. `ML-26` (*Migrasi Lama*).
-- **Status:** Siap eksekusi (menunggu lampu hijau mulai kerjakan).
+- **Status:** Selesai 21 Des 2026 (ML-01..ML-26). Catatan: lampiran foto bukti lama pada sanggahan warga belum ada di aplikasi (server sudah menerima `p_proof_path`); warga cukup menulis keterangan.
 
 ---
 
@@ -53,32 +53,32 @@
 
 | ID | Judul singkat | Tahap | Dependensi | Status |
 | --- | --- | --- | --- | --- |
-| `ML-01` | Kolom `bill_origin`/`legacy_note` pada `bills` + tabel `legacy_bill_disputes` + realtime/delta | 1 — Server | — | [ ] |
-| `ML-02` | Kunci config `AB-30`, `finance_approvals` (`legacy_bill_adjust`), & ringkasan mingguan | 1 — Server | `ML-01` | [ ] |
-| `ML-03` | RPC cut-off, konfirmasi tanpa tunggakan, upsert per rumah, & batch tunggakan lama | 1 — Server | `ML-01`, `ML-02` | [ ] |
-| `ML-04` | RPC koreksi/bebaskan tunggakan (`AB-26`) & sanggahan warga (`submit`/`decide`) | 1 — Server | `ML-01`–`ML-03` | [ ] |
-| `ML-05` | Kesiapan komplek (`tunggakan_lama`) & penguncian data awal (`lock_initial_setup`) | 1 — Server | `ML-02`, `ML-04` | [ ] |
-| `ML-06` | Update 3 generator tagihan + `approve_registration` + `decide_committee_join_request` | 1 — Server | `ML-01`, `ML-03` | [ ] |
-| `ML-07` | RPC `get_yearly_house_status_matrix`, tutup sanggahan saat bayar, & snapshot serah terima | 1 — Server | `ML-01`, `ML-04` | [ ] |
-| `ML-08` | Tes pgTAP lengkap + update `24_function_privileges_test.sql` | 1 — Server | `ML-01`–`ML-07` | [ ] |
-| `ML-09` | Model `BillOrigin`, `LegacyBillDispute`, `YearlyHouseStatusRow`, `BillItem`, `ComplexConfig` | 2 — Data/Domain | `ML-01` | [ ] |
-| `ML-10` | `SupabaseDataGateway`, `SupabaseSnapshotHydrator`, & delta sync | 2 — Data/Domain | `ML-01`, `ML-09` | [ ] |
-| `ML-11` | Metode `SupabaseRpcGateway` + pemetaan kode error migrasi & sanggahan | 2 — Data/Domain | `ML-03`–`ML-07` | [ ] |
-| `ML-12` | `KomplekRepository` (agregasi lintas tahun, cloud + demo seed transisi 2026→2027) | 2 — Data/Domain | `ML-09`–`ML-11` | [ ] |
-| `ML-13` | Unit test domain/data (agregasi lintas tahun, Excel parser, & parser teks WA ambigu) | 2 — Data/Domain | `ML-12` | [ ] |
-| `ML-14` | Perluas `ExcelHouseImporter` & halaman Impor Excel (`P30`) | 3 — UI Pengurus | `ML-12`, `ML-13` | [ ] |
-| `ML-15` | Layar **Migrasi & Tunggakan Lama** (cut-off, Grid Cepat, Tempel WA, Kunci Data Awal) | 3 — UI Pengurus | `ML-12`, `ML-13` | [ ] |
-| `ML-16` | Antrean verifikasi **Sanggahan Data Awal** & persetujuan `legacy_bill_adjust` (`AB-26`) | 3 — UI Pengurus | `ML-12` | [ ] |
-| `ML-17` | Perbarui `P04` (filter lintas tahun, lencana tunggakan, riwayat lama, link dialog `CI-11`) | 3 — UI Pengurus | `ML-12` | [ ] |
-| `ML-18` | Indikator *"Masih ada tunggakan periode sebelumnya"* di antrean verifikasi transfer | 3 — UI Pengurus | `ML-12` | [ ] |
-| `ML-19` | Fitur **Salin Rekap WA** (rapi, bebas Rupiah, seperti format grup warga) | 3 — UI Pengurus | `ML-12` | [ ] |
-| `ML-20` | Perbarui Beranda Warga (`W01`): total lintas tahun, tombol Bayar, & banner masa review | 4 — UI Warga | `ML-12` | [ ] |
-| `ML-21` | Perbarui Kalender Tagihan (`W02`): tab tahun dinamis, hero lintas tahun, tombol Sanggah | 4 — UI Warga | `ML-12` | [ ] |
-| `ML-22` | Perbarui Layar Bayar (`W03`): `selectedMonths`, tombol cepat tunggakan, >24 bln, peringatan | 4 — UI Warga | `ML-12` | [ ] |
-| `ML-23` | Perbarui Status Rumah (`W11`): tab **Matriks Tahunan Read-Only** (`Rumah × Jan..Des`) | 4 — UI Warga | `ML-12` | [ ] |
-| `ML-24` | Lokalisasi 5 bahasa (`id`, `en`, `jv`, `su`, `bew`) + `flutter gen-l10n` | 5 — QA & Docs | `ML-14`–`ML-23` | [ ] |
-| `ML-25` | Widget test seluruh skenario pengurus & warga (termasuk 360 dp) | 5 — QA & Docs | `ML-24` | [ ] |
-| `ML-26` | Update `Onboarding.md`, `status-sinkron-server.md`, `tasklist.md`, & `skenario-uat-dan-golive.md` | 5 — QA & Docs | `ML-25` | [ ] |
+| `ML-01` | Kolom `bill_origin`/`legacy_note` pada `bills` + tabel `legacy_bill_disputes` + realtime/delta | 1 — Server | — | [x] |
+| `ML-02` | Kunci config `AB-30`, `finance_approvals` (`legacy_bill_adjust`), & ringkasan mingguan | 1 — Server | `ML-01` | [x] |
+| `ML-03` | RPC cut-off, konfirmasi tanpa tunggakan, upsert per rumah, & batch tunggakan lama | 1 — Server | `ML-01`, `ML-02` | [x] |
+| `ML-04` | RPC koreksi/bebaskan tunggakan (`AB-26`) & sanggahan warga (`submit`/`decide`) | 1 — Server | `ML-01`–`ML-03` | [x] |
+| `ML-05` | Kesiapan komplek (`tunggakan_lama`) & penguncian data awal (`lock_initial_setup`) | 1 — Server | `ML-02`, `ML-04` | [x] |
+| `ML-06` | Update 3 generator tagihan + `approve_registration` + `decide_committee_join_request` | 1 — Server | `ML-01`, `ML-03` | [x] |
+| `ML-07` | RPC `get_yearly_house_status_matrix`, tutup sanggahan saat bayar, & snapshot serah terima | 1 — Server | `ML-01`, `ML-04` | [x] |
+| `ML-08` | Tes pgTAP lengkap + update `24_function_privileges_test.sql` | 1 — Server | `ML-01`–`ML-07` | [x] |
+| `ML-09` | Model `BillOrigin`, `LegacyBillDispute`, `YearlyHouseStatusRow`, `BillItem`, `ComplexConfig` | 2 — Data/Domain | `ML-01` | [x] |
+| `ML-10` | `SupabaseDataGateway`, `SupabaseSnapshotHydrator`, & delta sync | 2 — Data/Domain | `ML-01`, `ML-09` | [x] |
+| `ML-11` | Metode `SupabaseRpcGateway` + pemetaan kode error migrasi & sanggahan | 2 — Data/Domain | `ML-03`–`ML-07` | [x] |
+| `ML-12` | `KomplekRepository` (agregasi lintas tahun, cloud + demo seed transisi 2026→2027) | 2 — Data/Domain | `ML-09`–`ML-11` | [x] |
+| `ML-13` | Unit test domain/data (agregasi lintas tahun, Excel parser, & parser teks WA ambigu) | 2 — Data/Domain | `ML-12` | [x] |
+| `ML-14` | Perluas `ExcelHouseImporter` & halaman Impor Excel (`P30`) | 3 — UI Pengurus | `ML-12`, `ML-13` | [x] |
+| `ML-15` | Layar **Migrasi & Tunggakan Lama** (cut-off, Grid Cepat, Tempel WA, Kunci Data Awal) | 3 — UI Pengurus | `ML-12`, `ML-13` | [x] |
+| `ML-16` | Antrean verifikasi **Sanggahan Data Awal** & persetujuan `legacy_bill_adjust` (`AB-26`) | 3 — UI Pengurus | `ML-12` | [x] |
+| `ML-17` | Perbarui `P04` (filter lintas tahun, lencana tunggakan, riwayat lama, link dialog `CI-11`) | 3 — UI Pengurus | `ML-12` | [x] |
+| `ML-18` | Indikator *"Masih ada tunggakan periode sebelumnya"* di antrean verifikasi transfer | 3 — UI Pengurus | `ML-12` | [x] |
+| `ML-19` | Fitur **Salin Rekap WA** (rapi, bebas Rupiah, seperti format grup warga) | 3 — UI Pengurus | `ML-12` | [x] |
+| `ML-20` | Perbarui Beranda Warga (`W01`): total lintas tahun, tombol Bayar, & banner masa review | 4 — UI Warga | `ML-12` | [x] |
+| `ML-21` | Perbarui Kalender Tagihan (`W02`): tab tahun dinamis, hero lintas tahun, tombol Sanggah | 4 — UI Warga | `ML-12` | [x] |
+| `ML-22` | Perbarui Layar Bayar (`W03`): `selectedMonths`, tombol cepat tunggakan, >24 bln, peringatan | 4 — UI Warga | `ML-12` | [x] |
+| `ML-23` | Perbarui Status Rumah (`W11`): tab **Matriks Tahunan Read-Only** (`Rumah × Jan..Des`) | 4 — UI Warga | `ML-12` | [x] |
+| `ML-24` | Lokalisasi 5 bahasa (`id`, `en`, `jv`, `su`, `bew`) + `flutter gen-l10n` | 5 — QA & Docs | `ML-14`–`ML-23` | [x] |
+| `ML-25` | Widget test seluruh skenario pengurus & warga (termasuk 360 dp) | 5 — QA & Docs | `ML-24` | [x] |
+| `ML-26` | Update `Onboarding.md`, `status-sinkron-server.md`, `tasklist.md`, & `skenario-uat-dan-golive.md` | 5 — QA & Docs | `ML-25` | [x] |
 
 ---
 
@@ -86,7 +86,7 @@
 
 ### Tahap 1 — Server (Migrasi Supabase & pgTAP)
 
-- [ ] **ML-01 — Skema `bills` historis, tabel `legacy_bill_disputes`, RLS, Realtime, & Delta Sync**
+- [x] **ML-01 — Skema `bills` historis, tabel `legacy_bill_disputes`, RLS, Realtime, & Delta Sync**
   - **Target:** `supabase/migrations/0127_migrasi_komplek_tunggakan_lama.sql` (atau `0126` bila dikerjakan duluan).
   - **Ruang lingkup:**
     - Tambah kolom pada `public.bills`:
@@ -98,7 +98,7 @@
     - Daftarkan `public.legacy_bill_disputes` ke publikasi `supabase_realtime` (`0030`) dan fungsi delta sync `get_changes_since()` (`0116`).
   - **Kriteria penerimaan:** Migrasi idempoten, RLS lolos audit initPlan, dan perubahan baris `legacy_bill_disputes` terpancar lewat realtime & delta sync.
 
-- [ ] **ML-02 — Daftar kunci pengaturan `AB-30`, `finance_approvals`, & ringkasan mingguan**
+- [x] **ML-02 — Daftar kunci pengaturan `AB-30`, `finance_approvals`, & ringkasan mingguan**
   - **Target:** `supabase/migrations/0127_migrasi_komplek_tunggakan_lama.sql`.
   - **Ruang lingkup:**
     - Daftarkan kunci baru pada `app.config_key_rule()` (`0084_ab30`): `app_start_month` (`YYYY-MM`), `legacy_setup_locked` (`boolean`), `legacy_locked_at` (ISO timestamp), `legacy_dispute_deadline` (`YYYY-MM-DD`), `legacy_default_rate_idr` (integer > 0).
@@ -107,7 +107,7 @@
     - Perbarui `app.send_weekly_finance_summary()` (`0091`) agar mencantumkan ringkasan koreksi tunggakan lama & sanggahan yang disetujui.
   - **Kriteria penerimaan:** `set_complex_config` menerima seluruh kunci baru sesuai tipe validasinya dan menolak nilai format salah.
 
-- [ ] **ML-03 — RPC konfigurasi cut-off & pencatatan tunggakan lama / bayar di muka**
+- [x] **ML-03 — RPC konfigurasi cut-off & pencatatan tunggakan lama / bayar di muka**
   - **Target:** `supabase/migrations/0127_migrasi_komplek_tunggakan_lama.sql`.
   - **Ruang lingkup:**
     - `set_complex_cutoff_month(p_start_month TEXT, p_default_legacy_rate_idr BIGINT DEFAULT NULL, p_dispute_deadline DATE DEFAULT NULL)`: tolak bila `legacy_setup_locked = true` (`LEGACY_LOCKED`) atau format bulan tidak valid.
@@ -120,7 +120,7 @@
       - Idempoten saat diimpor ulang (tidak menggandakan bulan yang sama; tidak menimpa tagihan yang sudah `paid`/`pending`).
   - **Kriteria penerimaan:** Impor 50+ rumah sekaligus berjalan atomik dalam 1 transaksi, bebas duplikat, dan saldo kas/rekening `opening_balances` tidak bergeser 1 rupiah pun.
 
-- [ ] **ML-04 — RPC koreksi/pembebasan tunggakan lama & sanggahan data awal warga**
+- [x] **ML-04 — RPC koreksi/pembebasan tunggakan lama & sanggahan data awal warga**
   - **Target:** `supabase/migrations/0127_migrasi_komplek_tunggakan_lama.sql`.
   - **Ruang lingkup:**
     - `exempt_or_adjust_legacy_bill(p_bill_id UUID, p_action TEXT, p_new_amount_idr BIGINT DEFAULT NULL, p_reason TEXT, p_client_operation_id TEXT DEFAULT NULL)`:
@@ -139,14 +139,14 @@
       - Bila `'rejected'`: wajib alasan, kirim notifikasi ke warga.
   - **Kriteria penerimaan:** Bebas race condition antara warga membayar sambil menyanggah; tidak pernah menggandakan kas saat sanggahan disetujui.
 
-- [ ] **ML-05 — Kesiapan komplek (`tunggakan_lama`) & penguncian data awal (`lock_initial_setup`)**
+- [x] **ML-05 — Kesiapan komplek (`tunggakan_lama`) & penguncian data awal (`lock_initial_setup`)**
   - **Target:** `supabase/migrations/0127_migrasi_komplek_tunggakan_lama.sql`.
   - **Ruang lingkup:**
     - Perbarui `get_complex_readiness()` (`0020`, `0123`) agar mengembalikan item `'tunggakan_lama'` (selesai bila sudah ada data `legacy_*`, sudah konfirmasi `confirm_no_legacy_arrears()`, atau sudah `legacy_setup_locked = true`).
     - Perbarui `lock_initial_setup()` agar menolak dengan `PENDING_LEGACY_DISPUTES` bila masih ada baris `legacy_bill_disputes` berstatus `pending`; saat lolos, kunci serentak `opening_balances.is_locked = TRUE` dan konfigurasi `legacy_setup_locked = true` + `legacy_locked_at = now()`.
   - **Kriteria penerimaan:** Kartu kesiapan onboarding menampilkan status `tunggakan_lama` akurat; kunci data awal tidak bisa dilakukan jika masih ada sanggahan warga menggantung.
 
-- [ ] **ML-06 — Pembaruan ketiga generator tagihan & pewarisan tunggakan saat pendaftaran**
+- [x] **ML-06 — Pembaruan ketiga generator tagihan & pewarisan tunggakan saat pendaftaran**
   - **Target:** `supabase/migrations/0127_migrasi_komplek_tunggakan_lama.sql`.
   - **Ruang lingkup:**
     - Perbarui **ketiga** generator tagihan (`issue_house_bills_single_month`, `generate_monthly_bills`, `job_generate_monthly_bills`):
@@ -155,7 +155,7 @@
     - Perbarui `approve_registration()` dan `decide_committee_join_request()` agar saat warga/pengurus mengklaim rumah hasil impor, seluruh `bills` historis (`legacy_*`) tetap utuh dan tidak di-reset/duplikasi.
   - **Kriteria penerimaan:** Rumah yang sudah dicatat `legacy_prepaid` (mis. Jan–Jun 2027) tidak menerima tagihan rutin ganda dari generator mana pun, dan baru ditagih rutin mulai Jul 2027.
 
-- [ ] **ML-07 — RPC Matriks Tahunan Read-Only, tutup sanggahan saat bayar, & snapshot serah terima**
+- [x] **ML-07 — RPC Matriks Tahunan Read-Only, tutup sanggahan saat bayar, & snapshot serah terima**
   - **Target:** `supabase/migrations/0127_migrasi_komplek_tunggakan_lama.sql`.
   - **Ruang lingkup:**
     - Buat RPC `get_yearly_house_status_matrix(p_year INT)` yang mengembalikan `(house_id, block, number, billing_month, aggregate_status)` untuk seluruh rumah aktif di komplek pemanggil dalam tahun `p_year` — **tanpa 1 pun kolom nominal Rupiah**, kebal batas 8.000 baris snapshot client.
@@ -164,7 +164,7 @@
     - Lengkapi `REVOKE`/`GRANT` dan entri `schema_migrations`.
   - **Kriteria penerimaan:** RPC matriks hanya bisa dipanggil anggota komplek tersebut, merespons cepat untuk 300 rumah × 12 bulan, dan tidak pernah membocorkan nominal Rupiah.
 
-- [ ] **ML-08 — Tes pgTAP lengkap & audit hak akses fungsi**
+- [x] **ML-08 — Tes pgTAP lengkap & audit hak akses fungsi**
   - **Target:** `supabase/tests/79_legacy_arrears_migration_test.sql` (atau `78` bila dikerjakan duluan), `supabase/tests/24_function_privileges_test.sql`.
   - **Ruang lingkup:**
     - Uji menyeluruh:
@@ -182,7 +182,7 @@
 
 ### Tahap 2 — Data & Domain (Flutter)
 
-- [ ] **ML-09 — Model `BillOrigin`, `LegacyBillDispute`, `YearlyHouseStatusRow`, & field migrasi**
+- [x] **ML-09 — Model `BillOrigin`, `LegacyBillDispute`, `YearlyHouseStatusRow`, & field migrasi**
   - **Target:** `lib/domain/models/billing_models.dart`, `lib/domain/models/complex_models.dart` (atau file model `ComplexConfig`).
   - **Ruang lingkup:**
     - Tambah enum `BillOrigin { routine, legacyArrears, legacyLumpsum, legacyPrepaid }`.
@@ -191,21 +191,21 @@
     - Tambah field `appStartMonth`, `legacySetupLocked`, `legacyLockedAt`, `legacyDisputeDeadline`, `legacyDefaultRateIdr` pada `ComplexConfig`.
   - **Kriteria penerimaan:** Semua `fromJson` memakai Dart 3 pattern matching / parsing aman dan kompatibel mundur untuk payload tanpa field baru.
 
-- [ ] **ML-10 — `SupabaseDataGateway`, `SupabaseSnapshotHydrator`, & delta sync**
+- [x] **ML-10 — `SupabaseDataGateway`, `SupabaseSnapshotHydrator`, & delta sync**
   - **Target:** `lib/data/services/supabase_data_gateway.dart`, `lib/data/services/supabase_snapshot_hydrator.dart`.
   - **Ruang lingkup:**
     - Tambah `legacy_bill_disputes` ke `liveDataTables`, snapshot loader, dan delta sync.
     - Perbarui hydrator `bills` dan `configurations` untuk memetakan `bill_origin`, `legacy_note`, serta kunci `app_start_month` & `legacy_setup_locked`.
   - **Kriteria penerimaan:** Perubahan `legacy_bill_disputes` dan status `legacy_setup_locked` masuk real-time ke state aplikasi tanpa perlu restart.
 
-- [ ] **ML-11 — `SupabaseRpcGateway` untuk seluruh RPC migrasi & sanggahan**
+- [x] **ML-11 — `SupabaseRpcGateway` untuk seluruh RPC migrasi & sanggahan**
   - **Target:** `lib/data/services/supabase_rpc_gateway.dart`.
   - **Ruang lingkup:**
     - Tambah metode untuk `set_complex_cutoff_month`, `confirm_no_legacy_arrears`, `upsert_house_legacy_bills`, `batch_save_legacy_arrears`, `exempt_or_adjust_legacy_bill`, `submit_legacy_dispute`, `decide_legacy_dispute`, `get_yearly_house_status_matrix`.
     - Petakan kode error baru (`LEGACY_LOCKED`, `PENDING_LEGACY_DISPUTES`, `BILL_NOT_UNPAID`, `DISPUTE_ALREADY_PENDING`, `BILL_ALREADY_PROCESSED`, `SECOND_OFFICER_REQUIRED`, `SELF_HOUSE`) ke pesan bahasa Indonesia yang ramah.
   - **Kriteria penerimaan:** Semua metode teruji dengan unit test request/response & error mapping.
 
-- [ ] **ML-12 — `KomplekRepository`: agregasi lintas tahun, cloud bridge, & demo seed 2026→2027**
+- [x] **ML-12 — `KomplekRepository`: agregasi lintas tahun, cloud bridge, & demo seed 2026→2027**
   - **Target:** `lib/data/repositories/komplek_repository.dart` (+ part/mixin terkait).
   - **Ruang lingkup:**
     - Tambah helper domain: `openArrearsForHouse(houseId)`, `priorUnpaidBillsForHouse(houseId, beforeMonth)`, `availableBillingYears(houseId)`, `houseHasAnyUnpaidBill(houseId)`.
@@ -213,7 +213,7 @@
     - Tambahkan data skenario transisi 2026→2027 dengan tunggakan bolong-bolong ala studi kasus GU di seed mode demo.
   - **Kriteria penerimaan:** Seluruh alur dapat dijalankan end-to-end baik di mode demo maupun live cloud.
 
-- [ ] **ML-13 — Unit test domain & data (termasuk parser Excel & parser teks WA)**
+- [x] **ML-13 — Unit test domain & data (termasuk parser Excel & parser teks WA)**
   - **Target:** `test/domain/`, `test/data/`.
   - **Ruang lingkup:**
     - Uji `BillOrigin`, perhitungan total tunggakan lintas tahun, idempotensi parser Excel (kolom `Bulan Menunggak`, `Nominal per Bulan`, `Total Gelondongan`, `Bulan Lunas Di Muka`).
@@ -224,14 +224,14 @@
 
 ### Tahap 3 — UI Pengurus (`P02`, `P04`, `P30`, & Layar Migrasi Baru)
 
-- [ ] **ML-14 — Perluas `ExcelHouseImporter` & halaman Impor Excel (`P30`)**
+- [x] **ML-14 — Perluas `ExcelHouseImporter` & halaman Impor Excel (`P30`)**
   - **Target:** `lib/data/services/excel_house_importer.dart` (atau lokasi importer terkait), `lib/ui/features/pengurus/admin_import_views.dart` (lokasi `P30`).
   - **Ruang lingkup:**
     - Perbarui unduhan template Excel menambahkan kolom opsional: `Bulan Menunggak` (`2026-08; 2026-10` atau `Agu 2026`), `Nominal per Bulan`, `Total Gelondongan`, `Bulan Lunas Di Muka`, `Catatan Lama`.
     - Tampilkan pratinjau error/konflik/ringkasan per baris sebelum submit ke `batch_save_legacy_arrears`.
   - **Kriteria penerimaan:** Template lama tanpa kolom tambahan tetap berfungsi 100% mundur; template baru dapat mengimpor rumah + tunggakan + bayar di muka dalam 1 unggahan.
 
-- [ ] **ML-15 — Layar "Migrasi & Tunggakan Lama" (Cut-off, Grid Cepat, Tempel WA, Kunci Data Awal)**
+- [x] **ML-15 — Layar "Migrasi & Tunggakan Lama" (Cut-off, Grid Cepat, Tempel WA, Kunci Data Awal)**
   - **Target:** `lib/ui/features/pengurus/admin_onboarding_views.dart`, `lib/ui/features/pengurus/admin_legacy_migration_view.dart` (baru).
   - **Ruang lingkup:**
     - Sambungkan kartu kesiapan `ReadinessItem.tunggakanLama` dan pintasan di pengaturan iuran ke layar ini.
@@ -240,14 +240,14 @@
     - Bagian 3: Ringkasan total rumah/bulan/nominal sebelum simpan dan tombol **Kunci Data Awal** (memanggil `lock_initial_setup`, menampilkan daftar sanggahan tertunda bila masih ada).
   - **Kriteria penerimaan:** Pengurus dapat memindahkan daftar WA 20 rumah dalam <2 menit; baris ambigu tidak pernah diam-diam masuk ke rumah yang salah.
 
-- [ ] **ML-16 — Antrean verifikasi Sanggahan Data Awal & persetujuan `legacy_bill_adjust`**
+- [x] **ML-16 — Antrean verifikasi Sanggahan Data Awal & persetujuan `legacy_bill_adjust`**
   - **Target:** `lib/ui/features/pengurus/admin_finance_views.dart` (tab verifikasi & persetujuan keuangan).
   - **Ruang lingkup:**
     - Tambah bagian/tab **Sanggahan Data Awal** menampilkan daftar `legacy_bill_disputes` `pending`, foto bukti lama warga, dan tombol **Setujui (Bebaskan)** / **Tolak (+ Alasan)** — nonaktifkan pada rumah pengurus sendiri (`SELF_HOUSE`).
     - Tampilkan usulan `legacy_bill_adjust` di daftar **Persetujuan Keuangan (`AB-26`)** dengan detail nominal lama vs baru dan alasan pengurus pengusul.
   - **Kriteria penerimaan:** Sanggahan yang diputus langsung memperbarui tagihan warga secara real-time tanpa menambah kas.
 
-- [ ] **ML-17 — Pembaruan Daftar & Detail Rumah (`P04`)**
+- [x] **ML-17 — Pembaruan Daftar & Detail Rumah (`P04`)**
   - **Target:** `lib/ui/features/pengurus/admin_residents_billing_views.dart`.
   - **Ruang lingkup:**
     - Perbarui filter *"Belum bayar"* agar ikut menangkap rumah dengan tunggakan bulan/tahun sebelumnya (`houseHasAnyUnpaidBill`), lengkap dengan lencana mis. *"Menunggak 4 bln lalu"*.
@@ -255,12 +255,12 @@
     - Tambah bagian **"Riwayat & Tunggakan Lama"** di detail rumah untuk tambah/edit/bebaskan tunggakan lama atau catat `legacy_prepaid` (otomatis berubah ke alur usulan `AB-26` bila sudah dikunci).
   - **Kriteria penerimaan:** Rumah yang lunas Jan 2027 namun masih menunggak Okt–Des 2026 tetap muncul di filter *"Belum bayar"* dengan keterangan jelas.
 
-- [ ] **ML-18 — Lencana peringatan di antrean verifikasi transfer**
+- [x] **ML-18 — Lencana peringatan di antrean verifikasi transfer**
   - **Target:** `lib/ui/features/pengurus/admin_finance_views.dart`.
   - **Ruang lingkup:** Saat warga mengirim bukti transfer untuk bulan baru padahal masih ada tunggakan periode sebelumnya yang belum lunas (`K2`), tampilkan lencana peringatan *"Masih ada tunggakan N bulan sebelumnya"* pada kartu verifikasi pengurus.
   - **Kriteria penerimaan:** Pengurus langsung melihat konteks tunggakan lama sebelum menyetujui transfer bulan berjalan.
 
-- [ ] **ML-19 — Fitur "Salin Rekap WA" untuk pengurus**
+- [x] **ML-19 — Fitur "Salin Rekap WA" untuk pengurus**
   - **Target:** `lib/ui/features/pengurus/admin_residents_billing_views.dart` / `admin_finance_views.dart`.
   - **Ruang lingkup:** Tambah tombol **Salin Rekap WA** yang membentuk teks siap tempel ke grup WhatsApp (daftar rumah + bulan yang belum bayar, terurut per blok/nomor, **tanpa nominal Rupiah**), menyalin ke clipboard, dan menampilkan snackbar konfirmasi.
   - **Kriteria penerimaan:** Output teks rapi dan terverifikasi tidak mengandung angka Rupiah apa pun.
@@ -269,7 +269,7 @@
 
 ### Tahap 4 — UI Warga (`W01`, `W02`, `W03`, `W11`, Sanggahan)
 
-- [ ] **ML-20 — Pembaruan Beranda Warga (`W01`)**
+- [x] **ML-20 — Pembaruan Beranda Warga (`W01`)**
   - **Target:** `lib/ui/features/warga/warga_home_view.dart`.
   - **Ruang lingkup:**
     - Hitung total tagihan terutang mencakup seluruh tahun (`openArrearsForHouse`).
@@ -277,7 +277,7 @@
     - Jika masih dalam masa review data awal (`!legacySetupLocked` dan rumah memiliki `legacy_*`), tampilkan banner ajakan memeriksa catatan awal.
   - **Kriteria penerimaan:** Warga tidak pernah terkecoh melihat status hijau "Lunas" padahal masih memiliki tunggakan tahun lalu.
 
-- [ ] **ML-21 — Pembaruan Kalender Tagihan (`W02`) & tombol Sanggah**
+- [x] **ML-21 — Pembaruan Kalender Tagihan (`W02`) & tombol Sanggah**
   - **Target:** `lib/ui/features/warga/bills_and_payment_views.dart`.
   - **Ruang lingkup:**
     - Ubah tab tahun dari statis menjadi dinamis (`availableBillingYears`, mis. `2026`, `2027`, `2028`) dengan badge jumlah bulan belum lunas pada tab tahun sebelumnya.
@@ -286,7 +286,7 @@
     - Selama masa review terbuka dan tagihan `legacy_*` masih `unpaid`, tampilkan tombol **"Sudah bayar? Sanggah"** yang membuka dialog alasan + upload foto bukti lama.
   - **Kriteria penerimaan:** Warga dapat berpindah ke tab `2026`, melihat bulan yang bolong, dan mengajukan sanggahan langsung dari bulan tersebut.
 
-- [ ] **ML-22 — Pembaruan Layar Bayar Iuran (`W03`)**
+- [x] **ML-22 — Pembaruan Layar Bayar Iuran (`W03`)**
   - **Target:** `lib/ui/features/warga/bills_and_payment_views.dart`.
   - **Ruang lingkup:**
     - Hormati `widget.draft.selectedMonths` jika warga datang dari pemilihan bulan di kalender `W02`.
@@ -295,7 +295,7 @@
     - Jika total bulan belum lunas `> 24` bulan, pecah otomatis dengan memilih 24 bulan tertua lebih dulu dan tampilkan info sisa bulan untuk transaksi berikutnya.
   - **Kriteria penerimaan:** Warga dapat melunasi tunggakan 2026 sekaligus Jan 2027 dalam 1 transfer (atau terpecah rapi bila >24 bulan) tanpa crash/overflow.
 
-- [ ] **ML-23 — Tab "Matriks Tahunan (Spreadsheet Read-Only)" di Status Rumah (`W11`)**
+- [x] **ML-23 — Tab "Matriks Tahunan (Spreadsheet Read-Only)" di Status Rumah (`W11`)**
   - **Target:** `lib/ui/features/warga/kas_and_status_views.dart`.
   - **Ruang lingkup:**
     - Tambah tab **Matriks Tahunan** (`Rumah × Jan..Des`) yang memanggil `get_yearly_house_status_matrix(selectedYear)` (dan fallback lokal di mode demo).
@@ -306,12 +306,12 @@
 
 ### Tahap 5 — Lokalisasi (5 Bahasa), Pengujian UI, & Dokumentasi
 
-- [ ] **ML-24 — Lokalisasi 5 bahasa (`id`, `en`, `jv`, `su`, `bew`)**
+- [x] **ML-24 — Lokalisasi 5 bahasa (`id`, `en`, `jv`, `su`, `bew`)**
   - **Target:** `lib/l10n/app_id.arb`, `app_en.arb`, `app_jv.arb`, `app_su.arb`, `app_bew.arb` + `flutter gen-l10n`.
   - **Ruang lingkup:** Tambah seluruh string UI baru untuk migrasi, grid cepat, tempel WA, sanggahan, matriks tahunan, dan pesan error sesuai skill `flutter-localization`.
   - **Kriteria penerimaan:** `flutter gen-l10n` dan `flutter analyze` nol error/warning.
 
-- [ ] **ML-25 — Widget test skenario Migrasi, Tunggakan Lintas Tahun, & Matriks**
+- [x] **ML-25 — Widget test skenario Migrasi, Tunggakan Lintas Tahun, & Matriks**
   - **Target:** `test/ui/legacy_arrears_migration_test.dart` (baru).
   - **Ruang lingkup:**
     - Uji `W01` saat Jan 2027 lunas tetapi masih ada tunggakan 2026 (tombol Bayar tetap tampil).
@@ -322,7 +322,7 @@
     - Uji lebar `360 dp` dan `textScaler: 1.3x`.
   - **Kriteria penerimaan:** Semua widget test & seluruh `flutter test` lulus.
 
-- [ ] **ML-26 — Pembaruan dokumentasi operasional & UAT**
+- [x] **ML-26 — Pembaruan dokumentasi operasional & UAT**
   - **Target:** `docs/usecase/Onboarding.md`, `docs/status-sinkron-server.md`, `docs/tasklist.md`, `docs/skenario-uat-dan-golive.md`, `docs/usecase/Migrasi_komplek_dan_tunggakan_lama.md`.
   - **Ruang lingkup:** Selaraskan alur kesiapan onboarding (`tunggakan_lama`), inventaris RPC baru, skenario UAT migrasi komplek lama ala GU, dan perbarui status dokumen use case menjadi selesai.
   - **Kriteria penerimaan:** Seluruh dokumentasi sinkron dengan implementasi di `main`.
