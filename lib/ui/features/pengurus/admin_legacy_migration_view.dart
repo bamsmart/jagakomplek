@@ -208,22 +208,19 @@ class _AdminLegacyMigrationViewState extends State<AdminLegacyMigrationView> {
     final entries = <LegacyHouseEntry>[];
     for (final MapEntry(key: houseId, value: months) in _draft.entries) {
       final existing = _repo.legacyBillsForHouse(houseId);
+      BillItem? saved(BillingMonth m) => existing
+          .where((b) => b.month == m && b.origin == BillOrigin.legacyArrears)
+          .firstOrNull;
       final items = <LegacyBillInput>[
         for (final m in months.toList()..sort())
           LegacyBillInput(
             origin: BillOrigin.legacyArrears,
             month: m,
             amountIdr:
-                _cellAmount['$houseId|$m'] ??
-                existing
-                    .where(
-                      (b) =>
-                          b.month == m && b.origin == BillOrigin.legacyArrears,
-                    )
-                    .firstOrNull
-                    ?.amountIdr ??
-                rate ??
-                0,
+                _cellAmount['$houseId|$m'] ?? saved(m)?.amountIdr ?? rate ?? 0,
+            // Replace mode rewrites the row: keep a partial payment already
+            // recorded on it (e.g. "kurang bayar") instead of zeroing it.
+            paidAmountIdr: saved(m)?.paidAmountIdr ?? 0,
           ),
         // Keep the other old data of this house (replace mode).
         for (final b in existing)

@@ -508,7 +508,8 @@ BEGIN
   END IF;
   PERFORM app.legacy_set_config(
     v_complex_id, 'legacy_dispute_deadline',
-    CASE WHEN p_dispute_deadline IS NULL THEN NULL ELSE to_jsonb(to_char(p_dispute_deadline, 'YYYY-MM-DD')) END,
+    -- Kosong (bukan hapus baris) supaya HP lain ikut tahu lewat delta sync.
+    to_jsonb(COALESCE(to_char(p_dispute_deadline, 'YYYY-MM-DD'), '')),
     v_user_id
   );
 
