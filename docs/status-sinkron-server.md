@@ -58,7 +58,7 @@ Tanggal diperbarui: 20 Desember 2026 (tabel 1A dan 1B mencakup migrasi `0001`–
 | Satpam, Shift & Analitik (`complex_setup_view.dart`, `guard_readiness_actions.dart`, `guard_analytics_view.dart`, `admin_onboarding_views.dart`) | `set_shift_configs`, `publish_shift_schedule`, `add_guard_quick`, `accept_guard_invite`, `reset_guard_pin`, `set_guard_rate`, `assign_shift_guard`, `guard_end_shift`, `upsert_checkpoint`, `deactivate_checkpoint`, `guard_schedule_analytics`, `create_pos_pairing_code`, `pair_pos_device`, `revoke_pos_device` | **Cloud** |
 | Sistem & Akun (`admin_governance_setup_views.dart`, `app_session.dart`) | `get_system_capacity_metrics`, `request_account_deletion`, `my_complexes`, `switch_active_complex`, `get_my_session_profile`, `upsert_push_token`, `delete_push_token`, `log_client_error` | **Cloud** |
 
-### 1C. RPC serah terima jabatan, keamanan, onboarding, & pemantapan (`0078`–`0126`)
+### 1C. RPC serah terima jabatan, keamanan, onboarding, & pemantapan (`0078`–`0127`)
 
 Semua dipanggil lewat `SupabaseRpcGateway`, kecuali `list_contacts` dan `list_shared_committee_houses` yang lewat `supabase_data_gateway.dart`.
 
@@ -82,10 +82,11 @@ Semua dipanggil lewat `SupabaseRpcGateway`, kecuali `list_contacts` dan `list_sh
 | Kode unik penanda mutasi | `verify_payment_atomic` (`app.verify_payment_atomic_impl`) | `0124` |
 | Ubah nama perumahan | `rename_complex` | `0125` |
 | Catat iuran oleh pengurus (Transfer WA multi-bulan, Tunai, bukti `payment-proofs`, pembatalan `<24j` & `>24j` AB-26) | `record_committee_payment`, `reverse_committee_payment` (terintegrasi `decide_finance_approval` & kuota pengurus `200/hari`) | `0126` |
+| Migrasi komplek lama & tunggakan sebelum aplikasi (ML-01..ML-08) | `set_complex_cutoff_month`, `confirm_no_legacy_arrears`, `upsert_house_legacy_bills`, `batch_save_legacy_arrears`, `exempt_or_adjust_legacy_bill` (setelah kunci masuk `decide_finance_approval` jenis `legacy_bill_adjust`), `submit_legacy_dispute`, `decide_legacy_dispute`, `get_yearly_house_status_matrix`; tabel `legacy_bill_disputes` ikut realtime & delta sync; `lock_initial_setup` menolak bila masih ada sanggahan | `0127` |
 
 ---
 
 ## 2. Catatan Cakupan & Ketahanan Sinkronisasi
 
-- Seluruh aksi operasional utama pada `KomplekRepository` dan UI kini sudah memiliki jalur RPC ke Supabase (`0001`–`0126`). *(Catatan: `applyRateChangeProposal` memakai `set_fee_rate` yang dipanggil langsung dari dialog UI).*
+- Seluruh aksi operasional utama pada `KomplekRepository` dan UI kini sudah memiliki jalur RPC ke Supabase (`0001`–`0127`). *(Catatan: `applyRateChangeProposal` memakai `set_fee_rate` yang dipanggil langsung dari dialog UI).*
 - **Ketahanan offline & rollback lokal (20 Des 2026):** `LocalSnapshotCache` (`local_snapshot_cache.dart`) kini menyimpan dan memulihkan seluruh slice `RemoteComplexSnapshot` (termasuk komponen/tarif iuran, saldo awal, rekonsiliasi, laporan diterbitkan, tarif/kasbon satpam, aktivitas tambahan, dan buku poin), `OfflineSyncQueue.restore()` terlindung dari race dengan `clear()`, dan seluruh mutasi optimistik cloud pada `KomplekRepository` melakukan rollback berbasis `id` (bukan indeks list) saat RPC gagal.

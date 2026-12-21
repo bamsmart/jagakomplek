@@ -4,7 +4,7 @@
 >
 > Dokumen terkait: [`docs/rancangan/Rancangan-Aplikasi-Komplek.md`](../rancangan/Rancangan-Aplikasi-Komplek.md) (§Saldo awal), [`docs/usecase/Onboarding.md`](./Onboarding.md), [`docs/usecase/Pergantian_pengurus.md`](./Pergantian_pengurus.md), [`docs/usecase/Catat_iuran_oleh_pengurus.md`](./Catat_iuran_oleh_pengurus.md) (mode pengurus dulu & catat bukti transfer via WhatsApp).
 
-> **Status 21 Des 2026 — Draft untuk review bersama.** Belum ada perubahan kode atau migrasi database untuk fitur ini; seluruh temuan kode di §2 diverifikasi terhadap migrasi `0001`–`0125` dan codebase Flutter saat ini.
+> **Status 21 Des 2026 — Selesai dibangun.** Server: migrasi `0127_migrasi_komplek_tunggakan_lama.sql` + pgTAP `79_legacy_arrears_migration_test.sql`. Aplikasi: layar **Migrasi & Tunggakan Lama** (`admin_legacy_migration_view.dart`), impor Excel kolom tunggakan, `P04` riwayat & koreksi, antrean sanggahan, Beranda/Tagihan/Bayar warga lintas tahun, dan tab **Matriks Tahunan** (`yearly_house_matrix_view.dart`). Tes: `test/domain/legacy_arrears_parser_test.dart`, `test/data/legacy_migration_repo_test.dart`, `test/ui/legacy_arrears_migration_test.dart`. Rincian per task di [`docs/tasklist-migrasi-tunggakan-lama.md`](../tasklist-migrasi-tunggakan-lama.md).
 
 ---
 
