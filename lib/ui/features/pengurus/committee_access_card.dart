@@ -7,7 +7,9 @@ import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/committee_access_backend.dart';
 import 'package:jaga_komplek/domain/models/committee_access.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/sign_out_dialog.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// F-11: "Akses pengurus". Shows who can manage what, the "pemeriksa kas ikut
@@ -18,9 +20,17 @@ class CommitteeAccessCard extends StatefulWidget {
     super.key,
     required this.repository,
     this.backend,
+    this.nav,
+    this.onResigned,
   });
 
   final KomplekRepository repository;
+
+  /// Used to open the login page after resigning (the session is wiped).
+  final AppNavigationController? nav;
+
+  /// Test hook replacing the sign-out that follows a successful resignation.
+  final Future<void> Function()? onResigned;
 
   /// Injected in tests. When null the card picks the live backend in cloud
   /// mode and the demo backend otherwise.
@@ -160,16 +170,24 @@ class _CommitteeAccessCardState extends State<CommitteeAccessCard> {
   }
 
   Future<void> _resign() async {
-    final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dCtx) => AlertDialog(
+        key: const ValueKey<String>('committee_resign_dialog'),
+        scrollable: true,
         title: AppDialogTitle(
-          title: dCtx.l10n.caResignTitle,
+          title: dCtx.l10n.caResignAskTitle,
           closeResult: false,
         ),
-        content: Text(dCtx.l10n.caResignBody),
+        content: Text(
+          '${dCtx.l10n.caResignBody}\n\n${dCtx.l10n.caResignSignOutNote}',
+        ),
         actions: <Widget>[
+          TextButton(
+            key: const ValueKey<String>('committee_resign_cancel'),
+            onPressed: () => Navigator.of(dCtx).pop(false),
+            child: Text(dCtx.l10n.caResignCancel),
+          ),
           FilledButton(
             key: const ValueKey<String>('committee_resign_confirm'),
             style: FilledButton.styleFrom(
@@ -181,8 +199,30 @@ class _CommitteeAccessCardState extends State<CommitteeAccessCard> {
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
-    await _run(() => _backend!.resign(), l10n.caResignDone);
+    if (confirmed != true || !mounted || _busy) return;
+    final l10n = context.l10n;
+    final session = AppSessionScope.maybeOf(context);
+    setState(() => _busy = true);
+    final res = await _backend!.resign();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (res.isFailure) {
+      _show(res.errorOrNull!.message, isError: true);
+      return;
+    }
+    _show(l10n.caResignDone);
+    final onResigned = widget.onResigned;
+    if (onResigned != null) {
+      await onResigned();
+      return;
+    }
+    // Berhenti jadi pengurus = keluar dari aplikasi & hapus seluruh sesi.
+    final nav = widget.nav;
+    if (nav != null) {
+      await signOutWithoutAsking(session: session, nav: nav);
+    } else if (session != null) {
+      await session.signOutAndWipeSession();
+    }
   }
 
   @override

@@ -932,7 +932,10 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
             ),
             const SizedBox(height: 18),
           ],
-          AdminGovernanceSettingsSection(repository: widget.repository),
+          AdminGovernanceSettingsSection(
+            repository: widget.repository,
+            nav: widget.nav,
+          ),
         ],
       ),
       'Sistem & setup' => AdminSystemAndSetupSection(

@@ -971,5 +971,11 @@
   "cpPartialHouseNote": "Bayar sebagian · Sise {remaining}",
   "cpViewPaymentDetailBtn": "Liat rincian bayaran",
   "cpRecordedByLabel": "Dicatet ame: {name}",
-  "cpVerifiedByLabel": "Diverifikasi ame: {name}"
+  "cpVerifiedByLabel": "Diverifikasi ame: {name}",
+  "logoutConfirmTitle": "Yakin lu mau keluar?",
+  "logoutConfirmBody": "Semua sesi di HP ini bakal diapus: data offline, poto, kunci sidik jari, ama draf. Lu kudu masuk lagi.",
+  "logoutConfirmAction": "Iye, keluar",
+  "caResignSignOutNote": "Abis mundur, lu otomatis keluar dari aplikasi ama semua sesi di HP ini diapus.",
+  "caResignAskTitle": "Yakin mau berenti jadi pengurus?",
+  "caResignCancel": "Batal"
 }

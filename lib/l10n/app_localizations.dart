@@ -5629,6 +5629,42 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Diverifikasi oleh: {name}'**
   String cpVerifiedByLabel(String name);
+
+  /// No description provided for @logoutConfirmTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Yakin Anda keluar?'**
+  String get logoutConfirmTitle;
+
+  /// No description provided for @logoutConfirmBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Semua sesi di HP ini akan dihapus: data offline, foto tersimpan, kunci sidik jari, dan draf. Anda perlu masuk lagi untuk memakai aplikasi.'**
+  String get logoutConfirmBody;
+
+  /// No description provided for @logoutConfirmAction.
+  ///
+  /// In id, this message translates to:
+  /// **'Ya, keluar'**
+  String get logoutConfirmAction;
+
+  /// No description provided for @caResignSignOutNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Setelah mundur, Anda otomatis keluar dari aplikasi dan semua sesi di HP ini dihapus.'**
+  String get caResignSignOutNote;
+
+  /// No description provided for @caResignAskTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Yakin mau berhenti jadi pengurus?'**
+  String get caResignAskTitle;
+
+  /// No description provided for @caResignCancel.
+  ///
+  /// In id, this message translates to:
+  /// **'Batal'**
+  String get caResignCancel;
 }
 
 class _AppLocalizationsDelegate

@@ -93,7 +93,10 @@ final class AppInputValidators {
         .split('\n')
         .map((line) => line.replaceAll(_horizontalSpaces, ' ').trim())
         .join(singleLine ? ' ' : '\n')
-        .replaceAll(singleLine ? _horizontalSpaces : _manyNewlines, singleLine ? ' ' : '\n\n')
+        .replaceAll(
+          singleLine ? _horizontalSpaces : _manyNewlines,
+          singleLine ? ' ' : '\n\n',
+        )
         .trim();
     if (maxLength != null && text.runes.length > maxLength) {
       text = String.fromCharCodes(text.runes.take(maxLength)).trimRight();

@@ -3342,4 +3342,24 @@ class AppLocalizationsJv extends AppLocalizations {
   String cpVerifiedByLabel(String name) {
     return 'Dipunverifikasi déning: $name';
   }
+
+  @override
+  String get logoutConfirmTitle => 'Panjenengan yakin badhe medal?';
+
+  @override
+  String get logoutConfirmBody =>
+      'Sedaya sesi ing HP menika badhe dipunbusak: data offline, foto, kunci sidik driji, lan draf. Panjenengan kedah mlebet malih.';
+
+  @override
+  String get logoutConfirmAction => 'Nggih, medal';
+
+  @override
+  String get caResignSignOutNote =>
+      'Sasampunipun mundur, Panjenengan otomatis medal saking aplikasi lan sedaya sesi ing HP menika dipunbusak.';
+
+  @override
+  String get caResignAskTitle => 'Yakin badhe kendel dados pangurus?';
+
+  @override
+  String get caResignCancel => 'Batal';
 }

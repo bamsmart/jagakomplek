@@ -959,5 +959,11 @@
   "cpPartialHouseNote": "Partially paid · Remaining {remaining}",
   "cpViewPaymentDetailBtn": "View payment details",
   "cpRecordedByLabel": "Recorded by: {name}",
-  "cpVerifiedByLabel": "Verified by: {name}"
+  "cpVerifiedByLabel": "Verified by: {name}",
+  "logoutConfirmTitle": "Are you sure you want to sign out?",
+  "logoutConfirmBody": "Every session on this phone will be deleted: offline data, saved photos, fingerprint unlock, and drafts. You will need to sign in again to use the app.",
+  "logoutConfirmAction": "Yes, sign out",
+  "caResignSignOutNote": "After stepping down you are signed out automatically and every session on this phone is deleted.",
+  "caResignAskTitle": "Are you sure you want to stop being a committee member?",
+  "caResignCancel": "Cancel"
 }

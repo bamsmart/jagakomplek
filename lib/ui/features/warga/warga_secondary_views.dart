@@ -45,7 +45,9 @@ class _PaymentHistoryViewState extends State<PaymentHistoryView> {
     // Ensure house payment history is complete even in large complexes (>500
     // payments in global snapshot, CI-08 / CI-14).
     unawaited(
-      widget.repository.fetchPaymentsForHouse(widget.repository.currentHouse.id),
+      widget.repository.fetchPaymentsForHouse(
+        widget.repository.currentHouse.id,
+      ),
     );
   }
 
@@ -179,13 +181,19 @@ class _PaymentHistoryViewState extends State<PaymentHistoryView> {
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final p = list[index];
-                    final (String label, SemanticTone tone) = switch (p.status) {
+                    final (
+                      String label,
+                      SemanticTone tone,
+                    ) = switch (p.status) {
                       PaymentStatus.approved => ('Lunas', SemanticTone.success),
                       PaymentStatus.pending => (
                         'Menunggu',
                         SemanticTone.warning,
                       ),
-                      PaymentStatus.rejected => ('Ditolak', SemanticTone.danger),
+                      PaymentStatus.rejected => (
+                        'Ditolak',
+                        SemanticTone.danger,
+                      ),
                       PaymentStatus.underpaid => (
                         'Kurang bayar',
                         SemanticTone.warning,

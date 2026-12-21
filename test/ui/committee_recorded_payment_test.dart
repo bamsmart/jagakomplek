@@ -216,10 +216,7 @@ void main() {
         final updatedBank = repo.bankAccounts.firstWhere(
           (a) => a.id == bank.id,
         );
-        expect(
-          updatedBank.balanceIdr,
-          greaterThan(initialBalance + 250000),
-        );
+        expect(updatedBank.balanceIdr, greaterThan(initialBalance + 250000));
         expect(
           repo.houseStatusForMonth(houseA12.id, const BillingMonth(2026, 12)),
           BillStatus.paid,
@@ -562,9 +559,7 @@ void main() {
         // 3. Cek W02 BillsCalendarView: status Bayar sebagian + rincian sudah dibayar & sisa.
         final draft = PaymentDraftController.forRepository(repo);
         await tester.pumpWidget(
-          _wrapApp(
-            BillsCalendarView(repository: repo, nav: nav, draft: draft),
-          ),
+          _wrapApp(BillsCalendarView(repository: repo, nav: nav, draft: draft)),
         );
         await tester.pumpAndSettle();
         expect(find.text('Bayar sebagian'), findsOneWidget);
@@ -598,9 +593,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(
-          find.text(
-            'Bayar sebagian · Sisa ${RupiahFormatter.format(100000)}',
-          ),
+          find.text('Bayar sebagian · Sisa ${RupiahFormatter.format(100000)}'),
           findsOneWidget,
         );
 
@@ -618,9 +611,7 @@ void main() {
 
         repo.switchDemoAccount(wargaA12, mode: AppMode.warga);
         await tester.pumpWidget(
-          _wrapApp(
-            BillsCalendarView(repository: repo, nav: nav, draft: draft),
-          ),
+          _wrapApp(BillsCalendarView(repository: repo, nav: nav, draft: draft)),
         );
         await tester.pumpAndSettle();
         expect(find.text('Lunas'), findsWidgets);
@@ -629,10 +620,7 @@ void main() {
           _wrapApp(PaymentHistoryView(repository: repo, nav: nav)),
         );
         await tester.pumpAndSettle();
-        expect(
-          find.text('Dicatat tunai oleh Rina Wulandari'),
-          findsOneWidget,
-        );
+        expect(find.text('Dicatat tunai oleh Rina Wulandari'), findsOneWidget);
 
         // 6. Pengurus membatalkan pelunasan tunai (<24 jam) -> W08 menampilkan alasan pembatalan (bukan sanggah tolak).
         repo.switchDemoAccount(bendahara, mode: AppMode.pengurus);

@@ -3335,4 +3335,24 @@ class AppLocalizationsBew extends AppLocalizations {
   String cpVerifiedByLabel(String name) {
     return 'Diverifikasi ame: $name';
   }
+
+  @override
+  String get logoutConfirmTitle => 'Yakin lu mau keluar?';
+
+  @override
+  String get logoutConfirmBody =>
+      'Semua sesi di HP ini bakal diapus: data offline, poto, kunci sidik jari, ama draf. Lu kudu masuk lagi.';
+
+  @override
+  String get logoutConfirmAction => 'Iye, keluar';
+
+  @override
+  String get caResignSignOutNote =>
+      'Abis mundur, lu otomatis keluar dari aplikasi ama semua sesi di HP ini diapus.';
+
+  @override
+  String get caResignAskTitle => 'Yakin mau berenti jadi pengurus?';
+
+  @override
+  String get caResignCancel => 'Batal';
 }

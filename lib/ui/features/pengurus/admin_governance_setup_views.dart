@@ -23,6 +23,7 @@ import 'package:jaga_komplek/ui/features/pengurus/committee_handover_card.dart';
 import 'package:jaga_komplek/ui/features/pengurus/complex_name_card.dart';
 import 'package:jaga_komplek/ui/features/pengurus/excel_house_importer.dart';
 import 'package:jaga_komplek/ui/features/pengurus/patrol_qr_stickers_view.dart';
+import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// P19-Kelola-keluhan + P21-Kirim-pengumuman.
@@ -576,9 +577,14 @@ class _AdminComplaintsAnnouncementsSectionState
 
 /// P23-Pengurus + P24-Serah-terima + P25-Pengaturan-komplek (incl. Task 6.10 FeatureFlags).
 class AdminGovernanceSettingsSection extends StatefulWidget {
-  const AdminGovernanceSettingsSection({super.key, required this.repository});
+  const AdminGovernanceSettingsSection({
+    super.key,
+    required this.repository,
+    this.nav,
+  });
 
   final KomplekRepository repository;
+  final AppNavigationController? nav;
 
   @override
   State<AdminGovernanceSettingsSection> createState() =>
@@ -647,7 +653,7 @@ class _AdminGovernanceSettingsSectionState
       children: <Widget>[
         ComplexNameCard(repository: repo),
         const SizedBox(height: 12),
-        CommitteeAccessCard(repository: repo),
+        CommitteeAccessCard(repository: repo, nav: widget.nav),
         const SizedBox(height: 12),
         CommitteeHandoverCard(repository: repo),
         const SizedBox(height: 12),

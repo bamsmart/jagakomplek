@@ -3268,7 +3268,8 @@ class AppLocalizationsSu extends AppLocalizations {
   }
 
   @override
-  String get cpOver24hApprovalBadge => 'Langkung 24 jam · Peryogi pangurus sanés';
+  String get cpOver24hApprovalBadge =>
+      'Langkung 24 jam · Peryogi pangurus sanés';
 
   @override
   String get cpApprovalBadgeReverseOver24h => 'Pambolayan pamayaran >24 jam';
@@ -3340,4 +3341,24 @@ class AppLocalizationsSu extends AppLocalizations {
   String cpVerifiedByLabel(String name) {
     return 'Divérifikasi ku: $name';
   }
+
+  @override
+  String get logoutConfirmTitle => 'Leres badé kaluar?';
+
+  @override
+  String get logoutConfirmBody =>
+      'Sadaya sési di HP ieu bakal dihapus: data offline, poto, konci sidik ramo, sareng draf. Anjeun kedah lebet deui.';
+
+  @override
+  String get logoutConfirmAction => 'Muhun, kaluar';
+
+  @override
+  String get caResignSignOutNote =>
+      'Saparantos mundur, Anjeun otomatis kaluar tina aplikasi sareng sadaya sési di HP ieu dihapus.';
+
+  @override
+  String get caResignAskTitle => 'Leres badé lirén janten pangurus?';
+
+  @override
+  String get caResignCancel => 'Bolay';
 }

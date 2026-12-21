@@ -27,29 +27,32 @@ void main() {
       );
     });
 
-    test('fromApi jatuh ke nilai aman untuk data lama sebelum migrasi 0126', () {
-      expect(
-        PaymentChannel.fromApi(null, isCashPayment: true),
-        PaymentChannel.committeeCash,
-      );
-      expect(
-        PaymentChannel.fromApi(null, receiptNumber: 'TUNAI-20261201-ABCD'),
-        PaymentChannel.committeeCash,
-      );
-      expect(
-        PaymentChannel.fromApi(null, recordedByCommittee: true),
-        PaymentChannel.committeeTransfer,
-      );
-      expect(
-        PaymentChannel.fromApi(null, receiptNumber: 'TRF-MNL-20261201-ABCD'),
-        PaymentChannel.committeeTransfer,
-      );
-      expect(
-        PaymentChannel.fromApi('nilai_tidak_dikenal'),
-        PaymentChannel.residentApp,
-      );
-      expect(PaymentChannel.fromApi(null), PaymentChannel.residentApp);
-    });
+    test(
+      'fromApi jatuh ke nilai aman untuk data lama sebelum migrasi 0126',
+      () {
+        expect(
+          PaymentChannel.fromApi(null, isCashPayment: true),
+          PaymentChannel.committeeCash,
+        );
+        expect(
+          PaymentChannel.fromApi(null, receiptNumber: 'TUNAI-20261201-ABCD'),
+          PaymentChannel.committeeCash,
+        );
+        expect(
+          PaymentChannel.fromApi(null, recordedByCommittee: true),
+          PaymentChannel.committeeTransfer,
+        );
+        expect(
+          PaymentChannel.fromApi(null, receiptNumber: 'TRF-MNL-20261201-ABCD'),
+          PaymentChannel.committeeTransfer,
+        );
+        expect(
+          PaymentChannel.fromApi('nilai_tidak_dikenal'),
+          PaymentChannel.residentApp,
+        );
+        expect(PaymentChannel.fromApi(null), PaymentChannel.residentApp);
+      },
+    );
   });
 
   group('PaymentSubmission metadata pencatatan pengurus (CI-07)', () {
