@@ -137,206 +137,224 @@ class _IntroSplashViewState extends State<IntroSplashView> {
 
         return Scaffold(
           backgroundColor: AppColors.background,
-          body: SafeArea(
-            child: Column(
-              children: <Widget>[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 12, 4),
-                  child: Row(
-                    children: <Widget>[
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.primarySoft,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Icon(
-                              Icons.shield_rounded,
-                              size: 16,
-                              color: AppColors.primary,
+          // Desktop: keep the intro a phone-width column, not a full-screen banner.
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppSpacing.formMaxWidth,
+              ),
+              child: SafeArea(
+                child: Column(
+                  children: <Widget>[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 12, 4),
+                      child: Row(
+                        children: <Widget>[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
                             ),
-                            const SizedBox(width: 6),
-                            Text(
-                              widget.isDemoMode
-                                  ? 'Jaga Komplek · Demo'
-                                  : 'Jaga Komplek',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.primary,
-                              ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primarySoft,
+                              borderRadius: BorderRadius.circular(999),
                             ),
-                          ],
-                        ),
-                      ),
-                      const Spacer(),
-                      TextButton(
-                        key: const ValueKey<String>('intro_skip_btn'),
-                        onPressed: _complete,
-                        child: Text(s.skip),
-                      ),
-                    ],
-                  ),
-                ),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(20, 2, 20, 4),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: CompactLanguageChipBar(),
-                  ),
-                ),
-                Expanded(
-                  child: PageView.builder(
-                    key: const ValueKey<String>('intro_pageview'),
-                    controller: _pageController,
-                    itemCount: slides.length,
-                    onPageChanged: (index) =>
-                        setState(() => _pageIndex = index),
-                    itemBuilder: (context, index) {
-                      final slide = slides[index];
-                      return SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(24),
-                              child: AspectRatio(
-                                aspectRatio: 4 / 3,
-                                child: Image.asset(
-                                  slide.illustration,
-                                  key: ValueKey<String>(
-                                    'intro_illustration_$index',
-                                  ),
-                                  fit: BoxFit.cover,
-                                  excludeFromSemantics: true,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      ColoredBox(color: AppColors.primarySoft),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.primarySoft,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                slide.badge,
-                                style: TextStyle(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Icon(
+                                  Icons.shield_rounded,
+                                  size: 16,
                                   color: AppColors.primary,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.8,
                                 ),
-                              ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  widget.isDemoMode
+                                      ? 'Jaga Komplek · Demo'
+                                      : 'Jaga Komplek',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 12),
-                            Text(
-                              slide.title,
-                              style: TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.w800,
-                                height: 1.2,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              slide.subtitle,
-                              style: TextStyle(
-                                fontSize: 15,
-                                height: 1.5,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            for (final bullet in slide.highlights)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Icon(
-                                      Icons.check_circle_rounded,
-                                      size: 20,
-                                      color: slide.accentColor,
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        bullet,
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColors.textPrimary,
-                                        ),
+                          ),
+                          const Spacer(),
+                          TextButton(
+                            key: const ValueKey<String>('intro_skip_btn'),
+                            onPressed: _complete,
+                            child: Text(s.skip),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(20, 2, 20, 4),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: CompactLanguageChipBar(),
+                      ),
+                    ),
+                    Expanded(
+                      child: PageView.builder(
+                        key: const ValueKey<String>('intro_pageview'),
+                        controller: _pageController,
+                        itemCount: slides.length,
+                        onPageChanged: (index) =>
+                            setState(() => _pageIndex = index),
+                        itemBuilder: (context, index) {
+                          final slide = slides[index];
+                          return SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(24),
+                                  child: AspectRatio(
+                                    aspectRatio: 4 / 3,
+                                    child: Image.asset(
+                                      slide.illustration,
+                                      key: ValueKey<String>(
+                                        'intro_illustration_$index',
                                       ),
+                                      fit: BoxFit.cover,
+                                      excludeFromSemantics: true,
+                                      errorBuilder:
+                                          (context, error, stackTrace) =>
+                                              ColoredBox(
+                                                color: AppColors.primarySoft,
+                                              ),
                                     ),
-                                  ],
+                                  ),
                                 ),
-                              ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: List<Widget>.generate(slides.length, (index) {
-                          final active = index == _pageIndex;
-                          return GestureDetector(
-                            onTap: () => _pageController.animateToPage(
-                              index,
-                              duration: const Duration(milliseconds: 260),
-                              curve: Curves.easeOutCubic,
-                            ),
-                            child: AnimatedContainer(
-                              key: ValueKey<String>('intro_dot_$index'),
-                              duration: const Duration(milliseconds: 220),
-                              margin: const EdgeInsets.symmetric(horizontal: 4),
-                              width: active ? 28 : 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: active
-                                    ? AppColors.primary
-                                    : AppColors.border,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
+                                const SizedBox(height: 20),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primarySoft,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    slide.badge,
+                                    style: TextStyle(
+                                      color: AppColors.primary,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.8,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  slide.title,
+                                  style: TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.2,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  slide.subtitle,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    height: 1.5,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(height: 20),
+                                for (final bullet in slide.highlights)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 10),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: <Widget>[
+                                        Icon(
+                                          Icons.check_circle_rounded,
+                                          size: 20,
+                                          color: slide.accentColor,
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            bullet,
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.textPrimary,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                              ],
                             ),
                           );
-                        }),
+                        },
                       ),
-                      const SizedBox(height: 18),
-                      SizedBox(
-                        height: 52,
-                        child: FilledButton(
-                          key: const ValueKey<String>('intro_next_btn'),
-                          onPressed: _next,
-                          child: Text(isLast ? s.startNow : s.next),
-                        ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: List<Widget>.generate(slides.length, (
+                              index,
+                            ) {
+                              final active = index == _pageIndex;
+                              return GestureDetector(
+                                onTap: () => _pageController.animateToPage(
+                                  index,
+                                  duration: const Duration(milliseconds: 260),
+                                  curve: Curves.easeOutCubic,
+                                ),
+                                child: AnimatedContainer(
+                                  key: ValueKey<String>('intro_dot_$index'),
+                                  duration: const Duration(milliseconds: 220),
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                  ),
+                                  width: active ? 28 : 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: active
+                                        ? AppColors.primary
+                                        : AppColors.border,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                ),
+                              );
+                            }),
+                          ),
+                          const SizedBox(height: 18),
+                          SizedBox(
+                            height: 52,
+                            child: FilledButton(
+                              key: const ValueKey<String>('intro_next_btn'),
+                              onPressed: _next,
+                              child: Text(isLast ? s.startNow : s.next),
+                            ),
+                          ),
+                          const AppVersionFooter(
+                            padding: EdgeInsets.only(top: 10),
+                          ),
+                        ],
                       ),
-                      const AppVersionFooter(padding: EdgeInsets.only(top: 10)),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         );
