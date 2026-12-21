@@ -2304,6 +2304,7 @@ class KomplekRepository extends ChangeNotifier {
     }
     _activeGuardId = fresh._activeGuardId;
     _overlayPendingOfflinePatrolPhotos();
+    _overlayPendingOfflinePayments();
     notifyListeners();
   }
 
@@ -2345,6 +2346,11 @@ class KomplekRepository extends ChangeNotifier {
     List<LegacyBillDispute>? legacyDisputes,
     bool? initialSetupLocked,
   }) {
+    // Server data just landed: an optimistic change that fails after this
+    // must not roll back to a copy taken before it, which would hide what the
+    // server (or another phone) just saved. Failed writes trigger a full
+    // reload instead (AppSession._handleCloudWriteFailure).
+    _remoteHydrationEpoch++;
     if (legacySettings != null) _legacySettings = legacySettings;
     if (legacyDisputes != null) {
       _legacyDisputes
@@ -2395,6 +2401,7 @@ class KomplekRepository extends ChangeNotifier {
     }
     if (bills != null) {
       _bills = List<BillItem>.of(bills);
+      _overlayPendingOfflinePayments();
     }
     if (payments != null) {
       _payments
@@ -2497,6 +2504,48 @@ class KomplekRepository extends ChangeNotifier {
       this.activeEmergencyAlert = activeEmergencyAlert;
     }
     notifyListeners();
+  }
+
+  /// Re-applies every queued offline item over data freshly loaded from the
+  /// server (a repository just built from a snapshot).
+  void reapplyPendingOfflineItems() {
+    _overlayPendingOfflinePatrolPhotos();
+    _overlayPendingOfflinePayments();
+  }
+
+  /// Keeps bills "menunggu verifikasi" while their payment proof still waits
+  /// in the offline queue. Without this, a sync from the server shows them as
+  /// unpaid again before the proof is sent, and the resident may pay twice.
+  void _overlayPendingOfflinePayments() {
+    final pendingMonthsByHouse = <String, Set<BillingMonth>>{};
+    for (final item in syncQueue.pendingItems) {
+      if (item.type != SyncOperationType.paymentProof) continue;
+      final houseId = item.payload['houseId'];
+      final months = item.payload['billingMonthsIso'];
+      if (houseId is! String || months is! List) continue;
+      final set = pendingMonthsByHouse.putIfAbsent(
+        houseId,
+        () => <BillingMonth>{},
+      );
+      for (final raw in months) {
+        if (raw is! String) continue;
+        try {
+          set.add(BillingMonth.fromIso(raw));
+        } on FormatException {
+          // A malformed month is skipped; the rest still apply.
+        }
+      }
+    }
+    if (pendingMonthsByHouse.isEmpty) return;
+    _bills = _bills.map((bill) {
+      final months = pendingMonthsByHouse[bill.houseId];
+      if (months != null &&
+          months.contains(bill.month) &&
+          bill.status == BillStatus.unpaid) {
+        return bill.copyWith(status: BillStatus.pendingVerification);
+      }
+      return bill;
+    }).toList();
   }
 
   /// S-10: Re-applies queued offline patrol photos over hydrated rounds so a

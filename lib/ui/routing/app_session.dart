@@ -349,6 +349,11 @@ class AppSession extends ChangeNotifier {
     }
     if (OfflineSyncQueue.isNetworkErrorCode(error.code)) {
       _connectivityMonitor?.reportNetworkFailure();
+    } else if (!_repository.isDemoMode) {
+      // The optimistic change on this phone may not have been rolled back
+      // (server data arrived in between): reload what the server really has.
+      _needsFullRefresh = true;
+      _scheduleRealtimeRefresh();
     }
     _pendingCloudError = error;
     notifyListeners();
@@ -1289,6 +1294,8 @@ class AppSession extends ChangeNotifier {
                   .flushOfflineItem(complexId: cId, item: item));
     final blobStore =
         _photoBlobStoreOverride ?? cloudAuth?.dataGateway.photoBlobStore;
+    // A full photo store must never drop a photo that is still queued.
+    blobStore?.protectReferences(() => _repository.syncQueue.retainedBlobRefs);
 
     repo.syncQueue.setActiveScope(
       complexId: complexId,
@@ -2153,6 +2160,9 @@ class AppSession extends ChangeNotifier {
     _initialRoute = initialRoute;
     if (!repository.isDemoMode && isCloudBackendWired) {
       _wireCloudHooksForRepository(repository);
+      // The queue now knows whose items it holds: show them over the data
+      // that was just loaded (bills paid offline stay "menunggu").
+      repository.reapplyPendingOfflineItems();
       if (cloudAuth != null || _connectivityMonitor != null) {
         _startConnectivityTracking();
         if (_connectivityMonitor != null) {

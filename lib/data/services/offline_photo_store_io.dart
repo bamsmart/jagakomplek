@@ -23,10 +23,20 @@ final class FileOfflinePhotoBlobStore implements OfflinePhotoBlobStore {
   }) : _baseDirectory = baseDirectory,
        _channel = channel;
 
+  @override
+  void protectReferences(Set<String> Function() keepReferences) {
+    protectedOperationIds = () => <String>{
+      for (final ref in keepReferences())
+        OfflinePhotoBlobStore.operationIdOf(ref),
+    };
+  }
+
   final Directory? _baseDirectory;
   final MethodChannel _channel;
   final int maxStoredFiles;
-  final Set<String> Function()? protectedOperationIds;
+
+  /// Operation ids whose photos pruning must keep (queued offline items).
+  Set<String> Function()? protectedOperationIds;
   Directory? _cachedDir;
 
   String _sanitizeOpId(String opId) =>

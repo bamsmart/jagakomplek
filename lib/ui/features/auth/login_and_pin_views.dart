@@ -1122,6 +1122,13 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
       }
     }
 
+    if (!cloudVerified && !widget.repository.isDemoMode) {
+      // A real complex without a server connection: a shift started on this
+      // phone only would not count for attendance or pay.
+      setState(() => _errorMessage = BackendEnvironment.serverNotReadyMessage);
+      return;
+    }
+
     final result = widget.repository.startGuardShift(
       guardId: guardId,
       enteredPin: _pinController.text.trim(),
