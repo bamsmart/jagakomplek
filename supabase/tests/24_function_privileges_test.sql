@@ -213,6 +213,15 @@ SELECT is(
         'submit_reconciliation',
         'upsert_bank_account',
         'verify_payment_idempotent',
+        -- ML-03..ML-07: Migrasi komplek lama & tunggakan lama
+        'batch_save_legacy_arrears',
+        'confirm_no_legacy_arrears',
+        'decide_legacy_dispute',
+        'exempt_or_adjust_legacy_bill',
+        'get_yearly_house_status_matrix',
+        'set_complex_cutoff_month',
+        'submit_legacy_dispute',
+        'upsert_house_legacy_bills',
         -- Guards / POS / Patrol / Shifts / Payroll / Gate / Residents
         'acknowledge_schedule_change',
         'add_guard',
