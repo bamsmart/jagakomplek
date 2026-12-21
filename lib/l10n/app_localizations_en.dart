@@ -3715,4 +3715,122 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lmApprovalBadgeLegacy => 'Legacy arrears correction';
+
+  @override
+  String lmAllYearsTotal(String amount, int count) {
+    return 'All arrears: $amount ($count mo)';
+  }
+
+  @override
+  String lmPayArrears(int count) {
+    return 'Pay arrears ($count mo)';
+  }
+
+  @override
+  String get lmDisputeBtn => 'Already paid? Dispute';
+
+  @override
+  String lmDisputeDialogTitle(String month) {
+    return 'Dispute bill for $month';
+  }
+
+  @override
+  String get lmDisputeDialogBody =>
+      'Tell us when and to whom you paid. The committee will check it against the old records.';
+
+  @override
+  String get lmDisputeReasonLabel => 'Details (required)';
+
+  @override
+  String get lmDisputeSend => 'Send dispute';
+
+  @override
+  String get lmDisputeSent => 'Dispute sent. The committee will review it.';
+
+  @override
+  String get lmDisputePending => 'Your dispute is being reviewed';
+
+  @override
+  String lmDisputeRejectedNote(String note) {
+    return 'Previous dispute rejected: $note';
+  }
+
+  @override
+  String lmHomePaidButPrior(String month, int count) {
+    return '$month paid · $count earlier months still owed';
+  }
+
+  @override
+  String get lmReviewBanner =>
+      'The committee recorded old arrears for your house. Check them and dispute any you already paid.';
+
+  @override
+  String lmReviewBannerDeadline(String date) {
+    return 'Dispute deadline: $date';
+  }
+
+  @override
+  String get lmReviewBannerAction => 'Check records';
+
+  @override
+  String lmQuickPayLegacy(int count) {
+    return 'Clear old arrears ($count mo)';
+  }
+
+  @override
+  String lmQuickPayUntilNow(int count) {
+    return 'Everything up to this month ($count mo)';
+  }
+
+  @override
+  String lmSkipWarning(String months) {
+    return 'Older arrears remain ($months). It is best to clear them first.';
+  }
+
+  @override
+  String lmSplitInfo(int count) {
+    return 'Up to 24 months per transfer. The remaining $count months can go in the next transfer.';
+  }
+
+  @override
+  String get lmMatrixTab => 'Yearly Grid';
+
+  @override
+  String get lmMatrixAllBlocks => 'All blocks';
+
+  @override
+  String get lmMatrixSearch => 'Search house number';
+
+  @override
+  String get lmMatrixEmpty => 'No data for this year yet.';
+
+  @override
+  String get lmMatrixLoadFailed => 'Could not load the grid. Try again.';
+
+  @override
+  String get lmLegendPaid => 'Paid';
+
+  @override
+  String get lmLegendUnpaid => 'Unpaid';
+
+  @override
+  String get lmLegendPartial => 'Partly paid';
+
+  @override
+  String get lmLegendPending => 'Pending';
+
+  @override
+  String get lmLegendExempt => 'Exempt';
+
+  @override
+  String get lmLegendNone => 'Not issued';
+
+  @override
+  String get lmMatrixHint => 'Each house\'s dues status, without amounts.';
+
+  @override
+  String get lmPasteExample => 'B2 ❌ Aug Sep Oct Dec\nC1 ❌ Dec';
+
+  @override
+  String get lmMatrixThisMonth => 'This month';
 }

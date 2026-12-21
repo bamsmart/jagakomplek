@@ -3716,4 +3716,122 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get lmApprovalBadgeLegacy => 'Koreksi tunggakan lawas';
+
+  @override
+  String lmAllYearsTotal(String amount, int count) {
+    return 'Total kabeh tunggakan: $amount ($count sasi)';
+  }
+
+  @override
+  String lmPayArrears(int count) {
+    return 'Bayar tunggakan ($count sasi)';
+  }
+
+  @override
+  String get lmDisputeBtn => 'Wis mbayar? Sanggah';
+
+  @override
+  String lmDisputeDialogTitle(String month) {
+    return 'Sanggah tagihan $month';
+  }
+
+  @override
+  String get lmDisputeDialogBody =>
+      'Critakna kapan lan menyang sapa panjenengan mbayar. Pengurus bakal nyocokake karo cathetan lawas.';
+
+  @override
+  String get lmDisputeReasonLabel => 'Katrangan (wajib)';
+
+  @override
+  String get lmDisputeSend => 'Kirim sanggahan';
+
+  @override
+  String get lmDisputeSent => 'Sanggahan kekirim. Pengurus bakal mriksa.';
+
+  @override
+  String get lmDisputePending => 'Sanggahan panjenengan lagi dipriksa pengurus';
+
+  @override
+  String lmDisputeRejectedNote(String note) {
+    return 'Sanggahan sadurunge ditolak: $note';
+  }
+
+  @override
+  String lmHomePaidButPrior(String month, int count) {
+    return '$month lunas · Isih ana $count sasi tunggakan sadurunge';
+  }
+
+  @override
+  String get lmReviewBanner =>
+      'Pengurus nyathet tunggakan lawas kanggo omah panjenengan. Priksa, banjur sanggah yen wis dibayar.';
+
+  @override
+  String lmReviewBannerDeadline(String date) {
+    return 'Wates sanggah: $date';
+  }
+
+  @override
+  String get lmReviewBannerAction => 'Priksa cathetan';
+
+  @override
+  String lmQuickPayLegacy(int count) {
+    return 'Lunasi tunggakan lawas ($count sasi)';
+  }
+
+  @override
+  String lmQuickPayUntilNow(int count) {
+    return 'Kabeh nganti sasi iki ($count sasi)';
+  }
+
+  @override
+  String lmSkipWarning(String months) {
+    return 'Isih ana tunggakan luwih lawas ($months). Luwih becik dilunasi dhisik.';
+  }
+
+  @override
+  String lmSplitInfo(int count) {
+    return 'Paling akeh 24 sasi saben transfer. Sisa $count sasi bisa dibayar ing transfer sabanjure.';
+  }
+
+  @override
+  String get lmMatrixTab => 'Matriks Taunan';
+
+  @override
+  String get lmMatrixAllBlocks => 'Kabeh blok';
+
+  @override
+  String get lmMatrixSearch => 'Golek nomer omah';
+
+  @override
+  String get lmMatrixEmpty => 'Durung ana data kanggo taun iki.';
+
+  @override
+  String get lmMatrixLoadFailed => 'Gagal mbukak matriks. Coba maneh.';
+
+  @override
+  String get lmLegendPaid => 'Lunas';
+
+  @override
+  String get lmLegendUnpaid => 'Durung mbayar';
+
+  @override
+  String get lmLegendPartial => 'Kurang mbayar';
+
+  @override
+  String get lmLegendPending => 'Ngenteni';
+
+  @override
+  String get lmLegendExempt => 'Bebas';
+
+  @override
+  String get lmLegendNone => 'Durung terbit';
+
+  @override
+  String get lmMatrixHint => 'Status iuran saben omah, tanpa nominal.';
+
+  @override
+  String get lmPasteExample => 'B2 ❌ Agu Sep Okt Des\nC1 ❌ Des';
+
+  @override
+  String get lmMatrixThisMonth => 'Sasi iki';
 }

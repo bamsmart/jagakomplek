@@ -12,7 +12,9 @@ import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/cashflow_chart_card.dart';
 import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/features/pengurus/admin_legacy_migration_view.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
+import 'package:jaga_komplek/ui/features/warga/yearly_house_matrix_view.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
 /// Kas.dc.html: Transparent complex treasury balance, bank/cash split,
@@ -337,6 +339,34 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
   String _filter = 'Semua';
   String _query = '';
 
+  /// ML-23: "Bulan ini" (default) or the read-only yearly matrix.
+  bool _matrix = false;
+
+  Widget _modeSwitch(BuildContext context) {
+    final l10n = context.l10n;
+    return SegmentedButton<bool>(
+      key: const ValueKey<String>('status_mode_switch'),
+      showSelectedIcon: false,
+      segments: <ButtonSegment<bool>>[
+        ButtonSegment<bool>(
+          value: false,
+          label: Text(l10n.lmMatrixThisMonth),
+          icon: const Icon(Icons.calendar_today_rounded, size: 16),
+        ),
+        ButtonSegment<bool>(
+          value: true,
+          label: Text(
+            l10n.lmMatrixTab,
+            key: const ValueKey<String>('status_tab_matrix'),
+          ),
+          icon: const Icon(Icons.grid_on_rounded, size: 16),
+        ),
+      ],
+      selected: <bool>{_matrix},
+      onSelectionChanged: (v) => setState(() => _matrix = v.first),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -347,6 +377,29 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
 
   Widget _buildStatus(BuildContext context) {
     final repo = widget.repository;
+    if (_matrix) {
+      return WargaShell(
+        nav: widget.nav,
+        title: context.l10n.allHousesStatusTitle,
+        showBackButton: true,
+        body: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              _modeSwitch(context),
+              const SizedBox(height: 12),
+              Expanded(
+                child: YearlyHouseMatrix(
+                  repository: repo,
+                  backend: legacyBackendFor(context, repo),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final period = BillingMonth.fromWib(repo.nowWib);
     final me = repo.currentHouse;
     final activeHouses = repo.houses
@@ -405,6 +458,8 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            _modeSwitch(context),
+            const SizedBox(height: 12),
             AppDarkHero(
               padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
               child: Column(

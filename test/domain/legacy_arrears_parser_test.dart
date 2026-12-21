@@ -201,9 +201,7 @@ void main() {
         YearlyHouseStatus.none,
       );
       expect(
-        YearlyHouseStatus.aggregate(<BillItem>[
-          _bill('x', m, paid: 10),
-        ]),
+        YearlyHouseStatus.aggregate(<BillItem>[_bill('x', m, paid: 10)]),
         YearlyHouseStatus.underpaid,
       );
       expect(

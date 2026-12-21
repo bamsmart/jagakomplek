@@ -945,6 +945,14 @@ final class SupabaseErrorMapper {
 
   /// Codes whose server hint is clearer than a fixed message (0118).
   static const List<(String, String)> _hintFirstErrors = <(String, String)>[
+    // REASON_REQUIRED is raised by several RPCs (cancel, legacy correction,
+    // dispute, dispute rejection) with a hint that names the right minimum;
+    // REJECT_REASON_REQUIRED contains it, so it must be matched first.
+    (
+      'REJECT_REASON_REQUIRED',
+      'Tulis alasan penolakan supaya warga tahu yang harus diperbaiki.',
+    ),
+    ('REASON_REQUIRED', 'Isi alasan pembatalan minimal 3 huruf.'),
     // Migrasi komplek & tunggakan lama (ML-01..ML-08, 0127).
     (
       'PENDING_LEGACY_DISPUTES',
