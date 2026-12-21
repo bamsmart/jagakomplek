@@ -5,7 +5,7 @@
 -- warga (setuju/tolak/race), kunci data awal, koreksi AB-26, matriks tahunan.
 
 BEGIN;
-SELECT plan(48);
+SELECT plan(50);
 
 CREATE OR REPLACE FUNCTION pg_temp.as_user(p_sub TEXT)
 RETURNS VOID
@@ -231,6 +231,25 @@ SELECT ok(
    WHERE house_id = '79000000-0000-0000-0000-0000000000b5' AND billing_month = :'p1'::date AND bill_origin = 'routine') = 1,
   '20. ML-06: rumah lain tetap ditagih rutin di bulan tersebut'
 );
+
+-- Catatan lunas di muka yang dihapus mengembalikan tagihan rutin bulan itu.
+SELECT pg_temp.as_user('t79_bendahara');
+SELECT public.upsert_house_legacy_bills('79000000-0000-0000-0000-0000000000d1'::uuid,
+  jsonb_build_array(jsonb_build_object('kind', 'prepaid', 'month', :'s_cur'::text, 'amount_idr', 200000)),
+  FALSE, NULL) AS d1_pre \gset
+RESET ROLE;
+SELECT id AS d1_pre_id FROM public.bills
+WHERE house_id = '79000000-0000-0000-0000-0000000000d1' AND billing_month = :'m_cur'::date
+  AND bill_origin = 'legacy_prepaid' \gset
+SELECT pg_temp.as_user('t79_bendahara');
+SELECT public.exempt_or_adjust_legacy_bill(:'d1_pre_id'::uuid, 'delete', NULL, 'Salah input') AS d1_del \gset
+RESET ROLE;
+SELECT is(
+  (SELECT array_agg(DISTINCT bill_origin) FROM public.bills
+   WHERE house_id = '79000000-0000-0000-0000-0000000000d1' AND billing_month = :'m_cur'::date),
+  ARRAY['routine'],
+  '49. ML-03: hapus lunas di muka menerbitkan ulang tagihan rutin bulan itu'
+);
 SELECT public.generate_monthly_bills(:'cx'::uuid, :'m2'::date) AS gen_m2 \gset
 SELECT is(
   (SELECT count(*)::int FROM public.bills
@@ -418,6 +437,21 @@ SELECT is(
   (SELECT status FROM public.bills WHERE id = :'bill_b5_m1'),
   'exempt',
   '46. ML-02: pengurus kedua menyetujui koreksi pasca-kunci'
+);
+
+-- Bulan mulai dimundurkan: bulan di antaranya diterbitkan tagihan rutin.
+INSERT INTO public.fee_rates (complex_id, component_id, amount_idr, effective_month)
+SELECT fc.complex_id, fc.id, 200000, :'m5'::date FROM public.fee_components fc
+WHERE fc.complex_id = :'cx_solo' AND fc.is_routine = TRUE
+ON CONFLICT DO NOTHING;
+SELECT pg_temp.as_user('t79_solo');
+SELECT public.set_complex_cutoff_month(:'m2'::date, NULL, NULL) AS solo_back \gset
+RESET ROLE;
+SELECT ok(
+  EXISTS (SELECT 1 FROM public.bills WHERE house_id = :'h_solo' AND billing_month = :'m2'::date AND bill_origin = 'routine')
+  AND EXISTS (SELECT 1 FROM public.bills WHERE house_id = :'h_solo' AND billing_month = :'m1'::date AND bill_origin = 'routine')
+  AND (:'solo_back'::jsonb->>'issued_routine_bills')::int >= 2,
+  '50. ML-03: bulan mulai dimundurkan menerbitkan tagihan rutin bulan di antaranya'
 );
 
 -- Komplek 1 pengurus: koreksi pasca-kunci butuh pengurus kedua.

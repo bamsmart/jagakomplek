@@ -20,6 +20,42 @@ KomplekRepository _demo() {
 
 void main() {
   group('ML-12: KomplekRepository tunggakan lama (demo)', () {
+    test('hapus lunas di muka menagih ulang bulan itu', () {
+      final repo = _demo();
+      final b02 = repo.houses.firstWhere((h) => h.displayLabel == 'B-02');
+      // Bulan depan: belum dibayar, tagihan rutinnya sudah terbit.
+      final m = repo.currentBillingMonth.addMonths(1);
+      bool hasRoutine() => repo.bills.any(
+        (b) =>
+            b.houseId == b02.id &&
+            b.month == m &&
+            b.origin == BillOrigin.routine,
+      );
+      final hadRoutine = hasRoutine();
+      final saved = repo.localSaveHouseLegacy(
+        houseId: b02.id,
+        items: <LegacyBillInput>[
+          LegacyBillInput(
+            origin: BillOrigin.legacyPrepaid,
+            month: m,
+            amountIdr: 150000,
+          ),
+        ],
+      );
+      expect(saved.isSuccess, isTrue, reason: '${saved.errorOrNull?.code}');
+      expect(hasRoutine(), isFalse);
+      final prepaid = repo
+          .legacyBillsForHouse(b02.id)
+          .singleWhere((b) => b.origin == BillOrigin.legacyPrepaid);
+      final del = repo.localAdjustLegacyBill(
+        billId: prepaid.id,
+        action: LegacyAdjustAction.delete,
+        reason: 'Salah input',
+      );
+      expect(del.isSuccess, isTrue);
+      expect(hasRoutine(), hadRoutine);
+    });
+
     test('seed demo: C-09 menunggak bolong 2025 sebelum aplikasi', () {
       final repo = _demo();
       expect(repo.appStartMonth, const BillingMonth(2026, 1));

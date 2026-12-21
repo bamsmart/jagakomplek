@@ -3816,7 +3816,7 @@ class AppLocalizationsBew extends AppLocalizations {
   String get lmLegendExempt => 'Bebas';
 
   @override
-  String get lmLegendNone => 'Belon terbit';
+  String get lmLegendNone => 'Belon ditagih';
 
   @override
   String get lmMatrixHint => 'Status iuran tiap rumah, kagak pake nominal.';

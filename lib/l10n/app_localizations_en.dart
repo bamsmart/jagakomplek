@@ -3823,7 +3823,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lmLegendExempt => 'Exempt';
 
   @override
-  String get lmLegendNone => 'Not issued';
+  String get lmLegendNone => 'Not billed yet';
 
   @override
   String get lmMatrixHint => 'Each house\'s dues status, without amounts.';

@@ -1680,9 +1680,10 @@ class HouseLegacyHistorySection extends StatelessWidget {
                         child: Text(l10n.lmAdjust),
                       ),
                     ],
-                    if (!own &&
-                        (b.status == BillStatus.unpaid ||
-                            b.origin == BillOrigin.legacyPrepaid))
+                    // Deleting a prepaid month raises what the house owes,
+                    // so it is allowed on the officer's own house too.
+                    if ((!own && b.status == BillStatus.unpaid) ||
+                        b.origin == BillOrigin.legacyPrepaid)
                       PopupMenuItem<LegacyAdjustAction>(
                         value: LegacyAdjustAction.delete,
                         child: Text(l10n.lmDelete),

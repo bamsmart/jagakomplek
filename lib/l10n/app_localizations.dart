@@ -6419,7 +6419,7 @@ abstract class AppLocalizations {
   /// No description provided for @lmLegendNone.
   ///
   /// In id, this message translates to:
-  /// **'Belum terbit'**
+  /// **'Belum ditagih'**
   String get lmLegendNone;
 
   /// No description provided for @lmMatrixHint.

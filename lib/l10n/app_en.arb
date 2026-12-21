@@ -1091,7 +1091,7 @@
   "lmLegendPartial": "Partly paid",
   "lmLegendPending": "Pending",
   "lmLegendExempt": "Exempt",
-  "lmLegendNone": "Not issued",
+  "lmLegendNone": "Not billed yet",
   "lmMatrixHint": "Each house's dues status, without amounts.",
   "lmPasteExample": "B2 ❌ Aug Sep Oct Dec\nC1 ❌ Dec",
   "lmMatrixThisMonth": "This month"
