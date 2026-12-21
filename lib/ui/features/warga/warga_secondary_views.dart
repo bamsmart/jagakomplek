@@ -278,7 +278,7 @@ class _PaymentHistoryViewState extends State<PaymentHistoryView> {
                                   ? 'Kuitansi: ${p.receiptNumber}'
                                   : 'Kuitansi: ${p.receiptNumber} · Verifikator: ${p.verifiedByName ?? '-'}',
                               style: TextStyle(
-                                fontSize: 13.5,
+                                fontSize: 14,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -289,7 +289,7 @@ class _PaymentHistoryViewState extends State<PaymentHistoryView> {
                               l10n.cpBankRefPrefix(cleanBankRef),
                               key: ValueKey<String>('w08_bank_ref_${p.id}'),
                               style: TextStyle(
-                                fontSize: 13.5,
+                                fontSize: 14,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -299,7 +299,7 @@ class _PaymentHistoryViewState extends State<PaymentHistoryView> {
                             Text(
                               l10n.cpSenderPrefix(cleanSender),
                               style: TextStyle(
-                                fontSize: 13.5,
+                                fontSize: 14,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -309,7 +309,7 @@ class _PaymentHistoryViewState extends State<PaymentHistoryView> {
                             Text(
                               l10n.cpNotePrefix(cleanNote),
                               style: TextStyle(
-                                fontSize: 13.5,
+                                fontSize: 14,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -358,7 +358,7 @@ class _PaymentHistoryViewState extends State<PaymentHistoryView> {
                             Text(
                               l10n.cpReversalReasonPrefix(reversalReason),
                               style: TextStyle(
-                                fontSize: 13.5,
+                                fontSize: 14,
                                 color: AppColors.textSecondary,
                                 fontStyle: FontStyle.italic,
                               ),

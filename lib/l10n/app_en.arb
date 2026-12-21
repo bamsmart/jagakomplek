@@ -965,5 +965,6 @@
   "logoutConfirmAction": "Yes, sign out",
   "caResignSignOutNote": "After stepping down you are signed out automatically and every session on this phone is deleted.",
   "caResignAskTitle": "Are you sure you want to stop being a committee member?",
-  "caResignCancel": "Cancel"
+  "caResignCancel": "Cancel",
+  "fieldSearchHouseOrResidentHint": "Search block, house number, or resident name"
 }

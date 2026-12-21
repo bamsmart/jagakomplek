@@ -5,6 +5,7 @@ import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
+import 'package:jaga_komplek/l10n/app_localizations.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_residents_billing_views.dart';
 
 void main() {
@@ -112,6 +113,8 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('id'),
+          supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: appLocalizationsDelegates,
           home: Scaffold(
             body: SingleChildScrollView(

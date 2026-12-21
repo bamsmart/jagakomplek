@@ -186,6 +186,32 @@ class FeeComponent {
   }
 }
 
+/// Where a bill came from (`ML-09`). Routine bills are issued by the app;
+/// the `legacy*` ones were entered from the records kept before the app.
+enum BillOrigin {
+  routine('routine'),
+  legacyArrears('legacy_arrears'),
+  legacyLumpsum('legacy_lumpsum'),
+  legacyPrepaid('legacy_prepaid');
+
+  const BillOrigin(this.apiValue);
+
+  final String apiValue;
+
+  bool get isLegacy => this != BillOrigin.routine;
+
+  /// Arrears from before the app (per month or one lump sum).
+  bool get isLegacyDebt =>
+      this == BillOrigin.legacyArrears || this == BillOrigin.legacyLumpsum;
+
+  static BillOrigin fromApi(String? raw) => switch (raw?.trim().toLowerCase()) {
+    'legacy_arrears' => BillOrigin.legacyArrears,
+    'legacy_lumpsum' => BillOrigin.legacyLumpsum,
+    'legacy_prepaid' => BillOrigin.legacyPrepaid,
+    _ => BillOrigin.routine,
+  };
+}
+
 @immutable
 class BillItem {
   const BillItem({
@@ -200,6 +226,9 @@ class BillItem {
     this.status = BillStatus.unpaid,
     this.isRateHikeDiff = false,
     this.installmentNote,
+    this.origin = BillOrigin.routine,
+    this.legacyNote,
+    this.createdBy,
   });
 
   final String id;
@@ -213,13 +242,26 @@ class BillItem {
   final BillStatus status;
   final bool isRateHikeDiff;
   final String? installmentNote;
+  final BillOrigin origin;
+  final String? legacyNote;
+  final String? createdBy;
 
   int get remainingIdr =>
       status == BillStatus.paid || status == BillStatus.exempt
       ? 0
       : (amountIdr - paidAmountIdr).clamp(0, amountIdr);
 
-  BillItem copyWith({int? paidAmountIdr, BillStatus? status, int? amountIdr}) {
+  /// Still owed: unpaid (fully or partly) and not waiting for verification.
+  bool get isOpen => status == BillStatus.unpaid && remainingIdr > 0;
+
+  bool get isLegacy => origin.isLegacy;
+
+  BillItem copyWith({
+    int? paidAmountIdr,
+    BillStatus? status,
+    int? amountIdr,
+    String? legacyNote,
+  }) {
     return BillItem(
       id: id,
       complexId: complexId,
@@ -232,6 +274,9 @@ class BillItem {
       status: status ?? this.status,
       isRateHikeDiff: isRateHikeDiff,
       installmentNote: installmentNote,
+      origin: origin,
+      legacyNote: legacyNote ?? this.legacyNote,
+      createdBy: createdBy,
     );
   }
 }

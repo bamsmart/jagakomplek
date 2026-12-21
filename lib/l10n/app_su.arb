@@ -977,5 +977,6 @@
   "logoutConfirmAction": "Muhun, kaluar",
   "caResignSignOutNote": "Saparantos mundur, Anjeun otomatis kaluar tina aplikasi sareng sadaya sési di HP ieu dihapus.",
   "caResignAskTitle": "Leres badé lirén janten pangurus?",
-  "caResignCancel": "Bolay"
+  "caResignCancel": "Bolay",
+  "fieldSearchHouseOrResidentHint": "Milarian blok, nomer bumi, atanapi nami warga"
 }

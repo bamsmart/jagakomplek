@@ -100,7 +100,7 @@ class SelfHouseGuardBanner extends StatelessWidget {
                 child: Text(
                   l10n.cpSelfHouseBanner,
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 14,
                     height: 1.35,
                     fontWeight: FontWeight.w600,
                     color: AppColors.warningText,
@@ -114,7 +114,7 @@ class SelfHouseGuardBanner extends StatelessWidget {
             Text(
               l10n.cpSelfHouseSingleOfficerHint,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 14,
                 height: 1.35,
                 color: AppColors.warningText,
               ),
@@ -629,7 +629,7 @@ class _RecordCommitteePaymentSheetState
                     child: Text(
                       l10n.cpOfflineBanner,
                       style: TextStyle(
-                        fontSize: 13.5,
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: AppColors.warningText,
                       ),
@@ -662,7 +662,7 @@ class _RecordCommitteePaymentSheetState
                     child: Text(
                       _batchSuccessMessage!,
                       style: TextStyle(
-                        fontSize: 13.5,
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: AppColors.successText,
                       ),
@@ -689,7 +689,7 @@ class _RecordCommitteePaymentSheetState
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.search_rounded),
                   labelText: context.l10n.fieldSearchHouseOrResident,
-                  hintText: 'Cari blok, nomor rumah, atau nama warga',
+                  hintText: context.l10n.fieldSearchHouseOrResidentHint,
                 ),
               ),
               const SizedBox(height: 8),
@@ -715,7 +715,7 @@ class _RecordCommitteePaymentSheetState
                       child: Text(
                         house.displayLabel,
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -737,7 +737,7 @@ class _RecordCommitteePaymentSheetState
                                 ? 'Belum ada akun warga terdaftar'
                                 : house.residentNames.join(', '),
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: 14,
                               color: AppColors.textSecondary,
                             ),
                             maxLines: 1,
@@ -836,7 +836,7 @@ class _RecordCommitteePaymentSheetState
                 child: Text(
                   l10n.cpNoBankAccountWarning,
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 14,
                     color: AppColors.warningText,
                     fontWeight: FontWeight.w600,
                   ),
@@ -903,7 +903,7 @@ class _RecordCommitteePaymentSheetState
                               ),
                             ),
                       style: TextStyle(
-                        fontSize: 13.5,
+                        fontSize: 14,
                         color: _activeCashAccount == null
                             ? AppColors.dangerText
                             : AppColors.textSecondary,
@@ -950,7 +950,7 @@ class _RecordCommitteePaymentSheetState
                           ),
                         ),
                         style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: AppColors.primaryDeep,
                         ),
@@ -1012,7 +1012,7 @@ class _RecordCommitteePaymentSheetState
                 child: Text(
                   l10n.cpNoUnpaidBillsHouse(house.displayLabel),
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 14,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -1045,7 +1045,7 @@ class _RecordCommitteePaymentSheetState
                                   '${_selectedMonths.length}',
                                 ),
                                 style: const TextStyle(
-                                  fontSize: 13.5,
+                                  fontSize: 14,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -1137,7 +1137,7 @@ class _RecordCommitteePaymentSheetState
                   'committee_payment_book_closed_hint',
                 ),
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 14,
                   color: AppColors.dangerText,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1189,7 +1189,7 @@ class _RecordCommitteePaymentSheetState
                   l10n.cpKp1Hint,
                   key: const ValueKey<String>('committee_payment_kp1_hint'),
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     color: AppColors.warningText,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1253,7 +1253,7 @@ class _RecordCommitteePaymentSheetState
                     _errorText!,
                     key: const ValueKey<String>('cash_payment_error_text'),
                     style: TextStyle(
-                      fontSize: 13.5,
+                      fontSize: 14,
                       color: AppColors.dangerText,
                       fontWeight: FontWeight.w600,
                     ),
@@ -1350,7 +1350,7 @@ class _RecordCommitteePaymentSheetState
         ),
         child: Text(
           'Tidak ada rumah yang cocok dengan "${_houseSearchCtrl.text.trim()}".',
-          style: TextStyle(fontSize: 13.5, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
         ),
       );
     }
@@ -1374,10 +1374,7 @@ class _RecordCommitteePaymentSheetState
               child: Text(
                 'Menampilkan ${visible.length} dari ${matches.length} rumah. '
                 'Ketik blok/nomor untuk menyaring lebih cepat.',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: AppColors.textSecondary,
-                ),
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
               ),
             ),
         ],
@@ -1406,7 +1403,7 @@ class _RecordCommitteePaymentSheetState
               child: Text(
                 h.displayLabel,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 14,
                   fontWeight: FontWeight.w800,
                   color: AppColors.primary,
                 ),
@@ -1431,7 +1428,7 @@ class _RecordCommitteePaymentSheetState
                   Text(
                     '${h.gang} · ${unpaidMonths > 0 ? '$unpaidMonths bln belum lunas' : 'Tidak ada tunggakan'}',
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 14,
                       color: AppColors.textSecondary,
                     ),
                     maxLines: 1,
@@ -1535,7 +1532,7 @@ class _RecordCommitteePaymentSheetState
           const SizedBox(width: 8),
           Text(
             RupiahFormatter.format(option.remainingIdr, withSpace: true),
-            style: AppTypography.amount(fontSize: 13.5),
+            style: AppTypography.amount(fontSize: 14),
           ),
         ],
       ),
@@ -1543,7 +1540,7 @@ class _RecordCommitteePaymentSheetState
           ? null
           : Text(
               subtitleParts.join(' · '),
-              style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
     );
   }
@@ -1691,7 +1688,7 @@ Future<CommitteeReversalOutcome?> showReverseCommitteePaymentDialog({
                     dialogError!,
                     key: const ValueKey<String>('reverse_cash_error_text'),
                     style: TextStyle(
-                      fontSize: 13.5,
+                      fontSize: 14,
                       color: AppColors.dangerText,
                       fontWeight: FontWeight.w600,
                     ),
@@ -1949,19 +1946,19 @@ class _HouseCommitteePaymentsSectionState
           const SizedBox(height: 4),
           Text(
             '$monthsText · ${l10n.cpRecordedByLabel(recorder)}',
-            style: TextStyle(fontSize: 13.5, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
           if (payment.bankReference != null &&
               payment.bankReference!.trim().isNotEmpty)
             Text(
               l10n.cpBankRefPrefix(payment.bankReference!),
-              style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
           if (payment.senderName != null &&
               payment.senderName!.trim().isNotEmpty)
             Text(
               l10n.cpSenderPrefix(payment.senderName!),
-              style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
           const SizedBox(height: 6),
           Wrap(

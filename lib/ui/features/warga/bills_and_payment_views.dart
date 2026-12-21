@@ -579,7 +579,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                                     Text(
                                       'Terbayar ${RupiahFormatter.format(item.paidAmountIdr)} · Sisa ${RupiahFormatter.format(item.remainingIdr)}',
                                       style: TextStyle(
-                                        fontSize: 13,
+                                        fontSize: 14,
                                         color: AppColors.warningText,
                                         fontWeight: FontWeight.w600,
                                       ),
