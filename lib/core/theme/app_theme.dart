@@ -118,7 +118,25 @@ final class AppSpacing {
 
   static const double mobileMaxContentWidth = 480;
   static const double adminMaxContentWidth = 1180;
+
+  /// Sign-in, PIN and setup forms: a narrow column on every screen size.
+  static const double formMaxWidth = 520;
   static const double wideBreakpoint = 840;
+
+  /// From this width the app uses its tablet/desktop layout: a side
+  /// navigation rail instead of the bottom bar, and wider content.
+  static const double tabletBreakpoint = 600;
+  static const double desktopBreakpoint = 1100;
+
+  /// Content column width for the screen [width]. Phones keep the 480 column
+  /// the screens were designed for; tablets and desktop browsers get a wider
+  /// column so the app does not look like a phone in the middle of a monitor.
+  static double contentMaxWidthFor(double width) {
+    if (width >= desktopBreakpoint) return 880;
+    if (width >= wideBreakpoint) return 760;
+    if (width >= tabletBreakpoint) return 640;
+    return mobileMaxContentWidth;
+  }
 }
 
 /// Depth per theme. Buku Kas and Papan Pos are flat by design (ink rules and

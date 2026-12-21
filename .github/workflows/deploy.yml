@@ -37,12 +37,14 @@ jobs:
           tool/sql_test/run.sh
 
       # Versi CLI dipatok lewat variabel repo SUPABASE_CLI_VERSION
-      # (mis. 2.x.y). Selama variabel belum diisi masih memakai latest.
+      # (mis. 3.x.y). Bila belum diisi, dipakai versi di bawah.
       - uses: supabase/setup-cli@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          version: ${{ vars.SUPABASE_CLI_VERSION || 'latest' }}
+          # Dipatok: 'latest' menanyakan GitHub API dan pernah gagal karena
+          # batas akses (21 Des 2026), sehingga web ikut tidak ter-deploy.
+          version: ${{ vars.SUPABASE_CLI_VERSION || '3.7.0' }}
 
       - name: Link & Push Migrations
         env:
@@ -94,6 +96,9 @@ jobs:
     environment: ${{ github.event_name == 'workflow_dispatch' && inputs.environment || 'staging' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Tag rilis dibutuhkan untuk nomor versi web (git describe).
+          fetch-depth: 0
 
       - uses: subosito/flutter-action@v2
         with:
@@ -124,6 +129,11 @@ jobs:
       - name: Build PWA Release
         run: |
           flutter pub get
+          # Versi yang tampil di aplikasi web: tag rilis Android terakhir,
+          # jumlah commit sesudahnya, dan commit-nya (mis. 1.0.0-beta.9-11-g3156479),
+          # supaya mudah dibandingkan dengan versi di HP.
+          WEB_VERSION="$(git describe --tags --match 'v*' --always | sed 's/^v//')"
+          echo "Versi web: $WEB_VERSION"
           # Self-hosted CanvasKit (no gstatic CDN): one origin, cached by
           # Cloudflare, so a slow or filtered CDN never leaves a white page.
           flutter build web --release --no-web-resources-cdn \
@@ -138,6 +148,7 @@ jobs:
             --dart-define=FIREBASE_WEB_APP_ID="${{ secrets.FIREBASE_WEB_APP_ID }}" \
             --dart-define=FIREBASE_WEB_VAPID_KEY="${{ secrets.FIREBASE_WEB_VAPID_KEY }}" \
             --dart-define=PUBLIC_WEB_URL="${{ vars.PUBLIC_WEB_URL }}" \
+            --dart-define=APP_VERSION="$WEB_VERSION" \
             --dart-define=DEMO_MODE=false
           # Debug symbol files are never fetched by browsers; keep the upload
           # small.

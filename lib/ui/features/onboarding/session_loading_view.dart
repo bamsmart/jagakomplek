@@ -70,6 +70,7 @@ class _SessionLoadingViewState extends State<SessionLoadingView> {
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: MobileResponsiveFrame(
+          maxWidth: AppSpacing.formMaxWidth,
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: session == null

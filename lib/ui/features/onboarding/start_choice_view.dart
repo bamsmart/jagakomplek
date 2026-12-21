@@ -27,6 +27,7 @@ class StartChoiceView extends StatelessWidget {
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: MobileResponsiveFrame(
+          maxWidth: AppSpacing.formMaxWidth,
           child: Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
