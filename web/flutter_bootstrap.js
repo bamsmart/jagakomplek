@@ -82,9 +82,24 @@
     // user to reload instead of leaving them on the old version until the
     // installed PWA happens to be closed.
     var hadController = !!navigator.serviceWorker.controller;
+    var updateReady = false;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (hadController) showUpdateBanner();
+      if (hadController) {
+        updateReady = true;
+        showUpdateBanner();
+      }
       hadController = true;
+    });
+    // If the new build is ready and the app was away 5+ minutes, reload on
+    // return without waiting for a tap. A quick switch to WhatsApp mid-form
+    // never reloads, so what the user typed is kept.
+    var hiddenAt = 0;
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+      } else if (updateReady && hiddenAt && Date.now() - hiddenAt >= 5 * 60 * 1000) {
+        window.location.reload();
+      }
     });
     var register = function () {
       navigator.serviceWorker
