@@ -5671,6 +5671,582 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Cari blok, nomor rumah, atau nama warga'**
   String get fieldSearchHouseOrResidentHint;
+
+  /// No description provided for @lmTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Migrasi & Tunggakan Lama'**
+  String get lmTitle;
+
+  /// No description provided for @lmCutoffTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Bulan mulai aplikasi'**
+  String get lmCutoffTitle;
+
+  /// No description provided for @lmCutoffSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Bulan sebelum ini dicatat sebagai tunggakan lama (pra-aplikasi).'**
+  String get lmCutoffSubtitle;
+
+  /// No description provided for @lmCutoffExplain.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih bulan pertama iuran ditagih lewat aplikasi. Tagihan otomatis yang belum dibayar sebelum bulan ini dihapus supaya tidak tertagih ganda.'**
+  String get lmCutoffExplain;
+
+  /// No description provided for @lmStartMonthLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Bulan mulai'**
+  String get lmStartMonthLabel;
+
+  /// No description provided for @lmStartMonthValue.
+  ///
+  /// In id, this message translates to:
+  /// **'Mulai ditagih aplikasi: {month}'**
+  String lmStartMonthValue(String month);
+
+  /// No description provided for @lmStartMonthDefault.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum dipilih: memakai bulan komplek dibuat.'**
+  String get lmStartMonthDefault;
+
+  /// No description provided for @lmReviewDeadline.
+  ///
+  /// In id, this message translates to:
+  /// **'Batas sanggah warga: {date}'**
+  String lmReviewDeadline(String date);
+
+  /// No description provided for @lmReviewNoDeadline.
+  ///
+  /// In id, this message translates to:
+  /// **'Warga bisa menyanggah sampai data awal dikunci.'**
+  String get lmReviewNoDeadline;
+
+  /// No description provided for @lmSummary.
+  ///
+  /// In id, this message translates to:
+  /// **'{houses} rumah · {months} bulan · {amount}'**
+  String lmSummary(int houses, int months, String amount);
+
+  /// No description provided for @lmNoArrearsYet.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada tunggakan lama yang dicatat.'**
+  String get lmNoArrearsYet;
+
+  /// No description provided for @lmNoneConfirmed.
+  ///
+  /// In id, this message translates to:
+  /// **'Dikonfirmasi: tidak ada tunggakan lama.'**
+  String get lmNoneConfirmed;
+
+  /// No description provided for @lmEditCutoff.
+  ///
+  /// In id, this message translates to:
+  /// **'Atur bulan mulai'**
+  String get lmEditCutoff;
+
+  /// No description provided for @lmNoneButton.
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak ada tunggakan lama'**
+  String get lmNoneButton;
+
+  /// No description provided for @lmDefaultRateLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Iuran per bulan dulu (opsional)'**
+  String get lmDefaultRateLabel;
+
+  /// No description provided for @lmPickDeadline.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih batas sanggah warga (opsional)'**
+  String get lmPickDeadline;
+
+  /// No description provided for @lmClearDeadline.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus batas sanggah'**
+  String get lmClearDeadline;
+
+  /// No description provided for @lmCutoffSaved.
+  ///
+  /// In id, this message translates to:
+  /// **'Bulan mulai aplikasi: {month}.'**
+  String lmCutoffSaved(String month);
+
+  /// No description provided for @lmGridTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Isi cepat tunggakan'**
+  String get lmGridTitle;
+
+  /// No description provided for @lmGridSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Ketuk kotak bulan yang belum dibayar. Tekan lama untuk nominal yang berbeda.'**
+  String get lmGridSubtitle;
+
+  /// No description provided for @lmRateLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Nominal per bulan'**
+  String get lmRateLabel;
+
+  /// No description provided for @lmSearchHouse.
+  ///
+  /// In id, this message translates to:
+  /// **'Cari rumah'**
+  String get lmSearchHouse;
+
+  /// No description provided for @lmPasteWa.
+  ///
+  /// In id, this message translates to:
+  /// **'Tempel daftar dari WhatsApp'**
+  String get lmPasteWa;
+
+  /// No description provided for @lmShow12Months.
+  ///
+  /// In id, this message translates to:
+  /// **'Tampilkan 12 bulan'**
+  String get lmShow12Months;
+
+  /// No description provided for @lmShow24Months.
+  ///
+  /// In id, this message translates to:
+  /// **'Tampilkan 24 bulan'**
+  String get lmShow24Months;
+
+  /// No description provided for @lmNoHouses.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada rumah. Impor rumah dari Excel dulu.'**
+  String get lmNoHouses;
+
+  /// No description provided for @lmHouse.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah'**
+  String get lmHouse;
+
+  /// No description provided for @lmDraftSummary.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum disimpan: {houses} rumah, {months} bulan, {amount}'**
+  String lmDraftSummary(int houses, int months, String amount);
+
+  /// No description provided for @lmDiscard.
+  ///
+  /// In id, this message translates to:
+  /// **'Buang perubahan'**
+  String get lmDiscard;
+
+  /// No description provided for @lmSaveGrid.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan tunggakan'**
+  String get lmSaveGrid;
+
+  /// No description provided for @lmRateRequired.
+  ///
+  /// In id, this message translates to:
+  /// **'Isi nominal per bulan dulu.'**
+  String get lmRateRequired;
+
+  /// No description provided for @lmSaved.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} bulan tersimpan, {deleted} dihapus.'**
+  String lmSaved(int count, int deleted);
+
+  /// No description provided for @lmSavedWithConflicts.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} bulan tersimpan. {conflicts} baris dilewati karena bentrok dengan tagihan yang ada.'**
+  String lmSavedWithConflicts(int count, int conflicts);
+
+  /// No description provided for @lmCellAmountTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Nominal {month}'**
+  String lmCellAmountTitle(String month);
+
+  /// No description provided for @lmPasteHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Satu rumah per baris, mis. \"B2 ❌ Agu Sep Okt\". Bulan tanpa tahun dianggap sebelum {month}. Rumah yang tidak dikenal tidak dibuat.'**
+  String lmPasteHint(String month);
+
+  /// No description provided for @lmPasteLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Rekap dari grup WhatsApp'**
+  String get lmPasteLabel;
+
+  /// No description provided for @lmPasteCheck.
+  ///
+  /// In id, this message translates to:
+  /// **'Periksa'**
+  String get lmPasteCheck;
+
+  /// No description provided for @lmPasteNothing.
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak ada baris rumah yang terbaca.'**
+  String get lmPasteNothing;
+
+  /// No description provided for @lmPasteApply.
+  ///
+  /// In id, this message translates to:
+  /// **'Masukkan ke grid ({count})'**
+  String lmPasteApply(int count);
+
+  /// No description provided for @lmPasteApplied.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} rumah dimasukkan ke grid. Periksa lalu simpan.'**
+  String lmPasteApplied(int count);
+
+  /// No description provided for @lmPasteNoMonths.
+  ///
+  /// In id, this message translates to:
+  /// **'tanpa bulan menunggak'**
+  String get lmPasteNoMonths;
+
+  /// No description provided for @lmLineMatched.
+  ///
+  /// In id, this message translates to:
+  /// **'Cocok: {house}'**
+  String lmLineMatched(String house);
+
+  /// No description provided for @lmLineAmbiguous.
+  ///
+  /// In id, this message translates to:
+  /// **'Ambigu, pilih rumahnya'**
+  String get lmLineAmbiguous;
+
+  /// No description provided for @lmLineUnmatched.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah tidak dikenal'**
+  String get lmLineUnmatched;
+
+  /// No description provided for @lmLineNoMonths.
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak ada bulan menunggak'**
+  String get lmLineNoMonths;
+
+  /// No description provided for @lmLineRejected.
+  ///
+  /// In id, this message translates to:
+  /// **'Bukan tunggakan lama (sudah masuk aplikasi): {months}'**
+  String lmLineRejected(String months);
+
+  /// No description provided for @lmLineUnknown.
+  ///
+  /// In id, this message translates to:
+  /// **'Kata tidak dikenal: {words}'**
+  String lmLineUnknown(String words);
+
+  /// No description provided for @lmChooseHouse.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih rumah'**
+  String get lmChooseHouse;
+
+  /// No description provided for @lmSkip.
+  ///
+  /// In id, this message translates to:
+  /// **'Lewati baris ini'**
+  String get lmSkip;
+
+  /// No description provided for @lmLockSection.
+  ///
+  /// In id, this message translates to:
+  /// **'Kunci data awal'**
+  String get lmLockSection;
+
+  /// No description provided for @lmLockHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Setelah dikunci, koreksi tunggakan lama butuh persetujuan pengurus kedua.'**
+  String get lmLockHint;
+
+  /// No description provided for @lmLockedHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Data awal sudah dikunci. Koreksi lewat detail rumah.'**
+  String get lmLockedHint;
+
+  /// No description provided for @lmLockedPill.
+  ///
+  /// In id, this message translates to:
+  /// **'Terkunci'**
+  String get lmLockedPill;
+
+  /// No description provided for @lmLockAction.
+  ///
+  /// In id, this message translates to:
+  /// **'Kunci data awal'**
+  String get lmLockAction;
+
+  /// No description provided for @lmLockTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Kunci data awal sekarang?'**
+  String get lmLockTitle;
+
+  /// No description provided for @lmLockBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Bulan mulai tidak bisa diubah lagi, masa sanggah warga ditutup, dan koreksi berikutnya butuh pengurus kedua.'**
+  String get lmLockBody;
+
+  /// No description provided for @lmLocked.
+  ///
+  /// In id, this message translates to:
+  /// **'Data awal dikunci.'**
+  String get lmLocked;
+
+  /// No description provided for @lmLockBlocked.
+  ///
+  /// In id, this message translates to:
+  /// **'Masih ada {count} sanggahan warga yang belum dijawab.'**
+  String lmLockBlocked(int count);
+
+  /// No description provided for @lmSaveFirst.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan atau buang perubahan grid dulu.'**
+  String get lmSaveFirst;
+
+  /// No description provided for @lmDisputeTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Sanggahan data awal'**
+  String get lmDisputeTitle;
+
+  /// No description provided for @lmDisputeSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Setujui berarti bulan itu dianggap lunas sebelum aplikasi, tanpa menambah kas.'**
+  String get lmDisputeSubtitle;
+
+  /// No description provided for @lmDisputeEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak ada sanggahan yang menunggu.'**
+  String get lmDisputeEmpty;
+
+  /// No description provided for @lmDisputeLine.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah {house} · {month} · {amount}'**
+  String lmDisputeLine(String house, String month, String amount);
+
+  /// No description provided for @lmDisputeOwnHouse.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah Anda sendiri: minta pengurus lain yang memutuskan.'**
+  String get lmDisputeOwnHouse;
+
+  /// No description provided for @lmApproveExempt.
+  ///
+  /// In id, this message translates to:
+  /// **'Setujui (bebaskan)'**
+  String get lmApproveExempt;
+
+  /// No description provided for @lmReject.
+  ///
+  /// In id, this message translates to:
+  /// **'Tolak'**
+  String get lmReject;
+
+  /// No description provided for @lmRejectTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Tolak sanggahan'**
+  String get lmRejectTitle;
+
+  /// No description provided for @lmRejectReason.
+  ///
+  /// In id, this message translates to:
+  /// **'Alasan penolakan'**
+  String get lmRejectReason;
+
+  /// No description provided for @lmDisputeApproved.
+  ///
+  /// In id, this message translates to:
+  /// **'Sanggahan disetujui. Bulan itu tercatat lunas pra-aplikasi.'**
+  String get lmDisputeApproved;
+
+  /// No description provided for @lmDisputeRejected.
+  ///
+  /// In id, this message translates to:
+  /// **'Sanggahan ditolak. Warga mendapat alasannya.'**
+  String get lmDisputeRejected;
+
+  /// No description provided for @lmHistoryTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Riwayat & tunggakan lama'**
+  String get lmHistoryTitle;
+
+  /// No description provided for @lmHistoryEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak ada data sebelum aplikasi untuk rumah ini.'**
+  String get lmHistoryEmpty;
+
+  /// No description provided for @lmOpenMigration.
+  ///
+  /// In id, this message translates to:
+  /// **'Atur tunggakan lama'**
+  String get lmOpenMigration;
+
+  /// No description provided for @lmExempt.
+  ///
+  /// In id, this message translates to:
+  /// **'Bebaskan'**
+  String get lmExempt;
+
+  /// No description provided for @lmAdjust.
+  ///
+  /// In id, this message translates to:
+  /// **'Ubah nominal'**
+  String get lmAdjust;
+
+  /// No description provided for @lmDelete.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus'**
+  String get lmDelete;
+
+  /// No description provided for @lmExemptTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Bebaskan {month}?'**
+  String lmExemptTitle(String month);
+
+  /// No description provided for @lmAdjustTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Ubah nominal {month}'**
+  String lmAdjustTitle(String month);
+
+  /// No description provided for @lmDeleteTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus catatan {month}?'**
+  String lmDeleteTitle(String month);
+
+  /// No description provided for @lmReasonLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Alasan (wajib)'**
+  String get lmReasonLabel;
+
+  /// No description provided for @lmNeedsSecondOfficer.
+  ///
+  /// In id, this message translates to:
+  /// **'Data awal sudah dikunci: perubahan ini menunggu persetujuan pengurus kedua.'**
+  String get lmNeedsSecondOfficer;
+
+  /// No description provided for @lmAdjustPending.
+  ///
+  /// In id, this message translates to:
+  /// **'Usulan terkirim. Menunggu persetujuan pengurus kedua.'**
+  String get lmAdjustPending;
+
+  /// No description provided for @lmAdjustDone.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan tunggakan lama diperbarui.'**
+  String get lmAdjustDone;
+
+  /// No description provided for @lmBadgePreApp.
+  ///
+  /// In id, this message translates to:
+  /// **'Pra-aplikasi'**
+  String get lmBadgePreApp;
+
+  /// No description provided for @lmBadgePrepaid.
+  ///
+  /// In id, this message translates to:
+  /// **'Lunas pra-aplikasi'**
+  String get lmBadgePrepaid;
+
+  /// No description provided for @lmBadgeLumpsum.
+  ///
+  /// In id, this message translates to:
+  /// **'Tunggakan gelondongan'**
+  String get lmBadgeLumpsum;
+
+  /// No description provided for @lmBadgeExempt.
+  ///
+  /// In id, this message translates to:
+  /// **'Dibebaskan'**
+  String get lmBadgeExempt;
+
+  /// No description provided for @lmExcelPreview.
+  ///
+  /// In id, this message translates to:
+  /// **'Data lama di file: {houses} rumah, {months} bulan menunggak, {lumpsum} gelondongan, {prepaid} bulan lunas di muka. Ikut disimpan saat impor.'**
+  String lmExcelPreview(int houses, int months, int lumpsum, int prepaid);
+
+  /// No description provided for @lmExcelMoreIssues.
+  ///
+  /// In id, this message translates to:
+  /// **'…dan {count} catatan lain.'**
+  String lmExcelMoreIssues(int count);
+
+  /// No description provided for @lmPriorArrearsBadge.
+  ///
+  /// In id, this message translates to:
+  /// **'Menunggak {count} bln lalu'**
+  String lmPriorArrearsBadge(int count);
+
+  /// No description provided for @lmRecapButton.
+  ///
+  /// In id, this message translates to:
+  /// **'Salin Rekap WA'**
+  String get lmRecapButton;
+
+  /// No description provided for @lmRecapTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Rekap iuran {complex} per {month}'**
+  String lmRecapTitle(String complex, String month);
+
+  /// No description provided for @lmRecapAllPaid.
+  ///
+  /// In id, this message translates to:
+  /// **'Semua rumah sudah lunas. Terima kasih 🙏'**
+  String get lmRecapAllPaid;
+
+  /// No description provided for @lmRecapCopied.
+  ///
+  /// In id, this message translates to:
+  /// **'Rekap disalin. Tempel di grup WhatsApp warga.'**
+  String get lmRecapCopied;
+
+  /// No description provided for @lmPriorArrearsVerify.
+  ///
+  /// In id, this message translates to:
+  /// **'Masih ada tunggakan {count} bulan sebelumnya'**
+  String lmPriorArrearsVerify(int count);
+
+  /// No description provided for @lmApprovalBadgeLegacy.
+  ///
+  /// In id, this message translates to:
+  /// **'Koreksi tunggakan lama'**
+  String get lmApprovalBadgeLegacy;
 }
 
 class _AppLocalizationsDelegate

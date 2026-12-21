@@ -35,8 +35,13 @@ extension KomplekLegacyMigration on KomplekRepository {
         currentMonth: currentBillingMonth,
       );
 
-  bool houseHasAnyOpenBill(String houseId) =>
-      _bills.any((b) => b.houseId == houseId && b.isOpen);
+  /// Something due (this month or earlier, any year) is still owed.
+  bool houseHasAnyOpenBill(String houseId) {
+    final current = currentBillingMonth;
+    return _bills.any(
+      (b) => b.houseId == houseId && b.isOpen && !b.month.isAfter(current),
+    );
+  }
 
   /// Open bills of earlier months (previous years included), oldest first.
   List<BillItem> priorOpenBillsForHouse(String houseId) {
@@ -257,7 +262,6 @@ extension KomplekLegacyMigration on KomplekRepository {
       );
     }
     _legacySettings = _legacySettings.copyWith(noneConfirmed: true);
-    _dismissedReadiness.add(ReadinessItem.tunggakanLama);
     _appendAudit(
       module: 'billing',
       action: 'Konfirmasi tidak ada tunggakan lama',

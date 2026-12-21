@@ -19,6 +19,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/features/pengurus/admin_legacy_migration_view.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/committee_payment_dialogs.dart';
 import 'package:jaga_komplek/ui/features/pengurus/dues_rate_dialogs.dart';
@@ -399,6 +400,13 @@ class _AdminHousesResidentsSectionState
                               }
                             },
                           ),
+                          if (!isAuditor) ...<Widget>[
+                            const SizedBox(height: 12),
+                            HouseLegacyHistorySection(
+                              repository: widget.repository,
+                              house: house,
+                            ),
+                          ],
                         ],
                       );
                     },
@@ -496,8 +504,11 @@ class _AdminHousesResidentsSectionState
       }
       if (_tab == 'Penyewa') return h.status == HouseStatus.rented;
       if (_tab == 'Belum bayar') {
+        // ML-17: also houses that paid this month but still owe an earlier
+        // month or year.
         return widget.repository.houseStatusForMonth(h.id, currentMonth) ==
-            BillStatus.unpaid;
+                BillStatus.unpaid ||
+            widget.repository.houseHasAnyOpenBill(h.id);
       }
       return true;
     }).toList();
@@ -532,6 +543,29 @@ class _AdminHousesResidentsSectionState
                 );
               }).toList(),
         ),
+        if (_tab == 'Belum bayar') ...<Widget>[
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              key: const ValueKey<String>('copy_wa_recap_btn'),
+              onPressed: () {
+                final text = buildWhatsAppArrearsRecap(
+                  widget.repository,
+                  title: context.l10n.lmRecapTitle(
+                    widget.repository.config.complexName,
+                    currentMonth.label,
+                  ),
+                  allPaidLine: context.l10n.lmRecapAllPaid,
+                );
+                Clipboard.setData(ClipboardData(text: text));
+                _showMessage(context, context.l10n.lmRecapCopied);
+              },
+              icon: const Icon(Icons.copy_all_rounded, size: 18),
+              label: Text(context.l10n.lmRecapButton),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         if (_tab == 'Titip rumah') ...<Widget>[
           const StatusPill(
@@ -931,6 +965,25 @@ class _AdminHousesResidentsSectionState
                                 color: AppColors.textSecondary,
                               ),
                             ),
+                            if (widget.repository
+                                .arrearsForHouse(h.id)
+                                .hasPrior)
+                              Text(
+                                context.l10n.lmPriorArrearsBadge(
+                                  widget.repository
+                                      .arrearsForHouse(h.id)
+                                      .priorMonths
+                                      .length,
+                                ),
+                                key: ValueKey<String>(
+                                  'house_prior_arrears_${h.id}',
+                                ),
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.dangerText,
+                                ),
+                              ),
                           ],
                         ),
                       ),

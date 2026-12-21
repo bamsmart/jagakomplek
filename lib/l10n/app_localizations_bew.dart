@@ -3359,4 +3359,353 @@ class AppLocalizationsBew extends AppLocalizations {
   @override
   String get fieldSearchHouseOrResidentHint =>
       'Cari blok, nomer rumah, atawa nama warga';
+
+  @override
+  String get lmTitle => 'Migrasi & Tunggakan Lama';
+
+  @override
+  String get lmCutoffTitle => 'Bulan mulai aplikasi';
+
+  @override
+  String get lmCutoffSubtitle =>
+      'Bulan sebelon ini dicatet jadi tunggakan lama (pra-aplikasi).';
+
+  @override
+  String get lmCutoffExplain =>
+      'Pilih bulan pertama iuran ditagih lewat aplikasi. Tagihan otomatis nyang belon dibayar sebelon bulan ini diapus biar kaga ketagih dobel.';
+
+  @override
+  String get lmStartMonthLabel => 'Bulan mulai';
+
+  @override
+  String lmStartMonthValue(String month) {
+    return 'Mulai ditagih aplikasi: $month';
+  }
+
+  @override
+  String get lmStartMonthDefault =>
+      'Belon dipilih: pake bulan komplek dibikin.';
+
+  @override
+  String lmReviewDeadline(String date) {
+    return 'Batas sanggah warga: $date';
+  }
+
+  @override
+  String get lmReviewNoDeadline =>
+      'Warga bisa nyanggah ampe data awal dikunci.';
+
+  @override
+  String lmSummary(int houses, int months, String amount) {
+    return '$houses rumah · $months bulan · $amount';
+  }
+
+  @override
+  String get lmNoArrearsYet => 'Belon ada tunggakan lama nyang dicatet.';
+
+  @override
+  String get lmNoneConfirmed => 'Dikonfirmasi: kaga ada tunggakan lama.';
+
+  @override
+  String get lmEditCutoff => 'Atur bulan mulai';
+
+  @override
+  String get lmNoneButton => 'Kaga ada tunggakan lama';
+
+  @override
+  String get lmDefaultRateLabel => 'Iuran per bulan dulu (opsional)';
+
+  @override
+  String get lmPickDeadline => 'Pilih batas sanggah warga (opsional)';
+
+  @override
+  String get lmClearDeadline => 'Apus batas sanggah';
+
+  @override
+  String lmCutoffSaved(String month) {
+    return 'Bulan mulai aplikasi: $month.';
+  }
+
+  @override
+  String get lmGridTitle => 'Isi cepet tunggakan';
+
+  @override
+  String get lmGridSubtitle =>
+      'Ketok kotak bulan nyang belon dibayar. Teken lama buat nominal nyang laen.';
+
+  @override
+  String get lmRateLabel => 'Nominal per bulan';
+
+  @override
+  String get lmSearchHouse => 'Cari rumah';
+
+  @override
+  String get lmPasteWa => 'Tempel daftar dari WhatsApp';
+
+  @override
+  String get lmShow12Months => 'Tampilin 12 bulan';
+
+  @override
+  String get lmShow24Months => 'Tampilin 24 bulan';
+
+  @override
+  String get lmNoHouses => 'Belon ada rumah. Impor rumah dari Excel dulu.';
+
+  @override
+  String get lmHouse => 'Rumah';
+
+  @override
+  String lmDraftSummary(int houses, int months, String amount) {
+    return 'Belon disimpen: $houses rumah, $months bulan, $amount';
+  }
+
+  @override
+  String get lmDiscard => 'Buang perubahan';
+
+  @override
+  String get lmSaveGrid => 'Simpen tunggakan';
+
+  @override
+  String get lmRateRequired => 'Isi nominal per bulan dulu.';
+
+  @override
+  String lmSaved(int count, int deleted) {
+    return '$count bulan kesimpen, $deleted diapus.';
+  }
+
+  @override
+  String lmSavedWithConflicts(int count, int conflicts) {
+    return '$count bulan kesimpen. $conflicts baris dilewatin soalnya tabrakan ama tagihan nyang ada.';
+  }
+
+  @override
+  String lmCellAmountTitle(String month) {
+    return 'Nominal $month';
+  }
+
+  @override
+  String lmPasteHint(String month) {
+    return 'Satu rumah per baris, misal \"B2 ❌ Agu Sep Okt\". Bulan tanpa taon dianggep sebelon $month. Rumah nyang kaga dikenal kaga dibikin.';
+  }
+
+  @override
+  String get lmPasteLabel => 'Rekap dari grup WhatsApp';
+
+  @override
+  String get lmPasteCheck => 'Periksa';
+
+  @override
+  String get lmPasteNothing => 'Kaga ada baris rumah nyang kebaca.';
+
+  @override
+  String lmPasteApply(int count) {
+    return 'Masukin ke grid ($count)';
+  }
+
+  @override
+  String lmPasteApplied(int count) {
+    return '$count rumah dimasukin ke grid. Periksa terus simpen.';
+  }
+
+  @override
+  String get lmPasteNoMonths => 'tanpa bulan nunggak';
+
+  @override
+  String lmLineMatched(String house) {
+    return 'Cocok: $house';
+  }
+
+  @override
+  String get lmLineAmbiguous => 'Kaga jelas, pilih rumahnya';
+
+  @override
+  String get lmLineUnmatched => 'Rumah kaga dikenal';
+
+  @override
+  String get lmLineNoMonths => 'Kaga ada bulan nunggak';
+
+  @override
+  String lmLineRejected(String months) {
+    return 'Bukan tunggakan lama (udah masuk aplikasi): $months';
+  }
+
+  @override
+  String lmLineUnknown(String words) {
+    return 'Kata kaga dikenal: $words';
+  }
+
+  @override
+  String get lmChooseHouse => 'Pilih rumah';
+
+  @override
+  String get lmSkip => 'Lewatin baris ini';
+
+  @override
+  String get lmLockSection => 'Kunci data awal';
+
+  @override
+  String get lmLockHint =>
+      'Abis dikunci, koreksi tunggakan lama butuh persetujuan pengurus kedua.';
+
+  @override
+  String get lmLockedHint =>
+      'Data awal udah dikunci. Koreksi lewat detail rumah.';
+
+  @override
+  String get lmLockedPill => 'Kekunci';
+
+  @override
+  String get lmLockAction => 'Kunci data awal';
+
+  @override
+  String get lmLockTitle => 'Kunci data awal sekarang?';
+
+  @override
+  String get lmLockBody =>
+      'Bulan mulai kaga bisa diubah lagi, masa sanggah warga ditutup, dan koreksi berikutnye butuh pengurus kedua.';
+
+  @override
+  String get lmLocked => 'Data awal dikunci.';
+
+  @override
+  String lmLockBlocked(int count) {
+    return 'Masih ada $count sanggahan warga nyang belon dijawab.';
+  }
+
+  @override
+  String get lmSaveFirst => 'Simpen atawa buang perubahan grid dulu.';
+
+  @override
+  String get lmDisputeTitle => 'Sanggahan data awal';
+
+  @override
+  String get lmDisputeSubtitle =>
+      'Disetujuin artinye bulan itu dianggep lunas sebelon aplikasi, kaga nambahin kas.';
+
+  @override
+  String get lmDisputeEmpty => 'Kaga ada sanggahan nyang nunggu.';
+
+  @override
+  String lmDisputeLine(String house, String month, String amount) {
+    return 'Rumah $house · $month · $amount';
+  }
+
+  @override
+  String get lmDisputeOwnHouse =>
+      'Rumah situ sendiri: minta pengurus laen nyang mutusin.';
+
+  @override
+  String get lmApproveExempt => 'Setujuin (bebasin)';
+
+  @override
+  String get lmReject => 'Tolak';
+
+  @override
+  String get lmRejectTitle => 'Tolak sanggahan';
+
+  @override
+  String get lmRejectReason => 'Alesan nolak';
+
+  @override
+  String get lmDisputeApproved =>
+      'Sanggahan disetujuin. Bulan itu kecatet lunas pra-aplikasi.';
+
+  @override
+  String get lmDisputeRejected => 'Sanggahan ditolak. Warga dapet alesannye.';
+
+  @override
+  String get lmHistoryTitle => 'Riwayat & tunggakan lama';
+
+  @override
+  String get lmHistoryEmpty => 'Kaga ada data sebelon aplikasi buat rumah ini.';
+
+  @override
+  String get lmOpenMigration => 'Atur tunggakan lama';
+
+  @override
+  String get lmExempt => 'Bebasin';
+
+  @override
+  String get lmAdjust => 'Ubah nominal';
+
+  @override
+  String get lmDelete => 'Apus';
+
+  @override
+  String lmExemptTitle(String month) {
+    return 'Bebasin $month?';
+  }
+
+  @override
+  String lmAdjustTitle(String month) {
+    return 'Ubah nominal $month';
+  }
+
+  @override
+  String lmDeleteTitle(String month) {
+    return 'Apus catetan $month?';
+  }
+
+  @override
+  String get lmReasonLabel => 'Alesan (wajib)';
+
+  @override
+  String get lmNeedsSecondOfficer =>
+      'Data awal udah dikunci: perubahan ini nunggu persetujuan pengurus kedua.';
+
+  @override
+  String get lmAdjustPending =>
+      'Usulan kekirim. Nunggu persetujuan pengurus kedua.';
+
+  @override
+  String get lmAdjustDone => 'Catetan tunggakan lama diperbarui.';
+
+  @override
+  String get lmBadgePreApp => 'Pra-aplikasi';
+
+  @override
+  String get lmBadgePrepaid => 'Lunas pra-aplikasi';
+
+  @override
+  String get lmBadgeLumpsum => 'Tunggakan gelondongan';
+
+  @override
+  String get lmBadgeExempt => 'Dibebasin';
+
+  @override
+  String lmExcelPreview(int houses, int months, int lumpsum, int prepaid) {
+    return 'Data lama di file: $houses rumah, $months bulan nunggak, $lumpsum gelondongan, $prepaid bulan lunas duluan. Ikut disimpen pas impor.';
+  }
+
+  @override
+  String lmExcelMoreIssues(int count) {
+    return '…sama $count catetan laen.';
+  }
+
+  @override
+  String lmPriorArrearsBadge(int count) {
+    return 'Nunggak $count bulan lalu';
+  }
+
+  @override
+  String get lmRecapButton => 'Salin Rekap WA';
+
+  @override
+  String lmRecapTitle(String complex, String month) {
+    return 'Rekap iuran $complex per $month';
+  }
+
+  @override
+  String get lmRecapAllPaid => 'Semua rumah udah lunas. Makasih 🙏';
+
+  @override
+  String get lmRecapCopied => 'Rekap disalin. Tempel di grup WhatsApp warga.';
+
+  @override
+  String lmPriorArrearsVerify(int count) {
+    return 'Masih ada tunggakan $count bulan sebelonnye';
+  }
+
+  @override
+  String get lmApprovalBadgeLegacy => 'Koreksi tunggakan lama';
 }

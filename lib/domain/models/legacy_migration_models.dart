@@ -473,7 +473,8 @@ class HouseArrearsSummary {
     required this.currentMonthOpen,
   });
 
-  /// Months with something still owed (any year), oldest first.
+  /// Due months (up to the current month, any year) still owed, oldest
+  /// first.
   final List<BillingMonth> openMonths;
   final int openIdr;
 
@@ -502,7 +503,8 @@ class HouseArrearsSummary {
   }) {
     final openByMonth = <BillingMonth, int>{};
     for (final b in houseBills) {
-      if (!b.isOpen) continue;
+      // Months not due yet (bills issued ahead) are not arrears.
+      if (!b.isOpen || b.month.isAfter(currentMonth)) continue;
       openByMonth.update(
         b.month,
         (v) => v + b.remainingIdr,
