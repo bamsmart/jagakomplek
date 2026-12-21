@@ -102,7 +102,10 @@ class _FakePushService extends Fake implements PushNotificationService {
   }
 }
 
-class _NoopPhotoBlobStore extends Fake implements OfflinePhotoBlobStore {}
+class _NoopPhotoBlobStore extends Fake implements OfflinePhotoBlobStore {
+  @override
+  void protectReferences(Set<String> Function() keepReferences) {}
+}
 
 class _FakeDataGateway extends Fake implements SupabaseDataGateway {
   @override

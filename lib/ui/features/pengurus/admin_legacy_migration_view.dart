@@ -9,6 +9,7 @@ import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/legacy_migration_backend.dart';
+import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/domain/engines/legacy_arrears_text_parser.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/legacy_migration_models.dart';
@@ -32,6 +33,11 @@ LegacyMigrationBackend legacyBackendFor(
       gateway: gateway,
       reload: () async =>
           session?.refreshOnScreenOpen(minInterval: Duration.zero),
+    );
+  }
+  if (!repository.isDemoMode) {
+    return const ServerNotReadyLegacyMigrationBackend(
+      BackendEnvironment.serverNotReadyMessage,
     );
   }
   return DemoLegacyMigrationBackend(repository);

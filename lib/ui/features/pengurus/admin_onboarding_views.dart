@@ -1484,6 +1484,7 @@ Future<void> showEditGuardDialog(
   );
   GuardType type = guard.guardType;
   GuardPhoneMode mode = guard.phoneMode;
+  final session = AppSessionScope.maybeOf(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   var saving = false;
   String? error;
@@ -1628,7 +1629,11 @@ Future<void> showEditGuardDialog(
                           error = null;
                         });
 
-                        final res = repository.updateGuardProfile(
+                        // Saved on the server first, so every phone
+                        // (and the guard's own) sees the change.
+                        final res = await saveGuardProfileEverywhere(
+                          repository: repository,
+                          session: session,
                           guardId: guard.id,
                           fullName: nameController.text,
                           phone: phoneController.text,
@@ -1648,10 +1653,14 @@ Future<void> showEditGuardDialog(
                         }
 
                         Navigator.of(ctx).pop();
+                        final needsLink = res.valueOrNull != null;
                         messenger?.showSnackBar(
                           SnackBar(
                             content: Text(
-                              'Data satpam ${nameController.text.trim()} berhasil diperbarui.',
+                              needsLink
+                                  ? 'Data satpam ${nameController.text.trim()} tersimpan. '
+                                        'Kirim link HP satpam dari daftar satpam supaya bisa masuk dari HP pribadi.'
+                                  : 'Data satpam ${nameController.text.trim()} berhasil diperbarui.',
                             ),
                           ),
                         );
@@ -1674,6 +1683,34 @@ Future<void> showDeleteOrDeactivateGuardDialog(
 ) async {
   final hasSchedule = repository.hasActiveGuardSchedule(guard.id);
   final isInactive = !guard.isActive;
+  final session = AppSessionScope.maybeOf(context);
+  Future<String> activate(bool active) async {
+    final res = await setGuardActiveEverywhere(
+      repository: repository,
+      session: session,
+      guardId: guard.id,
+      active: active,
+    );
+    if (res.isFailure) return res.errorOrNull!.message;
+    if (active) return 'Satpam ${guard.fullName} aktif kembali.';
+    final released = res.valueOrNull ?? 0;
+    return released > 0
+        ? 'Satpam ${guard.fullName} berhasil dinonaktifkan. '
+              '$released jadwal ke depan perlu satpam pengganti.'
+        : 'Satpam ${guard.fullName} berhasil dinonaktifkan.';
+  }
+
+  Future<String> delete() async {
+    final res = await deleteGuardEverywhere(
+      repository: repository,
+      session: session,
+      guardId: guard.id,
+    );
+    return res.isFailure
+        ? res.errorOrNull!.message
+        : 'Satpam ${guard.fullName} berhasil dihapus.';
+  }
+
   final messenger = ScaffoldMessenger.maybeOf(context);
 
   if (isInactive) {
@@ -1712,27 +1749,11 @@ Future<void> showDeleteOrDeactivateGuardDialog(
 
     if (!context.mounted || choice == null || choice == 'cancel') return;
     if (choice == 'reactivate') {
-      final res = repository.reactivateGuard(guard.id);
-      messenger?.showSnackBar(
-        SnackBar(
-          content: Text(
-            res.isFailure
-                ? res.errorOrNull!.message
-                : 'Satpam ${guard.fullName} aktif kembali.',
-          ),
-        ),
-      );
+      final message = await activate(true);
+      messenger?.showSnackBar(SnackBar(content: Text(message)));
     } else if (choice == 'delete') {
-      final res = repository.deleteGuard(guard.id);
-      messenger?.showSnackBar(
-        SnackBar(
-          content: Text(
-            res.isFailure
-                ? res.errorOrNull!.message
-                : 'Satpam ${guard.fullName} berhasil dihapus.',
-          ),
-        ),
-      );
+      final message = await delete();
+      messenger?.showSnackBar(SnackBar(content: Text(message)));
     }
     return;
   }
@@ -1765,16 +1786,8 @@ Future<void> showDeleteOrDeactivateGuardDialog(
     );
 
     if (ok != true || !context.mounted) return;
-    final res = repository.deactivateGuard(guard.id);
-    messenger?.showSnackBar(
-      SnackBar(
-        content: Text(
-          res.isFailure
-              ? res.errorOrNull!.message
-              : 'Satpam ${guard.fullName} berhasil dinonaktifkan.',
-        ),
-      ),
-    );
+    final message = await activate(false);
+    messenger?.showSnackBar(SnackBar(content: Text(message)));
   } else {
     final action = await showDialog<String>(
       context: context,
@@ -1810,27 +1823,11 @@ Future<void> showDeleteOrDeactivateGuardDialog(
 
     if (!context.mounted || action == null || action == 'cancel') return;
     if (action == 'delete') {
-      final res = repository.deleteGuard(guard.id);
-      messenger?.showSnackBar(
-        SnackBar(
-          content: Text(
-            res.isFailure
-                ? res.errorOrNull!.message
-                : 'Satpam ${guard.fullName} berhasil dihapus.',
-          ),
-        ),
-      );
+      final message = await delete();
+      messenger?.showSnackBar(SnackBar(content: Text(message)));
     } else if (action == 'deactivate') {
-      final res = repository.deactivateGuard(guard.id);
-      messenger?.showSnackBar(
-        SnackBar(
-          content: Text(
-            res.isFailure
-                ? res.errorOrNull!.message
-                : 'Satpam ${guard.fullName} berhasil dinonaktifkan.',
-          ),
-        ),
-      );
+      final message = await activate(false);
+      messenger?.showSnackBar(SnackBar(content: Text(message)));
     }
   }
 }
@@ -2311,6 +2308,12 @@ class _GuardSetupPanelState extends State<GuardSetupPanel> {
           setState(() => _busy = false);
         }
       }
+    }
+    if (!widget.repository.isDemoMode) {
+      // A real complex without a server connection: never add a guard on
+      // this phone only, it would be gone on the next start.
+      setState(() => _error = BackendEnvironment.serverNotReadyMessage);
+      return;
     }
 
     final addedName = _name.text.trim();

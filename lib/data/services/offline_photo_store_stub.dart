@@ -26,6 +26,27 @@ final class PersistentWebOfflinePhotoBlobStore
   final Map<String, Uint8List> _memoryCache = <String, Uint8List>{};
   final List<String> _fifoKeys = <String>[];
   bool _hydratedPersistedKeys = false;
+  Set<String> Function()? _protectedReferences;
+
+  @override
+  void protectReferences(Set<String> Function() keepReferences) {
+    _protectedReferences = keepReferences;
+  }
+
+  Set<String> _protectedIds() => <String>{
+    for (final ref in _protectedReferences?.call() ?? const <String>{})
+      _opIdFrom(ref),
+  };
+
+  /// The oldest stored photo that no queued item needs, or null when every
+  /// stored photo still waits to be sent.
+  String? _oldestEvictable(String keep) {
+    final protectedIds = _protectedIds();
+    for (final id in _fifoKeys) {
+      if (id != keep && !protectedIds.contains(id)) return id;
+    }
+    return null;
+  }
 
   String _opIdFrom(String reference) {
     final raw = reference.startsWith(OfflinePhotoBlobStore.opBlobScheme)
@@ -59,7 +80,7 @@ final class PersistentWebOfflinePhotoBlobStore
     }
   }
 
-  Future<void> _enforceQuota(SharedPreferences? prefs) async {
+  Future<void> _enforceQuota(SharedPreferences? prefs, String newest) async {
     _hydratePersistedKeyList(prefs);
     int totalBytes() => _memoryCache.values.fold<int>(
       0,
@@ -68,7 +89,11 @@ final class PersistentWebOfflinePhotoBlobStore
 
     while (_fifoKeys.length > maxStoredBlobs ||
         (totalBytes() > maxTotalBytes && _fifoKeys.length > 1)) {
-      final oldest = _fifoKeys.removeAt(0);
+      // Photos of queued items are never dropped to make room: going over
+      // the cap is better than losing a patrol photo or a payment proof.
+      final oldest = _oldestEvictable(newest);
+      if (oldest == null) break;
+      _fifoKeys.remove(oldest);
       _memoryCache.remove(oldest);
       try {
         await prefs?.remove(_prefKey(oldest));
@@ -93,15 +118,17 @@ final class PersistentWebOfflinePhotoBlobStore
       prefs = null;
     }
 
-    await _enforceQuota(prefs);
+    await _enforceQuota(prefs, opId);
 
     if (prefs != null) {
       try {
         await prefs.setString(_prefKey(opId), base64Encode(copy));
       } catch (err) {
-        // Browser storage full: evict oldest persisted blob and retry once.
-        if (_fifoKeys.length > 1) {
-          final oldest = _fifoKeys.removeAt(0);
+        // Browser storage full: evict the oldest photo no queued item needs
+        // and retry once.
+        final oldest = _oldestEvictable(opId);
+        if (oldest != null) {
+          _fifoKeys.remove(oldest);
           _memoryCache.remove(oldest);
           await prefs.remove(_prefKey(oldest));
           try {
@@ -228,6 +255,11 @@ final class InMemoryOfflinePhotoBlobStore implements OfflinePhotoBlobStore {
   @override
   Future<void> clear() async {
     _blobs.clear();
+  }
+
+  @override
+  void protectReferences(Set<String> Function() keepReferences) {
+    // Nothing is ever evicted from the in-memory test store.
   }
 
   @override

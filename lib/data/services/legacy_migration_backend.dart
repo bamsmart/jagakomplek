@@ -256,3 +256,63 @@ class DemoLegacyMigrationBackend implements LegacyMigrationBackend {
         _repository.localYearlyStatusMatrix(year),
       );
 }
+
+/// Production without a server connection: every write is refused with
+/// [message] instead of being kept on this phone only, where it would be
+/// gone on the next start.
+class ServerNotReadyLegacyMigrationBackend implements LegacyMigrationBackend {
+  const ServerNotReadyLegacyMigrationBackend(this.message);
+
+  final String message;
+
+  AppFailure<T> _fail<T>() =>
+      AppFailure<T>(AppException(code: 'SERVER_NOT_READY', message: message));
+
+  @override
+  Future<AppResult<void>> setCutoffMonth({
+    required BillingMonth startMonth,
+    int? defaultLegacyRateIdr,
+    DateTime? disputeDeadline,
+  }) async => _fail();
+
+  @override
+  Future<AppResult<void>> confirmNoLegacyArrears() async => _fail();
+
+  @override
+  Future<AppResult<LegacySaveResult>> saveHouse({
+    required String houseId,
+    required List<LegacyBillInput> items,
+    bool replace = false,
+  }) async => _fail();
+
+  @override
+  Future<AppResult<LegacySaveResult>> saveBatch({
+    required List<LegacyHouseEntry> entries,
+    bool replaceExisting = false,
+  }) async => _fail();
+
+  @override
+  Future<AppResult<LegacyAdjustOutcome>> adjustBill({
+    required String billId,
+    required LegacyAdjustAction action,
+    int? newAmountIdr,
+    required String reason,
+  }) async => _fail();
+
+  @override
+  Future<AppResult<void>> submitDispute({
+    required String billId,
+    required String reason,
+  }) async => _fail();
+
+  @override
+  Future<AppResult<void>> decideDispute({
+    required String disputeId,
+    required bool approve,
+    String? note,
+  }) async => _fail();
+
+  @override
+  Future<AppResult<List<YearlyHouseStatusRow>>> yearlyMatrix(int year) async =>
+      _fail();
+}

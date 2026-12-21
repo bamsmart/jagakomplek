@@ -559,6 +559,13 @@ final class SupabaseErrorMapper {
       'GUARD_EXISTS',
       'Satpam dengan nama dan nomor HP ini sudah terdaftar. Lihat daftar satpam.',
     ),
+    // Kelola satpam di server (0128).
+    ('DUPLICATE_PHONE', 'Nomor HP ini sudah dipakai satpam lain.'),
+    (
+      'GUARD_HAS_HISTORY',
+      'Satpam ini punya jadwal atau riwayat tugas. Nonaktifkan saja supaya riwayatnya tetap tersimpan.',
+    ),
+    ('GUARD_NOT_FOUND', 'Data satpam tidak ditemukan. Muat ulang daftarnya.'),
   ];
 
   static AppException map(Object error) {
@@ -1922,6 +1929,58 @@ class SupabaseRpcGateway {
         'p_guard_id': guardId,
         'p_base_salary_idr': baseSalaryIdr,
         'p_reserve_shift_rate_idr': reserveShiftRateIdr,
+      });
+    });
+  }
+
+  /// 0128: saves a guard's name, phone, phone mode, type and (optionally)
+  /// pay on the server. Returns a new invite code when the guard moved to a
+  /// personal phone and had no open invite, otherwise null.
+  Future<AppResult<String?>> updateGuardProfile({
+    required String guardId,
+    required String fullName,
+    required String phone,
+    required String phoneMode,
+    required String guardType,
+    int? baseSalaryIdr,
+    int? reserveShiftRateIdr,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('update_guard_profile', <String, dynamic>{
+            'p_guard_id': guardId,
+            'p_full_name': fullName,
+            'p_phone': phone,
+            'p_phone_mode': phoneMode,
+            'p_guard_type': guardType,
+            'p_base_salary_idr': ?baseSalaryIdr,
+            'p_reserve_shift_rate_idr': ?reserveShiftRateIdr,
+          });
+      final code = res['invite_code'];
+      return code is String && code.isNotEmpty ? code : null;
+    });
+  }
+
+  /// 0128: deactivates ("sudah tidak bekerja") or reactivates a guard on the
+  /// server. Returns how many future shifts were emptied for a stand-in.
+  Future<AppResult<int>> setGuardActive({
+    required String guardId,
+    required bool active,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'set_guard_active',
+        <String, dynamic>{'p_guard_id': guardId, 'p_active': active},
+      );
+      return (res['released_shifts'] as num?)?.toInt() ?? 0;
+    });
+  }
+
+  /// 0128: deletes a guard with no schedule or history from the server.
+  Future<AppResult<void>> deleteGuard(String guardId) {
+    return _guard(() async {
+      await _transport.callRpc('delete_guard', <String, dynamic>{
+        'p_guard_id': guardId,
       });
     });
   }

@@ -21,6 +21,21 @@ abstract interface class OfflinePhotoBlobStore {
   /// (photos of offline items kept for a signed-out account).
   Future<void> clearExcept(Set<String> keepReferences);
 
+  /// Photos [keepReferences] points at are never removed to make room (a
+  /// full store or a store over its cap): they belong to offline items that
+  /// still wait to be sent, and losing one fails that item for good.
+  void protectReferences(Set<String> Function() keepReferences);
+
+  /// The operation id inside a photo reference: `opblob://<id>` or a file
+  /// path ending in `<id>.jpg`.
+  static String operationIdOf(String reference) {
+    var raw = reference.startsWith(opBlobScheme)
+        ? reference.substring(opBlobScheme.length)
+        : reference.split(RegExp(r'[\\/]')).last;
+    if (raw.endsWith('.jpg')) raw = raw.substring(0, raw.length - 4);
+    return raw.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+  }
+
   static OfflinePhotoBlobStore createDefault() =>
       impl.createDefaultOfflinePhotoBlobStore();
 }

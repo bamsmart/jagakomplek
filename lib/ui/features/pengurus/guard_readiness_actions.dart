@@ -1,6 +1,7 @@
 import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
@@ -59,7 +60,9 @@ Future<AppResult<int>> publishGuardSchedule({
   if (reportRes.isFailure) return AppFailure<int>(reportRes.errorOrNull!);
   final allAssignments = reportRes.valueOrNull!.assignments;
 
-  final rpc = repository.isDemoMode ? null : session?.effectiveRpcGateway;
+  final server = _serverFor(repository, session);
+  if (server.notReady != null) return AppFailure<int>(server.notReady!);
+  final rpc = server.rpc;
   if (rpc == null) {
     return repository.publishScheduleLocally(allAssignments);
   }
@@ -87,11 +90,24 @@ Future<AppResult<int>> publishGuardSchedule({
 }
 
 /// The server gateway in production, or null in demo mode (then only this
-/// phone's repository changes).
-SupabaseRpcGateway? _rpcFor(
+/// phone's repository changes). In production without a server connection
+/// [notReady] is set: the change is refused instead of being kept on this
+/// phone only, where it would be gone on the next start.
+({SupabaseRpcGateway? rpc, AppException? notReady}) _serverFor(
   KomplekRepository repository,
   AppSession? session,
-) => repository.isDemoMode ? null : session?.effectiveRpcGateway;
+) {
+  if (repository.isDemoMode) return (rpc: null, notReady: null);
+  final rpc = session?.effectiveRpcGateway;
+  if (rpc != null) return (rpc: rpc, notReady: null);
+  return (
+    rpc: null,
+    notReady: const AppException(
+      code: 'SERVER_NOT_READY',
+      message: BackendEnvironment.serverNotReadyMessage,
+    ),
+  );
+}
 
 /// Saves a guard's salary (permanent) and per-shift rate (reserve or extra
 /// shifts): on the server first in production, then on this phone.
@@ -102,7 +118,9 @@ Future<AppResult<void>> saveGuardRates({
   required int baseSalaryIdr,
   required int reserveShiftRateIdr,
 }) async {
-  final rpc = _rpcFor(repository, session);
+  final server = _serverFor(repository, session);
+  if (server.notReady != null) return AppFailure<void>(server.notReady!);
+  final rpc = server.rpc;
   if (rpc != null) {
     final res = await rpc.setGuardRate(
       guardId: guardId,
@@ -132,7 +150,9 @@ Future<AppResult<void>> assignShiftStandIn({
   required ShiftAssignment slot,
   required String guardId,
 }) async {
-  final rpc = _rpcFor(repository, session);
+  final server = _serverFor(repository, session);
+  if (server.notReady != null) return AppFailure<void>(server.notReady!);
+  final rpc = server.rpc;
   if (rpc != null) {
     final res = await rpc.assignShiftGuard(
       assignmentId: slot.id,
@@ -157,7 +177,9 @@ Future<AppResult<void>> endGuardShiftEverywhere({
   required AppSession? session,
   required String guardId,
 }) async {
-  final rpc = _rpcFor(repository, session);
+  final server = _serverFor(repository, session);
+  if (server.notReady != null) return AppFailure<void>(server.notReady!);
+  final rpc = server.rpc;
   if (rpc != null) {
     final res = await rpc.guardEndShift(guardId);
     if (res.isFailure) return AppFailure<void>(res.errorOrNull!);
@@ -182,9 +204,119 @@ Future<AppResult<String>> resetGuardPinEverywhere({
   final effectivePin = (cleanPin != null && cleanPin.isNotEmpty)
       ? cleanPin
       : null;
-  final rpc = _rpcFor(repository, session);
+  final server = _serverFor(repository, session);
+  if (server.notReady != null) return AppFailure<String>(server.notReady!);
+  final rpc = server.rpc;
   if (rpc != null) {
     return rpc.resetGuardPin(guardId, newPin: effectivePin);
   }
   return repository.regenerateGuardPin(guardId, customPin: effectivePin);
+}
+
+/// Saves a guard's details: on the server first in production, then on this
+/// phone. Returns a new invite code when the guard moved to a personal phone
+/// and needs a link to sign in, otherwise null.
+Future<AppResult<String?>> saveGuardProfileEverywhere({
+  required KomplekRepository repository,
+  required AppSession? session,
+  required String guardId,
+  required String fullName,
+  required String phone,
+  required GuardPhoneMode phoneMode,
+  required GuardType guardType,
+  required int baseSalaryIdr,
+  required int reserveShiftRateIdr,
+}) async {
+  final server = _serverFor(repository, session);
+  if (server.notReady != null) return AppFailure<String?>(server.notReady!);
+  final rpc = server.rpc;
+  String? inviteCode;
+  if (rpc != null) {
+    final res = await rpc.updateGuardProfile(
+      guardId: guardId,
+      fullName: fullName.trim(),
+      phone: phone.trim(),
+      phoneMode: phoneMode == GuardPhoneMode.personal
+          ? 'personal'
+          : 'post_shared',
+      guardType: guardType.name,
+      baseSalaryIdr: baseSalaryIdr,
+      reserveShiftRateIdr: reserveShiftRateIdr,
+    );
+    if (res.isFailure) return AppFailure<String?>(res.errorOrNull!);
+    inviteCode = res.valueOrNull;
+  }
+  final local = repository.updateGuardProfile(
+    guardId: guardId,
+    fullName: fullName,
+    phone: phone,
+    phoneMode: phoneMode,
+    guardType: guardType,
+    baseSalaryIdr: baseSalaryIdr,
+    reserveShiftRateIdr: reserveShiftRateIdr,
+  );
+  if (rpc == null) {
+    return local.isFailure
+        ? AppFailure<String?>(local.errorOrNull!)
+        : const AppSuccess<String?>(null);
+  }
+  await _reloadFromServer(session);
+  return AppSuccess<String?>(inviteCode);
+}
+
+/// Deactivates ("sudah tidak bekerja") or reactivates a guard: on the server
+/// first in production, so the guard can no longer start a shift anywhere.
+/// Returns how many upcoming shifts now need a stand-in.
+Future<AppResult<int>> setGuardActiveEverywhere({
+  required KomplekRepository repository,
+  required AppSession? session,
+  required String guardId,
+  required bool active,
+}) async {
+  final server = _serverFor(repository, session);
+  if (server.notReady != null) return AppFailure<int>(server.notReady!);
+  final rpc = server.rpc;
+  if (rpc == null) {
+    final local = active
+        ? repository.reactivateGuard(guardId)
+        : repository.deactivateGuard(guardId);
+    return local.isFailure
+        ? AppFailure<int>(local.errorOrNull!)
+        : const AppSuccess<int>(0);
+  }
+  final res = await rpc.setGuardActive(guardId: guardId, active: active);
+  if (res.isFailure) return AppFailure<int>(res.errorOrNull!);
+  // The server already saved it; the phone follows (and reloads below).
+  if (active) {
+    repository.reactivateGuard(guardId);
+  } else {
+    repository.deactivateGuard(guardId);
+  }
+  await _reloadFromServer(session);
+  return AppSuccess<int>(res.valueOrNull ?? 0);
+}
+
+/// Deletes a guard who has no schedule or history: on the server first in
+/// production.
+Future<AppResult<void>> deleteGuardEverywhere({
+  required KomplekRepository repository,
+  required AppSession? session,
+  required String guardId,
+}) async {
+  final server = _serverFor(repository, session);
+  if (server.notReady != null) return AppFailure<void>(server.notReady!);
+  final rpc = server.rpc;
+  if (rpc == null) return repository.deleteGuard(guardId);
+  final res = await rpc.deleteGuard(guardId);
+  if (res.isFailure) return res;
+  repository.deleteGuard(guardId);
+  await _reloadFromServer(session);
+  return const AppSuccess<void>(null);
+}
+
+Future<void> _reloadFromServer(AppSession? session) async {
+  await session?.hydrateActiveCloudComplex(
+    preserveRoute: true,
+    inPlaceIfSameComplex: true,
+  );
 }
