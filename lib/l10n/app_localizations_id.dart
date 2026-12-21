@@ -3824,7 +3824,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get lmLegendExempt => 'Bebas';
 
   @override
-  String get lmLegendNone => 'Belum terbit';
+  String get lmLegendNone => 'Belum ditagih';
 
   @override
   String get lmMatrixHint => 'Status iuran tiap rumah, tanpa nominal.';

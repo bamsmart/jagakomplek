@@ -224,6 +224,7 @@ extension KomplekLegacyMigration on KomplekRepository {
         'Bulan mulai aplikasi tidak dapat dimundurkan karena sudah ada pembayaran sebelum bulan tersebut.',
       );
     }
+    final old = appStartMonth;
     final before = _bills.length;
     _bills.removeWhere(
       (b) =>
@@ -233,7 +234,25 @@ extension KomplekLegacyMigration on KomplekRepository {
           b.paidAmountIdr == 0,
     );
     final removed = before - _bills.length;
-    final old = appStartMonth;
+    // Mirror of 0127: moving the start earlier bills the months in between
+    // (up to this month) through the app, so issue their routine bills.
+    var issued = 0;
+    if (startMonth.isBefore(old)) {
+      for (
+        var m = startMonth;
+        m.isBefore(old) && !m.isAfter(current);
+        m = m.addMonths(1)
+      ) {
+        final n = _bills.length;
+        _bills = billingEngine.generateBillsForMonth(
+          houses: _houses,
+          components: _feeComponents,
+          month: m,
+          existingBills: _bills,
+        );
+        issued += _bills.length - n;
+      }
+    }
     _legacySettings = LegacyMigrationSettings(
       appStartMonth: startMonth,
       isExplicitStart: true,
@@ -245,7 +264,8 @@ extension KomplekLegacyMigration on KomplekRepository {
       module: 'billing',
       action: 'Atur bulan mulai aplikasi ${startMonth.label}',
       oldValue: old.label,
-      newValue: '${startMonth.label} ($removed tagihan rutin dihapus)',
+      newValue:
+          '${startMonth.label} ($removed tagihan rutin dihapus, $issued diterbitkan)',
     );
     _notify();
     return AppSuccess<int>(removed);
@@ -506,9 +526,16 @@ extension KomplekLegacyMigration on KomplekRepository {
         }
         conflicts.add(LegacyConflict(code: 'SELF_HOUSE', houseId: house.id));
       } else {
+        final prepaidGone = <BillingMonth>[
+          for (final b in _bills)
+            if (removable(b) && b.origin == BillOrigin.legacyPrepaid) b.month,
+        ];
         final before = _bills.length;
         _bills.removeWhere(removable);
         deleted = before - _bills.length;
+        for (final m in prepaidGone) {
+          _reissueRoutineMonth(house.id, m);
+        }
       }
     }
 
@@ -717,6 +744,7 @@ extension KomplekLegacyMigration on KomplekRepository {
         }
         _legacyDisputes.removeWhere((d) => d.billId == bill.id);
         _bills.removeAt(idx);
+        if (prepaid) _reissueRoutineMonth(bill.houseId, bill.month);
     }
     final house = _houses.where((h) => h.id == bill.houseId).firstOrNull;
     _appendAudit(
@@ -729,6 +757,28 @@ extension KomplekLegacyMigration on KomplekRepository {
     _notify();
     return const AppSuccess<LegacyAdjustOutcome>(
       LegacyAdjustOutcome(applied: true),
+    );
+  }
+
+  /// Mirror of `app.legacy_reissue_routine_month`: a removed prepaid month
+  /// is billed by the app again once it is inside the issued period.
+  void _reissueRoutineMonth(String houseId, BillingMonth month) {
+    final house = _houses.where((h) => h.id == houseId).firstOrNull;
+    if (house == null) return;
+    final inPeriod =
+        !month.isAfter(currentBillingMonth) ||
+        _bills.any(
+          (b) =>
+              b.houseId == houseId &&
+              b.origin == BillOrigin.routine &&
+              b.month.isAfter(month),
+        );
+    if (!inPeriod) return;
+    _bills = billingEngine.generateBillsForMonth(
+      houses: <House>[house],
+      components: _feeComponents,
+      month: month,
+      existingBills: _bills,
     );
   }
 

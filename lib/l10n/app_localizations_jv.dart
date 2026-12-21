@@ -3824,7 +3824,7 @@ class AppLocalizationsJv extends AppLocalizations {
   String get lmLegendExempt => 'Bebas';
 
   @override
-  String get lmLegendNone => 'Durung terbit';
+  String get lmLegendNone => 'Durung ditagih';
 
   @override
   String get lmMatrixHint => 'Status iuran saben omah, tanpa nominal.';

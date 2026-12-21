@@ -1103,7 +1103,7 @@
   "lmLegendPartial": "Kurang bayar",
   "lmLegendPending": "Nunggu",
   "lmLegendExempt": "Bebas",
-  "lmLegendNone": "Belon terbit",
+  "lmLegendNone": "Belon ditagih",
   "lmMatrixHint": "Status iuran tiap rumah, kagak pake nominal.",
   "lmPasteExample": "B2 ❌ Agu Sep Okt Des\nC1 ❌ Des",
   "lmMatrixThisMonth": "Bulan ini"

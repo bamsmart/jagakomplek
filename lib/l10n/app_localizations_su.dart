@@ -3823,7 +3823,7 @@ class AppLocalizationsSu extends AppLocalizations {
   String get lmLegendExempt => 'Bébas';
 
   @override
-  String get lmLegendNone => 'Teu acan medal';
+  String get lmLegendNone => 'Teu acan ditagih';
 
   @override
   String get lmMatrixHint => 'Status iuran unggal bumi, tanpa nominal.';

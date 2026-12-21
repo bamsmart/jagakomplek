@@ -81,6 +81,15 @@ class _YearlyHouseMatrixState extends State<YearlyHouseMatrix> {
           });
           h.months[r.month.month] = r;
         }
+        // Natural order (A-2 before A-10); the server sorts numbers as text.
+        order.sort((a, b) {
+          final c = a.block.compareTo(b.block);
+          if (c != 0) return c;
+          final na = int.tryParse(a.number);
+          final nb = int.tryParse(b.number);
+          if (na != null && nb != null && na != nb) return na.compareTo(nb);
+          return a.number.compareTo(b.number);
+        });
         setState(() {
           _houses = order;
           _loading = false;
@@ -205,6 +214,7 @@ class _YearlyHouseMatrixState extends State<YearlyHouseMatrix> {
                         return _HouseRow(
                           house: h,
                           year: _year,
+                          currentMonth: widget.repository.currentBillingMonth,
                           labelW: labelW,
                           cell: cell,
                           isMine: h.houseId == myHouseId,
@@ -310,6 +320,7 @@ class _HouseRow extends StatelessWidget {
   const _HouseRow({
     required this.house,
     required this.year,
+    required this.currentMonth,
     required this.labelW,
     required this.cell,
     required this.isMine,
@@ -318,6 +329,10 @@ class _HouseRow extends StatelessWidget {
 
   final _MatrixHouse house;
   final int year;
+
+  /// Bills are issued up to 12 months ahead; a month that has not started
+  /// yet is not owed, so it never shows as red "Belum bayar".
+  final BillingMonth currentMonth;
   final double labelW;
   final double cell;
   final bool isMine;
@@ -353,11 +368,18 @@ class _HouseRow extends StatelessWidget {
               ),
             ),
           ),
-          for (var m = 1; m <= 12; m++)
-            _cellFor(house.months[m]?.status ?? YearlyHouseStatus.none, m),
+          for (var m = 1; m <= 12; m++) _cellFor(_statusFor(m), m),
         ],
       ),
     );
+  }
+
+  YearlyHouseStatus _statusFor(int m) {
+    final s = house.months[m]?.status ?? YearlyHouseStatus.none;
+    if (s.isOwed && BillingMonth(year, m).isAfter(currentMonth)) {
+      return YearlyHouseStatus.none;
+    }
+    return s;
   }
 
   Widget _cellFor(YearlyHouseStatus status, int m) {

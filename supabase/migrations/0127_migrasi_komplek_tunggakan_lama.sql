@@ -432,6 +432,8 @@ DECLARE
   v_start DATE := date_trunc('month', p_start_month)::date;
   v_old_start DATE;
   v_removed INTEGER := 0;
+  v_issued INTEGER := 0;
+  v_month DATE;
 BEGIN
   IF v_complex_id IS NULL OR v_user_id IS NULL THEN
     RAISE EXCEPTION 'UNAUTHORIZED' USING HINT = 'Sesi tidak ditemukan.';
@@ -510,6 +512,18 @@ BEGIN
     v_user_id
   );
 
+  -- Bulan mulai dimajukan ke belakang: bulan di antara bulan mulai baru dan
+  -- lama (sampai bulan berjalan) kini ditagih aplikasi, jadi terbitkan
+  -- tagihan rutinnya. Tanpa ini bulan-bulan itu kosong: bukan tunggakan
+  -- lama (sudah >= bulan mulai) dan tidak pernah diterbitkan generator.
+  IF v_old_start IS NOT NULL AND v_start < v_old_start THEN
+    v_month := v_start;
+    WHILE v_month < v_old_start AND v_month <= v_this_month LOOP
+      v_issued := v_issued + app.generate_monthly_bills_impl(v_complex_id, v_month);
+      v_month := (v_month + INTERVAL '1 month')::date;
+    END LOOP;
+  END IF;
+
   INSERT INTO public.audit_logs (
     complex_id, actor_user_id, actor_label, module, action, target_table, old_value, new_value
   ) VALUES (
@@ -521,7 +535,8 @@ BEGIN
       'app_start_month', to_char(v_start, 'YYYY-MM'),
       'legacy_default_rate_idr', p_default_legacy_rate_idr,
       'legacy_dispute_deadline', p_dispute_deadline,
-      'tagihan_rutin_dihapus', v_removed
+      'tagihan_rutin_dihapus', v_removed,
+      'tagihan_rutin_diterbitkan', v_issued
     )
   );
 
@@ -529,7 +544,8 @@ BEGIN
     'app_start_month', to_char(v_start, 'YYYY-MM'),
     'legacy_default_rate_idr', p_default_legacy_rate_idr,
     'legacy_dispute_deadline', p_dispute_deadline,
-    'removed_routine_bills', v_removed
+    'removed_routine_bills', v_removed,
+    'issued_routine_bills', v_issued
   );
 END;
 $$;
@@ -579,6 +595,33 @@ $$;
 REVOKE ALL ON FUNCTION public.confirm_no_legacy_arrears() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.confirm_no_legacy_arrears() TO authenticated;
 
+-- Catatan lunas di muka dihapus: bulan itu (>= bulan mulai) kembali ditagih
+-- aplikasi, jadi terbitkan ulang tagihan rutinnya bila bulan itu sudah masuk
+-- periode terbit (bulan berjalan atau sebelumnya, atau rumah sudah punya
+-- tagihan rutin bulan sesudahnya). Bulan yang lebih jauh diterbitkan
+-- generator biasa saat waktunya tiba.
+CREATE OR REPLACE FUNCTION app.legacy_reissue_routine_month(p_house_id UUID, p_month DATE)
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, app, pg_temp
+AS $$
+DECLARE
+  v_month DATE := date_trunc('month', p_month)::date;
+BEGIN
+  IF v_month <= date_trunc('month', NOW() AT TIME ZONE 'Asia/Jakarta')::date
+     OR EXISTS (
+       SELECT 1 FROM public.bills b
+       WHERE b.house_id = p_house_id AND b.bill_origin = 'routine'
+         AND b.billing_month > v_month
+     ) THEN
+    RETURN public.issue_house_bills_single_month(p_house_id, v_month);
+  END IF;
+  RETURN 0;
+END;
+$$;
+REVOKE ALL ON FUNCTION app.legacy_reissue_routine_month(UUID, DATE) FROM PUBLIC, anon, authenticated;
+
 -- Inti penyimpanan data lama untuk satu rumah. Dipanggil oleh RPC per rumah
 -- dan batch. Tidak membuat `transactions`, tidak memotong `house_credits`.
 --
@@ -623,6 +666,7 @@ DECLARE
   v_keep_ids UUID[] := ARRAY[]::UUID[];
   v_new_id UUID;
   v_err TEXT;
+  v_gone RECORD;
 BEGIN
   SELECT id, block, number, merged_into_house_id INTO v_house
   FROM public.houses WHERE id = p_house_id AND complex_id = p_complex_id;
@@ -807,7 +851,7 @@ BEGIN
       END IF;
       v_conflicts := v_conflicts || jsonb_build_object('house_id', p_house_id, 'code', 'SELF_HOUSE');
     ELSE
-      WITH gone AS (
+      FOR v_gone IN
         DELETE FROM public.bills b
         WHERE b.house_id = p_house_id
           AND NOT (b.id = ANY(v_keep_ids))
@@ -817,8 +861,12 @@ BEGIN
           AND NOT EXISTS (SELECT 1 FROM public.house_credit_usages hu WHERE hu.bill_id = b.id)
           AND NOT EXISTS (SELECT 1 FROM public.legacy_bill_disputes d WHERE d.bill_id = b.id AND d.status = 'pending')
         RETURNING b.billing_month, b.bill_origin
-      )
-      SELECT count(*) INTO v_deleted FROM gone;
+      LOOP
+        v_deleted := v_deleted + 1;
+        IF v_gone.bill_origin = 'legacy_prepaid' THEN
+          PERFORM app.legacy_reissue_routine_month(p_house_id, v_gone.billing_month);
+        END IF;
+      END LOOP;
     END IF;
   END IF;
 
@@ -1125,6 +1173,9 @@ BEGIN
     END IF;
     DELETE FROM public.legacy_bill_disputes WHERE bill_id = v_bill.id;
     DELETE FROM public.bills WHERE id = v_bill.id;
+    IF v_bill.bill_origin = 'legacy_prepaid' THEN
+      PERFORM app.legacy_reissue_routine_month(v_bill.house_id, v_bill.billing_month);
+    END IF;
   ELSE
     RAISE EXCEPTION 'INVALID_ACTION' USING HINT = 'Aksi koreksi tidak dikenal.';
   END IF;
