@@ -786,6 +786,12 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
   Future<void> _revoke(ComplexInvite i) async {
     if (_busy) return;
     final rpc = _rpc;
+    if (rpc == null && !_repo.isDemoMode) {
+      // The invite lives on the server: revoking it only on this phone would
+      // leave the link usable.
+      setState(() => _error = BackendEnvironment.serverNotReadyMessage);
+      return;
+    }
     if (rpc == null) {
       _repo.revokeInvite(i.code);
       setState(() {
@@ -2893,6 +2899,10 @@ class _InviteResidentsSheetState extends State<_InviteResidentsSheet> {
       error = res.errorOrNull?.message;
       final code = res.valueOrNull;
       if (code != null) repository.rotateJoinCodeLocally(newCode: code);
+    } else if (!repository.isDemoMode) {
+      // The join code lives on the server: a new code on this phone only
+      // would leave the old link working while saying it no longer does.
+      error = BackendEnvironment.serverNotReadyMessage;
     } else {
       error = repository.rotateJoinCodeLocally().errorOrNull?.message;
     }
@@ -5256,6 +5266,12 @@ class _ShiftSetupSheetState extends State<_ShiftSetupSheet> {
       _error = null;
     });
     try {
+      if (rpc == null && !_repo.isDemoMode) {
+        // A real complex without a server connection: never keep the shift
+        // plan on this phone only, it would be gone on the next start.
+        setState(() => _error = BackendEnvironment.serverNotReadyMessage);
+        return;
+      }
       if (rpc == null) {
         final res = _repo.setShiftConfigsLocally(plan);
         if (res.isFailure) {
