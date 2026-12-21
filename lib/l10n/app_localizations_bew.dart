@@ -1677,7 +1677,7 @@ class AppLocalizationsBew extends AppLocalizations {
 
   @override
   String unsyncedQueueLogoutBody(int count) {
-    return 'Masih ada $count data offline yang belon kesinkron ke server. Kalo keluar atau ganti akun sekarang, data ntu bakal kehapus dari HP ini.';
+    return 'Masih ada $count data offline yang belon kekirim ke server. Data ntu tetep disimpen di HP ini dan kekirim otomatis pas situ masuk lagi pake akun yang sama. Akun laen kagak bisa liat atau ngirim. Kalo kagak masuk lagi dalem 30 hari, data ntu dihapus.';
   }
 
   @override

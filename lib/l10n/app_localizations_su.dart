@@ -1679,7 +1679,7 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String unsyncedQueueLogoutBody(int count) {
-    return 'Masih aya $count data offline anu teu acan kasinkron ka server. Upami kaluar atanapi gentos akun ayeuna, data éta bakal kahapus tina alat ieu.';
+    return 'Masih aya $count data offline anu teu acan kakirim ka server. Data éta tetep disimpen dina HP ieu sarta kakirim otomatis nalika anjeun lebet deui nganggo akun anu sami. Akun séjén teu tiasa ningali atanapi ngirimna. Upami teu lebet deui dina 30 dinten, data éta dihapus.';
   }
 
   @override

@@ -153,6 +153,30 @@ final class PersistentWebOfflinePhotoBlobStore
   }
 
   @override
+  Future<void> clearExcept(Set<String> keepReferences) async {
+    if (keepReferences.isEmpty) return clear();
+    final keep = keepReferences.map(_opIdFrom).toSet();
+    _memoryCache.removeWhere((id, _) => !keep.contains(id));
+    _fifoKeys.removeWhere((id) => !keep.contains(id));
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final keys = prefs
+          .getKeys()
+          .where(
+            (k) =>
+                k.startsWith(keyPrefix) &&
+                !keep.contains(k.substring(keyPrefix.length)),
+          )
+          .toList();
+      for (final key in keys) {
+        await prefs.remove(key);
+      }
+    } catch (_) {
+      // Ignore storage cleanup errors.
+    }
+  }
+
+  @override
   Future<void> clear() async {
     _memoryCache.clear();
     _fifoKeys.clear();
@@ -204,5 +228,11 @@ final class InMemoryOfflinePhotoBlobStore implements OfflinePhotoBlobStore {
   @override
   Future<void> clear() async {
     _blobs.clear();
+  }
+
+  @override
+  Future<void> clearExcept(Set<String> keepReferences) async {
+    final keep = keepReferences.map(_normalizeKey).toSet();
+    _blobs.removeWhere((key, _) => !keep.contains(key));
   }
 }

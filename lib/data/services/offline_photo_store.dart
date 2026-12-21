@@ -17,6 +17,10 @@ abstract interface class OfflinePhotoBlobStore {
   Future<void> delete(String reference);
   Future<void> clear();
 
+  /// Deletes every stored photo except the ones [keepReferences] point at
+  /// (photos of offline items kept for a signed-out account).
+  Future<void> clearExcept(Set<String> keepReferences);
+
   static OfflinePhotoBlobStore createDefault() =>
       impl.createDefaultOfflinePhotoBlobStore();
 }

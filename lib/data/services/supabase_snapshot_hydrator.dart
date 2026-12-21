@@ -46,6 +46,7 @@ final class SupabaseSnapshotHydrator {
   /// demo names or balances — `P0.10`).
   static KomplekRepository createAwaitingAuthRepository({
     OfflineQueueStorage? offlineQueueStorage,
+    OfflineSyncQueue? existingSyncQueue,
     DeviceMediaOcrService mediaOcrService = const PlatformMediaOcrService(),
     DeviceLocationService locationService = const GeolocatorLocationService(),
     DateTime Function()? clock,
@@ -68,7 +69,10 @@ final class SupabaseSnapshotHydrator {
       scheduleEngine: const ScheduleAndPatrolEngine(),
       financeEngine: const FinanceAndPayrollEngine(),
       pinAuthService: PinAuthService(),
-      syncQueue: OfflineSyncQueue(storage: offlineQueueStorage),
+      // Reusing the queue keeps unsent items of a signed-out account in
+      // memory, ready to be sent when that account signs in again.
+      syncQueue:
+          existingSyncQueue ?? OfflineSyncQueue(storage: offlineQueueStorage),
       mediaOcrService: mediaOcrService,
       locationService: locationService,
       currentUser: placeholderUser,

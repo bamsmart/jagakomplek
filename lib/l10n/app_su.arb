@@ -490,7 +490,7 @@
   "payBatchRemove": "Hapus struk",
   "payDuplicatesSkipped": "{count} poto duplikat dilangkungan otomatis.",
   "unsyncedQueueLogoutTitle": "Aya data teu acan kakirim",
-  "unsyncedQueueLogoutBody": "Masih aya {count} data offline anu teu acan kasinkron ka server. Upami kaluar atanapi gentos akun ayeuna, data éta bakal kahapus tina alat ieu.",
+  "unsyncedQueueLogoutBody": "Masih aya {count} data offline anu teu acan kakirim ka server. Data éta tetep disimpen dina HP ieu sarta kakirim otomatis nalika anjeun lebet deui nganggo akun anu sami. Akun séjén teu tiasa ningali atanapi ngirimna. Upami teu lebet deui dina 30 dinten, data éta dihapus.",
   "unsyncedQueueLogoutConfirm": "Tetep kaluar",
   "fieldHouseWatchSelectHouse": "Pilih bumi",
   "fieldHouseWatchEmergencyContactOptional": "Kontak darurat (opsional)",

@@ -490,7 +490,7 @@
   "payBatchRemove": "Hapus struk",
   "payDuplicatesSkipped": "{count} foto dobel dilewatin otomatis.",
   "unsyncedQueueLogoutTitle": "Ada data belon kekirim",
-  "unsyncedQueueLogoutBody": "Masih ada {count} data offline yang belon kesinkron ke server. Kalo keluar atau ganti akun sekarang, data ntu bakal kehapus dari HP ini.",
+  "unsyncedQueueLogoutBody": "Masih ada {count} data offline yang belon kekirim ke server. Data ntu tetep disimpen di HP ini dan kekirim otomatis pas situ masuk lagi pake akun yang sama. Akun laen kagak bisa liat atau ngirim. Kalo kagak masuk lagi dalem 30 hari, data ntu dihapus.",
   "unsyncedQueueLogoutConfirm": "Tetep keluar",
   "fieldHouseWatchSelectHouse": "Pilih rumah",
   "fieldHouseWatchEmergencyContactOptional": "Kontak darurat (kalo ade)",
