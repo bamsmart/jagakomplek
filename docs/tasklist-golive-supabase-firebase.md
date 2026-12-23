@@ -422,7 +422,7 @@ Estimasi: 5 hari (tersebar).
 - [~] **F10.2** Integrasi: kontrak hidrasi cloud, Realtime, antrean offline, & RPC teruji otomatis di `test/data/golive_hydration_hijack_and_directory_test.dart`; uji terhadap `supabase start` lokal berjalan di job DB CI (`pgTAP`).
 - [ ] **F10.3** Alur utama per peran (P2.6): uji end-to-end perangkat nyata warga, bendahara, satpam, pengurus.
 - [ ] **F10.4** Perangkat: Android murah RAM 2–3 GB, Android 15/16, iPhone PWA iOS 16.4+, sinyal lemah tiap gang.
-- [ ] **F10.5** Uji pulihkan backup ke proyek staging (tasklist 7.6).
+- [ ] **F10.5** Uji pulihkan backup ke proyek Supabase kosong lewat `restore-backup.yml` (tasklist 7.6, `docs/panduan-backup-dan-pulihkan.md`). Uji pulih di database sekali pakai sudah otomatis di setiap backup.
 
 **Keamanan & privasi**
 - [x] **F10.6** Tidak ada kunci rahasia di repo/APK (`service_role`, service account);
@@ -434,7 +434,7 @@ Estimasi: 5 hari (tersebar).
 **Pemantauan**
 - [x] **F10.10** Pelaporan error runtime ringan Web & Android ke tabel `client_errors` (`ClientErrorReporter` di `main.dart`, rate-limited 10 detik per error).
 - [x] **F10.11** Edge Function **`quota-check`** harian (`supabase/functions/quota-check/index.ts`): ukuran DB, Storage, egress, jumlah MAU → peringatan di 80%.
-- [x] **F10.12** Backup harian: `.github/workflows/backup-and-keepalive.yml` (`pg_dump` + enkripsi AES-256 `gpg`, retensi 30 hari).
+- [x] **F10.12** Backup harian: `.github/workflows/backup-and-keepalive.yml` (`pg_dump` + enkripsi AES-256 `gpg`, retensi 30 hari, diuji pulih otomatis). Gagal dengan jelas bila `BACKUP_ENCRYPTION_PASSPHRASE` belum diisi. Backup juga dibuat sebelum setiap migrasi (`deploy.yml`).
 - [x] **F10.13** Cegah proyek di-pause: ping ringan terjadwal harian di `.github/workflows/backup-and-keepalive.yml`.
 - [x] **1.17** Peringatan tugas terjadwal gagal: `job_health_report()` (0016) dicek tiap 6 jam; backup/keep-alive/cek gagal → issue GitHub `ops-alert` (email ke pemilik repo). Butuh secret `SUPABASE_SERVICE_ROLE_KEY`.
 

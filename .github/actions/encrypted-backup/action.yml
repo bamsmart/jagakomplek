@@ -1,0 +1,66 @@
+name: Backup terenkripsi yang sudah diuji pulih
+description: Mem-backup database Supabase, membuktikan berkasnya bisa dipulihkan, lalu menyimpannya sebagai artefak 30 hari.
+inputs:
+  passphrase:
+    description: Kata sandi enkripsi (BACKUP_ENCRYPTION_PASSPHRASE)
+    required: true
+  db-url:
+    description: SUPABASE_DB_URL (opsional; bila kosong, alamatnya ditanyakan ke Supabase)
+  access-token:
+    description: SUPABASE_ACCESS_TOKEN
+  project-ref:
+    description: SUPABASE_PROJECT_REF
+  db-password:
+    description: SUPABASE_DB_PASSWORD
+runs:
+  using: composite
+  steps:
+    - name: Pasang PostgreSQL 17
+      shell: bash
+      # pg_dump menolak server yang lebih baru darinya, dan bawaan mesin GitHub
+      # masih versi 16.
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq postgresql-common gnupg jq
+        sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+        sudo apt-get install -y -qq postgresql-17 postgresql-17-pgtap
+
+    - name: Buat backup
+      shell: bash
+      env:
+        PG_BIN: /usr/lib/postgresql/17/bin
+        BACKUP_ENCRYPTION_PASSPHRASE: ${{ inputs.passphrase }}
+        SUPABASE_DB_URL: ${{ inputs.db-url }}
+        SUPABASE_ACCESS_TOKEN: ${{ inputs.access-token }}
+        SUPABASE_PROJECT_REF: ${{ inputs.project-ref }}
+        SUPABASE_DB_PASSWORD: ${{ inputs.db-password }}
+      run: |
+        DB_URL="$(tool/backup/db_url.sh)"
+        echo "::add-mask::$DB_URL"
+        export DB_URL
+        tool/backup/backup.sh "jaga_komplek_$(TZ=Asia/Jakarta date +%Y%m%d_%H%M)_WIB.dump.gpg"
+
+    - name: Coba pulihkan di database sekali pakai
+      shell: bash
+      env:
+        PG_BIN: /usr/lib/postgresql/17/bin
+        BACKUP_ENCRYPTION_PASSPHRASE: ${{ inputs.passphrase }}
+      run: tool/backup/try_restore.sh jaga_komplek_*.dump.gpg
+
+    - name: Simpan backup (30 hari)
+      uses: actions/upload-artifact@v4
+      with:
+        # Nomor percobaan: menjalankan ulang tidak menimpa backup sebelumnya.
+        name: db-backup-encrypted-${{ github.run_attempt }}
+        path: jaga_komplek_*.dump.gpg
+        retention-days: 30
+        if-no-files-found: error
+
+    - name: Ringkasan
+      shell: bash
+      run: |
+        {
+          echo "### Backup berhasil dan sudah diuji pulih"
+          echo "Berkas: \`$(ls jaga_komplek_*.dump.gpg)\`, disimpan 30 hari di bagian Artifacts."
+          echo "Untuk memulihkan: Actions > **Pulihkan Backup** > Run workflow, isi nomor run \`$GITHUB_RUN_ID\`."
+        } >> "$GITHUB_STEP_SUMMARY"

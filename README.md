@@ -23,6 +23,7 @@ Patroli satpam terpantau, iuran tercatat, warga tenang
 | [`docs/tasklist-security-abuse.md`](docs/tasklist-security-abuse.md) | Daftar celah penyalahgunaan AB-01 sampai AB-31, perbaikan, dan status PR-nya |
 | [`docs/panduan-penerapan-keamanan.md`](docs/panduan-penerapan-keamanan.md) | Urutan migrasi, fungsi server, jadwal pg_cron, dan pengaturan konsol untuk perbaikan keamanan |
 | [`docs/panduan-secrets-dan-konfigurasi.md`](docs/panduan-secrets-dan-konfigurasi.md) | Rujukan tunggal seluruh secret, token, Supabase Vault, GitHub Secrets/Variables, dan `.env` (dapat nilainya dari mana & ditaruh di mana) |
+| [`docs/panduan-backup-dan-pulihkan.md`](docs/panduan-backup-dan-pulihkan.md) | Cara mengaktifkan backup harian, membuat backup manual, dan memulihkannya |
 | [`docs/tasklist-next.md`](docs/tasklist-next.md), [`docs/tasklist-edgecase-advance.md`](docs/tasklist-edgecase-advance.md) | Tugas berikutnya dan edge case lanjutan |
 | [`docs/skenario-uat-dan-golive.md`](docs/skenario-uat-dan-golive.md) | Skenario uji penerimaan dan go-live |
 | [`docs/panduan-uji-hp-fisik.md`](docs/panduan-uji-hp-fisik.md), [`docs/panduan-reset-staging.md`](docs/panduan-reset-staging.md), [`docs/panduan-tahap0-akun.md`](docs/panduan-tahap0-akun.md) | Uji di HP fisik, reset data staging, dan persiapan akun tahap 0 |

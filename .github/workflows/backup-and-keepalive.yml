@@ -17,37 +17,34 @@ jobs:
     # Backup & keep-alive hanya pada jadwal harian 19:00 UTC (atau manual).
     if: ${{ github.event_name != 'schedule' || github.event.schedule == '0 19 * * *' }}
     runs-on: ubuntu-latest
-    # `secrets` is not allowed in step-level `if:`; expose them as env so
-    # optional steps can be skipped when a secret is not configured.
-    env:
-      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-      BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+    # Secret Supabase disimpan di environment `staging` (sama dengan deploy.yml).
+    # Tanpa baris ini semuanya terbaca kosong dan backup terlewati diam-diam.
+    environment: staging
     steps:
-      - name: Dump & Encrypt Supabase Database
-        if: ${{ env.SUPABASE_DB_URL != '' && env.BACKUP_ENCRYPTION_PASSPHRASE != '' }}
-        run: |
-          sudo apt-get update && sudo apt-get install -y postgresql-client gnupg
-          STAMP=$(date -u +"%Y%m%d_%H%M%S")
-          pg_dump "$SUPABASE_DB_URL" --no-owner --no-acl -F c -f "jaga_komplek_${STAMP}.dump"
-          gpg --batch --yes --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" \
-            --symmetric --cipher-algo AES256 "jaga_komplek_${STAMP}.dump"
-          rm -f "jaga_komplek_${STAMP}.dump"
-        env:
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+      - uses: actions/checkout@v4
 
-      - name: Upload Encrypted Backup Artifact (30 days retention)
-        if: ${{ env.SUPABASE_DB_URL != '' && env.BACKUP_ENCRYPTION_PASSPHRASE != '' }}
-        uses: actions/upload-artifact@v4
+      - name: Cek kata sandi backup
+        env:
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          if [ -z "$BACKUP_ENCRYPTION_PASSPHRASE" ]; then
+            echo "::error::BELUM ADA BACKUP: secret BACKUP_ENCRYPTION_PASSPHRASE belum diisi. Lihat docs/panduan-backup-dan-pulihkan.md."
+            exit 1
+          fi
+
+      - uses: ./.github/actions/encrypted-backup
         with:
-          name: db-backup-encrypted
-          path: jaga_komplek_*.dump.gpg
-          retention-days: 30
+          passphrase: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+          db-url: ${{ secrets.SUPABASE_DB_URL }}
+          access-token: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          project-ref: ${{ secrets.SUPABASE_PROJECT_REF }}
+          db-password: ${{ secrets.SUPABASE_DB_PASSWORD }}
 
   keepalive-and-quota:
     name: Prevent Free-Tier Pause & Run Quota Check
     if: ${{ github.event_name != 'schedule' || github.event.schedule == '0 19 * * *' }}
     runs-on: ubuntu-latest
+    environment: staging
     # `secrets` is not allowed in step-level `if:`; expose them as env so
     # optional steps can be skipped when a secret is not configured.
     env:
@@ -55,8 +52,11 @@ jobs:
       SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - name: Lightweight REST Ping (prevents 7-day auto-pause)
-        if: ${{ env.SUPABASE_URL != '' && env.SUPABASE_PUBLISHABLE_KEY != '' }}
         run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY belum diatur; proyek gratis bisa dijeda setelah 7 hari sepi."
+            exit 1
+          fi
           # Hits a real DB query (anon-callable RPC) so the project counts as
           # active; the bare /rest/v1/ root does not touch any table.
           curl -fsS -o /dev/null -X POST \
@@ -69,6 +69,7 @@ jobs:
   job-health:
     name: Scheduled Job Health (pg_cron & Edge Functions)
     runs-on: ubuntu-latest
+    environment: staging
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -97,7 +98,7 @@ jobs:
 
       - name: Skip notice
         if: ${{ env.SUPABASE_URL == '' || env.SUPABASE_SERVICE_ROLE_KEY == '' }}
-        run: echo "SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY belum diatur; cek kesehatan dilewati."
+        run: echo "::warning::SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY belum diatur; cek kesehatan dilewati."
 
   # Tasklist 1.17: bila backup, keep-alive, atau cek kesehatan gagal, buka issue
   # berlabel `ops-alert` (atau tambah komentar ke issue yang masih terbuka).

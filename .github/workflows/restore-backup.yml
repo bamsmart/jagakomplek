@@ -1,0 +1,68 @@
+name: Pulihkan Backup
+
+# Memulihkan satu backup ke proyek Supabase BARU yang kosong. Database yang
+# sudah berisi aplikasi selalu ditolak (tool/backup/restore.sh).
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Nomor run backup (angka terakhir di alamat halaman run)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  restore:
+    name: Pulihkan ke proyek kosong
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cek pengaturan
+        env:
+          RESTORE_DB_URL: ${{ secrets.RESTORE_DB_URL }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          for n in RESTORE_DB_URL BACKUP_ENCRYPTION_PASSPHRASE; do
+            if [ -z "${!n}" ]; then
+              echo "::error::Secret $n belum diisi. Lihat docs/panduan-backup-dan-pulihkan.md."
+              exit 1
+            fi
+          done
+
+      - name: Ambil berkas backup
+        uses: actions/download-artifact@v4
+        with:
+          pattern: db-backup-encrypted-*
+          merge-multiple: true
+          path: backup
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Pasang PostgreSQL 17
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common gnupg
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Pulihkan
+        env:
+          PG_BIN: /usr/lib/postgresql/17/bin
+          DB_URL: ${{ secrets.RESTORE_DB_URL }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          mkdir -p backup
+          # Bila run itu pernah dijalankan ulang, pakai backup yang terbaru.
+          FILE="$(find backup -name '*.dump.gpg' | sort | tail -1)"
+          if [ -z "$FILE" ]; then
+            echo "::error::Run $RUN_ID tidak punya backup (salah nomor, atau sudah lewat 30 hari)."
+            exit 1
+          fi
+          echo "Memulihkan $(basename "$FILE")"
+          tool/backup/restore.sh "$FILE"

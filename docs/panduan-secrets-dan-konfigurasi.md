@@ -95,11 +95,12 @@ Lokasi: **GitHub → Settings → Secrets and variables → Actions → tab *Sec
 | `SUPABASE_PROJECT_REF` | **Supabase Dashboard → Project Settings → General → Reference ID** (20 karakter). | `deploy.yml` |
 | `SUPABASE_ACCESS_TOKEN` | **Supabase Account → Access Tokens → Generate new token** (`sbp_...`). | `deploy.yml` |
 | `SUPABASE_DB_PASSWORD` | Password database Postgres yang dibuat saat awal membuat proyek Supabase (bisa direset di **Project Settings → Database**). | `deploy.yml` |
-| `SUPABASE_DB_URL` | **Supabase Dashboard → Connect → Session pooler** (format `postgresql://postgres.<ref>:<password>@...`). | `backup-and-keepalive.yml` |
+| `SUPABASE_DB_URL` | *(Opsional; bila kosong, backup mencari alamatnya sendiri dari tiga secret deploy.)* **Supabase Dashboard → Connect → Session pooler** (format `postgresql://postgres.<ref>:<password>@...`). | `backup-and-keepalive.yml` |
 | `SUPABASE_URL` | **Supabase Dashboard → Project Settings → API → Project URL**. | `deploy.yml`, `release.yml`, `backup-and-keepalive.yml` |
 | `SUPABASE_PUBLISHABLE_KEY` | **Supabase Dashboard → Project Settings → API → Publishable / `anon` public key**. | `deploy.yml`, `release.yml`, `backup-and-keepalive.yml` |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Supabase Dashboard → Project Settings → API → `service_role` secret key**. | `backup-and-keepalive.yml` (memanggil RPC `job_health_report`) |
-| `BACKUP_ENCRYPTION_PASSPHRASE` | Frasa sandi kuat buatan sendiri (simpan di password manager) untuk enkripsi GPG AES-256 file `pg_dump`. | `backup-and-keepalive.yml` |
+| `BACKUP_ENCRYPTION_PASSPHRASE` | **Wajib.** Kata sandi acak buatan sendiri, minimal 20 karakter; simpan juga di password manager. Hilang berarti backup tidak bisa dibuka. Lihat [panduan backup](panduan-backup-dan-pulihkan.md). | `backup-and-keepalive.yml`, `deploy.yml`, `restore-backup.yml` |
+| `RESTORE_DB_URL` | *(Hanya saat memulihkan.)* Session pooler proyek Supabase **baru yang kosong**. | `restore-backup.yml` |
 
 ### 3B. Firebase Client, Web Push, & App Distribution
 

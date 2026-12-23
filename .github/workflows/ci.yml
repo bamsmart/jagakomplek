@@ -83,6 +83,16 @@ jobs:
       - name: Apply migrations & run supabase/tests
         run: tool/sql_test/run.sh
 
+      - name: Uji backup dan pemulihan
+        # Versi yang sama dengan backup sungguhan (server Supabase baru = 17).
+        env:
+          PG_BIN: /usr/lib/postgresql/17/bin
+        run: |
+          sudo apt-get install -y -qq postgresql-common gnupg
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-17 postgresql-17-pgtap
+          tool/backup/try_restore.sh
+
   verify-supabase-edge-functions:
     name: Type-check Supabase Edge Functions (Deno)
     runs-on: ubuntu-latest

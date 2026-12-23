@@ -104,4 +104,4 @@ bash tool/reset/reset_staging.sh --seed      # hapus semua lalu isi data contoh
 3. **Aplikasi Client (Android & PWA)**
    - [ ] Release Android App Bundle (`flutter build appbundle --flavor prod`) bebas flag demo/trial dan diuji di HP fisik.
    - [ ] Release PWA ter-deploy ke Cloudflare Pages tanpa error konsol dan lulus smoke test login + bayar + patroli.
-   - [ ] Backup database sebelum rilis tersedia dan prosedur rollback siap.
+   - [ ] Backup database sebelum rilis tersedia (Actions → **Daily Backup & Keep-Alive** hijau dan berkasnya ada di Artifacts) dan pemulihan pernah dicoba ke proyek kosong. Lihat [panduan backup](panduan-backup-dan-pulihkan.md).

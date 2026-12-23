@@ -46,6 +46,31 @@ jobs:
           # batas akses (21 Des 2026), sehingga web ikut tidak ter-deploy.
           version: ${{ vars.SUPABASE_CLI_VERSION || '3.7.0' }}
 
+      # Migrasi mengubah database yang dipakai warga. Backup dibuat dan dicoba
+      # pulih dulu; uji pulih itu sekaligus melatih migrasi baru di atas salinan
+      # datanya. Bila gagal, migrasi tidak dijalankan.
+      - name: Cek kata sandi backup
+        id: backup
+        env:
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          if [ -n "$BACKUP_ENCRYPTION_PASSPHRASE" ] && [ -n "$SUPABASE_PROJECT_REF" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Migrasi berjalan TANPA backup: secret BACKUP_ENCRYPTION_PASSPHRASE belum diisi."
+          fi
+
+      - name: Backup sebelum migrasi
+        if: steps.backup.outputs.ready == 'true'
+        uses: ./.github/actions/encrypted-backup
+        with:
+          passphrase: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+          db-url: ${{ secrets.SUPABASE_DB_URL }}
+          access-token: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          project-ref: ${{ secrets.SUPABASE_PROJECT_REF }}
+          db-password: ${{ secrets.SUPABASE_DB_PASSWORD }}
+
       - name: Link & Push Migrations
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -62,8 +87,8 @@ jobs:
           supabase --version | tee deploy-report/cli-version.txt
           supabase link --project-ref "$SUPABASE_PROJECT_REF"
           supabase db push --remote --dry-run 2>&1 | tee deploy-report/db-push-dry-run.txt
-          # Production: simpan skema sebelum migrasi (data dicadangkan oleh
-          # backup harian Supabase, tidak diunggah sebagai artefak).
+          # Production: simpan skema sebelum migrasi (datanya sudah ada di
+          # backup terenkripsi dari langkah sebelumnya).
           if [ "$TARGET_ENV" = "production" ]; then
             supabase db dump --linked -f deploy-report/schema-before.sql
           fi
