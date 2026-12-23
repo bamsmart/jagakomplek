@@ -1070,6 +1070,18 @@ abstract class AppLocalizations {
   /// **'Panduan pasang aplikasi ke layar utama'**
   String get menuInstallGuide;
 
+  /// No description provided for @menuPrivacyPolicy.
+  ///
+  /// In id, this message translates to:
+  /// **'Kebijakan privasi'**
+  String get menuPrivacyPolicy;
+
+  /// No description provided for @privacyPolicyCopied.
+  ///
+  /// In id, this message translates to:
+  /// **'Alamat kebijakan privasi disalin. Tempel di browser.'**
+  String get privacyPolicyCopied;
+
   /// No description provided for @menuSwitchAccount.
   ///
   /// In id, this message translates to:

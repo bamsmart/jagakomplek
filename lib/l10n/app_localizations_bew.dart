@@ -552,6 +552,13 @@ class AppLocalizationsBew extends AppLocalizations {
   String get menuInstallGuide => 'Cara pasang aplikasi ke layar depan';
 
   @override
+  String get menuPrivacyPolicy => 'Kebijakan privasi';
+
+  @override
+  String get privacyPolicyCopied =>
+      'Alamat kebijakan privasi udah disalin. Tempel di browser.';
+
+  @override
   String get menuSwitchAccount => 'Ganti akun / keluar';
 
   @override

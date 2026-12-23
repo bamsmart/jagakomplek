@@ -551,6 +551,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuInstallGuide => 'Install app to home screen';
 
   @override
+  String get menuPrivacyPolicy => 'Privacy policy';
+
+  @override
+  String get privacyPolicyCopied =>
+      'Privacy policy address copied. Paste it into a browser.';
+
+  @override
   String get menuSwitchAccount => 'Switch account / sign out';
 
   @override

@@ -260,6 +260,8 @@
   "menuNotificationSettings": "Pengaturan notifikasi",
   "menuReportIssue": "Laporkan masalah & saran",
   "menuInstallGuide": "Panduan pasang aplikasi ke layar utama",
+  "menuPrivacyPolicy": "Kebijakan privasi",
+  "privacyPolicyCopied": "Alamat kebijakan privasi disalin. Tempel di browser.",
   "menuSwitchAccount": "Ganti akun / keluar",
   "allHousesStatusTitle": "Status iuran semua rumah",
   "registerTenantTitle": "Daftarkan penyewa",

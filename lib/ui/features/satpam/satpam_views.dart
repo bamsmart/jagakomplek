@@ -25,6 +25,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
+import 'package:jaga_komplek/ui/core/widgets/privacy_policy_link.dart';
 import 'package:jaga_komplek/ui/core/widgets/push_activation_card.dart';
 import 'package:jaga_komplek/ui/core/widgets/sign_out_dialog.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
@@ -712,6 +713,7 @@ class SatpamHomeView extends StatelessWidget {
                   repository: repository,
                 ),
               ),
+              const PrivacyPolicyLink(),
             ],
           ),
         ),

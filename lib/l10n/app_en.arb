@@ -161,6 +161,8 @@
   "menuNotificationSettings": "Notification settings",
   "menuReportIssue": "Report bug & feedback",
   "menuInstallGuide": "Install app to home screen",
+  "menuPrivacyPolicy": "Privacy policy",
+  "privacyPolicyCopied": "Privacy policy address copied. Paste it into a browser.",
   "menuSwitchAccount": "Switch account / sign out",
   "allHousesStatusTitle": "All houses dues status",
   "registerTenantTitle": "Register tenant",

@@ -16,6 +16,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
+import 'package:jaga_komplek/ui/core/widgets/privacy_policy_link.dart';
 import 'package:jaga_komplek/ui/core/widgets/sign_out_dialog.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
@@ -649,6 +650,12 @@ class HouseProfileView extends StatelessWidget {
                   icon: Icons.install_mobile_outlined,
                   label: context.l10n.menuInstallGuide,
                   onTap: () => nav.push(AppRoute.wargaPasang),
+                ),
+                _MenuRow(
+                  key: const ValueKey<String>('profile_privacy_row'),
+                  icon: Icons.privacy_tip_outlined,
+                  label: context.l10n.menuPrivacyPolicy,
+                  onTap: () => openPrivacyPolicy(context),
                 ),
               ],
             ),

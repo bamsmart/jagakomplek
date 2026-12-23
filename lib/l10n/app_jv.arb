@@ -161,6 +161,8 @@
   "menuNotificationSettings": "Setelan notifikasi",
   "menuReportIssue": "Laporake masalah & saran",
   "menuInstallGuide": "Panduan pasang aplikasi ing layar ngarep",
+  "menuPrivacyPolicy": "Kebijakan privasi",
+  "privacyPolicyCopied": "Alamat kebijakan privasi wis disalin. Tempel ing browser.",
   "menuSwitchAccount": "Ganti akun / metu",
   "allHousesStatusTitle": "Status iuran kabeh omah",
   "registerTenantTitle": "Daftarke penyewa",

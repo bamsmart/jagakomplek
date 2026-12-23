@@ -71,6 +71,28 @@ abstract final class ShareService {
     return false;
   }
 
+  /// Opens an https [url] in the browser. Where that is not possible the
+  /// address is copied instead and false is returned.
+  static Future<bool> openUrl(String url) async {
+    if (kIsWeb) {
+      if (web_share.openUrlOnWeb(url)) return true;
+    } else {
+      try {
+        final opened = await _channel.invokeMethod<bool>(
+          'openUrl',
+          <String, Object?>{'url': url},
+        );
+        if (opened ?? false) return true;
+      } on MissingPluginException {
+        // Tests: fall through to the clipboard.
+      } on PlatformException {
+        // No browser: fall through to the clipboard.
+      }
+    }
+    await Clipboard.setData(ClipboardData(text: url));
+    return false;
+  }
+
   static Future<bool> shareBytes({
     required Uint8List bytes,
     required String fileName,

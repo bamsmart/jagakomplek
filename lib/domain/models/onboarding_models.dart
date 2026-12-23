@@ -46,6 +46,10 @@ abstract final class OnboardingLinks {
 
   static String join(String code) => '$webBase/gabung/$code';
 
+  /// Halaman statis `web/kebijakan-privasi.html`; alamat yang sama diisi di
+  /// Play Console.
+  static String get privacyPolicy => '$webBase/kebijakan-privasi';
+
   /// Post-phone pairing link put in the QR. Any camera app opens it, so no
   /// in-app scanner is needed (Tahap 3.1).
   static String posPairing(String code) => '$webBase/pos/$code';

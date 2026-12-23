@@ -117,6 +117,8 @@ class MainActivity : FlutterFragmentActivity() {
                     "openWhatsApp" -> handleOpenWhatsApp(call, result)
                     // Tombol darurat: buka aplikasi telepon dengan nomor terisi.
                     "openDialer" -> handleOpenDialer(call, result)
+                    // Kebijakan privasi dibuka di browser HP.
+                    "openUrl" -> handleOpenUrl(call, result)
                     // Excel analytics and house templates shared via FileProvider.
                     "shareBytes" -> handleShareBytes(call, result)
                     else -> result.notImplemented()
@@ -195,6 +197,20 @@ class MainActivity : FlutterFragmentActivity() {
         }
         try {
             startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
+            result.success(true)
+        } catch (_: Exception) {
+            result.success(false)
+        }
+    }
+
+    private fun handleOpenUrl(call: MethodCall, result: MethodChannel.Result) {
+        val uri = Uri.parse(call.argument<String>("url").orEmpty().trim())
+        if (uri.scheme != "https") {
+            result.success(false)
+            return
+        }
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
             result.success(true)
         } catch (_: Exception) {
             result.success(false)

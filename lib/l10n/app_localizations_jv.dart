@@ -551,6 +551,13 @@ class AppLocalizationsJv extends AppLocalizations {
   String get menuInstallGuide => 'Panduan pasang aplikasi ing layar ngarep';
 
   @override
+  String get menuPrivacyPolicy => 'Kebijakan privasi';
+
+  @override
+  String get privacyPolicyCopied =>
+      'Alamat kebijakan privasi wis disalin. Tempel ing browser.';
+
+  @override
   String get menuSwitchAccount => 'Ganti akun / metu';
 
   @override

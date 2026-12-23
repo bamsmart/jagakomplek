@@ -551,6 +551,13 @@ class AppLocalizationsSu extends AppLocalizations {
   String get menuInstallGuide => 'Panduan pasang aplikasi ka layar utama';
 
   @override
+  String get menuPrivacyPolicy => 'Kawijakan privasi';
+
+  @override
+  String get privacyPolicyCopied =>
+      'Alamat kawijakan privasi geus disalin. Témpélkeun dina browser.';
+
+  @override
   String get menuSwitchAccount => 'Gentos akun / kaluar';
 
   @override

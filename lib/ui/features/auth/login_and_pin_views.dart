@@ -30,6 +30,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_version_footer.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/note_dialog.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
+import 'package:jaga_komplek/ui/core/widgets/privacy_policy_link.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
 import 'package:jaga_komplek/ui/features/auth/check_in_point_card.dart';
@@ -466,6 +467,7 @@ class _LoginViewState extends State<LoginView> {
                   ],
                 ],
                 const SizedBox(height: 12),
+                const PrivacyPolicyLink(),
                 const AppVersionFooter(),
               ],
             ),

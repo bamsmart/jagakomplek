@@ -551,6 +551,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get menuInstallGuide => 'Panduan pasang aplikasi ke layar utama';
 
   @override
+  String get menuPrivacyPolicy => 'Kebijakan privasi';
+
+  @override
+  String get privacyPolicyCopied =>
+      'Alamat kebijakan privasi disalin. Tempel di browser.';
+
+  @override
   String get menuSwitchAccount => 'Ganti akun / keluar';
 
   @override
