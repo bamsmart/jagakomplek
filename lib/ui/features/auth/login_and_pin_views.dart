@@ -13,6 +13,7 @@ import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/biometric_unlock_service.dart';
 import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
+import 'package:jaga_komplek/data/services/firebase_supabase_bootstrap.dart';
 import 'package:jaga_komplek/data/services/selfie_face_checker.dart';
 import 'package:jaga_komplek/data/services/supabase_data_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
@@ -35,6 +36,7 @@ import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
 import 'package:jaga_komplek/ui/features/auth/check_in_point_card.dart';
 import 'package:jaga_komplek/ui/features/auth/check_in_selfie_notes.dart';
+import 'package:jaga_komplek/ui/features/auth/email_sign_in_dialog.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -52,6 +54,8 @@ class LoginView extends StatefulWidget {
 
 class _LoginViewState extends State<LoginView> {
   bool _signingIn = false;
+  bool _emailSigningIn = false;
+  String _lastEmail = '';
 
   KomplekRepository get repository => widget.repository;
   AppNavigationController get nav => widget.nav;
@@ -102,6 +106,48 @@ class _LoginViewState extends State<LoginView> {
     } finally {
       if (mounted) {
         setState(() => _signingIn = false);
+      }
+    }
+  }
+
+  /// Email and password accounts are made by the app team in the Firebase
+  /// console (Play Store reviewers), so this only signs in, never signs up.
+  Future<void> _handleEmailSignIn() async {
+    final session = AppSessionScope.maybeOf(context);
+    final cloudAuth = session?.cloudAuth;
+    if (cloudAuth == null) return;
+    final input = await showEmailSignInDialog(context, email: _lastEmail);
+    if (input == null || !mounted) return;
+    _lastEmail = input.email;
+    setState(() => _emailSigningIn = true);
+    try {
+      final res = await cloudAuth.signInWithEmail(
+        email: input.email,
+        password: input.password,
+      );
+      if (!mounted) return;
+      if (res.isFailure) {
+        final err = res.errorOrNull!;
+        final l10n = context.l10n;
+        final message = switch (err.code) {
+          FirebaseSupabaseSessionService.emailSignInWrongCode =>
+            l10n.emailSignInWrong,
+          FirebaseSupabaseSessionService.emailSignInTooManyCode =>
+            l10n.emailSignInTooMany,
+          FirebaseSupabaseSessionService.emailSignInDisabledCode =>
+            l10n.emailSignInDisabled,
+          _ => err.message,
+        };
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(message)));
+        return;
+      }
+      nav.go(AppRoute.loading);
+      unawaited(session?.restoreCloudSession());
+    } finally {
+      if (mounted) {
+        setState(() => _emailSigningIn = false);
       }
     }
   }
@@ -313,8 +359,24 @@ class _LoginViewState extends State<LoginView> {
                               ? s.signingInGoogle
                               : s.signInGoogle,
                           leading: const _GoogleMark(),
-                          onPressed: _signingIn ? null : _handleGoogleSignIn,
+                          onPressed: _signingIn || _emailSigningIn
+                              ? null
+                              : _handleGoogleSignIn,
                         ),
+                      if (_isCloudLogin && _signedInEmail == null) ...<Widget>[
+                        const SizedBox(height: 4),
+                        TextButton(
+                          key: const ValueKey<String>('login_email_btn'),
+                          onPressed: _signingIn || _emailSigningIn
+                              ? null
+                              : () => unawaited(_handleEmailSignIn()),
+                          child: Text(
+                            _emailSigningIn
+                                ? context.l10n.emailSignInBusy
+                                : context.l10n.emailSignInLink,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 14),
                       Row(
                         children: <Widget>[

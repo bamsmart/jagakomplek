@@ -289,6 +289,72 @@ class FirebaseSupabaseSessionService {
     }
   }
 
+  /// Signs in with an email and password account that the app team created in
+  /// the Firebase console (Play Store reviewers). There is no sign-up here:
+  /// residents and committee members use Google.
+  Future<AppResult<fb_auth.User>> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      final credential = await _auth
+          .signInWithEmailAndPassword(email: email.trim(), password: password)
+          .timeout(SupabaseFlutterRpcTransport.rpcTimeout);
+      final user = credential.user;
+      if (user == null) {
+        return const AppFailure<fb_auth.User>(
+          AppException(
+            code: emailSignInWrongCode,
+            message: 'Email atau kata sandi salah.',
+          ),
+        );
+      }
+      final claimsRes = await ensureSupabaseClaims();
+      if (claimsRes.isFailure) {
+        return AppFailure<fb_auth.User>(claimsRes.errorOrNull!);
+      }
+      return AppSuccess<fb_auth.User>(user);
+    } on fb_auth.FirebaseAuthException catch (err) {
+      return AppFailure<fb_auth.User>(mapEmailSignInError(err));
+    } catch (err) {
+      return AppFailure<fb_auth.User>(SupabaseErrorMapper.map(err));
+    }
+  }
+
+  static const String emailSignInWrongCode = 'EMAIL_SIGN_IN_WRONG';
+  static const String emailSignInTooManyCode = 'EMAIL_SIGN_IN_TOO_MANY';
+  static const String emailSignInDisabledCode = 'EMAIL_SIGN_IN_DISABLED';
+
+  /// Unknown email and wrong password give the same answer on purpose, so the
+  /// form cannot be used to find out which emails have an account.
+  @visibleForTesting
+  static AppException mapEmailSignInError(fb_auth.FirebaseAuthException err) {
+    switch (err.code) {
+      case 'invalid-credential':
+      case 'INVALID_LOGIN_CREDENTIALS':
+      case 'wrong-password':
+      case 'user-not-found':
+      case 'user-disabled':
+      case 'invalid-email':
+        return const AppException(
+          code: emailSignInWrongCode,
+          message: 'Email atau kata sandi salah.',
+        );
+      case 'too-many-requests':
+        return const AppException(
+          code: emailSignInTooManyCode,
+          message: 'Terlalu banyak percobaan. Tunggu beberapa menit.',
+        );
+      case 'operation-not-allowed':
+        return const AppException(
+          code: emailSignInDisabledCode,
+          message: 'Masuk dengan email belum aktif di server.',
+        );
+      default:
+        return SupabaseErrorMapper.map(err);
+    }
+  }
+
   /// OAuth "Web client ID" of the Firebase project (Authentication → Google →
   /// Web SDK configuration). Needed by the native Android account picker to
   /// mint an ID token Firebase accepts; when empty the browser flow is used.

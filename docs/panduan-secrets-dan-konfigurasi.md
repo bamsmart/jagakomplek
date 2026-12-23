@@ -36,6 +36,7 @@ Lokasi: **Supabase Dashboard → Edge Functions → Secrets** atau CLI `supabase
 | --- | --- | --- | --- |
 | `FIREBASE_SERVICE_ACCOUNT` | **Wajib** | **Firebase Console → Project Settings → Service accounts → Generate new private key**. Tempel **seluruh isi JSON** (satu baris/utuh), lalu segera hapus file JSON dari laptop. | `_shared/firebase_admin.ts` (`firebase-set-claims`, `send-push`) |
 | `CRON_SECRET` | **Wajib** | Buat string acak sendiri: `openssl rand -hex 32`. Nilainya **harus identik** dengan `cron_secret` di Supabase Vault. | `send-push`, `quota-check`, `archive-photos`, `cleanup-uploads` |
+| `EMAIL_LOGIN_ALLOWED` | Opsional (untuk reviewer Play Store) | Tulis sendiri: email akun uji dari Firebase, dipisah koma. Kosong berarti semua akun email ditolak; login Google dan HP Pos tidak terpengaruh. Lihat `docs/panduan-akun-reviewer-play-store.md`. | `firebase-set-claims` |
 | `DRIVE_OAUTH_CLIENT_ID` | Opsional (untuk arsip Drive) | **Google Cloud Console → APIs & Services → Credentials → OAuth 2.0 Client IDs (Web application)** → salin *Client ID*. | `archive-photos` |
 | `DRIVE_OAUTH_CLIENT_SECRET` | Opsional (untuk arsip Drive) | Dari OAuth Client ID yang sama → salin *Client Secret*. | `archive-photos` |
 | `DRIVE_OAUTH_REFRESH_TOKEN` | Opsional (untuk arsip Drive) | Dari **https://developers.google.com/oauthplayground** dengan scope `https://www.googleapis.com/auth/drive.file` memakai akun Gmail penyimpan arsip (lihat panduan langkah di bagian 7). | `archive-photos` |

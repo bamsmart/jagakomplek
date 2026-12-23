@@ -169,6 +169,39 @@ class AppLocalizationsBew extends AppLocalizations {
   String get signingInGoogle => 'Lagi nyambungin akun Google...';
 
   @override
+  String get emailSignInLink => 'Masuk pake email';
+
+  @override
+  String get emailSignInTitle => 'Masuk pake email';
+
+  @override
+  String get emailSignInBody =>
+      'Cume buat akun nyang dibikinin pengelola aplikasi. Warge ame pengurus masuk pake Google.';
+
+  @override
+  String get emailSignInEmailLabel => 'Email';
+
+  @override
+  String get emailSignInPasswordLabel => 'Kate sandi';
+
+  @override
+  String get emailSignInSubmit => 'Masuk';
+
+  @override
+  String get emailSignInBusy => 'Lagi nyambungin akun...';
+
+  @override
+  String get emailSignInWrong => 'Email ape kate sandinye salah.';
+
+  @override
+  String get emailSignInTooMany =>
+      'Kebanyakan nyoba. Tunggu berape menit, terus coba lagi.';
+
+  @override
+  String get emailSignInDisabled =>
+      'Masuk pake email belon aktif di server. Pake akun Google aje.';
+
+  @override
   String get orGuardDivider => 'atau masuk petugas';
 
   @override

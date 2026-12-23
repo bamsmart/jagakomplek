@@ -167,6 +167,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signingInGoogle => 'Connecting Google account...';
 
   @override
+  String get emailSignInLink => 'Sign in with email';
+
+  @override
+  String get emailSignInTitle => 'Sign in with email';
+
+  @override
+  String get emailSignInBody =>
+      'Only for accounts created by the app team. Residents and admins sign in with Google.';
+
+  @override
+  String get emailSignInEmailLabel => 'Email';
+
+  @override
+  String get emailSignInPasswordLabel => 'Password';
+
+  @override
+  String get emailSignInSubmit => 'Sign in';
+
+  @override
+  String get emailSignInBusy => 'Connecting account...';
+
+  @override
+  String get emailSignInWrong => 'Wrong email or password.';
+
+  @override
+  String get emailSignInTooMany =>
+      'Too many attempts. Wait a few minutes, then try again.';
+
+  @override
+  String get emailSignInDisabled =>
+      'Email sign-in is not enabled on the server yet. Use a Google account.';
+
+  @override
   String get orGuardDivider => 'or guard sign-in';
 
   @override

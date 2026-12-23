@@ -632,6 +632,13 @@ final class SupabaseErrorMapper {
             'Akses HP Pos ini sudah berakhir (dicabut pengurus atau 3 hari tidak dipakai). Minta QR baru dari pengurus.',
       );
     }
+    if (upper.contains('EMAIL_NOT_ALLOWED')) {
+      return const AppException(
+        code: 'EMAIL_NOT_ALLOWED',
+        message:
+            'Akun email ini belum diizinkan di server. Ganti akun, lalu masuk dengan Google.',
+      );
+    }
     if (upper.contains('STORAGE_QUOTA')) {
       return const AppException(
         code: 'STORAGE_QUOTA',

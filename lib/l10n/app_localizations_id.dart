@@ -168,6 +168,39 @@ class AppLocalizationsId extends AppLocalizations {
   String get signingInGoogle => 'Menghubungkan akun Google...';
 
   @override
+  String get emailSignInLink => 'Masuk dengan email';
+
+  @override
+  String get emailSignInTitle => 'Masuk dengan email';
+
+  @override
+  String get emailSignInBody =>
+      'Hanya untuk akun yang dibuatkan pengelola aplikasi. Warga dan pengurus masuk dengan Google.';
+
+  @override
+  String get emailSignInEmailLabel => 'Email';
+
+  @override
+  String get emailSignInPasswordLabel => 'Kata sandi';
+
+  @override
+  String get emailSignInSubmit => 'Masuk';
+
+  @override
+  String get emailSignInBusy => 'Menghubungkan akun...';
+
+  @override
+  String get emailSignInWrong => 'Email atau kata sandi salah.';
+
+  @override
+  String get emailSignInTooMany =>
+      'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.';
+
+  @override
+  String get emailSignInDisabled =>
+      'Masuk dengan email belum aktif di server. Gunakan akun Google.';
+
+  @override
   String get orGuardDivider => 'atau masuk petugas';
 
   @override

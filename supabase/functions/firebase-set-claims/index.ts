@@ -109,6 +109,19 @@ function signInProvider(token: VerifiedFirebaseToken): string {
   return '';
 }
 
+/// Anyone can create an email/password account through the public Firebase
+/// API once that provider is on, and turning sign-up off there would block new
+/// Google and HP Pos accounts too. So email accounts only get database access
+/// when the operator listed them in the `EMAIL_LOGIN_ALLOWED` secret (comma
+/// separated). An empty or missing secret allows none.
+function isAllowedEmailLogin(token: VerifiedFirebaseToken): boolean {
+  const email = (token.email ?? '').trim().toLowerCase();
+  if (!email) return false;
+  return (Deno.env.get('EMAIL_LOGIN_ALLOWED') ?? '')
+    .split(',')
+    .some((allowed) => allowed.trim().toLowerCase() === email);
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -137,9 +150,15 @@ Deno.serve(async (req: Request) => {
       );
       return jsonResponse({ ok: false, error: 'Unauthorized' }, 401);
     }
-    const isAnonymous = signInProvider(verified) === 'anonymous';
+    const provider = signInProvider(verified);
+    const isAnonymous = provider === 'anonymous';
     if (!(await withinClaimsRateLimit(verified.sub, clientIp(req), isAnonymous))) {
       return jsonResponse({ ok: false, error: 'Too many requests' }, 429);
+    }
+    // Checked against every provider except the two the app signs people up
+    // with, so another provider switched on later is also closed by default.
+    if (!isAnonymous && provider !== 'google.com' && !isAllowedEmailLogin(verified)) {
+      return jsonResponse({ ok: false, error: 'EMAIL_NOT_ALLOWED' }, 403);
     }
     const isPos = await isPairedPosDevice(verified.sub);
     const desiredKind = isPos ? 'pos' : isAnonymous ? 'anon' : 'user';

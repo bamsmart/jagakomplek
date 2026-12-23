@@ -386,6 +386,66 @@ abstract class AppLocalizations {
   /// **'Menghubungkan akun Google...'**
   String get signingInGoogle;
 
+  /// No description provided for @emailSignInLink.
+  ///
+  /// In id, this message translates to:
+  /// **'Masuk dengan email'**
+  String get emailSignInLink;
+
+  /// No description provided for @emailSignInTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Masuk dengan email'**
+  String get emailSignInTitle;
+
+  /// No description provided for @emailSignInBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Hanya untuk akun yang dibuatkan pengelola aplikasi. Warga dan pengurus masuk dengan Google.'**
+  String get emailSignInBody;
+
+  /// No description provided for @emailSignInEmailLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Email'**
+  String get emailSignInEmailLabel;
+
+  /// No description provided for @emailSignInPasswordLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Kata sandi'**
+  String get emailSignInPasswordLabel;
+
+  /// No description provided for @emailSignInSubmit.
+  ///
+  /// In id, this message translates to:
+  /// **'Masuk'**
+  String get emailSignInSubmit;
+
+  /// No description provided for @emailSignInBusy.
+  ///
+  /// In id, this message translates to:
+  /// **'Menghubungkan akun...'**
+  String get emailSignInBusy;
+
+  /// No description provided for @emailSignInWrong.
+  ///
+  /// In id, this message translates to:
+  /// **'Email atau kata sandi salah.'**
+  String get emailSignInWrong;
+
+  /// No description provided for @emailSignInTooMany.
+  ///
+  /// In id, this message translates to:
+  /// **'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.'**
+  String get emailSignInTooMany;
+
+  /// No description provided for @emailSignInDisabled.
+  ///
+  /// In id, this message translates to:
+  /// **'Masuk dengan email belum aktif di server. Gunakan akun Google.'**
+  String get emailSignInDisabled;
+
   /// No description provided for @orGuardDivider.
   ///
   /// In id, this message translates to:

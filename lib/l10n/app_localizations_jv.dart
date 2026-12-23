@@ -168,6 +168,39 @@ class AppLocalizationsJv extends AppLocalizations {
   String get signingInGoogle => 'Nyambungake akun Google...';
 
   @override
+  String get emailSignInLink => 'Mlebu nganggo email';
+
+  @override
+  String get emailSignInTitle => 'Mlebu nganggo email';
+
+  @override
+  String get emailSignInBody =>
+      'Mung kanggo akun sing digawekake pengelola aplikasi. Warga lan pengurus mlebu nganggo Google.';
+
+  @override
+  String get emailSignInEmailLabel => 'Email';
+
+  @override
+  String get emailSignInPasswordLabel => 'Tembung sandi';
+
+  @override
+  String get emailSignInSubmit => 'Mlebu';
+
+  @override
+  String get emailSignInBusy => 'Nyambungake akun...';
+
+  @override
+  String get emailSignInWrong => 'Email utawa tembung sandi kleru.';
+
+  @override
+  String get emailSignInTooMany =>
+      'Kakehan nyoba. Enteni sawetara menit banjur coba maneh.';
+
+  @override
+  String get emailSignInDisabled =>
+      'Mlebu nganggo email durung aktif ing server. Gunakake akun Google.';
+
+  @override
   String get orGuardDivider => 'utawa mlebu petugas';
 
   @override

@@ -168,6 +168,39 @@ class AppLocalizationsSu extends AppLocalizations {
   String get signingInGoogle => 'Nyambungkeun akun Google...';
 
   @override
+  String get emailSignInLink => 'Lebet nganggo email';
+
+  @override
+  String get emailSignInTitle => 'Lebet nganggo email';
+
+  @override
+  String get emailSignInBody =>
+      'Mung kanggo akun nu didamelkeun ku pangelola aplikasi. Wargi sareng pangurus lebet nganggo Google.';
+
+  @override
+  String get emailSignInEmailLabel => 'Email';
+
+  @override
+  String get emailSignInPasswordLabel => 'Kecap sandi';
+
+  @override
+  String get emailSignInSubmit => 'Lebet';
+
+  @override
+  String get emailSignInBusy => 'Nyambungkeun akun...';
+
+  @override
+  String get emailSignInWrong => 'Email atanapi kecap sandi lepat.';
+
+  @override
+  String get emailSignInTooMany =>
+      'Seueur teuing nyobian. Antosan sababaraha menit teras cobian deui.';
+
+  @override
+  String get emailSignInDisabled =>
+      'Lebet nganggo email teu acan aktip di server. Anggo akun Google.';
+
+  @override
   String get orGuardDivider => 'atanapi lebet petugas';
 
   @override
