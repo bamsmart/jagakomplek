@@ -41,7 +41,8 @@ if [ -n "$FILE" ]; then
   exit 0
 fi
 
-export BACKUP_ENCRYPTION_PASSPHRASE="kata-sandi-khusus-uji-coba"
+BACKUP_ENCRYPTION_PASSPHRASE="$(openssl rand -hex 20)"
+export BACKUP_ENCRYPTION_PASSPHRASE
 export PGOPTIONS="-c client_min_messages=warning"
 new_db asal
 for f in "$ROOT"/supabase/migrations/*.sql; do
@@ -67,7 +68,7 @@ if DB_URL="$(url asal)" "$ROOT/tool/backup/restore.sh" "$WORK/uji.dump.gpg" 2>/d
   echo "GAGAL: database yang sudah berisi seharusnya ditolak." >&2
   exit 1
 fi
-if BACKUP_ENCRYPTION_PASSPHRASE="kata-sandi-yang-salah-sekali" \
+if BACKUP_ENCRYPTION_PASSPHRASE="$(openssl rand -hex 20)" \
   DB_URL="$(url postgres)" "$ROOT/tool/backup/restore.sh" "$WORK/uji.dump.gpg" 2>/dev/null; then
   echo "GAGAL: kata sandi yang salah seharusnya ditolak." >&2
   exit 1
