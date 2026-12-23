@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:jaga_komplek/core/config/complex_config.dart';
+import 'package:jaga_komplek/core/utils/server_clock.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_location_service.dart';
@@ -118,7 +119,7 @@ final class SupabaseSnapshotHydrator {
     DeviceLocationService locationService = const GeolocatorLocationService(),
     DateTime Function()? clock,
   }) {
-    final effectiveClock = clock ?? (() => WibDateTime.toWib(DateTime.now()));
+    final effectiveClock = clock ?? ServerClock.nowWib;
     final nowWib = effectiveClock();
     final complexId = profile.complexId ?? snapshot.complexId;
     final complexName =
@@ -1766,8 +1767,7 @@ final class SupabaseSnapshotHydrator {
       final rates = ratesByGuard[gId] ?? const <GuardRate>[];
       final lockedUntil = _parseTimestampUtc(row['pin_locked_until']);
       final failedAttempts = (row['failed_pin_attempts'] as num?)?.toInt() ?? 0;
-      if ((lockedUntil != null &&
-              lockedUntil.isAfter(DateTime.now().toUtc())) ||
+      if ((lockedUntil != null && lockedUntil.isAfter(ServerClock.nowUtc())) ||
           failedAttempts >= PinAuthService.maxFailedAttempts) {
         pinAuth.lockGuardPin(gId);
       }

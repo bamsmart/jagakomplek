@@ -429,7 +429,8 @@ void main() {
         expect(fetchedSlices.length, 1);
         expect(
           transport.calls.where((c) => c == 'get_changes_since').length,
-          2,
+          3,
+          reason: 'sekali untuk jam server saat muat penuh, dua kali delta',
         );
 
         session.dispose();

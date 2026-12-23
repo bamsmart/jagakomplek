@@ -47,7 +47,7 @@ Hanya nama yang ditulis di sini. Isinya diambil dari konsol dan tidak pernah mas
 
 ## Jadwal pg_cron
 
-Pastikan ekstensi `pg_cron` dan `pg_net` menyala (Database → Extensions). Sejak migrasi `0122`, seluruh 18 jadwal (termasuk `jk-invoke-send-push` tiap menit) dapat didaftarkan atau diperbaiki secara idempoten dengan `SELECT app.ensure_cron_schedules();`. Cek dengan `SELECT jobname, schedule FROM cron.job;`.
+Pastikan ekstensi `pg_cron` dan `pg_net` menyala (Database → Extensions). Sejak migrasi `0122`, seluruh 19 jadwal (termasuk `jk-invoke-send-push` tiap menit) dapat didaftarkan atau diperbaiki secara idempoten dengan `SELECT app.ensure_cron_schedules();`. Cek dengan `SELECT jobname, schedule FROM cron.job;`.
 
 | Jadwal | Kapan (WIB) | Isi | Migrasi |
 | --- | --- | --- | --- |

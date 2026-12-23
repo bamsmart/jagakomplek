@@ -9,6 +9,7 @@ import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/image_hasher.dart';
 import 'package:jaga_komplek/core/utils/indonesian_banks.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
+import 'package:jaga_komplek/core/utils/server_clock.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
@@ -39,7 +40,7 @@ class PaymentDraftController extends ChangeNotifier {
     int? initialTransferIdr,
   }) : selectedMonths =
            initialMonths ??
-           <BillingMonth>[BillingMonth.fromDateTime(DateTime.now())],
+           <BillingMonth>[BillingMonth.fromDateTime(ServerClock.nowWib())],
        selectedBankAccountId = initialBankAccountId ?? '',
        totalTransferIdr = initialTransferIdr ?? 0;
 

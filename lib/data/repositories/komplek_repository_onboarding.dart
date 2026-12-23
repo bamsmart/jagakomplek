@@ -21,7 +21,7 @@ KomplekRepository _buildNewComplex({
   String? joinCodeOverride,
   String? founderUserIdOverride,
 }) {
-  final effectiveClock = clock ?? (() => WibDateTime.toWib(DateTime.now()));
+  final effectiveClock = clock ?? ServerClock.nowWib;
   final now = effectiveClock();
   final complexId =
       complexIdOverride ?? 'complex_${now.microsecondsSinceEpoch}';
@@ -1124,6 +1124,22 @@ extension KomplekOnboarding on KomplekRepository {
     (a) => a.isPublished && a.guardId != null && !a.isWeeklyOffSlot,
   );
 
+  /// Last date with an active guard on the published schedule, or null while
+  /// no schedule exists. Guards cannot check in after it.
+  DateTime? get scheduledUntilWib {
+    final activeIds = <String>{
+      for (final g in _guards)
+        if (g.isActive) g.id,
+    };
+    DateTime? last;
+    for (final a in _shiftAssignments) {
+      if (!a.isPublished || a.isWeeklyOffSlot) continue;
+      if (!activeIds.contains(a.guardId)) continue;
+      if (last == null || a.shiftDateWib.isAfter(last)) last = a.shiftDateWib;
+    }
+    return last;
+  }
+
   /// Demo / offline counterpart of `set_shift_configs` (0023). Upcoming
   /// slots are rebuilt with the new hours; shifts that already started stay.
   AppResult<int> setShiftConfigsLocally(List<ShiftConfig> plan) {
@@ -1237,6 +1253,9 @@ extension KomplekOnboarding on KomplekRepository {
       orderedGuards: ordered,
       shiftConfigs: _shiftConfigs,
       minEndAfterWib: now,
+      previousAssignments: _shiftAssignments
+          .where((a) => a.isPublished)
+          .toList(),
     );
   }
 

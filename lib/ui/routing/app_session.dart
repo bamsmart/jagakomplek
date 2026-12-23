@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
 import 'package:flutter/widgets.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
+import 'package:jaga_komplek/core/utils/server_clock.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/biometric_unlock_service.dart';
@@ -736,9 +737,14 @@ class AppSession extends ChangeNotifier {
     _hydratingSnapshot = true;
     // Titik sinkron berikutnya: saat pemuatan dimulai, bukan selesai, supaya
     // perubahan yang tercatat selama pemuatan tetap terambil lagi.
-    final hydrationStartedUtc = DateTime.now().toUtc();
     try {
+      // Jam server, bukan jam HP: HP yang jamnya maju akan melewatkan
+      // perubahan, misalnya pembayaran yang baru diverifikasi.
+      final serverTime = rpc.getChangesSince(ServerClock.nowUtc());
       final profileRes = await rpc.getMySessionProfile();
+      final serverTimeUtc = (await serverTime).valueOrNull?.serverTimeUtc;
+      if (serverTimeUtc != null) ServerClock.sync(serverTimeUtc);
+      final hydrationStartedUtc = serverTimeUtc ?? ServerClock.nowUtc();
       if (_disposed || epoch != _sessionEpoch) {
         return AppSuccess<KomplekRepository>(_repository);
       }
@@ -951,6 +957,7 @@ class AppSession extends ChangeNotifier {
     }
 
     final delta = deltaRes.valueOrNull!;
+    ServerClock.sync(delta.serverTimeUtc);
     _lastHydratedAtUtc = DateTime.now().toUtc();
     final slices = delta.changedSlices
         .map(SupabaseDataGateway.sliceFromServerName)

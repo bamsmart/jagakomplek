@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:jaga_komplek/core/utils/patrol_qr_code.dart';
 import 'package:jaga_komplek/core/utils/sensitive_redactor.dart';
+import 'package:jaga_komplek/core/utils/server_clock.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
@@ -4630,7 +4631,7 @@ class RemoteDeltaSummary {
     final rawTables = json['changed_tables'];
     final rawSlices = json['changed_slices'];
     return RemoteDeltaSummary(
-      serverTimeUtc: parsed ?? DateTime.now().toUtc(),
+      serverTimeUtc: parsed ?? ServerClock.nowUtc(),
       changedTables: rawTables is List
           ? rawTables.whereType<String>().toSet()
           : const <String>{},
@@ -5075,7 +5076,7 @@ class RemoteInviteRow {
     if (code is! String || kind == null) {
       throw const FormatException('Format respon list_invites tidak valid');
     }
-    final now = DateTime.now().toUtc();
+    final now = ServerClock.nowUtc();
     final used = json['used_at'] != null;
     return RemoteInviteRow(
       code: code,

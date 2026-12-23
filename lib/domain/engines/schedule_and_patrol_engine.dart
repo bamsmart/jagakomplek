@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:jaga_komplek/core/config/complex_config.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
@@ -21,6 +23,28 @@ class ScheduleGenerationReport {
   final int nightShiftDiff;
   final int weekendShiftDiff;
   final bool requiresBalanceReview;
+}
+
+/// Running fairness score of one guard while a schedule is being made.
+class _GuardLoad {
+  double total = 0;
+  double weekend = 0;
+  final Map<ShiftCode, double> byShift = <ShiftCode, double>{};
+
+  void add(ShiftAssignment shift, double amount) {
+    total += amount;
+    final code = shift.shiftConfig.code;
+    byShift[code] = (byShift[code] ?? 0) + amount;
+    if (ScheduleAndPatrolEngine._isWeekend(shift)) weekend += amount;
+  }
+
+  _GuardLoad copy() => _GuardLoad()
+    ..total = total
+    ..weekend = weekend
+    ..byShift.addAll(byShift);
+
+  double get unevenness =>
+      weekend * weekend + byShift.values.fold(0, (sum, v) => sum + v * v);
 }
 
 @immutable
@@ -166,7 +190,12 @@ final class ScheduleAndPatrolEngine {
   /// through [endDateInclusive], honoring the coordinator's chosen guard
   /// rotation order ([orderedGuards]: who starts first, who follows next) and
   /// balancing total shifts, per-shift-type (`pagi/siang/malam`) counts, and
-  /// weekend counts across all active guards (`max - min <= 1`).
+  /// weekend counts across all active guards.
+  ///
+  /// [previousAssignments] is the schedule so far: whoever had more nights or
+  /// weekends last month gets fewer now, and nobody gets a shift right after
+  /// their last one of the old schedule. A slot nobody may take stays in the
+  /// result without a guard.
   AppResult<ScheduleGenerationReport> generateFairSchedule({
     required String complexId,
     required DateTime effectiveStartDate,
@@ -175,6 +204,7 @@ final class ScheduleAndPatrolEngine {
     required List<GuardProfile> orderedGuards,
     required List<ShiftConfig> shiftConfigs,
     DateTime? minEndAfterWib,
+    List<ShiftAssignment> previousAssignments = const <ShiftAssignment>[],
   }) {
     final startDay = DateTime.utc(
       effectiveStartDate.year,
@@ -230,124 +260,349 @@ final class ScheduleAndPatrolEngine {
 
     final totalDays = endDay.difference(startDay).inDays + 1;
     final n = activeGuards.length;
-    final totalCounts = <String, int>{for (final g in activeGuards) g.id: 0};
-    final shiftTypeCounts = <String, Map<ShiftCode, int>>{
-      for (final g in activeGuards)
-        g.id: <ShiftCode, int>{for (final s in shiftConfigs) s.code: 0},
+    final slots = <ShiftAssignment>[
+      for (var dayIdx = 0; dayIdx < totalDays; dayIdx++)
+        for (final shift in shiftConfigs)
+          _emptySlot(complexId, startDay.add(Duration(days: dayIdx)), shift),
+    ];
+    if (minEndAfterWib != null) {
+      slots.removeWhere((s) => !s.endWib.isAfter(minEndAfterWib));
+    }
+    if (slots.isEmpty) {
+      return const AppFailure<ScheduleGenerationReport>(
+        AppException(
+          code: 'INVALID_RANGE',
+          message: 'Semua shift di rentang ini sudah lewat.',
+        ),
+      );
+    }
+
+    final history =
+        previousAssignments
+            .where(
+              (a) =>
+                  a.guardId != null &&
+                  !a.isWeeklyOffSlot &&
+                  a.startWib.isBefore(slots.first.startWib) &&
+                  !a.startWib.isBefore(startDay.subtract(fairnessWindow)),
+            )
+            .toList()
+          ..sort((a, b) => a.startWib.compareTo(b.startWib));
+    final loads = _carriedLoads(history, activeGuards, shiftConfigs);
+
+    // Shift yang sedang berjalan tetap milik satpam yang sudah dijadwalkan.
+    final running = <DateTime, String>{
+      if (minEndAfterWib != null)
+        for (final a in previousAssignments)
+          if (a.guardId != null &&
+              !a.isWeeklyOffSlot &&
+              seenGuardIds.contains(a.guardId) &&
+              !a.startWib.isAfter(minEndAfterWib) &&
+              a.endWib.isAfter(minEndAfterWib))
+            a.startWib: a.guardId!,
     };
-    final nightCounts = <String, int>{for (final g in activeGuards) g.id: 0};
-    final weekendCounts = <String, int>{for (final g in activeGuards) g.id: 0};
 
+    // Dua hari terakhir ikut diperiksa supaya pergantian jadwal tidak membuat
+    // satpam jaga beruntun.
+    final recent = history
+        .where(
+          (a) => a.endWib.isAfter(
+            slots.first.startWib.subtract(const Duration(days: 2)),
+          ),
+        )
+        .toList();
     final assignments = <ShiftAssignment>[];
-    String? previousShiftGuardId;
+    final lockedIdx = <int>{};
+    final guardBefore =
+        recent.isNotEmpty && recent.last.endWib == slots.first.startWib
+        ? recent.last.guardId
+        : null;
+    var previousGuardId = guardBefore;
+    // Putaran pertama mengikuti urutan pilihan koordinator.
+    final opening = <String>[for (final g in activeGuards) g.id];
 
-    for (var dayIdx = 0; dayIdx < totalDays; dayIdx++) {
-      final dateWib = startDay.add(Duration(days: dayIdx));
-      final isWeekend =
-          dateWib.weekday == DateTime.saturday ||
-          dateWib.weekday == DateTime.sunday;
-
-      for (var sIdx = 0; sIdx < shiftConfigs.length; sIdx++) {
-        final shift = shiftConfigs[sIdx];
-        final candidateAssignment = ShiftAssignment(
-          id:
-              'sched_${dateWib.year}_${dateWib.month.toString().padLeft(2, '0')}_'
-              '${dateWib.day}_${shift.code.name}',
-          complexId: complexId,
-          shiftDateWib: dateWib,
-          shiftConfig: shift,
-          guardId: activeGuards.first.id,
-        );
-
-        if (minEndAfterWib != null &&
-            !candidateAssignment.endWib.isAfter(minEndAfterWib)) {
-          continue;
-        }
-
-        // Pick the fairest guard, honoring the chosen rotation order on ties
-        // and avoiding immediate back-to-back shifts when >= 2 guards exist.
-        final rotationOffset = (dayIdx + sIdx) % n;
-        var pool = <int>[for (var i = 0; i < n; i++) (rotationOffset + i) % n];
-        if (n >= 2 && previousShiftGuardId != null) {
-          final nonConsecutive = pool
-              .where((i) => activeGuards[i].id != previousShiftGuardId)
-              .toList();
-          if (nonConsecutive.isNotEmpty) {
-            pool = nonConsecutive;
-          }
-        }
-
-        pool.sort((a, b) {
-          final ga = activeGuards[a].id;
-          final gb = activeGuards[b].id;
-          final totalCmp = (totalCounts[ga] ?? 0).compareTo(
-            totalCounts[gb] ?? 0,
-          );
-          if (totalCmp != 0) return totalCmp;
-
-          final typeCmp = (shiftTypeCounts[ga]?[shift.code] ?? 0).compareTo(
-            shiftTypeCounts[gb]?[shift.code] ?? 0,
-          );
-          if (typeCmp != 0) return typeCmp;
-
-          if (isWeekend) {
-            final wkCmp = (weekendCounts[ga] ?? 0).compareTo(
-              weekendCounts[gb] ?? 0,
-            );
-            if (wkCmp != 0) return wkCmp;
-          }
-          return 0; // preserve rotation order
-        });
-
-        final eligibleIdx = pool.cast<int?>().firstWhere(
-          (i) => validateAssignmentLimits(
-            guardId: activeGuards[i!].id,
-            candidate: candidateAssignment.copyWith(
-              guardId: activeGuards[i].id,
+    bool canTake(String guardId, ShiftAssignment slot) =>
+        validateAssignmentLimits(
+          guardId: guardId,
+          candidate: slot.copyWith(guardId: guardId),
+          existingAssignments: <ShiftAssignment>[
+            ...recent,
+            ...assignments.skip(
+              assignments.length > 9 ? assignments.length - 9 : 0,
             ),
-            existingAssignments: assignments,
-          ).isSuccess,
-          orElse: () => null,
-        );
-        if (eligibleIdx == null) {
-          continue;
-        }
+          ],
+        ).isSuccess;
 
-        final chosen = activeGuards[eligibleIdx];
-        previousShiftGuardId = chosen.id;
-
-        totalCounts[chosen.id] = (totalCounts[chosen.id] ?? 0) + 1;
-        shiftTypeCounts[chosen.id]![shift.code] =
-            (shiftTypeCounts[chosen.id]![shift.code] ?? 0) + 1;
-        if (shift.code == ShiftCode.malam) {
-          nightCounts[chosen.id] = (nightCounts[chosen.id] ?? 0) + 1;
+    for (var idx = 0; idx < slots.length; idx++) {
+      final slot = slots[idx];
+      var chosen = running[slot.startWib];
+      if (chosen != null) {
+        lockedIdx.add(idx);
+        opening.remove(chosen);
+      } else if (opening.isNotEmpty) {
+        chosen = opening
+            .where(
+              (id) => (n == 1 || id != previousGuardId) && canTake(id, slot),
+            )
+            .firstOrNull;
+        if (chosen != null) {
+          lockedIdx.add(idx);
+          opening.remove(chosen);
         }
-        if (isWeekend) {
-          weekendCounts[chosen.id] = (weekendCounts[chosen.id] ?? 0) + 1;
-        }
-
-        assignments.add(candidateAssignment.copyWith(guardId: chosen.id));
       }
+      if (chosen == null) {
+        var pool = <String>[
+          for (var i = 0; i < n; i++) activeGuards[(idx + i) % n].id,
+        ];
+        if (n >= 2) pool = pool.where((id) => id != previousGuardId).toList();
+        // Dua shift di hari yang sama hanya bila satpamnya memang kurang.
+        final free = pool
+            .where(
+              (id) => !_worksThatDay(assignments, idx, id, slot.shiftDateWib),
+            )
+            .toList();
+        if (free.isNotEmpty) pool = free;
+        final order = <String, int>{
+          for (var i = 0; i < pool.length; i++) pool[i]: i,
+        };
+        pool.sort((a, b) {
+          final la = loads[a]!;
+          final lb = loads[b]!;
+          var cmp = la.total.compareTo(lb.total);
+          if (cmp != 0) return cmp;
+          final code = slot.shiftConfig.code;
+          cmp = (la.byShift[code] ?? 0).compareTo(lb.byShift[code] ?? 0);
+          if (cmp != 0) return cmp;
+          if (_isWeekend(slot)) {
+            cmp = la.weekend.compareTo(lb.weekend);
+            if (cmp != 0) return cmp;
+          }
+          return order[a]!.compareTo(order[b]!);
+        });
+        chosen = pool.where((id) => canTake(id, slot)).firstOrNull;
+      }
+      // Tidak ada yang boleh jaga: slot tetap ada supaya terlihat kosong.
+      assignments.add(chosen == null ? slot : slot.copyWith(guardId: chosen));
+      if (chosen != null) loads[chosen]!.add(slot, 1);
+      previousGuardId = chosen;
+    }
+    if (n >= 2) _balanceBySwapping(assignments, lockedIdx, loads, guardBefore);
+
+    int diffOf(double Function(_GuardLoad) valueOf) {
+      final vals = loads.values.map(valueOf).toList()..sort();
+      return (vals.last - vals.first).round();
     }
 
-    int diffOf(Map<String, int> counts) {
-      if (counts.isEmpty) return 0;
-      final vals = counts.values.toList()..sort();
-      return vals.last - vals.first;
-    }
-
-    final nightDiff = diffOf(nightCounts);
-    final weekendDiff = diffOf(weekendCounts);
+    final nightDiff = diffOf((l) => l.byShift[ShiftCode.malam] ?? 0);
+    final weekendDiff = diffOf((l) => l.weekend);
 
     return AppSuccess<ScheduleGenerationReport>(
       ScheduleGenerationReport(
         assignments: assignments,
-        openSlotsForReserve: const <ShiftAssignment>[],
+        openSlotsForReserve: assignments
+            .where((a) => a.guardId == null)
+            .toList(),
         nightShiftDiff: nightDiff,
         weekendShiftDiff: weekendDiff,
-        requiresBalanceReview: nightDiff > 1 || weekendDiff > 1,
+        requiresBalanceReview: nightDiff > 2 || weekendDiff > 2,
       ),
     );
+  }
+
+  /// How far back earlier schedules still count for fairness.
+  static const Duration fairnessWindow = Duration(days: 366);
+
+  /// Largest imbalance carried from earlier schedules, so one guard never has
+  /// to repay months of unfairness at once.
+  static const double _maxCarriedShifts = 1.5;
+
+  static bool _isWeekend(ShiftAssignment a) =>
+      a.shiftDateWib.weekday == DateTime.saturday ||
+      a.shiftDateWib.weekday == DateTime.sunday;
+
+  static ShiftAssignment _emptySlot(
+    String complexId,
+    DateTime dateWib,
+    ShiftConfig shift,
+  ) => ShiftAssignment(
+    id:
+        'sched_${dateWib.year}_${dateWib.month.toString().padLeft(2, '0')}_'
+        '${dateWib.day}_${shift.code.name}',
+    complexId: complexId,
+    shiftDateWib: dateWib,
+    shiftConfig: shift,
+    guardId: null,
+  );
+
+  /// Starting load per guard: how many shifts (total, per kind, weekend) they
+  /// were given above or below an equal share of [history]. Only days on which
+  /// the guard already worked here count, so a new guard starts at zero, and a
+  /// shift taken over by a substitute stays with the planned guard, so leave is
+  /// not punished and helping out is not either.
+  static Map<String, _GuardLoad> _carriedLoads(
+    List<ShiftAssignment> history,
+    List<GuardProfile> guards,
+    List<ShiftConfig> shiftConfigs,
+  ) {
+    final firstSeen = <String, DateTime>{};
+    final lastSeen = <String, DateTime>{};
+    for (final a in history) {
+      final id = a.scheduledGuardId!;
+      // Giliran pertama bisa jatuh beberapa hari setelah jadwal dimulai; itu
+      // bukan satpam baru.
+      firstSeen.putIfAbsent(
+        id,
+        () => a.shiftDateWib.difference(history.first.shiftDateWib).inDays <= 7
+            ? history.first.shiftDateWib
+            : a.shiftDateWib,
+      );
+      lastSeen[id] = a.shiftDateWib;
+    }
+    for (final g in guards) {
+      if (lastSeen.containsKey(g.id)) {
+        lastSeen[g.id] = history.last.shiftDateWib;
+      }
+    }
+    final loads = <String, _GuardLoad>{
+      for (final id in <String>{...firstSeen.keys, ...guards.map((g) => g.id)})
+        id: _GuardLoad(),
+    };
+    for (final a in history) {
+      final present = firstSeen.keys
+          .where(
+            (id) =>
+                !firstSeen[id]!.isAfter(a.shiftDateWib) &&
+                !lastSeen[id]!.isBefore(a.shiftDateWib),
+          )
+          .toList();
+      for (final id in present) {
+        loads[id]!.add(a, -1 / present.length);
+      }
+      loads[a.scheduledGuardId!]!.add(a, 1);
+    }
+    double capped(double v) => v.clamp(-_maxCarriedShifts, _maxCarriedShifts);
+    return <String, _GuardLoad>{
+      for (final g in guards)
+        g.id: _GuardLoad()
+          ..total = capped(loads[g.id]!.total)
+          ..weekend = capped(loads[g.id]!.weekend)
+          ..byShift.addAll(<ShiftCode, double>{
+            for (final s in shiftConfigs)
+              s.code: capped(loads[g.id]!.byShift[s.code] ?? 0),
+          }),
+    };
+  }
+
+  /// Whether [guardId] has another shift than slot [idx] on [date].
+  static bool _worksThatDay(
+    List<ShiftAssignment> assignments,
+    int idx,
+    String guardId,
+    DateTime date,
+  ) {
+    for (var i = idx - 1; i >= 0; i--) {
+      if (assignments[i].shiftDateWib != date) break;
+      if (assignments[i].guardId == guardId) return true;
+    }
+    for (var i = idx + 1; i < assignments.length; i++) {
+      if (assignments[i].shiftDateWib != date) break;
+      if (assignments[i].guardId == guardId) return true;
+    }
+    return false;
+  }
+
+  /// Trades shifts between guards while that makes the night, morning,
+  /// afternoon and weekend shares more equal. Totals per guard never change,
+  /// and nobody ends up with two shifts in a row or an extra double day.
+  static void _balanceBySwapping(
+    List<ShiftAssignment> assignments,
+    Set<int> lockedIdx,
+    Map<String, _GuardLoad> loads,
+    String? guardBefore,
+  ) {
+    double score() =>
+        loads.values.fold<double>(0, (sum, l) => sum + l.unevenness);
+
+    /// Swaps the guards of slots [i] and [j] when the rules allow it and, with
+    /// [onlyIfBetter], when it helps.
+    bool trySwap(int i, int j, {bool onlyIfBetter = true}) {
+      final a = assignments[i];
+      final b = assignments[j];
+      final ga = a.guardId;
+      final gb = b.guardId;
+      if (ga == null || gb == null || ga == gb) return false;
+      if (lockedIdx.contains(i) || lockedIdx.contains(j)) return false;
+      final la = loads[ga]!;
+      final lb = loads[gb]!;
+      final before = la.unevenness + lb.unevenness;
+      void move(ShiftAssignment from, ShiftAssignment to) {
+        la
+          ..add(from, -1)
+          ..add(to, 1);
+        lb
+          ..add(to, -1)
+          ..add(from, 1);
+      }
+
+      move(a, b);
+      if (!onlyIfBetter || la.unevenness + lb.unevenness < before - 1e-6) {
+        bool clashes(int idx, String guardId, ShiftAssignment slot) =>
+            (idx > 0 ? assignments[idx - 1].guardId : guardBefore) == guardId ||
+            (idx + 1 < assignments.length &&
+                assignments[idx + 1].guardId == guardId) ||
+            _worksThatDay(assignments, idx, guardId, slot.shiftDateWib);
+        assignments[i] = a.copyWith(guardId: gb);
+        assignments[j] = b.copyWith(guardId: ga);
+        if (!clashes(i, gb, a) && !clashes(j, ga, b)) return true;
+        assignments[i] = a;
+        assignments[j] = b;
+      }
+      move(b, a);
+      return false;
+    }
+
+    void improve() {
+      for (var pass = 0; pass < 12; pass++) {
+        var improved = false;
+        for (var i = 0; i < assignments.length; i++) {
+          for (var j = i + 1; j < assignments.length; j++) {
+            if (trySwap(i, j)) improved = true;
+          }
+        }
+        if (!improved) return;
+      }
+    }
+
+    improve();
+    if (assignments.length < 3) return;
+    // Kadang tidak ada satu tukaran pun yang membantu padahal susunan lain
+    // lebih adil. Acak sedikit lalu rapikan lagi; benihnya tetap supaya
+    // pratinjau dan jadwal yang terbit selalu sama.
+    final random = Random(assignments.length);
+    for (var round = 0; round < 25; round++) {
+      final malam = loads.values.map((l) => l.byShift[ShiftCode.malam] ?? 0);
+      final pekan = loads.values.map((l) => l.weekend);
+      if (malam.reduce(max) - malam.reduce(min) <= 1.01 &&
+          pekan.reduce(max) - pekan.reduce(min) <= 1.01) {
+        return;
+      }
+      final bestScore = score();
+      final best = List<ShiftAssignment>.of(assignments);
+      final bestLoads = <String, _GuardLoad>{
+        for (final e in loads.entries) e.key: e.value.copy(),
+      };
+      for (var k = 0; k < 12; k++) {
+        trySwap(
+          random.nextInt(assignments.length),
+          random.nextInt(assignments.length),
+          onlyIfBetter: false,
+        );
+      }
+      improve();
+      if (score() < bestScore - 1e-6) continue;
+      assignments.setAll(0, best);
+      loads.addAll(bestLoads);
+    }
   }
 
   /// Validates max 2 consecutive shifts (16h) and mandatory 8h rest afterward.

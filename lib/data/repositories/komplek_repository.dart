@@ -11,6 +11,7 @@ import 'package:jaga_komplek/core/utils/image_hasher.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/patrol_qr_code.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
+import 'package:jaga_komplek/core/utils/server_clock.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
@@ -95,7 +96,7 @@ class KomplekRepository extends ChangeNotifier {
     bool isGuardPostDevice = true,
     List<ComplexInvite> invites = const <ComplexInvite>[],
     ComplexReadiness? serverReadiness,
-  }) : _clock = clock ?? (() => WibDateTime.toWib(DateTime.now())),
+  }) : _clock = clock ?? ServerClock.nowWib,
        _serverReadiness = serverReadiness,
        _config = config,
        _currentUser = currentUser,
@@ -2969,21 +2970,7 @@ class KomplekRepository extends ChangeNotifier {
     );
   }
 
-  DateTime get nowWib => _clock().add(_clockCorrection);
-
-  Duration _clockCorrection = Duration.zero;
-
-  /// True bila jam HP berbeda lebih dari 2 menit dari jam server.
-  bool get isDeviceClockWrong => _clockCorrection != Duration.zero;
-
-  /// Menyamakan jam aplikasi dengan jam server, jadi jam HP yang salah atau
-  /// sengaja diubah tidak menggeser jam absen maupun shift di layar.
-  void syncServerTime(DateTime serverUtc) {
-    final skew = WibDateTime.toWib(serverUtc).difference(_clock());
-    _clockCorrection = skew.abs() > const Duration(minutes: 2)
-        ? skew
-        : Duration.zero;
-  }
+  DateTime get nowWib => _clock();
 
   static AppFailure<T> _fail<T>(String code, String message) =>
       AppFailure<T>(AppException(code: code, message: message));

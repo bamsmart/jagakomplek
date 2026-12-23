@@ -76,7 +76,7 @@ SELECT vault.create_secret('<SUPABASE_ANON_JWT>', 'edge_gateway_jwt');
 -- Cek nama secret yang tersimpan (tanpa mencetak nilainya):
 SELECT name, created_at FROM vault.decrypted_secrets ORDER BY name;
 
--- Pastikan 18 jadwal pg_cron terdaftar (migrasi 0122):
+-- Pastikan 19 jadwal pg_cron terdaftar (migrasi 0122, 0133):
 SELECT app.ensure_cron_schedules();
 ```
 

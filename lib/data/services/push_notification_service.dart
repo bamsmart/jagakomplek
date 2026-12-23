@@ -65,6 +65,7 @@ final class PushRouteResolver {
       'committee_join_rejected' => AppRoute.wargaHome,
       'registration_approved' => AppRoute.wargaHome,
       'registration_rejected' => AppRoute.wargaMenunggu,
+      'schedule_ending' => AppRoute.pengurusTerbitkanJadwal,
       'rating_reminder' => AppRoute.wargaRating,
       'announcement' => AppRoute.wargaPengumuman,
       'complaint' || 'complaint_resolved' => AppRoute.wargaKeluhan,

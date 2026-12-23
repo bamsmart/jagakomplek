@@ -115,11 +115,13 @@ class CashflowAnalyticsEngine {
     final endingBalances = List<int>.filled(months.length, currentBalanceIdr);
     var runningBalance = currentBalanceIdr;
     for (var i = months.length - 1; i >= 0; i--) {
-      endingBalances[i] = runningBalance;
+      // Hanya tampilannya yang dibatasi nol; hitungan mundurnya tetap utuh
+      // supaya bulan-bulan sebelumnya tidak ikut salah.
+      endingBalances[i] = i == months.length - 1 || runningBalance > 0
+          ? runningBalance
+          : 0;
       final key = months[i].isoMonth;
-      final net = (incomeByKey[key] ?? 0) - (expenseByKey[key] ?? 0);
-      final priorBalance = runningBalance - net;
-      runningBalance = priorBalance < 0 ? 0 : priorBalance;
+      runningBalance -= (incomeByKey[key] ?? 0) - (expenseByKey[key] ?? 0);
     }
 
     final points = <CashflowMonthPoint>[

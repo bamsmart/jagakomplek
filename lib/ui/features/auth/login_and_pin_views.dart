@@ -7,6 +7,7 @@ import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/clock_integrity.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
+import 'package:jaga_komplek/core/utils/server_clock.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/biometric_unlock_service.dart';
@@ -1202,7 +1203,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
         }
         ticket = res.valueOrNull;
         if (ticket != null) {
-          widget.repository.syncServerTime(ticket.issuedAtUtc);
+          ServerClock.sync(ticket.issuedAtUtc);
         }
         await _rememberTicket(ticket);
       }
@@ -1388,7 +1389,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
           cloudAttendanceId = outcome.attendanceId;
           cloudAssignmentId = outcome.assignmentId;
           if (outcome.serverTime case final serverTime?) {
-            widget.repository.syncServerTime(serverTime);
+            ServerClock.sync(serverTime);
           }
         }
       } finally {
@@ -1926,7 +1927,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                             canUseAnyway:
                                 _noFaceTries >= _faceTriesBeforeOverride,
                             flagged: _selfieFlagged,
-                            serverClock: widget.repository.isDeviceClockWrong
+                            serverClock: ServerClock.isDeviceClockWrong
                                 ? widget.repository.nowWib
                                 : null,
                             onUseAnyway: _isSubmitting

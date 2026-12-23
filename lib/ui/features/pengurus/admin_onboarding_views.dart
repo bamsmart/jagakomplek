@@ -3117,8 +3117,10 @@ class _GuardScheduleCardState extends State<GuardScheduleCard> {
       for (final g in activeGuards) g.id: g,
     };
     final shiftConfigs = repo.shiftConfigs;
+    final publishedUntil = repo.scheduledUntilWib;
 
     String fairnessSummary = '';
+    String? fairnessWarning;
     if (blocker == null && activeGuards.length > 1) {
       final preview = repo.draftFairScheduleForMonths(
         months,
@@ -3138,7 +3140,16 @@ class _GuardScheduleCardState extends State<GuardScheduleCard> {
             ? '${vals.first}'
             : '${vals.first}–${vals.last}';
         fairnessSummary =
-            'Perkiraan adil: $range shift/satpam · selisih malam ${report.nightShiftDiff} · selisih akhir pekan ${report.weekendShiftDiff}.';
+            'Perkiraan adil: $range shift/satpam · selisih malam ${report.nightShiftDiff} · selisih akhir pekan ${report.weekendShiftDiff}. '
+            'Jatah dari jadwal sebelumnya ikut diseimbangkan.';
+        if (report.requiresBalanceReview) {
+          fairnessWarning = activeGuards.length == 2 && shiftConfigs.length == 2
+              ? 'Dengan 2 satpam dan 2 shift, satu orang akan terus jaga malam '
+                    'karena bertukar berarti jaga lebih dari 16 jam. Supaya '
+                    'adil, pakai 3 shift atau tambah 1 satpam.'
+              : 'Shift malam atau akhir pekan belum rata. Periksa lagi setelah '
+                    'jadwal terbit.';
+        }
       }
     }
 
@@ -3154,11 +3165,28 @@ class _GuardScheduleCardState extends State<GuardScheduleCard> {
           Text(
             blocker ??
                 (activeGuards.length == 1
-                    ? 'Baru 1 satpam: semua shift atas namanya dulu. Buat ulang jadwal setelah satpam bertambah.'
+                    ? 'Baru 1 satpam: dia mendapat semua shift yang masih aman (paling lama 16 jam beruntun), sisanya kosong. Buat ulang jadwal setelah satpam bertambah.'
                     : 'Bergilir adil untuk ${activeGuards.length} satpam, ${months.map((m) => m.fullName).join(' dan ')}. Shift yang sudah lewat tidak diubah.'),
             key: const ValueKey<String>('schedule_hint_text'),
             style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
+          if (publishedUntil != null) ...<Widget>[
+            const SizedBox(height: 6),
+            Text(
+              publishedUntil.isBefore(today)
+                  ? 'Jadwal habis ${WibDateTime.formatDayMonthYear(publishedUntil)}. Satpam belum bisa absen sampai jadwal baru terbit.'
+                  : 'Jadwal sekarang terbit sampai ${WibDateTime.formatDayMonthYear(publishedUntil)}.',
+              key: const ValueKey<String>('schedule_until_text'),
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color:
+                    publishedUntil.isBefore(today.add(const Duration(days: 4)))
+                    ? AppColors.warningText
+                    : AppColors.textSecondary,
+              ),
+            ),
+          ],
           if (blocker == null) ...<Widget>[
             const SizedBox(height: 12),
             Text(
@@ -3290,6 +3318,14 @@ class _GuardScheduleCardState extends State<GuardScheduleCard> {
                     fontWeight: FontWeight.w600,
                     color: AppColors.successText,
                   ),
+                ),
+              ],
+              if (fairnessWarning != null) ...<Widget>[
+                const SizedBox(height: 4),
+                Text(
+                  fairnessWarning,
+                  key: const ValueKey<String>('schedule_fairness_warning'),
+                  style: TextStyle(fontSize: 14, color: AppColors.warningText),
                 ),
               ],
             ],

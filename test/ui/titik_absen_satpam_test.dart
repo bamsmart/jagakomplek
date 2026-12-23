@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
+import 'package:jaga_komplek/core/utils/server_clock.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/biometric_unlock_service.dart';
 import 'package:jaga_komplek/data/services/connectivity_monitor.dart';
@@ -233,6 +234,7 @@ void main() {
   tearDown(() {
     BiometricUnlockService.instance = originalBio;
     SelfieFaceChecker.instance = originalFace;
+    ServerClock.reset();
   });
 
   Future<KomplekRepository> pump(
@@ -527,7 +529,7 @@ void main() {
       };
       final repo = await pumpCheckIn(tester);
       expect(_key('clock_wrong_note'), findsOneWidget);
-      expect(repo.isDeviceClockWrong, isTrue);
+      expect(ServerClock.isDeviceClockWrong, isTrue);
       final drift = repo.nowWib.difference(
         server.add(const Duration(hours: 7)),
       );

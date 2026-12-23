@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:jaga_komplek/core/utils/image_hasher.dart';
+import 'package:jaga_komplek/core/utils/server_clock.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/services/offline_photo_store.dart';
 import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
@@ -2081,7 +2082,7 @@ class SupabaseDataGateway {
   }) async {
     try {
       final all = <Map<String, dynamic>>[];
-      final cutoff = transactionHistoryCutoff(DateTime.now());
+      final cutoff = transactionHistoryCutoff(ServerClock.nowUtc());
       var from = 0;
       while (all.length < fullTableMaxRows) {
         final rows = await _client

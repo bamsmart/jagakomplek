@@ -148,20 +148,24 @@ void main() {
       },
     );
 
-    test('satu satpam mengisi semua shift yang belum lewat', () {
+    test('satu satpam mengisi semua shift yang aman, sisanya kosong', () {
       final repo = _newComplex();
       final guard = repo.addGuardQuick(fullName: 'Pak Andi').valueOrNull!.guard;
       final draft = repo.draftScheduleFor(const BillingMonth(2026, 12));
       expect(draft, isNotEmpty);
-      expect(draft.every((a) => a.guardId == guard.id), isTrue);
+      final filled = draft.where((a) => a.guardId != null).toList();
+      expect(filled.every((a) => a.guardId == guard.id), isTrue);
       expect(
         draft.every((a) => a.endWib.isAfter(repo.nowWib)),
         isTrue,
         reason: 'shift yang sudah lewat tidak dikirim',
       );
       // S-22: 10 Des jam 9: satu satpam maks 2 shift/hari (16 jam + 8 jam istirahat).
-      expect(draft.length, greaterThanOrEqualTo(22 * 2));
-      expect(draft.length, lessThan(22 * 3));
+      expect(filled.length, greaterThanOrEqualTo(22 * 2));
+      expect(filled.length, lessThan(22 * 3));
+      // Slot yang tidak boleh diisi tetap dikirim kosong: kalau tidak, jadwal
+      // lama (mungkin atas nama satpam yang sudah keluar) tertinggal.
+      expect(draft.length, 22 * 3);
     });
 
     test('dua satpam bergiliran', () {
@@ -197,7 +201,9 @@ void main() {
             .addGuardQuick(fullName: 'Pak Andi')
             .valueOrNull!
             .guard;
-        final slot = repo.draftScheduleFor(const BillingMonth(2026, 12)).last;
+        final slot = repo
+            .draftScheduleFor(const BillingMonth(2026, 12))
+            .lastWhere((a) => a.guardId != null);
         final json = scheduleSlotJson(slot);
         expect(json['shift_date'], '2026-12-31');
         expect(json['shift_code'], isIn(ShiftCode.values.map((c) => c.name)));
