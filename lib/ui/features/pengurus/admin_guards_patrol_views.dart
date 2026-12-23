@@ -16,6 +16,7 @@ import 'package:jaga_komplek/ui/core/widgets/note_dialog.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
+import 'package:jaga_komplek/ui/features/pengurus/check_in_point_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/committee_request_cards.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_analytics_view.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_management_pages.dart';
@@ -859,6 +860,13 @@ class _AdminGuardsAndPatrolSectionState
                   },
                   icon: const Icon(Icons.qr_code_2_rounded, size: 16),
                   label: const Text('Buat QR HP Pos'),
+                ),
+                OutlinedButton.icon(
+                  key: const ValueKey<String>('admin_check_in_point_btn'),
+                  onPressed: () =>
+                      unawaited(showCheckInPointSheet(context, repo)),
+                  icon: const Icon(Icons.place_rounded, size: 16),
+                  label: Text(context.l10n.apTitle),
                 ),
                 if (repo.config.featureFlags.qrCheckpoint)
                   OutlinedButton.icon(

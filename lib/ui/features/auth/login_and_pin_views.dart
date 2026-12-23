@@ -16,6 +16,7 @@ import 'package:jaga_komplek/data/services/supabase_data_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
+import 'package:jaga_komplek/domain/models/check_in_point_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
@@ -25,9 +26,11 @@ import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_version_footer.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
+import 'package:jaga_komplek/ui/core/widgets/note_dialog.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
+import 'package:jaga_komplek/ui/features/auth/check_in_point_card.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
@@ -777,6 +780,19 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
   bool _pinVisible = false;
   String? _errorMessage;
 
+  // Titik absen (0131). Server yang memutuskan; layar ini hanya menampilkan.
+  CheckInPointStatus? _pointStatus;
+  CheckInLocationResult? _locationResult;
+  String? _locationErrorCode;
+  bool _locationApproximate = false;
+  bool _checkingLocation = false;
+  Timer? _permitPoll;
+  static const Duration _permitPollInterval = Duration(seconds: 10);
+
+  /// Bila aturan titik absen tidak aktif, GPS yang lambat tidak boleh menahan
+  /// satpam: cukup dicoba sebentar.
+  static const Duration _optionalLocationTimeout = Duration(seconds: 6);
+
   // 1.9 / P3.2: sidik jari/wajah hanya di HP pribadi satpam (bukan HP pos).
   BiometricUnlockService get _biometric => BiometricUnlockService.instance;
   bool _biometricAvailable = false;
@@ -815,10 +831,152 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
     super.didChangeDependencies();
     if (_prefilledPosCode) return;
     _prefilledPosCode = true;
+    unawaited(_loadPointStatus());
     // A `/pos/KODE` link opened from the committee phone's QR.
     final pending = AppSessionScope.maybeOf(context)?.pendingPosPairCode;
     if (pending != null && _pairCodeController.text.isEmpty) {
       _pairCodeController.text = pending;
+    }
+  }
+
+  SupabaseRpcGateway? get _checkInGateway {
+    if (widget.repository.isDemoMode) return null;
+    // HP yang belum dipasangkan belum punya komplek, jadi belum ada aturan.
+    if (widget.repository.boundGuard == null &&
+        !widget.repository.isGuardPostDevice &&
+        !_cloudPosPaired) {
+      return null;
+    }
+    return AppSessionScope.maybeOf(context)?.cloudAuth?.rpcGateway;
+  }
+
+  /// Memuat aturan titik absen dan izin yang sedang berjalan. Gagal memuat
+  /// tidak menghalangi apa pun: Mulai shift tetap diputuskan server.
+  Future<void> _loadPointStatus({LocationFix? fix, String? error}) async {
+    final rpc = _checkInGateway;
+    if (rpc == null) return;
+    final guardId = _selectedGuardId;
+    final res = await rpc.checkInPointStatus(
+      guardId: guardId,
+      fix: fix,
+      locationError: error,
+    );
+    if (!mounted || guardId != _selectedGuardId) return;
+    final status = res.valueOrNull;
+    if (status == null) {
+      if (fix != null || error != null) {
+        setState(() => _errorMessage = res.errorOrNull!.message);
+      }
+      return;
+    }
+    setState(() {
+      _pointStatus = status;
+      // Pengurus baru saja mematikan aturan: penolakan lama tidak berlaku.
+      if (!status.required && !(_locationResult?.isFakeGps ?? false)) {
+        _locationResult = null;
+      }
+      if (status.check case final check?) {
+        // Nomor percobaan yang ditolak tetap disimpan supaya izin masih bisa
+        // diminta setelah cek lokasi berikutnya juga gagal.
+        final previousId = _locationResult?.checkId;
+        _locationResult = check.ok || check.isFakeGps || previousId == null
+            ? check
+            : CheckInLocationResult(
+                ok: false,
+                required: check.required,
+                code: check.code,
+                message: check.message,
+                checkId: previousId,
+                pointName: check.pointName,
+                distanceMeters: check.distanceMeters,
+              );
+      }
+    });
+    if (status.permit?.status == CheckInPermitStatus.pending) {
+      _permitPoll ??= Timer.periodic(
+        _permitPollInterval,
+        (_) => unawaited(_loadPointStatus()),
+      );
+    } else {
+      _permitPoll?.cancel();
+      _permitPoll = null;
+    }
+  }
+
+  /// Membaca GPS untuk absen. Kegagalan tidak dilempar: kodenya dikirim ke
+  /// server, yang memutuskan apakah lokasi memang wajib.
+  Future<LocationFix?> _readCheckInFix() async {
+    LocationFix? fix;
+    String? code;
+    try {
+      final reading = widget.repository.locationService.currentFix();
+      fix = _pointStatus?.required == false
+          ? await reading.timeout(_optionalLocationTimeout)
+          : await reading;
+    } on LocationException catch (e) {
+      code = e.code;
+    } on TimeoutException {
+      code = 'GPS_ERROR';
+    }
+    if (mounted) {
+      setState(() {
+        _locationErrorCode = code;
+        _locationApproximate = fix?.isApproximate ?? false;
+      });
+    }
+    return fix;
+  }
+
+  Future<void> _checkMyLocation() async {
+    if (_checkingLocation || _isSubmitting) return;
+    setState(() {
+      _checkingLocation = true;
+      _errorMessage = null;
+    });
+    try {
+      final fix = await _readCheckInFix();
+      if (!mounted) return;
+      await _loadPointStatus(fix: fix, error: _locationErrorCode);
+    } finally {
+      if (mounted) setState(() => _checkingLocation = false);
+    }
+  }
+
+  Future<void> _openLocationSettings() async {
+    await openLocationSettingsFor(
+      _locationErrorCode == 'GPS_OFF' ? 'GPS_OFF' : 'GPS_DENIED',
+    );
+  }
+
+  Future<void> _requestPermit() async {
+    final checkId = _locationResult?.checkId;
+    final rpc = _checkInGateway;
+    if (checkId == null || rpc == null || _checkingLocation) return;
+    final l10n = context.l10n;
+    final reason = await askNote(
+      context,
+      title: l10n.apGuardAskTitle,
+      message: l10n.apGuardAskBody,
+      label: l10n.apGuardAskReason,
+      confirmLabel: l10n.apGuardAskSend,
+    );
+    if (reason == null || !mounted) return;
+    setState(() {
+      _checkingLocation = true;
+      _errorMessage = null;
+    });
+    try {
+      final res = await rpc.requestCheckInPermit(
+        checkId: checkId,
+        reason: reason,
+      );
+      if (!mounted) return;
+      if (res.isFailure) {
+        setState(() => _errorMessage = res.errorOrNull!.message);
+      }
+      await _loadPointStatus();
+    } finally {
+      if (mounted) setState(() => _checkingLocation = false);
     }
   }
 
@@ -944,6 +1102,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
         _pairedComplexName = pairedInfo.complexName;
         _pairCodeController.clear();
       });
+      unawaited(_loadPointStatus());
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -1019,13 +1178,14 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
 
   @override
   void dispose() {
+    _permitPoll?.cancel();
     _pinController.dispose();
     _pairCodeController.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
-    if (_isSubmitting) return;
+    if (_isSubmitting || _checkingLocation) return;
     if (!(_formKey.currentState?.validate() ?? true)) {
       return;
     }
@@ -1051,22 +1211,10 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
         _errorMessage = null;
       });
       try {
-        LocationFix fix;
-        try {
-          fix = await widget.repository.locationService.currentFix();
-        } on LocationException catch (e) {
-          if (!mounted) return;
-          setState(() => _errorMessage = e.message);
-          return;
-        }
-        if (fix.isMocked) {
-          if (!mounted) return;
-          setState(
-            () => _errorMessage =
-                'Lokasi palsu (Fake GPS) terdeteksi. Matikan aplikasi lokasi palsu lalu coba lagi.',
-          );
-          return;
-        }
+        // Lokasi yang gagal atau palsu tetap dikirim: server menolaknya bila
+        // perlu dan mencatat percobaannya untuk pengurus.
+        final fix = await _readCheckInFix();
+        if (!mounted) return;
         final clockSnap = ClockIntegrityMonitor.instance.capture();
         final opId = SupabaseDataGateway.normalizeOperationUuid(
           'checkin_${guardId}_${clockSnap.deviceWallTimeUtc.millisecondsSinceEpoch}',
@@ -1090,8 +1238,11 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
           guardId: guardId,
           pin: _pinController.text.trim(),
           selfieUrl: uploadRes.valueOrNull!,
-          lat: fix.latitude,
-          lng: fix.longitude,
+          lat: fix?.latitude,
+          lng: fix?.longitude,
+          accuracyMeters: fix?.accuracyMeters,
+          isMockLocation: fix?.isMocked,
+          locationError: _locationErrorCode,
           clientOperationId: opId,
         );
         if (!mounted) return;
@@ -1107,6 +1258,15 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
             if (_usedBiometricPin && _isPinError(err.code)) {
               _usedBiometricPin = false;
               await _forgetStalePin(guardId);
+              return;
+            }
+            if (err is CheckInLocationException) {
+              setState(() {
+                _locationResult = err.result;
+                _usedBiometricPin = false;
+              });
+              // Memuat nama titik dan izin yang mungkin sudah ada.
+              await _loadPointStatus();
               return;
             }
             setState(() => _errorMessage = err.message);
@@ -1368,7 +1528,11 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                                   setState(() {
                                     _selectedGuardId = g.id;
                                     _errorMessage = null;
+                                    // Hasil dan izin milik satpam sebelumnya.
+                                    _locationResult = null;
+                                    _pointStatus = null;
                                   });
+                                  unawaited(_loadPointStatus());
                                 },
                               ),
                             );
@@ -1673,6 +1837,23 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                         ],
                       ),
                     ),
+                    const SizedBox(height: 14),
+                    CheckInPointCard(
+                      status: _pointStatus,
+                      result: _locationResult,
+                      isApproximate: _locationApproximate,
+                      busy: _checkingLocation || _isSubmitting,
+                      onCheck: () => unawaited(_checkMyLocation()),
+                      onRequestPermit: () => unawaited(_requestPermit()),
+                      onRefreshPermit: () => unawaited(_loadPointStatus()),
+                      onOpenSettings:
+                          !kIsWeb &&
+                              (_locationErrorCode == 'GPS_OFF' ||
+                                  _locationErrorCode == 'GPS_DENIED' ||
+                                  _locationApproximate)
+                          ? () => unawaited(_openLocationSettings())
+                          : null,
+                    ),
                     if (_errorMessage != null) ...<Widget>[
                       const SizedBox(height: 10),
                       StatusPill(
@@ -1704,9 +1885,11 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                     const SizedBox(height: 18),
                     AppPrimaryButton(
                       key: const ValueKey<String>('start_shift_btn'),
-                      label: 'Mulai shift',
+                      label: _isSubmitting
+                          ? context.l10n.apStartingShift
+                          : context.l10n.apStartShift,
                       icon: Icons.play_arrow_rounded,
-                      onPressed: _submit,
+                      onPressed: _isSubmitting ? null : _submit,
                     ),
                   ],
                 ),

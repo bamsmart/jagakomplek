@@ -7,7 +7,7 @@ Dokumen ini disiapkan untuk persyaratan Google Play Console (**Data Safety**, **
 ## 1. Data yang Dikumpulkan
 - **Identitas akun**: Nama lengkap, alamat email Google, nomor telepon/WhatsApp, dan alamat rumah (blok & nomor).
 - **Kamera & foto**: Foto bukti transfer iuran, foto nota pengeluaran pengurus, foto keluhan warga, serta foto selfie & patroli satpam.
-- **Lokasi (hanya saat aplikasi digunakan / *foreground only*)**: Koordinat GPS diambil **hanya** saat satpam masuk shift atau mengambil foto titik patroli untuk memverifikasi lokasi di area komplek. Aplikasi **tidak** melacak lokasi latar belakang (*background location*).
+- **Lokasi (hanya saat aplikasi digunakan / *foreground only*)**: Koordinat GPS diambil **hanya** saat satpam masuk shift atau mengambil foto titik patroli untuk memverifikasi lokasi di area komplek. Aplikasi **tidak** melacak lokasi latar belakang (*background location*). Kalau pengurus mengatur titik absen, yang disimpan dari absen masuk adalah **jarak** satpam ke titik itu (90 hari), bukan koordinatnya. Lokasi pengurus dibaca hanya saat ia menekan tombol simpan titik absen, titik patroli, atau cek jarak.
 - **Token notifikasi perangkat (FCM)**: Digunakan semata-mata untuk mengirim alarm darurat, status verifikasi iuran, jadwal shift, dan pengumuman komplek.
 
 ## 2. Penggunaan & Keamanan Data
@@ -16,7 +16,7 @@ Dokumen ini disiapkan untuk persyaratan Google Play Console (**Data Safety**, **
 - Foto patroli & selfie satpam yang berusia > 30 hari diarsipkan ke Google Drive resmi komplek dan dihapus otomatis setelah 90 hari.
 
 ## 3. Ringkasan Deklarasi Google Play Data Safety
-- **Data dikumpulkan**: Nama, Email, Nomor HP, Foto, Lokasi presisi (*foreground* khusus fitur patroli satpam), Log error teknis ringan.
+- **Data dikumpulkan**: Nama, Email, Nomor HP, Foto, Lokasi presisi (*foreground* khusus absen dan patroli satpam, serta pengaturan titiknya oleh pengurus), Log error teknis ringan.
 - **Dibagikan ke pihak ketiga**: Tidak ada (hanya diproses penyedia infrastruktur Firebase Auth/FCM & Supabase untuk menjalankan aplikasi).
 - **Enkripsi saat transit**: Ya (HTTPS/TLS).
 - **Cara pengguna meminta penghapusan data**: Tersedia langsung di dalam aplikasi maupun lewat halaman web.

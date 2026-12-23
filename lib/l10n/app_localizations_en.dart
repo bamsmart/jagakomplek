@@ -3910,4 +3910,322 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moneyDuplicateConfirm => 'Record anyway';
+
+  @override
+  String get apTitle => 'Guard check-in point';
+
+  @override
+  String get apIntro =>
+      'Guards can only start a shift at this point. You may leave it empty; once there is one point, the rule is mandatory right away.';
+
+  @override
+  String get apDemoOnly => 'Check-in points cannot be set in demo mode.';
+
+  @override
+  String get apOffline =>
+      'Not connected to the server. Open again when you are online.';
+
+  @override
+  String get apDefaultName => 'Guard Post';
+
+  @override
+  String get apNameRequired =>
+      'Enter a name first, for example Front Guard Post.';
+
+  @override
+  String get apNameTaken => 'This name is already used. Choose another.';
+
+  @override
+  String get apReadingLocation => 'Reading location...';
+
+  @override
+  String get apSaving => 'Saving...';
+
+  @override
+  String apSaved(String name) {
+    return 'Point $name saved. It applies to the next check-in.';
+  }
+
+  @override
+  String get apStateOff => 'Not set';
+
+  @override
+  String get apStateOn => 'Active and mandatory';
+
+  @override
+  String get apStateOffHint =>
+      'Guards can start a shift without a location check.';
+
+  @override
+  String get apStateOnHint =>
+      'Guards must be at one of these points when pressing Start shift.';
+
+  @override
+  String apWithin(int meters) {
+    return 'Check-in within $meters m';
+  }
+
+  @override
+  String apSavedBy(String name, String time) {
+    return 'Saved by $name, $time';
+  }
+
+  @override
+  String apYouInside(String distance) {
+    return 'You are $distance from this point, within range';
+  }
+
+  @override
+  String apYouOutside(String distance) {
+    return 'You are $distance from this point, out of range';
+  }
+
+  @override
+  String get apTestHere => 'Check the distance from where I am';
+
+  @override
+  String get apEdit => 'Edit';
+
+  @override
+  String get apDelete => 'Delete';
+
+  @override
+  String apDeleteTitle(String name) {
+    return 'Delete point $name?';
+  }
+
+  @override
+  String apDeleteBody(String name) {
+    return 'Guards can no longer check in at $name. The other points stay mandatory.';
+  }
+
+  @override
+  String apDeleted(String name) {
+    return 'Point $name deleted.';
+  }
+
+  @override
+  String get apTurnOffTitle => 'Turn off the check-in point rule?';
+
+  @override
+  String apTurnOffBody(String name) {
+    return '$name is the last point. After deleting it, guards can start a shift without a location check. Other committee members are notified.';
+  }
+
+  @override
+  String get apTurnOff => 'Turn off';
+
+  @override
+  String get apTurnedOff => 'The check-in point rule is off.';
+
+  @override
+  String get apUseCheckpointTitle => 'Use a patrol point\'s location?';
+
+  @override
+  String apUseCheckpointBody(String checkpoint, String name) {
+    return 'The location of patrol point $checkpoint is used for check-in point $name.';
+  }
+
+  @override
+  String get apUse => 'Use';
+
+  @override
+  String get apMaxPoints =>
+      'There are already 5 points, the maximum. Delete one to add another.';
+
+  @override
+  String apEditHeading(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String get apAddFirstHeading => 'Set the check-in point';
+
+  @override
+  String get apAddMoreHeading => 'Add another point';
+
+  @override
+  String get apNameLabel => 'Point name';
+
+  @override
+  String get apNameHint => 'For example Front Guard Post';
+
+  @override
+  String get apRadiusLabel => 'How close must the guard be?';
+
+  @override
+  String apRadiusChip(int meters) {
+    return '$meters m';
+  }
+
+  @override
+  String apRadiusRecommended(int meters) {
+    return '$meters m (recommended)';
+  }
+
+  @override
+  String get apRadiusHint =>
+      'Phone GPS can be off by 5 to 30 m. Use 100 m if the post has a concrete roof or sits between tall buildings.';
+
+  @override
+  String get apSaveHere => 'Save my location as the check-in point';
+
+  @override
+  String get apSaveHereHint =>
+      'Stand at the guard post, then press this button. Once saved, guards must check in at this point.';
+
+  @override
+  String get apSaveEdit => 'Save changes';
+
+  @override
+  String get apMoveHere => 'Move the point to my location';
+
+  @override
+  String get apCancelEdit => 'Cancel editing';
+
+  @override
+  String get apFromCheckpoint =>
+      'Not at the post? Use the location of a saved patrol point:';
+
+  @override
+  String get apHistory => 'Check-in location history';
+
+  @override
+  String get apHistoryHint => 'Last 30 attempts, including rejected ones.';
+
+  @override
+  String get apHistoryEmpty => 'No check-in has been location-checked yet.';
+
+  @override
+  String get apLogOk => 'At the point';
+
+  @override
+  String get apLogPermit => 'With committee permission';
+
+  @override
+  String get apLogFake => 'Rejected: fake location';
+
+  @override
+  String get apLogOutside => 'Rejected: outside the point';
+
+  @override
+  String get apLogInaccurate => 'Rejected: GPS not precise';
+
+  @override
+  String get apLogOldApp => 'Rejected: old app version';
+
+  @override
+  String get apLogNoLocation => 'Location not available';
+
+  @override
+  String apLogDistance(String distance, String point) {
+    return '$distance from $point';
+  }
+
+  @override
+  String apLogPermitBy(String name, String reason) {
+    return 'Allowed by $name. Reason: $reason';
+  }
+
+  @override
+  String get apPermitCardTitle => 'Guard asks to check in outside the point';
+
+  @override
+  String get apPermitCardHint =>
+      'Call to make sure the guard really is at the post. Permission lasts 30 minutes and works once.';
+
+  @override
+  String apPermitReason(String reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String get apPermitAllow => 'Allow once';
+
+  @override
+  String get apPermitOwn =>
+      'This is your own request. Another committee member decides.';
+
+  @override
+  String apPermitApproved(String name) {
+    return '$name may check in once.';
+  }
+
+  @override
+  String apPermitRejected(String name) {
+    return '$name\'s request was rejected.';
+  }
+
+  @override
+  String get apGuardTitle => 'You must check in at this point';
+
+  @override
+  String apGuardPoint(String name, int meters) {
+    return '$name, within $meters m';
+  }
+
+  @override
+  String apGuardInside(String distance, String name) {
+    return '$distance from $name, ready to check in';
+  }
+
+  @override
+  String get apGuardApproximate =>
+      'This phone only allows approximate location. Open the app settings, choose Permissions then Location, and turn on \"Use precise location\".';
+
+  @override
+  String get apGuardPermitOk => 'Permission granted. Press Start shift';
+
+  @override
+  String apGuardPermitOkUntil(String time) {
+    return 'Allowed until $time. Press Start shift';
+  }
+
+  @override
+  String get apGuardPermitWaiting =>
+      'Waiting for the committee. This screen refreshes by itself.';
+
+  @override
+  String get apGuardPermitRefresh => 'Check now';
+
+  @override
+  String get apGuardPermitRejected => 'The earlier request was rejected.';
+
+  @override
+  String get apGuardPermitExpired => 'The earlier permission has expired.';
+
+  @override
+  String get apGuardCheck => 'Check my distance';
+
+  @override
+  String get apGuardCheckAgain => 'Check location again';
+
+  @override
+  String get apGuardOpenSettings => 'Open phone settings';
+
+  @override
+  String get apGuardAskPermit => 'Ask the committee';
+
+  @override
+  String get apGuardAskTitle => 'Ask permission to check in';
+
+  @override
+  String get apGuardAskBody =>
+      'The committee sees your reason and your distance from the point. Permission is for this shift only.';
+
+  @override
+  String get apGuardAskReason => 'Reason, for example broken GPS';
+
+  @override
+  String get apGuardAskSend => 'Send to the committee';
+
+  @override
+  String get apStartShift => 'Start shift';
+
+  @override
+  String get apStartingShift => 'Checking location and check-in...';
+
+  @override
+  String get apGuardPermitAfterTry =>
+      'If GPS keeps failing at the post, press Start shift first. The Ask the committee button then appears here.';
 }

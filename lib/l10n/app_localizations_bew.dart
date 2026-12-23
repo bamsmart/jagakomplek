@@ -3903,4 +3903,322 @@ class AppLocalizationsBew extends AppLocalizations {
 
   @override
   String get moneyDuplicateConfirm => 'Tetep catet';
+
+  @override
+  String get apTitle => 'Titik absen satpam';
+
+  @override
+  String get apIntro =>
+      'Satpam cuman bisa masuk shift kalo ada di titik ini. Boleh dikosongin; begitu ada satu titik, aturannye langsung wajib.';
+
+  @override
+  String get apDemoOnly => 'Di mode demo, titik absen belon bisa diatur.';
+
+  @override
+  String get apOffline =>
+      'Belon nyambung ke server. Buka lagi kalo ada internet.';
+
+  @override
+  String get apDefaultName => 'Pos Satpam';
+
+  @override
+  String get apNameRequired =>
+      'Isi nama titik dulu, misalnye Pos Satpam Depan.';
+
+  @override
+  String get apNameTaken => 'Nama titik ini udah ada. Pake nama laen.';
+
+  @override
+  String get apReadingLocation => 'Baca lokasi...';
+
+  @override
+  String get apSaving => 'Nyimpen...';
+
+  @override
+  String apSaved(String name) {
+    return 'Titik $name kesimpen. Berlaku buat absen berikutnye.';
+  }
+
+  @override
+  String get apStateOff => 'Belon diatur';
+
+  @override
+  String get apStateOn => 'Aktif ame wajib';
+
+  @override
+  String get apStateOffHint =>
+      'Satpam bisa masuk shift tanpa cek titik lokasi.';
+
+  @override
+  String get apStateOnHint =>
+      'Satpam cukup ada di salah satu titik ini pas neken Mulai shift.';
+
+  @override
+  String apWithin(int meters) {
+    return 'Absen dalem jarak $meters m';
+  }
+
+  @override
+  String apSavedBy(String name, String time) {
+    return 'Disimpen $name, $time';
+  }
+
+  @override
+  String apYouInside(String distance) {
+    return 'Ente $distance dari titik ini, di dalem jarak absen';
+  }
+
+  @override
+  String apYouOutside(String distance) {
+    return 'Ente $distance dari titik ini, di luar jarak absen';
+  }
+
+  @override
+  String get apTestHere => 'Coba cek jarak dari tempat aye';
+
+  @override
+  String get apEdit => 'Ubah';
+
+  @override
+  String get apDelete => 'Hapus';
+
+  @override
+  String apDeleteTitle(String name) {
+    return 'Hapus titik $name?';
+  }
+
+  @override
+  String apDeleteBody(String name) {
+    return 'Satpam kagak bisa absen lagi di $name. Titik laen tetep wajib.';
+  }
+
+  @override
+  String apDeleted(String name) {
+    return 'Titik $name dihapus.';
+  }
+
+  @override
+  String get apTurnOffTitle => 'Matiin aturan titik absen?';
+
+  @override
+  String apTurnOffBody(String name) {
+    return '$name titik terakhir. Abis dihapus, satpam bisa masuk shift tanpa cek lokasi. Pengurus laen dikasi tau.';
+  }
+
+  @override
+  String get apTurnOff => 'Matiin';
+
+  @override
+  String get apTurnedOff => 'Aturan titik absen dimatiin.';
+
+  @override
+  String get apUseCheckpointTitle => 'Pake lokasi titik patroli?';
+
+  @override
+  String apUseCheckpointBody(String checkpoint, String name) {
+    return 'Lokasi titik patroli $checkpoint dipake buat titik absen $name.';
+  }
+
+  @override
+  String get apUse => 'Pake';
+
+  @override
+  String get apMaxPoints =>
+      'Udah 5 titik, paling banyak. Hapus salah satu buat nambah.';
+
+  @override
+  String apEditHeading(String name) {
+    return 'Ubah $name';
+  }
+
+  @override
+  String get apAddFirstHeading => 'Atur titik absen';
+
+  @override
+  String get apAddMoreHeading => 'Tambah titik laen';
+
+  @override
+  String get apNameLabel => 'Nama titik';
+
+  @override
+  String get apNameHint => 'Misalnye Pos Satpam Depan';
+
+  @override
+  String get apRadiusLabel => 'Seberapa deket satpam mesti ada?';
+
+  @override
+  String apRadiusChip(int meters) {
+    return '$meters m';
+  }
+
+  @override
+  String apRadiusRecommended(int meters) {
+    return '$meters m (disaranin)';
+  }
+
+  @override
+  String get apRadiusHint =>
+      'GPS HP bisa meleset 5 ampe 30 m. Pake 100 m kalo posnye atep beton atawa di antara gedong tinggi.';
+
+  @override
+  String get apSaveHere => 'Simpen lokasi aye jadi titik absen';
+
+  @override
+  String get apSaveHereHint =>
+      'Berdiri di pos satpam terus teken tombol ini. Abis kesimpen, satpam wajib absen di titik ini.';
+
+  @override
+  String get apSaveEdit => 'Simpen perubahan';
+
+  @override
+  String get apMoveHere => 'Pindahin titik ke lokasi aye';
+
+  @override
+  String get apCancelEdit => 'Kagak jadi ubah';
+
+  @override
+  String get apFromCheckpoint =>
+      'Lagi kagak di pos? Pake lokasi titik patroli yang udah kesimpen:';
+
+  @override
+  String get apHistory => 'Riwayat lokasi absen';
+
+  @override
+  String get apHistoryHint => '30 percobaan terakhir, termasuk yang ditolak.';
+
+  @override
+  String get apHistoryEmpty => 'Belon ada absen yang dicek lokasinye.';
+
+  @override
+  String get apLogOk => 'Di titik absen';
+
+  @override
+  String get apLogPermit => 'Pake izin pengurus';
+
+  @override
+  String get apLogFake => 'Ditolak: lokasi palsu';
+
+  @override
+  String get apLogOutside => 'Ditolak: di luar titik';
+
+  @override
+  String get apLogInaccurate => 'Ditolak: GPS kurang tepat';
+
+  @override
+  String get apLogOldApp => 'Ditolak: aplikasi versi lama';
+
+  @override
+  String get apLogNoLocation => 'Lokasi kagak kebaca';
+
+  @override
+  String apLogDistance(String distance, String point) {
+    return '$distance dari $point';
+  }
+
+  @override
+  String apLogPermitBy(String name, String reason) {
+    return 'Diizinin $name. Alesan: $reason';
+  }
+
+  @override
+  String get apPermitCardTitle => 'Satpam minta izin absen di luar titik';
+
+  @override
+  String get apPermitCardHint =>
+      'Telepon dulu biar yakin satpam emang di pos. Izin berlaku 30 menit ame cuman sekali.';
+
+  @override
+  String apPermitReason(String reason) {
+    return 'Alesan: $reason';
+  }
+
+  @override
+  String get apPermitAllow => 'Izinin sekali';
+
+  @override
+  String get apPermitOwn =>
+      'Ini permintaan ente sendiri. Pengurus laen yang mutusin.';
+
+  @override
+  String apPermitApproved(String name) {
+    return '$name diizinin absen sekali.';
+  }
+
+  @override
+  String apPermitRejected(String name) {
+    return 'Permintaan $name ditolak.';
+  }
+
+  @override
+  String get apGuardTitle => 'Absen mesti di titik ini';
+
+  @override
+  String apGuardPoint(String name, int meters) {
+    return '$name, dalem jarak $meters m';
+  }
+
+  @override
+  String apGuardInside(String distance, String name) {
+    return '$distance dari $name, siap absen';
+  }
+
+  @override
+  String get apGuardApproximate =>
+      'Izin lokasi HP ini masih \"Perkiraan\". Buka pengaturan aplikasi, pilih Izin terus Lokasi, ame nyalain \"Gunakan lokasi akurat\".';
+
+  @override
+  String get apGuardPermitOk => 'Pengurus ngizinin. Teken Mulai shift';
+
+  @override
+  String apGuardPermitOkUntil(String time) {
+    return 'Diizinin ampe $time. Teken Mulai shift';
+  }
+
+  @override
+  String get apGuardPermitWaiting =>
+      'Nungguin izin pengurus. Layar ini muat ulang sendiri.';
+
+  @override
+  String get apGuardPermitRefresh => 'Cek izin';
+
+  @override
+  String get apGuardPermitRejected => 'Izin sebelonnye ditolak pengurus.';
+
+  @override
+  String get apGuardPermitExpired => 'Izin sebelonnye udah lewat waktu.';
+
+  @override
+  String get apGuardCheck => 'Cek jarak aye';
+
+  @override
+  String get apGuardCheckAgain => 'Cek lokasi lagi';
+
+  @override
+  String get apGuardOpenSettings => 'Buka pengaturan HP';
+
+  @override
+  String get apGuardAskPermit => 'Minta izin pengurus';
+
+  @override
+  String get apGuardAskTitle => 'Minta izin absen';
+
+  @override
+  String get apGuardAskBody =>
+      'Pengurus ngeliat alesan ame jarak ente dari titik absen. Izin cuman buat shift ini.';
+
+  @override
+  String get apGuardAskReason => 'Alesan, misalnye GPS HP rusak';
+
+  @override
+  String get apGuardAskSend => 'Kirim ke pengurus';
+
+  @override
+  String get apStartShift => 'Mulai shift';
+
+  @override
+  String get apStartingShift => 'Meriksa lokasi ame absen...';
+
+  @override
+  String get apGuardPermitAfterTry =>
+      'Kalo GPS tetep gagal di pos, teken Mulai shift dulu. Abis itu tombol Minta izin pengurus nongol di sini.';
 }

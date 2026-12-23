@@ -59,7 +59,7 @@ Tanggal diperbarui: 23 Desember 2026 (tabel 1A dan 1B mencakup migrasi `0001`–
 | Satpam, Shift & Analitik (`complex_setup_view.dart`, `guard_readiness_actions.dart`, `guard_analytics_view.dart`, `admin_onboarding_views.dart`) | `set_shift_configs`, `publish_shift_schedule`, `add_guard_quick`, `accept_guard_invite`, `reset_guard_pin`, `set_guard_rate`, `assign_shift_guard`, `guard_end_shift`, `upsert_checkpoint`, `deactivate_checkpoint`, `guard_schedule_analytics`, `create_pos_pairing_code`, `pair_pos_device`, `revoke_pos_device` | **Cloud** |
 | Sistem & Akun (`admin_governance_setup_views.dart`, `app_session.dart`) | `get_system_capacity_metrics`, `request_account_deletion`, `my_complexes`, `switch_active_complex`, `get_my_session_profile`, `upsert_push_token`, `delete_push_token`, `log_client_error` | **Cloud** |
 
-### 1C. RPC serah terima jabatan, keamanan, onboarding, & pemantapan (`0078`–`0130`)
+### 1C. RPC serah terima jabatan, keamanan, onboarding, & pemantapan (`0078`–`0131`)
 
 Semua dipanggil lewat `SupabaseRpcGateway`, kecuali `list_contacts` dan `list_shared_committee_houses` yang lewat `supabase_data_gateway.dart`.
 
@@ -84,12 +84,13 @@ Semua dipanggil lewat `SupabaseRpcGateway`, kecuali `list_contacts` dan `list_sh
 | Ubah nama perumahan | `rename_complex` | `0125` |
 | Catat iuran oleh pengurus (Transfer WA multi-bulan, Tunai, bukti `payment-proofs`, pembatalan `<24j` & `>24j` AB-26) | `record_committee_payment`, `reverse_committee_payment` (terintegrasi `decide_finance_approval` & kuota pengurus `200/hari`) | `0126` |
 | Migrasi komplek lama & tunggakan sebelum aplikasi (ML-01..ML-08) | `set_complex_cutoff_month`, `confirm_no_legacy_arrears`, `upsert_house_legacy_bills`, `batch_save_legacy_arrears`, `exempt_or_adjust_legacy_bill` (setelah kunci masuk `decide_finance_approval` jenis `legacy_bill_adjust`), `submit_legacy_dispute`, `decide_legacy_dispute`, `get_yearly_house_status_matrix`; tabel `legacy_bill_disputes` ikut realtime & delta sync; `lock_initial_setup` menolak bila masih ada sanggahan | `0127` |
+| Titik lokasi absen satpam ([use case](usecase/Absen_satpam.md)) | `list_check_in_points`, `save_check_in_point`, `delete_check_in_point`, `check_in_point_status`, `request_check_in_permit`, `list_check_in_permits`, `decide_check_in_permit`, `list_check_in_locations`; `guard_check_in` menerima `p_accuracy_meters`, `p_is_mock`, `p_location_error` | `0131` |
 
 ---
 
 ## 2. Catatan Cakupan & Ketahanan Sinkronisasi
 
-- Seluruh aksi operasional utama pada `KomplekRepository` dan UI kini sudah memiliki jalur RPC ke Supabase (`0001`–`0130`). *(Catatan: `applyRateChangeProposal` memakai `set_fee_rate` yang dipanggil langsung dari dialog UI).*
+- Seluruh aksi operasional utama pada `KomplekRepository` dan UI kini sudah memiliki jalur RPC ke Supabase (`0001`–`0131`). *(Catatan: `applyRateChangeProposal` memakai `set_fee_rate` yang dipanggil langsung dari dialog UI).*
 - **Audit putaran 2 (21 Des 2026):** aksi satpam di atas pindah ke server (`0128`); di mode produksi tanpa koneksi server, layar satpam, jadwal, migrasi tunggakan lama, dan masuk shift menolak dengan `SERVER_NOT_READY` alih-alih menyimpan di HP saja; bukti bayar yang masih antre tetap "menunggu verifikasi" setelah sinkron; foto yang masih antre tidak pernah dibuang saat penyimpanan foto penuh (Android & Web); patch realtime/delta membatalkan pengembalian data optimistik yang lebih lama, dan kegagalan tulis memicu muat ulang penuh.
 - **Audit putaran 3 (21 Des 2026):** sisa jalur "simpan di HP saja" di mode produksi tanpa koneksi server ditutup: ubah alamat/status rumah, pengaturan shift (setup awal dan Pengurus), cabut undangan pengurus, ganti kode gabung warga, serta terima undangan pengurus dan satpam kini menolak dengan `SERVER_NOT_READY`. Saat membuat komplek, kegagalan `set_dues_period` (masa iuran < 12 bulan) tidak lagi diabaikan. Tes penjaga `test/data/repository_write_paths_test.dart` (A6) memeriksa setiap fungsi publik `KomplekRepository` yang memanggil `notifyListeners`: harus lewat hook cloud, antrean offline, batas mode demo, atau tercatat sebagai cermin lokal beserta layar yang memanggil RPC-nya.
 - **Audit putaran 4 pra-rilis (23 Des 2026, migrasi `0129`):**
@@ -107,3 +108,7 @@ Semua dipanggil lewat `SupabaseRpcGateway`, kecuali `list_contacts` dan `list_sh
   - Saldo awal berarti saldo hari pengisian: transaksi yang sudah tercatat tidak ditambahkan lagi.
   - Saldo rumah otomatis memotong tagihan yang belum lunas (trigger di `house_credits` dan `bills`), dan ditarik lagi bila pembayarannya dibatalkan.
   - Bukti yang menunggu tetap melunasi tagihan yang sempat kembali `unpaid`; rumah lunas pra-aplikasi tidak ditagih lagi; kasbon butuh rekening dan potongannya dibatasi sisa kasbon.
+- **Titik lokasi absen satpam (23 Des 2026, migrasi `0131`):**
+  - Opsional. Selama pengurus belum mengatur titik, absen masuk berjalan seperti sebelumnya. Begitu ada satu titik, `guard_check_in` hanya menerima absen di dalam jarak titik itu atau dengan izin sekali pakai dari pengurus.
+  - Tabel `app.check_in_points`, `app.check_in_location_checks`, dan `app.check_in_permits` tidak terbuka lewat API tabel dan tidak ikut delta sync; aplikasi membacanya hanya lewat RPC di atas.
+  - Aplikasi baru yang tersambung ke server lama jatuh kembali ke `guard_check_in` versi lama, jadi absen tidak berhenti saat migrasi belum dipasang.

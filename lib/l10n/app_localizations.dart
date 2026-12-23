@@ -6570,6 +6570,528 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Tetap catat'**
   String get moneyDuplicateConfirm;
+
+  /// No description provided for @apTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Titik absen satpam'**
+  String get apTitle;
+
+  /// No description provided for @apIntro.
+  ///
+  /// In id, this message translates to:
+  /// **'Satpam hanya bisa masuk shift kalau berada di titik ini. Boleh dikosongkan; begitu ada satu titik, aturannya langsung wajib.'**
+  String get apIntro;
+
+  /// No description provided for @apDemoOnly.
+  ///
+  /// In id, this message translates to:
+  /// **'Di mode demo, titik absen belum bisa diatur.'**
+  String get apDemoOnly;
+
+  /// No description provided for @apOffline.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum tersambung ke server. Buka lagi saat ada internet.'**
+  String get apOffline;
+
+  /// No description provided for @apDefaultName.
+  ///
+  /// In id, this message translates to:
+  /// **'Pos Satpam'**
+  String get apDefaultName;
+
+  /// No description provided for @apNameRequired.
+  ///
+  /// In id, this message translates to:
+  /// **'Isi nama titik dulu, misalnya Pos Satpam Depan.'**
+  String get apNameRequired;
+
+  /// No description provided for @apNameTaken.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama titik ini sudah ada. Pakai nama lain.'**
+  String get apNameTaken;
+
+  /// No description provided for @apReadingLocation.
+  ///
+  /// In id, this message translates to:
+  /// **'Membaca lokasi...'**
+  String get apReadingLocation;
+
+  /// No description provided for @apSaving.
+  ///
+  /// In id, this message translates to:
+  /// **'Menyimpan...'**
+  String get apSaving;
+
+  /// No description provided for @apSaved.
+  ///
+  /// In id, this message translates to:
+  /// **'Titik {name} tersimpan. Berlaku untuk absen berikutnya.'**
+  String apSaved(String name);
+
+  /// No description provided for @apStateOff.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum diatur'**
+  String get apStateOff;
+
+  /// No description provided for @apStateOn.
+  ///
+  /// In id, this message translates to:
+  /// **'Aktif dan wajib'**
+  String get apStateOn;
+
+  /// No description provided for @apStateOffHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Satpam bisa masuk shift tanpa cek titik lokasi.'**
+  String get apStateOffHint;
+
+  /// No description provided for @apStateOnHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Satpam cukup berada di salah satu titik ini saat menekan Mulai shift.'**
+  String get apStateOnHint;
+
+  /// No description provided for @apWithin.
+  ///
+  /// In id, this message translates to:
+  /// **'Absen dalam jarak {meters} m'**
+  String apWithin(int meters);
+
+  /// No description provided for @apSavedBy.
+  ///
+  /// In id, this message translates to:
+  /// **'Disimpan {name}, {time}'**
+  String apSavedBy(String name, String time);
+
+  /// No description provided for @apYouInside.
+  ///
+  /// In id, this message translates to:
+  /// **'Anda {distance} dari titik ini, di dalam jarak absen'**
+  String apYouInside(String distance);
+
+  /// No description provided for @apYouOutside.
+  ///
+  /// In id, this message translates to:
+  /// **'Anda {distance} dari titik ini, di luar jarak absen'**
+  String apYouOutside(String distance);
+
+  /// No description provided for @apTestHere.
+  ///
+  /// In id, this message translates to:
+  /// **'Coba cek jarak dari tempat saya'**
+  String get apTestHere;
+
+  /// No description provided for @apEdit.
+  ///
+  /// In id, this message translates to:
+  /// **'Ubah'**
+  String get apEdit;
+
+  /// No description provided for @apDelete.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus'**
+  String get apDelete;
+
+  /// No description provided for @apDeleteTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus titik {name}?'**
+  String apDeleteTitle(String name);
+
+  /// No description provided for @apDeleteBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Satpam tidak bisa lagi absen di {name}. Titik lain tetap wajib.'**
+  String apDeleteBody(String name);
+
+  /// No description provided for @apDeleted.
+  ///
+  /// In id, this message translates to:
+  /// **'Titik {name} dihapus.'**
+  String apDeleted(String name);
+
+  /// No description provided for @apTurnOffTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Matikan aturan titik absen?'**
+  String get apTurnOffTitle;
+
+  /// No description provided for @apTurnOffBody.
+  ///
+  /// In id, this message translates to:
+  /// **'{name} adalah titik terakhir. Setelah dihapus, satpam bisa masuk shift tanpa cek lokasi. Pengurus lain diberi tahu.'**
+  String apTurnOffBody(String name);
+
+  /// No description provided for @apTurnOff.
+  ///
+  /// In id, this message translates to:
+  /// **'Matikan'**
+  String get apTurnOff;
+
+  /// No description provided for @apTurnedOff.
+  ///
+  /// In id, this message translates to:
+  /// **'Aturan titik absen dimatikan.'**
+  String get apTurnedOff;
+
+  /// No description provided for @apUseCheckpointTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pakai lokasi titik patroli?'**
+  String get apUseCheckpointTitle;
+
+  /// No description provided for @apUseCheckpointBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Lokasi titik patroli {checkpoint} dipakai untuk titik absen {name}.'**
+  String apUseCheckpointBody(String checkpoint, String name);
+
+  /// No description provided for @apUse.
+  ///
+  /// In id, this message translates to:
+  /// **'Pakai'**
+  String get apUse;
+
+  /// No description provided for @apMaxPoints.
+  ///
+  /// In id, this message translates to:
+  /// **'Sudah 5 titik, jumlah paling banyak. Hapus salah satu untuk menambah.'**
+  String get apMaxPoints;
+
+  /// No description provided for @apEditHeading.
+  ///
+  /// In id, this message translates to:
+  /// **'Ubah {name}'**
+  String apEditHeading(String name);
+
+  /// No description provided for @apAddFirstHeading.
+  ///
+  /// In id, this message translates to:
+  /// **'Atur titik absen'**
+  String get apAddFirstHeading;
+
+  /// No description provided for @apAddMoreHeading.
+  ///
+  /// In id, this message translates to:
+  /// **'Tambah titik lain'**
+  String get apAddMoreHeading;
+
+  /// No description provided for @apNameLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama titik'**
+  String get apNameLabel;
+
+  /// No description provided for @apNameHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Misalnya Pos Satpam Depan'**
+  String get apNameHint;
+
+  /// No description provided for @apRadiusLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Seberapa dekat satpam harus berada?'**
+  String get apRadiusLabel;
+
+  /// No description provided for @apRadiusChip.
+  ///
+  /// In id, this message translates to:
+  /// **'{meters} m'**
+  String apRadiusChip(int meters);
+
+  /// No description provided for @apRadiusRecommended.
+  ///
+  /// In id, this message translates to:
+  /// **'{meters} m (disarankan)'**
+  String apRadiusRecommended(int meters);
+
+  /// No description provided for @apRadiusHint.
+  ///
+  /// In id, this message translates to:
+  /// **'GPS HP bisa meleset 5 sampai 30 m. Pakai 100 m kalau pos beratap beton atau di antara bangunan tinggi.'**
+  String get apRadiusHint;
+
+  /// No description provided for @apSaveHere.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan lokasi saya sebagai titik absen'**
+  String get apSaveHere;
+
+  /// No description provided for @apSaveHereHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Berdiri di pos satpam lalu tekan tombol ini. Setelah tersimpan, satpam wajib absen di titik ini.'**
+  String get apSaveHereHint;
+
+  /// No description provided for @apSaveEdit.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan perubahan'**
+  String get apSaveEdit;
+
+  /// No description provided for @apMoveHere.
+  ///
+  /// In id, this message translates to:
+  /// **'Pindahkan titik ke lokasi saya'**
+  String get apMoveHere;
+
+  /// No description provided for @apCancelEdit.
+  ///
+  /// In id, this message translates to:
+  /// **'Batal ubah'**
+  String get apCancelEdit;
+
+  /// No description provided for @apFromCheckpoint.
+  ///
+  /// In id, this message translates to:
+  /// **'Sedang tidak di pos? Pakai lokasi titik patroli yang sudah tersimpan:'**
+  String get apFromCheckpoint;
+
+  /// No description provided for @apHistory.
+  ///
+  /// In id, this message translates to:
+  /// **'Riwayat lokasi absen'**
+  String get apHistory;
+
+  /// No description provided for @apHistoryHint.
+  ///
+  /// In id, this message translates to:
+  /// **'30 percobaan terakhir, termasuk yang ditolak.'**
+  String get apHistoryHint;
+
+  /// No description provided for @apHistoryEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada absen yang dicek lokasinya.'**
+  String get apHistoryEmpty;
+
+  /// No description provided for @apLogOk.
+  ///
+  /// In id, this message translates to:
+  /// **'Di titik absen'**
+  String get apLogOk;
+
+  /// No description provided for @apLogPermit.
+  ///
+  /// In id, this message translates to:
+  /// **'Dengan izin pengurus'**
+  String get apLogPermit;
+
+  /// No description provided for @apLogFake.
+  ///
+  /// In id, this message translates to:
+  /// **'Ditolak: lokasi palsu'**
+  String get apLogFake;
+
+  /// No description provided for @apLogOutside.
+  ///
+  /// In id, this message translates to:
+  /// **'Ditolak: di luar titik'**
+  String get apLogOutside;
+
+  /// No description provided for @apLogInaccurate.
+  ///
+  /// In id, this message translates to:
+  /// **'Ditolak: GPS kurang tepat'**
+  String get apLogInaccurate;
+
+  /// No description provided for @apLogOldApp.
+  ///
+  /// In id, this message translates to:
+  /// **'Ditolak: aplikasi versi lama'**
+  String get apLogOldApp;
+
+  /// No description provided for @apLogNoLocation.
+  ///
+  /// In id, this message translates to:
+  /// **'Lokasi tidak terbaca'**
+  String get apLogNoLocation;
+
+  /// No description provided for @apLogDistance.
+  ///
+  /// In id, this message translates to:
+  /// **'{distance} dari {point}'**
+  String apLogDistance(String distance, String point);
+
+  /// No description provided for @apLogPermitBy.
+  ///
+  /// In id, this message translates to:
+  /// **'Diizinkan {name}. Alasan: {reason}'**
+  String apLogPermitBy(String name, String reason);
+
+  /// No description provided for @apPermitCardTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Satpam minta izin absen di luar titik'**
+  String get apPermitCardTitle;
+
+  /// No description provided for @apPermitCardHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Pastikan lewat telepon bahwa satpam memang di pos. Izin berlaku 30 menit dan hanya sekali.'**
+  String get apPermitCardHint;
+
+  /// No description provided for @apPermitReason.
+  ///
+  /// In id, this message translates to:
+  /// **'Alasan: {reason}'**
+  String apPermitReason(String reason);
+
+  /// No description provided for @apPermitAllow.
+  ///
+  /// In id, this message translates to:
+  /// **'Izinkan sekali'**
+  String get apPermitAllow;
+
+  /// No description provided for @apPermitOwn.
+  ///
+  /// In id, this message translates to:
+  /// **'Ini permintaan Anda sendiri. Pengurus lain yang memutuskan.'**
+  String get apPermitOwn;
+
+  /// No description provided for @apPermitApproved.
+  ///
+  /// In id, this message translates to:
+  /// **'{name} diizinkan absen sekali.'**
+  String apPermitApproved(String name);
+
+  /// No description provided for @apPermitRejected.
+  ///
+  /// In id, this message translates to:
+  /// **'Permintaan {name} ditolak.'**
+  String apPermitRejected(String name);
+
+  /// No description provided for @apGuardTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Absen harus di titik ini'**
+  String get apGuardTitle;
+
+  /// No description provided for @apGuardPoint.
+  ///
+  /// In id, this message translates to:
+  /// **'{name}, dalam jarak {meters} m'**
+  String apGuardPoint(String name, int meters);
+
+  /// No description provided for @apGuardInside.
+  ///
+  /// In id, this message translates to:
+  /// **'{distance} dari {name}, siap absen'**
+  String apGuardInside(String distance, String name);
+
+  /// No description provided for @apGuardApproximate.
+  ///
+  /// In id, this message translates to:
+  /// **'Izin lokasi HP ini masih \"Perkiraan\". Buka pengaturan aplikasi, pilih Izin lalu Lokasi, dan nyalakan \"Gunakan lokasi akurat\".'**
+  String get apGuardApproximate;
+
+  /// No description provided for @apGuardPermitOk.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengurus mengizinkan. Tekan Mulai shift'**
+  String get apGuardPermitOk;
+
+  /// No description provided for @apGuardPermitOkUntil.
+  ///
+  /// In id, this message translates to:
+  /// **'Diizinkan sampai {time}. Tekan Mulai shift'**
+  String apGuardPermitOkUntil(String time);
+
+  /// No description provided for @apGuardPermitWaiting.
+  ///
+  /// In id, this message translates to:
+  /// **'Menunggu izin pengurus. Layar ini memuat ulang sendiri.'**
+  String get apGuardPermitWaiting;
+
+  /// No description provided for @apGuardPermitRefresh.
+  ///
+  /// In id, this message translates to:
+  /// **'Cek izin'**
+  String get apGuardPermitRefresh;
+
+  /// No description provided for @apGuardPermitRejected.
+  ///
+  /// In id, this message translates to:
+  /// **'Izin sebelumnya ditolak pengurus.'**
+  String get apGuardPermitRejected;
+
+  /// No description provided for @apGuardPermitExpired.
+  ///
+  /// In id, this message translates to:
+  /// **'Izin sebelumnya sudah lewat waktu.'**
+  String get apGuardPermitExpired;
+
+  /// No description provided for @apGuardCheck.
+  ///
+  /// In id, this message translates to:
+  /// **'Cek jarak saya'**
+  String get apGuardCheck;
+
+  /// No description provided for @apGuardCheckAgain.
+  ///
+  /// In id, this message translates to:
+  /// **'Cek lokasi lagi'**
+  String get apGuardCheckAgain;
+
+  /// No description provided for @apGuardOpenSettings.
+  ///
+  /// In id, this message translates to:
+  /// **'Buka pengaturan HP'**
+  String get apGuardOpenSettings;
+
+  /// No description provided for @apGuardAskPermit.
+  ///
+  /// In id, this message translates to:
+  /// **'Minta izin pengurus'**
+  String get apGuardAskPermit;
+
+  /// No description provided for @apGuardAskTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Minta izin absen'**
+  String get apGuardAskTitle;
+
+  /// No description provided for @apGuardAskBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengurus melihat alasan dan jarak Anda dari titik absen. Izin hanya untuk shift ini.'**
+  String get apGuardAskBody;
+
+  /// No description provided for @apGuardAskReason.
+  ///
+  /// In id, this message translates to:
+  /// **'Alasan, misalnya GPS HP rusak'**
+  String get apGuardAskReason;
+
+  /// No description provided for @apGuardAskSend.
+  ///
+  /// In id, this message translates to:
+  /// **'Kirim ke pengurus'**
+  String get apGuardAskSend;
+
+  /// No description provided for @apStartShift.
+  ///
+  /// In id, this message translates to:
+  /// **'Mulai shift'**
+  String get apStartShift;
+
+  /// No description provided for @apStartingShift.
+  ///
+  /// In id, this message translates to:
+  /// **'Memeriksa lokasi dan absen...'**
+  String get apStartingShift;
+
+  /// No description provided for @apGuardPermitAfterTry.
+  ///
+  /// In id, this message translates to:
+  /// **'Kalau GPS tetap gagal di pos, tekan Mulai shift dulu. Setelah itu tombol Minta izin pengurus muncul di sini.'**
+  String get apGuardPermitAfterTry;
 }
 
 class _AppLocalizationsDelegate

@@ -27,6 +27,7 @@ import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/house_has_committee_dialog.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_legacy_migration_view.dart';
+import 'package:jaga_komplek/ui/features/pengurus/check_in_point_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
@@ -231,6 +232,10 @@ class ComplexReadinessCard extends StatelessWidget {
       ReadinessItem.wargaPertama => (
         'Buka',
         () => nav.selectAdminSection('Rumah & warga'),
+      ),
+      ReadinessItem.titikAbsen => (
+        done ? 'Lihat' : 'Atur',
+        () => showCheckInPointSheet(context, repository),
       ),
       ReadinessItem.tunggakanLama => (
         'Buka',

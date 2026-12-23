@@ -3911,4 +3911,322 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get moneyDuplicateConfirm => 'Tetep cathet';
+
+  @override
+  String get apTitle => 'Titik absen satpam';
+
+  @override
+  String get apIntro =>
+      'Satpam mung bisa mlebu shift yen ana ing titik iki. Oleh dikosongake; yen wis ana siji titik, aturane langsung wajib.';
+
+  @override
+  String get apDemoOnly => 'Ing mode demo, titik absen durung bisa diatur.';
+
+  @override
+  String get apOffline =>
+      'Durung nyambung menyang server. Bukak maneh yen ana internet.';
+
+  @override
+  String get apDefaultName => 'Pos Satpam';
+
+  @override
+  String get apNameRequired =>
+      'Isi jeneng titik dhisik, upamane Pos Satpam Ngarep.';
+
+  @override
+  String get apNameTaken => 'Jeneng titik iki wis ana. Nganggo jeneng liyane.';
+
+  @override
+  String get apReadingLocation => 'Maca lokasi...';
+
+  @override
+  String get apSaving => 'Nyimpen...';
+
+  @override
+  String apSaved(String name) {
+    return 'Titik $name kasimpen. Lumaku kanggo absen sabanjure.';
+  }
+
+  @override
+  String get apStateOff => 'Durung diatur';
+
+  @override
+  String get apStateOn => 'Aktif lan wajib';
+
+  @override
+  String get apStateOffHint =>
+      'Satpam bisa mlebu shift tanpa priksa titik lokasi.';
+
+  @override
+  String get apStateOnHint =>
+      'Satpam cukup ana ing salah siji titik iki nalika mencet Mulai shift.';
+
+  @override
+  String apWithin(int meters) {
+    return 'Absen ing jarak $meters m';
+  }
+
+  @override
+  String apSavedBy(String name, String time) {
+    return 'Disimpen $name, $time';
+  }
+
+  @override
+  String apYouInside(String distance) {
+    return 'Sampeyan $distance saka titik iki, ing njero jarak absen';
+  }
+
+  @override
+  String apYouOutside(String distance) {
+    return 'Sampeyan $distance saka titik iki, ing njaba jarak absen';
+  }
+
+  @override
+  String get apTestHere => 'Coba priksa jarak saka panggonanku';
+
+  @override
+  String get apEdit => 'Owahi';
+
+  @override
+  String get apDelete => 'Busek';
+
+  @override
+  String apDeleteTitle(String name) {
+    return 'Busek titik $name?';
+  }
+
+  @override
+  String apDeleteBody(String name) {
+    return 'Satpam ora bisa absen maneh ing $name. Titik liyane tetep wajib.';
+  }
+
+  @override
+  String apDeleted(String name) {
+    return 'Titik $name dibusek.';
+  }
+
+  @override
+  String get apTurnOffTitle => 'Pateni aturan titik absen?';
+
+  @override
+  String apTurnOffBody(String name) {
+    return '$name titik pungkasan. Sawise dibusek, satpam bisa mlebu shift tanpa priksa lokasi. Pengurus liyane dikabari.';
+  }
+
+  @override
+  String get apTurnOff => 'Pateni';
+
+  @override
+  String get apTurnedOff => 'Aturan titik absen dipateni.';
+
+  @override
+  String get apUseCheckpointTitle => 'Nganggo lokasi titik patroli?';
+
+  @override
+  String apUseCheckpointBody(String checkpoint, String name) {
+    return 'Lokasi titik patroli $checkpoint dienggo kanggo titik absen $name.';
+  }
+
+  @override
+  String get apUse => 'Nganggo';
+
+  @override
+  String get apMaxPoints =>
+      'Wis 5 titik, paling akeh. Busek salah siji kanggo nambah.';
+
+  @override
+  String apEditHeading(String name) {
+    return 'Owahi $name';
+  }
+
+  @override
+  String get apAddFirstHeading => 'Atur titik absen';
+
+  @override
+  String get apAddMoreHeading => 'Tambah titik liyane';
+
+  @override
+  String get apNameLabel => 'Jeneng titik';
+
+  @override
+  String get apNameHint => 'Upamane Pos Satpam Ngarep';
+
+  @override
+  String get apRadiusLabel => 'Sepira cedhake satpam kudu ana?';
+
+  @override
+  String apRadiusChip(int meters) {
+    return '$meters m';
+  }
+
+  @override
+  String apRadiusRecommended(int meters) {
+    return '$meters m (disaranake)';
+  }
+
+  @override
+  String get apRadiusHint =>
+      'GPS HP bisa meleset 5 nganti 30 m. Nganggo 100 m yen pos atap beton utawa ing antarane bangunan dhuwur.';
+
+  @override
+  String get apSaveHere => 'Simpen lokasiku dadi titik absen';
+
+  @override
+  String get apSaveHereHint =>
+      'Ngadeg ing pos satpam banjur pencet tombol iki. Sawise kasimpen, satpam wajib absen ing titik iki.';
+
+  @override
+  String get apSaveEdit => 'Simpen owah-owahan';
+
+  @override
+  String get apMoveHere => 'Pindhah titik menyang lokasiku';
+
+  @override
+  String get apCancelEdit => 'Batal ngowahi';
+
+  @override
+  String get apFromCheckpoint =>
+      'Ora ing pos? Nganggo lokasi titik patroli sing wis kasimpen:';
+
+  @override
+  String get apHistory => 'Riwayat lokasi absen';
+
+  @override
+  String get apHistoryHint => '30 coban pungkasan, kalebu sing ditolak.';
+
+  @override
+  String get apHistoryEmpty => 'Durung ana absen sing dipriksa lokasine.';
+
+  @override
+  String get apLogOk => 'Ing titik absen';
+
+  @override
+  String get apLogPermit => 'Kanthi idin pengurus';
+
+  @override
+  String get apLogFake => 'Ditolak: lokasi palsu';
+
+  @override
+  String get apLogOutside => 'Ditolak: ing njaba titik';
+
+  @override
+  String get apLogInaccurate => 'Ditolak: GPS kurang pas';
+
+  @override
+  String get apLogOldApp => 'Ditolak: aplikasi versi lawas';
+
+  @override
+  String get apLogNoLocation => 'Lokasi ora kewaca';
+
+  @override
+  String apLogDistance(String distance, String point) {
+    return '$distance saka $point';
+  }
+
+  @override
+  String apLogPermitBy(String name, String reason) {
+    return 'Diidini $name. Alesan: $reason';
+  }
+
+  @override
+  String get apPermitCardTitle => 'Satpam njaluk idin absen ing njaba titik';
+
+  @override
+  String get apPermitCardHint =>
+      'Telpon dhisik supaya yakin satpam pancen ing pos. Idin lumaku 30 menit lan mung sepisan.';
+
+  @override
+  String apPermitReason(String reason) {
+    return 'Alesan: $reason';
+  }
+
+  @override
+  String get apPermitAllow => 'Idini sepisan';
+
+  @override
+  String get apPermitOwn =>
+      'Iki panjaluk sampeyan dhewe. Pengurus liyane sing mutusake.';
+
+  @override
+  String apPermitApproved(String name) {
+    return '$name diidini absen sepisan.';
+  }
+
+  @override
+  String apPermitRejected(String name) {
+    return 'Panjaluk $name ditolak.';
+  }
+
+  @override
+  String get apGuardTitle => 'Absen kudu ing titik iki';
+
+  @override
+  String apGuardPoint(String name, int meters) {
+    return '$name, ing jarak $meters m';
+  }
+
+  @override
+  String apGuardInside(String distance, String name) {
+    return '$distance saka $name, siap absen';
+  }
+
+  @override
+  String get apGuardApproximate =>
+      'Idin lokasi HP iki isih \"Perkiraan\". Bukak setelan aplikasi, pilih Idin banjur Lokasi, lan uripake \"Gunakan lokasi akurat\".';
+
+  @override
+  String get apGuardPermitOk => 'Pengurus ngidini. Pencet Mulai shift';
+
+  @override
+  String apGuardPermitOkUntil(String time) {
+    return 'Diidini nganti $time. Pencet Mulai shift';
+  }
+
+  @override
+  String get apGuardPermitWaiting =>
+      'Ngenteni idin pengurus. Layar iki muat ulang dhewe.';
+
+  @override
+  String get apGuardPermitRefresh => 'Priksa idin';
+
+  @override
+  String get apGuardPermitRejected => 'Idin sadurunge ditolak pengurus.';
+
+  @override
+  String get apGuardPermitExpired => 'Idin sadurunge wis kliwat wektu.';
+
+  @override
+  String get apGuardCheck => 'Priksa jarakku';
+
+  @override
+  String get apGuardCheckAgain => 'Priksa lokasi maneh';
+
+  @override
+  String get apGuardOpenSettings => 'Bukak setelan HP';
+
+  @override
+  String get apGuardAskPermit => 'Njaluk idin pengurus';
+
+  @override
+  String get apGuardAskTitle => 'Njaluk idin absen';
+
+  @override
+  String get apGuardAskBody =>
+      'Pengurus ndeleng alesan lan jarak sampeyan saka titik absen. Idin mung kanggo shift iki.';
+
+  @override
+  String get apGuardAskReason => 'Alesan, upamane GPS HP rusak';
+
+  @override
+  String get apGuardAskSend => 'Kirim menyang pengurus';
+
+  @override
+  String get apStartShift => 'Mulai shift';
+
+  @override
+  String get apStartingShift => 'Mriksa lokasi lan absen...';
+
+  @override
+  String get apGuardPermitAfterTry =>
+      'Yen GPS tetep gagal ing pos, pencet Mulai shift dhisik. Sawise iku tombol Njaluk idin pengurus katon ing kene.';
 }

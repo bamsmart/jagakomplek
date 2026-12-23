@@ -26,6 +26,7 @@ Dokumen rencana kerja & status teknis:
 - `usecase/Pergantian_pengurus.md` : use case serah terima jabatan pengurus (Tahap 1–5) dan status pembangunannya.
 - `usecase/Migrasi_komplek_dan_tunggakan_lama.md` : use case migrasi komplek lama, tunggakan periode sebelumnya (termasuk bulan bolong-bolong & bayar di muka), matriks tahunan read-only, dan sanggahan data awal (draft review).
 - `usecase/Catat_iuran_oleh_pengurus.md` : use case mode "pengurus dulu" & pencatatan iuran transfer via WhatsApp (input jumlah, bulan, rekening tujuan, dan foto bukti oleh pengurus hingga tampil lunas beserta bukti di menu warga, draft review).
+- `usecase/Absen_satpam.md` : use case absen satpam lengkap: masuk shift di HP Pos dan HP pribadi, titik lokasi absen, izin sekali pakai, akhiri shift, pencegahan kecurangan, kode error, dan batasannya.
 - `tasklist-migrasi-tunggakan-lama.md` : tasklist implementasi terpisah (`ML-01`–`ML-26`) lengkap dengan target file, dependensi, dan kriteria penerimaan untuk `usecase/Migrasi_komplek_dan_tunggakan_lama.md`.
 - `tasklist-catat-iuran-pengurus.md` : tasklist implementasi terpisah (`CI-01`–`CI-18`) lengkap dengan target file, dependensi, dan kriteria penerimaan untuk `usecase/Catat_iuran_oleh_pengurus.md`.
 - `panduan-rilis-otomatis.md` : rilis Android lewat tag ke Firebase App Distribution (beta) dan Google Play internal testing.

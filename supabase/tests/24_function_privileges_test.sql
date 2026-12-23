@@ -94,6 +94,15 @@ SELECT is(
         'current_app_user_id',
         'current_pending_user_id',
         'current_user_complex_id',
+        -- 0131: titik lokasi absen satpam
+        'check_in_point_status',
+        'decide_check_in_permit',
+        'delete_check_in_point',
+        'list_check_in_locations',
+        'list_check_in_permits',
+        'list_check_in_points',
+        'request_check_in_permit',
+        'save_check_in_point',
         'has_committee_role',
         -- Auth / Onboarding / Profile / Push / Diagnostics
         'accept_committee_invite_v2',

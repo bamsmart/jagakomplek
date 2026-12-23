@@ -25,6 +25,7 @@ import 'package:jaga_komplek/ui/features/pengurus/admin_legacy_migration_view.da
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_residents_billing_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/audit_log_format.dart';
+import 'package:jaga_komplek/ui/features/pengurus/check_in_point_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/committee_payment_dialogs.dart';
 import 'package:jaga_komplek/ui/features/pengurus/committee_request_cards.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
@@ -388,6 +389,8 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
           ),
         if (GuardLinkRequestsCard.canReview(repo))
           GuardLinkRequestsCard(repository: repo),
+        if (CheckInPermitRequestsCard.canReview(repo))
+          CheckInPermitRequestsCard(repository: repo),
         if (FinanceApprovalsCard.canReview(repo))
           FinanceApprovalsCard(repository: repo),
         if (repo.pendingLegacyDisputes.isNotEmpty)

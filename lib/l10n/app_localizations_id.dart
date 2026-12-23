@@ -3911,4 +3911,322 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get moneyDuplicateConfirm => 'Tetap catat';
+
+  @override
+  String get apTitle => 'Titik absen satpam';
+
+  @override
+  String get apIntro =>
+      'Satpam hanya bisa masuk shift kalau berada di titik ini. Boleh dikosongkan; begitu ada satu titik, aturannya langsung wajib.';
+
+  @override
+  String get apDemoOnly => 'Di mode demo, titik absen belum bisa diatur.';
+
+  @override
+  String get apOffline =>
+      'Belum tersambung ke server. Buka lagi saat ada internet.';
+
+  @override
+  String get apDefaultName => 'Pos Satpam';
+
+  @override
+  String get apNameRequired =>
+      'Isi nama titik dulu, misalnya Pos Satpam Depan.';
+
+  @override
+  String get apNameTaken => 'Nama titik ini sudah ada. Pakai nama lain.';
+
+  @override
+  String get apReadingLocation => 'Membaca lokasi...';
+
+  @override
+  String get apSaving => 'Menyimpan...';
+
+  @override
+  String apSaved(String name) {
+    return 'Titik $name tersimpan. Berlaku untuk absen berikutnya.';
+  }
+
+  @override
+  String get apStateOff => 'Belum diatur';
+
+  @override
+  String get apStateOn => 'Aktif dan wajib';
+
+  @override
+  String get apStateOffHint =>
+      'Satpam bisa masuk shift tanpa cek titik lokasi.';
+
+  @override
+  String get apStateOnHint =>
+      'Satpam cukup berada di salah satu titik ini saat menekan Mulai shift.';
+
+  @override
+  String apWithin(int meters) {
+    return 'Absen dalam jarak $meters m';
+  }
+
+  @override
+  String apSavedBy(String name, String time) {
+    return 'Disimpan $name, $time';
+  }
+
+  @override
+  String apYouInside(String distance) {
+    return 'Anda $distance dari titik ini, di dalam jarak absen';
+  }
+
+  @override
+  String apYouOutside(String distance) {
+    return 'Anda $distance dari titik ini, di luar jarak absen';
+  }
+
+  @override
+  String get apTestHere => 'Coba cek jarak dari tempat saya';
+
+  @override
+  String get apEdit => 'Ubah';
+
+  @override
+  String get apDelete => 'Hapus';
+
+  @override
+  String apDeleteTitle(String name) {
+    return 'Hapus titik $name?';
+  }
+
+  @override
+  String apDeleteBody(String name) {
+    return 'Satpam tidak bisa lagi absen di $name. Titik lain tetap wajib.';
+  }
+
+  @override
+  String apDeleted(String name) {
+    return 'Titik $name dihapus.';
+  }
+
+  @override
+  String get apTurnOffTitle => 'Matikan aturan titik absen?';
+
+  @override
+  String apTurnOffBody(String name) {
+    return '$name adalah titik terakhir. Setelah dihapus, satpam bisa masuk shift tanpa cek lokasi. Pengurus lain diberi tahu.';
+  }
+
+  @override
+  String get apTurnOff => 'Matikan';
+
+  @override
+  String get apTurnedOff => 'Aturan titik absen dimatikan.';
+
+  @override
+  String get apUseCheckpointTitle => 'Pakai lokasi titik patroli?';
+
+  @override
+  String apUseCheckpointBody(String checkpoint, String name) {
+    return 'Lokasi titik patroli $checkpoint dipakai untuk titik absen $name.';
+  }
+
+  @override
+  String get apUse => 'Pakai';
+
+  @override
+  String get apMaxPoints =>
+      'Sudah 5 titik, jumlah paling banyak. Hapus salah satu untuk menambah.';
+
+  @override
+  String apEditHeading(String name) {
+    return 'Ubah $name';
+  }
+
+  @override
+  String get apAddFirstHeading => 'Atur titik absen';
+
+  @override
+  String get apAddMoreHeading => 'Tambah titik lain';
+
+  @override
+  String get apNameLabel => 'Nama titik';
+
+  @override
+  String get apNameHint => 'Misalnya Pos Satpam Depan';
+
+  @override
+  String get apRadiusLabel => 'Seberapa dekat satpam harus berada?';
+
+  @override
+  String apRadiusChip(int meters) {
+    return '$meters m';
+  }
+
+  @override
+  String apRadiusRecommended(int meters) {
+    return '$meters m (disarankan)';
+  }
+
+  @override
+  String get apRadiusHint =>
+      'GPS HP bisa meleset 5 sampai 30 m. Pakai 100 m kalau pos beratap beton atau di antara bangunan tinggi.';
+
+  @override
+  String get apSaveHere => 'Simpan lokasi saya sebagai titik absen';
+
+  @override
+  String get apSaveHereHint =>
+      'Berdiri di pos satpam lalu tekan tombol ini. Setelah tersimpan, satpam wajib absen di titik ini.';
+
+  @override
+  String get apSaveEdit => 'Simpan perubahan';
+
+  @override
+  String get apMoveHere => 'Pindahkan titik ke lokasi saya';
+
+  @override
+  String get apCancelEdit => 'Batal ubah';
+
+  @override
+  String get apFromCheckpoint =>
+      'Sedang tidak di pos? Pakai lokasi titik patroli yang sudah tersimpan:';
+
+  @override
+  String get apHistory => 'Riwayat lokasi absen';
+
+  @override
+  String get apHistoryHint => '30 percobaan terakhir, termasuk yang ditolak.';
+
+  @override
+  String get apHistoryEmpty => 'Belum ada absen yang dicek lokasinya.';
+
+  @override
+  String get apLogOk => 'Di titik absen';
+
+  @override
+  String get apLogPermit => 'Dengan izin pengurus';
+
+  @override
+  String get apLogFake => 'Ditolak: lokasi palsu';
+
+  @override
+  String get apLogOutside => 'Ditolak: di luar titik';
+
+  @override
+  String get apLogInaccurate => 'Ditolak: GPS kurang tepat';
+
+  @override
+  String get apLogOldApp => 'Ditolak: aplikasi versi lama';
+
+  @override
+  String get apLogNoLocation => 'Lokasi tidak terbaca';
+
+  @override
+  String apLogDistance(String distance, String point) {
+    return '$distance dari $point';
+  }
+
+  @override
+  String apLogPermitBy(String name, String reason) {
+    return 'Diizinkan $name. Alasan: $reason';
+  }
+
+  @override
+  String get apPermitCardTitle => 'Satpam minta izin absen di luar titik';
+
+  @override
+  String get apPermitCardHint =>
+      'Pastikan lewat telepon bahwa satpam memang di pos. Izin berlaku 30 menit dan hanya sekali.';
+
+  @override
+  String apPermitReason(String reason) {
+    return 'Alasan: $reason';
+  }
+
+  @override
+  String get apPermitAllow => 'Izinkan sekali';
+
+  @override
+  String get apPermitOwn =>
+      'Ini permintaan Anda sendiri. Pengurus lain yang memutuskan.';
+
+  @override
+  String apPermitApproved(String name) {
+    return '$name diizinkan absen sekali.';
+  }
+
+  @override
+  String apPermitRejected(String name) {
+    return 'Permintaan $name ditolak.';
+  }
+
+  @override
+  String get apGuardTitle => 'Absen harus di titik ini';
+
+  @override
+  String apGuardPoint(String name, int meters) {
+    return '$name, dalam jarak $meters m';
+  }
+
+  @override
+  String apGuardInside(String distance, String name) {
+    return '$distance dari $name, siap absen';
+  }
+
+  @override
+  String get apGuardApproximate =>
+      'Izin lokasi HP ini masih \"Perkiraan\". Buka pengaturan aplikasi, pilih Izin lalu Lokasi, dan nyalakan \"Gunakan lokasi akurat\".';
+
+  @override
+  String get apGuardPermitOk => 'Pengurus mengizinkan. Tekan Mulai shift';
+
+  @override
+  String apGuardPermitOkUntil(String time) {
+    return 'Diizinkan sampai $time. Tekan Mulai shift';
+  }
+
+  @override
+  String get apGuardPermitWaiting =>
+      'Menunggu izin pengurus. Layar ini memuat ulang sendiri.';
+
+  @override
+  String get apGuardPermitRefresh => 'Cek izin';
+
+  @override
+  String get apGuardPermitRejected => 'Izin sebelumnya ditolak pengurus.';
+
+  @override
+  String get apGuardPermitExpired => 'Izin sebelumnya sudah lewat waktu.';
+
+  @override
+  String get apGuardCheck => 'Cek jarak saya';
+
+  @override
+  String get apGuardCheckAgain => 'Cek lokasi lagi';
+
+  @override
+  String get apGuardOpenSettings => 'Buka pengaturan HP';
+
+  @override
+  String get apGuardAskPermit => 'Minta izin pengurus';
+
+  @override
+  String get apGuardAskTitle => 'Minta izin absen';
+
+  @override
+  String get apGuardAskBody =>
+      'Pengurus melihat alasan dan jarak Anda dari titik absen. Izin hanya untuk shift ini.';
+
+  @override
+  String get apGuardAskReason => 'Alasan, misalnya GPS HP rusak';
+
+  @override
+  String get apGuardAskSend => 'Kirim ke pengurus';
+
+  @override
+  String get apStartShift => 'Mulai shift';
+
+  @override
+  String get apStartingShift => 'Memeriksa lokasi dan absen...';
+
+  @override
+  String get apGuardPermitAfterTry =>
+      'Kalau GPS tetap gagal di pos, tekan Mulai shift dulu. Setelah itu tombol Minta izin pengurus muncul di sini.';
 }

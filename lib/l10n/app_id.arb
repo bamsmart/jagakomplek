@@ -1798,5 +1798,257 @@
       }
     }
   },
-  "moneyDuplicateConfirm": "Tetap catat"
+  "moneyDuplicateConfirm": "Tetap catat",
+  "apTitle": "Titik absen satpam",
+  "apIntro": "Satpam hanya bisa masuk shift kalau berada di titik ini. Boleh dikosongkan; begitu ada satu titik, aturannya langsung wajib.",
+  "apDemoOnly": "Di mode demo, titik absen belum bisa diatur.",
+  "apOffline": "Belum tersambung ke server. Buka lagi saat ada internet.",
+  "apDefaultName": "Pos Satpam",
+  "apNameRequired": "Isi nama titik dulu, misalnya Pos Satpam Depan.",
+  "apNameTaken": "Nama titik ini sudah ada. Pakai nama lain.",
+  "apReadingLocation": "Membaca lokasi...",
+  "apSaving": "Menyimpan...",
+  "apSaved": "Titik {name} tersimpan. Berlaku untuk absen berikutnya.",
+  "@apSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apStateOff": "Belum diatur",
+  "apStateOn": "Aktif dan wajib",
+  "apStateOffHint": "Satpam bisa masuk shift tanpa cek titik lokasi.",
+  "apStateOnHint": "Satpam cukup berada di salah satu titik ini saat menekan Mulai shift.",
+  "apWithin": "Absen dalam jarak {meters} m",
+  "@apWithin": {
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "apSavedBy": "Disimpan {name}, {time}",
+  "@apSavedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "apYouInside": "Anda {distance} dari titik ini, di dalam jarak absen",
+  "@apYouInside": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "apYouOutside": "Anda {distance} dari titik ini, di luar jarak absen",
+  "@apYouOutside": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "apTestHere": "Coba cek jarak dari tempat saya",
+  "apEdit": "Ubah",
+  "apDelete": "Hapus",
+  "apDeleteTitle": "Hapus titik {name}?",
+  "@apDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apDeleteBody": "Satpam tidak bisa lagi absen di {name}. Titik lain tetap wajib.",
+  "@apDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apDeleted": "Titik {name} dihapus.",
+  "@apDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apTurnOffTitle": "Matikan aturan titik absen?",
+  "apTurnOffBody": "{name} adalah titik terakhir. Setelah dihapus, satpam bisa masuk shift tanpa cek lokasi. Pengurus lain diberi tahu.",
+  "@apTurnOffBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apTurnOff": "Matikan",
+  "apTurnedOff": "Aturan titik absen dimatikan.",
+  "apUseCheckpointTitle": "Pakai lokasi titik patroli?",
+  "apUseCheckpointBody": "Lokasi titik patroli {checkpoint} dipakai untuk titik absen {name}.",
+  "@apUseCheckpointBody": {
+    "placeholders": {
+      "checkpoint": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apUse": "Pakai",
+  "apMaxPoints": "Sudah 5 titik, jumlah paling banyak. Hapus salah satu untuk menambah.",
+  "apEditHeading": "Ubah {name}",
+  "@apEditHeading": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apAddFirstHeading": "Atur titik absen",
+  "apAddMoreHeading": "Tambah titik lain",
+  "apNameLabel": "Nama titik",
+  "apNameHint": "Misalnya Pos Satpam Depan",
+  "apRadiusLabel": "Seberapa dekat satpam harus berada?",
+  "apRadiusChip": "{meters} m",
+  "@apRadiusChip": {
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "apRadiusRecommended": "{meters} m (disarankan)",
+  "@apRadiusRecommended": {
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "apRadiusHint": "GPS HP bisa meleset 5 sampai 30 m. Pakai 100 m kalau pos beratap beton atau di antara bangunan tinggi.",
+  "apSaveHere": "Simpan lokasi saya sebagai titik absen",
+  "apSaveHereHint": "Berdiri di pos satpam lalu tekan tombol ini. Setelah tersimpan, satpam wajib absen di titik ini.",
+  "apSaveEdit": "Simpan perubahan",
+  "apMoveHere": "Pindahkan titik ke lokasi saya",
+  "apCancelEdit": "Batal ubah",
+  "apFromCheckpoint": "Sedang tidak di pos? Pakai lokasi titik patroli yang sudah tersimpan:",
+  "apHistory": "Riwayat lokasi absen",
+  "apHistoryHint": "30 percobaan terakhir, termasuk yang ditolak.",
+  "apHistoryEmpty": "Belum ada absen yang dicek lokasinya.",
+  "apLogOk": "Di titik absen",
+  "apLogPermit": "Dengan izin pengurus",
+  "apLogFake": "Ditolak: lokasi palsu",
+  "apLogOutside": "Ditolak: di luar titik",
+  "apLogInaccurate": "Ditolak: GPS kurang tepat",
+  "apLogOldApp": "Ditolak: aplikasi versi lama",
+  "apLogNoLocation": "Lokasi tidak terbaca",
+  "apLogDistance": "{distance} dari {point}",
+  "@apLogDistance": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "point": {
+        "type": "String"
+      }
+    }
+  },
+  "apLogPermitBy": "Diizinkan {name}. Alasan: {reason}",
+  "@apLogPermitBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "apPermitCardTitle": "Satpam minta izin absen di luar titik",
+  "apPermitCardHint": "Pastikan lewat telepon bahwa satpam memang di pos. Izin berlaku 30 menit dan hanya sekali.",
+  "apPermitReason": "Alasan: {reason}",
+  "@apPermitReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "apPermitAllow": "Izinkan sekali",
+  "apPermitOwn": "Ini permintaan Anda sendiri. Pengurus lain yang memutuskan.",
+  "apPermitApproved": "{name} diizinkan absen sekali.",
+  "@apPermitApproved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apPermitRejected": "Permintaan {name} ditolak.",
+  "@apPermitRejected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apGuardTitle": "Absen harus di titik ini",
+  "apGuardPoint": "{name}, dalam jarak {meters} m",
+  "@apGuardPoint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "apGuardInside": "{distance} dari {name}, siap absen",
+  "@apGuardInside": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apGuardApproximate": "Izin lokasi HP ini masih \"Perkiraan\". Buka pengaturan aplikasi, pilih Izin lalu Lokasi, dan nyalakan \"Gunakan lokasi akurat\".",
+  "apGuardPermitOk": "Pengurus mengizinkan. Tekan Mulai shift",
+  "apGuardPermitOkUntil": "Diizinkan sampai {time}. Tekan Mulai shift",
+  "@apGuardPermitOkUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "apGuardPermitWaiting": "Menunggu izin pengurus. Layar ini memuat ulang sendiri.",
+  "apGuardPermitRefresh": "Cek izin",
+  "apGuardPermitRejected": "Izin sebelumnya ditolak pengurus.",
+  "apGuardPermitExpired": "Izin sebelumnya sudah lewat waktu.",
+  "apGuardCheck": "Cek jarak saya",
+  "apGuardCheckAgain": "Cek lokasi lagi",
+  "apGuardOpenSettings": "Buka pengaturan HP",
+  "apGuardAskPermit": "Minta izin pengurus",
+  "apGuardAskTitle": "Minta izin absen",
+  "apGuardAskBody": "Pengurus melihat alasan dan jarak Anda dari titik absen. Izin hanya untuk shift ini.",
+  "apGuardAskReason": "Alasan, misalnya GPS HP rusak",
+  "apGuardAskSend": "Kirim ke pengurus",
+  "apStartShift": "Mulai shift",
+  "apStartingShift": "Memeriksa lokasi dan absen...",
+  "apGuardPermitAfterTry": "Kalau GPS tetap gagal di pos, tekan Mulai shift dulu. Setelah itu tombol Minta izin pengurus muncul di sini."
 }

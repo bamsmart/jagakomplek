@@ -44,6 +44,18 @@ class LocationException implements Exception {
   String toString() => 'LocationException($code): $message';
 }
 
+/// Opens the phone setting that fixes a [LocationException]: the GPS switch,
+/// or this app's permissions. Returns false where the platform has none.
+Future<bool> openLocationSettingsFor(String code) async {
+  try {
+    return code == 'GPS_OFF'
+        ? await Geolocator.openLocationSettings()
+        : await Geolocator.openAppSettings();
+  } catch (_) {
+    return false;
+  }
+}
+
 /// Abstraction over the device GPS so patrol screens stay testable.
 abstract interface class DeviceLocationService {
   /// Returns a fresh fix or throws [LocationException].

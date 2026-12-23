@@ -6,7 +6,9 @@ import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:jaga_komplek/core/utils/patrol_qr_code.dart';
 import 'package:jaga_komplek/core/utils/sensitive_redactor.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
+import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
+import 'package:jaga_komplek/domain/models/check_in_point_models.dart';
 import 'package:jaga_komplek/domain/models/committee_access.dart';
 import 'package:jaga_komplek/domain/models/committee_handover.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
@@ -988,6 +990,15 @@ final class SupabaseErrorMapper {
       'Tulis alasan penolakan supaya warga tahu yang harus diperbaiki.',
     ),
     ('REASON_REQUIRED', 'Isi alasan pembatalan minimal 3 huruf.'),
+    // Titik lokasi absen satpam (0131).
+    ('FAKE_GPS', 'Lokasi palsu terdeteksi. Matikan aplikasinya dulu.'),
+    ('INVALID_RADIUS', 'Jarak absen harus antara 20 dan 200 meter.'),
+    ('DUPLICATE_POINT', 'Nama titik ini sudah dipakai.'),
+    ('TOO_MANY_POINTS', 'Paling banyak 5 titik absen.'),
+    ('CHECK_EXPIRED', 'Coba Mulai shift sekali lagi, lalu minta izin.'),
+    ('PERMIT_LIMIT', 'Izin sudah diminta 3 kali. Hubungi pengurus langsung.'),
+    ('SHIFT_ENDED', 'Shift ini sudah selesai.'),
+    ('NOT_REQUIRED', 'Absen sudah tidak harus di titik tertentu.'),
     // Migrasi komplek & tunggakan lama (ML-01..ML-08, 0127).
     (
       'PENDING_LEGACY_DISPUTES',
@@ -1590,27 +1601,158 @@ class SupabaseRpcGateway {
     required String guardId,
     required String pin,
     required String selfieUrl,
-    required double lat,
-    required double lng,
+    required double? lat,
+    required double? lng,
     required String clientOperationId,
+    double? accuracyMeters,
+    bool? isMockLocation,
+    String? locationError,
   }) {
     return _guard(() async {
-      final res = await _transport.callRpc('guard_check_in', <String, dynamic>{
+      final params = <String, dynamic>{
         'p_guard_id': guardId,
         'p_pin': pin,
         'p_selfie_url': selfieUrl,
         'p_lat': lat,
         'p_lng': lng,
         'p_client_operation_id': clientOperationId,
-      });
+      };
+      Map<String, dynamic> res;
+      try {
+        res = await _transport.callRpc('guard_check_in', <String, dynamic>{
+          ...params,
+          'p_accuracy_meters': accuracyMeters,
+          'p_is_mock': isMockLocation,
+          'p_location_error': locationError,
+        });
+      } catch (err) {
+        // Server sebelum 0131 belum mengenal titik absen: satpam tetap harus
+        // bisa masuk shift. Server baru menolak panggilan ini bila titik aktif.
+        if (SupabaseErrorMapper.map(err).code != 'SERVER_NOT_UPDATED') rethrow;
+        res = await _transport.callRpc('guard_check_in', params);
+      }
       final outcome = RemoteGuardCheckInOutcome.fromJson(res);
       if (!outcome.ok) {
+        if (CheckInLocationResult.rejectionCodes.contains(outcome.errorCode)) {
+          throw CheckInLocationException(CheckInLocationResult.fromJson(res));
+        }
         throw AppException(
           code: outcome.errorCode ?? 'CHECK_IN_FAILED',
           message: outcome.message ?? 'Gagal masuk shift.',
         );
       }
       return outcome;
+    });
+  }
+
+  /// 0131: aturan titik absen untuk layar satpam, sekaligus penilaian posisi
+  /// bila [fix] atau [locationError] dikirim. Tidak mencatat absen.
+  Future<AppResult<CheckInPointStatus>> checkInPointStatus({
+    String? guardId,
+    LocationFix? fix,
+    String? locationError,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('check_in_point_status', <String, dynamic>{
+            'p_guard_id': guardId,
+            'p_lat': fix?.latitude,
+            'p_lng': fix?.longitude,
+            'p_accuracy_meters': fix?.accuracyMeters,
+            'p_is_mock': fix?.isMocked,
+            'p_location_error': locationError,
+          });
+      return CheckInPointStatus.fromJson(res);
+    });
+  }
+
+  /// 0131: minta pengurus mengizinkan absen setelah percobaan [checkId].
+  Future<AppResult<void>> requestCheckInPermit({
+    required String checkId,
+    required String reason,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('request_check_in_permit', <String, dynamic>{
+        'p_check_id': checkId,
+        'p_reason': reason,
+      });
+    });
+  }
+
+  Future<AppResult<List<CheckInPoint>>> listCheckInPoints() {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'list_check_in_points',
+        const <String, dynamic>{},
+      );
+      return <CheckInPoint>[
+        for (final p in (res['points'] as List<dynamic>))
+          CheckInPoint.fromJson(Map<String, dynamic>.from(p as Map)),
+      ];
+    });
+  }
+
+  /// Menyimpan titik absen. Lokasi dari [fix] (tempat pengurus berdiri) atau
+  /// dari titik patroli [checkpointId]; tanpa keduanya, titik lama hanya ganti
+  /// nama atau jarak.
+  Future<AppResult<void>> saveCheckInPoint({
+    String? pointId,
+    required String name,
+    required int radiusMeters,
+    LocationFix? fix,
+    String? checkpointId,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('save_check_in_point', <String, dynamic>{
+        'p_point_id': pointId,
+        'p_name': name,
+        'p_radius_meters': radiusMeters,
+        'p_latitude': fix?.latitude,
+        'p_longitude': fix?.longitude,
+        'p_accuracy_meters': fix?.accuracyMeters,
+        'p_is_mock': fix?.isMocked,
+        'p_checkpoint_id': checkpointId,
+      });
+    });
+  }
+
+  Future<AppResult<void>> deleteCheckInPoint(String pointId) {
+    return _guard(() async {
+      await _transport.callRpc('delete_check_in_point', <String, dynamic>{
+        'p_point_id': pointId,
+      });
+    });
+  }
+
+  Future<AppResult<List<CheckInPermitRequest>>> listCheckInPermits() {
+    return _guard(() async {
+      final rows = await _transport.callRpcList(
+        'list_check_in_permits',
+        const <String, dynamic>{},
+      );
+      return rows.map(CheckInPermitRequest.fromJson).toList();
+    });
+  }
+
+  Future<AppResult<void>> decideCheckInPermit(
+    String permitId, {
+    required bool approve,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('decide_check_in_permit', <String, dynamic>{
+        'p_permit_id': permitId,
+        'p_approve': approve,
+      });
+    });
+  }
+
+  Future<AppResult<List<CheckInLocationLog>>> listCheckInLocations() {
+    return _guard(() async {
+      final rows = await _transport.callRpcList(
+        'list_check_in_locations',
+        const <String, dynamic>{},
+      );
+      return rows.map(CheckInLocationLog.fromJson).toList();
     });
   }
 

@@ -53,8 +53,14 @@ final class PushRouteResolver {
       'committee_joined' ||
       'committee_join_approved' ||
       'guard_link_pending' ||
+      // Titik absen satpam (0131).
+      'check_in_permit_requested' ||
+      'check_in_fake_gps' ||
+      'check_in_point_changed' ||
       'owner_claim' => AppRoute.pengurusDashboard,
-      'guard_link_approved' => AppRoute.satpamMasukShift,
+      'guard_link_approved' ||
+      'check_in_point_info' ||
+      'check_in_permit_decided' => AppRoute.satpamMasukShift,
       'committee_join_rejected' => AppRoute.wargaHome,
       'registration_approved' => AppRoute.wargaHome,
       'registration_rejected' => AppRoute.wargaMenunggu,

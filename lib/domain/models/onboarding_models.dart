@@ -270,6 +270,12 @@ enum ReadinessItem {
     'Warga pertama disetujui',
     'Pendaftaran warga muncul di Perlu tindakan.',
   ),
+  titikAbsen(
+    ReadinessSection.opsional,
+    'titik_absen',
+    'Titik absen satpam',
+    'Kalau diatur, satpam hanya bisa masuk shift di titik ini.',
+  ),
   tunggakanLama(
     ReadinessSection.opsional,
     'tunggakan_lama',
