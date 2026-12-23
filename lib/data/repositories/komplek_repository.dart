@@ -2969,7 +2969,21 @@ class KomplekRepository extends ChangeNotifier {
     );
   }
 
-  DateTime get nowWib => _clock();
+  DateTime get nowWib => _clock().add(_clockCorrection);
+
+  Duration _clockCorrection = Duration.zero;
+
+  /// True bila jam HP berbeda lebih dari 2 menit dari jam server.
+  bool get isDeviceClockWrong => _clockCorrection != Duration.zero;
+
+  /// Menyamakan jam aplikasi dengan jam server, jadi jam HP yang salah atau
+  /// sengaja diubah tidak menggeser jam absen maupun shift di layar.
+  void syncServerTime(DateTime serverUtc) {
+    final skew = WibDateTime.toWib(serverUtc).difference(_clock());
+    _clockCorrection = skew.abs() > const Duration(minutes: 2)
+        ? skew
+        : Duration.zero;
+  }
 
   static AppFailure<T> _fail<T>(String code, String message) =>
       AppFailure<T>(AppException(code: code, message: message));
@@ -10213,6 +10227,7 @@ class KomplekRepository extends ChangeNotifier {
     Uint8List? selfieBytes,
     bool skipLocalPinCheck = false,
     String? serverAttendanceId,
+    String? serverAssignmentId,
   }) {
     GuardProfile? guard;
     for (final g in _guards) {
@@ -10244,7 +10259,12 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
 
-    final assignment = checkInAssignmentFor(guardId);
+    // Server sudah menerima absen ini untuk shift tertentu; layar mengikutinya.
+    final assignment =
+        (serverAssignmentId == null
+            ? null
+            : _assignmentById(serverAssignmentId)) ??
+        checkInAssignmentFor(guardId);
     if (assignment == null && !hasGuardSchedule) {
       return const AppFailure(
         AppException(
@@ -10279,6 +10299,7 @@ class KomplekRepository extends ChangeNotifier {
     // One post, one active guard. Overlap is only allowed for a normal handover
     // (the other guard's shift ends by the time this shift starts).
     for (final att in _attendances) {
+      if (serverAttendanceId != null) break;
       if (att.guardId == guardId || att.logoutAtWib != null) continue;
       final other = _assignmentById(att.assignmentId);
       if (other == null || !nowWib.isBefore(other.endWib)) continue;

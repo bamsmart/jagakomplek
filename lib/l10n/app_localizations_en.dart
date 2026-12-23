@@ -4228,4 +4228,35 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get apGuardPermitAfterTry =>
       'If GPS keeps failing at the post, press Start shift first. The Ask the committee button then appears here.';
+
+  @override
+  String get selfiePickNameFirst =>
+      'Choose your name first, then take the selfie.';
+
+  @override
+  String get selfieNoFace =>
+      'No face is visible in the photo. Try again: face the camera, find some light, remove your mask.';
+
+  @override
+  String get selfieUseAnyway => 'Use this photo anyway';
+
+  @override
+  String get selfieUseAnywayHint =>
+      'The committee will be asked to check this photo.';
+
+  @override
+  String get selfieFlaggedNote =>
+      'The face could not be read. The committee will check this photo.';
+
+  @override
+  String clockWrongNote(String time) {
+    return 'This phone\'s clock is wrong. Check-in still uses the server time: $time WIB.';
+  }
+
+  @override
+  String get selfieRecentTitle => 'Latest check-in selfies';
+
+  @override
+  String get selfieRecentHint =>
+      'Tap a photo to enlarge it. The time below is the server time when the check-in was accepted.';
 }

@@ -7092,6 +7092,54 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Kalau GPS tetap gagal di pos, tekan Mulai shift dulu. Setelah itu tombol Minta izin pengurus muncul di sini.'**
   String get apGuardPermitAfterTry;
+
+  /// No description provided for @selfiePickNameFirst.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih nama Anda dulu, baru ambil selfie.'**
+  String get selfiePickNameFirst;
+
+  /// No description provided for @selfieNoFace.
+  ///
+  /// In id, this message translates to:
+  /// **'Wajah tidak terlihat di foto. Ambil lagi: hadap kamera, cari tempat terang, lepas masker.'**
+  String get selfieNoFace;
+
+  /// No description provided for @selfieUseAnyway.
+  ///
+  /// In id, this message translates to:
+  /// **'Tetap pakai foto ini'**
+  String get selfieUseAnyway;
+
+  /// No description provided for @selfieUseAnywayHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengurus akan diminta memeriksa foto ini.'**
+  String get selfieUseAnywayHint;
+
+  /// No description provided for @selfieFlaggedNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Wajah tidak terbaca. Pengurus akan memeriksa foto ini.'**
+  String get selfieFlaggedNote;
+
+  /// No description provided for @clockWrongNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Jam HP ini tidak tepat. Absen tetap memakai jam server: {time} WIB.'**
+  String clockWrongNote(String time);
+
+  /// No description provided for @selfieRecentTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Selfie absen terakhir'**
+  String get selfieRecentTitle;
+
+  /// No description provided for @selfieRecentHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Ketuk foto untuk memperbesar. Jam di bawahnya adalah jam server saat absen diterima.'**
+  String get selfieRecentHint;
 }
 
 class _AppLocalizationsDelegate

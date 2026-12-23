@@ -12,6 +12,7 @@ import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/biometric_unlock_service.dart';
 import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
+import 'package:jaga_komplek/data/services/selfie_face_checker.dart';
 import 'package:jaga_komplek/data/services/supabase_data_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
@@ -31,8 +32,10 @@ import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
 import 'package:jaga_komplek/ui/features/auth/check_in_point_card.dart';
+import 'package:jaga_komplek/ui/features/auth/check_in_selfie_notes.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// W01-Masuk: Google login for residents/committee + Satpam PIN entry + quick demo switcher.
 class LoginView extends StatefulWidget {
@@ -777,6 +780,12 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
   bool _cloudPosPaired = false;
   String? _pairedComplexName;
   Uint8List? _selfieBytes;
+  CheckInSelfieTicket? _selfieTicket;
+
+  /// Foto terakhir yang wajahnya tidak terbaca, belum dipakai.
+  Uint8List? _noFacePhoto;
+  int _noFaceTries = 0;
+  bool _selfieFlagged = false;
   bool _pinVisible = false;
   String? _errorMessage;
 
@@ -1032,13 +1041,20 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
   bool _isPinError(String? code) => _pinErrorCodes.contains(code);
 
   Future<void> _recoverLostSelfie() async {
+    final prefs = await SharedPreferences.getInstance();
+    final ticket = CheckInSelfieTicket.decode(
+      prefs.getString(_selfieTicketPref),
+    );
     final lost = await widget.repository.mediaOcrService.recoverLostPhoto();
+    if (ticket != null) await _rememberTicket(null);
     if (!mounted || lost == null || lost.bytes.isEmpty) return;
-    setState(() {
-      _selfieBytes = lost.bytes;
-      _selfieCaptured = true;
-      _errorMessage = null;
-    });
+    // Tanpa tiket, foto ini belum tentu selfie absen (bisa foto patroli).
+    if (ticket == null && !widget.repository.isDemoMode) return;
+    if (ticket != null) {
+      setState(() => _selectedGuardId = ticket.guardId);
+      unawaited(_loadPointStatus());
+    }
+    await _acceptSelfie(lost.bytes, ticket);
   }
 
   Future<void> _pairPosDevice() async {
@@ -1137,43 +1153,109 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
     return l10n.posPairingTimedOut;
   }
 
+  static const String _selfieTicketPref = 'check_in_selfie_ticket_v1';
+
+  /// Setelah gagal dua kali, satpam boleh memakai fotonya supaya tidak buntu
+  /// (misalnya pos gelap); pengurus yang memeriksa.
+  static const int _faceTriesBeforeOverride = 2;
+
+  void _clearSelfie() {
+    _selfieBytes = null;
+    _selfieCaptured = false;
+    _selfieTicket = null;
+    _selfieFlagged = false;
+    _noFacePhoto = null;
+  }
+
+  Future<void> _rememberTicket(CheckInSelfieTicket? ticket) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (ticket == null) {
+      await prefs.remove(_selfieTicketPref);
+    } else {
+      await prefs.setString(_selfieTicketPref, ticket.encode());
+    }
+  }
+
   Future<void> _captureSelfie() async {
-    if (_isCapturingSelfie) return;
+    if (_isCapturingSelfie || _isSubmitting) return;
+    final rpc = widget.repository.isDemoMode ? null : _checkInGateway;
+    final guardId = _selectedGuardId;
+    if (rpc != null && guardId == null) {
+      setState(() => _errorMessage = context.l10n.selfiePickNameFirst);
+      return;
+    }
     setState(() {
       _isCapturingSelfie = true;
       _errorMessage = null;
     });
     try {
+      CheckInSelfieTicket? ticket;
+      if (rpc != null) {
+        // Umur selfie dihitung server sejak sekarang, bukan dari jam HP.
+        final res = await rpc.beginCheckInSelfie(guardId!);
+        if (!mounted) return;
+        if (res.isFailure) {
+          setState(() => _errorMessage = res.errorOrNull!.message);
+          return;
+        }
+        ticket = res.valueOrNull;
+        if (ticket != null) {
+          widget.repository.syncServerTime(ticket.issuedAtUtc);
+        }
+        await _rememberTicket(ticket);
+      }
       final result = await widget.repository.mediaOcrService.capturePhoto(
         preferFrontCamera: true,
         maxDimension: DeviceMediaOcrService.patrolMaxDimension,
         jpegQuality: DeviceMediaOcrService.patrolJpegQuality,
       );
-      if (!mounted) return;
-      if (result == null) {
-        setState(() => _isCapturingSelfie = false);
-        return;
-      }
-      setState(() {
-        _selfieBytes = result.bytes;
-        _selfieCaptured = true;
-        _isCapturingSelfie = false;
-      });
+      if (rpc != null) await _rememberTicket(null);
+      if (!mounted || result == null) return;
+      await _acceptSelfie(result.bytes, ticket);
     } on MediaOcrException catch (e) {
       if (!mounted) return;
-      if (e.isPluginUnavailable && widget.repository.isDemoMode) {
-        // Demo only (web/desktop without native camera).
-        setState(() {
+      setState(() {
+        if (e.isPluginUnavailable && widget.repository.isDemoMode) {
+          // Demo only (web/desktop without native camera).
           _selfieCaptured = true;
-          _isCapturingSelfie = false;
-        });
+        } else {
+          _errorMessage = e.message;
+        }
+      });
+    } finally {
+      if (mounted) setState(() => _isCapturingSelfie = false);
+    }
+  }
+
+  Future<void> _acceptSelfie(
+    Uint8List bytes,
+    CheckInSelfieTicket? ticket,
+  ) async {
+    final hasFace = widget.repository.isDemoMode
+        ? null
+        : await SelfieFaceChecker.instance.hasFace(bytes);
+    if (!mounted) return;
+    setState(() {
+      _clearSelfie();
+      _selfieTicket = ticket;
+      if (hasFace == false) {
+        _noFaceTries++;
+        _noFacePhoto = bytes;
         return;
       }
-      setState(() {
-        _isCapturingSelfie = false;
-        _errorMessage = e.message;
-      });
-    }
+      _noFaceTries = 0;
+      _selfieBytes = bytes;
+      _selfieCaptured = true;
+    });
+  }
+
+  void _useSelfieWithoutFace() {
+    setState(() {
+      _selfieBytes = _noFacePhoto;
+      _selfieCaptured = true;
+      _selfieFlagged = true;
+      _noFacePhoto = null;
+    });
   }
 
   @override
@@ -1199,6 +1281,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
     final cloudAuth = session?.cloudAuth;
     var cloudVerified = false;
     String? cloudAttendanceId;
+    String? cloudAssignmentId;
     if (!widget.repository.isDemoMode && cloudAuth != null) {
       if (!_selfieCaptured || _selfieBytes == null) {
         setState(
@@ -1216,9 +1299,29 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
         final fix = await _readCheckInFix();
         if (!mounted) return;
         final clockSnap = ClockIntegrityMonitor.instance.capture();
-        final opId = SupabaseDataGateway.normalizeOperationUuid(
-          'checkin_${guardId}_${clockSnap.deviceWallTimeUtc.millisecondsSinceEpoch}',
-        );
+        final ticket = _selfieTicket;
+        // Tiket menjadi nama berkas dan nomor operasi: mencoba lagi setelah
+        // sinyal putus tidak mengunggah atau mencatat dua kali.
+        final opId =
+            ticket?.id ??
+            SupabaseDataGateway.normalizeOperationUuid(
+              'checkin_${guardId}_${clockSnap.deviceWallTimeUtc.millisecondsSinceEpoch}',
+            );
+        if (ticket != null && _selfieFlagged) {
+          final flagged = await cloudAuth.rpcGateway.flagCheckInSelfie(
+            ticket.id,
+          );
+          if (!mounted) return;
+          if (flagged.isFailure) {
+            setState(() {
+              if (flagged.errorOrNull!.code == 'SELFIE_REQUIRED') {
+                _clearSelfie();
+              }
+              _errorMessage = flagged.errorOrNull!.message;
+            });
+            return;
+          }
+        }
         final uploadRes = await cloudAuth.storageService.uploadJpeg(
           bucket: StorageBuckets.selfies,
           complexId:
@@ -1226,7 +1329,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
               widget.repository.config.complexId,
           objectName: '$opId.jpg',
           bytes: _selfieBytes!,
-          timestampUtc: clockSnap.deviceWallTimeUtc,
+          timestampUtc: ticket?.issuedAtUtc ?? clockSnap.deviceWallTimeUtc,
         );
         if (!mounted) return;
         if (uploadRes.isFailure) {
@@ -1269,12 +1372,21 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
               await _loadPointStatus();
               return;
             }
-            setState(() => _errorMessage = err.message);
+            setState(() {
+              // Selfie kedaluwarsa atau sudah dipakai: minta foto baru.
+              if (err.code == 'SELFIE_REQUIRED') _clearSelfie();
+              _errorMessage = err.message;
+            });
             return;
           }
         } else {
+          final outcome = checkInRes.valueOrNull!;
           cloudVerified = true;
-          cloudAttendanceId = checkInRes.valueOrNull!.attendanceId;
+          cloudAttendanceId = outcome.attendanceId;
+          cloudAssignmentId = outcome.assignmentId;
+          if (outcome.serverTime case final serverTime?) {
+            widget.repository.syncServerTime(serverTime);
+          }
         }
       } finally {
         if (mounted) {
@@ -1297,6 +1409,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
       selfieBytes: _selfieBytes,
       skipLocalPinCheck: cloudVerified,
       serverAttendanceId: cloudAttendanceId,
+      serverAssignmentId: cloudAssignmentId,
     );
     if (result.isFailure) {
       if (_usedBiometricPin && _isPinError(result.errorOrNull!.code)) {
@@ -1526,6 +1639,11 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                                 onTap: () {
                                   HapticFeedback.selectionClick();
                                   setState(() {
+                                    // Selfie milik satpam yang dipilih tadi.
+                                    if (g.id != _selectedGuardId) {
+                                      _clearSelfie();
+                                      _noFaceTries = 0;
+                                    }
                                     _selectedGuardId = g.id;
                                     _errorMessage = null;
                                     // Hasil dan izin milik satpam sebelumnya.
@@ -1800,6 +1918,18 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                             ),
                             const SizedBox(height: 14),
                           ],
+                          SelfieCheckNotes(
+                            noFace: _noFacePhoto != null,
+                            canUseAnyway:
+                                _noFaceTries >= _faceTriesBeforeOverride,
+                            flagged: _selfieFlagged,
+                            serverClock: widget.repository.isDeviceClockWrong
+                                ? widget.repository.nowWib
+                                : null,
+                            onUseAnyway: _isSubmitting
+                                ? null
+                                : _useSelfieWithoutFace,
+                          ),
                           SizedBox(
                             width: double.infinity,
                             height: 46,

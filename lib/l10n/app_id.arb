@@ -2050,5 +2050,14 @@
   "apGuardAskSend": "Kirim ke pengurus",
   "apStartShift": "Mulai shift",
   "apStartingShift": "Memeriksa lokasi dan absen...",
-  "apGuardPermitAfterTry": "Kalau GPS tetap gagal di pos, tekan Mulai shift dulu. Setelah itu tombol Minta izin pengurus muncul di sini."
+  "apGuardPermitAfterTry": "Kalau GPS tetap gagal di pos, tekan Mulai shift dulu. Setelah itu tombol Minta izin pengurus muncul di sini.",
+  "selfiePickNameFirst": "Pilih nama Anda dulu, baru ambil selfie.",
+  "selfieNoFace": "Wajah tidak terlihat di foto. Ambil lagi: hadap kamera, cari tempat terang, lepas masker.",
+  "selfieUseAnyway": "Tetap pakai foto ini",
+  "selfieUseAnywayHint": "Pengurus akan diminta memeriksa foto ini.",
+  "selfieFlaggedNote": "Wajah tidak terbaca. Pengurus akan memeriksa foto ini.",
+  "clockWrongNote": "Jam HP ini tidak tepat. Absen tetap memakai jam server: {time} WIB.",
+  "@clockWrongNote": {"placeholders": {"time": {"type": "String"}}},
+  "selfieRecentTitle": "Selfie absen terakhir",
+  "selfieRecentHint": "Ketuk foto untuk memperbesar. Jam di bawahnya adalah jam server saat absen diterima."
 }

@@ -70,6 +70,8 @@ bash tool/reset/reset_staging.sh --seed      # hapus semua lalu isi data contoh
 | UAT-S04 | Titik absen satpam | Pengurus: **Pengurus** -> **Satpam** -> **Titik absen satpam** -> simpan lokasi di pos. Satpam: coba Mulai shift dari rumah, lalu di pos. Hapus titik, coba lagi | Dari rumah ditolak dengan jarak yang jelas, di pos diterima, setelah titik dihapus tidak wajib lagi | [ ] |
 | UAT-S05 | Izin absen saat GPS gagal | Titik sudah diatur, matikan GPS HP satpam -> Mulai shift -> **Minta izin pengurus** -> pengurus menekan **Izinkan sekali** -> Mulai shift | Izin muncul di beranda pengurus, absen diterima sekali, tercatat di Riwayat lokasi absen | [ ] |
 | UAT-S06 | Lokasi palsu | Nyalakan aplikasi Fake GPS (Android) tepat di titik pos -> Mulai shift | Ditolak, pengurus mendapat kabar, tidak ada tombol minta izin | [ ] |
+| UAT-S07 | Selfie asli | Foto tembok saat selfie; lalu selfie, tunggu 11 menit, tekan Mulai shift; lalu selfie, ganti nama satpam | Wajah diminta terlihat; selfie lama diminta ulang; ganti nama menghapus selfie | [ ] |
+| UAT-S08 | Jam HP diubah | Majukan jam HP 3 jam, lalu masuk shift | Catatan jam HP salah muncul, jam masuk di pengurus sama dengan jam sebenarnya | [ ] |
 | UAT-S02 | Patroli & Mode Offline | Matikan internet -> Ambil foto titik patroli -> Nyalakan internet -> Tunggu/tap sinkron | Antrean offline (`SyncQueue`) naik saat offline dan otomatis tersinkron ke server saat online | [ ] |
 | UAT-S03 | Sanggah Ronde & Aktivitas Tambahan | Ajukan sanggah ronde terlewat -> Ajukan aktivitas tambahan -> Akhiri shift dengan dialog konfirmasi | Data masuk ke antrean koordinator untuk persetujuan | [ ] |
 
@@ -93,7 +95,7 @@ bash tool/reset/reset_staging.sh --seed      # hapus semua lalu isi data contoh
    - [ ] `flutter test` seluruh unit & widget test lulus.
    - [ ] CI GitHub Actions (`Secret Scan`, `Verify Supabase Migrations`, `pgTAP Tests` `01`–`12`, `Type-check Edge Functions`, `Format, Analyze, Test & Build`) hijau semua.
 2. **Database & Backend (Supabase)**
-   - [ ] Seluruh migrasi `0001`–`0131` sudah ter-apply di project Supabase produksi (`supabase db push`).
+   - [ ] Seluruh migrasi `0001`–`0132` sudah ter-apply di project Supabase produksi (`supabase db push`).
    - [ ] Edge Functions (`firebase-exchange`, `send-push`, `delete-account`, dll.) ter-deploy dan secret terkonfigurasi.
    - [ ] Realtime publication (`0030`) aktif dan RLS sudah diverifikasi.
 3. **Aplikasi Client (Android & PWA)**

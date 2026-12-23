@@ -22,6 +22,7 @@ import 'package:jaga_komplek/ui/features/pengurus/guard_analytics_view.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_management_pages.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
 import 'package:jaga_komplek/ui/features/pengurus/patrol_qr_stickers_view.dart';
+import 'package:jaga_komplek/ui/features/pengurus/recent_check_in_selfies.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
@@ -885,6 +886,7 @@ class _AdminGuardsAndPatrolSectionState
             style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 10),
+          RecentCheckInSelfies(repository: repo),
           for (final g in repo.guards)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),

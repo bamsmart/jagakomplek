@@ -6,7 +6,7 @@ Dokumen ini disiapkan untuk persyaratan Google Play Console (**Data Safety**, **
 
 ## 1. Data yang Dikumpulkan
 - **Identitas akun**: Nama lengkap, alamat email Google, nomor telepon/WhatsApp, dan alamat rumah (blok & nomor).
-- **Kamera & foto**: Foto bukti transfer iuran, foto nota pengeluaran pengurus, foto keluhan warga, serta foto selfie & patroli satpam.
+- **Kamera & foto**: Foto bukti transfer iuran, foto nota pengeluaran pengurus, foto keluhan warga, serta foto selfie & patroli satpam. Selfie absen diperiksa **di HP** hanya untuk memastikan ada wajah; aplikasi tidak mengenali wajah siapa dan tidak menyimpan data biometrik.
 - **Lokasi (hanya saat aplikasi digunakan / *foreground only*)**: Koordinat GPS diambil **hanya** saat satpam masuk shift atau mengambil foto titik patroli untuk memverifikasi lokasi di area komplek. Aplikasi **tidak** melacak lokasi latar belakang (*background location*). Kalau pengurus mengatur titik absen, yang disimpan dari absen masuk adalah **jarak** satpam ke titik itu (90 hari), bukan koordinatnya. Lokasi pengurus dibaca hanya saat ia menekan tombol simpan titik absen, titik patroli, atau cek jarak.
 - **Token notifikasi perangkat (FCM)**: Digunakan semata-mata untuk mengirim alarm darurat, status verifikasi iuran, jadwal shift, dan pengumuman komplek.
 

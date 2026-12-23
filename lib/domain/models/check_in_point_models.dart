@@ -243,3 +243,32 @@ class CheckInLocationLog {
 String formatMeters(num meters) => meters >= 1000
     ? '${(meters / 1000).toStringAsFixed(1).replaceAll('.', ',')} km'
     : '${meters.ceil()} m';
+
+/// Tiket selfie absen dari server (0132): satu satpam, satu HP, satu absen.
+@immutable
+class CheckInSelfieTicket {
+  const CheckInSelfieTicket({
+    required this.id,
+    required this.guardId,
+    required this.issuedAtUtc,
+  });
+
+  /// Dibaca kembali setelah Android menutup aplikasi saat kamera terbuka.
+  static CheckInSelfieTicket? decode(String? raw) {
+    final parts = raw?.split('|') ?? const <String>[];
+    if (parts.length != 3) return null;
+    final issuedAt = DateTime.tryParse(parts[2]);
+    if (issuedAt == null) return null;
+    return CheckInSelfieTicket(
+      id: parts[0],
+      guardId: parts[1],
+      issuedAtUtc: issuedAt.toUtc(),
+    );
+  }
+
+  final String id;
+  final String guardId;
+  final DateTime issuedAtUtc;
+
+  String encode() => '$id|$guardId|${issuedAtUtc.toIso8601String()}';
+}

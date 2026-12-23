@@ -57,6 +57,7 @@ final class PushRouteResolver {
       'check_in_permit_requested' ||
       'check_in_fake_gps' ||
       'check_in_point_changed' ||
+      'check_in_selfie_review' ||
       'owner_claim' => AppRoute.pengurusDashboard,
       'guard_link_approved' ||
       'check_in_point_info' ||

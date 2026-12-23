@@ -203,12 +203,19 @@
           if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
             throw new Error('Izin kamera ditolak. Izinkan kamera di pengaturan browser lalu coba lagi.');
           }
+          // Selfie absen: pemilih berkas bisa mengambil foto lama, jadi tidak dipakai.
+          if (preferFront) {
+            throw new Error('Kamera depan tidak bisa dibuka. Tutup aplikasi lain yang memakai kamera, atau pakai aplikasi Android.');
+          }
           // Fallback to native HTML5 camera capture input (useful on some iOS Safari builds).
-          return pickViaFileInput(preferFront ? 'user' : 'environment', maxDim || 1024, quality || 70);
+          return pickViaFileInput('environment', maxDim || 1024, quality || 70);
         }
       );
     }
-    return pickViaFileInput(preferFront ? 'user' : 'environment', maxDim || 1024, quality || 70);
+    if (preferFront) {
+      return Promise.reject(new Error('Browser ini tidak mendukung kamera langsung. Pakai Chrome terbaru atau aplikasi Android.'));
+    }
+    return pickViaFileInput('environment', maxDim || 1024, quality || 70);
   };
 
   window.jagaKomplekPickImage = function (maxDim, quality) {

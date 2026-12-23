@@ -4229,4 +4229,33 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get apGuardPermitAfterTry =>
       'Kalau GPS tetap gagal di pos, tekan Mulai shift dulu. Setelah itu tombol Minta izin pengurus muncul di sini.';
+
+  @override
+  String get selfiePickNameFirst => 'Pilih nama Anda dulu, baru ambil selfie.';
+
+  @override
+  String get selfieNoFace =>
+      'Wajah tidak terlihat di foto. Ambil lagi: hadap kamera, cari tempat terang, lepas masker.';
+
+  @override
+  String get selfieUseAnyway => 'Tetap pakai foto ini';
+
+  @override
+  String get selfieUseAnywayHint => 'Pengurus akan diminta memeriksa foto ini.';
+
+  @override
+  String get selfieFlaggedNote =>
+      'Wajah tidak terbaca. Pengurus akan memeriksa foto ini.';
+
+  @override
+  String clockWrongNote(String time) {
+    return 'Jam HP ini tidak tepat. Absen tetap memakai jam server: $time WIB.';
+  }
+
+  @override
+  String get selfieRecentTitle => 'Selfie absen terakhir';
+
+  @override
+  String get selfieRecentHint =>
+      'Ketuk foto untuk memperbesar. Jam di bawahnya adalah jam server saat absen diterima.';
 }

@@ -4227,4 +4227,34 @@ class AppLocalizationsSu extends AppLocalizations {
   @override
   String get apGuardPermitAfterTry =>
       'Mun GPS tetep gagal di pos, pencét heula Mulai shift. Sanggeus éta tombol Ménta idin pangurus muncul di dieu.';
+
+  @override
+  String get selfiePickNameFirst =>
+      'Pilih heula ngaran Anjeun, kakara nyokot selfie.';
+
+  @override
+  String get selfieNoFace =>
+      'Beungeut teu katingali dina foto. Cokot deui: nyanghareup kaméra, néangan tempat caang, laan masker.';
+
+  @override
+  String get selfieUseAnyway => 'Tetep paké foto ieu';
+
+  @override
+  String get selfieUseAnywayHint => 'Pangurus bakal dipénta mariksa foto ieu.';
+
+  @override
+  String get selfieFlaggedNote =>
+      'Beungeut teu kabaca. Pangurus bakal mariksa foto ieu.';
+
+  @override
+  String clockWrongNote(String time) {
+    return 'Jam HP ieu teu pas. Absen tetep maké jam server: $time WIB.';
+  }
+
+  @override
+  String get selfieRecentTitle => 'Selfie absen panungtung';
+
+  @override
+  String get selfieRecentHint =>
+      'Toél foto pikeun ngagedéan. Jam di handapna nyaéta jam server nalika absen ditarima.';
 }

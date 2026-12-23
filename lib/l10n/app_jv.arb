@@ -1214,5 +1214,14 @@
   "apGuardAskSend": "Kirim menyang pengurus",
   "apStartShift": "Mulai shift",
   "apStartingShift": "Mriksa lokasi lan absen...",
-  "apGuardPermitAfterTry": "Yen GPS tetep gagal ing pos, pencet Mulai shift dhisik. Sawise iku tombol Njaluk idin pengurus katon ing kene."
+  "apGuardPermitAfterTry": "Yen GPS tetep gagal ing pos, pencet Mulai shift dhisik. Sawise iku tombol Njaluk idin pengurus katon ing kene.",
+  "selfiePickNameFirst": "Pilih jeneng Sampeyan dhisik, lagi njupuk selfie.",
+  "selfieNoFace": "Rai ora katon ing foto. Jupuk maneh: madhep kamera, golek panggonan padhang, copot masker.",
+  "selfieUseAnyway": "Tetep nganggo foto iki",
+  "selfieUseAnywayHint": "Pengurus bakal dijaluk mriksa foto iki.",
+  "selfieFlaggedNote": "Rai ora kewaca. Pengurus bakal mriksa foto iki.",
+  "clockWrongNote": "Jam HP iki ora pas. Absen tetep nganggo jam server: {time} WIB.",
+  "@clockWrongNote": {"placeholders": {"time": {"type": "String"}}},
+  "selfieRecentTitle": "Selfie absen pungkasan",
+  "selfieRecentHint": "Tutul foto kanggo nggedhekake. Jam ing ngisore yaiku jam server nalika absen ditampa."
 }

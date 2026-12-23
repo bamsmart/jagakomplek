@@ -1202,5 +1202,14 @@
   "apGuardAskSend": "Send to the committee",
   "apStartShift": "Start shift",
   "apStartingShift": "Checking location and check-in...",
-  "apGuardPermitAfterTry": "If GPS keeps failing at the post, press Start shift first. The Ask the committee button then appears here."
+  "apGuardPermitAfterTry": "If GPS keeps failing at the post, press Start shift first. The Ask the committee button then appears here.",
+  "selfiePickNameFirst": "Choose your name first, then take the selfie.",
+  "selfieNoFace": "No face is visible in the photo. Try again: face the camera, find some light, remove your mask.",
+  "selfieUseAnyway": "Use this photo anyway",
+  "selfieUseAnywayHint": "The committee will be asked to check this photo.",
+  "selfieFlaggedNote": "The face could not be read. The committee will check this photo.",
+  "clockWrongNote": "This phone's clock is wrong. Check-in still uses the server time: {time} WIB.",
+  "@clockWrongNote": {"placeholders": {"time": {"type": "String"}}},
+  "selfieRecentTitle": "Latest check-in selfies",
+  "selfieRecentHint": "Tap a photo to enlarge it. The time below is the server time when the check-in was accepted."
 }

@@ -4229,4 +4229,34 @@ class AppLocalizationsJv extends AppLocalizations {
   @override
   String get apGuardPermitAfterTry =>
       'Yen GPS tetep gagal ing pos, pencet Mulai shift dhisik. Sawise iku tombol Njaluk idin pengurus katon ing kene.';
+
+  @override
+  String get selfiePickNameFirst =>
+      'Pilih jeneng Sampeyan dhisik, lagi njupuk selfie.';
+
+  @override
+  String get selfieNoFace =>
+      'Rai ora katon ing foto. Jupuk maneh: madhep kamera, golek panggonan padhang, copot masker.';
+
+  @override
+  String get selfieUseAnyway => 'Tetep nganggo foto iki';
+
+  @override
+  String get selfieUseAnywayHint => 'Pengurus bakal dijaluk mriksa foto iki.';
+
+  @override
+  String get selfieFlaggedNote =>
+      'Rai ora kewaca. Pengurus bakal mriksa foto iki.';
+
+  @override
+  String clockWrongNote(String time) {
+    return 'Jam HP iki ora pas. Absen tetep nganggo jam server: $time WIB.';
+  }
+
+  @override
+  String get selfieRecentTitle => 'Selfie absen pungkasan';
+
+  @override
+  String get selfieRecentHint =>
+      'Tutul foto kanggo nggedhekake. Jam ing ngisore yaiku jam server nalika absen ditampa.';
 }

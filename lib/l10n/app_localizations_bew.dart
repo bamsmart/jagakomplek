@@ -4221,4 +4221,33 @@ class AppLocalizationsBew extends AppLocalizations {
   @override
   String get apGuardPermitAfterTry =>
       'Kalo GPS tetep gagal di pos, teken Mulai shift dulu. Abis itu tombol Minta izin pengurus nongol di sini.';
+
+  @override
+  String get selfiePickNameFirst => 'Pilih nama ente dulu, baru ambil selfie.';
+
+  @override
+  String get selfieNoFace =>
+      'Muke kagak keliatan di foto. Ambil lagi: ngadep kamera, cari tempat terang, lepas masker.';
+
+  @override
+  String get selfieUseAnyway => 'Tetep pake foto ini';
+
+  @override
+  String get selfieUseAnywayHint => 'Pengurus bakal diminta cek foto ini.';
+
+  @override
+  String get selfieFlaggedNote =>
+      'Muke kagak kebaca. Pengurus bakal cek foto ini.';
+
+  @override
+  String clockWrongNote(String time) {
+    return 'Jam HP ini kagak pas. Absen tetep pake jam server: $time WIB.';
+  }
+
+  @override
+  String get selfieRecentTitle => 'Selfie absen terakhir';
+
+  @override
+  String get selfieRecentHint =>
+      'Ketok foto buat gedein. Jam di bawahnye itu jam server pas absen diterima.';
 }

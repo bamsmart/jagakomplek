@@ -95,6 +95,9 @@ SELECT is(
         'current_pending_user_id',
         'current_user_complex_id',
         -- 0131: titik lokasi absen satpam
+        -- 0132: tiket selfie absen
+        'begin_check_in_selfie',
+        'flag_check_in_selfie',
         'check_in_point_status',
         'decide_check_in_permit',
         'delete_check_in_point',

@@ -14,6 +14,7 @@ import 'package:jaga_komplek/data/services/firebase_supabase_bootstrap.dart';
 import 'package:jaga_komplek/data/services/offline_photo_store.dart';
 import 'package:jaga_komplek/data/services/offline_photo_store_stub.dart';
 import 'package:jaga_komplek/data/services/push_notification_service.dart';
+import 'package:jaga_komplek/data/services/selfie_face_checker.dart';
 import 'package:jaga_komplek/data/services/supabase_data_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
@@ -58,6 +59,8 @@ class _Rpc implements SupabaseRpcTransport {
 }
 
 class _Storage extends Fake implements SupabaseStorageService {
+  final List<(String, DateTime?)> uploads = <(String, DateTime?)>[];
+
   @override
   Future<AppResult<String>> uploadJpeg({
     required String bucket,
@@ -66,7 +69,10 @@ class _Storage extends Fake implements SupabaseStorageService {
     required Uint8List bytes,
     DateTime? timestampUtc,
     String? ownerUserId,
-  }) async => AppSuccess<String>('cx/$objectName');
+  }) async {
+    uploads.add((objectName, timestampUtc));
+    return AppSuccess<String>('cx/$objectName');
+  }
 }
 
 class _Data extends Fake implements SupabaseDataGateway {
@@ -123,20 +129,33 @@ class _NoBiometric extends Fake implements BiometricUnlockService {
   Future<bool> isAvailable() async => false;
 }
 
+class _Face extends Fake implements SelfieFaceChecker {
+  bool? found = true;
+
+  @override
+  Future<bool?> hasFace(Uint8List bytes) async => found;
+}
+
 class _Camera extends Fake implements DeviceMediaOcrService {
+  CapturedMediaResult? lost;
+  int shots = 0;
+
   @override
   Future<CapturedMediaResult?> capturePhoto({
     bool preferFrontCamera = false,
     bool runOcr = false,
     int maxDimension = DeviceMediaOcrService.defaultMaxDimension,
     int jpegQuality = DeviceMediaOcrService.defaultJpegQuality,
-  }) async => CapturedMediaResult(
-    bytes: Uint8List.fromList(List<int>.generate(64, (i) => i * 3)),
-    filePath: '/tmp/selfie.jpg',
-  );
+  }) async {
+    shots++;
+    return CapturedMediaResult(
+      bytes: Uint8List.fromList(List<int>.generate(64, (i) => i * 3)),
+      filePath: '/tmp/selfie.jpg',
+    );
+  }
 
   @override
-  Future<CapturedMediaResult?> recoverLostPhoto() async => null;
+  Future<CapturedMediaResult?> recoverLostPhoto() async => lost;
 }
 
 class _Gps implements DeviceLocationService {
@@ -155,6 +174,8 @@ class _Gps implements DeviceLocationService {
     return fix;
   }
 }
+
+const String _ticketId = '0f0f0f0f-0000-4000-8000-000000000001';
 
 Finder _key(String k) => find.byKey(ValueKey<String>(k));
 
@@ -190,6 +211,10 @@ const Map<String, dynamic> _outside = <String, dynamic>{
 void main() {
   late _Rpc rpc;
   late _Gps gps;
+  late _Camera camera;
+  late _Face face;
+  late _CloudAuth cloud;
+  final originalFace = SelfieFaceChecker.instance;
   final originalBio = BiometricUnlockService.instance;
 
   setUp(() {
@@ -197,8 +222,18 @@ void main() {
     BiometricUnlockService.instance = _NoBiometric();
     rpc = _Rpc();
     gps = _Gps();
+    camera = _Camera();
+    face = _Face();
+    SelfieFaceChecker.instance = face;
+    rpc.on['begin_check_in_selfie'] = (_) => <String, dynamic>{
+      'ticket_id': _ticketId,
+      'server_time': DateTime.now().toUtc().toIso8601String(),
+    };
   });
-  tearDown(() => BiometricUnlockService.instance = originalBio);
+  tearDown(() {
+    BiometricUnlockService.instance = originalBio;
+    SelfieFaceChecker.instance = originalFace;
+  });
 
   Future<KomplekRepository> pump(
     WidgetTester tester,
@@ -212,7 +247,7 @@ void main() {
     final repo = KomplekRepository.createPilotDemo(
       isDemoMode: false,
       locationService: gps,
-      mediaOcrService: _Camera(),
+      mediaOcrService: camera,
     );
     if (asCommittee) {
       final ketua = repo.demoAccounts.firstWhere((u) => u.canManageGuards);
@@ -220,7 +255,7 @@ void main() {
     }
     final session = AppSession(
       repo,
-      cloudAuth: _CloudAuth(SupabaseRpcGateway(rpc)),
+      cloudAuth: cloud = _CloudAuth(SupabaseRpcGateway(rpc)),
       connectivityMonitor: _Online(),
     );
     addTearDown(session.dispose);
@@ -242,7 +277,10 @@ void main() {
     return repo;
   }
 
-  Future<void> pumpCheckIn(WidgetTester tester) async {
+  Future<KomplekRepository> pumpCheckIn(
+    WidgetTester tester, {
+    bool selfie = true,
+  }) async {
     final repo = await pump(
       tester,
       (repo, nav) => SizedBox(
@@ -254,8 +292,11 @@ void main() {
     await tester.tap(find.text(guard.fullName).first);
     await tester.pump();
     await tester.enterText(_key('guard_pin_field'), '482915');
-    await tester.tap(_key('capture_selfie_btn'));
-    await tester.pumpAndSettle();
+    if (selfie) {
+      await tester.tap(_key('capture_selfie_btn'));
+      await tester.pumpAndSettle();
+    }
+    return repo;
   }
 
   Future<void> tapStart(WidgetTester tester) async {
@@ -387,6 +428,158 @@ void main() {
       expect(_key('check_in_point_problem'), findsOneWidget);
       expect(_key('check_in_permit_btn'), findsNothing);
     });
+  });
+
+  group('Selfie absen (0132)', () {
+    setUp(() {
+      rpc.on['check_in_point_status'] = (_) => _statusJson(required: false);
+      rpc.on['guard_check_in'] = (_) => <String, dynamic>{
+        'ok': true,
+        'attendance_id': 'att1',
+      };
+    });
+
+    testWidgets('tiket jadi nama berkas dan nomor operasi', (tester) async {
+      await pumpCheckIn(tester);
+      await tapStart(tester);
+      final upload = (cloud.storageService as _Storage).uploads.single;
+      expect(upload.$1, '$_ticketId.jpg');
+      final sent = rpc.paramsOf('guard_check_in').single;
+      expect(sent['p_client_operation_id'], _ticketId);
+      expect(sent['p_selfie_url'], contains(_ticketId));
+    });
+
+    testWidgets('nama harus dipilih dulu; ganti nama menghapus selfie', (
+      tester,
+    ) async {
+      final repo = await pumpCheckIn(tester);
+      expect(find.text('Selfie tersimpan'), findsOneWidget);
+      final other = repo.guards.where((g) => g.isActive).elementAt(1);
+      await tester.tap(find.text(other.fullName).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Selfie tersimpan'), findsNothing);
+      await tester.tap(_key('capture_selfie_btn'));
+      await tester.pumpAndSettle();
+      expect(
+        rpc.paramsOf('begin_check_in_selfie').map((p) => p['p_guard_id']),
+        [repo.guards.firstWhere((g) => g.isActive).id, other.id],
+      );
+    });
+
+    testWidgets('tanpa internet: kamera tidak dibuka', (tester) async {
+      rpc.on['begin_check_in_selfie'] = (_) =>
+          throw Exception('SocketException: failed host lookup');
+      await pumpCheckIn(tester);
+      expect(camera.shots, 0);
+      expect(find.text('Selfie tersimpan'), findsNothing);
+    });
+
+    testWidgets('server tanpa 0132: selfie tetap bisa', (tester) async {
+      rpc.on['begin_check_in_selfie'] = (_) =>
+          throw Exception('PGRST202 Could not find the function');
+      await pumpCheckIn(tester);
+      await tapStart(tester);
+      expect(rpc.paramsOf('guard_check_in'), hasLength(1));
+    });
+
+    testWidgets('foto tanpa wajah ditolak; gagal dua kali tidak buntu', (
+      tester,
+    ) async {
+      face.found = false;
+      rpc.on['flag_check_in_selfie'] = (_) => <String, dynamic>{};
+      await pumpCheckIn(tester);
+      expect(_key('selfie_no_face'), findsOneWidget);
+      expect(_key('selfie_use_anyway'), findsNothing);
+      expect(find.text('Selfie tersimpan'), findsNothing);
+
+      await tester.tap(_key('capture_selfie_btn'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('selfie_use_anyway'));
+      await tester.pumpAndSettle();
+      expect(_key('selfie_flagged'), findsOneWidget);
+      await tapStart(tester);
+      expect(
+        rpc.paramsOf('flag_check_in_selfie').single['p_ticket_id'],
+        _ticketId,
+      );
+      expect(rpc.paramsOf('guard_check_in'), hasLength(1));
+    });
+
+    testWidgets('selfie kedaluwarsa: diminta foto baru', (tester) async {
+      rpc.on['guard_check_in'] = (_) => <String, dynamic>{
+        'ok': false,
+        'code': 'SELFIE_REQUIRED',
+        'message': 'Selfie sudah lebih dari 10 menit. Ambil selfie baru.',
+      };
+      await pumpCheckIn(tester);
+      await tapStart(tester);
+      expect(find.textContaining('lebih dari 10 menit'), findsOneWidget);
+      expect(find.text('Selfie tersimpan'), findsNothing);
+    });
+
+    testWidgets('jam HP diubah: layar dan absen memakai jam server', (
+      tester,
+    ) async {
+      final server = DateTime.now().toUtc().add(const Duration(hours: 9));
+      rpc.on['begin_check_in_selfie'] = (_) => <String, dynamic>{
+        'ticket_id': _ticketId,
+        'server_time': server.toIso8601String(),
+      };
+      final repo = await pumpCheckIn(tester);
+      expect(_key('clock_wrong_note'), findsOneWidget);
+      expect(repo.isDeviceClockWrong, isTrue);
+      final drift = repo.nowWib.difference(
+        server.add(const Duration(hours: 7)),
+      );
+      expect(drift.abs(), lessThan(const Duration(minutes: 1)));
+      await tapStart(tester);
+      final upload = (cloud.storageService as _Storage).uploads.single;
+      expect(upload.$2, server);
+    });
+
+    testWidgets('foto lain yang tertinggal tidak dipakai sebagai selfie', (
+      tester,
+    ) async {
+      camera.lost = CapturedMediaResult(bytes: Uint8List.fromList([1, 2, 3]));
+      await pumpCheckIn(tester, selfie: false);
+      expect(find.text('Selfie tersimpan'), findsNothing);
+    });
+
+    testWidgets('aplikasi ditutup Android saat kamera: selfie pulih', (
+      tester,
+    ) async {
+      final guardId = KomplekRepository.createPilotDemo().guards
+          .firstWhere((g) => g.isActive)
+          .id;
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'check_in_selfie_ticket_v1':
+            '$_ticketId|$guardId|2026-12-23T10:00:00.000Z',
+      });
+      camera.lost = CapturedMediaResult(
+        bytes: Uint8List.fromList(List<int>.generate(64, (i) => i)),
+      );
+      await pumpCheckIn(tester, selfie: false);
+      expect(find.text('Selfie tersimpan'), findsOneWidget);
+      await tapStart(tester);
+      expect(
+        rpc.paramsOf('guard_check_in').single['p_client_operation_id'],
+        _ticketId,
+      );
+    });
+  });
+
+  test('server sudah menerima absen: layar mengikuti walau jam HP salah', () {
+    final repo = KomplekRepository.createPilotDemo(isDemoMode: false);
+    final a = repo.shiftAssignments.firstWhere((x) => x.guardId != null);
+    final res = repo.startGuardShift(
+      guardId: a.guardId!,
+      enteredPin: '',
+      selfieCaptured: true,
+      skipLocalPinCheck: true,
+      serverAttendanceId: 'att-server',
+      serverAssignmentId: a.id,
+    );
+    expect(res.valueOrNull?.assignmentId, a.id);
   });
 
   group('Atur titik absen (pengurus)', () {

@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.ClipData
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -18,6 +19,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
 import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.face.FaceDetection
+import com.google.mlkit.vision.face.FaceDetectorOptions
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -50,6 +53,8 @@ class MainActivity : FlutterFragmentActivity() {
         private const val KEY_PENDING_MAX_DIM = "pending_max_dim"
         private const val KEY_PENDING_QUALITY = "pending_quality"
         private const val KEY_PENDING_TS = "pending_ts"
+        // Wajah harus mengisi minimal 15% lebar foto; lebih kecil berarti bukan selfie.
+        private const val MIN_FACE_SIZE = 0.15f
         private const val RECOVERY_MAX_AGE_MS = 30L * 60 * 1000
     }
 
@@ -96,6 +101,8 @@ class MainActivity : FlutterFragmentActivity() {
                     "pickMultipleImages" -> handlePickMultipleImages(call, result)
                     "pickContact" -> handlePickContact(result)
                     "recognizeText" -> handleRecognizeText(call, result)
+                    // Selfie absen: wajah diperiksa di HP, foto tidak dikirim ke layanan lain.
+                    "detectFace" -> handleDetectFace(call, result)
                     // Recovers a camera capture if Android killed the process on 2–3 GB RAM phones.
                     "recoverLostPhoto" -> handleRecoverLostPhoto(result)
                     // Permanent app internal storage directory (not OS-evictable cacheDir).
@@ -285,6 +292,7 @@ class MainActivity : FlutterFragmentActivity() {
             captureIntent.clipData = ClipData.newUri(contentResolver, "captured_photo", photoUri)
 
             if (pendingPreferFrontCamera) {
+                systemCameraPackage(captureIntent)?.let { captureIntent.setPackage(it) }
                 captureIntent.putExtra("android.intent.extras.CAMERA_FACING", 1)
                 captureIntent.putExtra("android.intent.extras.LENS_FACING_FRONT", 1)
                 captureIntent.putExtra("android.intent.extra.USE_FRONT_CAMERA", true)
@@ -443,6 +451,52 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
     }
+
+    private fun handleDetectFace(call: MethodCall, result: MethodChannel.Result) {
+        val bytes = call.argument<ByteArray>("bytes")
+        workerExecutor.execute {
+            val bitmap = bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+            if (bitmap == null) {
+                replyOnUiThread { result.error("FACE_CHECK_FAILED", "Foto tidak dapat dibaca.", null) }
+                return@execute
+            }
+            try {
+                val detector = FaceDetection.getClient(
+                    FaceDetectorOptions.Builder()
+                        .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
+                        .setMinFaceSize(MIN_FACE_SIZE)
+                        .build(),
+                )
+                detector.process(InputImage.fromBitmap(bitmap, 0))
+                    .addOnSuccessListener { faces ->
+                        replyOnUiThread { result.success(faces.isNotEmpty()) }
+                    }
+                    .addOnFailureListener { e ->
+                        replyOnUiThread { result.error("FACE_CHECK_FAILED", e.message, null) }
+                    }
+                    .addOnCompleteListener {
+                        bitmap.recycle()
+                        runCatching { detector.close() }
+                    }
+            } catch (e: Exception) {
+                bitmap.recycle()
+                replyOnUiThread { result.error("FACE_CHECK_FAILED", e.message, null) }
+            }
+        }
+    }
+
+    /**
+     * Aplikasi "kamera palsu" bisa menjawab ACTION_IMAGE_CAPTURE dengan foto
+     * galeri. Untuk selfie, pakai kamera bawaan HP bila ada.
+     */
+    @Suppress("DEPRECATION")
+    private fun systemCameraPackage(intent: Intent): String? =
+        packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            .map { it.activityInfo }
+            .firstOrNull {
+                (it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+            }
+            ?.packageName
 
     override fun onRequestPermissionsResult(
         requestCode: Int,

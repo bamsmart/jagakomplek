@@ -697,12 +697,6 @@ final class SupabaseErrorMapper {
         message: 'PIN satpam tidak sesuai. Periksa kembali 6 angka PIN Anda.',
       );
     }
-    if (upper.contains('SELFIE_REQUIRED')) {
-      return const AppException(
-        code: 'SELFIE_REQUIRED',
-        message: 'Selfie awal shift wajib diambil sebelum masuk jaga.',
-      );
-    }
     if (upper.contains('NO_ELIGIBLE_SHIFT')) {
       return const AppException(
         code: 'NO_ELIGIBLE_SHIFT',
@@ -990,6 +984,9 @@ final class SupabaseErrorMapper {
       'Tulis alasan penolakan supaya warga tahu yang harus diperbaiki.',
     ),
     ('REASON_REQUIRED', 'Isi alasan pembatalan minimal 3 huruf.'),
+    // Selfie absen (0132).
+    ('SELFIE_REQUIRED', 'Selfie awal shift wajib diambil sebelum masuk jaga.'),
+    ('TOO_MANY_SELFIES', 'Terlalu banyak selfie. Tunggu 10 menit.'),
     // Titik lokasi absen satpam (0131).
     ('FAKE_GPS', 'Lokasi palsu terdeteksi. Matikan aplikasinya dulu.'),
     ('INVALID_RADIUS', 'Jarak absen harus antara 20 dan 200 meter.'),
@@ -1407,6 +1404,7 @@ class RemoteGuardCheckInOutcome {
     this.shiftLabel,
     this.errorCode,
     this.message,
+    this.serverTime,
   });
 
   factory RemoteGuardCheckInOutcome.fromJson(Map<String, dynamic> json) {
@@ -1418,10 +1416,12 @@ class RemoteGuardCheckInOutcome {
       shiftLabel: json['shift_label'] as String?,
       errorCode: json['code'] as String?,
       message: json['message'] as String?,
+      serverTime: DateTime.tryParse(json['server_time'] as String? ?? ''),
     );
   }
 
   final bool ok;
+  final DateTime? serverTime;
   final String? attendanceId;
   final String? assignmentId;
   final String? shiftLabel;
@@ -1594,6 +1594,37 @@ class SupabaseRpcGateway {
         const <String, dynamic>{},
       );
       return res['value'] as String? ?? 'none';
+    });
+  }
+
+  /// 0132: tiket selfie, diminta tepat sebelum kamera dibuka. Umur selfie
+  /// dihitung dari jam server. `null` bila server belum mengenal tiket.
+  Future<AppResult<CheckInSelfieTicket?>> beginCheckInSelfie(String guardId) {
+    return _guard(() async {
+      try {
+        final res = await _transport.callRpc(
+          'begin_check_in_selfie',
+          <String, dynamic>{'p_guard_id': guardId},
+        );
+        return CheckInSelfieTicket(
+          id: res['ticket_id'] as String,
+          guardId: guardId,
+          issuedAtUtc: DateTime.parse(res['server_time'] as String).toUtc(),
+        );
+      } catch (err) {
+        if (SupabaseErrorMapper.map(err).code != 'SERVER_NOT_UPDATED') rethrow;
+        return null;
+      }
+    });
+  }
+
+  /// 0132: wajah tidak terbaca, satpam tetap memakai fotonya. Pengurus
+  /// diminta memeriksa saat absennya diterima.
+  Future<AppResult<void>> flagCheckInSelfie(String ticketId) {
+    return _guard(() async {
+      await _transport.callRpc('flag_check_in_selfie', <String, dynamic>{
+        'p_ticket_id': ticketId,
+      });
     });
   }
 

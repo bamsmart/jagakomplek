@@ -3,7 +3,7 @@
 > Satu rujukan untuk absen satpam: masuk shift di HP Pos dan HP pribadi, titik lokasi absen, izin saat GPS bermasalah, sampai akhiri shift.
 > Pendaftaran satpam dan pemasangan HP Pos ada di [Onboarding.md](Onboarding.md) (UC-10 dan UC-11). Patroli ada di `docs/rancangan/Rancangan-Aplikasi-Komplek.md`.
 
-> **Status 23 Des 2026.** Titik lokasi absen dibangun di migrasi `0131` (PR #74). Perubahan alur absen wajib memperbarui dokumen ini di PR yang sama.
+> **Status 23 Des 2026.** Titik lokasi absen dibangun di migrasi `0131`, selfie bertiket dan jam server di `0132` (PR #74). Perubahan alur absen wajib memperbarui dokumen ini di PR yang sama.
 
 ---
 
@@ -18,6 +18,7 @@ Sekarang pengurus boleh mengatur **titik absen**:
 3. **Server yang memutuskan.** Aplikasi hanya mengirim hasil GPS. Layar satpam tidak bisa meloloskan absen sendiri.
 4. **Selalu ada jalan keluar.** GPS HP rusak tidak membuat satpam buntu: ia meminta izin, pengurus mengizinkan sekali.
 5. **Semua percobaan tercatat** 90 hari, termasuk yang ditolak.
+6. **Selfie harus baru dan jam memakai server** (`0132`). Foto lama, foto satpam lain, dan jam HP yang diubah tidak berpengaruh.
 
 ## 2. Aktor
 
@@ -47,6 +48,12 @@ Sekarang pengurus boleh mengatur **titik absen**:
 | T11 | Menambah, mengubah, dan menghapus titik masuk audit log. Pengurus lain dan satpam HP pribadi diberi tahu. |
 | T12 | Mengubah titik berlaku untuk absen berikutnya. Shift yang sedang berjalan tidak terputus. |
 | T13 | Yang disimpan adalah jarak dan ketepatan GPS, bukan koordinat satpam. |
+| S1 | Selfie hanya dari kamera, tidak dari galeri. Di Android dipakai kamera bawaan HP. |
+| S2 | Tepat sebelum kamera dibuka, aplikasi meminta tiket dari server. Selfie berlaku 10 menit sejak tiket itu, dihitung dengan jam server. |
+| S3 | Satu tiket hanya untuk satu satpam, satu HP, dan satu absen. |
+| S4 | Berkas foto yang sudah pernah dipakai absen ditolak di seluruh komplek itu. |
+| S5 | Wajah harus terlihat. Pemeriksaannya di HP, foto tidak dikirim ke layanan lain. Sesudah gagal dua kali, satpam boleh tetap memakai fotonya dan pengurus diminta memeriksa. |
+| S6 | Jam masuk, jadwal yang berlaku, dan umur selfie memakai jam server. Bila jam HP meleset lebih dari 2 menit, layar menyebutnya dan mengikuti jam server. |
 
 ## 4. Alur status
 
@@ -62,7 +69,7 @@ Belum diatur ── simpan titik pertama ──> Aktif dan wajib
 ### 4.2 Satu kali tekan "Mulai shift"
 
 ```text
-HP dan akun sah ─> PIN benar ─> selfie baru ─> ada jadwal ─> cek lokasi
+HP dan akun sah ─> PIN benar ─> selfie bertiket ─> ada jadwal ─> cek lokasi
                                                                 │
       lokasi palsu ───────────────────────────────> DITOLAK, pengurus diberi tahu
       titik belum diatur ─────────────────────────> DITERIMA
@@ -149,7 +156,28 @@ Alternatif:
 
 Bagian **Riwayat lokasi absen** menampilkan 30 percobaan terakhir: di titik, dengan izin (siapa yang mengizinkan dan alasannya), di luar titik, GPS kurang tepat, lokasi tidak terbaca, lokasi palsu, atau aplikasi versi lama. Bila satu satpam mencoba lebih dari 20 kali dalam satu shift, percobaan berikutnya digabung ke baris terakhir.
 
+### UC-A6b Memeriksa selfie absen
+
+**Pengurus > Satpam**, kartu **Selfie absen terakhir**, menampilkan 10 selfie terbaru dengan nama dan jam server, tepat di atas daftar satpam yang memuat foto profil. Pengurus menerima notifikasi "Periksa selfie absen satpam" bila satpam memakai foto yang wajahnya tidak terbaca.
+
 ## 6. Use case satpam
+
+### UC-A6c Mengambil selfie
+
+1. Pilih nama, lalu tekan **Buka kamera depan**. Aplikasi meminta tiket ke server, baru membuka kamera.
+2. Aplikasi memeriksa apakah ada wajah di foto.
+3. Status berubah menjadi **Selfie tersimpan**.
+
+Alternatif:
+
+- 1a. Nama belum dipilih: diminta memilih nama dulu.
+- 1b. Tidak ada internet: kamera tidak dibuka dan penyebabnya disebut.
+- 1c. Jam HP salah: catatan kuning menyebut jam server yang dipakai. Absen tetap jalan.
+- 2a. Wajah tidak terlihat: diminta mengulang. Sesudah gagal dua kali muncul **Tetap pakai foto ini**, supaya pos yang gelap tidak membuat satpam buntu.
+- 2b. HP atau browser tidak bisa memeriksa wajah: foto diterima, pengurus tetap bisa melihatnya.
+- 3a. Ganti nama satpam: selfie dihapus dan harus diambil lagi.
+- 3b. Lewat 10 menit, misalnya karena menunggu izin: server menolak dan layar meminta selfie baru.
+- 3c. Android menutup aplikasi saat kamera terbuka: selfie dan nama satpam dipulihkan saat aplikasi dibuka lagi.
 
 ### UC-A7 Masuk shift, titik belum diatur
 
@@ -203,6 +231,7 @@ Android menandai lokasi dari aplikasi Fake GPS. Absen ditolak, percobaan dicatat
 
 ### UC-A13 Aplikasi versi lama dan sinyal putus
 
+- **Aplikasi satpam versi lama, tiket selfie:** tetap diterima dengan aturan lama (foto diunggah paling lama 10 menit, tidak boleh foto yang sudah dipakai). HP yang pernah memakai tiket tidak bisa kembali ke cara lama.
 - **Aplikasi satpam versi lama, titik sudah diatur:** ditolak dengan pesan "Perbarui aplikasi", karena versi itu tidak mengirim ketepatan GPS. Jalan keluarnya: perbarui, atau absen di HP Pos yang sudah diperbarui. **Perbarui aplikasi di HP Pos dulu sebelum mengatur titik.**
 - **Aplikasi baru, server belum diperbarui:** absen tetap jalan seperti versi lama.
 - **Sinyal putus sebelum jawaban datang:** tekan Mulai shift lagi. Kalau absen pertama ternyata sudah masuk, layar melanjutkan shift yang sama dan tidak membuat absen kedua.
@@ -225,6 +254,11 @@ Satpam yang namanya dipakai orang lain menekan **Bukan saya** di notifikasi. Shi
 | Memakai Fake GPS | Ditolak dan pengurus diberi tahu (T5), termasuk saat punya izin. |
 | Mengaku GPS sangat kabur supaya jarak tidak terbukti | GPS kabur, nol, atau tidak wajar ditolak. |
 | Memakai aplikasi lama yang tidak mengecek lokasi | Ditolak server. |
+| Memakai foto galeri atau foto lama | Hanya kamera, tiket 10 menit menurut server, dan berkas yang sama ditolak (S1, S2, S4). |
+| Mengambil selfie di rumah lalu dipakai nanti | Umur selfie dihitung server sejak kamera dibuka (S2). |
+| Mengubah jam HP | Jam masuk, jadwal, dan umur selfie memakai jam server (S6). |
+| Selfie satu orang untuk absen orang lain | Tiket terikat satpam; ganti nama menghapus selfie (S3). |
+| Foto tembok atau kamera ditutup | Cek wajah, dan pengurus diminta memeriksa (S5). |
 | Menitip absen ke teman di pos | PIN, selfie baru dari HP itu, dan notifikasi "Bukan saya". |
 | Memakai satu izin berkali-kali atau di HP lain | Sekali pakai, terikat satpam, shift, dan HP (T7). |
 | Meminta izin atas nama satpam lain | Izin hanya lahir dari percobaan dengan PIN dan selfie yang benar (T6). |
@@ -238,6 +272,7 @@ Satpam yang namanya dipakai orang lain menekan **Bukan saya** di notifikasi. Shi
 
 - **Fake GPS di HP yang sudah di-root** atau aplikasi yang dimodifikasi bisa menyembunyikan tandanya. Tidak ada cara pasti untuk mendeteksinya. Selfie, foto patroli, dan QR pos menjadi pemeriksaan kedua.
 - **Browser (PWA) dan iPhone** tidak selalu memberi tahu bahwa lokasinya palsu. Untuk pos, pakai aplikasi Android.
+- **Aplikasi memastikan ada wajah, bukan wajah siapa.** Memotret foto cetak atau layar HP lain juga masih mungkin. Pengurus mencocokkannya lewat kartu Selfie absen terakhir.
 - **Titik hanya membuktikan lokasi saat masuk shift.** Satpam yang pergi sesudah absen terlihat dari ronde yang terlewat.
 - **Di dalam gedung GPS bisa meleset 5 sampai 30 m.** Pakai jarak 100 m untuk pos beratap beton.
 
@@ -262,6 +297,7 @@ Satpam yang namanya dipakai orang lain menekan **Bukan saya** di notifikasi. Shi
 | `check_in_point_info` | Satpam HP pribadi | Sama |
 | `check_in_permit_requested` | Pengurus selain peminta | Permintaan izin baru |
 | `check_in_permit_decided` | Satpam peminta | Izin disetujui atau ditolak |
+| `check_in_selfie_review` | Pengurus selain satpam itu | Absen diterima dengan selfie yang wajahnya tidak terbaca |
 | `check_in_fake_gps` | Pengurus selain satpam itu | Lokasi palsu, sekali per satpam per shift |
 | `shift_started` | Satpam | Absen diterima, dengan tombol Bukan saya |
 
@@ -271,9 +307,9 @@ Satpam yang hanya memakai HP Pos tidak menerima notifikasi di HP-nya. Aturan tit
 
 | Bagian | Berkas |
 | --- | --- |
-| Server | `supabase/migrations/0131_titik_lokasi_absen_satpam.sql` |
-| Layar pengurus | `lib/ui/features/pengurus/check_in_point_views.dart` |
-| Layar satpam | `lib/ui/features/auth/check_in_point_card.dart`, `login_and_pin_views.dart` |
-| Tes server | `supabase/tests/84_titik_lokasi_absen_satpam_test.sql` (58 pemeriksaan) |
+| Server | `supabase/migrations/0131_titik_lokasi_absen_satpam.sql`, `0132_selfie_absen_asli_jam_server.sql` |
+| Layar pengurus | `lib/ui/features/pengurus/check_in_point_views.dart`, `recent_check_in_selfies.dart` |
+| Layar satpam | `lib/ui/features/auth/check_in_point_card.dart`, `check_in_selfie_notes.dart`, `login_and_pin_views.dart` |
+| Tes server | `supabase/tests/84_titik_lokasi_absen_satpam_test.sql` (58 pemeriksaan), `85_selfie_absen_asli_test.sql` (23 pemeriksaan) |
 | Tes layar | `test/ui/titik_absen_satpam_test.dart` |
-| Uji manual | `docs/skenario-uat-dan-golive.md`: UAT-S01, UAT-S04 sampai UAT-S06 |
+| Uji manual | `docs/skenario-uat-dan-golive.md`: UAT-S01, UAT-S04 sampai UAT-S08 |
