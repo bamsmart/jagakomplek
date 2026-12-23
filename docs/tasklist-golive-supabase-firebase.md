@@ -436,7 +436,7 @@ Estimasi: 5 hari (tersebar).
 - [x] **F10.11** Edge Function **`quota-check`** harian (`supabase/functions/quota-check/index.ts`): ukuran DB, Storage, egress, jumlah MAU → peringatan di 80%.
 - [x] **F10.12** Backup harian: `.github/workflows/backup-and-keepalive.yml` (`pg_dump` + enkripsi AES-256 `gpg`, retensi 30 hari, diuji pulih otomatis). Gagal dengan jelas bila `BACKUP_ENCRYPTION_PASSPHRASE` belum diisi. Backup juga dibuat sebelum setiap migrasi (`deploy.yml`).
 - [x] **F10.13** Cegah proyek di-pause: ping ringan terjadwal harian di `.github/workflows/backup-and-keepalive.yml`.
-- [x] **1.17** Peringatan tugas terjadwal gagal: `job_health_report()` (0016) dicek tiap 6 jam; backup/keep-alive/cek gagal → issue GitHub `ops-alert` (email ke pemilik repo). Butuh secret `SUPABASE_SERVICE_ROLE_KEY`.
+- [x] **1.17** Peringatan tugas terjadwal gagal: `job_health_report()` (0016) dicek tiap 6 jam; backup/keep-alive/cek gagal → issue GitHub `ops-alert` (email ke pemilik repo). Lewat koneksi database yang sama dengan backup, tanpa kunci service_role.
 
 ---
 

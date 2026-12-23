@@ -70,20 +70,26 @@ jobs:
     name: Scheduled Job Health (pg_cron & Edge Functions)
     runs-on: ubuntu-latest
     environment: staging
-    env:
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
     steps:
+      - uses: actions/checkout@v4
+
+      # Lewat koneksi database yang sama dengan backup, jadi kunci service_role
+      # (akses penuh ke semua data) tidak perlu disimpan di GitHub.
       - name: Check job_health_report()
-        if: ${{ env.SUPABASE_URL != '' && env.SUPABASE_SERVICE_ROLE_KEY != '' }}
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           set -euo pipefail
-          curl -fsS -X POST \
-            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
-            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
-            -H "Content-Type: application/json" \
-            -d '{}' \
-            "$SUPABASE_URL/rest/v1/rpc/job_health_report" > report.json
+          DB_URL="$(tool/backup/db_url.sh)"
+          echo "::add-mask::$DB_URL"
+          # Teks error tidak ditampilkan: log repo ini publik dan pesannya bisa
+          # memuat data warga. Rinciannya ada di tabel job_runs (layar P29).
+          psql "$DB_URL" -X -At -v ON_ERROR_STOP=1 \
+            -c "SELECT public.job_health_report()" |
+            jq 'del(.failed_runs[].error, .cron_failures[].error)' > report.json
           jq . report.json
           {
             echo '### Laporan tugas terjadwal'
@@ -95,10 +101,6 @@ jobs:
             echo "::error::Ada tugas terjadwal yang gagal, macet, atau tidak jalan."
             exit 1
           fi
-
-      - name: Skip notice
-        if: ${{ env.SUPABASE_URL == '' || env.SUPABASE_SERVICE_ROLE_KEY == '' }}
-        run: echo "::warning::SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY belum diatur; cek kesehatan dilewati."
 
   # Tasklist 1.17: bila backup, keep-alive, atau cek kesehatan gagal, buka issue
   # berlabel `ops-alert` (atau tambah komentar ke issue yang masih terbuka).

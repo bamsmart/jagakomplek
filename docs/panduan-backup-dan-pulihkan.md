@@ -65,7 +65,7 @@ Setelah langkah di atas, arahkan aplikasi ke proyek baru. Rinciannya ada di
    `edge_gateway_jwt`) di proyek baru.
 2. Ganti secret GitHub yang menunjuk ke proyek lama: `SUPABASE_PROJECT_REF`,
    `SUPABASE_DB_PASSWORD`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`,
-   `SUPABASE_SERVICE_ROLE_KEY`, dan `SUPABASE_DB_URL` bila diisi.
+   dan `SUPABASE_DB_URL` bila diisi.
 3. Jalankan **Deploy** untuk memasang Edge Functions dan web, lalu rilis ulang
    aplikasi Android, karena alamat server tertanam di dalamnya.
 
