@@ -1124,5 +1124,8 @@
   "coordinatorRatingLabel": "Peunteun koordinator",
   "closeBookMonthLabel": "Bulan anu ditutup",
   "markPaidBtn": "Catet bayar",
-  "securityComplaintCommitteeOnly": "Keluhan kaamanan ditutup ku pangurus. Bejakeun hasilna ka pangurus."
+  "securityComplaintCommitteeOnly": "Keluhan kaamanan ditutup ku pangurus. Bejakeun hasilna ka pangurus.",
+  "moneyDuplicateTitle": "Catetan anu sarua geus aya",
+  "moneyDuplicateBody": "{amount} tanggal {date} geus dicatet ku {name}: {description}.\n\nCatet deui ngan mun ieu memang duit anu béda.",
+  "moneyDuplicateConfirm": "Tetep catet"
 }

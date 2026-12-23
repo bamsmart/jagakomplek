@@ -3894,4 +3894,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get securityComplaintCommitteeOnly =>
       'Security complaints are closed by the committee. Tell the committee the result.';
+
+  @override
+  String get moneyDuplicateTitle => 'The same entry already exists';
+
+  @override
+  String moneyDuplicateBody(
+    String amount,
+    String date,
+    String description,
+    String name,
+  ) {
+    return '$amount on $date was already recorded by $name: $description.\n\nRecord it again only if this is different money.';
+  }
+
+  @override
+  String get moneyDuplicateConfirm => 'Record anyway';
 }

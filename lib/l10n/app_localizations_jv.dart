@@ -3895,4 +3895,20 @@ class AppLocalizationsJv extends AppLocalizations {
   @override
   String get securityComplaintCommitteeOnly =>
       'Keluhan keamanan ditutup dening pengurus. Aturna asile marang pengurus.';
+
+  @override
+  String get moneyDuplicateTitle => 'Cathetan sing padha wis ana';
+
+  @override
+  String moneyDuplicateBody(
+    String amount,
+    String date,
+    String description,
+    String name,
+  ) {
+    return '$amount tanggal $date wis dicathet dening $name: $description.\n\nCathet maneh mung yen iki pancen dhuwit sing beda.';
+  }
+
+  @override
+  String get moneyDuplicateConfirm => 'Tetep cathet';
 }

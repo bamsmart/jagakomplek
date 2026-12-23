@@ -9,12 +9,14 @@ import 'package:jaga_komplek/core/utils/indonesian_banks.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
+import 'package:jaga_komplek/ui/core/widgets/note_dialog.dart';
 import 'package:jaga_komplek/ui/core/widgets/payment_proof_viewer.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
@@ -231,6 +233,9 @@ class _RecordCommitteePaymentSheetState
 
   bool _submitting = false;
   String? _pendingOpId;
+
+  /// Isi formulir milik [_pendingOpId]; isi berbeda memakai nomor baru.
+  String? _pendingOpKey;
   String? _errorText;
   String? _errorCode;
 
@@ -441,7 +446,36 @@ class _RecordCommitteePaymentSheetState
       return;
     }
 
+    // Kirim ulang dengan nomor yang sama aman; kalau bukan, tanya dulu bila
+    // iuran rumah ini dengan nominal sama baru saja dicatat.
+    final opKey =
+        '${house.id}|${_method.name}|$parsedAmount|'
+        '${(_selectedMonths.toList()..sort((a, b) => a.compareTo(b))).map((m) => m.isoMonth).join(',')}';
+    if (_pendingOpKey != opKey) _pendingOpId = null;
+    if (_pendingOpId == null) {
+      final similar = widget.repository.findSimilarCommitteePayment(
+        houseId: house.id,
+        amountIdr: parsedAmount,
+      );
+      if (similar != null) {
+        final l10n = context.l10n;
+        final sure = await askConfirm(
+          context,
+          title: l10n.moneyDuplicateTitle,
+          message: l10n.moneyDuplicateBody(
+            RupiahFormatter.format(parsedAmount),
+            WibDateTime.formatDayMonthYear(similar.submittedAtWib),
+            '${similar.houseLabel} · ${similar.months.map((m) => m.shortLabel).join(', ')}',
+            similar.receiverLabel ?? similar.submittedByName,
+          ),
+          confirmLabel: l10n.moneyDuplicateConfirm,
+        );
+        if (!sure || !mounted || _submitting) return;
+      }
+    }
+
     final opId = _pendingOpId ??= _newOperationId();
+    _pendingOpKey = opKey;
     setState(() {
       _submitting = true;
       _errorText = null;
@@ -486,9 +520,12 @@ class _RecordCommitteePaymentSheetState
         _submitting = false;
         _errorText = err.message;
         _errorCode = err.code;
-        // Generate a fresh operation ID on validation error so retries with
-        // edited input don't collide with a previous payload.
-        _pendingOpId = null;
+        // Ditolak server: nomor baru untuk isian yang diperbaiki. Sinyal
+        // putus: server mungkin sudah mencatat, jadi nomor lama dipakai lagi
+        // supaya kirim ulang tidak menjadi pembayaran kedua.
+        if (!OfflineSyncQueue.isNetworkErrorCode(err.code)) {
+          _pendingOpId = null;
+        }
       });
       return;
     }

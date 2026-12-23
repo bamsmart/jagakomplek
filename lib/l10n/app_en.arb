@@ -1112,5 +1112,8 @@
   "coordinatorRatingLabel": "Coordinator rating",
   "closeBookMonthLabel": "Month to close",
   "markPaidBtn": "Record payment",
-  "securityComplaintCommitteeOnly": "Security complaints are closed by the committee. Tell the committee the result."
+  "securityComplaintCommitteeOnly": "Security complaints are closed by the committee. Tell the committee the result.",
+  "moneyDuplicateTitle": "The same entry already exists",
+  "moneyDuplicateBody": "{amount} on {date} was already recorded by {name}: {description}.\n\nRecord it again only if this is different money.",
+  "moneyDuplicateConfirm": "Record anyway"
 }

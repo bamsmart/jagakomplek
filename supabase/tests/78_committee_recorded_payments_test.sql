@@ -461,7 +461,7 @@ SELECT ok(
   (:'res_over_sm'::jsonb->>'credit_status') = 'applied'
   AND (SELECT status FROM public.bills
        WHERE house_id = '78000000-0000-0000-0000-0000000000d1' AND billing_month = :'m_cur'::date) = 'paid'
-  AND (SELECT remaining_idr FROM public.house_credits
+  AND (SELECT amount_idr FROM public.house_credits
        WHERE source_payment_id = (:'res_over_sm'::jsonb->>'payment_id')::uuid) = 100000::bigint,
   '19. CI-03: kelebihan bayar wajar (Rp100rb) langsung menjadi saldo rumah di house_credits'
 );

@@ -3895,4 +3895,20 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get securityComplaintCommitteeOnly =>
       'Keluhan keamanan ditutup oleh pengurus. Sampaikan hasilnya ke pengurus.';
+
+  @override
+  String get moneyDuplicateTitle => 'Catatan yang sama sudah ada';
+
+  @override
+  String moneyDuplicateBody(
+    String amount,
+    String date,
+    String description,
+    String name,
+  ) {
+    return '$amount pada $date sudah dicatat oleh $name: $description.\n\nCatat lagi hanya kalau ini memang uang yang berbeda.';
+  }
+
+  @override
+  String get moneyDuplicateConfirm => 'Tetap catat';
 }

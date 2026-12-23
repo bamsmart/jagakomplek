@@ -6547,6 +6547,29 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Keluhan keamanan ditutup oleh pengurus. Sampaikan hasilnya ke pengurus.'**
   String get securityComplaintCommitteeOnly;
+
+  /// No description provided for @moneyDuplicateTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan yang sama sudah ada'**
+  String get moneyDuplicateTitle;
+
+  /// No description provided for @moneyDuplicateBody.
+  ///
+  /// In id, this message translates to:
+  /// **'{amount} pada {date} sudah dicatat oleh {name}: {description}.\n\nCatat lagi hanya kalau ini memang uang yang berbeda.'**
+  String moneyDuplicateBody(
+    String amount,
+    String date,
+    String description,
+    String name,
+  );
+
+  /// No description provided for @moneyDuplicateConfirm.
+  ///
+  /// In id, this message translates to:
+  /// **'Tetap catat'**
+  String get moneyDuplicateConfirm;
 }
 
 class _AppLocalizationsDelegate

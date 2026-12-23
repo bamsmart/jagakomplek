@@ -1124,5 +1124,8 @@
   "coordinatorRatingLabel": "Nile koordinator",
   "closeBookMonthLabel": "Bulan nyang ditutup",
   "markPaidBtn": "Catet bayar",
-  "securityComplaintCommitteeOnly": "Keluhan keamanan ditutup ama pengurus. Kasih tau hasilnye ke pengurus."
+  "securityComplaintCommitteeOnly": "Keluhan keamanan ditutup ama pengurus. Kasih tau hasilnye ke pengurus.",
+  "moneyDuplicateTitle": "Catetan nyang sama udah ada",
+  "moneyDuplicateBody": "{amount} tanggal {date} udah dicatet ama {name}: {description}.\n\nCatet lagi cuma kalo ini emang duit nyang beda.",
+  "moneyDuplicateConfirm": "Tetep catet"
 }

@@ -139,9 +139,9 @@ SELECT is(
   'KA-05: pembayaran tunai lebih melunasi tagihan'
 );
 SELECT is(
-  (SELECT remaining_idr FROM house_credits WHERE source_payment_id = :'pay_over'),
+  (SELECT amount_idr - remaining_idr FROM house_credits WHERE source_payment_id = :'pay_over'),
   50000::bigint,
-  'KA-05: kelebihan bayar tunai Rp50.000 tercatat di house_credits'
+  'KA-05: kelebihan bayar tunai Rp50.000 jadi saldo rumah dan langsung memotong sisa tagihan Januari'
 );
 
 -- 13–14. After 24 hours, reversal is rejected.

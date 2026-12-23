@@ -3894,4 +3894,20 @@ class AppLocalizationsSu extends AppLocalizations {
   @override
   String get securityComplaintCommitteeOnly =>
       'Keluhan kaamanan ditutup ku pangurus. Bejakeun hasilna ka pangurus.';
+
+  @override
+  String get moneyDuplicateTitle => 'Catetan anu sarua geus aya';
+
+  @override
+  String moneyDuplicateBody(
+    String amount,
+    String date,
+    String description,
+    String name,
+  ) {
+    return '$amount tanggal $date geus dicatet ku $name: $description.\n\nCatet deui ngan mun ieu memang duit anu béda.';
+  }
+
+  @override
+  String get moneyDuplicateConfirm => 'Tetep catet';
 }

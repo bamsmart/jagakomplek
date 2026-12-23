@@ -619,7 +619,7 @@ void main() {
         final initialCash = cashAcc.balanceIdr;
 
         repo.attachCloudSync(
-          onCloudCreateAccountTransfer: (_, _, _, _) async =>
+          onCloudCreateAccountTransfer: (_, _, _, _, _) async =>
               const AppFailure<void>(
                 AppException(code: 'SERVER_ERROR', message: 'Transfer gagal'),
               ),

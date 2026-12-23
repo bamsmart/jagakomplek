@@ -1779,5 +1779,24 @@
   "coordinatorRatingLabel": "Nilai koordinator",
   "closeBookMonthLabel": "Bulan yang ditutup",
   "markPaidBtn": "Catat bayar",
-  "securityComplaintCommitteeOnly": "Keluhan keamanan ditutup oleh pengurus. Sampaikan hasilnya ke pengurus."
+  "securityComplaintCommitteeOnly": "Keluhan keamanan ditutup oleh pengurus. Sampaikan hasilnya ke pengurus.",
+  "moneyDuplicateTitle": "Catatan yang sama sudah ada",
+  "moneyDuplicateBody": "{amount} pada {date} sudah dicatat oleh {name}: {description}.\n\nCatat lagi hanya kalau ini memang uang yang berbeda.",
+  "@moneyDuplicateBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "description": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyDuplicateConfirm": "Tetap catat"
 }

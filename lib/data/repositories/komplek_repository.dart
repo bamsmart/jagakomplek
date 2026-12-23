@@ -1730,6 +1730,7 @@ class KomplekRepository extends ChangeNotifier {
     String category,
     int amountIdr,
     String description,
+    String clientOperationId,
   )?
   _onCloudRecordOtherIncome;
   Future<AppResult<void>> Function(
@@ -1737,6 +1738,7 @@ class KomplekRepository extends ChangeNotifier {
     String toAccountId,
     int amountIdr,
     String note,
+    String clientOperationId,
   )?
   _onCloudCreateAccountTransfer;
   Future<AppResult<void>> Function(String txId)? _onCloudApproveSecondExpense;
@@ -1844,6 +1846,125 @@ class KomplekRepository extends ChangeNotifier {
     final h = bytes.map(hex).join();
     return '${h.substring(0, 8)}-${h.substring(8, 12)}-'
         '${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20, 32)}';
+  }
+
+  /// Jeda kirim ulang catatan uang saat sinyal putus.
+  @visibleForTesting
+  static List<Duration> moneyRetryDelays = const <Duration>[
+    Duration(seconds: 2),
+    Duration(seconds: 6),
+  ];
+
+  /// Nomor operasi catatan uang yang belum jelas sampai di server, per isi
+  /// catatan. Mengetik ulang catatan yang sama memakai nomor yang sama, jadi
+  /// server tidak mencatatnya dua kali.
+  final Map<String, String> _unconfirmedMoneyOps = <String, String>{};
+
+  /// Mengirim catatan uang; sinyal putus dicoba lagi dengan nomor yang sama.
+  Future<AppResult<T>> _sendMoneyWrite<T>(
+    String contentKey, {
+    required bool alreadyRecorded,
+    required Future<AppResult<T>> Function(String operationId) send,
+  }) async {
+    if (alreadyRecorded) _unconfirmedMoneyOps.remove(contentKey);
+    final opId = _unconfirmedMoneyOps[contentKey] ??= _generateOperationUuid();
+    bool unconfirmed(AppResult<T> r) =>
+        r.isFailure && OfflineSyncQueue.isNetworkErrorCode(r.errorOrNull!.code);
+    var res = await send(opId);
+    for (final delay in moneyRetryDelays) {
+      if (!unconfirmed(res)) break;
+      await Future<void>.delayed(delay);
+      res = await send(opId);
+    }
+    if (unconfirmed(res)) {
+      return AppFailure<T>(
+        AppException(
+          code: res.errorOrNull!.code,
+          message:
+              'Sinyal terputus, catatan uang ini belum pasti tersimpan. '
+              'Setelah sinyal kembali, cek daftar kas dulu. Kalau belum ada, '
+              'catat ulang dengan isian yang sama.',
+        ),
+      );
+    }
+    if (_unconfirmedMoneyOps[contentKey] == opId) {
+      _unconfirmedMoneyOps.remove(contentKey);
+    }
+    return res;
+  }
+
+  void _shiftAccountBalance(String accountId, int deltaIdr) {
+    final idx = _bankAccounts.indexWhere((a) => a.id == accountId);
+    if (idx == -1) return;
+    _bankAccounts[idx] = _bankAccounts[idx].copyWith(
+      balanceIdr: _bankAccounts[idx].balanceIdr + deltaIdr,
+    );
+  }
+
+  bool _isRecentDay(DateTime wib) {
+    final today = DateTime(nowWib.year, nowWib.month, nowWib.day);
+    final day = DateTime(wib.year, wib.month, wib.day);
+    return today.difference(day).inDays <= 1;
+  }
+
+  /// Catatan kas hari ini atau kemarin dengan rekening, jenis, dan nominal
+  /// yang sama. Layar meminta konfirmasi sebelum mencatat yang kembar.
+  TransactionEntry? findSimilarCashEntry({
+    required String bankAccountId,
+    required TransactionType type,
+    required int amountIdr,
+  }) {
+    final reversed = <String?>{
+      for (final t in _transactions) t.reversesTransactionId,
+    };
+    for (final t in _transactions) {
+      if (t.amountIdr == amountIdr &&
+          t.bankAccountId == bankAccountId &&
+          t.type == type &&
+          !t.isAccountTransfer &&
+          t.reversesTransactionId == null &&
+          !reversed.contains(t.id) &&
+          _isRecentDay(t.txDateWib)) {
+        return t;
+      }
+    }
+    return null;
+  }
+
+  /// Transfer antar rekening hari ini atau kemarin dengan nominal dan
+  /// rekening tujuan yang sama.
+  TransactionEntry? findSimilarTransfer({
+    required String toAccountId,
+    required int amountIdr,
+  }) {
+    for (final t in _transactions) {
+      if (t.isAccountTransfer &&
+          t.type != TransactionType.expense &&
+          t.amountIdr == amountIdr &&
+          t.bankAccountId == toAccountId &&
+          _isRecentDay(t.txDateWib)) {
+        return t;
+      }
+    }
+    return null;
+  }
+
+  /// Iuran rumah yang sama dengan nominal sama yang baru saja dicatat.
+  PaymentSubmission? findSimilarCommitteePayment({
+    required String houseId,
+    required int amountIdr,
+  }) {
+    for (final p in _payments) {
+      if (p.houseId == houseId &&
+          p.totalTransferIdr == amountIdr &&
+          p.isCommitteeRecorded &&
+          (p.status == PaymentStatus.approved ||
+              p.status == PaymentStatus.underpaid) &&
+          _isRecentDay(p.submittedAtWib)) {
+        return p;
+      }
+    }
+    return null;
   }
 
   /// Connects live Supabase Storage + PostgREST/RPC callbacks to this
@@ -2056,6 +2177,7 @@ class KomplekRepository extends ChangeNotifier {
       String category,
       int amountIdr,
       String description,
+      String clientOperationId,
     )?
     onCloudRecordOtherIncome,
     Future<AppResult<void>> Function(
@@ -2063,6 +2185,7 @@ class KomplekRepository extends ChangeNotifier {
       String toAccountId,
       int amountIdr,
       String note,
+      String clientOperationId,
     )?
     onCloudCreateAccountTransfer,
     Future<AppResult<void>> Function(String txId)? onCloudApproveSecondExpense,
@@ -4001,7 +4124,11 @@ class KomplekRepository extends ChangeNotifier {
           csvCell(tx.type.name),
           csvCell(tx.category),
           csvCell(tx.amountIdr.toString()),
-          csvCell(tx.description),
+          csvCell(
+            tx.isWaitingSecondApproval
+                ? '${tx.description} (menunggu persetujuan kedua, belum mengurangi kas)'
+                : tx.description,
+          ),
           csvCell(tx.inputByName),
         ].join(','),
       );
@@ -4073,9 +4200,6 @@ class KomplekRepository extends ChangeNotifier {
       for (final b in _bills)
         if (b.houseId == payment.houseId) b.id: b,
     };
-    final prevAccount = _bankAccounts
-        .where((a) => a.id == payment.bankAccountId)
-        .firstOrNull;
     final epoch = _remoteHydrationEpoch;
     String? createdTxId;
 
@@ -4163,13 +4287,11 @@ class KomplekRepository extends ChangeNotifier {
               if (hRollbackIdx != -1) {
                 _houses[hRollbackIdx] = prevHouse;
               }
-              if (prevAccount != null) {
-                final aRollbackIdx = _bankAccounts.indexWhere(
-                  (a) => a.id == prevAccount.id,
+              if (approve) {
+                _shiftAccountBalance(
+                  payment.bankAccountId,
+                  -payment.totalTransferIdr,
                 );
-                if (aRollbackIdx != -1) {
-                  _bankAccounts[aRollbackIdx] = prevAccount;
-                }
               }
               if (createdTxId != null) {
                 _transactions.removeWhere((t) => t.id == createdTxId);
@@ -6418,15 +6540,18 @@ class KomplekRepository extends ChangeNotifier {
     if (validated.isFailure) return validated;
     final saved = validated.valueOrNull!;
 
-    final prevAccount = _bankAccounts[accIdx];
     final epoch = _remoteHydrationEpoch;
-    final opId = _generateOperationUuid();
+    final alreadyRecorded =
+        findSimilarCashEntry(
+          bankAccountId: bankAccountId,
+          type: TransactionType.expense,
+          amountIdr: amountIdr,
+        ) !=
+        null;
 
     _transactions.insert(0, saved);
     if (!saved.requiresSecondApproval) {
-      _bankAccounts[accIdx] = prevAccount.copyWith(
-        balanceIdr: prevAccount.balanceIdr - amountIdr,
-      );
+      _shiftAccountBalance(bankAccountId, -amountIdr);
     }
     _appendAudit(
       module: 'transactions',
@@ -6437,7 +6562,12 @@ class KomplekRepository extends ChangeNotifier {
     final cloudExpense = _onCloudRecordExpense;
     if (cloudExpense != null) {
       unawaited(
-        cloudExpense(opId, saved).then((res) {
+        _sendMoneyWrite<String>(
+          'expense|$bankAccountId|$category|$amountIdr|'
+          '${saved.description.toLowerCase()}',
+          alreadyRecorded: alreadyRecorded,
+          send: (opId) => cloudExpense(opId, saved),
+        ).then((res) {
           if (res.isSuccess) {
             final serverId = res.valueOrNull!;
             final txIdx = _transactions.indexWhere((t) => t.id == saved.id);
@@ -6450,11 +6580,8 @@ class KomplekRepository extends ChangeNotifier {
           } else {
             if (_remoteHydrationEpoch == epoch) {
               _transactions.removeWhere((t) => t.id == saved.id);
-              final aIdx = _bankAccounts.indexWhere(
-                (a) => a.id == prevAccount.id,
-              );
-              if (aIdx != -1) {
-                _bankAccounts[aIdx] = prevAccount;
+              if (!saved.requiresSecondApproval) {
+                _shiftAccountBalance(bankAccountId, amountIdr);
               }
               notifyListeners();
             }
@@ -6505,6 +6632,13 @@ class KomplekRepository extends ChangeNotifier {
       inputByUserId: _currentUser.id,
       inputByName: _currentUser.fullName,
     );
+    final alreadyRecorded =
+        findSimilarCashEntry(
+          bankAccountId: bankAccountId,
+          type: TransactionType.income,
+          amountIdr: amountIdr,
+        ) !=
+        null;
     _transactions.insert(0, entry);
     _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
       balanceIdr: _bankAccounts[accIdx].balanceIdr + amountIdr,
@@ -6521,21 +6655,18 @@ class KomplekRepository extends ChangeNotifier {
     if (cloudFn != null && !isDemoMode) {
       final epoch = _remoteHydrationEpoch;
       unawaited(
-        cloudFn(bankAccountId, category, amountIdr, cleanDesc).then((res) {
+        _sendMoneyWrite<String>(
+          'income|$bankAccountId|$category|$amountIdr|'
+          '${cleanDesc.toLowerCase()}',
+          alreadyRecorded: alreadyRecorded,
+          send: (opId) =>
+              cloudFn(bankAccountId, category, amountIdr, cleanDesc, opId),
+        ).then((res) {
           if (res.isFailure) {
             final err = res.errorOrNull!;
-            final uncertain =
-                err.code == 'TIMEOUT' || err.code == 'NETWORK_OFFLINE';
-            if (!uncertain && _remoteHydrationEpoch == epoch) {
+            if (_remoteHydrationEpoch == epoch) {
               _transactions.removeWhere((t) => t.id == entry.id);
-              final rAccIdx = _bankAccounts.indexWhere(
-                (a) => a.id == bankAccountId,
-              );
-              if (rAccIdx != -1) {
-                _bankAccounts[rAccIdx] = _bankAccounts[rAccIdx].copyWith(
-                  balanceIdr: _bankAccounts[rAccIdx].balanceIdr - amountIdr,
-                );
-              }
+              _shiftAccountBalance(bankAccountId, -amountIdr);
               notifyListeners();
             }
             _reportCloudWriteFailure(err);
@@ -6590,6 +6721,9 @@ class KomplekRepository extends ChangeNotifier {
       note,
       maxLength: AppTextLimits.note,
     );
+    final alreadyRecorded =
+        findSimilarTransfer(toAccountId: toAccountId, amountIdr: amountIdr) !=
+        null;
     final transferTxId = 'tx_trf_${DateTime.now().microsecondsSinceEpoch}';
     _transactions.insert(
       0,
@@ -6620,34 +6754,24 @@ class KomplekRepository extends ChangeNotifier {
     if (cloudFn != null && !isDemoMode) {
       final epoch = _remoteHydrationEpoch;
       unawaited(
-        cloudFn(
-          fromAccountId,
-          toAccountId,
-          amountIdr,
-          cleanNote.isEmpty ? 'Setoran kas' : cleanNote,
+        _sendMoneyWrite<void>(
+          'transfer|$fromAccountId|$toAccountId|$amountIdr|'
+          '${cleanNote.toLowerCase()}',
+          alreadyRecorded: alreadyRecorded,
+          send: (opId) => cloudFn(
+            fromAccountId,
+            toAccountId,
+            amountIdr,
+            cleanNote.isEmpty ? 'Setoran kas' : cleanNote,
+            opId,
+          ),
         ).then((res) {
           if (res.isFailure) {
             final err = res.errorOrNull!;
-            final uncertain =
-                err.code == 'TIMEOUT' || err.code == 'NETWORK_OFFLINE';
-            if (!uncertain && _remoteHydrationEpoch == epoch) {
+            if (_remoteHydrationEpoch == epoch) {
               _transactions.removeWhere((t) => t.id == transferTxId);
-              final rFromIdx = _bankAccounts.indexWhere(
-                (a) => a.id == fromAccountId,
-              );
-              if (rFromIdx != -1) {
-                _bankAccounts[rFromIdx] = _bankAccounts[rFromIdx].copyWith(
-                  balanceIdr: _bankAccounts[rFromIdx].balanceIdr + amountIdr,
-                );
-              }
-              final rToIdx = _bankAccounts.indexWhere(
-                (a) => a.id == toAccountId,
-              );
-              if (rToIdx != -1) {
-                _bankAccounts[rToIdx] = _bankAccounts[rToIdx].copyWith(
-                  balanceIdr: _bankAccounts[rToIdx].balanceIdr - amountIdr,
-                );
-              }
+              _shiftAccountBalance(fromAccountId, amountIdr);
+              _shiftAccountBalance(toAccountId, -amountIdr);
               notifyListeners();
             }
             _reportCloudWriteFailure(err);
@@ -6678,10 +6802,11 @@ class KomplekRepository extends ChangeNotifier {
     final accIdx = _bankAccounts.indexWhere(
       (a) => a.id == prevTx.bankAccountId,
     );
-    final prevAcc = accIdx == -1 ? null : _bankAccounts[accIdx];
-    if (accIdx != -1 &&
+    final takesCash =
+        accIdx != -1 &&
         prevTx.requiresSecondApproval &&
-        prevTx.secondApprovedByUserId == null) {
+        prevTx.secondApprovedByUserId == null;
+    if (takesCash) {
       _bankAccounts[accIdx] = _bankAccounts[accIdx].copyWith(
         balanceIdr: _bankAccounts[accIdx].balanceIdr - prevTx.amountIdr,
       );
@@ -6705,13 +6830,8 @@ class KomplekRepository extends ChangeNotifier {
               if (rTxIdx != -1) {
                 _transactions[rTxIdx] = prevTx;
               }
-              if (prevAcc != null) {
-                final rAccIdx = _bankAccounts.indexWhere(
-                  (a) => a.id == prevAcc.id,
-                );
-                if (rAccIdx != -1) {
-                  _bankAccounts[rAccIdx] = prevAcc;
-                }
+              if (takesCash) {
+                _shiftAccountBalance(prevTx.bankAccountId, prevTx.amountIdr);
               }
               notifyListeners();
             }

@@ -100,6 +100,26 @@ class _AdminFinanceReportsSectionState
     }
   }
 
+  /// Meminta kepastian bila catatan yang sama baru saja dibuat.
+  Future<bool> _confirmNotDuplicate(
+    BuildContext context,
+    TransactionEntry? similar,
+  ) async {
+    if (similar == null) return true;
+    final l10n = context.l10n;
+    return askConfirm(
+      context,
+      title: l10n.moneyDuplicateTitle,
+      message: l10n.moneyDuplicateBody(
+        RupiahFormatter.format(similar.amountIdr),
+        WibDateTime.formatDayMonthYear(similar.txDateWib),
+        similar.description,
+        similar.inputByName,
+      ),
+      confirmLabel: l10n.moneyDuplicateConfirm,
+    );
+  }
+
   void _openExpenseDialog(BuildContext context) {
     final repo = widget.repository;
     if (repo.bankAccounts.isEmpty) {
@@ -265,8 +285,17 @@ class _AdminFinanceReportsSectionState
                               ) ==
                               null &&
                           receiptPhotoBytes != null
-                      ? () {
+                      ? () async {
                           if (!formKey.currentState!.validate()) return;
+                          final sure = await _confirmNotDuplicate(
+                            ctx,
+                            repo.findSimilarCashEntry(
+                              bankAccountId: selectedAccId,
+                              type: TransactionType.expense,
+                              amountIdr: parsedAmount,
+                            ),
+                          );
+                          if (!sure || !ctx.mounted || !context.mounted) return;
                           final res = repo.recordExpense(
                             bankAccountId: selectedAccId,
                             category: category,
@@ -412,9 +441,18 @@ class _AdminFinanceReportsSectionState
                 child: const Text('Batal'),
               ),
               FilledButton(
-                onPressed: () {
+                onPressed: () async {
                   if (!formKey.currentState!.validate()) return;
                   final amount = RupiahFormatter.parseDigits(amountCtrl.text);
+                  final sure = await _confirmNotDuplicate(
+                    ctx,
+                    repo.findSimilarCashEntry(
+                      bankAccountId: selectedAccId,
+                      type: TransactionType.income,
+                      amountIdr: amount,
+                    ),
+                  );
+                  if (!sure || !ctx.mounted || !context.mounted) return;
                   final res = repo.recordOtherIncome(
                     bankAccountId: selectedAccId,
                     category: category,
@@ -532,9 +570,17 @@ class _AdminFinanceReportsSectionState
                 child: const Text('Batal'),
               ),
               FilledButton(
-                onPressed: () {
+                onPressed: () async {
                   if (!formKey.currentState!.validate()) return;
                   final amount = RupiahFormatter.parseDigits(amountCtrl.text);
+                  final sure = await _confirmNotDuplicate(
+                    ctx,
+                    repo.findSimilarTransfer(
+                      toAccountId: toId,
+                      amountIdr: amount,
+                    ),
+                  );
+                  if (!sure || !ctx.mounted || !context.mounted) return;
                   final res = repo.createAccountTransfer(
                     fromAccountId: fromId,
                     toAccountId: toId,

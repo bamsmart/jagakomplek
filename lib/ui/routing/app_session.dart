@@ -1825,20 +1825,27 @@ class AppSession extends ChangeNotifier {
         );
       },
       onCloudRecordOtherIncome:
-          (bankAccountId, category, amountIdr, description) =>
-              rpc.recordOtherIncome(
-                bankAccountId: bankAccountId,
-                category: category,
-                amountIdr: amountIdr,
-                description: description,
-              ),
+          (
+            bankAccountId,
+            category,
+            amountIdr,
+            description,
+            clientOperationId,
+          ) => rpc.recordOtherIncome(
+            bankAccountId: bankAccountId,
+            category: category,
+            amountIdr: amountIdr,
+            description: description,
+            clientOperationId: clientOperationId,
+          ),
       onCloudCreateAccountTransfer:
-          (fromAccountId, toAccountId, amountIdr, note) =>
+          (fromAccountId, toAccountId, amountIdr, note, clientOperationId) =>
               rpc.createAccountTransfer(
                 fromAccountId: fromAccountId,
                 toAccountId: toAccountId,
                 amountIdr: amountIdr,
                 note: note,
+                clientOperationId: clientOperationId,
               ),
       onCloudApproveSecondExpense: (txId) =>
           rpc.approveSecondExpense(txId: txId),

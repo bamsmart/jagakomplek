@@ -1124,5 +1124,8 @@
   "coordinatorRatingLabel": "Biji koordinator",
   "closeBookMonthLabel": "Sasi sing ditutup",
   "markPaidBtn": "Cathet bayar",
-  "securityComplaintCommitteeOnly": "Keluhan keamanan ditutup dening pengurus. Aturna asile marang pengurus."
+  "securityComplaintCommitteeOnly": "Keluhan keamanan ditutup dening pengurus. Aturna asile marang pengurus.",
+  "moneyDuplicateTitle": "Cathetan sing padha wis ana",
+  "moneyDuplicateBody": "{amount} tanggal {date} wis dicathet dening {name}: {description}.\n\nCathet maneh mung yen iki pancen dhuwit sing beda.",
+  "moneyDuplicateConfirm": "Tetep cathet"
 }

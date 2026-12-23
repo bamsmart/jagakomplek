@@ -3887,4 +3887,20 @@ class AppLocalizationsBew extends AppLocalizations {
   @override
   String get securityComplaintCommitteeOnly =>
       'Keluhan keamanan ditutup ama pengurus. Kasih tau hasilnye ke pengurus.';
+
+  @override
+  String get moneyDuplicateTitle => 'Catetan nyang sama udah ada';
+
+  @override
+  String moneyDuplicateBody(
+    String amount,
+    String date,
+    String description,
+    String name,
+  ) {
+    return '$amount tanggal $date udah dicatet ama $name: $description.\n\nCatet lagi cuma kalo ini emang duit nyang beda.';
+  }
+
+  @override
+  String get moneyDuplicateConfirm => 'Tetep catet';
 }
