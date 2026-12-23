@@ -98,9 +98,13 @@ SELECT throws_ok(
   'P0001', 'FORBIDDEN',
   '7. Satpam A tidak bisa mengirim aktivitas atas nama satpam B'
 );
+RESET ROLE;
+INSERT INTO storage.objects (bucket_id, name) VALUES
+  ('patrol-photos', :'cx' || '/a1.jpg'), ('patrol-photos', :'cx' || '/a2.jpg');
+SELECT pg_temp.as_user('t68_satpam_a');
 SELECT is(
   (public.submit_extra_activity_idempotent(gen_random_uuid(), '68000000-0000-0000-0000-000000000221', 'bersih_got', '',
-      'patrol-photos/a1.jpg', 'patrol-photos/a2.jpg', NOW() - INTERVAL '2 hours') ->> 'status'),
+      :'cx' || '/a1.jpg', :'cx' || '/a2.jpg', NOW() - INTERVAL '2 hours') ->> 'status'),
   'pending',
   '8. Aktivitas sendiri dari 2 jam lalu (antrean offline) tetap diterima'
 );

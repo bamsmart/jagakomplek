@@ -157,6 +157,7 @@ final class SupabaseSnapshotHydrator {
       }
     }
 
+    final creditByHouse = mapHouseCredits(snapshot.houseCredits);
     final houses = <House>[
       for (final row in snapshot.houses)
         if (row['id'] is String)
@@ -177,6 +178,7 @@ final class SupabaseSnapshotHydrator {
                 (residentNamesByHouse[row['id'] as String] ?? const <String>[])
                     .isNotEmpty,
             leaseEndDateWib: leaseEndByHouse[row['id'] as String],
+            creditBalanceIdr: creditByHouse[row['id'] as String] ?? 0,
           ),
     ];
 
@@ -232,9 +234,8 @@ final class SupabaseSnapshotHydrator {
           inputByUserId: inputBy,
           inputByName:
               (userById[inputBy]?['full_name'] as String?) ?? 'Pengurus',
-          hasReceiptPhoto: ((row['proof_url'] as String?) ?? '')
-              .trim()
-              .isNotEmpty,
+          hasReceiptPhoto: _nonEmpty(row['proof_url']) != null,
+          receiptStoragePath: _nonEmpty(row['proof_url']),
           requiresSecondApproval: requiresSecond,
           secondApprovedByUserId: secondBy,
           secondApprovedByName: secondBy == null
@@ -348,62 +349,19 @@ final class SupabaseSnapshotHydrator {
           ),
     ];
 
-    // Map guards + latest salary rates + PIN lock status.
-    final latestSalaryByGuard = <String, ({int base, int reserve})>{};
-    for (final row in snapshot.guardRates) {
-      final gId = row['guard_id'] as String?;
-      if (gId == null) continue;
-      latestSalaryByGuard[gId] = (
-        base: (row['base_salary_idr'] as num?)?.toInt() ?? 0,
-        reserve: (row['reserve_shift_rate_idr'] as num?)?.toInt() ?? 100000,
-      );
-    }
-
+    // Map guards + salary rates + PIN lock status.
     final pinAuth = PinAuthService(
       persistence: const SharedPrefsPinAuthPersistence(),
     );
     unawaited(pinAuth.restore());
-    final guards = <GuardProfile>[];
-    for (final row in snapshot.guards) {
-      final gId = row['id'] as String?;
-      final uId = row['user_id'] as String?;
-      if (gId == null || uId == null) continue;
-      final uRow = userById[uId];
-      final fullName = ((uRow?['full_name'] as String?) ?? 'Satpam').trim();
-      final phone = ((uRow?['phone'] as String?) ?? '').trim();
-      final salary = latestSalaryByGuard[gId];
-      final lockedUntil = _parseTimestampUtc(row['pin_locked_until']);
-      final failedAttempts = (row['failed_pin_attempts'] as num?)?.toInt() ?? 0;
-      if ((lockedUntil != null &&
-              lockedUntil.isAfter(DateTime.now().toUtc())) ||
-          failedAttempts >= PinAuthService.maxFailedAttempts) {
-        pinAuth.lockGuardPin(gId);
-      }
-      guards.add(
-        GuardProfile(
-          id: gId,
-          complexId: complexId,
-          userId: uId,
-          fullName: fullName,
-          initials: _initialsFor(fullName),
-          phone: phone,
-          guardType: (row['guard_type'] as String?) == 'reserve'
-              ? GuardType.reserve
-              : GuardType.permanent,
-          phoneMode: (row['phone_mode'] as String?) == 'personal'
-              ? GuardPhoneMode.personal
-              : GuardPhoneMode.postShared,
-          // No rate yet: 0, so the committee sees "Gaji belum diatur"
-          // instead of a made-up salary on the payslip.
-          baseSalaryIdr: salary?.base ?? 0,
-          reserveShiftRateIdr: salary?.reserve ?? 0,
-          joinDateWib: _parseDateOnlyWib(row['join_date']) ?? nowWib,
-          endDateWib: _parseDateOnlyWib(row['end_date']),
-          isActive: row['is_active'] != false,
-          photoUrl: (row['photo_url'] as String?)?.trim(),
-        ),
-      );
-    }
+    final guards = _mapGuards(
+      complexId: complexId,
+      guardRows: snapshot.guards,
+      guardRateRows: snapshot.guardRates,
+      userById: userById,
+      pinAuth: pinAuth,
+      nowWib: nowWib,
+    );
     final guardById = <String, GuardProfile>{for (final g in guards) g.id: g};
 
     // Map shifts & shift assignments.
@@ -438,6 +396,7 @@ final class SupabaseSnapshotHydrator {
                 shiftConfigById[(row['shift_id'] as String?) ?? ''] ??
                 shiftConfigs.first,
             guardId: row['guard_id'] as String?,
+            plannedGuardId: row['planned_guard_id'] as String?,
             isWeeklyOffSlot: row['is_weekly_off_slot'] == true,
             isPublished: row['is_published'] != false,
             acknowledged: row['acknowledged_at'] != null,
@@ -480,110 +439,24 @@ final class SupabaseSnapshotHydrator {
           ),
     ];
 
-    final photosByRound = <String, List<PatrolPhotoCapture>>{};
-    for (final row in snapshot.patrolPhotos) {
-      final roundId = row['round_id'] as String?;
-      // NULL = "Keliling komplek" photo taken before any point was saved.
-      final cpId =
-          (row['checkpoint_id'] as String?) ??
-          Checkpoint.wholeComplexId(complexId);
-      final gId = row['guard_id'] as String?;
-      if (roundId == null || gId == null) continue;
-      photosByRound
-          .putIfAbsent(roundId, () => <PatrolPhotoCapture>[])
-          .add(
-            PatrolPhotoCapture(
-              clientOperationId:
-                  (row['client_operation_id'] as String?) ??
-                  (row['id'] as String?) ??
-                  'op_${photosByRound.length}',
-              roundId: roundId,
-              checkpointId: cpId,
-              guardId: gId,
-              photoSha256: (row['photo_sha256'] as String?) ?? '',
-              photoPerceptualSig: (row['photo_dhash'] as String?) ?? '',
-              latitude: (row['latitude'] as num?)?.toDouble() ?? 0,
-              longitude: (row['longitude'] as num?)?.toDouble() ?? 0,
-              gpsAccuracyMeters:
-                  (row['gps_accuracy_meters'] as num?)?.toDouble() ?? 10,
-              isMockLocation: row['is_mock_location'] == true,
-              clientCapturedAtWib:
-                  _parseTimestampWib(row['client_captured_at']) ?? nowWib,
-              deviceUptimeMs: (row['device_uptime_ms'] as num?)?.toInt(),
-              isOfflineQueued: row['is_offline_queued'] == true,
-              isFlagged: row['is_flagged'] == true,
-              flagReason: row['flag_reason'] as String?,
-              filePath: row['deleted_from_storage_at'] == null
-                  ? (row['photo_url'] as String?)
-                  : null,
-            ),
-          );
-    }
-
-    final patrolRounds = <PatrolRound>[];
-    final completedRoundsByAssignment = <String, int>{};
-    for (final row in snapshot.patrolRounds) {
-      final rId = row['id'] as String?;
-      final aId = row['assignment_id'] as String?;
-      final gId = row['guard_id'] as String?;
-      if (rId == null || aId == null || gId == null) continue;
-      final status = _parsePatrolRoundStatus(row['status'] as String?);
-      if (status == PatrolRoundStatus.valid ||
-          status == PatrolRoundStatus.flagged) {
-        completedRoundsByAssignment[aId] =
-            (completedRoundsByAssignment[aId] ?? 0) + 1;
-      }
-      patrolRounds.add(
-        PatrolRound(
-          id: rId,
-          assignmentId: aId,
-          guardId: gId,
-          window: PatrolWindow(
-            roundNumber: (row['round_number'] as num?)?.toInt() ?? 1,
-            windowStartWib: _parseTimestampWib(row['window_start']) ?? nowWib,
-            windowEndWib: _parseTimestampWib(row['window_end']) ?? nowWib,
-            toleranceEndWib: _parseTimestampWib(row['tolerance_end']) ?? nowWib,
-          ),
-          status: status,
-          photos: photosByRound[rId] ?? const <PatrolPhotoCapture>[],
-          flagReason: row['manual_reason'] as String?,
-          isPaperFallback: row['is_manual_coordinator_entry'] == true,
-        ),
-      );
-    }
-
-    final attendances = <ShiftAttendance>[];
-    String? openAttendanceGuardId;
-    for (final row in snapshot.attendances.reversed) {
-      final attId = row['id'] as String?;
-      final assignId = row['assignment_id'] as String?;
-      final gId = row['guard_id'] as String?;
-      if (attId == null || assignId == null || gId == null) continue;
-      final hijackedAt = _parseTimestampWib(row['hijack_reported_at']);
-      final logoutAt = _parseTimestampWib(row['logout_at']) ?? hijackedAt;
-      if (logoutAt == null) {
-        openAttendanceGuardId = gId;
-      }
-      attendances.add(
-        ShiftAttendance(
-          id: attId,
-          assignmentId: assignId,
-          guardId: gId,
-          loginAtWib: _parseTimestampWib(row['login_at']) ?? nowWib,
-          logoutAtWib: logoutAt,
-          selfieCaptured: ((row['selfie_url'] as String?) ?? '')
-              .trim()
-              .isNotEmpty,
-          selfieUrl: (row['selfie_url'] as String?)?.trim(),
-          isSubstitute: row['is_substitute'] == true,
-          isEmergencyWeb: row['is_emergency_web'] == true,
-          shiftFraction: hijackedAt != null
-              ? 0
-              : (row['shift_fraction'] as num?)?.toDouble() ?? 1.0,
-          completedRoundsCount: completedRoundsByAssignment[assignId] ?? 0,
-        ),
-      );
-    }
+    final patrol = _mapPatrol(
+      complexId: complexId,
+      roundRows: snapshot.patrolRounds,
+      photoRows: snapshot.patrolPhotos,
+      extraRows: snapshot.extraActivities,
+      ledgerRows: snapshot.pointLedger,
+      nowWib: nowWib,
+    );
+    final patrolRounds = patrol.patrolRounds;
+    final extraActivities = patrol.extraActivities;
+    final pointLedger = patrol.pointLedger;
+    final mappedAttendances = _mapAttendances(
+      attendanceRows: snapshot.attendances,
+      patrolRounds: patrolRounds,
+      nowWib: nowWib,
+    );
+    final attendances = mappedAttendances.attendances;
+    final openAttendanceGuardId = mappedAttendances.openAttendanceGuardId;
 
     final announcements = <Announcement>[
       for (final row in snapshot.announcements)
@@ -676,49 +549,6 @@ final class SupabaseSnapshotHydrator {
           }(),
     ];
 
-    final extraActivities = <ExtraActivitySubmission>[
-      for (final row in snapshot.extraActivities)
-        if (row['id'] is String)
-          () {
-            final beforePath = (row['before_photo_url'] as String?)?.trim();
-            final afterPath = (row['after_photo_url'] as String?)?.trim();
-            return ExtraActivitySubmission(
-              id: row['id'] as String,
-              guardId: (row['guard_id'] as String?) ?? '',
-              activityType: (row['activity_type'] as String?) ?? '',
-              activityDateWib:
-                  _parseDateOnlyWib(row['activity_date']) ??
-                  _parseTimestampWib(row['created_at']) ??
-                  nowWib,
-              pointsAwarded: (row['points_awarded'] as num?)?.toInt() ?? 5,
-              notes: (row['notes'] as String?) ?? '',
-              hasBeforeAndAfterPhotos:
-                  (beforePath ?? '').isNotEmpty && (afterPath ?? '').isNotEmpty,
-              beforePhotoPath: beforePath,
-              afterPhotoPath: afterPath,
-              status: _parseApprovalStatus(row['status'] as String?),
-              approvedByUserId: row['approved_by'] as String?,
-            );
-          }(),
-    ];
-
-    final pointLedger = <PointLedgerEntry>[
-      for (final row in snapshot.pointLedger)
-        if (row['id'] is String)
-          PointLedgerEntry(
-            id: row['id'] as String,
-            guardId: (row['guard_id'] as String?) ?? '',
-            periodMonth: _parseBillingMonth(row['period_month'], nowWib),
-            entryType: _parsePointEntryType(row['entry_type'] as String?),
-            pointsDelta: (row['points_delta'] as num?)?.toInt() ?? 0,
-            deductionIdr: (row['deduction_idr']) is num
-                ? (row['deduction_idr'] as num).toInt()
-                : 0,
-            occurredAtWib: _parseTimestampWib(row['created_at']) ?? nowWib,
-            description: (row['notes'] as String?) ?? '',
-          ),
-    ];
-
     final vehicles = <VehicleInfo>[
       for (final row in snapshot.vehicles)
         if (row['id'] is String)
@@ -731,28 +561,12 @@ final class SupabaseSnapshotHydrator {
           ),
     ];
 
-    final cashAdvances = <CashAdvance>[
-      for (final row in snapshot.cashAdvances)
-        if (row['id'] is String)
-          CashAdvance(
-            id: row['id'] as String,
-            guardId: (row['guard_id'] as String?) ?? '',
-            amountIdr: (row['amount_idr'] as num?)?.toInt() ?? 0,
-            remainingIdr: (row['remaining_idr'] as num?)?.toInt() ?? 0,
-            reason: (row['reason'] as String?) ?? '',
-            isActive: row['status'] == 'active' || row['status'] == 'approved',
-            approvedByUserId: row['approved_by'] as String?,
-            secondApprovedByUserId: row['second_approved_by'] as String?,
-          ),
-    ];
-
-    final paidPayslipKeys = <String>{
-      for (final row in snapshot.payslips)
-        if (row['paid_transaction_id'] != null &&
-            row['guard_id'] is String &&
-            row['period_month'] != null)
-          '${row['guard_id']}_${_parseBillingMonth(row['period_month'], nowWib).isoMonth}',
-    };
+    final cashAdvances = mapCashAdvances(snapshot.cashAdvances);
+    final recordedPayslips = mapRecordedPayslips(
+      snapshot.payslips,
+      guardById: guardById,
+      nowWib: nowWib,
+    );
 
     final lockedRatingMonths = <String>{
       if (snapshot.configurations['locked_rating_months'] is Map)
@@ -761,56 +575,7 @@ final class SupabaseSnapshotHydrator {
           if (entry.value == true) '${entry.key}',
     };
 
-    // AB-22: rumah mana yang sudah menilai satpam per bulan, dan kapan.
-    final ratedHouseMonthAt = <String, DateTime>{};
-    for (final row in snapshot.ratings) {
-      final hId = row['house_id'];
-      if (hId is! String || hId.isEmpty) continue;
-      if (row['is_coordinator_rating'] == true) continue;
-      final m = _parseBillingMonth(row['period_month'], nowWib);
-      final at = _parseTimestampWib(row['created_at']) ?? nowWib;
-      final key = '${hId}_${m.isoMonth}';
-      final prev = ratedHouseMonthAt[key];
-      if (prev == null || at.isBefore(prev)) ratedHouseMonthAt[key] = at;
-    }
-
-    final ratingGroups = <String, List<Map<String, dynamic>>>{};
-    for (final row in snapshot.ratings) {
-      final gid = row['guard_id'];
-      if (gid is! String || gid.isEmpty) continue;
-      final m = _parseBillingMonth(row['period_month'], nowWib);
-      ratingGroups
-          .putIfAbsent('${gid}_${m.isoMonth}', () => <Map<String, dynamic>>[])
-          .add(row);
-    }
-    final guardRatings = <GuardMonthlyRatingSummary>[
-      for (final entry in ratingGroups.entries)
-        () {
-          final rows = entry.value;
-          final first = rows.first;
-          final m = _parseBillingMonth(first['period_month'], nowWib);
-          final citizenStars = <int>[];
-          var coordStars = 4.5;
-          for (final r in rows) {
-            final s = (r['stars'] as num?)?.toDouble() ?? 0;
-            if (r['is_coordinator_rating'] == true) {
-              coordStars = s;
-            } else if (r['is_counted'] == false) {
-              // AB-22: nilai dari rumah yang baru disetujui (< 14 hari)
-              // tersimpan, tetapi tidak dihitung untuk bonus satpam.
-              continue;
-            } else if (s > 0) {
-              citizenStars.add(s.round().clamp(1, 5));
-            }
-          }
-          return GuardMonthlyRatingSummary(
-            guardId: first['guard_id'] as String,
-            periodMonth: m,
-            citizenStars: citizenStars,
-            coordinatorStars: coordStars,
-          );
-        }(),
-    ];
+    final mappedRatings = mapGuardRatings(snapshot.ratings, nowWib: nowWib);
 
     final links = <ComplexLink>[
       for (final row in snapshot.links)
@@ -981,11 +746,35 @@ final class SupabaseSnapshotHydrator {
       patrolRounds: patrolRounds,
       extraActivities: extraActivities,
       pointLedger: pointLedger,
-      guardRatings: guardRatings,
+      guardRatings: mappedRatings.summaries,
       cashAdvances: cashAdvances,
-      paidPayslipKeys: paidPayslipKeys,
+      paidPayslipKeys: recordedPayslips.keys.toSet(),
+      recordedPayslips: recordedPayslips,
       lockedRatingMonths: lockedRatingMonths,
-      ratedHouseMonthAt: ratedHouseMonthAt,
+      ratedHouseMonthAt: mappedRatings.ratedHouseMonthAt,
+      patrolDisputes: mapPatrolDisputes(
+        snapshot.patrolDisputes,
+        guardById: guardById,
+        userById: userById,
+        nowWib: nowWib,
+      ),
+      paymentDisputes: mapPaymentDisputes(
+        snapshot.paymentDisputes,
+        payments: payments,
+        userById: userById,
+        nowWib: nowWib,
+      ),
+      publishedReports: mapPublishedReports(
+        snapshot.publishedReports,
+        userById: userById,
+        nowWib: nowWib,
+      ),
+      reconciliations: mapReconciliations(
+        snapshot.reconciliations,
+        accounts: bankAccounts,
+        userById: userById,
+        nowWib: nowWib,
+      ),
       transactions: transactions,
       complaints: complaints,
       announcements: announcements,
@@ -1138,6 +927,17 @@ final class SupabaseSnapshotHydrator {
           payments: payments,
           bills: bills,
           bankAccounts: bankAccounts,
+          paymentDisputes: slice.paymentDisputes == null
+              ? null
+              : mapPaymentDisputes(
+                  slice.paymentDisputes!,
+                  payments: payments ?? repo.payments,
+                  userById: userById,
+                  nowWib: nowWib,
+                ),
+          houses: slice.houseCredits == null
+              ? null
+              : _withCredits(repo.houses, mapHouseCredits(slice.houseCredits!)),
           legacyDisputes: slice.legacyDisputes == null
               ? null
               : mapLegacyDisputes(slice.legacyDisputes!),
@@ -1176,9 +976,8 @@ final class SupabaseSnapshotHydrator {
               inputByUserId: inputBy,
               inputByName:
                   (userById[inputBy]?['full_name'] as String?) ?? 'Pengurus',
-              hasReceiptPhoto: ((row['proof_url'] as String?) ?? '')
-                  .trim()
-                  .isNotEmpty,
+              hasReceiptPhoto: _nonEmpty(row['proof_url']) != null,
+              receiptStoragePath: _nonEmpty(row['proof_url']),
               requiresSecondApproval: requiresSecond,
               secondApprovedByUserId: secondBy,
               secondApprovedByName: secondBy == null
@@ -1240,6 +1039,21 @@ final class SupabaseSnapshotHydrator {
           transactions: slice.transactions == null ? null : transactions,
           bankAccounts: bankAccounts,
           feeComponents: feeComponents,
+          publishedReports: slice.publishedReports == null
+              ? null
+              : mapPublishedReports(
+                  slice.publishedReports!,
+                  userById: userById,
+                  nowWib: nowWib,
+                ),
+          reconciliations: slice.reconciliations == null
+              ? null
+              : mapReconciliations(
+                  slice.reconciliations!,
+                  accounts: bankAccounts ?? repo.bankAccounts,
+                  userById: userById,
+                  nowWib: nowWib,
+                ),
         );
       case SnapshotSlice.patrol:
         final patrol = _mapPatrol(
@@ -1250,12 +1064,35 @@ final class SupabaseSnapshotHydrator {
           ledgerRows: slice.pointLedger ?? const <Map<String, dynamic>>[],
           nowWib: nowWib,
         );
+        final ratings = slice.ratings == null
+            ? null
+            : mapGuardRatings(slice.ratings!, nowWib: nowWib);
         repo.applySlicePatch(
           patrolRounds: slice.patrolRounds == null ? null : patrol.patrolRounds,
           extraActivities: slice.extraActivities == null
               ? null
               : patrol.extraActivities,
           pointLedger: slice.pointLedger == null ? null : patrol.pointLedger,
+          patrolDisputes: slice.patrolDisputes == null
+              ? null
+              : mapPatrolDisputes(
+                  slice.patrolDisputes!,
+                  guardById: guardById,
+                  userById: userById,
+                  nowWib: nowWib,
+                ),
+          cashAdvances: slice.cashAdvances == null
+              ? null
+              : mapCashAdvances(slice.cashAdvances!),
+          recordedPayslips: slice.payslips == null
+              ? null
+              : mapRecordedPayslips(
+                  slice.payslips!,
+                  guardById: guardById,
+                  nowWib: nowWib,
+                ),
+          guardRatings: ratings?.summaries,
+          ratedHouseMonthAt: ratings?.ratedHouseMonthAt,
         );
       case SnapshotSlice.residents:
         final houseRows = slice.houses;
@@ -1268,6 +1105,11 @@ final class SupabaseSnapshotHydrator {
                 houseRows: houseRows,
                 houseMemberRows: hmRows,
                 userById: userById,
+                creditByHouse: slice.houseCredits == null
+                    ? <String, int>{
+                        for (final h in repo.houses) h.id: h.creditBalanceIdr,
+                      }
+                    : mapHouseCredits(slice.houseCredits!),
               );
         final updatedHouseById = mappedHouses == null
             ? houseById
@@ -1456,6 +1298,7 @@ final class SupabaseSnapshotHydrator {
     required List<Map<String, dynamic>> houseRows,
     required List<Map<String, dynamic>> houseMemberRows,
     required Map<String, Map<String, dynamic>> userById,
+    Map<String, int> creditByHouse = const <String, int>{},
   }) {
     final residentNamesByHouse = <String, List<String>>{};
     final leaseEndByHouse = <String, DateTime>{};
@@ -1495,6 +1338,7 @@ final class SupabaseSnapshotHydrator {
                 (residentNamesByHouse[row['id'] as String] ?? const <String>[])
                     .isNotEmpty,
             leaseEndDateWib: leaseEndByHouse[row['id'] as String],
+            creditBalanceIdr: creditByHouse[row['id'] as String] ?? 0,
           ),
     ];
   }
@@ -1556,6 +1400,282 @@ final class SupabaseSnapshotHydrator {
     for (final r in rows) ?LegacyBillDispute.fromJson(r),
   ];
 
+  /// Sisa titipan (kelebihan bayar) per rumah.
+  static Map<String, int> mapHouseCredits(List<Map<String, dynamic>> rows) {
+    final credits = <String, int>{};
+    for (final row in rows) {
+      final houseId = row['house_id'];
+      if (houseId is! String) continue;
+      credits[houseId] =
+          (credits[houseId] ?? 0) +
+          ((row['remaining_idr'] as num?)?.toInt() ?? 0);
+    }
+    return credits;
+  }
+
+  static List<House> _withCredits(
+    List<House> houses,
+    Map<String, int> creditByHouse,
+  ) => <House>[
+    for (final h in houses)
+      h.copyWith(creditBalanceIdr: creditByHouse[h.id] ?? 0),
+  ];
+
+  static String? _userName(
+    Map<String, Map<String, dynamic>> userById,
+    Object? userId,
+  ) => userId is String ? _nonEmpty(userById[userId]?['full_name']) : null;
+
+  static List<PatrolDispute> mapPatrolDisputes(
+    List<Map<String, dynamic>> rows, {
+    required Map<String, GuardProfile> guardById,
+    required Map<String, Map<String, dynamic>> userById,
+    required DateTime nowWib,
+  }) => <PatrolDispute>[
+    for (final row in rows)
+      if (row['id'] is String && row['round_id'] is String)
+        PatrolDispute(
+          id: row['id'] as String,
+          roundId: row['round_id'] as String,
+          guardId: (row['guard_id'] as String?) ?? '',
+          guardName: guardById[row['guard_id']]?.fullName ?? 'Satpam',
+          reasonCategory: (row['reason_category'] as String?) ?? '',
+          explanation: (row['explanation'] as String?) ?? '',
+          submittedAtWib: _parseTimestampWib(row['created_at']) ?? nowWib,
+          isApproved: row['is_approved'] as bool?,
+          decidedByName: _userName(userById, row['decided_by']),
+          decisionNote: _nonEmpty(row['decision_note']),
+        ),
+  ];
+
+  static List<PaymentDispute> mapPaymentDisputes(
+    List<Map<String, dynamic>> rows, {
+    required List<PaymentSubmission> payments,
+    required Map<String, Map<String, dynamic>> userById,
+    required DateTime nowWib,
+  }) {
+    final paymentById = <String, PaymentSubmission>{
+      for (final p in payments) p.id: p,
+    };
+    return <PaymentDispute>[
+      for (final row in rows)
+        if (row['id'] is String && row['payment_id'] is String)
+          PaymentDispute(
+            id: row['id'] as String,
+            paymentId: row['payment_id'] as String,
+            houseId: paymentById[row['payment_id']]?.houseId ?? '',
+            houseLabel: paymentById[row['payment_id']]?.houseLabel ?? '-',
+            reason: (row['reason'] as String?) ?? '',
+            submittedAtWib: _parseTimestampWib(row['created_at']) ?? nowWib,
+            status: switch (row['status']) {
+              'resolved' => DisputeStatus.accepted,
+              'rejected' => DisputeStatus.rejected,
+              _ => DisputeStatus.pending,
+            },
+            decisionNote: _nonEmpty(row['decision_note']),
+            decidedByName: _userName(userById, row['decided_by']),
+          ),
+    ];
+  }
+
+  static List<PublishedFinancialReport> mapPublishedReports(
+    List<Map<String, dynamic>> rows, {
+    required Map<String, Map<String, dynamic>> userById,
+    required DateTime nowWib,
+  }) => <PublishedFinancialReport>[
+    for (final row in rows)
+      if (row['id'] is String)
+        PublishedFinancialReport(
+          id: row['id'] as String,
+          periodMonth: _parseBillingMonth(row['period_month'], nowWib),
+          isAnnual: false,
+          totalIncomeIdr: (row['total_income_idr'] as num?)?.toInt() ?? 0,
+          totalExpenseIdr: (row['total_expense_idr'] as num?)?.toInt() ?? 0,
+          endingBalanceIdr: (row['ending_balance_idr'] as num?)?.toInt() ?? 0,
+          publishedAtWib: _parseTimestampWib(row['created_at']) ?? nowWib,
+          publishedByName:
+              _userName(userById, row['published_by']) ?? 'Pengurus',
+          auditorCheckedBy: <String>[
+            if (row['audited_by'] is String)
+              _userName(userById, row['audited_by']) ?? 'Pemeriksa kas',
+          ],
+          notes: _nonEmpty(row['notes']),
+        ),
+  ];
+
+  /// Hanya pencocokan terbaru per rekening, sama seperti yang tampil setelah
+  /// pengurus mengirim pencocokan baru.
+  static List<AccountReconciliation> mapReconciliations(
+    List<Map<String, dynamic>> rows, {
+    required List<BankAccount> accounts,
+    required Map<String, Map<String, dynamic>> userById,
+    required DateTime nowWib,
+  }) {
+    final accountById = <String, BankAccount>{
+      for (final a in accounts) a.id: a,
+    };
+    final sorted = List<Map<String, dynamic>>.of(rows)
+      ..sort(
+        (a, b) =>
+            '${b['created_at'] ?? ''}'.compareTo('${a['created_at'] ?? ''}'),
+      );
+    final seen = <String>{};
+    return <AccountReconciliation>[
+      for (final row in sorted)
+        if (row['id'] is String &&
+            accountById[row['bank_account_id']] != null &&
+            seen.add(row['bank_account_id'] as String))
+          () {
+            final account = accountById[row['bank_account_id']]!;
+            final statement =
+                (row['statement_balance_idr'] as num?)?.toInt() ?? 0;
+            return AccountReconciliation(
+              id: row['id'] as String,
+              periodMonth: BillingMonth.fromWib(
+                _parseTimestampWib(row['created_at']) ?? nowWib,
+              ),
+              accountId: account.id,
+              accountLabel: '${account.bankName} (${account.holderName})',
+              bankStatementBalanceIdr: statement,
+              appBalanceIdr:
+                  (row['app_balance_idr'] as num?)?.toInt() ?? statement,
+              hasPhysicalCashPhoto: _nonEmpty(row['photo_url']) != null,
+              photoStoragePath: _nonEmpty(row['photo_url']),
+              varianceNote: _nonEmpty(row['variance_note']),
+              auditorCheckedBy: row['audited_by'] is String
+                  ? _userName(userById, row['audited_by']) ?? 'Pemeriksa kas'
+                  : null,
+              checkedAtWib: _parseTimestampWib(row['audited_at']),
+            );
+          }(),
+    ];
+  }
+
+  static List<CashAdvance> mapCashAdvances(
+    List<Map<String, dynamic>> rows,
+  ) => <CashAdvance>[
+    for (final row in rows)
+      if (row['id'] is String && row['status'] != 'rejected')
+        CashAdvance(
+          id: row['id'] as String,
+          guardId: (row['guard_id'] as String?) ?? '',
+          amountIdr: (row['amount_idr'] as num?)?.toInt() ?? 0,
+          remainingIdr: (row['remaining_idr'] as num?)?.toInt() ?? 0,
+          reason: (row['reason'] as String?) ?? '',
+          isActive: row['status'] == 'active' || row['status'] == 'approved',
+          approvedByUserId: row['approved_by'] as String?,
+          secondApprovedByUserId: row['second_approved_by'] as String?,
+        ),
+  ];
+
+  /// Slip gaji yang sudah dicatat dibayar di server, per `guardId_YYYY-MM`.
+  static Map<String, Payslip> mapRecordedPayslips(
+    List<Map<String, dynamic>> rows, {
+    required Map<String, GuardProfile> guardById,
+    required DateTime nowWib,
+  }) {
+    int idr(Map<String, dynamic> row, String key) =>
+        (row[key] as num?)?.toInt() ?? 0;
+    final slips = <String, Payslip>{};
+    for (final row in rows) {
+      final guardId = row['guard_id'];
+      if (guardId is! String || row['period_month'] == null) continue;
+      if (row['paid_transaction_id'] == null && row['is_locked'] != true) {
+        continue;
+      }
+      final month = _parseBillingMonth(row['period_month'], nowWib);
+      slips['${guardId}_${month.isoMonth}'] = Payslip(
+        guardId: guardId,
+        guardName: guardById[guardId]?.fullName ?? 'Satpam',
+        shiftLabel: '',
+        periodMonth: month,
+        baseSalaryIdr: idr(row, 'base_salary_idr'),
+        scheduledShifts: (row['scheduled_shifts'] as num?)?.toDouble() ?? 0,
+        attendedShifts: (row['attended_shifts'] as num?)?.toDouble() ?? 0,
+        proratedBaseIdr: idr(row, 'prorated_base_idr'),
+        extraShiftsCount: 0,
+        extraShiftsIdr: idr(row, 'extra_shifts_idr'),
+        rawPoints: idr(row, 'raw_points'),
+        ratingScore: 0,
+        ratingMultiplier: (row['rating_multiplier'] as num?)?.toDouble() ?? 1,
+        bonusIdr: idr(row, 'bonus_idr'),
+        patrolDeductionAppliedIdr: idr(row, 'patrol_deduction_idr'),
+        cashAdvanceDeductionIdr: idr(row, 'cash_advance_deduction_idr'),
+        carryOverCashAdvanceIdr: 0,
+        netPayIdr: idr(row, 'net_pay_idr'),
+        isPaid: true,
+      );
+    }
+    return slips;
+  }
+
+  /// Ringkasan nilai satpam per bulan dan rumah yang sudah menilai (AB-22).
+  static ({
+    List<GuardMonthlyRatingSummary> summaries,
+    Map<String, DateTime> ratedHouseMonthAt,
+  })
+  mapGuardRatings(List<Map<String, dynamic>> rows, {required DateTime nowWib}) {
+    final ratedHouseMonthAt = <String, DateTime>{};
+    final groups = <String, List<Map<String, dynamic>>>{};
+    for (final row in rows) {
+      final month = _parseBillingMonth(row['period_month'], nowWib);
+      final houseId = row['house_id'];
+      if (houseId is String &&
+          houseId.isNotEmpty &&
+          row['is_coordinator_rating'] != true) {
+        final at = _parseTimestampWib(row['created_at']) ?? nowWib;
+        final key = '${houseId}_${month.isoMonth}';
+        final prev = ratedHouseMonthAt[key];
+        if (prev == null || at.isBefore(prev)) ratedHouseMonthAt[key] = at;
+      }
+      final guardId = row['guard_id'];
+      if (guardId is String && guardId.isNotEmpty) {
+        groups
+            .putIfAbsent(
+              '${guardId}_${month.isoMonth}',
+              () => <Map<String, dynamic>>[],
+            )
+            .add(row);
+      }
+    }
+    return (
+      ratedHouseMonthAt: ratedHouseMonthAt,
+      summaries: <GuardMonthlyRatingSummary>[
+        for (final group in groups.values)
+          () {
+            final citizenStars = <int>[];
+            final citizenComments = <String>[];
+            // 0 = koordinator belum menilai, jangan diisi angka karangan.
+            var coordinatorStars = 0.0;
+            for (final r in group) {
+              final s = (r['stars'] as num?)?.toDouble() ?? 0;
+              final comment = (r['comment'] as String?)?.trim() ?? '';
+              if (comment.isNotEmpty) citizenComments.add(comment);
+              if (r['is_coordinator_rating'] == true) {
+                coordinatorStars = s;
+              } else if (r['is_counted'] == false) {
+                // AB-22: nilai dari rumah yang baru disetujui (< 14 hari)
+                // tersimpan, tetapi tidak dihitung untuk bonus satpam.
+                continue;
+              } else if (s > 0) {
+                citizenStars.add(s.round().clamp(1, 5));
+              }
+            }
+            return GuardMonthlyRatingSummary(
+              guardId: group.first['guard_id'] as String,
+              periodMonth: _parseBillingMonth(
+                group.first['period_month'],
+                nowWib,
+              ),
+              citizenStars: citizenStars,
+              coordinatorStars: coordinatorStars,
+              citizenComments: citizenComments,
+            );
+          }(),
+      ],
+    );
+  }
+
   static BillItem mapBillRow(
     Map<String, dynamic> row, {
     required String complexId,
@@ -1614,14 +1734,26 @@ final class SupabaseSnapshotHydrator {
     required PinAuthService pinAuth,
     required DateTime nowWib,
   }) {
-    final latestSalaryByGuard = <String, ({int base, int reserve})>{};
+    final ratesByGuard = <String, List<GuardRate>>{};
     for (final row in guardRateRows) {
       final gId = row['guard_id'] as String?;
       if (gId == null) continue;
-      latestSalaryByGuard[gId] = (
-        base: (row['base_salary_idr'] as num?)?.toInt() ?? 0,
-        reserve: (row['reserve_shift_rate_idr'] as num?)?.toInt() ?? 100000,
-      );
+      ratesByGuard
+          .putIfAbsent(gId, () => <GuardRate>[])
+          .add(
+            GuardRate(
+              effectiveMonth: _parseBillingMonth(
+                row['effective_month'],
+                nowWib,
+              ),
+              baseSalaryIdr: (row['base_salary_idr'] as num?)?.toInt() ?? 0,
+              reserveShiftRateIdr:
+                  (row['reserve_shift_rate_idr'] as num?)?.toInt() ?? 100000,
+            ),
+          );
+    }
+    for (final rates in ratesByGuard.values) {
+      rates.sort((a, b) => a.effectiveMonth.compareTo(b.effectiveMonth));
     }
     final guards = <GuardProfile>[];
     for (final row in guardRows) {
@@ -1631,7 +1763,7 @@ final class SupabaseSnapshotHydrator {
       final uRow = userById[uId];
       final fullName = ((uRow?['full_name'] as String?) ?? 'Satpam').trim();
       final phone = ((uRow?['phone'] as String?) ?? '').trim();
-      final salary = latestSalaryByGuard[gId];
+      final rates = ratesByGuard[gId] ?? const <GuardRate>[];
       final lockedUntil = _parseTimestampUtc(row['pin_locked_until']);
       final failedAttempts = (row['failed_pin_attempts'] as num?)?.toInt() ?? 0;
       if ((lockedUntil != null &&
@@ -1653,8 +1785,11 @@ final class SupabaseSnapshotHydrator {
           phoneMode: (row['phone_mode'] as String?) == 'personal'
               ? GuardPhoneMode.personal
               : GuardPhoneMode.postShared,
-          baseSalaryIdr: salary?.base ?? 0,
-          reserveShiftRateIdr: salary?.reserve ?? 0,
+          // No rate yet: 0, so the committee sees "Gaji belum diatur"
+          // instead of a made-up salary on the payslip.
+          baseSalaryIdr: rates.lastOrNull?.baseSalaryIdr ?? 0,
+          reserveShiftRateIdr: rates.lastOrNull?.reserveShiftRateIdr ?? 0,
+          rateHistory: rates,
           joinDateWib: _parseDateOnlyWib(row['join_date']) ?? nowWib,
           endDateWib: _parseDateOnlyWib(row['end_date']),
           isActive: row['is_active'] != false,
@@ -1710,6 +1845,7 @@ final class SupabaseSnapshotHydrator {
                 shiftConfigById[(row['shift_id'] as String?) ?? ''] ??
                 shiftConfigs.first,
             guardId: row['guard_id'] as String?,
+            plannedGuardId: row['planned_guard_id'] as String?,
             isWeeklyOffSlot: row['is_weekly_off_slot'] == true,
             isPublished: row['is_published'] != false,
             acknowledged: row['acknowledged_at'] != null,
@@ -1873,12 +2009,14 @@ final class SupabaseSnapshotHydrator {
     required List<PatrolRound> patrolRounds,
     required DateTime nowWib,
   }) {
-    final completedRoundsByAssignment = <String, int>{};
+    // Dihitung per satpam: ronde satpam pertama tidak boleh menjadi poin
+    // satpam yang menggantikannya di shift yang sama.
+    final completedRounds = <String, int>{};
     for (final round in patrolRounds) {
       if (round.status == PatrolRoundStatus.valid ||
           round.status == PatrolRoundStatus.flagged) {
-        completedRoundsByAssignment[round.assignmentId] =
-            (completedRoundsByAssignment[round.assignmentId] ?? 0) + 1;
+        final key = '${round.assignmentId}|${round.guardId}';
+        completedRounds[key] = (completedRounds[key] ?? 0) + 1;
       }
     }
     final attendances = <ShiftAttendance>[];
@@ -1909,7 +2047,7 @@ final class SupabaseSnapshotHydrator {
           shiftFraction: hijackedAt != null
               ? 0
               : (row['shift_fraction'] as num?)?.toDouble() ?? 1.0,
-          completedRoundsCount: completedRoundsByAssignment[assignId] ?? 0,
+          completedRoundsCount: completedRounds['$assignId|$gId'] ?? 0,
         ),
       );
     }
@@ -2284,6 +2422,10 @@ final class SupabaseSnapshotHydrator {
       proofSha256: row['proof_sha256'] as String?,
       proofPerceptualSig: row['proof_dhash'] as String?,
       proofStoragePath: _nonEmpty(row['proof_url']),
+      extraProofStoragePaths: <String>[
+        if (row['extra_proof_urls'] case final List<dynamic> paths)
+          for (final path in paths) ?_nonEmpty(path),
+      ],
       proofCheckScore: (row['proof_check_score'] as num?)?.toInt(),
       proofCheckVerdict: row['proof_check_verdict'] as String?,
       proofCheckReasons: (row['proof_check_reasons'] as List?)

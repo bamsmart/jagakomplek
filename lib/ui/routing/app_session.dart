@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
 import 'package:flutter/widgets.dart';
@@ -1423,7 +1424,15 @@ class AppSession extends ChangeNotifier {
         }
         return res;
       },
-      onCloudRecordExpense: (clientOpId, expense) {
+      onCloudRecordExpense: (clientOpId, expense) async {
+        // Nota diunggah dulu supaya pengurus lain dan laporan bisa melihatnya.
+        final receipt = await _uploadFinancePhoto(
+          cloudAuth: cloudAuth,
+          complexId: complexId,
+          objectName: 'expense_$clientOpId',
+          bytes: expense.receiptPhotoBytes,
+        );
+        if (receipt.isFailure) return AppFailure(receipt.errorOrNull!);
         final d = expense.txDateWib;
         final txDateIso =
             '${d.year.toString().padLeft(4, '0')}-'
@@ -1437,6 +1446,7 @@ class AppSession extends ChangeNotifier {
           description: expense.description,
           txDateIso: txDateIso,
           linkedComponentId: expense.linkedFeeComponentId,
+          proofUrl: receipt.valueOrNull,
         );
       },
       onCloudSetGuardPhoto: (guardId, photoBytes) async {
@@ -1607,7 +1617,8 @@ class AppSession extends ChangeNotifier {
         guardId: guardId,
         month: DateTime(month.year, month.month),
         netPayIdr: slip.netPayIdr,
-        baseSalaryIdr: slip.proratedBaseIdr,
+        // Gaji satu bulan penuh; server yang menghitung bagian hadirnya.
+        baseSalaryIdr: slip.fullBaseIdr,
         scheduledShifts: slip.scheduledShifts,
         attendedShifts: slip.attendedShifts,
         bonusIdr: slip.bonusIdr,
@@ -1622,6 +1633,8 @@ class AppSession extends ChangeNotifier {
           ),
       onCloudApproveCashAdvance: (cashAdvanceId) =>
           rpc.approveCashAdvance(cashAdvanceId: cashAdvanceId),
+      onCloudRejectCashAdvance: (cashAdvanceId, reason) =>
+          rpc.rejectCashAdvance(cashAdvanceId: cashAdvanceId, reason: reason),
       onCloudRequestLeaveOrSwap: (guardId, assignmentId, requestType, reason) =>
           rpc.requestLeaveOrSwap(
             guardId: guardId,
@@ -1830,12 +1843,22 @@ class AppSession extends ChangeNotifier {
       onCloudApproveSecondExpense: (txId) =>
           rpc.approveSecondExpense(txId: txId),
       onCloudSubmitReconciliation:
-          (accountId, statementBalanceIdr, varianceNote) =>
-              rpc.submitReconciliation(
-                accountId: accountId,
-                statementBalanceIdr: statementBalanceIdr,
-                varianceNote: varianceNote,
-              ),
+          (accountId, statementBalanceIdr, varianceNote, photoBytes) async {
+            final photo = await _uploadFinancePhoto(
+              cloudAuth: cloudAuth,
+              complexId: complexId,
+              objectName:
+                  'reconcile_${accountId}_${DateTime.now().millisecondsSinceEpoch}',
+              bytes: photoBytes,
+            );
+            if (photo.isFailure) return AppFailure(photo.errorOrNull!);
+            return rpc.submitReconciliation(
+              accountId: accountId,
+              statementBalanceIdr: statementBalanceIdr,
+              varianceNote: varianceNote,
+              photoPath: photo.valueOrNull,
+            );
+          },
       onCloudMarkReconciliationAudited: (recId) =>
           rpc.markReconciliationAudited(recId: recId),
       onCloudCloseMonthlyBook: (month, notes) => rpc.closeMonthlyBook(
@@ -1856,6 +1879,12 @@ class AppSession extends ChangeNotifier {
               ),
       onCloudDecidePatrolDispute: (disputeId, accept, decisionNote) =>
           rpc.decidePatrolDispute(
+            disputeId: disputeId,
+            accept: accept,
+            decisionNote: decisionNote,
+          ),
+      onCloudDecidePaymentDispute: (disputeId, accept, decisionNote) =>
+          rpc.decidePaymentDispute(
             disputeId: disputeId,
             accept: accept,
             decisionNote: decisionNote,
@@ -2205,4 +2234,26 @@ class AppSessionScope extends InheritedWidget {
   @override
   bool updateShouldNotify(AppSessionScope oldWidget) =>
       session != oldWidget.session;
+}
+
+/// Uploads a receipt or balance photo; returns its storage path, or null when
+/// there is no photo or no cloud storage.
+Future<AppResult<String?>> _uploadFinancePhoto({
+  required FirebaseSupabaseSessionService? cloudAuth,
+  required String complexId,
+  required String objectName,
+  required Uint8List? bytes,
+}) async {
+  final storage = cloudAuth?.storageService;
+  if (storage == null || bytes == null || bytes.isEmpty) {
+    return const AppSuccess<String?>(null);
+  }
+  final up = await storage.uploadJpeg(
+    bucket: StorageBuckets.expenseReceipts,
+    complexId: complexId,
+    objectName: objectName,
+    bytes: bytes,
+  );
+  if (up.isFailure) return AppFailure<String?>(up.errorOrNull!);
+  return AppSuccess<String?>(up.valueOrNull);
 }

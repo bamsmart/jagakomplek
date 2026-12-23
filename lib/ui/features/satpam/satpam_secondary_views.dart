@@ -8,7 +8,6 @@ import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
-import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
@@ -93,7 +92,9 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                     reasonCategory: reasonCategory,
                     explanation: explanationCtrl.text,
                   );
-                  Navigator.of(ctx).pop();
+                  // Penjelasan yang kurang tidak menutup dialog, supaya
+                  // tulisannya tidak hilang.
+                  if (res.isSuccess) Navigator.of(ctx).pop();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
@@ -116,9 +117,19 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final guardId = repository.currentGuard?.id;
-    final rounds = repository.patrolRounds
-        .where((r) => r.guardId == guardId)
-        .toList();
+    final rounds =
+        repository.patrolRounds
+            .where(
+              (r) =>
+                  r.guardId == guardId &&
+                  (r.photos.isNotEmpty ||
+                      !r.window.windowStartWib.isAfter(repository.nowWib)),
+            )
+            .toList()
+          ..sort(
+            (a, b) =>
+                b.window.windowStartWib.compareTo(a.window.windowStartWib),
+          );
     final disputes = repository.patrolDisputes
         .where((d) => d.guardId == guardId)
         .toList();
@@ -157,7 +168,7 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              for (final r in rounds)
+              for (final r in rounds.take(60))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: AppSurfaceCard(
@@ -168,7 +179,7 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                           children: <Widget>[
                             Expanded(
                               child: Text(
-                                'Ronde ${r.window.roundNumber} · ${WibDateTime.formatClock(r.window.windowStartWib)}–${WibDateTime.formatClock(r.window.toleranceEndWib)} WIB',
+                                'Ronde ${r.window.roundNumber} · ${WibDateTime.formatDayMonthYear(r.window.windowStartWib)} · ${WibDateTime.formatClock(r.window.windowStartWib)}–${WibDateTime.formatClock(r.window.toleranceEndWib)} WIB',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -240,6 +251,9 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                                           width: 106,
                                           height: 92,
                                           imageBytes: p.imageBytes,
+                                          storageBucket:
+                                              StorageBuckets.patrolPhotos,
+                                          storagePath: p.storagePath,
                                           label: cpName,
                                           subtitle:
                                               '${WibDateTime.formatClock(p.clientCapturedAtWib)} WIB',
@@ -281,13 +295,11 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                             },
                           ),
                         ],
-                        // Sanggahan belum tersimpan di server: demo saja.
-                        if (repository.isDemoMode &&
-                            (r.status == PatrolRoundStatus.missed ||
-                                r.status ==
-                                    PatrolRoundStatus.flagged)) ...<Widget>[
+                        if (r.status == PatrolRoundStatus.missed ||
+                            r.status == PatrolRoundStatus.flagged) ...<Widget>[
                           const SizedBox(height: 8),
                           OutlinedButton.icon(
+                            key: ValueKey<String>('dispute_round_btn_${r.id}'),
                             onPressed: () => _openDisputeDialog(context, r),
                             icon: const Icon(
                               Icons.rate_review_outlined,
@@ -329,6 +341,11 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                               color: AppColors.textSecondary,
                             ),
                           ),
+                          if (d.decisionNote != null)
+                            Text(
+                              'Jawaban pengurus: ${d.decisionNote}',
+                              style: const TextStyle(fontSize: 14),
+                            ),
                         ],
                       ),
                     ),
@@ -789,8 +806,16 @@ class GuardComplaintTasksView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Server hanya menerima foto selesai dari satpam yang ditugaskan, jadi
+    // yang tampil hanya tugas satpam yang sedang jaga.
+    final guardId = repository.currentGuard?.id;
     final tasks = repository.complaints
-        .where((c) => c.status != ComplaintStatus.rejected)
+        .where(
+          (c) =>
+              c.status != ComplaintStatus.rejected &&
+              (repository.isDemoMode ||
+                  (guardId != null && c.assignedGuardId == guardId)),
+        )
         .toList();
 
     return Scaffold(
@@ -915,12 +940,19 @@ class GuardComplaintTasksView extends StatelessWidget {
                         ],
                         if (!resolved) ...<Widget>[
                           const SizedBox(height: 10),
-                          AppPrimaryButton(
-                            height: 44,
-                            icon: Icons.camera_alt_outlined,
-                            label: 'Ambil foto sesudah & selesaikan',
-                            onPressed: () => _completeTaskDialog(context, c),
-                          ),
+                          if (c.category == ComplaintCategory.keamanan &&
+                              !repository.isDemoMode)
+                            Text(context.l10n.securityComplaintCommitteeOnly)
+                          else
+                            AppPrimaryButton(
+                              key: ValueKey<String>(
+                                'guard_complaint_done_${c.id}',
+                              ),
+                              height: 44,
+                              icon: Icons.camera_alt_outlined,
+                              label: 'Ambil foto sesudah & selesaikan',
+                              onPressed: () => _completeTaskDialog(context, c),
+                            ),
                         ],
                       ],
                     ),
@@ -1181,7 +1213,16 @@ class GuardScheduleAndOffersView extends StatelessWidget {
             .toList()
           ..sort((a, b) => a.startWib.compareTo(b.startWib));
     final openOffers = repository.shiftOffers
-        .where((o) => o.status == ShiftOfferStatus.open)
+        .where(
+          (o) =>
+              o.status == ShiftOfferStatus.open &&
+              // Shift yang sudah lewat atau miliknya sendiri tidak bisa
+              // diambil.
+              !o.shiftDateWib.isBefore(
+                DateTime.utc(now.year, now.month, now.day),
+              ) &&
+              !myAssignments.any((a) => a.id == o.assignmentId),
+        )
         .toList();
 
     return Scaffold(
@@ -1400,28 +1441,20 @@ class GuardPointsAndRatingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final guardId = repository.currentGuard?.id;
+    final guard = repository.currentGuard;
+    final guardId = guard?.id;
+    final month = BillingMonth.fromWib(repository.nowWib);
     final entries = repository.pointLedger
-        .where((p) => p.guardId == guardId)
+        .where((p) => p.guardId == guardId && p.periodMonth == month)
         .toList();
-    final totalPts = entries.fold<int>(0, (s, p) => s + p.pointsDelta);
-    final rating = repository.guardRatings.firstWhere(
-      (r) => r.guardId == guardId,
-      orElse: () => GuardMonthlyRatingSummary(
-        guardId: guardId ?? '',
-        periodMonth: repository.lastClosedPayrollMonth,
-        citizenStars: const <int>[],
-        coordinatorStars: 4.0,
-      ),
-    );
-    final calc = repository.financeEngine.calculateRatingMultiplier(
-      rating: rating,
-      config: repository.config,
-    );
-    final estBonus =
-        (totalPts * repository.config.idrPerPoint * calc.multiplier)
-            .round()
-            .clamp(0, repository.config.maxMonthlyBonusIdr);
+    // Hitungan yang sama dengan slip gaji, supaya angkanya tidak berbeda.
+    final slip = guard == null ? null : repository.payslipFor(guard.id, month);
+    final totalPts = slip?.rawPoints ?? 0;
+    final ratingText =
+        slip != null && repository.hasGuardRating(guard!.id, month)
+        ? 'Rating ${slip.ratingScore} ★ (${slip.ratingMultiplier}x)'
+        : 'Belum dinilai';
+    final estBonus = slip?.bonusIdr ?? 0;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -1448,7 +1481,7 @@ class GuardPointsAndRatingView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      '$totalPts poin · Rating ${calc.finalScore} ★ (${calc.multiplier}x)',
+                      '$totalPts poin · $ratingText',
                       style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
@@ -1507,7 +1540,7 @@ class GuardPointsAndRatingView extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               const Text(
-                'Catatan perolehan poin',
+                'Catatan perolehan poin bulan ini',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
@@ -1519,8 +1552,11 @@ class GuardPointsAndRatingView extends StatelessWidget {
                       children: <Widget>[
                         Expanded(child: Text(p.description)),
                         StatusPill(
-                          label: '+${p.pointsDelta} poin',
-                          tone: SemanticTone.success,
+                          label:
+                              '${p.pointsDelta > 0 ? '+' : ''}${p.pointsDelta} poin',
+                          tone: p.pointsDelta < 0
+                              ? SemanticTone.warning
+                              : SemanticTone.success,
                         ),
                       ],
                     ),
@@ -1576,6 +1612,7 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
         ),
       );
     }
+    final salaryKnown = guard.baseSalaryIdr > 0;
     final maxKasbon = guard.baseSalaryIdr ~/ 2;
     final list = widget.repository.cashAdvances
         .where((a) => a.guardId == guard.id)
@@ -1602,12 +1639,14 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      'Batas maksimal kasbon: ${RupiahFormatter.format(maxKasbon)} (50% gaji pokok)',
+                      salaryKnown
+                          ? 'Batas maksimal kasbon: ${RupiahFormatter.format(maxKasbon)} (50% gaji pokok)'
+                          : 'Batas maksimal kasbon: 50% gaji pokok',
                       style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Dipotong otomatis dari slip gaji bulan berjalan.',
+                      'Dipotong otomatis dari gaji berikutnya setelah disetujui.',
                       style: TextStyle(
                         fontSize: 14,
                         color: AppColors.textSecondary,
@@ -1630,7 +1669,9 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
                                   v,
                                   fieldName: 'Jumlah kasbon',
                                   minIdr: 10000,
-                                  maxIdr: maxKasbon,
+                                  maxIdr: salaryKnown
+                                      ? maxKasbon
+                                      : AppTextLimits.maxRupiahIdr,
                                 ),
                             decoration: InputDecoration(
                               labelText: context.l10n.fieldCashAdvanceAmount,
@@ -1726,8 +1767,14 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
                             ),
                           ),
                           StatusPill(
-                            label: a.isActive ? 'Aktif' : 'Menunggu',
-                            tone: a.isActive
+                            label: a.remainingIdr <= 0
+                                ? 'Lunas'
+                                : a.isActive
+                                ? 'Aktif, sisa ${RupiahFormatter.format(a.remainingIdr)}'
+                                : 'Menunggu',
+                            tone: a.remainingIdr <= 0
+                                ? SemanticTone.neutral
+                                : a.isActive
                                 ? SemanticTone.success
                                 : SemanticTone.warning,
                           ),

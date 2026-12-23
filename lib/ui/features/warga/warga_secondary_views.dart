@@ -10,7 +10,6 @@ import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
-import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/announcement_safety_note.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
@@ -83,7 +82,9 @@ class _PaymentHistoryViewState extends State<PaymentHistoryView> {
                   paymentId: payment.id,
                   reason: controller.text,
                 );
-                Navigator.of(ctx).pop();
+                // Alasan yang terlalu pendek tidak menutup dialog, supaya
+                // tulisannya tidak hilang.
+                if (res.isSuccess) Navigator.of(ctx).pop();
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
@@ -374,9 +375,11 @@ class _PaymentHistoryViewState extends State<PaymentHistoryView> {
                               ),
                             ),
                             const SizedBox(height: 6),
-                            OutlinedButton(
-                              onPressed: () => _openDisputeDialog(context, p),
-                              child: const Text('Sanggah penolakan (W12)'),
+                            _PaymentDisputeStatus(
+                              dispute: widget.repository.paymentDisputeFor(
+                                p.id,
+                              ),
+                              onDispute: () => _openDisputeDialog(context, p),
                             ),
                           ],
                         ],
@@ -386,6 +389,50 @@ class _PaymentHistoryViewState extends State<PaymentHistoryView> {
                 ),
         );
       },
+    );
+  }
+}
+
+/// The dispute button, or the state of the dispute that was already sent.
+class _PaymentDisputeStatus extends StatelessWidget {
+  const _PaymentDisputeStatus({required this.dispute, required this.onDispute});
+
+  final PaymentDispute? dispute;
+  final VoidCallback onDispute;
+
+  @override
+  Widget build(BuildContext context) {
+    final sent = dispute;
+    if (sent == null) {
+      return OutlinedButton(
+        onPressed: onDispute,
+        child: Text(context.l10n.paymentDisputeBtn),
+      );
+    }
+    final note = sent.decisionNote;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        StatusPill(
+          label: switch (sent.status) {
+            DisputeStatus.pending => 'Sanggahan menunggu jawaban pengurus',
+            DisputeStatus.accepted => 'Sanggahan diterima',
+            DisputeStatus.rejected => 'Sanggahan ditolak',
+          },
+          tone: switch (sent.status) {
+            DisputeStatus.pending => SemanticTone.warning,
+            DisputeStatus.accepted => SemanticTone.success,
+            DisputeStatus.rejected => SemanticTone.danger,
+          },
+        ),
+        if (note != null && note.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 4),
+          Text(
+            context.l10n.reqCommitteeAnswer(note),
+            style: const TextStyle(fontSize: 14),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -416,27 +463,26 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
     final adHocComponents = widget.repository.feeComponents
         .where((c) => !c.isRoutine)
         .toList();
-    final yearlyIncomeIdr = widget.repository.transactions
-        .where(
-          (t) =>
-              t.txDateWib.year == period.year &&
-              t.type == TransactionType.income &&
-              !t.isAccountTransfer,
-        )
-        .fold<int>(0, (s, t) => s + t.amountIdr);
-    final yearlyExpenseIdr = widget.repository.transactions
-        .where(
-          (t) =>
-              t.txDateWib.year == period.year &&
-              t.type == TransactionType.expense &&
-              !t.isAccountTransfer,
-        )
-        .fold<int>(0, (s, t) => s + t.amountIdr);
+    // Aturan yang sama dengan laporan bulanan: tanpa pindah rekening,
+    // transaksi yang dibatalkan, dan pengeluaran yang belum disetujui.
+    var yearlyIncomeIdr = 0;
+    var yearlyExpenseIdr = 0;
+    for (var m = 1; m <= 12; m++) {
+      final totals = widget.repository.monthCashTotals(
+        BillingMonth(period.year, m),
+      );
+      yearlyIncomeIdr += totals.incomeIdr;
+      yearlyExpenseIdr += totals.expenseIdr;
+    }
     final currentBalanceIdr = widget.repository.bankAccounts.fold<int>(
       0,
       (s, a) => s + a.balanceIdr,
     );
-    final auditors = reports.expand((r) => r.auditorCheckedBy).toSet().toList();
+    final auditors = reports
+        .where((r) => r.periodMonth.year == period.year)
+        .expand((r) => r.auditorCheckedBy)
+        .toSet()
+        .toList();
 
     return WargaShell(
       nav: widget.nav,

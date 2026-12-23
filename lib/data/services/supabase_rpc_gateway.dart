@@ -796,9 +796,15 @@ final class SupabaseErrorMapper {
       }
     }
     // Form validation raised by onboarding RPCs (0017, 0018).
+    // The same code is raised by several RPCs, so the server's own hint is
+    // more accurate than the fixed text whenever it is sent.
+    final serverText = _serverText(error);
     for (final (code, message) in _formErrors) {
       if (upper.contains(code)) {
-        return AppException(code: code, message: message);
+        return AppException(
+          code: code,
+          message: serverText?.code == code ? serverText!.message : message,
+        );
       }
     }
     if (upper.contains('INVITE_EXPIRED')) {
@@ -900,6 +906,11 @@ final class SupabaseErrorMapper {
     if (raw.contains('firebase_auth/')) {
       return _mapFirebaseAuth(raw);
     }
+    // Kode baru yang belum dikenal aplikasi tetap menampilkan penjelasan
+    // server, bukan "terjadi kendala".
+    if (serverText != null) {
+      return AppException(code: serverText.code, message: serverText.message);
+    }
     // Keep the real cause visible while testing on a physical phone: it is
     // printed to the `flutter run` console and, in debug builds only, shown
     // after the friendly message.
@@ -914,6 +925,23 @@ final class SupabaseErrorMapper {
         raw,
       ),
     );
+  }
+
+  static final RegExp _raisedCode = RegExp(
+    r'^([A-Z][A-Z0-9_]{3,})(?::\s*(.+))?$',
+    dotAll: true,
+  );
+
+  /// Code and readable text of an error raised by our own RPCs: either
+  /// `RAISE EXCEPTION 'CODE' USING HINT = '...'` or `'CODE: ...'`.
+  static ({String code, String message})? _serverText(Object error) {
+    if (error is! PostgrestException || error.code != 'P0001') return null;
+    final match = _raisedCode.firstMatch(error.message.trim());
+    if (match == null) return null;
+    final hint = error.hint?.trim() ?? '';
+    final text = hint.isNotEmpty ? hint : (match.group(2)?.trim() ?? '');
+    if (text.isEmpty) return null;
+    return (code: match.group(1)!, message: text);
   }
 
   static AppException _mapFirebaseAuth(String raw) {
@@ -2796,6 +2824,21 @@ class SupabaseRpcGateway {
   }
 
   /// Resolves dedicated vs shared Supabase server metadata for a join code (`F5.8`).
+  Future<AppResult<void>> attachPaymentProofs({
+    required String paymentId,
+    required List<({String path, String? sha256})> proofs,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('attach_payment_proofs', <String, dynamic>{
+        'p_payment_id': paymentId,
+        'p_items': <Map<String, dynamic>>[
+          for (final proof in proofs)
+            <String, dynamic>{'path': proof.path, 'sha256': ?proof.sha256},
+        ],
+      });
+    });
+  }
+
   Future<AppResult<RemoteComplexDirectoryEntry>> lookupComplexServer(
     String joinCode,
   ) {
@@ -3294,6 +3337,19 @@ class SupabaseRpcGateway {
     });
   }
 
+  /// Rejects a pending cash advance (`0129`).
+  Future<AppResult<void>> rejectCashAdvance({
+    required String cashAdvanceId,
+    required String reason,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('reject_cash_advance', <String, dynamic>{
+        'p_cash_advance_id': cashAdvanceId,
+        'p_reason': reason,
+      });
+    });
+  }
+
   /// Requests leave or shift swap (`0043`).
   Future<AppResult<String>> requestLeaveOrSwap({
     required String guardId,
@@ -3583,6 +3639,7 @@ class SupabaseRpcGateway {
     required String accountId,
     required int statementBalanceIdr,
     String? varianceNote,
+    String? photoPath,
   }) {
     return _guard(() async {
       final res = await _transport
@@ -3590,6 +3647,7 @@ class SupabaseRpcGateway {
             'p_account_id': accountId,
             'p_bank_statement_balance_idr': statementBalanceIdr,
             'p_variance_note': ?varianceNote,
+            'p_photo_path': ?photoPath,
           });
       final val = res['value'];
       return val is String ? val : '';
@@ -3644,6 +3702,21 @@ class SupabaseRpcGateway {
       );
       final val = res['value'];
       return val is String ? val : '';
+    });
+  }
+
+  /// Answers a resident's dispute about a rejected payment proof (`0129`).
+  Future<AppResult<void>> decidePaymentDispute({
+    required String disputeId,
+    required bool accept,
+    String? decisionNote,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('decide_payment_dispute', <String, dynamic>{
+        'p_dispute_id': disputeId,
+        'p_accept': accept,
+        'p_note': ?decisionNote,
+      });
     });
   }
 

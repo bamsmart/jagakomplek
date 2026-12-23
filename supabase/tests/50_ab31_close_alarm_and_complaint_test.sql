@@ -104,7 +104,9 @@ VALUES
   ('50000000-0000-0000-0000-00000000c001', :'cx', '50000000-0000-0000-0000-000000000011', '50000000-0000-0000-0000-000000000111',
    'sampah', 'Sampah menumpuk', 'in_progress', '50000000-0000-0000-0000-000000000121'),
   ('50000000-0000-0000-0000-00000000c002', :'cx', '50000000-0000-0000-0000-000000000011', '50000000-0000-0000-0000-000000000111',
-   'keamanan', 'Satpam tidur saat jaga', 'in_progress', '50000000-0000-0000-0000-000000000121');
+   'Keamanan', 'Satpam tidur saat jaga', 'in_progress', '50000000-0000-0000-0000-000000000121');
+
+INSERT INTO storage.objects (bucket_id, name) VALUES ('complaints', :'cx' || '/after.jpg');
 
 -- 8. Satpam lain tidak bisa menutup keluhan yang bukan tugasnya.
 SELECT pg_temp.as_user('t50_satpam_b');

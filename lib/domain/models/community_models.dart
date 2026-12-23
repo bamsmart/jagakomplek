@@ -474,6 +474,7 @@ class AccountReconciliation {
     required this.appBalanceIdr,
     required this.hasPhysicalCashPhoto,
     this.cashPhotoBytes,
+    this.photoStoragePath,
     this.varianceNote,
     this.auditorCheckedBy,
     this.checkedAtWib,
@@ -487,6 +488,9 @@ class AccountReconciliation {
   final int appBalanceIdr;
   final bool hasPhysicalCashPhoto;
   final Uint8List? cashPhotoBytes;
+
+  /// Path of the balance photo in the private `expense-receipts` bucket.
+  final String? photoStoragePath;
   final String? varianceNote;
   final String? auditorCheckedBy;
   final DateTime? checkedAtWib;
@@ -494,6 +498,7 @@ class AccountReconciliation {
   int get varianceIdr => bankStatementBalanceIdr - appBalanceIdr;
 
   AccountReconciliation copyWith({
+    String? id,
     int? bankStatementBalanceIdr,
     bool? hasPhysicalCashPhoto,
     Uint8List? cashPhotoBytes,
@@ -502,7 +507,7 @@ class AccountReconciliation {
     DateTime? checkedAtWib,
   }) {
     return AccountReconciliation(
-      id: id,
+      id: id ?? this.id,
       periodMonth: periodMonth,
       accountId: accountId,
       accountLabel: accountLabel,
@@ -511,6 +516,7 @@ class AccountReconciliation {
       appBalanceIdr: appBalanceIdr,
       hasPhysicalCashPhoto: hasPhysicalCashPhoto ?? this.hasPhysicalCashPhoto,
       cashPhotoBytes: cashPhotoBytes ?? this.cashPhotoBytes,
+      photoStoragePath: photoStoragePath,
       varianceNote: varianceNote ?? this.varianceNote,
       auditorCheckedBy: auditorCheckedBy ?? this.auditorCheckedBy,
       checkedAtWib: checkedAtWib ?? this.checkedAtWib,

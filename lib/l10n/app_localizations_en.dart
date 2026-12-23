@@ -3833,4 +3833,65 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lmMatrixThisMonth => 'This month';
+
+  @override
+  String get reqReject => 'Reject';
+
+  @override
+  String get reqApprove => 'Approve';
+
+  @override
+  String reqApprovePoints(int points) {
+    return 'Approve +$points';
+  }
+
+  @override
+  String reqViewPhotos(int count) {
+    return 'View photos ($count)';
+  }
+
+  @override
+  String get reqViewProof => 'View proof';
+
+  @override
+  String get reqKeepDeduction => 'Keep the deduction';
+
+  @override
+  String get reqAcceptDispute => 'Accept the dispute';
+
+  @override
+  String get reqRecheckProof => 'Check the proof again';
+
+  @override
+  String get reqAssignStandIn => 'Assign a stand-in';
+
+  @override
+  String get reqApproveCashAdvance => 'Approve cash advance';
+
+  @override
+  String reqCommitteeAnswer(String note) {
+    return 'Committee\'s answer: $note';
+  }
+
+  @override
+  String get paymentDisputeBtn => 'Dispute the rejection (W12)';
+
+  @override
+  String get paperLogbookBtn => 'Record from the paper logbook';
+
+  @override
+  String get showOlderRoundsBtn => 'Show earlier rounds';
+
+  @override
+  String get coordinatorRatingLabel => 'Coordinator rating';
+
+  @override
+  String get closeBookMonthLabel => 'Month to close';
+
+  @override
+  String get markPaidBtn => 'Record payment';
+
+  @override
+  String get securityComplaintCommitteeOnly =>
+      'Security complaints are closed by the committee. Tell the committee the result.';
 }

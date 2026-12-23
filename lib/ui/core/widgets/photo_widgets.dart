@@ -951,6 +951,8 @@ abstract final class BuilderPhotoItem {
       subtitle: 'Diambil pukul $clock WIB ($date)',
       metaLine: meta,
       imageBytes: photo.imageBytes,
+      storageBucket: StorageBuckets.patrolPhotos,
+      storagePath: photo.storagePath,
       badgeLabel: badge,
       badgeTone: tone,
       accentIcon: Icons.shield_outlined,

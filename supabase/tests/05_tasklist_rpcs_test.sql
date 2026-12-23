@@ -107,6 +107,7 @@ SELECT lives_ok(
 );
 RESET ROLE;
 
+INSERT INTO storage.objects (bucket_id, name) VALUES ('complaints', :'cx' || '/after.jpg');
 SELECT pg_temp.as_user('t05_satpam');
 SELECT throws_ok(
   $$SELECT resolve_complaint('50000000-0000-0000-0000-000000000401', '', 'Sudah beres')$$,
@@ -127,6 +128,9 @@ SELECT lives_ok(
 RESET ROLE;
 
 -- 7-9. submit_extra_activity_idempotent & decide_extra_activity.
+INSERT INTO storage.objects (bucket_id, name) VALUES
+  ('patrol-photos', :'cx' || '/activity/before.jpg'),
+  ('patrol-photos', :'cx' || '/activity/after.jpg');
 SELECT pg_temp.as_user('t05_satpam');
 SELECT (submit_extra_activity_idempotent(
   '50000000-0000-0000-0000-00000000e001',

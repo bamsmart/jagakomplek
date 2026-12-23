@@ -91,10 +91,30 @@ class RemoteComplexSnapshot {
     this.myOnboarding = const <String, dynamic>{},
     this.accountBalances = const <Map<String, dynamic>>[],
     this.legacyDisputes = const <Map<String, dynamic>>[],
+    this.patrolDisputes = const <Map<String, dynamic>>[],
+    this.paymentDisputes = const <Map<String, dynamic>>[],
+    this.publishedReports = const <Map<String, dynamic>>[],
+    this.reconciliations = const <Map<String, dynamic>>[],
+    this.houseCredits = const <Map<String, dynamic>>[],
   });
 
   /// Sanggahan data awal tunggakan lama (ML-11, 0127).
   final List<Map<String, dynamic>> legacyDisputes;
+
+  /// Sanggahan ronde satpam (terbaca oleh satpam dan pengurus).
+  final List<Map<String, dynamic>> patrolDisputes;
+
+  /// Sanggahan warga atas bukti bayar yang ditolak.
+  final List<Map<String, dynamic>> paymentDisputes;
+
+  /// Laporan bulanan yang sudah diterbitkan lewat tutup buku.
+  final List<Map<String, dynamic>> publishedReports;
+
+  /// Pencocokan saldo aplikasi dengan rekening atau kas fisik.
+  final List<Map<String, dynamic>> reconciliations;
+
+  /// Titipan (kelebihan bayar) per rumah yang belum terpakai.
+  final List<Map<String, dynamic>> houseCredits;
 
   final String complexId;
   final List<Map<String, dynamic>> houses;
@@ -206,10 +226,26 @@ class RemoteComplexSlice {
     this.complaintHistory,
     this.links,
     this.legacyDisputes,
+    this.patrolDisputes,
+    this.paymentDisputes,
+    this.publishedReports,
+    this.reconciliations,
+    this.houseCredits,
+    this.cashAdvances,
+    this.payslips,
+    this.ratings,
   });
 
   final SnapshotSlice slice;
   final List<Map<String, dynamic>>? legacyDisputes;
+  final List<Map<String, dynamic>>? patrolDisputes;
+  final List<Map<String, dynamic>>? paymentDisputes;
+  final List<Map<String, dynamic>>? publishedReports;
+  final List<Map<String, dynamic>>? reconciliations;
+  final List<Map<String, dynamic>>? houseCredits;
+  final List<Map<String, dynamic>>? cashAdvances;
+  final List<Map<String, dynamic>>? payslips;
+  final List<Map<String, dynamic>>? ratings;
   final String complexId;
   final List<Map<String, dynamic>>? attendances;
   final List<Map<String, dynamic>>? emergencyAlerts;
@@ -423,13 +459,7 @@ class SupabaseDataGateway {
           ascending: false,
           limit: 1000,
         ),
-        _selectListOptional(
-          'transactions',
-          complexId: complexId,
-          orderBy: 'tx_date',
-          ascending: false,
-          limit: 500,
-        ),
+        _selectTransactionsOptional(complexId: complexId),
         _selectListOptional('opening_balances', complexId: complexId),
         _selectListOptional(
           'links',
@@ -520,6 +550,35 @@ class SupabaseDataGateway {
           ascending: false,
           limit: 500,
         ),
+        _selectListOptional(
+          'patrol_disputes',
+          complexId: complexId,
+          orderBy: 'created_at',
+          ascending: false,
+          limit: 300,
+        ),
+        _selectListOptional(
+          'payment_disputes',
+          complexId: complexId,
+          orderBy: 'created_at',
+          ascending: false,
+          limit: 300,
+        ),
+        _selectListOptional(
+          'published_reports',
+          complexId: complexId,
+          orderBy: 'period_month',
+          ascending: false,
+          limit: 60,
+        ),
+        _selectListOptional(
+          'reconciliations',
+          complexId: complexId,
+          orderBy: 'created_at',
+          ascending: false,
+          limit: 100,
+        ),
+        _houseCreditsOptional(complexId: complexId),
       ]);
 
       final configMap = <String, dynamic>{};
@@ -566,13 +625,18 @@ class SupabaseDataGateway {
         vehicles: results[31],
         cashAdvances: results[32],
         payslips: results[33],
-        ratings: results[34],
+        ratings: await _ratingsOrOwn(results[34]),
         houseWatches: mergeHouseWatchRows(
           results[35],
           await _rpcListBestEffort('list_active_house_watches'),
         ),
         houseWatchChecks: results[36],
         legacyDisputes: results[37],
+        patrolDisputes: results[38],
+        paymentDisputes: results[39],
+        publishedReports: results[40],
+        reconciliations: results[41],
+        houseCredits: results[42],
         readiness: await _rpcMapBestEffort('get_complex_readiness'),
         myOnboarding: await _rpcMapBestEffort('get_my_onboarding_state'),
         accountBalances: await _rpcListOptional('get_account_balances'),
@@ -758,17 +822,25 @@ class SupabaseDataGateway {
       case 'payments':
       case 'bills':
       case 'legacy_bill_disputes':
+      case 'payment_disputes':
+      case 'house_credits':
         return SnapshotSlice.paymentsAndBills;
       case 'transactions':
       case 'bank_accounts':
       case 'opening_balances':
       case 'fee_components':
       case 'fee_rates':
+      case 'published_reports':
+      case 'reconciliations':
         return SnapshotSlice.finance;
       case 'patrol_rounds':
       case 'patrol_photos':
       case 'extra_activities':
       case 'point_ledger':
+      case 'patrol_disputes':
+      case 'cash_advances':
+      case 'payslips':
+      case 'ratings':
         return SnapshotSlice.patrol;
       case 'houses':
       case 'house_members':
@@ -917,6 +989,14 @@ class SupabaseDataGateway {
                 ascending: false,
                 limit: 500,
               ),
+              _selectListOptional(
+                'payment_disputes',
+                complexId: complexId,
+                orderBy: 'created_at',
+                ascending: false,
+                limit: 300,
+              ),
+              _houseCreditsOptional(complexId: complexId),
             ],
           );
           return RemoteComplexSlice(
@@ -927,17 +1007,13 @@ class SupabaseDataGateway {
             bankAccounts: results[2],
             accountBalances: results[3],
             legacyDisputes: results[4],
+            paymentDisputes: results[5],
+            houseCredits: results[6],
           );
         case SnapshotSlice.finance:
           final results = await Future.wait<List<Map<String, dynamic>>>(
             <Future<List<Map<String, dynamic>>>>[
-              _selectListOptional(
-                'transactions',
-                complexId: complexId,
-                orderBy: 'tx_date',
-                ascending: false,
-                limit: 500,
-              ),
+              _selectTransactionsOptional(complexId: complexId),
               _selectList(
                 'bank_accounts',
                 complexId: complexId,
@@ -951,6 +1027,20 @@ class SupabaseDataGateway {
               ),
               _selectListOptional('fee_rates', complexId: complexId),
               _rpcListOptional('get_account_balances'),
+              _selectListOptional(
+                'published_reports',
+                complexId: complexId,
+                orderBy: 'period_month',
+                ascending: false,
+                limit: 60,
+              ),
+              _selectListOptional(
+                'reconciliations',
+                complexId: complexId,
+                orderBy: 'created_at',
+                ascending: false,
+                limit: 100,
+              ),
             ],
           );
           return RemoteComplexSlice(
@@ -962,6 +1052,8 @@ class SupabaseDataGateway {
             feeComponents: results[3],
             feeRates: results[4],
             accountBalances: results[5],
+            publishedReports: results[6],
+            reconciliations: results[7],
           );
         case SnapshotSlice.patrol:
           final results = await Future.wait<List<Map<String, dynamic>>>(
@@ -994,6 +1086,34 @@ class SupabaseDataGateway {
                 ascending: false,
                 limit: 500,
               ),
+              _selectListOptional(
+                'patrol_disputes',
+                complexId: complexId,
+                orderBy: 'created_at',
+                ascending: false,
+                limit: 300,
+              ),
+              _selectListOptional(
+                'cash_advances',
+                complexId: complexId,
+                orderBy: 'created_at',
+                ascending: false,
+                limit: 200,
+              ),
+              _selectListOptional(
+                'payslips',
+                complexId: complexId,
+                orderBy: 'period_month',
+                ascending: false,
+                limit: 200,
+              ),
+              _selectListOptional(
+                'ratings',
+                complexId: complexId,
+                orderBy: 'period_month',
+                ascending: false,
+                limit: 500,
+              ),
             ],
           );
           return RemoteComplexSlice(
@@ -1003,6 +1123,10 @@ class SupabaseDataGateway {
             patrolPhotos: results[1],
             extraActivities: results[2],
             pointLedger: results[3],
+            patrolDisputes: results[4],
+            cashAdvances: results[5],
+            payslips: results[6],
+            ratings: await _ratingsOrOwn(results[7]),
           );
         case SnapshotSlice.residents:
           final results = await Future.wait<List<Map<String, dynamic>>>(
@@ -1016,6 +1140,7 @@ class SupabaseDataGateway {
                 orderBy: 'created_at',
                 ascending: false,
               ),
+              _houseCreditsOptional(complexId: complexId),
             ],
           );
           return RemoteComplexSlice(
@@ -1025,6 +1150,7 @@ class SupabaseDataGateway {
             houseMembers: results[1],
             users: results[2],
             registrationRequests: results[3],
+            houseCredits: results[4],
           );
         case SnapshotSlice.schedule:
           final results = await Future.wait<List<Map<String, dynamic>>>(
@@ -1470,6 +1596,14 @@ class SupabaseDataGateway {
       if (rpcRes.isFailure) {
         return AppFailure<void>(rpcRes.errorOrNull!);
       }
+      final extra = await _sendExtraReceipts(
+        item: item,
+        operationId: normalizedOpId,
+        complexId: complexId,
+        paymentId: rpcRes.valueOrNull!.paymentId,
+        ownerUserId: submittedByUserId,
+      );
+      if (extra.isFailure) return extra;
       if (localBlobRef != null && localBlobRef.isNotEmpty) {
         await photoBlobStore.delete(localBlobRef);
       }
@@ -1703,6 +1837,63 @@ class SupabaseDataGateway {
     }
   }
 
+  /// Uploads the receipts after the first one and links them to the payment.
+  /// Safe to repeat: file names are fixed per operation and the server keeps
+  /// the first list it received.
+  Future<AppResult<void>> _sendExtraReceipts({
+    required OfflineSyncItem item,
+    required String operationId,
+    required String complexId,
+    required String paymentId,
+    required String? ownerUserId,
+  }) async {
+    final refs = OfflineSyncQueue.extraBlobRefsOf(item);
+    if (refs.isEmpty) return const AppSuccess<void>(null);
+    final rawHashes = item.payload['extraProofSha256'];
+    final hashes = rawHashes is List ? rawHashes : const <dynamic>[];
+    final proofs = <({String path, String? sha256})>[];
+    for (var i = 0; i < refs.length; i++) {
+      final bytes = await photoBlobStore.readBytes(refs[i]);
+      if (bytes == null || bytes.isEmpty) continue;
+      final up = await storageService.uploadJpeg(
+        bucket: StorageBuckets.paymentProofs,
+        complexId: complexId,
+        ownerUserId: ownerUserId,
+        objectName: '${operationId}_${i + 2}.jpg',
+        bytes: bytes,
+        timestampUtc: WibDateTime.wibToUtc(item.clientCapturedAtWib),
+      );
+      if (up.isFailure) return AppFailure<void>(up.errorOrNull!);
+      proofs.add((
+        path: up.valueOrNull!,
+        sha256: i < hashes.length ? hashes[i] as String? : null,
+      ));
+    }
+    if (proofs.isNotEmpty) {
+      final res = await rpcGateway.attachPaymentProofs(
+        paymentId: paymentId,
+        proofs: proofs,
+      );
+      // Server lama belum mengenal struk tambahan: kiriman utamanya sudah
+      // masuk, jadi jangan ditahan di antrean.
+      if (res.isFailure && res.errorOrNull!.code != 'SERVER_NOT_UPDATED') {
+        return res;
+      }
+    }
+    for (final ref in refs) {
+      await photoBlobStore.delete(ref);
+    }
+    return const AppSuccess<void>(null);
+  }
+
+  /// Guards cannot read `ratings` directly; the server gives them their own
+  /// ratings without the names of the residents.
+  Future<List<Map<String, dynamic>>> _ratingsOrOwn(
+    List<Map<String, dynamic>> rows,
+  ) async => rows.isNotEmpty
+      ? rows
+      : await _rpcListBestEffort('list_my_guard_ratings');
+
   /// Like [_rpcMapOptional], for readiness and onboarding state.
   Future<Map<String, dynamic>> _rpcMapBestEffort(String fn) async {
     try {
@@ -1875,6 +2066,66 @@ class SupabaseDataGateway {
         maxRows: fullTableMaxRows,
       );
       return mergeBillPages(open, closed);
+    } catch (err) {
+      if (_isSchemaOrPermissionOptionalError(err)) {
+        return const <Map<String, dynamic>>[];
+      }
+      rethrow;
+    }
+  }
+
+  /// Transaksi kas: minimal 13 bulan terakhir selalu utuh, supaya angka
+  /// laporan bulanan dan tahunan tidak terpotong pada komplek yang ramai.
+  Future<List<Map<String, dynamic>>> _selectTransactionsOptional({
+    required String complexId,
+  }) async {
+    try {
+      final all = <Map<String, dynamic>>[];
+      final cutoff = transactionHistoryCutoff(DateTime.now());
+      var from = 0;
+      while (all.length < fullTableMaxRows) {
+        final rows = await _client
+            .from('transactions')
+            .select(restrictedSelectColumns['transactions'] ?? '*')
+            .eq('complex_id', complexId)
+            .order('tx_date', ascending: false)
+            .order('id')
+            .range(from, from + fullTablePageSize - 1);
+        all.addAll(rows.map((e) => Map<String, dynamic>.from(e)));
+        if (rows.length < fullTablePageSize) break;
+        if ('${rows.last['tx_date'] ?? ''}'.compareTo(cutoff) < 0) break;
+        from += fullTablePageSize;
+      }
+      return all;
+    } catch (err) {
+      if (_isSchemaOrPermissionOptionalError(err)) {
+        return const <Map<String, dynamic>>[];
+      }
+      rethrow;
+    }
+  }
+
+  /// Tanggal awal (ISO) riwayat transaksi yang wajib dimuat: awal bulan yang
+  /// sama tahun lalu.
+  @visibleForTesting
+  static String transactionHistoryCutoff(DateTime now) {
+    final wib = now.toUtc().add(const Duration(hours: 7));
+    return '${(wib.year - 1).toString().padLeft(4, '0')}-'
+        '${wib.month.toString().padLeft(2, '0')}-01';
+  }
+
+  /// Titipan rumah yang masih bersisa. RLS membatasi warga ke rumahnya.
+  Future<List<Map<String, dynamic>>> _houseCreditsOptional({
+    required String complexId,
+  }) async {
+    try {
+      final rows = await _client
+          .from('house_credits')
+          .select('house_id,remaining_idr')
+          .eq('complex_id', complexId)
+          .gt('remaining_idr', 0)
+          .limit(fullTablePageSize);
+      return rows.map((e) => Map<String, dynamic>.from(e)).toList();
     } catch (err) {
       if (_isSchemaOrPermissionOptionalError(err)) {
         return const <Map<String, dynamic>>[];

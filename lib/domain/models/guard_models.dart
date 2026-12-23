@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 
 enum GuardType { permanent, reserve }
 
@@ -45,6 +46,20 @@ enum ShiftSwapStatus {
   cancelled,
 }
 
+/// Monthly salary and reserve per-shift rate valid from [effectiveMonth].
+@immutable
+class GuardRate {
+  const GuardRate({
+    required this.effectiveMonth,
+    required this.baseSalaryIdr,
+    required this.reserveShiftRateIdr,
+  });
+
+  final BillingMonth effectiveMonth;
+  final int baseSalaryIdr;
+  final int reserveShiftRateIdr;
+}
+
 @immutable
 class GuardProfile {
   const GuardProfile({
@@ -63,6 +78,7 @@ class GuardProfile {
     this.isActive = true,
     this.photoBytes,
     this.photoUrl,
+    this.rateHistory = const <GuardRate>[],
   });
 
   final String id;
@@ -82,6 +98,21 @@ class GuardProfile {
   /// Official face photo shown to residents (set by pengurus or the guard).
   final Uint8List? photoBytes;
   final String? photoUrl;
+
+  /// Known rates, oldest first. Empty in demo mode or on phones that may not
+  /// see salaries.
+  final List<GuardRate> rateHistory;
+
+  /// The guard with the salary that applied in [month], so a raise this month
+  /// does not change the payslip of an earlier month.
+  GuardProfile withRatesFor(BillingMonth month) {
+    if (rateHistory.isEmpty) return this;
+    var rate = rateHistory.first;
+    for (final r in rateHistory) {
+      if (r.effectiveMonth.compareTo(month) <= 0) rate = r;
+    }
+    return _withPay(rate.baseSalaryIdr, rate.reserveShiftRateIdr, rateHistory);
+  }
 
   GuardProfile copyWith({
     String? fullName,
@@ -114,29 +145,50 @@ class GuardProfile {
     isActive: isActive ?? this.isActive,
     photoBytes: clearPhotoBytes ? null : (photoBytes ?? this.photoBytes),
     photoUrl: clearPhotoUrl ? null : (photoUrl ?? this.photoUrl),
+    rateHistory: rateHistory,
   );
 
-  /// Same guard with a new monthly salary and reserve per-shift rate.
+  /// Same guard with a new monthly salary and reserve per-shift rate, valid
+  /// from [effectiveMonth] when given.
   GuardProfile withRates({
     required int baseSalaryIdr,
     required int reserveShiftRateIdr,
-  }) => GuardProfile(
-    id: id,
-    complexId: complexId,
-    userId: userId,
-    fullName: fullName,
-    initials: initials,
-    phone: phone,
-    guardType: guardType,
-    phoneMode: phoneMode,
-    baseSalaryIdr: baseSalaryIdr,
-    reserveShiftRateIdr: reserveShiftRateIdr,
-    joinDateWib: joinDateWib,
-    endDateWib: endDateWib,
-    isActive: isActive,
-    photoBytes: photoBytes,
-    photoUrl: photoUrl,
+    BillingMonth? effectiveMonth,
+  }) => _withPay(
+    baseSalaryIdr,
+    reserveShiftRateIdr,
+    rateHistory.isEmpty || effectiveMonth == null
+        ? rateHistory
+        : <GuardRate>[
+            for (final r in rateHistory)
+              if (r.effectiveMonth.compareTo(effectiveMonth) < 0) r,
+            GuardRate(
+              effectiveMonth: effectiveMonth,
+              baseSalaryIdr: baseSalaryIdr,
+              reserveShiftRateIdr: reserveShiftRateIdr,
+            ),
+          ],
   );
+
+  GuardProfile _withPay(int base, int reserve, List<GuardRate> history) =>
+      GuardProfile(
+        id: id,
+        complexId: complexId,
+        userId: userId,
+        fullName: fullName,
+        initials: initials,
+        phone: phone,
+        guardType: guardType,
+        phoneMode: phoneMode,
+        baseSalaryIdr: base,
+        reserveShiftRateIdr: reserve,
+        joinDateWib: joinDateWib,
+        endDateWib: endDateWib,
+        isActive: isActive,
+        photoBytes: photoBytes,
+        photoUrl: photoUrl,
+        rateHistory: history,
+      );
 
   GuardProfile withPhoto(
     Uint8List? bytes, {
@@ -158,6 +210,7 @@ class GuardProfile {
     isActive: isActive,
     photoBytes: bytes,
     photoUrl: clearPhotoUrl ? null : (photoUrl ?? this.photoUrl),
+    rateHistory: rateHistory,
   );
 
   GuardProfile withPhotoUrl(String? url) => GuardProfile(
@@ -176,6 +229,7 @@ class GuardProfile {
     isActive: isActive,
     photoBytes: photoBytes,
     photoUrl: url,
+    rateHistory: rateHistory,
   );
 }
 
@@ -281,6 +335,7 @@ class ShiftAssignment {
     required this.shiftDateWib,
     required this.shiftConfig,
     required this.guardId,
+    this.plannedGuardId,
     this.isWeeklyOffSlot = false,
     this.isPublished = true,
     this.acknowledged = true,
@@ -294,6 +349,10 @@ class ShiftAssignment {
   final DateTime shiftDateWib;
   final ShiftConfig shiftConfig;
   final String? guardId;
+
+  /// Guard originally scheduled when a substitute took over this shift; null
+  /// when [guardId] is the planned guard.
+  final String? plannedGuardId;
   final bool isWeeklyOffSlot;
   final bool isPublished;
   final bool acknowledged;
@@ -309,6 +368,26 @@ class ShiftAssignment {
   DateTime get endWib =>
       startWib.add(Duration(hours: shiftConfig.durationHours));
 
+  /// Whose schedule (and salary) this shift belongs to.
+  String? get scheduledGuardId => plannedGuardId ?? guardId;
+
+  /// The shift taken over by [substituteGuardId], keeping the planned guard.
+  ShiftAssignment reassignedTo(String substituteGuardId) {
+    final planned = plannedGuardId ?? guardId;
+    return ShiftAssignment(
+      id: id,
+      complexId: complexId,
+      shiftDateWib: shiftDateWib,
+      shiftConfig: shiftConfig,
+      guardId: substituteGuardId,
+      plannedGuardId: planned == substituteGuardId ? null : planned,
+      isWeeklyOffSlot: isWeeklyOffSlot,
+      isPublished: isPublished,
+      acknowledged: false,
+      note: note,
+    );
+  }
+
   ShiftAssignment copyWith({
     String? guardId,
     bool? isWeeklyOffSlot,
@@ -322,6 +401,7 @@ class ShiftAssignment {
       shiftDateWib: shiftDateWib,
       shiftConfig: shiftConfig,
       guardId: guardId ?? this.guardId,
+      plannedGuardId: plannedGuardId,
       isWeeklyOffSlot: isWeeklyOffSlot ?? this.isWeeklyOffSlot,
       isPublished: isPublished ?? this.isPublished,
       acknowledged: acknowledged ?? this.acknowledged,
@@ -500,7 +580,19 @@ class PatrolPhotoCapture {
   final bool isFlagged;
   final String? flagReason;
   final Uint8List? imageBytes;
+
+  /// Server storage path for photos loaded from the cloud, or the camera's
+  /// temporary file on the phone that took the photo.
   final String? filePath;
+
+  static final RegExp _serverPath = RegExp(r'^[0-9a-fA-F-]{36}/');
+
+  /// Path in the `patrol-photos` bucket, or null for a photo that is only on
+  /// this phone.
+  String? get storagePath {
+    final path = filePath?.trim();
+    return path != null && _serverPath.hasMatch(path) ? path : null;
+  }
 }
 
 @immutable
@@ -586,12 +678,13 @@ class PatrolDispute {
   final String? decisionNote;
 
   PatrolDispute copyWith({
+    String? id,
     bool? isApproved,
     String? decidedByName,
     String? decisionNote,
   }) {
     return PatrolDispute(
-      id: id,
+      id: id ?? this.id,
       roundId: roundId,
       guardId: guardId,
       guardName: guardName,
@@ -748,13 +841,14 @@ class ShiftOffer {
   final String? approvedByUserId;
 
   ShiftOffer copyWith({
+    String? id,
     ShiftOfferStatus? status,
     String? claimedByGuardId,
     DateTime? claimedAtWib,
     String? approvedByUserId,
   }) {
     return ShiftOffer(
-      id: id,
+      id: id ?? this.id,
       assignmentId: assignmentId,
       shiftDateWib: shiftDateWib,
       shiftConfig: shiftConfig,

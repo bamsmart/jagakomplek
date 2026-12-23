@@ -251,7 +251,12 @@ class _TitipRumahEntryCard extends StatelessWidget {
               subtitle: entry.lastCheckedAtWib != null
                   ? 'Dicek ${WibDateTime.formatClock(entry.lastCheckedAtWib!)} WIB'
                   : null,
-              badgeLabel: 'Aman',
+              badgeLabel: entry.lastCheckSuspicious
+                  ? context.l10n.hwResultIssue
+                  : context.l10n.hwResultSafe,
+              badgeTone: entry.lastCheckSuspicious
+                  ? SemanticTone.warning
+                  : SemanticTone.success,
               onTap: () => AppPhotoViewerDialog.show(
                 context,
                 items: <PhotoGalleryItem>[
@@ -265,7 +270,12 @@ class _TitipRumahEntryCard extends StatelessWidget {
                     imageBytes: entry.lastCheckPhotoBytes,
                     storageBucket: StorageBuckets.patrolPhotos,
                     storagePath: entry.lastCheckPhotoUrl,
-                    badgeLabel: 'Aman',
+                    badgeLabel: entry.lastCheckSuspicious
+                        ? context.l10n.hwResultIssue
+                        : context.l10n.hwResultSafe,
+                    badgeTone: entry.lastCheckSuspicious
+                        ? SemanticTone.warning
+                        : SemanticTone.success,
                   ),
                 ],
               ),

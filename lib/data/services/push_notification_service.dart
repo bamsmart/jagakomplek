@@ -60,7 +60,37 @@ final class PushRouteResolver {
       'registration_rejected' => AppRoute.wargaMenunggu,
       'rating_reminder' => AppRoute.wargaRating,
       'announcement' => AppRoute.wargaPengumuman,
-      'complaint' => AppRoute.wargaKeluhan,
+      'complaint' || 'complaint_resolved' => AppRoute.wargaKeluhan,
+      'complaint_submitted' ||
+      'complaint_reopened' ||
+      'cash_advance_requested' ||
+      'patrol_dispute' ||
+      'payment_dispute' ||
+      'shift_leave' ||
+      'finance_approval' ||
+      'expense_second_approval' ||
+      'house_watch_unchecked' ||
+      'legacy_dispute_submitted' ||
+      'emergency_needs_confirmation' => AppRoute.pengurusDashboard,
+      'complaint_assigned' => AppRoute.satpamTugasKeluhan,
+      'house_watch' => AppRoute.satpamRumahTitipan,
+      'house_watch_summary' ||
+      'house_watch_issue' ||
+      'house_watch_ended' => AppRoute.wargaTitipRumah,
+      'payment_dispute_decided' ||
+      'committee_payment_recorded' ||
+      'committee_payment_reversed' ||
+      'payment_superseded_by_cash' ||
+      'payment_superseded_by_committee' ||
+      'house_credit_added' => AppRoute.wargaRiwayatBayar,
+      'legacy_bill_adjusted' ||
+      'legacy_dispute_decided' ||
+      'revision_limit_reset' => AppRoute.wargaTagihan,
+      'patrol_dispute_decided' => AppRoute.satpamRiwayatPatroli,
+      'shift_offer_claimed' => AppRoute.satpamJadwal,
+      'extra_activity_decided' => AppRoute.satpamAktivitas,
+      'cash_advance_approved' ||
+      'cash_advance_rejected' => AppRoute.satpamKasbon,
       _ => null,
     };
   }

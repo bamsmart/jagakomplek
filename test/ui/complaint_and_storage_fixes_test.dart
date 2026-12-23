@@ -130,9 +130,11 @@ void main() {
         final base = KomplekRepository.createPilotDemo();
         const beforePath = 'complex_1/2026/12/before_2.jpg';
         const afterPath = 'complex_1/2026/12/after_2.jpg';
-        final guard = base.guards.first;
         final guardAccount = base.demoAccounts.firstWhere(
           (u) => u.primaryRole == AppRole.satpam,
+        );
+        final guard = base.guards.firstWhere(
+          (g) => g.userId == guardAccount.id,
         );
         final complaint = Complaint(
           id: 'cmp_satpam_1',

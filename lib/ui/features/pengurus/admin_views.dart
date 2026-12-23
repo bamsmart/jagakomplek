@@ -5,6 +5,7 @@ import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
@@ -25,6 +26,7 @@ import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_residents_billing_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/audit_log_format.dart';
 import 'package:jaga_komplek/ui/features/pengurus/committee_payment_dialogs.dart';
+import 'package:jaga_komplek/ui/features/pengurus/committee_request_cards.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
@@ -698,6 +700,8 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
               ),
             ),
           ],
+        for (final d in CommitteeRequests.paymentDisputes(widget.repository))
+          PaymentDisputeCard(repository: widget.repository, dispute: d),
         if (pendingRegistrations.isNotEmpty) ...<Widget>[
           const SizedBox(height: 8),
           AppSurfaceCard(
@@ -775,6 +779,15 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
               ),
             ),
           ),
+        for (final d in CommitteeRequests.patrolDisputes(widget.repository))
+          PatrolDisputeCard(repository: widget.repository, dispute: d),
+        for (final adv in CommitteeRequests.cashAdvances(widget.repository))
+          CashAdvanceRequestCard(repository: widget.repository, advance: adv),
+        for (final act in CommitteeRequests.extraActivities(widget.repository))
+          ExtraActivityRequestCard(
+            repository: widget.repository,
+            activity: act,
+          ),
         for (final r in flaggedRounds)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -787,7 +800,9 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Ronde ${r.window.roundNumber}: ${r.flagReason ?? 'Perlu pemeriksaan GPS'}',
+                      '${CommitteeRequests.guardName(widget.repository, r.guardId)} · Ronde ${r.window.roundNumber}, '
+                      '${WibDateTime.formatDayMonthYear(r.window.windowStartWib)}: '
+                      '${r.flagReason ?? 'Perlu pemeriksaan GPS'}',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: AppColors.warningText,
@@ -846,6 +861,29 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                         ],
                       ),
                     ),
+                    if (tx.receiptStoragePath != null ||
+                        tx.receiptPhotoBytes != null)
+                      IconButton(
+                        key: ValueKey<String>(
+                          'second_approval_receipt_${tx.id}',
+                        ),
+                        tooltip: 'Lihat nota',
+                        onPressed: () => AppPhotoViewerDialog.show(
+                          context,
+                          items: <PhotoGalleryItem>[
+                            PhotoGalleryItem(
+                              title: 'Nota · ${tx.description}',
+                              subtitle: RupiahFormatter.format(tx.amountIdr),
+                              metaLine: 'Diinput oleh ${tx.inputByName}',
+                              imageBytes: tx.receiptPhotoBytes,
+                              storageBucket: StorageBuckets.expenseReceipts,
+                              storagePath: tx.receiptStoragePath,
+                              accentIcon: Icons.receipt_long_rounded,
+                            ),
+                          ],
+                        ),
+                        icon: const Icon(Icons.receipt_long_outlined),
+                      ),
                     if (!isAuditor)
                       FilledButton(
                         onPressed: () {
@@ -897,11 +935,18 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
             return b.submittedAtWib.compareTo(a.submittedAtWib);
           });
     final flaggedRounds = widget.repository.patrolRounds
-        .where((r) => r.status == PatrolRoundStatus.flagged)
+        .where(
+          (r) =>
+              r.status == PatrolRoundStatus.flagged &&
+              widget.repository.nowWib
+                      .difference(r.window.windowStartWib)
+                      .inDays <
+                  7,
+        )
         .toList();
-    final claimedOffers = widget.repository.shiftOffers
-        .where((o) => o.status == ShiftOfferStatus.claimed)
-        .toList();
+    final claimedOffers = CommitteeRequests.shiftOffers(
+      widget.repository,
+    ).where((o) => o.status == ShiftOfferStatus.claimed).toList();
     final waitingSecondApprovalTx = widget.repository.transactions
         .where((t) => t.isWaitingSecondApproval)
         .toList();
@@ -909,6 +954,10 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
         pendingPayments.length +
         claimedOffers.length +
         waitingSecondApprovalTx.length +
+        CommitteeRequests.paymentDisputes(widget.repository).length +
+        CommitteeRequests.patrolDisputes(widget.repository).length +
+        CommitteeRequests.cashAdvances(widget.repository).length +
+        CommitteeRequests.extraActivities(widget.repository).length +
         (widget.repository.currentUser.canManageCommitteeFeatures
             ? widget.repository.onboardingApprovalsWaiting
             : 0);

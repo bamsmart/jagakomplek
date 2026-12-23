@@ -250,6 +250,17 @@ class OfflineSyncQueue extends ChangeNotifier {
   static List<String> blobRefsOf(OfflineSyncItem item) => <String>[
     for (final key in blobRefKeys)
       if (item.payload[key] case final String ref when ref.isNotEmpty) ref,
+    ...extraBlobRefsOf(item),
+  ];
+
+  /// Payload key holding the receipts after the first one (several receipts
+  /// in one payment).
+  static const String extraBlobRefsKey = 'extraPhotoBlobRefs';
+
+  static List<String> extraBlobRefsOf(OfflineSyncItem item) => <String>[
+    if (item.payload[extraBlobRefsKey] case final List<dynamic> refs)
+      for (final ref in refs)
+        if (ref is String && ref.isNotEmpty) ref,
   ];
 
   /// Error codes that will never succeed on automatic retry and should be
@@ -273,6 +284,11 @@ class OfflineSyncQueue extends ChangeNotifier {
     'CHECKPOINT_REQUIRED',
     'QR_REQUIRED',
     'QR_INVALID',
+    // Laporan kegiatan atau keluhan yang sudah lewat waktu/ditutup.
+    'INVALID_DATE',
+    'DAILY_LIMIT_REACHED',
+    'ALREADY_CLOSED',
+    'NOT_FOUND',
   };
 
   /// Error codes representing network unavailability or temporary server pause.

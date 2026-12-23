@@ -6439,6 +6439,114 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Bulan ini'**
   String get lmMatrixThisMonth;
+
+  /// No description provided for @reqReject.
+  ///
+  /// In id, this message translates to:
+  /// **'Tolak'**
+  String get reqReject;
+
+  /// No description provided for @reqApprove.
+  ///
+  /// In id, this message translates to:
+  /// **'Setujui'**
+  String get reqApprove;
+
+  /// No description provided for @reqApprovePoints.
+  ///
+  /// In id, this message translates to:
+  /// **'Setujui +{points}'**
+  String reqApprovePoints(int points);
+
+  /// No description provided for @reqViewPhotos.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat foto ({count})'**
+  String reqViewPhotos(int count);
+
+  /// No description provided for @reqViewProof.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat bukti'**
+  String get reqViewProof;
+
+  /// No description provided for @reqKeepDeduction.
+  ///
+  /// In id, this message translates to:
+  /// **'Tetap dipotong'**
+  String get reqKeepDeduction;
+
+  /// No description provided for @reqAcceptDispute.
+  ///
+  /// In id, this message translates to:
+  /// **'Terima sanggahan'**
+  String get reqAcceptDispute;
+
+  /// No description provided for @reqRecheckProof.
+  ///
+  /// In id, this message translates to:
+  /// **'Periksa ulang bukti'**
+  String get reqRecheckProof;
+
+  /// No description provided for @reqAssignStandIn.
+  ///
+  /// In id, this message translates to:
+  /// **'Tunjuk pengganti'**
+  String get reqAssignStandIn;
+
+  /// No description provided for @reqApproveCashAdvance.
+  ///
+  /// In id, this message translates to:
+  /// **'Setujui kasbon'**
+  String get reqApproveCashAdvance;
+
+  /// No description provided for @reqCommitteeAnswer.
+  ///
+  /// In id, this message translates to:
+  /// **'Jawaban pengurus: {note}'**
+  String reqCommitteeAnswer(String note);
+
+  /// No description provided for @paymentDisputeBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Sanggah penolakan (W12)'**
+  String get paymentDisputeBtn;
+
+  /// No description provided for @paperLogbookBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Catat dari buku kertas'**
+  String get paperLogbookBtn;
+
+  /// No description provided for @showOlderRoundsBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Tampilkan ronde sebelumnya'**
+  String get showOlderRoundsBtn;
+
+  /// No description provided for @coordinatorRatingLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Nilai koordinator'**
+  String get coordinatorRatingLabel;
+
+  /// No description provided for @closeBookMonthLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Bulan yang ditutup'**
+  String get closeBookMonthLabel;
+
+  /// No description provided for @markPaidBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Catat bayar'**
+  String get markPaidBtn;
+
+  /// No description provided for @securityComplaintCommitteeOnly.
+  ///
+  /// In id, this message translates to:
+  /// **'Keluhan keamanan ditutup oleh pengurus. Sampaikan hasilnya ke pengurus.'**
+  String get securityComplaintCommitteeOnly;
 }
 
 class _AppLocalizationsDelegate

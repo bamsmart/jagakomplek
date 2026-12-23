@@ -1740,5 +1740,44 @@
   "lmLegendNone": "Belum ditagih",
   "lmMatrixHint": "Status iuran tiap rumah, tanpa nominal.",
   "lmPasteExample": "B2 ❌ Agu Sep Okt Des\nC1 ❌ Des",
-  "lmMatrixThisMonth": "Bulan ini"
+  "lmMatrixThisMonth": "Bulan ini",
+  "reqReject": "Tolak",
+  "reqApprove": "Setujui",
+  "reqApprovePoints": "Setujui +{points}",
+  "@reqApprovePoints": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "reqViewPhotos": "Lihat foto ({count})",
+  "@reqViewPhotos": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reqViewProof": "Lihat bukti",
+  "reqKeepDeduction": "Tetap dipotong",
+  "reqAcceptDispute": "Terima sanggahan",
+  "reqRecheckProof": "Periksa ulang bukti",
+  "reqAssignStandIn": "Tunjuk pengganti",
+  "reqApproveCashAdvance": "Setujui kasbon",
+  "reqCommitteeAnswer": "Jawaban pengurus: {note}",
+  "@reqCommitteeAnswer": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentDisputeBtn": "Sanggah penolakan (W12)",
+  "paperLogbookBtn": "Catat dari buku kertas",
+  "showOlderRoundsBtn": "Tampilkan ronde sebelumnya",
+  "coordinatorRatingLabel": "Nilai koordinator",
+  "closeBookMonthLabel": "Bulan yang ditutup",
+  "markPaidBtn": "Catat bayar",
+  "securityComplaintCommitteeOnly": "Keluhan keamanan ditutup oleh pengurus. Sampaikan hasilnya ke pengurus."
 }

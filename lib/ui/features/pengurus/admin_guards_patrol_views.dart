@@ -7,14 +7,16 @@ import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
-import 'package:jaga_komplek/domain/models/finance_models.dart';
+import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_schedule_days.dart';
+import 'package:jaga_komplek/ui/core/widgets/note_dialog.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
+import 'package:jaga_komplek/ui/features/pengurus/committee_request_cards.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_analytics_view.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_management_pages.dart';
 import 'package:jaga_komplek/ui/features/pengurus/guard_readiness_actions.dart';
@@ -111,10 +113,81 @@ class _AdminGuardsAndPatrolSectionState
     }
   }
 
-  /// Local-only features (izin/tukar, kasbon, sanggahan, penilaian, catat
-  /// bayar) are not saved on the server yet, so production hides them for
-  /// now instead of showing buttons whose result disappears on reload.
-  bool get _showLocalOnlyTools => widget.repository.isDemoMode;
+  /// Rounds shown at once; older ones appear on request so the page stays
+  /// light on a phone.
+  static const int _roundPageSize = 20;
+  int _visibleRounds = _roundPageSize;
+
+  Future<void> _recordPaperLogbook(
+    BuildContext context,
+    PatrolRound round,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final note = await askNote(
+      context,
+      title: 'Catat dari buku kertas?',
+      message:
+          'Ronde ${round.window.roundNumber} akan dihitung lengkap. Pastikan ada paraf satpam di buku patroli.',
+      label: 'Catatan buku patroli',
+      helperText: 'Contoh: keliling jam 22.10, paraf Pak Budi.',
+      confirmLabel: 'Simpan',
+    );
+    if (note == null) return;
+    final res = widget.repository.recordPaperLogbookFallback(
+      roundId: round.id,
+      note: note,
+    );
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          res.isFailure
+              ? res.errorOrNull!.message
+              : 'Input buku patroli kertas tersimpan.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _recordPayroll(
+    BuildContext context,
+    GuardProfile guard,
+    BillingMonth period,
+  ) async {
+    final repo = widget.repository;
+    final messenger = ScaffoldMessenger.of(context);
+    final slip = repo.payslipFor(guard.id, period);
+    String rupiah(int v) => RupiahFormatter.format(v);
+    final ok = await askConfirm(
+      context,
+      title: 'Catat gaji ${guard.fullName}?',
+      message: <String>[
+        'Gaji ${period.fullName}: ${rupiah(slip.netPayIdr)}',
+        '',
+        'Pokok (masuk ${_fmtShifts(slip.attendedShifts)}/${_fmtShifts(slip.scheduledShifts)} shift): ${rupiah(slip.proratedBaseIdr)}',
+        if (slip.extraShiftsIdr > 0)
+          'Shift pengganti: ${rupiah(slip.extraShiftsIdr)}',
+        if (slip.bonusIdr > 0) 'Bonus poin: ${rupiah(slip.bonusIdr)}',
+        if (slip.patrolDeductionAppliedIdr > 0)
+          'Potongan ronde: -${rupiah(slip.patrolDeductionAppliedIdr)}',
+        if (slip.cashAdvanceDeductionIdr > 0)
+          'Potongan kasbon: -${rupiah(slip.cashAdvanceDeductionIdr)}',
+        '',
+        'Uang keluar ini langsung tercatat di kas komplek dan tidak bisa dicatat dua kali.',
+      ].join('\n'),
+      confirmLabel: 'Catat sudah dibayar',
+    );
+    if (!ok) return;
+    final res = repo.recordPayrollPaid(guard.id, period);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          res.isFailure
+              ? res.errorOrNull!.message
+              : 'Gaji ${guard.fullName} dicatat sudah dibayar.',
+        ),
+      ),
+    );
+  }
 
   Future<void> _newPin(BuildContext context, GuardProfile g) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -319,10 +392,151 @@ class _AdminGuardsAndPatrolSectionState
     );
   }
 
+  Future<void> _lockRatings(BuildContext context, BillingMonth period) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await askConfirm(
+      context,
+      title: 'Kunci nilai ${period.label}?',
+      message:
+          'Setelah dikunci, nilai bulan ini tidak bisa diubah lagi dan dipakai untuk slip gaji.',
+      confirmLabel: 'Kunci nilai',
+    );
+    if (!ok) return;
+    final res = widget.repository.lockMonthlyGuardRatings(period);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          res.isFailure
+              ? res.errorOrNull!.message
+              : 'Nilai ${period.label} dikunci untuk slip gaji.',
+        ),
+      ),
+    );
+  }
+
+  /// Coordinator's stars for one guard, next to what the residents gave.
+  Widget _ratingCard(
+    KomplekRepository repo,
+    GuardProfile g,
+    BillingMonth period, {
+    required bool readOnly,
+  }) {
+    final rating = repo.guardRatings
+        .where((r) => r.guardId == g.id && r.periodMonth == period)
+        .firstOrNull;
+    final coordinator = rating?.coordinatorStars ?? 0;
+    final rated = repo.hasGuardRating(g.id, period);
+    final calc = rated && rating != null
+        ? repo.financeEngine.calculateRatingMultiplier(
+            rating: rating,
+            config: repo.config,
+          )
+        : null;
+    final locked = repo.isRatingMonthLocked(period);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: AppSurfaceCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              calc == null
+                  ? '${g.fullName} · Belum dinilai'
+                  : '${g.fullName} · Nilai akhir ${calc.finalScore} ★ (${calc.multiplier}x)',
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+            Text(
+              '${rating?.citizenStars.length ?? 0} suara warga · '
+              '${coordinator > 0 ? 'Koordinator $coordinator ★' : 'Koordinator belum menilai'}',
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            ),
+            // Latest resident comments for this guard.
+            for (final c
+                in (rating?.citizenComments ?? const <String>[]).reversed.take(
+                  3,
+                ))
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  '“$c”',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontStyle: FontStyle.italic,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            if (!readOnly && !locked) ...<Widget>[
+              const SizedBox(height: 8),
+              DropdownButtonFormField<double>(
+                key: ValueKey<String>('coordinator_rating_${g.id}'),
+                initialValue: _starChoices.contains(coordinator)
+                    ? coordinator
+                    : null,
+                decoration: InputDecoration(
+                  labelText: context.l10n.coordinatorRatingLabel,
+                ),
+                items: <DropdownMenuItem<double>>[
+                  for (final stars in _starChoices)
+                    DropdownMenuItem<double>(
+                      value: stars,
+                      child: Text('$stars ★'),
+                    ),
+                ],
+                onChanged: (stars) {
+                  if (stars == null) return;
+                  final res = repo.updateCoordinatorRating(
+                    guardId: g.id,
+                    month: period,
+                    stars: stars,
+                  );
+                  if (res.isFailure) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(res.errorOrNull!.message)),
+                    );
+                  }
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  static const List<double> _starChoices = <double>[
+    5,
+    4.5,
+    4,
+    3.5,
+    3,
+    2.5,
+    2,
+    1.5,
+    1,
+  ];
+
   @override
   Widget build(BuildContext context) {
     final repo = widget.repository;
     final period = repo.lastClosedPayrollMonth;
+    final isReadOnly = repo.currentUser.isReadOnlyCommittee;
+    final canPayGuards = repo.currentUser.canVerifyPayments && !isReadOnly;
+    final offers = CommitteeRequests.shiftOffers(repo);
+    final advances = CommitteeRequests.cashAdvances(repo);
+    // Ronde yang belum waktunya tidak perlu diperiksa.
+    final rounds =
+        repo.patrolRounds
+            .where(
+              (r) =>
+                  r.photos.isNotEmpty ||
+                  !r.window.windowStartWib.isAfter(repo.nowWib),
+            )
+            .toList()
+          ..sort(
+            (a, b) =>
+                b.window.windowStartWib.compareTo(a.window.windowStartWib),
+          );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -336,7 +550,7 @@ class _AdminGuardsAndPatrolSectionState
                 _GuardSubTab.jadwal,
                 _GuardSubTab.satpam,
                 _GuardSubTab.analitik,
-                if (_showLocalOnlyTools) _GuardSubTab.penilaian,
+                _GuardSubTab.penilaian,
               ].map((t) {
                 return ChoiceChip(
                   label: Text(t.label),
@@ -352,7 +566,16 @@ class _AdminGuardsAndPatrolSectionState
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
-          for (final r in repo.patrolRounds)
+          for (final d in CommitteeRequests.patrolDisputes(repo))
+            PatrolDisputeCard(repository: repo, dispute: d),
+          if (rounds.isEmpty)
+            AppSurfaceCard(
+              child: Text(
+                'Belum ada ronde patroli yang tercatat.',
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
+            ),
+          for (final r in rounds.take(_visibleRounds))
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: AppSurfaceCard(
@@ -385,7 +608,7 @@ class _AdminGuardsAndPatrolSectionState
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${r.photos.length} foto · ${WibDateTime.formatClock(r.window.windowStartWib)}–${WibDateTime.formatClock(r.window.toleranceEndWib)} WIB',
+                      '${WibDateTime.formatDayMonthYear(r.window.windowStartWib)} · ${r.photos.length} foto · ${WibDateTime.formatClock(r.window.windowStartWib)}–${WibDateTime.formatClock(r.window.toleranceEndWib)} WIB',
                       style: TextStyle(
                         fontSize: 14,
                         color: AppColors.textSecondary,
@@ -426,6 +649,9 @@ class _AdminGuardsAndPatrolSectionState
                                       width: 106,
                                       height: 90,
                                       imageBytes: p.imageBytes,
+                                      storageBucket:
+                                          StorageBuckets.patrolPhotos,
+                                      storagePath: p.storagePath,
                                       label:
                                           cpNames[p.checkpointId] ??
                                           p.checkpointId,
@@ -467,85 +693,33 @@ class _AdminGuardsAndPatrolSectionState
                         },
                       ),
                     ],
-                    if (_showLocalOnlyTools &&
+                    if (!isReadOnly &&
                         (r.status == PatrolRoundStatus.missed ||
                             r.status == PatrolRoundStatus.flagged)) ...<Widget>[
                       const SizedBox(height: 8),
                       OutlinedButton.icon(
-                        onPressed: () {
-                          final res = repo.recordPaperLogbookFallback(
-                            roundId: r.id,
-                            note: 'Ditandatangani di buku patroli pos',
-                          );
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                res.isFailure
-                                    ? res.errorOrNull!.message
-                                    : 'Input buku patroli kertas tersimpan.',
-                              ),
-                            ),
-                          );
-                        },
+                        key: ValueKey<String>('paper_logbook_btn_${r.id}'),
+                        onPressed: () =>
+                            unawaited(_recordPaperLogbook(context, r)),
                         icon: const Icon(Icons.menu_book_outlined, size: 16),
-                        label: const Text('Catat dari buku kertas (Task 4.27)'),
+                        label: Text(context.l10n.paperLogbookBtn),
                       ),
                     ],
                   ],
                 ),
               ),
             ),
-          for (final d in repo.patrolDisputes)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: AppSurfaceCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'Sanggahan ${d.guardName}: ${d.reasonCategory}',
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    Text(d.explanation, style: const TextStyle(fontSize: 14)),
-                    const SizedBox(height: 8),
-                    if (d.isApproved == null)
-                      Row(
-                        children: <Widget>[
-                          OutlinedButton(
-                            style: AppButtonStyles.destructiveOutlined(),
-                            onPressed: () {
-                              repo.decidePatrolDispute(
-                                disputeId: d.id,
-                                accept: false,
-                              );
-                            },
-                            child: const Text('Tetap dipotong'),
-                          ),
-                          const SizedBox(width: 8),
-                          FilledButton(
-                            onPressed: () {
-                              repo.decidePatrolDispute(
-                                disputeId: d.id,
-                                accept: true,
-                              );
-                            },
-                            child: const Text('Terima sanggahan'),
-                          ),
-                        ],
-                      )
-                    else
-                      StatusPill(
-                        label: d.isApproved!
-                            ? 'Diterima (${d.decidedByName})'
-                            : 'Ditolak (${d.decidedByName})',
-                        tone: d.isApproved!
-                            ? SemanticTone.success
-                            : SemanticTone.danger,
-                      ),
-                  ],
-                ),
-              ),
+          if (rounds.length > _visibleRounds)
+            TextButton(
+              key: const ValueKey<String>('show_older_rounds_btn'),
+              onPressed: () => setState(() => _visibleRounds += _roundPageSize),
+              child: Text(context.l10n.showOlderRoundsBtn),
             ),
+          for (final d
+              in repo.patrolDisputes
+                  .where((d) => d.isApproved != null)
+                  .take(_roundPageSize))
+            PatrolDisputeCard(repository: repo, dispute: d),
         ] else if (_subTab == _GuardSubTab.jadwal) ...<Widget>[
           _weekScheduleCard(repo),
           const SizedBox(height: 12),
@@ -598,89 +772,26 @@ class _AdminGuardsAndPatrolSectionState
               ),
             ),
           const SizedBox(height: 12),
-          if (_showLocalOnlyTools) ...<Widget>[
-            const Text(
-              'Izin, tukar shift & pengajuan kasbon (P14)',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          const Text(
+            'Izin, tukar shift & pengajuan kasbon (P14)',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 8),
+          if (offers.isEmpty && advances.isEmpty)
+            AppSurfaceCard(
+              child: Text(
+                'Tidak ada pengajuan yang menunggu.',
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
             ),
-            const SizedBox(height: 8),
-            for (final o in repo.shiftOffers)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: AppSurfaceCard(
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              '${o.shiftConfig.label} · ${WibDateTime.formatDayMonthYear(o.shiftDateWib)}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            Text(
-                              o.reason,
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (o.status == ShiftOfferStatus.claimed)
-                        FilledButton(
-                          onPressed: () => repo.approveShiftOffer(o.id),
-                          child: const Text('Setujui'),
-                        )
-                      else
-                        StatusPill(
-                          label: o.status == ShiftOfferStatus.approved
-                              ? 'Disetujui'
-                              : 'Terbuka',
-                          tone: o.status == ShiftOfferStatus.approved
-                              ? SemanticTone.success
-                              : SemanticTone.warning,
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            for (final adv in repo.cashAdvances.where(
-              (a) =>
-                  !a.isActive &&
-                  a.approvedByUserId == null &&
-                  a.remainingIdr > 0,
-            ))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: AppSurfaceCard(
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          'Kasbon ${_guardName(repo, adv.guardId)}: ${RupiahFormatter.format(adv.amountIdr)} (${adv.reason})',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      FilledButton(
-                        onPressed: () {
-                          final res = repo.approveCashAdvance(adv.id);
-                          if (res.isFailure) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(res.errorOrNull!.message)),
-                            );
-                          }
-                        },
-                        child: const Text('Setujui kasbon'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
+          for (final o in offers)
+            ShiftOfferCard(
+              repository: repo,
+              offer: o,
+              onPickStandIn: (slot) => unawaited(_pickStandIn(context, slot)),
+            ),
+          for (final adv in advances)
+            CashAdvanceRequestCard(repository: repo, advance: adv),
         ] else if (_subTab == _GuardSubTab.satpam) ...<Widget>[
           Row(
             children: <Widget>[
@@ -931,31 +1042,20 @@ class _AdminGuardsAndPatrolSectionState
                                 ],
                               ),
                               const SizedBox(height: 8),
-                              if (!_showLocalOnlyTools)
-                                const SizedBox.shrink()
-                              else if (paid)
+                              if (paid)
                                 const StatusPill(
                                   label: 'Sudah dibayar',
                                   tone: SemanticTone.success,
                                 )
-                              else
+                              else if (canPayGuards)
                                 OutlinedButton(
-                                  onPressed: () {
-                                    final res = repo.recordPayrollPaid(
-                                      g.id,
-                                      period,
-                                    );
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          res.isFailure
-                                              ? res.errorOrNull!.message
-                                              : 'Gaji ${g.fullName} dicatat sudah dibayar.',
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                  child: const Text('Catat bayar'),
+                                  key: ValueKey<String>(
+                                    'admin_guard_pay_btn_${g.id}',
+                                  ),
+                                  onPressed: () => unawaited(
+                                    _recordPayroll(context, g, period),
+                                  ),
+                                  child: Text(context.l10n.markPaidBtn),
                                 ),
                             ],
                           ),
@@ -976,18 +1076,10 @@ class _AdminGuardsAndPatrolSectionState
                 ),
               ),
               FilledButton(
-                onPressed: () {
-                  final res = repo.lockMonthlyGuardRatings(period);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        res.isFailure
-                            ? res.errorOrNull!.message
-                            : 'Nilai ${period.label} dikunci untuk slip gaji.',
-                      ),
-                    ),
-                  );
-                },
+                key: const ValueKey<String>('lock_ratings_btn'),
+                onPressed: isReadOnly || repo.isRatingMonthLocked(period)
+                    ? null
+                    : () => unawaited(_lockRatings(context, period)),
                 child: Text(
                   repo.isRatingMonthLocked(period) ? 'Terkunci' : 'Kunci nilai',
                 ),
@@ -995,121 +1087,15 @@ class _AdminGuardsAndPatrolSectionState
             ],
           ),
           const SizedBox(height: 8),
-          for (final r in repo.guardRatings)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: AppSurfaceCard(
-                child: Builder(
-                  builder: (context) {
-                    final g = repo.guards
-                        .where((e) => e.id == r.guardId)
-                        .firstOrNull;
-                    if (g == null) return const SizedBox.shrink();
-                    final calc = repo.financeEngine.calculateRatingMultiplier(
-                      rating: r,
-                      config: repo.config,
-                    );
-                    return Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                '${g.fullName} · Nilai akhir ${calc.finalScore} ★ (${calc.multiplier}x)',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              Text(
-                                '${r.citizenStars.length} suara warga · Koordinator ${r.coordinatorStars} ★',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                              // Latest resident comments for this guard.
-                              for (final c in r.citizenComments.reversed.take(
-                                3,
-                              ))
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: Text(
-                                    '“$c”',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontStyle: FontStyle.italic,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Naikkan nilai koordinator',
-                          onPressed: repo.isRatingMonthLocked(period)
-                              ? null
-                              : () {
-                                  final next = (r.coordinatorStars + 0.1).clamp(
-                                    1.0,
-                                    5.0,
-                                  );
-                                  repo.updateCoordinatorRating(
-                                    guardId: g.id,
-                                    month: period,
-                                    stars: double.parse(
-                                      next.toStringAsFixed(1),
-                                    ),
-                                  );
-                                },
-                          icon: const Icon(Icons.star_rate_outlined),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-            ),
-          for (final act in repo.extraActivities.where(
-            (a) => a.status == ApprovalStatus.pending,
-          ))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: AppSurfaceCard(
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            'Aktivitas tambahan: ${act.activityType}',
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                          Text(
-                            act.notes,
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    FilledButton(
-                      onPressed: () {
-                        repo.decideExtraActivity(
-                          activityId: act.id,
-                          approve: true,
-                        );
-                      },
-                      child: const Text('Setujui +5'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          Text(
+            'Nilai bulan ${period.fullName} menentukan pengali bonus di slip gaji.',
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 8),
+          for (final g in repo.guards.where((g) => g.isActive))
+            _ratingCard(repo, g, period, readOnly: isReadOnly),
+          for (final act in CommitteeRequests.extraActivities(repo))
+            ExtraActivityRequestCard(repository: repo, activity: act),
         ] else if (_subTab == _GuardSubTab.analitik) ...<Widget>[
           GuardAnalyticsView(repository: repo),
         ],

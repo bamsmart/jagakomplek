@@ -191,6 +191,7 @@ SELECT is(
         'update_house_status',
         -- Dues / Payments / Finance
         'approve_second_expense',
+        'attach_payment_proofs',
         'close_monthly_book',
         'create_account_transfer',
         'create_ad_hoc_fee',
@@ -238,6 +239,9 @@ SELECT is(
         'deactivate_checkpoint',
         'decide_extra_activity',
         'decide_patrol_dispute',
+        'decide_payment_dispute',
+        'list_my_guard_ratings',
+        'reject_cash_advance',
         'guard_check_in',
         'guard_end_shift',
         'guard_schedule_analytics',

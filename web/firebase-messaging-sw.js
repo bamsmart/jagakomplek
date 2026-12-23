@@ -24,8 +24,44 @@ function resolveNotificationPath(data) {
     case 'phone_change_requested':
     case 'patrol_late':
     case 'shift_offer':
+    case 'complaint_submitted':
+    case 'complaint_reopened':
+    case 'cash_advance_requested':
+    case 'patrol_dispute':
+    case 'payment_dispute':
+    case 'shift_leave':
+    case 'finance_approval':
+    case 'expense_second_approval':
+    case 'house_watch_unchecked':
+    case 'legacy_dispute_submitted':
+    case 'emergency_needs_confirmation':
       return '/pengurus';
+    case 'complaint_assigned':
+      return '/satpam/tugas-keluhan';
+    case 'house_watch':
+      return '/satpam/rumah-titipan';
+    case 'house_watch_summary':
+    case 'house_watch_issue':
+    case 'house_watch_ended':
+      return '/warga/titip-rumah';
+    case 'patrol_dispute_decided':
+      return '/satpam/riwayat-patroli';
+    case 'extra_activity_decided':
+      return '/satpam/aktivitas';
+    case 'cash_advance_approved':
+    case 'cash_advance_rejected':
+      return '/satpam/kasbon';
+    case 'legacy_bill_adjusted':
+    case 'legacy_dispute_decided':
+    case 'revision_limit_reset':
+      return '/warga/tagihan';
     case 'payment_verified':
+    case 'payment_dispute_decided':
+    case 'committee_payment_recorded':
+    case 'committee_payment_reversed':
+    case 'payment_superseded_by_cash':
+    case 'payment_superseded_by_committee':
+    case 'house_credit_added':
       return '/warga/riwayat-bayar';
     case 'bill_issued':
     case 'bill_reminder':
@@ -36,6 +72,7 @@ function resolveNotificationPath(data) {
     case 'schedule_changed':
     case 'shift_started':
     case 'shift_assigned':
+    case 'shift_offer_claimed':
       return '/satpam/jadwal';
     case 'registration_approved':
       return '/warga';
@@ -46,6 +83,7 @@ function resolveNotificationPath(data) {
     case 'announcement':
       return '/warga/pengumuman';
     case 'complaint':
+    case 'complaint_resolved':
       return '/warga/keluhan';
     default:
       return '/';

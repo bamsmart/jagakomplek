@@ -94,6 +94,11 @@ class LocalSnapshotCache {
           'ratings': snapshot.ratings,
           'house_watches': snapshot.houseWatches,
           'legacy_bill_disputes': snapshot.legacyDisputes,
+          'patrol_disputes': snapshot.patrolDisputes,
+          'payment_disputes': snapshot.paymentDisputes,
+          'published_reports': snapshot.publishedReports,
+          'reconciliations': snapshot.reconciliations,
+          'house_credits': snapshot.houseCredits,
           'house_watch_checks': snapshot.houseWatchChecks,
           'committee_members': snapshot.committeeMembers,
           'invites': snapshot.invites,
@@ -194,6 +199,11 @@ class LocalSnapshotCache {
             : const <String, dynamic>{},
         accountBalances: rows('account_balances'),
         legacyDisputes: rows('legacy_bill_disputes'),
+        patrolDisputes: rows('patrol_disputes'),
+        paymentDisputes: rows('payment_disputes'),
+        publishedReports: rows('published_reports'),
+        reconciliations: rows('reconciliations'),
+        houseCredits: rows('house_credits'),
       );
 
       final savedAt =

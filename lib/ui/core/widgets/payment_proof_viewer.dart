@@ -44,7 +44,23 @@ Future<void> showPaymentProof(
     }
   }
   if (!context.mounted) return;
-  await AppPhotoViewerDialog.show(context, items: buildItems(bytes));
+  final extras = payment.receiptItems.isEmpty
+      ? payment.extraProofStoragePaths
+      : const <String>[];
+  await AppPhotoViewerDialog.show(
+    context,
+    items: <PhotoGalleryItem>[
+      ...buildItems(bytes),
+      for (var i = 0; i < extras.length; i++)
+        PhotoGalleryItem(
+          title: 'Struk #${i + 2} dari ${extras.length + 1}',
+          subtitle: 'Rumah ${payment.houseLabel}',
+          storageBucket: StorageBuckets.paymentProofs,
+          storagePath: extras[i],
+          accentIcon: Icons.receipt_long_rounded,
+        ),
+    ],
+  );
 }
 
 Future<T?> _withLoading<T>(BuildContext context, Future<T> work) async {

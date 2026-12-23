@@ -50,7 +50,7 @@ SELECT isnt(
   'ketua dapat mengirim rekonsiliasi'
 );
 SELECT isnt(
-  close_monthly_book(DATE '2026-12-01', 'Tutup buku Desember')::UUID,
+  close_monthly_book((date_trunc('month', NOW() AT TIME ZONE 'Asia/Jakarta') - INTERVAL '1 month')::DATE, 'Tutup buku bulan lalu')::UUID,
   NULL,
   'ketua dapat menutup buku bulanan'
 );

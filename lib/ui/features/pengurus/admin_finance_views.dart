@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
@@ -7,6 +8,7 @@ import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/engines/cashflow_analytics_engine.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/finance_models.dart';
@@ -16,6 +18,7 @@ import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/cashflow_chart_card.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
+import 'package:jaga_komplek/ui/core/widgets/note_dialog.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_legacy_migration_view.dart';
@@ -36,6 +39,32 @@ class AdminFinanceReportsSection extends StatefulWidget {
 class _AdminFinanceReportsSectionState
     extends State<AdminFinanceReportsSection> {
   String _subTab = 'Kas & Pengeluaran';
+
+  /// Month picked for closing the book; null means the last ended month.
+  BillingMonth? _closeMonth;
+
+  Future<void> _closeBook(BuildContext context, BillingMonth month) async {
+    final repo = widget.repository;
+    final ok = await askConfirm(
+      context,
+      title: 'Tutup buku ${month.label}?',
+      message:
+          'Laporan terbit ke semua warga. Setelah ditutup, pembayaran dan pengeluaran tidak bisa lagi dicatat dengan tanggal ${month.label}.',
+      confirmLabel: 'Tutup buku',
+    );
+    if (!ok || !context.mounted) return;
+    final res = repo.closeMonthlyBookAndPublish(
+      month: month,
+      notes: 'Laporan bulanan disahkan pengurus.',
+    );
+    _showMessage(
+      context,
+      res.isFailure
+          ? res.errorOrNull!.message
+          : 'Laporan ${month.label} diterbitkan ke warga!',
+      isError: res.isFailure,
+    );
+  }
 
   void _showMessage(BuildContext context, String msg, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -705,6 +734,12 @@ class _AdminFinanceReportsSectionState
       prepaidFutureDuesIdr: futurePaidBillsIdr + totalCreditBalanceIdr,
       config: repo.config,
     );
+    final lastEnded = repo.lastClosedPayrollMonth;
+    final closeMonth = _closeMonth ?? lastEnded;
+    final closeTotals = repo.monthCashTotals(closeMonth);
+    final closeMonthPublished = repo.publishedReports.any(
+      (r) => !r.isAnnual && r.periodMonth == closeMonth,
+    );
     final canAuditCheck =
         user.committeePositions.contains(CommitteePosition.pemeriksaKas) ||
         user.canManageCommitteeFeatures;
@@ -976,6 +1011,8 @@ class _AdminFinanceReportsSectionState
                                   metaLine:
                                       'Diinput oleh ${tx.inputByName} · ${WibDateTime.formatDayMonthYear(tx.txDateWib)}',
                                   imageBytes: tx.receiptPhotoBytes,
+                                  storageBucket: StorageBuckets.expenseReceipts,
+                                  storagePath: tx.receiptStoragePath,
                                   badgeLabel: 'Nota',
                                   accentIcon: Icons.receipt_long_rounded,
                                 ),
@@ -1094,6 +1131,8 @@ class _AdminFinanceReportsSectionState
                                   metaLine:
                                       'Saldo aplikasi: ${RupiahFormatter.format(rec.appBalanceIdr)}',
                                   imageBytes: rec.cashPhotoBytes,
+                                  storageBucket: StorageBuckets.expenseReceipts,
+                                  storagePath: rec.photoStoragePath,
                                   badgeLabel: 'Rekonsiliasi',
                                   accentIcon: Icons.account_balance_outlined,
                                 ),
@@ -1134,15 +1173,38 @@ class _AdminFinanceReportsSectionState
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 Text(
-                  'Tutup buku ${currentMonth.label}',
+                  'Tutup buku ${closeMonth.label}',
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<BillingMonth>(
+                  key: const ValueKey<String>('close_book_month_field'),
+                  initialValue: closeMonth,
+                  decoration: InputDecoration(
+                    labelText: context.l10n.closeBookMonthLabel,
+                  ),
+                  items: <DropdownMenuItem<BillingMonth>>[
+                    for (var back = 0; back < 6; back++)
+                      DropdownMenuItem<BillingMonth>(
+                        value: lastEnded.addMonths(-back),
+                        child: Text(lastEnded.addMonths(-back).label),
+                      ),
+                  ],
+                  onChanged: (m) => setState(() => _closeMonth = m),
+                ),
+                const SizedBox(height: 8),
+                if (closeMonthPublished) ...<Widget>[
+                  const StatusPill(
+                    label: 'Laporan bulan ini sudah terbit',
+                    tone: SemanticTone.success,
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 Text(
-                  'Masuk: ${RupiahFormatter.format(summary.incomeInPeriodIdr)} · Keluar: ${RupiahFormatter.format(summary.expenseInPeriodIdr)} · Saldo akhir: ${RupiahFormatter.format(summary.totalBalanceIdr)}',
+                  'Masuk: ${RupiahFormatter.format(closeTotals.incomeIdr)} · Keluar: ${RupiahFormatter.format(closeTotals.expenseIdr)} · Saldo akhir: ${RupiahFormatter.format(closeTotals.endingBalanceIdr)}',
                   style: TextStyle(
                     fontSize: 14,
                     color: AppColors.textSecondary,
@@ -1153,24 +1215,16 @@ class _AdminFinanceReportsSectionState
                   key: const ValueKey<String>('close_book_publish_btn'),
                   onPressed: isAuditor
                       ? null
-                      : () {
-                          final res = repo.closeMonthlyBookAndPublish(
-                            month: currentMonth,
-                            notes: 'Laporan bulanan disahkan pengurus.',
-                          );
-                          _showMessage(
-                            context,
-                            res.isFailure
-                                ? res.errorOrNull!.message
-                                : 'Laporan ${currentMonth.label} diterbitkan ke warga!',
-                            isError: res.isFailure,
-                          );
-                        },
+                      : () => unawaited(_closeBook(context, closeMonth)),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.primary,
                   ),
                   icon: const Icon(Icons.publish, size: 18),
-                  label: const Text('Tutup buku & terbitkan laporan ke warga'),
+                  label: Text(
+                    closeMonthPublished
+                        ? 'Terbitkan ulang laporan'
+                        : 'Tutup buku & terbitkan laporan ke warga',
+                  ),
                 ),
               ],
             ),
@@ -1232,7 +1286,8 @@ class _AdminFinanceReportsSectionState
                           icon: const Icon(Icons.copy, size: 16),
                           label: const Text('Salin ringkasan / CSV'),
                         ),
-                        if (canAuditCheck)
+                        if (canAuditCheck &&
+                            !rep.auditorCheckedBy.contains(user.fullName))
                           FilledButton(
                             key: ValueKey<String>('audit_report_${rep.id}'),
                             onPressed: () {

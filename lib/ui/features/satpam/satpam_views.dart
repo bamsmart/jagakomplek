@@ -15,6 +15,7 @@ import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
+import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
@@ -635,18 +636,13 @@ class SatpamHomeView extends StatelessWidget {
                       title: l10n.guardMenuExtraActivity,
                       onTap: () => nav.push(AppRoute.satpamAktivitas),
                     ),
-                    // Izin/tukar dan kasbon belum tersimpan di server, jadi
-                    // sementara hanya di demo. Di produksi izin lewat
-                    // koordinator, yang menunjuk pengganti di jadwal.
-                    if (repository.isDemoMode) ...<Widget>[
-                      const Divider(),
-                      _SatpamMenuRow(
-                        key: const ValueKey<String>('satpam_menu_izin'),
-                        icon: Icons.swap_horiz_rounded,
-                        title: l10n.guardMenuShiftSwap,
-                        onTap: () => nav.push(AppRoute.satpamIzin),
-                      ),
-                    ],
+                    const Divider(),
+                    _SatpamMenuRow(
+                      key: const ValueKey<String>('satpam_menu_izin'),
+                      icon: Icons.swap_horiz_rounded,
+                      title: l10n.guardMenuShiftSwap,
+                      onTap: () => nav.push(AppRoute.satpamIzin),
+                    ),
                     const Divider(),
                     _SatpamMenuRow(
                       key: const ValueKey<String>('satpam_menu_slip'),
@@ -654,14 +650,13 @@ class SatpamHomeView extends StatelessWidget {
                       title: l10n.guardMenuPayslip,
                       onTap: () => nav.push(AppRoute.satpamSlip),
                     ),
-                    if (repository.isDemoMode) ...<Widget>[
-                      const Divider(),
-                      _SatpamMenuRow(
-                        icon: Icons.request_quote_outlined,
-                        title: l10n.guardMenuCashAdvance,
-                        onTap: () => nav.push(AppRoute.satpamKasbon),
-                      ),
-                    ],
+                    const Divider(),
+                    _SatpamMenuRow(
+                      key: const ValueKey<String>('satpam_menu_kasbon'),
+                      icon: Icons.request_quote_outlined,
+                      title: l10n.guardMenuCashAdvance,
+                      onTap: () => nav.push(AppRoute.satpamKasbon),
+                    ),
                     const Divider(),
                     _SatpamMenuRow(
                       key: const ValueKey<String>('satpam_menu_pos'),
@@ -1460,6 +1455,8 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                         width: 132,
                         height: 120,
                         imageBytes: p.imageBytes,
+                        storageBucket: StorageBuckets.patrolPhotos,
+                        storagePath: p.storagePath,
                         label: '${targetCheckpoint.name} #${idx + 1}',
                         subtitle:
                             '${WibDateTime.formatClock(p.clientCapturedAtWib)} WIB',
@@ -1848,6 +1845,11 @@ class _LeaveSwapViewState extends State<LeaveSwapView> {
             return a.fullName.compareTo(b.fullName);
           });
 
+    final guardId = widget.repository.currentGuard?.id;
+    final nextShift = guardId == null
+        ? null
+        : widget.repository.nextShiftForLeave(guardId);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -1867,6 +1869,20 @@ class _LeaveSwapViewState extends State<LeaveSwapView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
+                AppSurfaceCard(
+                  key: const ValueKey<String>('leave_shift_card'),
+                  child: Text(
+                    guardId == null
+                        ? 'Masuk shift dulu untuk mengajukan izin.'
+                        : nextShift == null
+                        ? 'Tidak ada shift berikutnya yang bisa diajukan.'
+                        : 'Untuk shift ${nextShift.shiftConfig.label}, '
+                              '${WibDateTime.formatDayMonthYear(nextShift.shiftDateWib)} '
+                              'mulai ${WibDateTime.formatClock(nextShift.startWib)} WIB.',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                const SizedBox(height: 14),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -1894,7 +1910,8 @@ class _LeaveSwapViewState extends State<LeaveSwapView> {
                     return ChoiceChip(
                       label: Text(label),
                       selected: _targetGuardId == g.id,
-                      onSelected: (_) => setState(() => _targetGuardId = g.id),
+                      onSelected: (picked) =>
+                          setState(() => _targetGuardId = picked ? g.id : null),
                     );
                   }).toList(),
                 ),
@@ -1949,7 +1966,7 @@ class _LeaveSwapViewState extends State<LeaveSwapView> {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text(
-                          'Pengajuan dikirim ke pengganti dan koordinator.',
+                          'Pengajuan dikirim ke koordinator. Anda tetap terjadwal sampai pengganti disetujui.',
                         ),
                       ),
                     );
@@ -1980,6 +1997,14 @@ class PayslipView extends StatelessWidget {
     final period = repository.lastClosedPayrollMonth;
     final recap = repository.attendanceRecapFor(guard.id, period);
     final slip = repository.payslipFor(guard.id, period);
+    final salaryKnown =
+        slip.isPaid ||
+        guard.baseSalaryIdr > 0 ||
+        guard.reserveShiftRateIdr > 0 ||
+        slip.baseSalaryIdr > 0;
+    final ratingText = repository.hasGuardRating(guard.id, period)
+        ? 'Rating ${slip.ratingScore} ★ (${slip.ratingMultiplier}x)'
+        : 'Belum dinilai';
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -2014,7 +2039,9 @@ class PayslipView extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      RupiahFormatter.format(slip.netPayIdr),
+                      salaryKnown
+                          ? RupiahFormatter.format(slip.netPayIdr)
+                          : 'Gaji belum tampil',
                       style: AppTypography.amount(
                         fontSize: 30,
                         color: AppColors.amountOnDark,
@@ -2022,7 +2049,7 @@ class PayslipView extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '${_fmtShift(slip.attendedShifts)}/${_fmtShift(slip.scheduledShifts)} shift · Rating ${slip.ratingScore} ★ (${slip.ratingMultiplier}x)\n'
+                      '${_fmtShift(slip.attendedShifts)}/${_fmtShift(slip.scheduledShifts)} shift · $ratingText\n'
                       'Ronde valid ${recap.validPatrolRounds} · terlewat ${recap.missedPatrolRounds} · tidak masuk ${_fmtShift(recap.absentShifts)} shift',
                       style: TextStyle(
                         fontSize: 14,
@@ -2034,45 +2061,79 @@ class PayslipView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              AppSurfaceCard(
-                child: Column(
-                  children: <Widget>[
-                    _SlipRow(
-                      label: context.l10n.proportionalBaseSalary,
-                      value: RupiahFormatter.format(slip.proratedBaseIdr),
-                    ),
-                    _SlipRow(
-                      label:
-                          'Shift tambahan (${slip.extraShiftsCount.toStringAsFixed(0)} shift)',
-                      value: RupiahFormatter.format(
-                        slip.extraShiftsIdr,
-                        includePlusSign: true,
-                      ),
-                    ),
-                    _SlipRow(
-                      label:
-                          'Bonus poin (${slip.rawPoints} poin × ${slip.ratingMultiplier}x)',
-                      value: RupiahFormatter.format(
-                        slip.bonusIdr,
-                        includePlusSign: true,
-                      ),
-                    ),
-                    _SlipRow(
-                      label: context.l10n.patrolDeduction,
-                      value: RupiahFormatter.format(
-                        -slip.patrolDeductionAppliedIdr,
-                      ),
-                      isNegative: slip.patrolDeductionAppliedIdr > 0,
-                    ),
-                    const Divider(height: 20),
-                    _SlipRow(
-                      label: context.l10n.netTakeHomePay,
-                      value: RupiahFormatter.format(slip.netPayIdr),
-                      bold: true,
-                    ),
-                  ],
+              if (!salaryKnown)
+                AppSurfaceCard(
+                  key: const ValueKey<String>('payslip_unknown_salary'),
+                  child: Text(
+                    'Rincian gaji tidak tampil di HP Pos atau belum diisi pengurus. Tanyakan ke pengurus atau buka dari HP pribadi Anda.',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                )
+              else ...<Widget>[
+                StatusPill(
+                  label: slip.isPaid
+                      ? 'Sudah dibayar'
+                      : 'Perkiraan, belum dibayar',
+                  tone: slip.isPaid
+                      ? SemanticTone.success
+                      : SemanticTone.warning,
                 ),
-              ),
+                const SizedBox(height: 10),
+                AppSurfaceCard(
+                  child: Column(
+                    children: <Widget>[
+                      _SlipRow(
+                        label: context.l10n.proportionalBaseSalary,
+                        value: RupiahFormatter.format(slip.proratedBaseIdr),
+                      ),
+                      _SlipRow(
+                        label:
+                            'Shift tambahan (${slip.extraShiftsCount.toStringAsFixed(0)} shift)',
+                        value: RupiahFormatter.format(
+                          slip.extraShiftsIdr,
+                          includePlusSign: true,
+                        ),
+                      ),
+                      _SlipRow(
+                        label:
+                            'Bonus poin (${slip.rawPoints} poin × ${slip.ratingMultiplier}x)',
+                        value: RupiahFormatter.format(
+                          slip.bonusIdr,
+                          includePlusSign: true,
+                        ),
+                      ),
+                      _SlipRow(
+                        label: context.l10n.patrolDeduction,
+                        value: RupiahFormatter.format(
+                          -slip.patrolDeductionAppliedIdr,
+                        ),
+                        isNegative: slip.patrolDeductionAppliedIdr > 0,
+                      ),
+                      if (slip.cashAdvanceDeductionIdr > 0)
+                        _SlipRow(
+                          label: 'Potongan kasbon',
+                          value: RupiahFormatter.format(
+                            -slip.cashAdvanceDeductionIdr,
+                          ),
+                          isNegative: true,
+                        ),
+                      const Divider(height: 20),
+                      _SlipRow(
+                        label: context.l10n.netTakeHomePay,
+                        value: RupiahFormatter.format(slip.netPayIdr),
+                        bold: true,
+                      ),
+                      if (slip.carryOverCashAdvanceIdr > 0)
+                        _SlipRow(
+                          label: 'Sisa kasbon',
+                          value: RupiahFormatter.format(
+                            slip.carryOverCashAdvanceIdr,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -2615,6 +2676,8 @@ void _showGangPhotosSheet({
                     'gang_sheet_thumb_${p.clientOperationId}',
                   ),
                   imageBytes: p.imageBytes,
+                  storageBucket: StorageBuckets.patrolPhotos,
+                  storagePath: p.storagePath,
                   label: '${checkpoint.name} #${idx + 1}',
                   subtitle:
                       '${WibDateTime.formatClock(p.clientCapturedAtWib)} WIB',

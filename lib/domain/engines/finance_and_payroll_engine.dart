@@ -100,6 +100,7 @@ final class FinanceAndPayrollEngine {
         inputByName: entry.inputByName,
         hasReceiptPhoto: entry.hasReceiptPhoto,
         receiptPhotoBytes: entry.receiptPhotoBytes,
+        receiptStoragePath: entry.receiptStoragePath,
         requiresSecondApproval: needsDual,
         secondApprovedByUserId: entry.secondApprovedByUserId,
         secondApprovedByName: entry.secondApprovedByName,
@@ -144,6 +145,7 @@ final class FinanceAndPayrollEngine {
         inputByName: expense.inputByName,
         hasReceiptPhoto: expense.hasReceiptPhoto,
         receiptPhotoBytes: expense.receiptPhotoBytes,
+        receiptStoragePath: expense.receiptStoragePath,
         requiresSecondApproval: expense.requiresSecondApproval,
         secondApprovedByUserId: approver.id,
         secondApprovedByName: approver.fullName,
@@ -287,6 +289,7 @@ final class FinanceAndPayrollEngine {
     required int requestedAmountIdr,
     required List<CashAdvance> existingAdvances,
     String? excludeAdvanceId,
+    bool salaryKnown = true,
   }) {
     final hasBlocking = existingAdvances.any(
       (a) =>
@@ -305,8 +308,19 @@ final class FinanceAndPayrollEngine {
       );
     }
 
+    if (requestedAmountIdr <= 0) {
+      return const AppFailure(
+        AppException(
+          code: 'INVALID_AMOUNT',
+          message: 'Isi nominal kasbon lebih dari Rp0.',
+        ),
+      );
+    }
+    // Gaji belum termuat di HP ini (mis. HP Pos): batasnya diperiksa server.
+    if (!salaryKnown) return const AppSuccess<void>(null);
+
     final maxAllowed = guard.baseSalaryIdr ~/ 2;
-    if (requestedAmountIdr <= 0 || requestedAmountIdr > maxAllowed) {
+    if (requestedAmountIdr > maxAllowed) {
       return AppFailure(
         AppException(
           code: 'CASH_ADVANCE_EXCEEDS_LIMIT',

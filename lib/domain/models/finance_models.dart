@@ -22,6 +22,7 @@ class TransactionEntry {
     required this.inputByName,
     this.hasReceiptPhoto = true,
     this.receiptPhotoBytes,
+    this.receiptStoragePath,
     this.requiresSecondApproval = false,
     this.secondApprovedByUserId,
     this.secondApprovedByName,
@@ -41,6 +42,9 @@ class TransactionEntry {
   final String inputByName;
   final bool hasReceiptPhoto;
   final Uint8List? receiptPhotoBytes;
+
+  /// Path of the receipt in the private `expense-receipts` bucket.
+  final String? receiptStoragePath;
   final bool requiresSecondApproval;
   final String? secondApprovedByUserId;
   final String? secondApprovedByName;
@@ -75,6 +79,7 @@ class TransactionEntry {
       inputByName: inputByName,
       hasReceiptPhoto: hasReceiptPhoto,
       receiptPhotoBytes: receiptPhotoBytes,
+      receiptStoragePath: receiptStoragePath,
       requiresSecondApproval: requiresSecondApproval,
       secondApprovedByUserId: secondApprovedByUserId,
       secondApprovedByName: secondApprovedByName,
@@ -119,11 +124,12 @@ class ExtraActivitySubmission {
   final String? approvedByUserId;
 
   ExtraActivitySubmission copyWith({
+    String? id,
     ApprovalStatus? status,
     String? approvedByUserId,
   }) {
     return ExtraActivitySubmission(
-      id: id,
+      id: id ?? this.id,
       guardId: guardId,
       activityType: activityType,
       activityDateWib: activityDateWib,
@@ -187,13 +193,14 @@ class CashAdvance {
   final String? secondApprovedByUserId;
 
   CashAdvance copyWith({
+    String? id,
     int? remainingIdr,
     bool? isActive,
     String? approvedByUserId,
     String? secondApprovedByUserId,
   }) {
     return CashAdvance(
-      id: id,
+      id: id ?? this.id,
       guardId: guardId,
       amountIdr: amountIdr,
       remainingIdr: remainingIdr ?? this.remainingIdr,
@@ -266,6 +273,7 @@ class Payslip {
     required this.netPayIdr,
     this.carryOverDeficitIdr = 0,
     this.paidNote,
+    this.isPaid = false,
   });
 
   final String guardId;
@@ -291,6 +299,41 @@ class Payslip {
   final int netPayIdr;
   final int carryOverDeficitIdr;
   final String? paidNote;
+
+  /// True when these are the amounts recorded as paid on the server, not a
+  /// running estimate.
+  final bool isPaid;
+
+  /// Pay for attending every scheduled shift. For a reserve guard that is the
+  /// per-shift rate times the schedule.
+  int get fullBaseIdr => attendedShifts <= 0 || scheduledShifts <= 0
+      ? baseSalaryIdr
+      : (proratedBaseIdr * scheduledShifts / attendedShifts).round();
+
+  /// These recorded amounts, with the details the server does not store
+  /// (shift label, points, rating) taken from [estimate].
+  Payslip withDetailsFrom(Payslip estimate, {int? carryOverIdr}) => Payslip(
+    guardId: guardId,
+    guardName: estimate.guardName,
+    shiftLabel: estimate.shiftLabel,
+    periodMonth: periodMonth,
+    baseSalaryIdr: estimate.baseSalaryIdr,
+    scheduledShifts: scheduledShifts,
+    attendedShifts: attendedShifts,
+    proratedBaseIdr: proratedBaseIdr,
+    extraShiftsCount: estimate.extraShiftsCount,
+    extraShiftsIdr: extraShiftsIdr,
+    rawPoints: estimate.rawPoints,
+    ratingScore: estimate.ratingScore,
+    ratingMultiplier: estimate.ratingMultiplier,
+    bonusIdr: bonusIdr,
+    patrolDeductionAppliedIdr: patrolDeductionAppliedIdr,
+    cashAdvanceDeductionIdr: cashAdvanceDeductionIdr,
+    carryOverCashAdvanceIdr: carryOverIdr ?? 0,
+    netPayIdr: netPayIdr,
+    paidNote: paidNote,
+    isPaid: isPaid,
+  );
 }
 
 @immutable

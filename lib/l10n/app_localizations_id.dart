@@ -3834,4 +3834,65 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get lmMatrixThisMonth => 'Bulan ini';
+
+  @override
+  String get reqReject => 'Tolak';
+
+  @override
+  String get reqApprove => 'Setujui';
+
+  @override
+  String reqApprovePoints(int points) {
+    return 'Setujui +$points';
+  }
+
+  @override
+  String reqViewPhotos(int count) {
+    return 'Lihat foto ($count)';
+  }
+
+  @override
+  String get reqViewProof => 'Lihat bukti';
+
+  @override
+  String get reqKeepDeduction => 'Tetap dipotong';
+
+  @override
+  String get reqAcceptDispute => 'Terima sanggahan';
+
+  @override
+  String get reqRecheckProof => 'Periksa ulang bukti';
+
+  @override
+  String get reqAssignStandIn => 'Tunjuk pengganti';
+
+  @override
+  String get reqApproveCashAdvance => 'Setujui kasbon';
+
+  @override
+  String reqCommitteeAnswer(String note) {
+    return 'Jawaban pengurus: $note';
+  }
+
+  @override
+  String get paymentDisputeBtn => 'Sanggah penolakan (W12)';
+
+  @override
+  String get paperLogbookBtn => 'Catat dari buku kertas';
+
+  @override
+  String get showOlderRoundsBtn => 'Tampilkan ronde sebelumnya';
+
+  @override
+  String get coordinatorRatingLabel => 'Nilai koordinator';
+
+  @override
+  String get closeBookMonthLabel => 'Bulan yang ditutup';
+
+  @override
+  String get markPaidBtn => 'Catat bayar';
+
+  @override
+  String get securityComplaintCommitteeOnly =>
+      'Keluhan keamanan ditutup oleh pengurus. Sampaikan hasilnya ke pengurus.';
 }

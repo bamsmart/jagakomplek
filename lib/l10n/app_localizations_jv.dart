@@ -3834,4 +3834,65 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get lmMatrixThisMonth => 'Sasi iki';
+
+  @override
+  String get reqReject => 'Tolak';
+
+  @override
+  String get reqApprove => 'Setujoni';
+
+  @override
+  String reqApprovePoints(int points) {
+    return 'Setujoni +$points';
+  }
+
+  @override
+  String reqViewPhotos(int count) {
+    return 'Deleng foto ($count)';
+  }
+
+  @override
+  String get reqViewProof => 'Deleng bukti';
+
+  @override
+  String get reqKeepDeduction => 'Tetep dipotong';
+
+  @override
+  String get reqAcceptDispute => 'Tampa sanggahan';
+
+  @override
+  String get reqRecheckProof => 'Priksa maneh buktine';
+
+  @override
+  String get reqAssignStandIn => 'Tunjuk ganti';
+
+  @override
+  String get reqApproveCashAdvance => 'Setujoni kasbon';
+
+  @override
+  String reqCommitteeAnswer(String note) {
+    return 'Wangsulan pengurus: $note';
+  }
+
+  @override
+  String get paymentDisputeBtn => 'Sanggah penolakan (W12)';
+
+  @override
+  String get paperLogbookBtn => 'Cathet saka buku kertas';
+
+  @override
+  String get showOlderRoundsBtn => 'Tampilake ronde sadurunge';
+
+  @override
+  String get coordinatorRatingLabel => 'Biji koordinator';
+
+  @override
+  String get closeBookMonthLabel => 'Sasi sing ditutup';
+
+  @override
+  String get markPaidBtn => 'Cathet bayar';
+
+  @override
+  String get securityComplaintCommitteeOnly =>
+      'Keluhan keamanan ditutup dening pengurus. Aturna asile marang pengurus.';
 }

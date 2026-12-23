@@ -324,6 +324,7 @@ class PaymentSubmission {
     this.proofCheckVerdict,
     this.proofCheckReasons,
     this.receiptItems = const <ReceiptProofItem>[],
+    this.extraProofStoragePaths = const <String>[],
     this.duplicateReviewNote,
     this.duplicateOfPaymentId,
     this.revisionLimitReset = false,
@@ -379,6 +380,9 @@ class PaymentSubmission {
   /// in a single grouped verification packet (`#13`).
   final List<ReceiptProofItem> receiptItems;
 
+  /// Receipts after the first one, as stored on the server.
+  final List<String> extraProofStoragePaths;
+
   /// AB-07: server menandai bukti yang mirip bukti lama. Menyetujuinya wajib
   /// dengan alasan.
   final String? duplicateReviewNote;
@@ -398,8 +402,10 @@ class PaymentSubmission {
       status == PaymentStatus.pending &&
       (duplicateReviewNote?.trim().isNotEmpty ?? false);
 
-  bool get isMultiReceipt => receiptItems.length > 1;
-  int get receiptCount => receiptItems.isEmpty ? 1 : receiptItems.length;
+  bool get isMultiReceipt => receiptCount > 1;
+  int get receiptCount => receiptItems.isEmpty
+      ? 1 + extraProofStoragePaths.length
+      : receiptItems.length;
   bool get hasManualOcrEdits =>
       receiptItems.any((item) => item.wasManuallyEdited);
 
@@ -468,6 +474,7 @@ class PaymentSubmission {
       proofCheckVerdict: proofCheckVerdict,
       proofCheckReasons: proofCheckReasons,
       receiptItems: receiptItems ?? this.receiptItems,
+      extraProofStoragePaths: extraProofStoragePaths,
       duplicateReviewNote: duplicateReviewNote,
       duplicateOfPaymentId: duplicateOfPaymentId,
       revisionLimitReset: revisionLimitReset,
@@ -558,6 +565,23 @@ class PaymentDispute {
   final DisputeStatus status;
   final String? decisionNote;
   final String? decidedByName;
+
+  PaymentDispute copyWith({
+    String? id,
+    DisputeStatus? status,
+    String? decisionNote,
+    String? decidedByName,
+  }) => PaymentDispute(
+    id: id ?? this.id,
+    paymentId: paymentId,
+    houseId: houseId,
+    houseLabel: houseLabel,
+    reason: reason,
+    submittedAtWib: submittedAtWib,
+    status: status ?? this.status,
+    decisionNote: decisionNote ?? this.decisionNote,
+    decidedByName: decidedByName ?? this.decidedByName,
+  );
 }
 
 @immutable
@@ -586,9 +610,12 @@ class PublishedFinancialReport {
   final List<String> auditorCheckedBy;
   final String? notes;
 
-  PublishedFinancialReport copyWith({List<String>? auditorCheckedBy}) {
+  PublishedFinancialReport copyWith({
+    String? id,
+    List<String>? auditorCheckedBy,
+  }) {
     return PublishedFinancialReport(
-      id: id,
+      id: id ?? this.id,
       periodMonth: periodMonth,
       isAnnual: isAnnual,
       totalIncomeIdr: totalIncomeIdr,
