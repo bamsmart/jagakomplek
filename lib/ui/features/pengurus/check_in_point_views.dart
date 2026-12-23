@@ -73,7 +73,8 @@ class _CheckInPointPanelState extends State<CheckInPointPanel> {
   SupabaseRpcGateway? _rpc;
   bool _resolved = false;
 
-  List<CheckInPoint>? _points;
+  CheckInPointSettings? _settings;
+  List<CheckInPoint>? get _points => _settings?.points;
   String? _loadError;
   CheckInPoint? _editing;
   int _radius = CheckInPointPanel.defaultRadius;
@@ -109,7 +110,7 @@ class _CheckInPointPanelState extends State<CheckInPointPanel> {
     if (!mounted) return;
     setState(() {
       _loadError = res.errorOrNull?.message;
-      _points = res.valueOrNull ?? _points;
+      _settings = res.valueOrNull ?? _settings;
       if (_points != null &&
           _points!.isEmpty &&
           _editing == null &&
@@ -280,6 +281,82 @@ class _CheckInPointPanelState extends State<CheckInPointPanel> {
     await _refreshAfterChange();
   }
 
+  String _ruleLabel(CheckInRule rule) => switch (rule) {
+    CheckInRule.point => context.l10n.apRulePoint,
+    CheckInRule.selfie => context.l10n.apRuleSelfie,
+  };
+
+  Future<void> _setRule(CheckInRule rule, {required bool enabled}) async {
+    if (_busy) return;
+    final l10n = context.l10n;
+    final label = _ruleLabel(rule);
+    if (!enabled) {
+      final ok = await _confirm(
+        title: l10n.apRuleOffTitle(label),
+        body: l10n.apRuleOffBody,
+        confirm: l10n.apTurnOff,
+        destructive: true,
+      );
+      if (!ok || !mounted) return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+      _info = null;
+    });
+    final res = await _rpc!.setCheckInRule(rule, enabled: enabled);
+    if (!mounted) return;
+    await _load();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = res.errorOrNull?.message;
+      if (res.isSuccess) {
+        _info = enabled
+            ? l10n.apRuleTurnedOn(label)
+            : l10n.apRuleTurnedOff(label);
+      }
+    });
+  }
+
+  Widget _ruleSwitch(CheckInRule rule, String hint, {required bool value}) =>
+      SwitchListTile(
+        key: ValueKey<String>('check_in_rule_${rule.code}'),
+        contentPadding: EdgeInsets.zero,
+        value: value,
+        onChanged: _busy || !_canManage
+            ? null
+            : (on) => unawaited(_setRule(rule, enabled: on)),
+        title: Text(
+          _ruleLabel(rule),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(hint, style: _hint),
+      );
+
+  /// Tombol nyala/mati. Aturan titik baru berarti setelah ada titiknya.
+  Widget _rules(BuildContext context, CheckInPointSettings settings) {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(l10n.apRulesHint, style: _hint),
+        if (settings.points.isNotEmpty)
+          _ruleSwitch(
+            CheckInRule.point,
+            l10n.apRulePointHint,
+            value: settings.pointEnabled,
+          ),
+        _ruleSwitch(
+          CheckInRule.selfie,
+          l10n.apRuleSelfieHint,
+          value: settings.selfieEnabled,
+        ),
+        const Divider(height: 24),
+      ],
+    );
+  }
+
   Future<void> _useCheckpoint(Checkpoint c) async {
     final l10n = context.l10n;
     final nameProblem = _nameProblem(l10n);
@@ -329,12 +406,13 @@ class _CheckInPointPanelState extends State<CheckInPointPanel> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final points = _points;
+    final paused = !(_settings?.pointEnabled ?? true);
     return Column(
       key: const ValueKey<String>('check_in_point_panel'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Text(
-          l10n.apTitle,
+          l10n.apRulesTitle,
           style: TextStyle(
             fontFamily: AppTypography.displayFont,
             fontSize: 19,
@@ -342,8 +420,6 @@ class _CheckInPointPanelState extends State<CheckInPointPanel> {
           ),
         ),
         const SizedBox(height: 4),
-        Text(l10n.apIntro, style: _hint),
-        const SizedBox(height: 14),
         if (_rpc == null)
           Text(
             widget.repository.isDemoMode ? l10n.apDemoOnly : l10n.apOffline,
@@ -366,19 +442,46 @@ class _CheckInPointPanelState extends State<CheckInPointPanel> {
             ],
           )
         else ...<Widget>[
+          _rules(context, _settings!),
+          if (_info != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                _info!,
+                key: const ValueKey<String>('check_in_point_info'),
+                style: TextStyle(fontSize: 14, color: AppColors.successText),
+              ),
+            ),
+          Text(
+            l10n.apTitle,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(l10n.apIntro, style: _hint),
+          const SizedBox(height: 10),
           Align(
             alignment: Alignment.centerLeft,
             child: StatusPill(
               key: const ValueKey<String>('check_in_point_state'),
-              label: points.isEmpty ? l10n.apStateOff : l10n.apStateOn,
+              label: points.isEmpty
+                  ? l10n.apStateOff
+                  : paused
+                  ? l10n.apStatePaused
+                  : l10n.apStateOn,
               tone: points.isEmpty
                   ? SemanticTone.neutral
+                  : paused
+                  ? SemanticTone.warning
                   : SemanticTone.success,
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            points.isEmpty ? l10n.apStateOffHint : l10n.apStateOnHint,
+            points.isEmpty
+                ? l10n.apStateOffHint
+                : paused
+                ? l10n.apStatePausedHint
+                : l10n.apStateOnHint,
             style: _hint,
           ),
           for (final p in points) _pointTile(context, p),
@@ -389,14 +492,6 @@ class _CheckInPointPanelState extends State<CheckInPointPanel> {
               onPressed: _busy ? null : () => unawaited(_testHere()),
               icon: const Icon(Icons.social_distance_rounded, size: 18),
               label: Text(l10n.apTestHere),
-            ),
-          ],
-          if (_info != null) ...<Widget>[
-            const SizedBox(height: 8),
-            Text(
-              _info!,
-              key: const ValueKey<String>('check_in_point_info'),
-              style: TextStyle(fontSize: 14, color: AppColors.successText),
             ),
           ],
           if (_canManage) _form(context, points),

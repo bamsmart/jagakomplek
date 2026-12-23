@@ -1194,7 +1194,9 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
         // Umur selfie dihitung server sejak sekarang, bukan dari jam HP.
         final res = await rpc.beginCheckInSelfie(guardId!);
         if (!mounted) return;
-        if (res.isFailure) {
+        // Pemeriksaan dimatikan pengurus: gagal mengambil tiket tidak
+        // menghalangi selfie.
+        if (res.isFailure && (_pointStatus?.selfieEnabled ?? true)) {
           setState(() => _errorMessage = res.errorOrNull!.message);
           return;
         }
@@ -1231,7 +1233,8 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
     Uint8List bytes,
     CheckInSelfieTicket? ticket,
   ) async {
-    final hasFace = widget.repository.isDemoMode
+    // Tanpa tiket berarti pemeriksaan selfie dimatikan atau belum ada.
+    final hasFace = ticket == null
         ? null
         : await SelfieFaceChecker.instance.hasFace(bytes);
     if (!mounted) return;

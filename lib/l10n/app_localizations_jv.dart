@@ -4259,4 +4259,50 @@ class AppLocalizationsJv extends AppLocalizations {
   @override
   String get selfieRecentHint =>
       'Tutul foto kanggo nggedhekake. Jam ing ngisore yaiku jam server nalika absen ditampa.';
+
+  @override
+  String get apRulesTitle => 'Aturan absen satpam';
+
+  @override
+  String get apRulesHint =>
+      'Yen ana masalah, pateni salah siji supaya satpam tetep bisa absen. Titik lan riwayat ora ilang.';
+
+  @override
+  String get apRulePoint => 'Wajib ing titik absen';
+
+  @override
+  String get apRulePointHint => 'Mati: lokasi ora dipriksa babar pisan.';
+
+  @override
+  String get apRuleSelfie => 'Priksa keaslian selfie';
+
+  @override
+  String get apRuleSelfieHint =>
+      'Mati: selfie tetep wajib, nanging tanpa priksa rai lan foto lawas.';
+
+  @override
+  String apRuleOffTitle(String rule) {
+    return 'Pateni \"$rule\"?';
+  }
+
+  @override
+  String get apRuleOffBody =>
+      'Langsung lumaku kanggo absen sabanjure. Pengurus liyane dikabari. Uripake maneh yen masalahe wis rampung.';
+
+  @override
+  String apRuleTurnedOn(String rule) {
+    return '\"$rule\" urip.';
+  }
+
+  @override
+  String apRuleTurnedOff(String rule) {
+    return '\"$rule\" mati.';
+  }
+
+  @override
+  String get apStatePaused => 'Dipateni';
+
+  @override
+  String get apStatePausedHint =>
+      'Titik kasimpen, nanging satpam bisa mlebu shift tanpa priksa lokasi.';
 }

@@ -1223,5 +1223,20 @@
   "clockWrongNote": "Jam HP ieu teu pas. Absen tetep maké jam server: {time} WIB.",
   "@clockWrongNote": {"placeholders": {"time": {"type": "String"}}},
   "selfieRecentTitle": "Selfie absen panungtung",
-  "selfieRecentHint": "Toél foto pikeun ngagedéan. Jam di handapna nyaéta jam server nalika absen ditarima."
+  "selfieRecentHint": "Toél foto pikeun ngagedéan. Jam di handapna nyaéta jam server nalika absen ditarima.",
+  "apRulesTitle": "Aturan absen satpam",
+  "apRulesHint": "Mun aya masalah, pareuman salah sahiji sangkan satpam tetep bisa absen. Titik jeung riwayat teu leungit.",
+  "apRulePoint": "Wajib di titik absen",
+  "apRulePointHint": "Pareum: lokasi teu dipariksa pisan.",
+  "apRuleSelfie": "Pariksa kaaslian selfie",
+  "apRuleSelfieHint": "Pareum: selfie tetep wajib, tapi tanpa pariksa beungeut jeung foto heubeul.",
+  "apRuleOffTitle": "Pareuman \"{rule}\"?",
+  "@apRuleOffTitle": {"placeholders": {"rule": {"type": "String"}}},
+  "apRuleOffBody": "Langsung lumaku pikeun absen saterusna. Pangurus séjén dibéjaan. Hurungkeun deui sanggeus masalahna réngsé.",
+  "apRuleTurnedOn": "\"{rule}\" hurung.",
+  "@apRuleTurnedOn": {"placeholders": {"rule": {"type": "String"}}},
+  "apRuleTurnedOff": "\"{rule}\" pareum.",
+  "@apRuleTurnedOff": {"placeholders": {"rule": {"type": "String"}}},
+  "apStatePaused": "Dipareuman",
+  "apStatePausedHint": "Titik kasimpen, tapi satpam bisa asup shift tanpa pariksa lokasi."
 }

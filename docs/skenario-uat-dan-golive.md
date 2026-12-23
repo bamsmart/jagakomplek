@@ -67,11 +67,12 @@ bash tool/reset/reset_staging.sh --seed      # hapus semua lalu isi data contoh
 | ID | Skenario | Langkah Uji | Hasil yang Diharapkan | Status |
 |---|---|---|---|---|
 | UAT-S01 | Masuk Shift (HP Pos & HP Pribadi) | Pilih satpam -> Masukkan PIN 6 digit -> Ambil selfie -> Validasi GPS pos | Shift aktif, check-in tercatat di server | [ ] |
-| UAT-S04 | Titik absen satpam | Pengurus: **Pengurus** -> **Satpam** -> **Titik absen satpam** -> simpan lokasi di pos. Satpam: coba Mulai shift dari rumah, lalu di pos. Hapus titik, coba lagi | Dari rumah ditolak dengan jarak yang jelas, di pos diterima, setelah titik dihapus tidak wajib lagi | [ ] |
+| UAT-S04 | Titik absen satpam | Pengurus: **Pengurus** -> **Satpam** -> **Aturan absen satpam** -> simpan lokasi di pos. Satpam: coba Mulai shift dari rumah, lalu di pos. Hapus titik, coba lagi | Dari rumah ditolak dengan jarak yang jelas, di pos diterima, setelah titik dihapus tidak wajib lagi | [ ] |
 | UAT-S05 | Izin absen saat GPS gagal | Titik sudah diatur, matikan GPS HP satpam -> Mulai shift -> **Minta izin pengurus** -> pengurus menekan **Izinkan sekali** -> Mulai shift | Izin muncul di beranda pengurus, absen diterima sekali, tercatat di Riwayat lokasi absen | [ ] |
 | UAT-S06 | Lokasi palsu | Nyalakan aplikasi Fake GPS (Android) tepat di titik pos -> Mulai shift | Ditolak, pengurus mendapat kabar, tidak ada tombol minta izin | [ ] |
 | UAT-S07 | Selfie asli | Foto tembok saat selfie; lalu selfie, tunggu 11 menit, tekan Mulai shift; lalu selfie, ganti nama satpam | Wajah diminta terlihat; selfie lama diminta ulang; ganti nama menghapus selfie | [ ] |
 | UAT-S08 | Jam HP diubah | Majukan jam HP 3 jam, lalu masuk shift | Catatan jam HP salah muncul, jam masuk di pengurus sama dengan jam sebenarnya | [ ] |
+| UAT-S09 | Tombol nyala/mati aturan absen | Pengurus mematikan **Wajib di titik absen**, satpam absen dari luar titik; nyalakan lagi, coba lagi. Ulangi untuk **Periksa keaslian selfie** | Saat mati absen diterima, saat menyala ditolak lagi, titik tidak hilang, pengurus lain mendapat kabar | [ ] |
 | UAT-S02 | Patroli & Mode Offline | Matikan internet -> Ambil foto titik patroli -> Nyalakan internet -> Tunggu/tap sinkron | Antrean offline (`SyncQueue`) naik saat offline dan otomatis tersinkron ke server saat online | [ ] |
 | UAT-S03 | Sanggah Ronde & Aktivitas Tambahan | Ajukan sanggah ronde terlewat -> Ajukan aktivitas tambahan -> Akhiri shift dengan dialog konfirmasi | Data masuk ke antrean koordinator untuk persetujuan | [ ] |
 

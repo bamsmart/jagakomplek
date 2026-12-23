@@ -2,7 +2,7 @@
 -- 0131: titik lokasi absen satpam. Opsional sampai diatur, wajib setelahnya,
 -- dengan izin pengurus sekali pakai sebagai jalan keluar.
 BEGIN;
-SELECT plan(58);
+SELECT plan(69);
 
 CREATE OR REPLACE FUNCTION pg_temp.as_user(p_sub TEXT)
 RETURNS VOID
@@ -208,6 +208,27 @@ RESET ROLE;
 SELECT pg_temp.as_user('t84_satpam_a');
 SELECT is(pg_temp.absen(NULL, NULL, NULL, 'GPS_OFF') ->> 'ok', 'true', '58. Semua titik dihapus: absen kembali tidak wajib di titik');
 RESET ROLE;
+
+-- ===== Tombol nyala/mati =====
+RESET ROLE; SELECT pg_temp.ulang(); SELECT pg_temp.as_user('t84_satpam_a');
+SELECT throws_ok($$SELECT public.set_check_in_rule('titik', FALSE)$$, 'P0001', 'FORBIDDEN', '59. Satpam tidak bisa mematikan aturan');
+RESET ROLE; SELECT pg_temp.as_user('t84_ketua');
+SELECT public.save_check_in_point(NULL, 'Pos Baru', 50, -6.2, 106.8, 5) ->> 'id' AS pt3 \gset
+SELECT is(public.set_check_in_rule('titik', FALSE) ->> 'changed', 'true', '60. Pengurus mematikan aturan titik');
+SELECT is(public.set_check_in_rule('titik', FALSE) ->> 'changed', 'false', '61. Menekan dua kali tidak mengirim kabar ganda');
+SELECT is(jsonb_array_length(public.list_check_in_points() -> 'points'), 1, '62. Titiknya tetap tersimpan');
+RESET ROLE; SELECT pg_temp.as_user('t84_satpam_a');
+SELECT is(public.check_in_point_status() ->> 'required', 'false', '63. HP satpam melihat aturan mati');
+SELECT is(pg_temp.absen(NULL, NULL, NULL, 'GPS_OFF') ->> 'ok', 'true', '64. Aturan mati: GPS mati tidak menghalangi');
+RESET ROLE; SELECT pg_temp.ulang(); SELECT pg_temp.as_user('t84_satpam_a');
+SELECT is(pg_temp.absen(-6.5, 900, TRUE) ->> 'ok', 'true', '65. Aturan mati: di luar titik dan salah deteksi fake GPS tidak menghalangi');
+RESET ROLE; SELECT pg_temp.ulang(); SELECT pg_temp.as_user('t84_ketua');
+SELECT is(public.set_check_in_rule('titik', TRUE) ->> 'enabled', 'true', '66. Aturan dinyalakan lagi');
+SELECT throws_ok($$SELECT public.set_check_in_rule('lain', TRUE)$$, 'P0001', 'INVALID_INPUT', '67. Aturan yang tidak dikenal ditolak');
+RESET ROLE; SELECT pg_temp.as_user('t84_satpam_a');
+SELECT is(pg_temp.absen(-6.5) ->> 'code', 'OUTSIDE_CHECK_IN_POINT', '68. Sesudah dinyalakan, titik lama langsung wajib lagi');
+RESET ROLE;
+SELECT is((SELECT count(*)::int FROM public.audit_logs WHERE complex_id = :'cx' AND target_table = 'check_in_rules'), 2, '69. Setiap perubahan tercatat sekali');
 
 SELECT * FROM finish();
 ROLLBACK;

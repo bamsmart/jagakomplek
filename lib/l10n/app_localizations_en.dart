@@ -4259,4 +4259,50 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get selfieRecentHint =>
       'Tap a photo to enlarge it. The time below is the server time when the check-in was accepted.';
+
+  @override
+  String get apRulesTitle => 'Guard check-in rules';
+
+  @override
+  String get apRulesHint =>
+      'If something goes wrong, turn one off so guards can still check in. Points and history are kept.';
+
+  @override
+  String get apRulePoint => 'Must be at a check-in point';
+
+  @override
+  String get apRulePointHint => 'Off: location is not checked at all.';
+
+  @override
+  String get apRuleSelfie => 'Check that selfies are genuine';
+
+  @override
+  String get apRuleSelfieHint =>
+      'Off: a selfie is still required, without the face and old photo checks.';
+
+  @override
+  String apRuleOffTitle(String rule) {
+    return 'Turn off \"$rule\"?';
+  }
+
+  @override
+  String get apRuleOffBody =>
+      'It applies to the next check-in right away. Other committee members are notified. Turn it back on once the problem is solved.';
+
+  @override
+  String apRuleTurnedOn(String rule) {
+    return '\"$rule\" is on.';
+  }
+
+  @override
+  String apRuleTurnedOff(String rule) {
+    return '\"$rule\" is off.';
+  }
+
+  @override
+  String get apStatePaused => 'Turned off';
+
+  @override
+  String get apStatePausedHint =>
+      'Points are kept, but guards can start a shift without a location check.';
 }

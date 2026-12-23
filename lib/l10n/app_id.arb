@@ -2059,5 +2059,20 @@
   "clockWrongNote": "Jam HP ini tidak tepat. Absen tetap memakai jam server: {time} WIB.",
   "@clockWrongNote": {"placeholders": {"time": {"type": "String"}}},
   "selfieRecentTitle": "Selfie absen terakhir",
-  "selfieRecentHint": "Ketuk foto untuk memperbesar. Jam di bawahnya adalah jam server saat absen diterima."
+  "selfieRecentHint": "Ketuk foto untuk memperbesar. Jam di bawahnya adalah jam server saat absen diterima.",
+  "apRulesTitle": "Aturan absen satpam",
+  "apRulesHint": "Kalau ada masalah, matikan salah satu supaya satpam tetap bisa absen. Titik dan riwayat tidak terhapus.",
+  "apRulePoint": "Wajib di titik absen",
+  "apRulePointHint": "Mati: lokasi tidak diperiksa sama sekali.",
+  "apRuleSelfie": "Periksa keaslian selfie",
+  "apRuleSelfieHint": "Mati: selfie tetap wajib, tetapi tanpa cek wajah dan foto lama.",
+  "apRuleOffTitle": "Matikan \"{rule}\"?",
+  "@apRuleOffTitle": {"placeholders": {"rule": {"type": "String"}}},
+  "apRuleOffBody": "Berlaku langsung untuk absen berikutnya. Pengurus lain diberi tahu. Nyalakan lagi setelah masalahnya selesai.",
+  "apRuleTurnedOn": "\"{rule}\" menyala.",
+  "@apRuleTurnedOn": {"placeholders": {"rule": {"type": "String"}}},
+  "apRuleTurnedOff": "\"{rule}\" mati.",
+  "@apRuleTurnedOff": {"placeholders": {"rule": {"type": "String"}}},
+  "apStatePaused": "Dimatikan",
+  "apStatePausedHint": "Titik tersimpan, tetapi satpam bisa masuk shift tanpa cek lokasi."
 }

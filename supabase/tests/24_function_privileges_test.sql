@@ -106,6 +106,7 @@ SELECT is(
         'list_check_in_points',
         'request_check_in_permit',
         'save_check_in_point',
+        'set_check_in_rule',
         'has_committee_role',
         -- Auth / Onboarding / Profile / Push / Diagnostics
         'accept_committee_invite_v2',

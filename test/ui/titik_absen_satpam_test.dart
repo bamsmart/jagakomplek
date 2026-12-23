@@ -568,6 +568,25 @@ void main() {
     });
   });
 
+  testWidgets('cek selfie dimatikan: tanpa tiket dan tanpa cek wajah', (
+    tester,
+  ) async {
+    face.found = false;
+    rpc.on['check_in_point_status'] = (_) => <String, dynamic>{
+      ..._statusJson(required: false),
+      'selfie_enabled': false,
+    };
+    rpc.on['begin_check_in_selfie'] = (_) => throw Exception('rusak');
+    rpc.on['guard_check_in'] = (_) => <String, dynamic>{
+      'ok': true,
+      'attendance_id': 'att1',
+    };
+    await pumpCheckIn(tester);
+    expect(find.text('Selfie tersimpan'), findsOneWidget);
+    await tapStart(tester);
+    expect(rpc.paramsOf('guard_check_in'), hasLength(1));
+  });
+
   test('server sudah menerima absen: layar mengikuti walau jam HP salah', () {
     final repo = KomplekRepository.createPilotDemo(isDemoMode: false);
     final a = repo.shiftAssignments.firstWhere((x) => x.guardId != null);
@@ -580,6 +599,65 @@ void main() {
       serverAssignmentId: a.id,
     );
     expect(res.valueOrNull?.assignmentId, a.id);
+  });
+
+  testWidgets('pengurus: tombol nyala/mati titik absen dan cek selfie', (
+    tester,
+  ) async {
+    final on = <String, bool>{'titik': true, 'selfie': true};
+    var points = <Map<String, dynamic>>[];
+    rpc.on['list_check_in_points'] = (_) => <String, dynamic>{
+      'points': points,
+      'point_enabled': on['titik'],
+      'selfie_enabled': on['selfie'],
+    };
+    rpc.on['set_check_in_rule'] = (p) {
+      on[p['p_rule'] as String] = p['p_enabled'] as bool;
+      return <String, dynamic>{};
+    };
+    await pump(
+      tester,
+      (repo, _) => CheckInPointPanel(repository: repo),
+      asCommittee: true,
+    );
+    expect(_key('check_in_rule_titik'), findsNothing);
+    expect(_key('check_in_rule_selfie'), findsOneWidget);
+
+    points = <Map<String, dynamic>>[
+      <String, dynamic>{
+        'id': 'pt1',
+        'name': 'Pos Depan',
+        'latitude': -6.2,
+        'longitude': 106.8,
+        'radius_m': 50,
+      },
+    ];
+    await tester.pumpWidget(const SizedBox());
+    await pump(
+      tester,
+      (repo, _) => CheckInPointPanel(repository: repo),
+      asCommittee: true,
+    );
+    // Batal: tidak ada yang berubah.
+    await tester.tap(_key('check_in_rule_titik'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+    expect(on['titik'], isTrue);
+
+    await tester.tap(_key('check_in_rule_titik'));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('check_in_point_confirm_btn'));
+    await tester.pumpAndSettle();
+    expect(on, <String, bool>{'titik': false, 'selfie': true});
+    expect(find.text('Dimatikan'), findsOneWidget);
+    expect(_key('check_in_point_pt1'), findsOneWidget);
+
+    // Menyalakan lagi tidak perlu konfirmasi.
+    await tester.tap(_key('check_in_rule_titik'));
+    await tester.pumpAndSettle();
+    expect(on['titik'], isTrue);
+    expect(find.text('Aktif dan wajib'), findsOneWidget);
   });
 
   group('Atur titik absen (pengurus)', () {

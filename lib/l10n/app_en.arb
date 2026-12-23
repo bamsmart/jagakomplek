@@ -1211,5 +1211,20 @@
   "clockWrongNote": "This phone's clock is wrong. Check-in still uses the server time: {time} WIB.",
   "@clockWrongNote": {"placeholders": {"time": {"type": "String"}}},
   "selfieRecentTitle": "Latest check-in selfies",
-  "selfieRecentHint": "Tap a photo to enlarge it. The time below is the server time when the check-in was accepted."
+  "selfieRecentHint": "Tap a photo to enlarge it. The time below is the server time when the check-in was accepted.",
+  "apRulesTitle": "Guard check-in rules",
+  "apRulesHint": "If something goes wrong, turn one off so guards can still check in. Points and history are kept.",
+  "apRulePoint": "Must be at a check-in point",
+  "apRulePointHint": "Off: location is not checked at all.",
+  "apRuleSelfie": "Check that selfies are genuine",
+  "apRuleSelfieHint": "Off: a selfie is still required, without the face and old photo checks.",
+  "apRuleOffTitle": "Turn off \"{rule}\"?",
+  "@apRuleOffTitle": {"placeholders": {"rule": {"type": "String"}}},
+  "apRuleOffBody": "It applies to the next check-in right away. Other committee members are notified. Turn it back on once the problem is solved.",
+  "apRuleTurnedOn": "\"{rule}\" is on.",
+  "@apRuleTurnedOn": {"placeholders": {"rule": {"type": "String"}}},
+  "apRuleTurnedOff": "\"{rule}\" is off.",
+  "@apRuleTurnedOff": {"placeholders": {"rule": {"type": "String"}}},
+  "apStatePaused": "Turned off",
+  "apStatePausedHint": "Points are kept, but guards can start a shift without a location check."
 }

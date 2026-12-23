@@ -7,6 +7,8 @@
 --   * Berkas foto yang sama tidak pernah diterima dua kali di satu komplek.
 --   * Aplikasi lama tetap bisa absen. HP yang pernah memakai tiket tidak bisa
 --     kembali ke cara lama.
+--   * Bisa dimatikan pengurus (app.check_in_rules). Saat mati, hanya aturan lama
+--     0101 yang berlaku: selfie baru diunggah dari HP itu.
 --   * Wajah yang tidak terbaca di HP tidak membuat satpam buntu: absen
 --     diterima dan pengurus diminta memeriksa fotonya.
 
@@ -49,6 +51,7 @@ DECLARE
   v_path TEXT := NULLIF(btrim(COALESCE(p_path, '')), '');
   v_obj RECORD;
   v_ticket app.check_in_selfies%ROWTYPE;
+  v_strict BOOLEAN := app.check_in_rule_on(p_complex_id, 'selfie');
 BEGIN
   IF v_path IS NULL THEN
     RETURN 'Selfie awal shift wajib diambil.';
@@ -62,7 +65,9 @@ BEGIN
 
   SELECT * INTO v_ticket FROM app.check_in_selfies
   WHERE id = app.selfie_ticket_id(v_path) AND is_ticket;
-  IF FOUND THEN
+  IF NOT v_strict THEN
+    NULL;
+  ELSIF v_ticket.id IS NOT NULL THEN
     IF v_ticket.complex_id <> p_complex_id
        OR v_ticket.session_sub IS DISTINCT FROM app.current_sub() THEN
       RETURN 'Selfie harus diambil dari HP ini. Ambil selfie lagi.';
@@ -98,7 +103,7 @@ BEGIN
   IF v_obj.created_at < NOW() - INTERVAL '10 minutes' THEN
     RETURN 'Selfie sudah lebih dari 10 menit. Ambil selfie baru.';
   END IF;
-  IF v_obj.etag IS NOT NULL AND EXISTS (
+  IF v_strict AND v_obj.etag IS NOT NULL AND EXISTS (
     SELECT 1 FROM app.check_in_selfies
     WHERE complex_id = p_complex_id AND etag = v_obj.etag AND used_at IS NOT NULL
   ) THEN
@@ -123,6 +128,9 @@ DECLARE
   v_name TEXT;
   v_user UUID;
 BEGIN
+  IF NOT app.check_in_rule_on(NEW.complex_id, 'selfie') THEN
+    RETURN NEW;
+  END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('check_in_selfies:' || NEW.complex_id::TEXT, 0));
   IF to_regclass('storage.objects') IS NOT NULL THEN
     SELECT NULLIF(btrim(COALESCE(o.metadata ->> 'eTag', ''), '"'), '') INTO v_etag
@@ -192,6 +200,9 @@ BEGIN
   IF v_complex_id IS NULL OR NOT app.is_guard_session(v_complex_id)
      OR NOT app.check_in_guard_allowed(v_complex_id, p_guard_id) THEN
     RAISE EXCEPTION 'FORBIDDEN' USING HINT = 'Selfie absen hanya dari HP pos atau akun satpam itu sendiri.';
+  END IF;
+  IF NOT app.check_in_rule_on(v_complex_id, 'selfie') THEN
+    RETURN jsonb_build_object('ticket_id', NULL, 'server_time', NOW());
   END IF;
   IF (SELECT count(*) FROM app.check_in_selfies
       WHERE session_sub = app.current_sub() AND issued_at > NOW() - INTERVAL '10 minutes') >= 30 THEN

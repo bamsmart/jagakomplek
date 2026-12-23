@@ -71,6 +71,31 @@ CREATE UNIQUE INDEX check_in_permits_one_pending_uidx
 CREATE INDEX check_in_permits_complex_idx
   ON app.check_in_permits (complex_id, status, requested_at DESC);
 
+-- Tombol nyala/mati di layar pengurus. Tanpa baris berarti menyala. Kalau ada
+-- masalah, pengurus mematikan satu aturan tanpa kehilangan titik atau riwayat.
+CREATE TABLE app.check_in_rules (
+  complex_id UUID PRIMARY KEY REFERENCES public.complexes(id) ON DELETE CASCADE,
+  point_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  selfie_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE app.check_in_rules ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON app.check_in_rules FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION app.check_in_rule_on(p_complex_id UUID, p_rule TEXT)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, app, pg_temp
+AS $$
+  SELECT COALESCE((
+    SELECT CASE p_rule WHEN 'titik' THEN r.point_enabled WHEN 'selfie' THEN r.selfie_enabled END
+    FROM app.check_in_rules r WHERE r.complex_id = p_complex_id
+  ), TRUE);
+$$;
+REVOKE ALL ON FUNCTION app.check_in_rule_on(UUID, TEXT) FROM PUBLIC, anon, authenticated;
+
 ALTER TABLE app.check_in_points ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.check_in_location_checks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.check_in_permits ENABLE ROW LEVEL SECURITY;
@@ -115,6 +140,10 @@ DECLARE
   -- Batas akurasi: GPS yang terlalu kabur tidak membuktikan apa-apa.
   v_max_accuracy DOUBLE PRECISION;
 BEGIN
+  -- Dimatikan pengurus: lokasi tidak menghalangi apa pun.
+  IF NOT app.check_in_rule_on(p_complex_id, 'titik') THEN
+    RETURN jsonb_build_object('ok', TRUE, 'required', FALSE, 'code', 'NOT_REQUIRED');
+  END IF;
   v_required := EXISTS (
     SELECT 1 FROM app.check_in_points WHERE complex_id = p_complex_id AND is_active
   );
@@ -290,7 +319,8 @@ BEGIN
          jsonb_build_object('type', 'check_in_point_info')
   FROM public.guards g
   WHERE g.complex_id = p_complex_id AND g.is_active AND g.phone_mode = 'personal'
-    AND g.user_id IS NOT NULL AND g.user_id IS DISTINCT FROM p_actor;
+    AND g.user_id IS NOT NULL AND g.user_id IS DISTINCT FROM p_actor
+    AND app.check_in_rule_on(p_complex_id, 'titik');
 END;
 $$;
 REVOKE ALL ON FUNCTION app.notify_check_in_points_changed(UUID, UUID, TEXT, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
@@ -312,6 +342,8 @@ BEGIN
   END IF;
   RETURN jsonb_build_object(
     'can_manage', app.is_executive_committee(v_complex_id),
+    'point_enabled', app.check_in_rule_on(v_complex_id, 'titik'),
+    'selfie_enabled', app.check_in_rule_on(v_complex_id, 'selfie'),
     'points', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'id', p.id, 'name', p.name, 'latitude', p.latitude, 'longitude', p.longitude,
@@ -446,8 +478,11 @@ BEGIN
   PERFORM app.notify_check_in_points_changed(
     v_complex_id, v_actor,
     CASE WHEN p_point_id IS NULL THEN 'Titik absen satpam ditambah' ELSE 'Titik absen satpam diubah' END,
-    format('%s menyimpan titik absen %s (jarak %s m). Satpam hanya bisa masuk shift di titik absen.',
-           COALESCE(v_actor_name, 'Pengurus'), v_name, p_radius_meters),
+    format('%s menyimpan titik absen %s (jarak %s m). %s',
+           COALESCE(v_actor_name, 'Pengurus'), v_name, p_radius_meters,
+           CASE WHEN app.check_in_rule_on(v_complex_id, 'titik')
+             THEN 'Satpam hanya bisa masuk shift di titik absen.'
+             ELSE 'Aturan titik absen masih dimatikan.' END),
     format('Absen masuk shift sekarang harus di titik absen. %s: dalam jarak %s m.', v_name, p_radius_meters)
   );
 
@@ -500,6 +535,53 @@ BEGIN
       ELSE format('Titik absen %s tidak dipakai lagi. Pakai titik absen yang lain.', v_name) END
   );
   RETURN jsonb_build_object('ok', TRUE, 'active_points', v_left);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.set_check_in_rule(p_rule TEXT, p_enabled BOOLEAN)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, app, pg_temp
+AS $$
+DECLARE
+  v_complex_id UUID := current_user_complex_id();
+  v_actor UUID := current_app_user_id();
+  v_actor_name TEXT;
+  v_label TEXT := CASE p_rule WHEN 'titik' THEN 'titik absen' WHEN 'selfie' THEN 'cek selfie absen' END;
+  v_title TEXT;
+BEGIN
+  IF v_complex_id IS NULL OR v_actor IS NULL OR NOT app.is_executive_committee(v_complex_id) THEN
+    RAISE EXCEPTION 'FORBIDDEN' USING HINT = 'Hanya pengurus komplek yang bisa mengubah aturan absen.';
+  END IF;
+  IF v_label IS NULL OR p_enabled IS NULL THEN
+    RAISE EXCEPTION 'INVALID_INPUT' USING HINT = 'Aturan absen tidak dikenal.';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('check_in_points:' || v_complex_id::TEXT, 0));
+  IF app.check_in_rule_on(v_complex_id, p_rule) = p_enabled THEN
+    RETURN jsonb_build_object('enabled', p_enabled, 'changed', FALSE);
+  END IF;
+  INSERT INTO app.check_in_rules (complex_id, point_enabled, selfie_enabled)
+  VALUES (v_complex_id, p_rule <> 'titik' OR p_enabled, p_rule <> 'selfie' OR p_enabled)
+  ON CONFLICT (complex_id) DO UPDATE SET
+    point_enabled = CASE WHEN p_rule = 'titik' THEN p_enabled ELSE app.check_in_rules.point_enabled END,
+    selfie_enabled = CASE WHEN p_rule = 'selfie' THEN p_enabled ELSE app.check_in_rules.selfie_enabled END,
+    updated_at = NOW();
+
+  SELECT full_name INTO v_actor_name FROM users WHERE id = v_actor;
+  v_title := format('Aturan %s %s', v_label, CASE WHEN p_enabled THEN 'dinyalakan' ELSE 'dimatikan' END);
+  INSERT INTO audit_logs (complex_id, actor_user_id, actor_label, module, action, target_table, target_id, old_value, new_value)
+  VALUES (v_complex_id, v_actor, COALESCE(v_actor_name, 'Pengurus'), 'satpam', v_title,
+          'check_in_rules', v_complex_id,
+          jsonb_build_object('menyala', NOT p_enabled), jsonb_build_object('menyala', p_enabled));
+  -- Pengurus lain selalu tahu, supaya aturan tidak bisa dimatikan diam-diam.
+  PERFORM app.notify_committee(
+    v_complex_id, ARRAY[v_actor], v_title,
+    format('%s %s aturan %s satpam.', COALESCE(v_actor_name, 'Pengurus'),
+           CASE WHEN p_enabled THEN 'menyalakan' ELSE 'mematikan' END, v_label),
+    jsonb_build_object('type', 'check_in_point_changed')
+  );
+  RETURN jsonb_build_object('enabled', p_enabled, 'changed', TRUE);
 END;
 $$;
 
@@ -1030,7 +1112,9 @@ BEGIN
     LIMIT 1;
   END IF;
   RETURN jsonb_build_object(
-    'required', EXISTS (SELECT 1 FROM app.check_in_points WHERE complex_id = v_complex_id AND is_active),
+    'required', app.check_in_rule_on(v_complex_id, 'titik')
+      AND EXISTS (SELECT 1 FROM app.check_in_points WHERE complex_id = v_complex_id AND is_active),
+    'selfie_enabled', app.check_in_rule_on(v_complex_id, 'selfie'),
     'points', COALESCE((
       SELECT jsonb_agg(jsonb_build_object('name', p.name, 'radius_m', p.radius_meters) ORDER BY p.created_at, p.id)
       FROM app.check_in_points p WHERE p.complex_id = v_complex_id AND p.is_active
@@ -1082,7 +1166,8 @@ BEGIN
   IF v_check.assignment_id IS NULL OR v_check.created_at < NOW() - INTERVAL '30 minutes' THEN
     RAISE EXCEPTION 'CHECK_EXPIRED' USING HINT = 'Coba Mulai shift sekali lagi, lalu minta izin.';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM app.check_in_points WHERE complex_id = v_complex_id AND is_active) THEN
+  IF NOT app.check_in_rule_on(v_complex_id, 'titik')
+     OR NOT EXISTS (SELECT 1 FROM app.check_in_points WHERE complex_id = v_complex_id AND is_active) THEN
     RAISE EXCEPTION 'NOT_REQUIRED' USING HINT = 'Absen sudah tidak harus di titik tertentu. Tekan Mulai shift lagi.';
   END IF;
 
@@ -1168,6 +1253,7 @@ BEGIN
   JOIN shift_assignments sa ON sa.id = p.assignment_id
   JOIN shifts s ON s.id = sa.shift_id
   WHERE p.complex_id = v_complex_id AND p.status = 'pending' AND g.is_active
+    AND app.check_in_rule_on(v_complex_id, 'titik')
     AND app.shift_end_at(sa.shift_date, s.start_hour, s.end_hour) > NOW()
   ORDER BY p.requested_at;
 END;
@@ -1289,6 +1375,7 @@ BEGIN
     'public.list_check_in_points()',
     'public.save_check_in_point(uuid, text, integer, double precision, double precision, double precision, boolean, uuid)',
     'public.delete_check_in_point(uuid)',
+    'public.set_check_in_rule(text, boolean)',
     'public.check_in_point_status(uuid, double precision, double precision, double precision, boolean, text)',
     'public.request_check_in_permit(uuid, text)',
     'public.list_check_in_permits()',

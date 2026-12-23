@@ -130,6 +130,7 @@ class CheckInPermit {
 class CheckInPointStatus {
   const CheckInPointStatus({
     required this.required,
+    this.selfieEnabled = true,
     this.points = const <({String name, int radiusMeters})>[],
     this.check,
     this.permit,
@@ -140,6 +141,7 @@ class CheckInPointStatus {
     final check = json['check'];
     return CheckInPointStatus(
       required: json['required'] == true,
+      selfieEnabled: json['selfie_enabled'] != false,
       points: <({String name, int radiusMeters})>[
         if (points is List)
           for (final p in points.whereType<Map<dynamic, dynamic>>())
@@ -153,6 +155,9 @@ class CheckInPointStatus {
   }
 
   final bool required;
+
+  /// False bila pengurus mematikan pemeriksaan selfie.
+  final bool selfieEnabled;
   final List<({String name, int radiusMeters})> points;
   final CheckInLocationResult? check;
   final CheckInPermit? permit;
@@ -243,6 +248,40 @@ class CheckInLocationLog {
 String formatMeters(num meters) => meters >= 1000
     ? '${(meters / 1000).toStringAsFixed(1).replaceAll('.', ',')} km'
     : '${meters.ceil()} m';
+
+/// Titik absen beserta dua aturan yang bisa dimatikan pengurus.
+@immutable
+class CheckInPointSettings {
+  const CheckInPointSettings({
+    required this.points,
+    this.pointEnabled = true,
+    this.selfieEnabled = true,
+  });
+
+  factory CheckInPointSettings.fromJson(Map<String, dynamic> json) =>
+      CheckInPointSettings(
+        points: <CheckInPoint>[
+          for (final p in (json['points'] as List<dynamic>))
+            CheckInPoint.fromJson(Map<String, dynamic>.from(p as Map)),
+        ],
+        pointEnabled: json['point_enabled'] != false,
+        selfieEnabled: json['selfie_enabled'] != false,
+      );
+
+  final List<CheckInPoint> points;
+  final bool pointEnabled;
+  final bool selfieEnabled;
+}
+
+/// Aturan absen yang punya tombol nyala/mati; [code] dikenal server.
+enum CheckInRule {
+  point('titik'),
+  selfie('selfie');
+
+  const CheckInRule(this.code);
+
+  final String code;
+}
 
 /// Tiket selfie absen dari server (0132): satu satpam, satu HP, satu absen.
 @immutable

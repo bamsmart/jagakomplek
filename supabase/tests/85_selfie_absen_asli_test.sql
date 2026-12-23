@@ -2,7 +2,7 @@
 -- 0132: selfie absen harus baru menurut jam server, sekali pakai, milik
 -- satpam yang absen, dan bukan foto lama.
 BEGIN;
-SELECT plan(23);
+SELECT plan(29);
 
 CREATE OR REPLACE FUNCTION pg_temp.as_user(p_sub TEXT)
 RETURNS VOID
@@ -143,6 +143,21 @@ SELECT lives_ok(format('SELECT public.flag_check_in_selfie(%L)', :'t4'), '21. Fo
 SELECT is(pg_temp.absen(pg_temp.unggah(:'t4', 'e6')) ->> 'ok', 'true', '22. Absen tetap diterima');
 RESET ROLE;
 SELECT ok(EXISTS (SELECT 1 FROM public.notification_outbox WHERE complex_id = :'cx' AND payload ->> 'type' = 'check_in_selfie_review'), '23. Pengurus diminta memeriksa fotonya');
+
+-- ===== Tombol nyala/mati =====
+SELECT pg_temp.ulang(); SELECT pg_temp.as_user('t85_ketua');
+SELECT is(public.set_check_in_rule('selfie', FALSE) ->> 'changed', 'true', '24. Pengurus mematikan cek selfie');
+SELECT is(public.list_check_in_points() ->> 'point_enabled', 'true', '25. Aturan titik absen tidak ikut mati');
+RESET ROLE; SELECT pg_temp.as_user('t85_satpam_a');
+SELECT ok(public.begin_check_in_selfie('85000000-0000-0000-0000-000000000221') ->> 'ticket_id' IS NULL, '26. Saat mati, tiket tidak diperlukan');
+SELECT is(pg_temp.absen(pg_temp.unggah('saat-mati', 'e6')) ->> 'ok', 'true', '27. Saat mati, selfie tanpa tiket diterima');
+RESET ROLE; SELECT pg_temp.ulang(); SELECT pg_temp.as_user('t85_satpam_a');
+SELECT is(pg_temp.absen('') ->> 'code', 'SELFIE_REQUIRED', '28. Saat mati, selfie tetap harus ada');
+RESET ROLE; SELECT pg_temp.as_user('t85_ketua');
+SELECT public.set_check_in_rule('selfie', TRUE);
+RESET ROLE; SELECT pg_temp.as_user('t85_satpam_a');
+SELECT is(pg_temp.absen(pg_temp.unggah('sesudah-nyala', 'e7')) ->> 'code', 'SELFIE_REQUIRED', '29. Sesudah dinyalakan, tiket wajib lagi');
+RESET ROLE;
 
 SELECT * FROM finish();
 ROLLBACK;

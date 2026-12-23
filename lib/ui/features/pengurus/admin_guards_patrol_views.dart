@@ -867,7 +867,7 @@ class _AdminGuardsAndPatrolSectionState
                   onPressed: () =>
                       unawaited(showCheckInPointSheet(context, repo)),
                   icon: const Icon(Icons.place_rounded, size: 16),
-                  label: Text(context.l10n.apTitle),
+                  label: Text(context.l10n.apRulesTitle),
                 ),
                 if (repo.config.featureFlags.qrCheckpoint)
                   OutlinedButton.icon(

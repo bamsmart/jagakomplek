@@ -54,6 +54,9 @@ Sekarang pengurus boleh mengatur **titik absen**:
 | S4 | Berkas foto yang sudah pernah dipakai absen ditolak di seluruh komplek itu. |
 | S5 | Wajah harus terlihat. Pemeriksaannya di HP, foto tidak dikirim ke layanan lain. Sesudah gagal dua kali, satpam boleh tetap memakai fotonya dan pengurus diminta memeriksa. |
 | S6 | Jam masuk, jadwal yang berlaku, dan umur selfie memakai jam server. Bila jam HP meleset lebih dari 2 menit, layar menyebutnya dan mengikuti jam server. |
+| N1 | Pengurus inti bisa menyalakan dan mematikan dua aturan secara terpisah: **Wajib di titik absen** dan **Periksa keaslian selfie**. Bawaannya menyala. |
+| N2 | Mematikan aturan berlaku langsung di server untuk absen berikutnya. Titik, izin, dan riwayat tidak terhapus. |
+| N3 | Setiap perubahan masuk audit log dan dikabarkan ke pengurus lain. |
 
 ## 4. Alur status
 
@@ -64,6 +67,9 @@ Belum diatur ── simpan titik pertama ──> Aktif dan wajib
      ^                                        │
      │                                        ├─ tambah / ubah / hapus titik lain (tetap wajib)
      └──────── hapus titik terakhir ──────────┘
+
+Aktif dan wajib ── tombol dimatikan ──> Dimatikan (titik tersimpan, lokasi tidak diperiksa)
+                <── tombol dinyalakan ──
 ```
 
 ### 4.2 Satu kali tekan "Mulai shift"
@@ -99,10 +105,10 @@ Setiap status punya ujung. Permintaan yang tidak dijawab berakhir sendiri saat s
 | | |
 | --- | --- |
 | **Aktor** | Pengurus inti |
-| **Pintu masuk** | **Pengurus > Satpam > Titik absen satpam**, atau kartu **Kesiapan komplek** (item opsional, bisa dilewati) |
+| **Pintu masuk** | **Pengurus > Satpam > Aturan absen satpam**, atau kartu **Kesiapan komplek** (item opsional, bisa dilewati) |
 | **Hasil** | Status berubah menjadi **Aktif dan wajib** |
 
-1. Pengurus berdiri di pos satpam dan membuka layar Titik absen satpam.
+1. Pengurus berdiri di pos satpam dan membuka layar Aturan absen satpam.
 2. Nama sudah terisi "Pos Satpam" dan jarak sudah terpilih 50 m. Pengurus bisa langsung menekan **Simpan lokasi saya sebagai titik absen**.
 3. Aplikasi membaca GPS, server menyimpan titik.
 4. Pengurus lain dan satpam HP pribadi menerima kabar.
@@ -132,6 +138,24 @@ Alternatif: titik sudah dihapus pengurus lain saat layar terbuka. Server menjawa
 - Masih ada titik lain: konfirmasi biasa, titik lain tetap wajib.
 - Titik terakhir: konfirmasi khusus **Matikan aturan titik absen?** Sesudahnya absen kembali tanpa cek titik, dan pengurus lain diberi tahu siapa yang mematikannya.
 - Menekan hapus dua kali atau bersamaan dengan pengurus lain memberi hasil akhir yang sama.
+
+### UC-A4b Mematikan aturan saat ada masalah
+
+| | |
+| --- | --- |
+| **Pemicu** | GPS, kamera, atau server bermasalah sehingga satpam gagal absen |
+| **Layar** | **Pengurus > Satpam > Aturan absen satpam**, dua tombol nyala/mati paling atas |
+
+| Tombol | Saat mati |
+| --- | --- |
+| **Wajib di titik absen** | Lokasi tidak diperiksa sama sekali: di luar titik, GPS mati, GPS kabur, aplikasi lama, dan salah deteksi lokasi palsu tidak menghalangi. Permintaan izin yang menunggu tidak diperlukan lagi. |
+| **Periksa keaslian selfie** | Tanpa tiket, cek wajah, dan cek foto yang pernah dipakai. Selfie tetap wajib dan harus baru diunggah dari HP itu (aturan lama `0101`). |
+
+1. Pengurus mematikan tombolnya, membaca konfirmasi, lalu menekan **Matikan**.
+2. Satpam menekan **Mulai shift** lagi. HP satpam tidak perlu dibuka ulang, karena server yang memutuskan. Untuk selfie, satpam mengambil foto sekali lagi.
+3. Setelah masalah selesai, pengurus menyalakannya lagi. Titik lama langsung wajib kembali.
+
+Alternatif: belum ada titik, tombol titik tidak ditampilkan. Dua pengurus menekan bersamaan: hasil terakhir yang berlaku, tanpa kabar ganda. PIN, jadwal, dan jam server tidak bisa dimatikan.
 
 ### UC-A5 Memutuskan izin absen
 
@@ -264,7 +288,7 @@ Satpam yang namanya dipakai orang lain menekan **Bukan saya** di notifikasi. Shi
 | Meminta izin atas nama satpam lain | Izin hanya lahir dari percobaan dengan PIN dan selfie yang benar (T6). |
 | Menyetujui izin sendiri | Ditolak server (T9). |
 | Meminta izin untuk mendapat jam masuk lebih awal | Jam masuk tetap saat absen diterima (T10). |
-| Pengurus memindahkan atau mematikan titik diam-diam | Audit log dan kabar ke pengurus lain (T11). |
+| Pengurus memindahkan titik atau mematikan aturan diam-diam | Audit log dan kabar ke pengurus lain (T11, N3). |
 | Membanjiri catatan atau notifikasi | 20 baris dan 3 permintaan per shift, satu kabar lokasi palsu per shift. |
 | Pengurus komplek lain ikut mengatur | Semua dibatasi komplek aktif pemanggil. |
 
@@ -293,7 +317,7 @@ Satpam yang namanya dipakai orang lain menekan **Bukan saya** di notifikasi. Shi
 
 | Tipe | Penerima | Kapan |
 | --- | --- | --- |
-| `check_in_point_changed` | Pengurus lain | Titik ditambah, diubah, dihapus |
+| `check_in_point_changed` | Pengurus lain | Titik ditambah, diubah, dihapus, atau aturan dinyalakan/dimatikan |
 | `check_in_point_info` | Satpam HP pribadi | Sama |
 | `check_in_permit_requested` | Pengurus selain peminta | Permintaan izin baru |
 | `check_in_permit_decided` | Satpam peminta | Izin disetujui atau ditolak |
@@ -310,6 +334,6 @@ Satpam yang hanya memakai HP Pos tidak menerima notifikasi di HP-nya. Aturan tit
 | Server | `supabase/migrations/0131_titik_lokasi_absen_satpam.sql`, `0132_selfie_absen_asli_jam_server.sql` |
 | Layar pengurus | `lib/ui/features/pengurus/check_in_point_views.dart`, `recent_check_in_selfies.dart` |
 | Layar satpam | `lib/ui/features/auth/check_in_point_card.dart`, `check_in_selfie_notes.dart`, `login_and_pin_views.dart` |
-| Tes server | `supabase/tests/84_titik_lokasi_absen_satpam_test.sql` (58 pemeriksaan), `85_selfie_absen_asli_test.sql` (23 pemeriksaan) |
+| Tes server | `supabase/tests/84_titik_lokasi_absen_satpam_test.sql` (69 pemeriksaan), `85_selfie_absen_asli_test.sql` (29 pemeriksaan) |
 | Tes layar | `test/ui/titik_absen_satpam_test.dart` |
-| Uji manual | `docs/skenario-uat-dan-golive.md`: UAT-S01, UAT-S04 sampai UAT-S08 |
+| Uji manual | `docs/skenario-uat-dan-golive.md`: UAT-S01, UAT-S04 sampai UAT-S09 |

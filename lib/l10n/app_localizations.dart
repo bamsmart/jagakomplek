@@ -7140,6 +7140,78 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Ketuk foto untuk memperbesar. Jam di bawahnya adalah jam server saat absen diterima.'**
   String get selfieRecentHint;
+
+  /// No description provided for @apRulesTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Aturan absen satpam'**
+  String get apRulesTitle;
+
+  /// No description provided for @apRulesHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Kalau ada masalah, matikan salah satu supaya satpam tetap bisa absen. Titik dan riwayat tidak terhapus.'**
+  String get apRulesHint;
+
+  /// No description provided for @apRulePoint.
+  ///
+  /// In id, this message translates to:
+  /// **'Wajib di titik absen'**
+  String get apRulePoint;
+
+  /// No description provided for @apRulePointHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Mati: lokasi tidak diperiksa sama sekali.'**
+  String get apRulePointHint;
+
+  /// No description provided for @apRuleSelfie.
+  ///
+  /// In id, this message translates to:
+  /// **'Periksa keaslian selfie'**
+  String get apRuleSelfie;
+
+  /// No description provided for @apRuleSelfieHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Mati: selfie tetap wajib, tetapi tanpa cek wajah dan foto lama.'**
+  String get apRuleSelfieHint;
+
+  /// No description provided for @apRuleOffTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Matikan \"{rule}\"?'**
+  String apRuleOffTitle(String rule);
+
+  /// No description provided for @apRuleOffBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Berlaku langsung untuk absen berikutnya. Pengurus lain diberi tahu. Nyalakan lagi setelah masalahnya selesai.'**
+  String get apRuleOffBody;
+
+  /// No description provided for @apRuleTurnedOn.
+  ///
+  /// In id, this message translates to:
+  /// **'\"{rule}\" menyala.'**
+  String apRuleTurnedOn(String rule);
+
+  /// No description provided for @apRuleTurnedOff.
+  ///
+  /// In id, this message translates to:
+  /// **'\"{rule}\" mati.'**
+  String apRuleTurnedOff(String rule);
+
+  /// No description provided for @apStatePaused.
+  ///
+  /// In id, this message translates to:
+  /// **'Dimatikan'**
+  String get apStatePaused;
+
+  /// No description provided for @apStatePausedHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Titik tersimpan, tetapi satpam bisa masuk shift tanpa cek lokasi.'**
+  String get apStatePausedHint;
 }
 
 class _AppLocalizationsDelegate

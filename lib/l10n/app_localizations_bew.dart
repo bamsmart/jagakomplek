@@ -4250,4 +4250,50 @@ class AppLocalizationsBew extends AppLocalizations {
   @override
   String get selfieRecentHint =>
       'Ketok foto buat gedein. Jam di bawahnye itu jam server pas absen diterima.';
+
+  @override
+  String get apRulesTitle => 'Aturan absen satpam';
+
+  @override
+  String get apRulesHint =>
+      'Kalo ada masalah, matiin salah satu biar satpam tetep bisa absen. Titik ame riwayat kagak ilang.';
+
+  @override
+  String get apRulePoint => 'Wajib di titik absen';
+
+  @override
+  String get apRulePointHint => 'Mati: lokasi kagak dicek same sekali.';
+
+  @override
+  String get apRuleSelfie => 'Cek keaslian selfie';
+
+  @override
+  String get apRuleSelfieHint =>
+      'Mati: selfie tetep wajib, tapi kagak pake cek muke ame foto lama.';
+
+  @override
+  String apRuleOffTitle(String rule) {
+    return 'Matiin \"$rule\"?';
+  }
+
+  @override
+  String get apRuleOffBody =>
+      'Langsung berlaku buat absen berikutnye. Pengurus laen dikasi tau. Nyalain lagi kalo masalahnye udah beres.';
+
+  @override
+  String apRuleTurnedOn(String rule) {
+    return '\"$rule\" nyala.';
+  }
+
+  @override
+  String apRuleTurnedOff(String rule) {
+    return '\"$rule\" mati.';
+  }
+
+  @override
+  String get apStatePaused => 'Dimatiin';
+
+  @override
+  String get apStatePausedHint =>
+      'Titik kesimpen, tapi satpam bisa masuk shift tanpa cek lokasi.';
 }

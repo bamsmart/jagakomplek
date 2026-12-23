@@ -1606,6 +1606,8 @@ class SupabaseRpcGateway {
           'begin_check_in_selfie',
           <String, dynamic>{'p_guard_id': guardId},
         );
+        // Pengurus mematikan pemeriksaan selfie: tidak ada tiket.
+        if (res['ticket_id'] == null) return null;
         return CheckInSelfieTicket(
           id: res['ticket_id'] as String,
           guardId: guardId,
@@ -1710,16 +1712,27 @@ class SupabaseRpcGateway {
     });
   }
 
-  Future<AppResult<List<CheckInPoint>>> listCheckInPoints() {
+  Future<AppResult<CheckInPointSettings>> listCheckInPoints() {
     return _guard(() async {
       final res = await _transport.callRpc(
         'list_check_in_points',
         const <String, dynamic>{},
       );
-      return <CheckInPoint>[
-        for (final p in (res['points'] as List<dynamic>))
-          CheckInPoint.fromJson(Map<String, dynamic>.from(p as Map)),
-      ];
+      return CheckInPointSettings.fromJson(res);
+    });
+  }
+
+  /// Tombol nyala/mati aturan absen, supaya masalah GPS atau kamera tidak
+  /// menghentikan absen.
+  Future<AppResult<void>> setCheckInRule(
+    CheckInRule rule, {
+    required bool enabled,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('set_check_in_rule', <String, dynamic>{
+        'p_rule': rule.code,
+        'p_enabled': enabled,
+      });
     });
   }
 
