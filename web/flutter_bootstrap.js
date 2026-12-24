@@ -55,6 +55,47 @@
     });
   }
 
+  // Files under assets/ and canvaskit/ keep their name between builds, and an
+  // earlier release let browsers keep them for a year without asking. Always
+  // check them with the server (an empty 304 when unchanged), so a new icon or
+  // font is never drawn from an old file.
+  var nativeFetch = window.fetch;
+  function isBuildFile(url) {
+    try {
+      var u = new URL(url, document.baseURI);
+      return u.origin === window.location.origin &&
+        /^\/(assets|canvaskit)\//.test(u.pathname);
+    } catch (e) {
+      return false;
+    }
+  }
+  window.fetch = function (input, init) {
+    if (typeof input === 'string' && isBuildFile(input) && !(init && init.cache)) {
+      init = Object.assign({}, init, { cache: 'no-cache' });
+    }
+    return nativeFetch.call(window, input, init);
+  };
+
+  // The service worker may have stored such an old file as if it were new.
+  // Drop the stored assets once; they are fetched again as they are used.
+  function dropOldAssets() {
+    var flag = 'jk-assets-checked';
+    try {
+      if (!window.caches || !navigator.onLine || localStorage.getItem(flag)) {
+        return Promise.resolve();
+      }
+    } catch (e) {
+      return Promise.resolve();
+    }
+    return caches.open('flutter-app-cache').then(function (cache) {
+      return cache.keys().then(function (keys) {
+        return Promise.all(keys.filter(function (k) { return isBuildFile(k.url); })
+          .map(function (k) { return cache.delete(k); }));
+      });
+    }).then(function () { localStorage.setItem(flag, '1'); })
+      .catch(function (e) { console.warn('Cache aset lama gagal dibersihkan:', e); });
+  }
+
   var reloadBtn = document.getElementById('jk-reload');
   var resetBtn = document.getElementById('jk-reset');
   if (reloadBtn) reloadBtn.onclick = function () { window.location.reload(); };
@@ -164,21 +205,24 @@
     config.canvasKitMaximumSurfaces = 4;
   }
 
-  try {
-    _flutter.loader.load({
-      config: config,
-      onEntrypointLoaded: function (engineInitializer) {
-        setMsg('Menyiapkan tampilan…');
-        return engineInitializer.initializeEngine(config).then(function (appRunner) {
-          return appRunner.runApp();
-        });
-      },
-    }).catch(function (e) {
+  function startApp() {
+    try {
+      _flutter.loader.load({
+        config: config,
+        onEntrypointLoaded: function (engineInitializer) {
+          setMsg('Menyiapkan tampilan…');
+          return engineInitializer.initializeEngine(config).then(function (appRunner) {
+            return appRunner.runApp();
+          });
+        },
+      }).catch(function (e) {
+        console.error(e);
+        showStuck('Aplikasi gagal dimuat. Periksa sinyal lalu muat ulang.');
+      });
+    } catch (e) {
       console.error(e);
-      showStuck('Aplikasi gagal dimuat. Periksa sinyal lalu muat ulang.');
-    });
-  } catch (e) {
-    console.error(e);
-    showStuck('Browser ini belum didukung. Perbarui browser lalu muat ulang.');
+      showStuck('Browser ini belum didukung. Perbarui browser lalu muat ulang.');
+    }
   }
+  dropOldAssets().then(startApp);
 })();

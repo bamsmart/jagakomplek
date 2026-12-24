@@ -28,6 +28,9 @@ void main() {
       expect(content, contains('upgrade-insecure-requests'));
       expect(content, contains('/index.html'));
       expect(content, contains('Cache-Control: no-cache, must-revalidate'));
+      // Build files keep their name between releases: a long cache leaves
+      // phones on an old icon font, and new icons show as blank space.
+      expect(content, isNot(contains('immutable')));
     });
 
     testWidgets(
