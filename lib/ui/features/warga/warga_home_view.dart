@@ -224,7 +224,6 @@ class WargaHomeView extends StatelessWidget {
               totalPaidIdr: totalPaidIdr,
               paidCount: progress.paidCount,
               activeHouseCount: progress.activeHouseCount,
-              unpaidCount: progress.unpaidCount,
               onPayTap: () => nav.push(AppRoute.wargaBayar),
               onProgressTap: () => nav.push(AppRoute.wargaStatusRumah),
             ),
@@ -243,7 +242,7 @@ class WargaHomeView extends StatelessWidget {
                   ),
                   _QuickTile(
                     key: const ValueKey<String>('quick_info'),
-                    icon: Icons.campaign_outlined,
+                    icon: Icons.info_outline_rounded,
                     label: AppStrings.current.quickTileInfo,
                     onTap: () => nav.push(AppRoute.wargaInfo),
                   ),
@@ -331,7 +330,6 @@ class _DuesHeroCard extends StatelessWidget {
     this.totalPaidIdr = 0,
     required this.paidCount,
     required this.activeHouseCount,
-    required this.unpaidCount,
     required this.onPayTap,
     required this.onProgressTap,
   });
@@ -346,7 +344,6 @@ class _DuesHeroCard extends StatelessWidget {
   final int totalPaidIdr;
   final int paidCount;
   final int activeHouseCount;
-  final int unpaidCount;
   final VoidCallback onPayTap;
   final VoidCallback onProgressTap;
 
@@ -363,55 +360,39 @@ class _DuesHeroCard extends StatelessWidget {
         : isPending
         ? AppColors.heroPending
         : AppColors.heroUnpaid;
-    final mutedColor = AppColors.heroMuted;
     final onHero = AppColors.heroOn;
-    final linkColor =
-        AppThemeController.instance.variant.isKawungFamily &&
-            !isPaid &&
-            !isPending
+    final isKawungFamily = AppThemeController.instance.variant.isKawungFamily;
+    // The muted ink of the Kawung themes is tinted for their own panel; on
+    // the green (paid) and brown (pending) panels it clashes.
+    final mutedColor = isKawungFamily && (isPaid || isPending)
+        ? Color.alphaBlend(onHero.withAlpha(210), heroColor)
+        : AppColors.heroMuted;
+    final linkColor = isKawungFamily && !isPaid && !isPending
         ? AppColors.accent
         : mutedColor;
 
-    final title = Text(
-      isPaid
-          ? AppStrings.current.heroPaidTitle
-          : paidButPrior
-          ? RupiahFormatter.format(priorArrearsIdr)
-          : isPending
-          ? AppStrings.current.heroPendingTitle
-          : RupiahFormatter.format(totalDueIdr + priorArrearsIdr),
-      key: const ValueKey<String>('home_hero_amount'),
-      style: AppTypography.displayAmount(
-        fontSize: isPending && !paidButPrior ? 22 : 32,
-      ),
-    );
-    // Digits shrink to fit rather than break across two lines.
-    final showsAmount = !isPaid && (paidButPrior || !isPending);
-    final subtitle = Text(
-      key: const ValueKey<String>('home_hero_subtitle'),
-      isPaid
-          ? AppStrings.current.heroPaidSubtitle
-          : paidButPrior
-          ? context.l10n.lmHomePaidButPrior(monthLabel, priorArrearsCount)
-          : hasPrior && !isPending
-          ? context.l10n.lmAllYearsTotal(
-              RupiahFormatter.format(totalDueIdr + priorArrearsIdr),
-              priorArrearsCount + (totalDueIdr > 0 ? 1 : 0),
-            )
-          : isPending
-          ? AppStrings.current.heroPendingSubtitle
-          : totalPaidIdr > 0
-          ? context.l10n.cpPartialPaidSubtitle(
-              RupiahFormatter.format(totalPaidIdr),
-            )
-          : AppStrings.current.heroUnpaidSubtitle(unpaidCount),
-      style: TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        color: mutedColor,
-        height: 1.35,
-      ),
-    );
+    // Money is the headline only while something is owed. Paid and pending
+    // cards already say it in the heading and the status pill.
+    final amountIdr = isPaid || (isPending && !paidButPrior)
+        ? null
+        : paidButPrior
+        ? priorArrearsIdr
+        : totalDueIdr + priorArrearsIdr;
+    final note = isPaid
+        ? AppStrings.current.heroPaidSubtitle
+        : paidButPrior
+        ? context.l10n.lmHomePaidButPrior(monthLabel, priorArrearsCount)
+        : isPending
+        ? AppStrings.current.heroPendingSubtitle
+        : hasPrior
+        ? context.l10n.homeArrearsTotalNote(
+            priorArrearsCount + (totalDueIdr > 0 ? 1 : 0),
+          )
+        : totalPaidIdr > 0
+        ? context.l10n.cpPartialPaidSubtitle(
+            RupiahFormatter.format(totalPaidIdr),
+          )
+        : null;
 
     return Container(
       clipBehavior: Clip.antiAlias,
@@ -437,11 +418,13 @@ class _DuesHeroCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         AppStrings.current.duesForMonth(monthLabel),
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: mutedColor,
-                        ),
+                        style: amountIdr == null
+                            ? AppTypography.title(18, color: onHero)
+                            : TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: mutedColor,
+                              ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -462,10 +445,29 @@ class _DuesHeroCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 _HeroSummary(
-                  title: showsAmount
-                      ? FittedBox(fit: BoxFit.scaleDown, child: title)
-                      : title,
-                  subtitle: subtitle,
+                  children: <Widget>[
+                    if (amountIdr != null)
+                      // Digits shrink to fit rather than break over two lines.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          RupiahFormatter.format(amountIdr),
+                          key: const ValueKey<String>('home_hero_amount'),
+                          style: AppTypography.displayAmount(fontSize: 28),
+                        ),
+                      ),
+                    if (note != null)
+                      Text(
+                        note,
+                        key: const ValueKey<String>('home_hero_subtitle'),
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: mutedColor,
+                          height: 1.35,
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 14),
                 InkWell(
@@ -560,19 +562,19 @@ class _DuesHeroCard extends StatelessWidget {
 /// beside them, between the status pill and the progress row, so the drawing
 /// never sits behind text.
 class _HeroSummary extends StatelessWidget {
-  const _HeroSummary({required this.title, required this.subtitle});
+  const _HeroSummary({required this.children});
 
   /// Narrowest text column, at normal text size, that still reads well.
   static const double _minTextWidth = 150;
 
-  final Widget title;
-  final Widget subtitle;
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[title, const SizedBox(height: 6), subtitle],
+      spacing: 6,
+      children: children,
     );
     if (!HouseScene.isEnabled) return text;
     return LayoutBuilder(

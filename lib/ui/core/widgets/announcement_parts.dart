@@ -51,12 +51,21 @@ String announcementShareText({
 
 /// Event time (when there is one) and who the announcement is for.
 class AnnouncementMeta extends StatelessWidget {
-  const AnnouncementMeta({super.key, required this.announcement, this.nowWib});
+  const AnnouncementMeta({
+    super.key,
+    required this.announcement,
+    this.nowWib,
+    this.showEveryone = true,
+  });
 
   final Announcement announcement;
 
   /// Set it to mark an event that is already over.
   final DateTime? nowWib;
+
+  /// False leaves out "Seluruh warga": on a resident's own home it says
+  /// nothing new.
+  final bool showEveryone;
 
   @override
   Widget build(BuildContext context) {
@@ -76,10 +85,11 @@ class AnnouncementMeta extends StatelessWidget {
                       '(${l10n.announcementEventPassed})'
                 : WibDateTime.formatEventTime(eventAt),
           ),
-        _item(
-          Icons.place_outlined,
-          announcementAudience(l10n, announcement.targetBlocks),
-        ),
+        if (showEveryone || announcement.targetBlocks.isNotEmpty)
+          _item(
+            Icons.place_outlined,
+            announcementAudience(l10n, announcement.targetBlocks),
+          ),
       ],
     );
   }
@@ -142,15 +152,9 @@ class HomeAnnouncementsCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
+              padding: const EdgeInsets.fromLTRB(14, 0, 4, 0),
               child: Row(
                 children: <Widget>[
-                  Icon(
-                    Icons.campaign_outlined,
-                    size: 22,
-                    color: AppColors.iconPlateInk,
-                  ),
-                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       l10n.announcementHomeTitle,
@@ -209,18 +213,26 @@ class _HomeAnnouncementRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = announcement;
     final l10n = context.l10n;
+    final hasMeta = a.eventAtWib != null || a.targetBlocks.isNotEmpty;
+    // Short notices often repeat the title as their text ("Ayo kerja bakti",
+    // "Kerja bakti"): the title is enough here, the sheet shows it all.
+    final showBody =
+        !compact &&
+        !a.title.toLowerCase().contains(a.body.trim().toLowerCase());
     return InkWell(
       key: ValueKey<String>('home_announcement_${a.id}'),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: hasMeta || showBody
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.center,
           children: <Widget>[
             AppTintedIcon(
               icon: announcementIcon(a.title),
-              size: 46,
-              iconSize: 24,
+              size: 40,
+              iconSize: 22,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -262,9 +274,11 @@ class _HomeAnnouncementRow extends StatelessWidget {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  AnnouncementMeta(announcement: a),
-                  if (!compact) ...<Widget>[
+                  if (hasMeta) ...<Widget>[
+                    const SizedBox(height: 4),
+                    AnnouncementMeta(announcement: a, showEveryone: false),
+                  ],
+                  if (showBody) ...<Widget>[
                     const SizedBox(height: 4),
                     Text(
                       a.body,

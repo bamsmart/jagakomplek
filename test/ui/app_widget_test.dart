@@ -47,7 +47,13 @@ void main() {
       await tester.tap(submitBtn);
       await tester.pumpAndSettle();
 
-      expect(find.text('Menunggu verifikasi bendahara'), findsOneWidget);
+      expect(find.text('Menunggu'), findsOneWidget);
+      expect(
+        find.text(
+          'Bukti transfer Anda sedang dicocokkan dengan mutasi rekening.',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets(

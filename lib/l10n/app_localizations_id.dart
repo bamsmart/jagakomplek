@@ -270,23 +270,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get statusUnpaidTiny => 'Belum';
 
   @override
-  String get heroPaidTitle => 'Iuran bulan ini lunas';
-
-  @override
-  String get heroPendingTitle => 'Menunggu verifikasi bendahara';
-
-  @override
   String get heroPaidSubtitle =>
       'Terima kasih sudah menjaga komplek tetap aman & bersih.';
 
   @override
   String get heroPendingSubtitle =>
       'Bukti transfer Anda sedang dicocokkan dengan mutasi rekening.';
-
-  @override
-  String heroUnpaidSubtitle(int unpaidCount) {
-    return 'Rumah Anda termasuk $unpaidCount rumah yang belum bayar bulan ini.';
-  }
 
   @override
   String housesPaidProgress(int paidCount, int activeHouseCount) {
@@ -3799,6 +3788,11 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String lmDisputeRejectedNote(String note) {
     return 'Sanggahan sebelumnya ditolak: $note';
+  }
+
+  @override
+  String homeArrearsTotalNote(int count) {
+    return 'Total tunggakan $count bulan';
   }
 
   @override

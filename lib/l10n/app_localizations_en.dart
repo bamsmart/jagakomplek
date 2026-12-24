@@ -269,23 +269,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusUnpaidTiny => 'Unpaid';
 
   @override
-  String get heroPaidTitle => 'This month’s dues are paid';
-
-  @override
-  String get heroPendingTitle => 'Waiting for treasurer review';
-
-  @override
   String get heroPaidSubtitle =>
       'Thank you for helping keep our neighborhood safe & clean.';
 
   @override
   String get heroPendingSubtitle =>
       'Your transfer receipt is being matched with the bank statement.';
-
-  @override
-  String heroUnpaidSubtitle(int unpaidCount) {
-    return 'Your house is among $unpaidCount houses with unpaid dues this month.';
-  }
 
   @override
   String housesPaidProgress(int paidCount, int activeHouseCount) {
@@ -3798,6 +3787,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String lmDisputeRejectedNote(String note) {
     return 'Previous dispute rejected: $note';
+  }
+
+  @override
+  String homeArrearsTotalNote(int count) {
+    return 'Total for $count months owed';
   }
 
   @override

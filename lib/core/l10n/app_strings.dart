@@ -137,12 +137,8 @@ class AppStrings {
   String get statusPendingShort => l10n.statusPendingShort;
   String get statusUnpaidShort => l10n.statusUnpaidShort;
   String get statusUnpaidTiny => l10n.statusUnpaidTiny;
-  String get heroPaidTitle => l10n.heroPaidTitle;
-  String get heroPendingTitle => l10n.heroPendingTitle;
   String get heroPaidSubtitle => l10n.heroPaidSubtitle;
   String get heroPendingSubtitle => l10n.heroPendingSubtitle;
-  String heroUnpaidSubtitle(int unpaidCount) =>
-      l10n.heroUnpaidSubtitle(unpaidCount);
   String housesPaidProgress(int paidCount, int activeHouseCount) =>
       l10n.housesPaidProgress(paidCount, activeHouseCount);
   String get viewStatusLink => l10n.viewStatusLink;

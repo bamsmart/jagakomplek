@@ -92,16 +92,8 @@
   "statusPendingShort": "Menunggu",
   "statusUnpaidShort": "Belum bayar",
   "statusUnpaidTiny": "Belum",
-  "heroPaidTitle": "Iuran bulan ini lunas",
-  "heroPendingTitle": "Menunggu verifikasi bendahara",
   "heroPaidSubtitle": "Terima kasih sudah menjaga komplek tetap aman & bersih.",
   "heroPendingSubtitle": "Bukti transfer Anda sedang dicocokkan dengan mutasi rekening.",
-  "heroUnpaidSubtitle": "Rumah Anda termasuk {unpaidCount} rumah yang belum bayar bulan ini.",
-  "@heroUnpaidSubtitle": {
-    "placeholders": {
-      "unpaidCount": { "type": "int" }
-    }
-  },
   "housesPaidProgress": "{paidCount} dari {activeHouseCount} rumah sudah lunas",
   "@housesPaidProgress": {
     "placeholders": {
@@ -1726,6 +1718,8 @@
   "lmDisputePending": "Sanggahan Anda sedang diperiksa pengurus",
   "lmDisputeRejectedNote": "Sanggahan sebelumnya ditolak: {note}",
   "@lmDisputeRejectedNote": {"placeholders": {"note": {"type": "String"}}},
+  "homeArrearsTotalNote": "Total tunggakan {count} bulan",
+  "@homeArrearsTotalNote": {"placeholders": {"count": {"type": "int"}}},
   "lmHomePaidButPrior": "{month} lunas · Masih ada {count} bln tunggakan sebelumnya",
   "@lmHomePaidButPrior": {"placeholders": {"month": {"type": "String"}, "count": {"type": "int"}}},
   "lmReviewBanner": "Pengurus mencatat tunggakan lama untuk rumah Anda. Periksa, lalu sanggah bila sudah dibayar.",

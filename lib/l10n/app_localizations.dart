@@ -578,18 +578,6 @@ abstract class AppLocalizations {
   /// **'Belum'**
   String get statusUnpaidTiny;
 
-  /// No description provided for @heroPaidTitle.
-  ///
-  /// In id, this message translates to:
-  /// **'Iuran bulan ini lunas'**
-  String get heroPaidTitle;
-
-  /// No description provided for @heroPendingTitle.
-  ///
-  /// In id, this message translates to:
-  /// **'Menunggu verifikasi bendahara'**
-  String get heroPendingTitle;
-
   /// No description provided for @heroPaidSubtitle.
   ///
   /// In id, this message translates to:
@@ -601,12 +589,6 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Bukti transfer Anda sedang dicocokkan dengan mutasi rekening.'**
   String get heroPendingSubtitle;
-
-  /// No description provided for @heroUnpaidSubtitle.
-  ///
-  /// In id, this message translates to:
-  /// **'Rumah Anda termasuk {unpaidCount} rumah yang belum bayar bulan ini.'**
-  String heroUnpaidSubtitle(int unpaidCount);
 
   /// No description provided for @housesPaidProgress.
   ///
@@ -6385,6 +6367,12 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Sanggahan sebelumnya ditolak: {note}'**
   String lmDisputeRejectedNote(String note);
+
+  /// No description provided for @homeArrearsTotalNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Total tunggakan {count} bulan'**
+  String homeArrearsTotalNote(int count);
 
   /// No description provided for @lmHomePaidButPrior.
   ///

@@ -9,7 +9,7 @@ import 'package:jaga_komplek/ui/routing/app_router.dart';
 void main() {
   group('Current guard card when no guard is logged in', () {
     testWidgets(
-      'shows bright red Pos kosong and Tidak ada orang di pos until a guard checks in',
+      'says once, in red, that no guard is on duty until one checks in',
       (WidgetTester tester) async {
         await tester.binding.setSurfaceSize(const Size(390, 844));
         addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -30,21 +30,15 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Aktif di pos'), findsNothing);
-        expect(find.text('Pos kosong'), findsOneWidget);
-        expect(find.text('Tidak ada orang di pos'), findsOneWidget);
         expect(find.text('Belum ada satpam bertugas'), findsOneWidget);
+        expect(find.textContaining('Pos kosong'), findsNothing);
+        expect(find.text('Tidak ada orang di pos'), findsNothing);
 
-        final dot = tester.widget<Container>(
-          find.byKey(const ValueKey<String>('current_guard_status_dot')),
+        final portrait = tester.widget<Container>(
+          find.byKey(const ValueKey<String>('current_guard_portrait')),
         );
-        final dotDecoration = dot.decoration! as BoxDecoration;
-        expect(dotDecoration.color, const Color(0xFFFF1744));
-
-        final pill = tester.widget<Container>(
-          find.byKey(const ValueKey<String>('current_guard_empty_pill')),
-        );
-        final pillDecoration = pill.decoration! as BoxDecoration;
-        expect(pillDecoration.color, const Color(0xFFD90429));
+        final border = (portrait.decoration! as BoxDecoration).border!;
+        expect(border.top.color, const Color(0xFFFF1744));
       },
     );
   });

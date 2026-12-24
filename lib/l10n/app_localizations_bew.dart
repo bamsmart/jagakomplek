@@ -271,23 +271,12 @@ class AppLocalizationsBew extends AppLocalizations {
   String get statusUnpaidTiny => 'Belon';
 
   @override
-  String get heroPaidTitle => 'Iuran bulan ini udeh lunas';
-
-  @override
-  String get heroPendingTitle => 'Lagi nunggu dicek bendahare';
-
-  @override
   String get heroPaidSubtitle =>
       'Makasih ye udeh ikut jage komplek biar aman ame bersih.';
 
   @override
   String get heroPendingSubtitle =>
       'Bukti transfer ente lagi dicocokin ame mutasi rekening.';
-
-  @override
-  String heroUnpaidSubtitle(int unpaidCount) {
-    return 'Rumah ente masuk $unpaidCount rumah nyang belon bayar bulan ini.';
-  }
 
   @override
   String housesPaidProgress(int paidCount, int activeHouseCount) {
@@ -3791,6 +3780,11 @@ class AppLocalizationsBew extends AppLocalizations {
   @override
   String lmDisputeRejectedNote(String note) {
     return 'Sanggahan sebelonnya ditolak: $note';
+  }
+
+  @override
+  String homeArrearsTotalNote(int count) {
+    return 'Total tunggakan $count bulan';
   }
 
   @override
