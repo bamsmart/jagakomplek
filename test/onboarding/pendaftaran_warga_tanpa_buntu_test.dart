@@ -464,6 +464,65 @@ void main() {
       expect(sent['p_house_status'], 'rented');
     });
 
+    testWidgets('ajukan ulang membawa nama dan nomor yang dulu diketik', (
+      tester,
+    ) async {
+      final e = _env();
+      e.session.rejectedRegistration = const RemoteMyRegistration(
+        requestId: 'r1',
+        status: RemoteRegistrationStatus.rejected,
+        block: 'F',
+        number: '12',
+        memberType: 'owner',
+        fullName: 'Taufik Al',
+        phone: '08112271009',
+      );
+      await _show(tester, e.session, form, route: AppRoute.wargaDaftar);
+      expect(find.text('Taufik Al'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextFormField>(_key('reg_phone_field'))
+            .controller!
+            .text
+            .replaceAll(RegExp(r'[^0-9]'), ''),
+        '08112271009',
+      );
+    });
+
+    testWidgets('warga komplek lain: komplek lamanya tetap terbuka', (
+      tester,
+    ) async {
+      final e = _env(repository: _acceptedRepo());
+      e.fake.answers['submit_registration_v2'] = <String, dynamic>{
+        'request_id': 'r9',
+      };
+      e.session
+        ..activeJoinCode = 'LAIN22'
+        ..activeJoinComplexName = 'Komplek Lain';
+      expect(e.session.hasActiveCloudComplex, isTrue);
+      final nav = await _show(
+        tester,
+        e.session,
+        form,
+        route: AppRoute.wargaDaftar,
+      );
+      await tester.enterText(_key('reg_phone_field'), '08112271009');
+      await tester.enterText(_key('reg_block_field'), 'z');
+      await tester.enterText(_key('reg_number_field'), '9');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(_key('reg_submit_btn'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('reg_submit_btn'));
+      await tester.pumpAndSettle();
+
+      expect(nav.currentRoute, AppRoute.wargaHome);
+      expect(e.session.pendingOrRejectedRegistration, isNull);
+      expect(
+        find.textContaining('Pendaftaran Anda di Komplek Lain menunggu'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('kode sudah diganti pengurus: kolom kode muncul', (
       tester,
     ) async {
@@ -677,6 +736,26 @@ void main() {
       });
       await tester.pumpAndSettle();
       expect(e.session.initialRoute, AppRoute.wargaHome);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('pendaftaran sudah ditutup: layar menunggu tidak macet', (
+      tester,
+    ) async {
+      final e = _env();
+      e.session.pendingOrRejectedRegistration = _pending;
+      e.fake.answers['get_my_onboarding_state'] = <String, dynamic>{
+        'registration': null,
+        'is_approved': false,
+      };
+      final nav = await _show(
+        tester,
+        e.session,
+        (repo, nav) => PendingApprovalView(repository: repo, nav: nav),
+        route: AppRoute.wargaMenunggu,
+      );
+      expect(nav.currentRoute, AppRoute.startChoice);
+      expect(e.session.pendingOrRejectedRegistration, isNull);
       await tester.pumpWidget(const SizedBox());
     });
 

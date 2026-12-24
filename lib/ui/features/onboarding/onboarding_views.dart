@@ -792,6 +792,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
 
   /// Server preview of the opened code (cloud mode, Tahap 2.4).
   RemoteInvitePreview? _preview;
+  HouseMemberType _memberType = HouseMemberType.owner;
   bool _houseRented = false;
   String? _error;
   bool _consumedPending = false;
@@ -1082,6 +1083,23 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
               }
               return;
             }
+            if (preview.myStatus == RemoteRegistrationStatus.pending &&
+                session.hasActiveCloudComplex) {
+              // Waiting in this complex, already living in another one.
+              _clearPendingCode();
+              session.inviteAcceptedBeforeSignIn = false;
+              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                SnackBar(
+                  content: Text(
+                    AppSession.otherRegistrationWaitingNotice(
+                      preview.complexName ?? '',
+                    ),
+                  ),
+                ),
+              );
+              widget.nav.go(session.currentHomeRoute);
+              return;
+            }
             final waiting = session.pendingOrRejectedRegistration;
             if (preview.myStatus == RemoteRegistrationStatus.pending ||
                 (waiting?.status == RemoteRegistrationStatus.pending &&
@@ -1236,6 +1254,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
           houseBlock: _block.text.trim(),
           houseNumber: _number.text.trim(),
           houseRented: _houseRented,
+          memberType: _memberType.serverCode,
         );
         if (!mounted) return;
         if (res.isFailure) {
@@ -2128,22 +2147,14 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
             },
           ),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            children: <Widget>[
-              ChoiceChip(
-                key: const ValueKey<String>('join_house_occupied'),
-                label: const Text('Dihuni'),
-                selected: !_houseRented,
-                onSelected: (_) => setState(() => _houseRented = false),
-              ),
-              ChoiceChip(
-                key: const ValueKey<String>('join_house_rented'),
-                label: const Text('Disewakan'),
-                selected: _houseRented,
-                onSelected: (_) => setState(() => _houseRented = true),
-              ),
-            ],
+          HouseRoleFields(
+            keyPrefix: 'join',
+            memberType: _memberType,
+            rented: _houseRented,
+            onChanged: (type, rented) => setState(() {
+              _memberType = type;
+              _houseRented = rented;
+            }),
           ),
         ],
       ),
@@ -2400,6 +2411,79 @@ class AddressFields extends StatelessWidget {
           Text(
             helper!,
             style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The two questions that say who someone is in a house: their own role, and
+/// who lives there. A tenant's house is rented by definition, so only the
+/// owner and family get the second question.
+class HouseRoleFields extends StatelessWidget {
+  const HouseRoleFields({
+    super.key,
+    required this.keyPrefix,
+    required this.memberType,
+    required this.rented,
+    required this.onChanged,
+  });
+
+  final String keyPrefix;
+  final HouseMemberType memberType;
+  final bool rented;
+  final void Function(HouseMemberType memberType, bool rented) onChanged;
+
+  void _pickMember(HouseMemberType type) {
+    final wasTenant = memberType == HouseMemberType.tenant;
+    onChanged(type, type == HouseMemberType.tenant || (!wasTenant && rented));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const questionStyle = TextStyle(fontSize: 14, fontWeight: FontWeight.w700);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(context.l10n.regMemberQuestion, style: questionStyle),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: <Widget>[
+            for (final (type, label) in const <(HouseMemberType, String)>[
+              (HouseMemberType.owner, 'Pemilik'),
+              (HouseMemberType.tenant, 'Penyewa'),
+              (HouseMemberType.family, 'Anggota keluarga'),
+            ])
+              ChoiceChip(
+                key: ValueKey<String>('${keyPrefix}_member_${type.name}'),
+                label: Text(label),
+                selected: memberType == type,
+                onSelected: (_) => _pickMember(type),
+              ),
+          ],
+        ),
+        if (memberType != HouseMemberType.tenant) ...<Widget>[
+          const SizedBox(height: 14),
+          Text(context.l10n.regOccupantQuestion, style: questionStyle),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: <Widget>[
+              ChoiceChip(
+                key: ValueKey<String>('${keyPrefix}_house_occupied'),
+                label: Text(context.l10n.regOccupantOwner),
+                selected: !rented,
+                onSelected: (_) => onChanged(memberType, false),
+              ),
+              ChoiceChip(
+                key: ValueKey<String>('${keyPrefix}_house_rented'),
+                label: Text(context.l10n.regOccupantTenant),
+                selected: rented,
+                onSelected: (_) => onChanged(memberType, true),
+              ),
+            ],
           ),
         ],
       ],

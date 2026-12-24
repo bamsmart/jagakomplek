@@ -292,6 +292,51 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('pengurus yang menyewakan rumahnya dikirim sebagai pemilik', (
+      WidgetTester tester,
+    ) async {
+      final rpc = _FakeRpcTransport()
+        ..responses['preview_invite'] = <String, dynamic>{
+          'status': 'active',
+          'kind': 'pengurus',
+          'code': 'ABCD2345',
+          'complex_name': 'Griya Asri',
+          'role_code': 'bendahara',
+          'inviter_name': 'Ibu Ratna',
+        }
+        ..responses['accept_committee_invite_v2'] = <String, dynamic>{
+          'status': 'pending_approval',
+          'complex_id': 'c1',
+          'role_code': 'bendahara',
+        };
+      await _pumpJoin(tester, rpc);
+      await _enterCode(tester, 'ABCD2345');
+      Finder key(String k) => find.byKey(ValueKey<String>(k));
+      await tester.enterText(key('join_name_field'), 'Bu Bendahara');
+      await tester.enterText(key('join_phone_field'), '081233334444');
+      await tester.enterText(key('join_block_field'), 'b');
+      await tester.enterText(key('join_number_field'), '3');
+      await tester.ensureVisible(key('join_member_tenant'));
+      await tester.tap(key('join_member_tenant'));
+      await tester.pumpAndSettle();
+      expect(key('join_house_rented'), findsNothing);
+      await tester.tap(key('join_member_owner'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(key('join_house_rented'));
+      await tester.tap(key('join_house_rented'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(key('join_accept_btn'));
+      await tester.pumpAndSettle();
+      await tester.tap(key('join_accept_btn'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final sent = rpc.lastParams['accept_committee_invite_v2']!;
+      expect(sent['p_member_type'], 'owner');
+      expect(sent['p_house_status'], 'rented');
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('kode satpam menampilkan nama satpam dan isian PIN', (
       WidgetTester tester,
     ) async {

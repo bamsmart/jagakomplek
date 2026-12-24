@@ -65,6 +65,14 @@ enum HouseMemberType {
     HouseMemberType.family => 'Keluarga',
     HouseMemberType.heirRepresentative => 'Wakil ahli waris',
   };
+
+  /// The value the server stores in `member_type`.
+  String get serverCode => switch (this) {
+    HouseMemberType.owner => 'owner',
+    HouseMemberType.tenant => 'tenant',
+    HouseMemberType.family => 'family',
+    HouseMemberType.heirRepresentative => 'heir_representative',
+  };
 }
 
 enum RegistrationStatus { pending, approved, rejected }

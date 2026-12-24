@@ -83,10 +83,12 @@ SELECT pg_temp.as_user('t57_warga2');
 SELECT submit_registration_v2(:'jc', 'Warga Dua', '081255500004', 'D', '2', 'owner', 'occupied');
 RESET ROLE;
 SELECT is(
-  (SELECT count(*)::int FROM notification_outbox
-   WHERE complex_id = :'cx' AND payload->>'type' = 'registration_submitted'),
-  1,
-  'AB-09: pendaftaran beruntun dalam 15 menit hanya mengirim satu pemberitahuan ke ketua'
+  (SELECT array_agg(n ORDER BY n)::text FROM (
+     SELECT count(*) AS n FROM notification_outbox
+     WHERE complex_id = :'cx' AND payload->>'type' = 'registration_submitted'
+     GROUP BY recipient_user_id) x),
+  '{1,1}',
+  'AB-09: pendaftaran beruntun dalam 15 menit hanya mengirim satu pemberitahuan ke ketua dan bendahara'
 );
 
 -- 6. Daftar sebagai pemilik rumah yang sudah punya pemilik -> pemilik diberi tahu.

@@ -236,6 +236,10 @@ class AppSession extends ChangeNotifier {
         (user.isApproved && user.houseIds.isNotEmpty);
   }
 
+  static String otherRegistrationWaitingNotice(String complexName) =>
+      'Pendaftaran Anda di ${complexName.trim().isEmpty ? 'komplek itu' : complexName.trim()} '
+      'menunggu persetujuan pengurus. Kami kabari begitu diputuskan.';
+
   /// [code] is the resident link of the complex this person already lives in.
   bool isOwnComplexCode(String code) =>
       isAcceptedMember &&
@@ -921,6 +925,8 @@ class AppSession extends ChangeNotifier {
             ownerConflict: profile.registrationOwnerConflict,
             complexName: profile.registrationComplexName,
             joinCode: profile.registrationJoinCode,
+            fullName: profile.fullName,
+            phone: profile.phone,
           );
         } else {
           pendingOrRejectedRegistration = null;

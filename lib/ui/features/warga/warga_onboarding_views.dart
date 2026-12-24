@@ -88,6 +88,9 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
           _ => HouseMemberType.owner,
         };
         _houseRented = rejected.houseRented;
+        // What they typed last time, not the Google name again.
+        _nameController.text = rejected.fullName?.trim() ?? '';
+        _phoneController.text = rejected.phone?.trim() ?? '';
       }
       final firebaseUser = session.cloudAuth?.currentFirebaseUser;
       if (firebaseUser != null) {
@@ -113,13 +116,6 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
     _emailController.dispose();
     super.dispose();
   }
-
-  String _memberTypeCode(HouseMemberType type) => switch (type) {
-    HouseMemberType.owner => 'owner',
-    HouseMemberType.tenant => 'tenant',
-    HouseMemberType.family => 'family',
-    HouseMemberType.heirRepresentative => 'heir_representative',
-  };
 
   Future<void> _submitRegistration() async {
     if (_submitting) return;
@@ -156,7 +152,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                 phone: _phoneController.text.trim(),
                 block: _blockController.text.trim(),
                 number: _numberController.text.trim(),
-                memberType: _memberTypeCode(_memberType),
+                memberType: _memberType.serverCode,
                 houseRented: _rentedAnswer,
               )
             : await rpc.submitRegistrationV2(
@@ -165,7 +161,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                 phone: _phoneController.text.trim(),
                 block: _blockController.text.trim(),
                 number: _numberController.text.trim(),
-                memberType: _memberTypeCode(_memberType),
+                memberType: _memberType.serverCode,
                 houseRented: _rentedAnswer,
               );
         if (!mounted) return;
@@ -194,6 +190,24 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
           ),
         );
         if (joinCode.length >= 4) session.activeJoinCode = joinCode;
+        if (session.hasActiveCloudComplex) {
+          // Already living in another complex: that one stays open. The
+          // waiting page would read its approval as the answer to this one.
+          session.pendingInviteCode = null;
+          session.rejectedRegistration = null;
+          session.activeJoinCode = null;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                AppSession.otherRegistrationWaitingNotice(
+                  _complexName(session) ?? '',
+                ),
+              ),
+            ),
+          );
+          widget.nav.go(session.currentHomeRoute);
+          return;
+        }
         // Known right away, so leaving any screen or reopening the link leads
         // back to the status instead of "Baru pertama kali?".
         session.pendingOrRejectedRegistration = RemoteMyRegistration(
@@ -201,7 +215,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
           status: RemoteRegistrationStatus.pending,
           block: _blockController.text.trim(),
           number: _numberController.text.trim(),
-          memberType: _memberTypeCode(_memberType),
+          memberType: _memberType.serverCode,
           houseRented: _rentedAnswer,
           ownerConflict: submitted.ownerConflict,
           complexName: _complexName(session),
@@ -397,77 +411,15 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                         onChanged: () => setState(() {}),
                       ),
                       const SizedBox(height: 14),
-                      Text(
-                        context.l10n.regMemberQuestion,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      HouseRoleFields(
+                        keyPrefix: 'reg',
+                        memberType: _memberType,
+                        rented: _houseRented,
+                        onChanged: (type, rented) => setState(() {
+                          _memberType = type;
+                          _houseRented = rented;
+                        }),
                       ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        children:
-                            <HouseMemberType>[
-                              HouseMemberType.owner,
-                              HouseMemberType.tenant,
-                              HouseMemberType.family,
-                            ].map((t) {
-                              final label = switch (t) {
-                                HouseMemberType.owner => 'Pemilik',
-                                HouseMemberType.tenant => 'Penyewa',
-                                HouseMemberType.family => 'Anggota keluarga',
-                                HouseMemberType.heirRepresentative =>
-                                  'Ahli waris',
-                              };
-                              return ChoiceChip(
-                                key: ValueKey<String>('reg_member_${t.name}'),
-                                label: Text(label),
-                                selected: _memberType == t,
-                                onSelected: (_) => setState(() {
-                                  if (t == HouseMemberType.tenant) {
-                                    _houseRented = true;
-                                  } else if (_memberType ==
-                                      HouseMemberType.tenant) {
-                                    _houseRented = false;
-                                  }
-                                  _memberType = t;
-                                }),
-                              );
-                            }).toList(),
-                      ),
-                      // A tenant's house is rented by definition, so only the
-                      // owner and family are asked who lives there.
-                      if (_memberType != HouseMemberType.tenant) ...<Widget>[
-                        const SizedBox(height: 14),
-                        Text(
-                          context.l10n.regOccupantQuestion,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          children: <Widget>[
-                            ChoiceChip(
-                              key: const ValueKey<String>('reg_house_occupied'),
-                              label: Text(context.l10n.regOccupantOwner),
-                              selected: !_houseRented,
-                              onSelected: (_) =>
-                                  setState(() => _houseRented = false),
-                            ),
-                            ChoiceChip(
-                              key: const ValueKey<String>('reg_house_rented'),
-                              label: Text(context.l10n.regOccupantTenant),
-                              selected: _houseRented,
-                              onSelected: (_) =>
-                                  setState(() => _houseRented = true),
-                            ),
-                          ],
-                        ),
-                      ],
                       const SizedBox(height: 18),
                       Builder(
                         builder: (context) {
@@ -657,6 +609,12 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
       return;
     }
     final reg = state?.registration;
+    if (state != null && reg == null) {
+      // Cancelled on another phone, or closed on the server: nothing is
+      // waiting any more, so do not keep the person on this page.
+      _leaveClosedRegistration();
+      return;
+    }
     if (reg != null &&
         reg.status == RemoteRegistrationStatus.rejected &&
         _rejectionShownFor != reg.requestId) {
@@ -671,6 +629,22 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
       _recheckQueued = false;
       unawaited(_check());
     }
+  }
+
+  void _leaveClosedRegistration() {
+    _movedOn = true;
+    _poll?.cancel();
+    final session = AppSessionScope.maybeOf(context);
+    session?.pendingOrRejectedRegistration = null;
+    session?.rejectedRegistration = null;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Pendaftaran ini sudah ditutup atau dibatalkan. Buka link komplek untuk mendaftar lagi.',
+        ),
+      ),
+    );
+    widget.nav.go(AppRoute.startChoice);
   }
 
   /// Rejected: say so right away with the reason, then go to the start page
@@ -734,7 +708,10 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
 
   void _resubmit(RemoteMyRegistration rejected) {
     final session = AppSessionScope.maybeOf(context);
-    session?.rejectedRegistration = rejected;
+    session?.rejectedRegistration = rejected.withContact(
+      fullName: _state?.fullName,
+      phone: _state?.phone,
+    );
     widget.nav.push(AppRoute.wargaDaftar);
   }
 
