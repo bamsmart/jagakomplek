@@ -1,4 +1,5 @@
 import 'package:jaga_komplek/core/l10n/app_locale_controller.dart';
+import 'package:jaga_komplek/core/utils/meaningful_text.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/l10n/app_localizations.dart';
 
@@ -305,6 +306,21 @@ final class AppInputValidators {
     }
     return null;
   }
+
+  /// Isi keluhan: minimal [minComplaintLength] karakter dan bukan teks asal
+  /// ketik. Hanya diperiksa di aplikasi, bukan di server, supaya laporan yang
+  /// sudah tersimpan di HP saat offline tidak hilang karena ditolak belakangan.
+  static String? validateComplaint(String? raw) {
+    final lengthError = validateRequiredText(
+      raw,
+      fieldName: 'Deskripsi keluhan',
+      minLength: minComplaintLength,
+    );
+    if (lengthError != null) return lengthError;
+    return MeaningfulText.isGibberish(raw) ? _l10n.valTextUnclear : null;
+  }
+
+  static const int minComplaintLength = 10;
 
   /// Validates optional free text: empty is fine, but not longer than [maxLength].
   static String? validateOptionalText(

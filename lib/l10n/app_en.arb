@@ -249,6 +249,7 @@
   "savePinBtn": "Save PIN",
   "onboardingStepProgress": "Step {current} of {total}",
   "valRequired": "{fieldName} is required.",
+  "valTextUnclear": "We can't make sense of this report. Say what the problem is and where, e.g. Street light is out near Block B.",
   "valMinChars": "{fieldName} must be at least {minLength} characters.",
   "valMaxChars": "{fieldName} must be at most {maxLength} characters.",
   "valPhoneChars": "{fieldName} may only contain digits, spaces, +, or hyphens.",

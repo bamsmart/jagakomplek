@@ -838,6 +838,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get valTextUnclear =>
+      'We can\'t make sense of this report. Say what the problem is and where, e.g. Street light is out near Block B.';
+
+  @override
   String valMinChars(String fieldName, int minLength) {
     return '$fieldName must be at least $minLength characters.';
   }

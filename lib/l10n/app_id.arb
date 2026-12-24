@@ -389,6 +389,7 @@
       "fieldName": { "type": "String" }
     }
   },
+  "valTextUnclear": "Laporan belum bisa dipahami. Tulis masalah dan tempatnya, misalnya: Lampu jalan mati di depan blok B.",
   "valMinChars": "{fieldName} minimal {minLength} karakter.",
   "@valMinChars": {
     "placeholders": {

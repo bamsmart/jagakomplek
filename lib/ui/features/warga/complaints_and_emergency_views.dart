@@ -141,17 +141,14 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
                 maxLines: 6,
                 textAlignVertical: TextAlignVertical.top,
                 onChanged: (_) => setState(() {}),
-                validator: (v) => AppInputValidators.validateRequiredText(
-                  v,
-                  fieldName: 'Deskripsi keluhan',
-                  minLength: 10,
-                ),
+                validator: AppInputValidators.validateComplaint,
                 decoration: InputDecoration(
                   labelText: l10n.fieldDescribeComplaint,
                   hintMaxLines: 2,
                   hintText: l10n.hintDescribeComplaint,
                   // Label & hint start at the top-left, like a note pad.
                   alignLabelWithHint: true,
+                  errorMaxLines: 3,
                   floatingLabelBehavior: FloatingLabelBehavior.always,
                 ),
               ),
@@ -196,10 +193,8 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
               icon: Icons.send_outlined,
               onPressed:
                   !_sending &&
-                      AppInputValidators.validateRequiredText(
+                      AppInputValidators.validateComplaint(
                             _descController.text,
-                            fieldName: 'Deskripsi keluhan',
-                            minLength: 10,
                           ) ==
                           null
                   ? _submit

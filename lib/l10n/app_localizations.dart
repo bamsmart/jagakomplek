@@ -1598,6 +1598,12 @@ abstract class AppLocalizations {
   /// **'{fieldName} wajib diisi.'**
   String valRequired(String fieldName);
 
+  /// No description provided for @valTextUnclear.
+  ///
+  /// In id, this message translates to:
+  /// **'Laporan belum bisa dipahami. Tulis masalah dan tempatnya, misalnya: Lampu jalan mati di depan blok B.'**
+  String get valTextUnclear;
+
   /// No description provided for @valMinChars.
   ///
   /// In id, this message translates to:

@@ -839,6 +839,10 @@ class AppLocalizationsBew extends AppLocalizations {
   }
 
   @override
+  String get valTextUnclear =>
+      'Laporannye belon bisa dimengerti. Tulis masalah ame tempatnye, misalnye: Lampu jalan mati di depan blok B.';
+
+  @override
   String valMinChars(String fieldName, int minLength) {
     return '$fieldName paling kagak $minLength huruf.';
   }

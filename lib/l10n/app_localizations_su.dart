@@ -838,6 +838,10 @@ class AppLocalizationsSu extends AppLocalizations {
   }
 
   @override
+  String get valTextUnclear =>
+      'Laporanana can kaharti. Tulis masalah jeung tempatna, contona: Lampu jalan pareum di hareupeun blok B.';
+
+  @override
   String valMinChars(String fieldName, int minLength) {
     return '$fieldName minimal $minLength karakter.';
   }

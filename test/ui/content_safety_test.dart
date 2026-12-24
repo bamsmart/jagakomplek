@@ -273,6 +273,31 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
+  testWidgets('keluhan asal ketik menampilkan pesan dan tidak bisa dikirim', (
+    tester,
+  ) async {
+    final repo = KomplekRepository.createPilotDemo();
+    _as(repo, 'user_budi');
+    final before = repo.complaints.length;
+    await _pump(
+      tester,
+      repo,
+      () => ReportComplaintView(
+        repository: repo,
+        nav: AppNavigationController(initialRoute: AppRoute.wargaLapor),
+      ),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('complaint_desc_field')),
+      'Uugghjjyh vvgvvh',
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('belum bisa dipahami'), findsOneWidget);
+    await _tapKey(tester, 'complaint_submit_btn');
+    expect(find.text('Batal'), findsNothing);
+    expect(repo.complaints.length, before);
+  });
+
   testWidgets('tanpa sinyal, persetujuan disimpan lalu dikirim ulang', (
     tester,
   ) async {

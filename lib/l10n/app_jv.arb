@@ -249,6 +249,7 @@
   "savePinBtn": "Simpen PIN",
   "onboardingStepProgress": "Langkah {current} saka {total}",
   "valRequired": "{fieldName} kudu diisi.",
+  "valTextUnclear": "Laporane durung bisa dimangerteni. Tulisen masalah lan panggonane, contone: Lampu dalan mati ing ngarep blok B.",
   "valMinChars": "{fieldName} paling sethithik {minLength} aksara.",
   "valMaxChars": "{fieldName} paling akeh {maxLength} aksara.",
   "valPhoneChars": "{fieldName} mung entuk isi angka, spasi, +, utawa garis.",

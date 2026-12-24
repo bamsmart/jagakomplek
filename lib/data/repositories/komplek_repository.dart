@@ -9019,6 +9019,8 @@ class KomplekRepository extends ChangeNotifier {
         'Ceritakan keluhan minimal 10 karakter supaya petugas paham masalahnya.',
       );
     }
+    final unclear = AppInputValidators.validateComplaint(cleanDescription);
+    if (unclear != null) return _fail('UNCLEAR_COMPLAINT', unclear);
     final house = currentHouse;
     if (isAnonymous) {
       final anonCount = _complaints

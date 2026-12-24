@@ -249,6 +249,7 @@
   "savePinBtn": "Simpen PIN",
   "onboardingStepProgress": "Langkah {current} dari {total}",
   "valRequired": "{fieldName} mesti diisi ye.",
+  "valTextUnclear": "Laporannye belon bisa dimengerti. Tulis masalah ame tempatnye, misalnye: Lampu jalan mati di depan blok B.",
   "valMinChars": "{fieldName} paling kagak {minLength} huruf.",
   "valMaxChars": "{fieldName} paling banyak {maxLength} huruf.",
   "valPhoneChars": "{fieldName} cume boleh angka, spasi, +, atau tanda setrip.",

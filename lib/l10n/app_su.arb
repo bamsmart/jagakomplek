@@ -249,6 +249,7 @@
   "savePinBtn": "Simpen PIN",
   "onboardingStepProgress": "Lengkah {current} tina {total}",
   "valRequired": "{fieldName} wajib dieusi.",
+  "valTextUnclear": "Laporanana can kaharti. Tulis masalah jeung tempatna, contona: Lampu jalan pareum di hareupeun blok B.",
   "valMinChars": "{fieldName} minimal {minLength} karakter.",
   "valMaxChars": "{fieldName} maksimal {maxLength} karakter.",
   "valPhoneChars": "{fieldName} ngan kenging dieusi angka, spasi, +, atanapi tanda hubung.",
