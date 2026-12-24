@@ -49,6 +49,12 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
   final TextEditingController _numberController = TextEditingController();
   HouseMemberType _memberType = HouseMemberType.owner;
   bool _houseRented = false;
+
+  /// A tenant lives in a rented house by definition. Older registrations can
+  /// come back without a house status, and the server refuses a tenant in a
+  /// house that is not rented, so this never depends on the hidden question.
+  bool get _rentedAnswer =>
+      _houseRented || _memberType == HouseMemberType.tenant;
   bool _prefilledFromSession = false;
   bool _submitting = false;
 
@@ -151,7 +157,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                 block: _blockController.text.trim(),
                 number: _numberController.text.trim(),
                 memberType: _memberTypeCode(_memberType),
-                houseRented: _houseRented,
+                houseRented: _rentedAnswer,
               )
             : await rpc.submitRegistrationV2(
                 joinCode: joinCode,
@@ -160,7 +166,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                 block: _blockController.text.trim(),
                 number: _numberController.text.trim(),
                 memberType: _memberTypeCode(_memberType),
-                houseRented: _houseRented,
+                houseRented: _rentedAnswer,
               );
         if (!mounted) return;
         if (remoteRes.isFailure) {
@@ -196,7 +202,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
           block: _blockController.text.trim(),
           number: _numberController.text.trim(),
           memberType: _memberTypeCode(_memberType),
-          houseRented: _houseRented,
+          houseRented: _rentedAnswer,
           ownerConflict: submitted.ownerConflict,
           complexName: _complexName(session),
           joinCode: joinCode.length >= 4 ? joinCode : null,
@@ -230,7 +236,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
       block: _blockController.text,
       number: _numberController.text,
       memberType: _memberType,
-      houseRented: _houseRented,
+      houseRented: _rentedAnswer,
     );
     if (res.isFailure) {
       if (!mounted) return;
