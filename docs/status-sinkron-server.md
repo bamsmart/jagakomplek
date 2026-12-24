@@ -59,7 +59,7 @@ Tanggal diperbarui: 23 Desember 2026 (tabel 1A dan 1B mencakup migrasi `0001`–
 | Satpam, Shift & Analitik (`complex_setup_view.dart`, `guard_readiness_actions.dart`, `guard_analytics_view.dart`, `admin_onboarding_views.dart`) | `set_shift_configs`, `publish_shift_schedule`, `add_guard_quick`, `accept_guard_invite`, `reset_guard_pin`, `set_guard_rate`, `assign_shift_guard`, `guard_end_shift`, `upsert_checkpoint`, `deactivate_checkpoint`, `guard_schedule_analytics`, `create_pos_pairing_code`, `pair_pos_device`, `revoke_pos_device` | **Cloud** |
 | Sistem & Akun (`admin_governance_setup_views.dart`, `app_session.dart`) | `get_system_capacity_metrics`, `request_account_deletion`, `my_complexes`, `switch_active_complex`, `get_my_session_profile`, `upsert_push_token`, `delete_push_token`, `log_client_error` | **Cloud** |
 
-### 1C. RPC serah terima jabatan, keamanan, onboarding, & pemantapan (`0078`–`0134`)
+### 1C. RPC serah terima jabatan, keamanan, onboarding, & pemantapan (`0078`–`0137`)
 
 Semua dipanggil lewat `SupabaseRpcGateway`, kecuali `list_contacts` dan `list_shared_committee_houses` yang lewat `supabase_data_gateway.dart`.
 
@@ -91,12 +91,15 @@ Semua dipanggil lewat `SupabaseRpcGateway`, kecuali `list_contacts` dan `list_sh
 | Foto keluhan warga ditutup sampai pengurus menampilkannya | `moderate_complaint_photo`, policy `rls_storage_complaint_photo_*` | `0134` |
 | Lapor keluhan, pengirim, atau pengumuman, lalu keputusan pengurus | `submit_content_report`, `list_content_reports`, `decide_content_report`, `restore_complaint` | `0134` |
 | Blokir pengirim dan persetujuan syarat penggunaan | `block_complaint_author`, `unblock_user`, `accept_terms`, `get_my_content_safety` | `0134` |
+| Tolak atau batalkan pengeluaran yang menunggu persetujuan kedua | `reject_second_expense`; `approve_second_expense` dan `close_monthly_book` mengabaikan yang ditolak | `0137` |
+| Pilihan iuran rumah kosong (`exempt`, `security_only`, `full`) | `update_house_details`, `update_house_status` (perlu pengurus kedua), `app.sync_house_future_bills` | `0137` |
+| Penyewa yang didaftarkan pemilik sebelum punya akun | `register_tenant`, `approve_registration` | `0137` |
 
 ---
 
 ## 2. Catatan Cakupan & Ketahanan Sinkronisasi
 
-- Seluruh aksi operasional utama pada `KomplekRepository` dan UI kini sudah memiliki jalur RPC ke Supabase (`0001`–`0134`). *(Catatan: `applyRateChangeProposal` memakai `set_fee_rate` yang dipanggil langsung dari dialog UI).*
+- Seluruh aksi operasional utama pada `KomplekRepository` dan UI kini sudah memiliki jalur RPC ke Supabase (`0001`–`0137`). *(Catatan: `applyRateChangeProposal` memakai `set_fee_rate` yang dipanggil langsung dari dialog UI).*
 - **Audit putaran 2 (21 Des 2026):** aksi satpam di atas pindah ke server (`0128`); di mode produksi tanpa koneksi server, layar satpam, jadwal, migrasi tunggakan lama, dan masuk shift menolak dengan `SERVER_NOT_READY` alih-alih menyimpan di HP saja; bukti bayar yang masih antre tetap "menunggu verifikasi" setelah sinkron; foto yang masih antre tidak pernah dibuang saat penyimpanan foto penuh (Android & Web); patch realtime/delta membatalkan pengembalian data optimistik yang lebih lama, dan kegagalan tulis memicu muat ulang penuh.
 - **Audit putaran 3 (21 Des 2026):** sisa jalur "simpan di HP saja" di mode produksi tanpa koneksi server ditutup: ubah alamat/status rumah, pengaturan shift (setup awal dan Pengurus), cabut undangan pengurus, ganti kode gabung warga, serta terima undangan pengurus dan satpam kini menolak dengan `SERVER_NOT_READY`. Saat membuat komplek, kegagalan `set_dues_period` (masa iuran < 12 bulan) tidak lagi diabaikan. Tes penjaga `test/data/repository_write_paths_test.dart` (A6) memeriksa setiap fungsi publik `KomplekRepository` yang memanggil `notifyListeners`: harus lewat hook cloud, antrean offline, batas mode demo, atau tercatat sebagai cermin lokal beserta layar yang memanggil RPC-nya.
 - **Audit putaran 4 pra-rilis (23 Des 2026, migrasi `0129`):**

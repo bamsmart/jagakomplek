@@ -1856,6 +1856,8 @@ class AppSession extends ChangeNotifier {
               ),
       onCloudApproveSecondExpense: (txId) =>
           rpc.approveSecondExpense(txId: txId),
+      onCloudRejectSecondExpense: (txId, reason) =>
+          rpc.rejectSecondExpense(txId: txId, reason: reason),
       onCloudSubmitReconciliation:
           (accountId, statementBalanceIdr, varianceNote, photoBytes) async {
             final photo = await _uploadFinancePhoto(

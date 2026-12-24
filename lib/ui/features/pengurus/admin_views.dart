@@ -30,6 +30,7 @@ import 'package:jaga_komplek/ui/features/pengurus/audit_log_format.dart';
 import 'package:jaga_komplek/ui/features/pengurus/check_in_point_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/committee_payment_dialogs.dart';
 import 'package:jaga_komplek/ui/features/pengurus/committee_request_cards.dart';
+import 'package:jaga_komplek/ui/features/pengurus/second_approval_actions.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
@@ -911,24 +912,9 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                       ),
                     const SizedBox(width: 10),
                     if (!isAuditor)
-                      FilledButton(
-                        onPressed: () {
-                          final res = widget.repository.approveSecondExpense(
-                            tx.id,
-                          );
-                          ScaffoldMessenger.of(context)
-                            ..hideCurrentSnackBar()
-                            ..showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  res.isFailure
-                                      ? res.errorOrNull!.message
-                                      : 'Pengeluaran disetujui pengurus kedua.',
-                                ),
-                              ),
-                            );
-                        },
-                        child: const Text('Setujui'),
+                      SecondApprovalActions(
+                        repository: widget.repository,
+                        tx: tx,
                       ),
                   ],
                 ),

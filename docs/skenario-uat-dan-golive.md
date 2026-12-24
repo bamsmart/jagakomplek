@@ -51,6 +51,9 @@ bash tool/reset/reset_staging.sh --seed      # hapus semua lalu isi data contoh
 | UAT-P16 | Peringatan jadwal habis | Terbitkan jadwal yang berakhir 3 hari lagi, tunggu jam 09.00 WIB | Ketua dan koordinator keamanan mendapat notifikasi **Jadwal satpam hampir habis**; ketuk membuka halaman Terbitkan Jadwal | [ ] |
 | UAT-P17 | Perbaiki data yang salah | **Kesiapan komplek** -> **Info komplek**: ubah satu nomor, hapus satu link. **Titik patroli**: hapus satu titik. **Rekening**: nonaktifkan rekening bersaldo 0 | Perubahan langsung terlihat di HP warga dan satpam; rekening bersaldo atau rekening terakhir ditolak dengan alasan | [ ] |
 | UAT-P18 | Cocokkan mutasi bank | **Verifikasi** -> tempel `150123;IPL A12` untuk rekening yang dipakai warga -> impor dua kali | Hanya bukti rumah A-12 yang bertanda cocok; impor kedua ditolak karena barisnya sudah pernah diimpor | [ ] |
+| UAT-P19 | Pengeluaran salah catat yang menunggu persetujuan | Bendahara catat pengeluaran di atas batas dua persetujuan -> ketuk **Batalkan** dan isi alasan. Catat lagi, lalu ketua ketuk **Tolak** dan isi alasan -> tutup buku bulan itu | Pengeluaran hilang dari daftar kedua HP, saldo kas tidak berkurang, alasan ada di Riwayat perubahan, tutup buku tidak lagi tertahan | [ ] |
+| UAT-P20 | Iuran rumah kosong | **Rumah & warga** -> buka satu rumah -> **Kosong** -> pilih **Bebas iuran**, **Keamanan saja**, atau **Penuh** -> Simpan -> disetujui pengurus lain. Ulangi dengan status **Dihuni** | Tanpa persetujuan pengurus lain status belum berubah; tagihan bulan depan mengikuti pilihan, tagihan sampai bulan ini tetap ada; saat dihuni lagi tagihan kembali penuh | [ ] |
+| UAT-P21 | Penyewa didaftarkan pemilik | Pemilik rumah mendaftarkan penyewa -> pengurus **Setujui** -> penyewa mendaftar sendiri dengan kode komplek dan nomor HP yang sama | Persetujuan berhasil walau penyewa belum punya akun; pemilik mendapat kabar berisi kode komplek; tanggal akhir sewa ikut terbawa | [ ] |
 
 ### B. Alur Warga
 
@@ -102,7 +105,7 @@ bash tool/reset/reset_staging.sh --seed      # hapus semua lalu isi data contoh
    - [ ] `flutter test` seluruh unit & widget test lulus.
    - [ ] CI GitHub Actions (`Secret Scan`, `Verify Supabase Migrations`, `pgTAP Tests` `01`–`12`, `Type-check Edge Functions`, `Format, Analyze, Test & Build`) hijau semua.
 2. **Database & Backend (Supabase)**
-   - [ ] Seluruh migrasi `0001`–`0134` sudah ter-apply di project Supabase produksi (`supabase db push`).
+   - [ ] Seluruh migrasi `0001`–`0137` sudah ter-apply di project Supabase produksi (`supabase db push`).
    - [ ] Edge Functions (`firebase-exchange`, `send-push`, `delete-account`, dll.) ter-deploy dan secret terkonfigurasi.
    - [ ] Realtime publication (`0030`) aktif dan RLS sudah diverifikasi.
 3. **Aplikasi Client (Android & PWA)**

@@ -87,6 +87,7 @@ class _AdminHousesResidentsSectionState
         sheetError = null;
       });
       String? error;
+      var sentForApproval = false;
       String label = '$block-$number';
       if (rpc != null) {
         // Saved on the server so every phone sees the corrected house.
@@ -95,8 +96,12 @@ class _AdminHousesResidentsSectionState
           block: block,
           number: number,
           status: selectedStatus.name,
+          vacantFeeMode: selectedStatus == HouseStatus.vacant
+              ? selectedVacant.name
+              : null,
         );
         error = res.errorOrNull?.message;
+        sentForApproval = res.valueOrNull?['pending_approval'] == true;
         if (error == null) {
           final v = res.valueOrNull!;
           label = '${v['block'] ?? block}-${v['number'] ?? number}';
@@ -138,7 +143,12 @@ class _AdminHousesResidentsSectionState
       }
       Navigator.of(ctx).pop();
       if (context.mounted) {
-        _showMessage(context, 'Data rumah $label tersimpan.');
+        _showMessage(
+          context,
+          sentForApproval
+              ? 'Rumah $label jadi kosong setelah disetujui pengurus lain.'
+              : 'Data rumah $label tersimpan.',
+        );
       }
     }
 
@@ -265,6 +275,14 @@ class _AdminHousesResidentsSectionState
                               setModalState(() => selectedVacant = vm),
                         );
                       }).toList(),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Berlaku mulai bulan depan. Tagihan sampai bulan ini tetap ada.',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ],
                   if (sheetError != null) ...<Widget>[
@@ -914,6 +932,8 @@ class _AdminHousesResidentsSectionState
                                     context,
                                     res.isFailure
                                         ? res.errorOrNull!.message
+                                        : reg.isOwnerInvited
+                                        ? 'Penyewa disetujui. Minta penyewa mendaftar sendiri dengan kode komplek.'
                                         : 'Pendaftaran disetujui.',
                                     isError: res.isFailure,
                                   );
