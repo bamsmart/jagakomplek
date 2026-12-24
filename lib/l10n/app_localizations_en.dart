@@ -4634,4 +4634,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get announcementDeleted => 'Announcement deleted.';
+
+  @override
+  String get valFillHouseNumber => 'Enter house number';
+
+  @override
+  String get regMemberQuestion => 'Your role in this house';
+
+  @override
+  String get regOccupantQuestion => 'Who lives in this house?';
+
+  @override
+  String get regOccupantOwner => 'Owner/family';
+
+  @override
+  String get regOccupantTenant => 'A tenant';
+
+  @override
+  String get regPushPrompt =>
+      'Turn on notifications so this phone tells you as soon as the committee accepts or rejects your registration.';
+
+  @override
+  String get regPushActive =>
+      'Notifications are on. This phone is told as soon as the committee decides.';
 }

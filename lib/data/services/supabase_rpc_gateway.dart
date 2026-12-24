@@ -5192,6 +5192,7 @@ class RemoteInvitePreview {
     this.targetPhone,
     this.expiresAt,
     this.requestOutcome,
+    this.myStatus,
   });
 
   factory RemoteInvitePreview.fromJson(Map<String, dynamic> json) {
@@ -5226,6 +5227,11 @@ class RemoteInvitePreview {
       inviterName: json['inviter_name'] as String?,
       targetPhone: json['target_phone'] as String?,
       expiresAt: expires is String ? DateTime.tryParse(expires) : null,
+      myStatus: switch (json['my_status']) {
+        'approved' => RemoteRegistrationStatus.approved,
+        'pending' => RemoteRegistrationStatus.pending,
+        _ => null,
+      },
       requestOutcome: switch (json['request_status']) {
         'kedaluwarsa' => JoinRequestOutcome.expired,
         'dibatalkan' => JoinRequestOutcome.cancelled,
@@ -5251,6 +5257,10 @@ class RemoteInvitePreview {
 
   /// Set when [status] is [RemoteInviteStatus.rejected].
   final JoinRequestOutcome? requestOutcome;
+
+  /// Resident links only (0140): this account is already accepted in the
+  /// complex, or its registration there is still waiting. Null otherwise.
+  final RemoteRegistrationStatus? myStatus;
 
   bool get isActive => status == RemoteInviteStatus.active;
 }

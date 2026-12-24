@@ -52,6 +52,12 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
   bool _prefilledFromSession = false;
   bool _submitting = false;
 
+  /// The code comes from the invite link, so residents never see it. The field
+  /// only appears for someone who reached this form without a link, or whose
+  /// code the committee has since replaced.
+  bool _askJoinCode = false;
+  String? _joinCodeError;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -65,6 +71,8 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
       }
       // Tahap 5.4: correcting a rejected registration.
       final rejected = session.rejectedRegistration;
+      _askJoinCode =
+          _joinCodeController.text.trim().length < 4 && rejected == null;
       if (rejected != null) {
         _blockController.text = rejected.block;
         _numberController.text = rejected.number;
@@ -126,7 +134,14 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
         );
         return;
       }
-      setState(() => _submitting = true);
+      setState(() {
+        _submitting = true;
+        _joinCodeError = null;
+      });
+      // Asked now, during the tap, so the answer about this registration can
+      // reach the phone. Refusing does not stop the registration.
+      final push = cloudAuth.pushService;
+      final pushAllowed = push.askPermission();
       try {
         final rpc = cloudAuth.rpcGateway;
         final remoteRes = resubmit && joinCode.length < 4
@@ -149,12 +164,43 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
               );
         if (!mounted) return;
         if (remoteRes.isFailure) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(remoteRes.errorOrNull!.message)),
-          );
+          final error = remoteRes.errorOrNull!;
+          if (error.code == 'COMPLEX_NOT_FOUND') {
+            setState(() {
+              _askJoinCode = true;
+              _joinCodeError = error.message;
+            });
+          }
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(error.message)));
           return;
         }
+        final submitted = remoteRes.valueOrNull!;
+        unawaited(
+          pushAllowed.then(
+            (allowed) => allowed
+                ? push.syncTokenIfPermitted(
+                    complexId: 'pending:${submitted.requestId}',
+                    force: true,
+                  )
+                : false,
+          ),
+        );
         if (joinCode.length >= 4) session.activeJoinCode = joinCode;
+        // Known right away, so leaving any screen or reopening the link leads
+        // back to the status instead of "Baru pertama kali?".
+        session.pendingOrRejectedRegistration = RemoteMyRegistration(
+          requestId: submitted.requestId,
+          status: RemoteRegistrationStatus.pending,
+          block: _blockController.text.trim(),
+          number: _numberController.text.trim(),
+          memberType: _memberTypeCode(_memberType),
+          houseRented: _houseRented,
+          ownerConflict: submitted.ownerConflict,
+          complexName: _complexName(session),
+          joinCode: joinCode.length >= 4 ? joinCode : null,
+        );
         // The server has the registration now; the saved link is done.
         session.pendingInviteCode = null;
         session.rejectedRegistration = null;
@@ -195,6 +241,10 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
     }
     widget.nav.push(AppRoute.wargaMenunggu);
   }
+
+  String? _complexName(AppSession? session) =>
+      session?.rejectedRegistration?.complexName ??
+      session?.activeJoinComplexName;
 
   @override
   Widget build(BuildContext context) {
@@ -240,7 +290,8 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        widget.repository.config.complexName,
+                        _complexName(AppSessionScope.maybeOf(context)) ??
+                            widget.repository.config.complexName,
                         style: AppTypography.title(17, weight: FontWeight.w700),
                       ),
                       const SizedBox(height: 4),
@@ -252,7 +303,8 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      if (!widget.repository.isDemoMode &&
+                      if (_askJoinCode &&
+                          !widget.repository.isDemoMode &&
                           AppSessionScope.maybeOf(context)?.cloudAuth !=
                               null) ...<Widget>[
                         TextFormField(
@@ -260,6 +312,8 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                           controller: _joinCodeController,
                           textCapitalization: TextCapitalization.characters,
                           inputFormatters: AppInputFormatters.shortText,
+                          onChanged: (_) =>
+                              setState(() => _joinCodeError = null),
                           validator: (v) =>
                               (v ?? '').trim().length < 4 &&
                                   AppSessionScope.maybeOf(
@@ -270,6 +324,7 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                               : null,
                           decoration: InputDecoration(
                             labelText: context.l10n.fieldComplexCode,
+                            errorText: _joinCodeError,
                             hintMaxLines: 2,
                             hintText: context.l10n.hintComplexCode,
                           ),
@@ -336,9 +391,9 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                         onChanged: () => setState(() {}),
                       ),
                       const SizedBox(height: 14),
-                      const Text(
-                        'Status di rumah',
-                        style: TextStyle(
+                      Text(
+                        context.l10n.regMemberQuestion,
+                        style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
@@ -364,43 +419,49 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                                 label: Text(label),
                                 selected: _memberType == t,
                                 onSelected: (_) => setState(() {
-                                  _memberType = t;
                                   if (t == HouseMemberType.tenant) {
                                     _houseRented = true;
+                                  } else if (_memberType ==
+                                      HouseMemberType.tenant) {
+                                    _houseRented = false;
                                   }
+                                  _memberType = t;
                                 }),
                               );
                             }).toList(),
                       ),
-                      const SizedBox(height: 14),
-                      const Text(
-                        'Status rumah',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
+                      // A tenant's house is rented by definition, so only the
+                      // owner and family are asked who lives there.
+                      if (_memberType != HouseMemberType.tenant) ...<Widget>[
+                        const SizedBox(height: 14),
+                        Text(
+                          context.l10n.regOccupantQuestion,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        children: <Widget>[
-                          ChoiceChip(
-                            key: const ValueKey<String>('reg_house_occupied'),
-                            label: const Text('Dihuni pemilik'),
-                            selected: !_houseRented,
-                            onSelected: _memberType == HouseMemberType.tenant
-                                ? null
-                                : (_) => setState(() => _houseRented = false),
-                          ),
-                          ChoiceChip(
-                            key: const ValueKey<String>('reg_house_rented'),
-                            label: const Text('Disewa'),
-                            selected: _houseRented,
-                            onSelected: (_) =>
-                                setState(() => _houseRented = true),
-                          ),
-                        ],
-                      ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          children: <Widget>[
+                            ChoiceChip(
+                              key: const ValueKey<String>('reg_house_occupied'),
+                              label: Text(context.l10n.regOccupantOwner),
+                              selected: !_houseRented,
+                              onSelected: (_) =>
+                                  setState(() => _houseRented = false),
+                            ),
+                            ChoiceChip(
+                              key: const ValueKey<String>('reg_house_rented'),
+                              label: Text(context.l10n.regOccupantTenant),
+                              selected: _houseRented,
+                              onSelected: (_) =>
+                                  setState(() => _houseRented = true),
+                            ),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: 18),
                       Builder(
                         builder: (context) {
@@ -496,6 +557,8 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
 
   RemoteOnboardingState? _state;
   bool _checking = false;
+  bool _recheckQueued = false;
+  StreamSubscription<Map<String, dynamic>>? _pushSub;
   bool _cancelling = false;
   bool _movedOn = false;
   String? _error;
@@ -525,6 +588,16 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
       if (_rpc == null) return;
       unawaited(_check());
       _poll = Timer.periodic(_pollEvery, (_) => unawaited(_check()));
+      // The decision's own push updates this page at once.
+      _pushSub = session?.cloudAuth?.pushService.foregroundMessages.listen((
+        data,
+      ) {
+        final type = (data['type'] as String? ?? '').trim().toLowerCase();
+        if (type == 'registration_approved' ||
+            type == 'registration_rejected') {
+          unawaited(_check());
+        }
+      });
     });
   }
 
@@ -532,6 +605,7 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
+    unawaited(_pushSub?.cancel());
     super.dispose();
   }
 
@@ -542,7 +616,12 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
 
   Future<void> _check({bool manual = false}) async {
     final rpc = _rpc;
-    if (rpc == null || _checking || _movedOn) return;
+    if (rpc == null || _movedOn) return;
+    if (_checking) {
+      // The running check may have asked just before the decision.
+      _recheckQueued = true;
+      return;
+    }
     setState(() {
       _checking = true;
       if (manual) _error = null;
@@ -575,10 +654,16 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
     if (reg != null &&
         reg.status == RemoteRegistrationStatus.rejected &&
         _rejectionShownFor != reg.requestId) {
+      _recheckQueued = false;
       _rejectionShownFor = reg.requestId;
       _poll?.cancel();
       unawaited(HapticFeedback.heavyImpact());
       await _announceRejection(reg);
+      return;
+    }
+    if (_recheckQueued) {
+      _recheckQueued = false;
+      unawaited(_check());
     }
   }
 
@@ -624,15 +709,14 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
     }
   }
 
-  /// Approved: reload the complex; the session picks "Lengkapi data diri" or
-  /// Beranda without closing the app.
+  /// Approved: reload the complex and open Beranda without closing the app.
   Future<void> _moveOn() async {
     if (_movedOn) return;
     _movedOn = true;
     _poll?.cancel();
     final session = AppSessionScope.maybeOf(context);
     if (session == null) return;
-    final res = await session.hydrateActiveCloudComplex();
+    final res = await session.enterApprovedComplex();
     if (!mounted) return;
     if (res.isFailure) {
       setState(() {
@@ -886,12 +970,61 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
                   ],
                 ),
               ),
+              if (!rejected && session?.cloudAuth != null) ...<Widget>[
+                const SizedBox(height: 12),
+                _DecisionPushCard(session: session!),
+              ],
               const SizedBox(height: 8),
               const AppVersionFooter(),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Whether this phone will be told about the decision, with the button to turn
+/// notifications on when it will not.
+class _DecisionPushCard extends StatelessWidget {
+  const _DecisionPushCard({required this.session});
+
+  final AppSession session;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<String?>(
+      valueListenable: session.cloudAuth!.pushService.tokenListenable,
+      builder: (context, token, _) {
+        if (token == null || token.isEmpty) {
+          return PushActivationCard(
+            session: session,
+            description: context.l10n.regPushPrompt,
+            successMessage: context.l10n.regPushActive,
+          );
+        }
+        return Row(
+          key: const ValueKey<String>('registration_push_active'),
+          children: <Widget>[
+            Icon(
+              Icons.notifications_active_outlined,
+              size: 20,
+              color: AppColors.successText,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                context.l10n.regPushActive,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppColors.textSecondary,
+                  height: 1.35,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

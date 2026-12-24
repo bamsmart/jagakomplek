@@ -206,7 +206,9 @@ class _AdminHousesResidentsSectionState
                           key: const ValueKey<String>('house_edit_block_field'),
                           controller: blockCtrl,
                           textCapitalization: TextCapitalization.characters,
-                          inputFormatters: AppInputFormatters.shortText,
+                          inputFormatters: AppInputFormatters.houseAddress(
+                            AppTextLimits.shortText,
+                          ),
                           decoration: InputDecoration(
                             labelText: ctx.l10n.fieldBlock,
                           ),
@@ -220,7 +222,9 @@ class _AdminHousesResidentsSectionState
                           ),
                           controller: numberCtrl,
                           textCapitalization: TextCapitalization.characters,
-                          inputFormatters: AppInputFormatters.shortText,
+                          inputFormatters: AppInputFormatters.houseAddress(
+                            AppTextLimits.shortText,
+                          ),
                           decoration: InputDecoration(
                             labelText: ctx.l10n.fieldHouseNumber,
                           ),

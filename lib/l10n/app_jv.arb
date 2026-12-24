@@ -1332,5 +1332,12 @@
   "announcementEditedNoPush": "Owahan wis disimpen, nanging notifikasi ora dikirim amarga dina iki wis ana 5 woro-woro utawa acarane wis liwat.",
   "announcementEditNeedsApproval": "Isine ana link utawa nomer. Owahan iki katon ing warga sawise disetujoni pengurus liyane.",
   "announcementDeleteBody": "\"{title}\" ilang saka beranda kabeh warga lan ora bisa dibalekake.",
-  "announcementDeleted": "Woro-woro wis dibusak."
+  "announcementDeleted": "Woro-woro wis dibusak.",
+  "valFillHouseNumber": "Isi nomer omah",
+  "regMemberQuestion": "Panjenengan ing omah iki minangka",
+  "regOccupantQuestion": "Sapa sing manggon ing omah iki?",
+  "regOccupantOwner": "Sing duwe/kulawarga",
+  "regOccupantTenant": "Sing nyewa",
+  "regPushPrompt": "Uripna notifikasi supaya HP iki langsung ngabari yen pengurus nampa utawa nolak pendhaftaran Panjenengan.",
+  "regPushActive": "Notifikasi wis urip. HP iki dikabari yen pengurus wis mutusake."
 }

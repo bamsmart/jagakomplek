@@ -433,6 +433,10 @@ void main() {
           find.byKey(const ValueKey<String>('reg_email_field')),
           'hendro@komplek.id',
         );
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('reg_submit_btn')),
+        );
+        await tester.pumpAndSettle();
         await tester.tap(submitBtn);
         await tester.pumpAndSettle();
         expect(nav.currentRoute, AppRoute.wargaMenunggu);

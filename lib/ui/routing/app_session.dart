@@ -209,6 +209,133 @@ class AppSession extends ChangeNotifier {
   /// Resident complex code passed from `JoinWithCodeView` to `RegisterHouseView`.
   String? activeJoinCode;
 
+  /// Name of the complex behind [activeJoinCode], shown on the house form.
+  String? activeJoinComplexName;
+
+  /// Friendly message for the next screen. Opening a complex rebuilds the whole
+  /// app, so a snack bar shown just before it would never be seen.
+  String? _pendingNotice;
+
+  String? consumePendingNotice() {
+    final notice = _pendingNotice;
+    _pendingNotice = null;
+    return notice;
+  }
+
+  static const String registrationApprovedNotice =
+      'Pendaftaran rumah Anda sudah diterima pengurus. Selamat datang!';
+
+  static String alreadyMemberNotice(String complexName) =>
+      'Anda sudah terdaftar di ${complexName.trim().isEmpty ? 'komplek ini' : complexName.trim()}.';
+
+  /// The signed-in person is an accepted member of the complex on screen.
+  bool get isAcceptedMember {
+    if (!isSignedIn || !hasActiveCloudComplex) return false;
+    final user = _repository.currentUser;
+    return user.hasCommitteeRole ||
+        (user.isApproved && user.houseIds.isNotEmpty);
+  }
+
+  /// [code] is the resident link of the complex this person already lives in.
+  bool isOwnComplexCode(String code) =>
+      isAcceptedMember &&
+      _repository.joinCode.trim().isNotEmpty &&
+      _repository.joinCode.trim().toUpperCase() == code.trim().toUpperCase();
+
+  Future<AppResult<KomplekRepository>>? _enterInFlight;
+
+  /// Loads the complex of a registration that was just accepted and opens its
+  /// home. The waiting screen, a push and an app resume can all notice the
+  /// acceptance at once; they share one run.
+  Future<AppResult<KomplekRepository>> enterApprovedComplex({
+    String notice = registrationApprovedNotice,
+  }) {
+    final running = _enterInFlight;
+    if (running != null) return running;
+    final run = _enterApprovedComplexOnce(
+      notice,
+    ).whenComplete(() => _enterInFlight = null);
+    _enterInFlight = run;
+    return run;
+  }
+
+  Future<AppResult<KomplekRepository>> _enterApprovedComplexOnce(
+    String notice,
+  ) async {
+    // A saved invite link would otherwise reopen the invite screen.
+    final savedCode = _pendingInviteCode;
+    pendingInviteCode = null;
+    inviteAcceptedBeforeSignIn = false;
+    _pendingNotice = notice;
+    final res = await hydrateActiveCloudComplex();
+    if (res.isFailure || !hasActiveCloudComplex) {
+      _pendingNotice = null;
+      pendingInviteCode ??= savedCode;
+    }
+    return res;
+  }
+
+  /// Asks the server whether this account has been accepted (in [complexId],
+  /// when given) and opens the complex if so. Returns false, without touching
+  /// the screen, when it has not.
+  Future<bool> openIfAccepted({
+    String? complexId,
+    String notice = registrationApprovedNotice,
+  }) async {
+    if (_repository.isDemoMode || !isSignedIn) return false;
+    final members = await refreshCloudMemberships();
+    if (_disposed || members.isFailure) return false;
+    final target = (members.valueOrNull ?? const <RemoteComplexMembership>[])
+        .where((m) => complexId == null || m.complexId == complexId)
+        .firstOrNull;
+    if (target == null) return false;
+    // Another caller may have opened it while this one was asking.
+    if (hasActiveCloudComplex &&
+        (complexId == null || _repository.config.complexId == complexId)) {
+      return true;
+    }
+    if (complexId != null && _activeCloudComplexId != complexId) {
+      final rpc = effectiveRpcGateway;
+      if (rpc == null) return false;
+      final switched = await rpc.switchActiveComplex(complexId);
+      if (_disposed || switched.isFailure) return false;
+      await refreshCloudMemberships();
+    }
+    final res = await enterApprovedComplex(notice: notice);
+    return res.isSuccess && hasActiveCloudComplex;
+  }
+
+  /// A push arrived while the app is open: an accepted resident goes to the
+  /// home screen from wherever they are (form, start page, old invite link).
+  Future<void> onPushMessage(Map<String, dynamic> data) async {
+    final type = (data['type'] as String? ?? '').trim().toLowerCase();
+    if (type != 'registration_approved' || hasActiveCloudComplex) return;
+    await openIfAccepted();
+  }
+
+  /// The app came back to the front: catches an acceptance whose push was
+  /// missed or swiped away.
+  Future<void> checkAcceptanceOnResume() async {
+    if (hasActiveCloudComplex ||
+        _restoringCloudSession ||
+        pendingOrRejectedRegistration?.status !=
+            RemoteRegistrationStatus.pending) {
+      return;
+    }
+    await openIfAccepted();
+  }
+
+  /// A notification was tapped while no complex is open yet. Opens the complex
+  /// when the account has been accepted; otherwise returns where to go.
+  Future<AppRoute?> resolvePushWithoutComplex(AppRoute route) async {
+    final wantsHome =
+        route == AppRoute.wargaHome || route == AppRoute.wargaMenunggu;
+    if (!wantsHome) postLoginIntent = route;
+    if (await openIfAccepted()) return null;
+    if (!wantsHome) postLoginIntent = null;
+    return currentHomeRoute;
+  }
+
   /// Tahap 5.4: the rejected registration being corrected ("Ajukan ulang"),
   /// so the house form opens prefilled and resubmits in the same complex.
   RemoteMyRegistration? rejectedRegistration;
@@ -522,6 +649,8 @@ class AppSession extends ChangeNotifier {
       _lastPosTouchUtc = null;
       pendingOrRejectedRegistration = null;
       activeJoinCode = null;
+      activeJoinComplexName = null;
+      _pendingNotice = null;
       rejectedRegistration = null;
       postLoginIntent = null;
       inviteAcceptedBeforeSignIn = false;
@@ -777,6 +906,7 @@ class AppSession extends ChangeNotifier {
         if (profile.hasPendingOrRejectedRegistration) {
           if (profile.registrationJoinCode.isNotEmpty) {
             activeJoinCode = profile.registrationJoinCode;
+            activeJoinComplexName = profile.registrationComplexName;
           }
           pendingOrRejectedRegistration = RemoteMyRegistration(
             requestId: profile.registrationRequestId ?? '',
@@ -1039,16 +1169,13 @@ class AppSession extends ChangeNotifier {
     Map<String, dynamic> myOnboarding = const <String, dynamic>{},
   }) {
     final route = _baseRouteForProfile(profile);
-    // Tahap 5.6: "Lengkapi data diri" once after approval, before Beranda.
-    // Approved committee members who already filled their profile & house on
-    // the invite form land directly on pengurusDashboard unless required fields
-    // are actually missing.
+    // An accepted resident or committee member goes straight home: name and
+    // phone were already asked on the registration form. "Lengkapi data diri"
+    // only comes first when one of those required fields is really missing.
     if (myOnboarding.isNotEmpty) {
       final onboarding = RemoteOnboardingState.fromJson(myOnboarding);
-      if (route == AppRoute.wargaHome && onboarding.needsProfilePage) {
-        return AppRoute.wargaDataDiri;
-      }
-      if (route == AppRoute.pengurusDashboard &&
+      if ((route == AppRoute.wargaHome ||
+              route == AppRoute.pengurusDashboard) &&
           onboarding.needsProfilePage &&
           onboarding.missing.isNotEmpty) {
         return AppRoute.wargaDataDiri;
@@ -1074,6 +1201,18 @@ class AppSession extends ChangeNotifier {
         return AppRoute.satpamHome;
       }
       return AppRoute.satpamMasukShift;
+    }
+    final accepted =
+        profile.committeeRoles.isNotEmpty ||
+        (profile.isApproved && profile.houseIds.isNotEmpty);
+    if (accepted &&
+        profile.joinCode.isNotEmpty &&
+        pendingInviteCode?.trim().toUpperCase() ==
+            profile.joinCode.trim().toUpperCase()) {
+      // The resident link of the complex they already live in.
+      pendingInviteCode = null;
+      inviteAcceptedBeforeSignIn = false;
+      _pendingNotice ??= alreadyMemberNotice(profile.complexName ?? '');
     }
     if (pendingInviteCode != null && pendingInviteCode!.trim().isNotEmpty) {
       return AppRoute.joinInvite;
@@ -2179,6 +2318,8 @@ class AppSession extends ChangeNotifier {
     _lastPosTouchUtc = null;
     pendingOrRejectedRegistration = null;
     activeJoinCode = null;
+    activeJoinComplexName = null;
+    _pendingNotice = null;
     rejectedRegistration = null;
     // The next person on this phone must not inherit a screen or an invite
     // answer that belonged to the account that just signed out. An opened

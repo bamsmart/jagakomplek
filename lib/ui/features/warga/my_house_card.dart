@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
@@ -219,7 +220,9 @@ class _MyHouseSheetState extends State<_MyHouseSheet> {
                   key: const ValueKey<String>('my_house_block_field'),
                   controller: _block,
                   textCapitalization: TextCapitalization.characters,
-                  inputFormatters: AppInputFormatters.shortText,
+                  inputFormatters: AppInputFormatters.houseAddress(
+                    AppTextLimits.shortText,
+                  ),
                   decoration: InputDecoration(
                     labelText: context.l10n.fieldBlock,
                   ),
@@ -231,7 +234,9 @@ class _MyHouseSheetState extends State<_MyHouseSheet> {
                   key: const ValueKey<String>('my_house_number_field'),
                   controller: _number,
                   textCapitalization: TextCapitalization.characters,
-                  inputFormatters: AppInputFormatters.shortText,
+                  inputFormatters: AppInputFormatters.houseAddress(
+                    AppTextLimits.shortText,
+                  ),
                   decoration: InputDecoration(
                     labelText: context.l10n.fieldHouseNumber,
                   ),

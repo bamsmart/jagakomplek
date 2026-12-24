@@ -798,6 +798,9 @@ final class AppTheme {
           borderRadius: BorderRadius.circular(shape.inputRadius),
           borderSide: BorderSide(color: AppColors.dangerBorder, width: 2),
         ),
+        // Without this Flutter cuts an error to one line ("Contoh 12 atau ..."),
+        // which hides the fix in half-width fields such as house number.
+        errorMaxLines: 3,
         errorStyle: TextStyle(
           fontFamily: body,
           fontFamilyFallback: fontFamilyFallback,
