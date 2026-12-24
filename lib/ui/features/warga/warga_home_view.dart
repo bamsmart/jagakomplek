@@ -200,7 +200,13 @@ class WargaHomeView extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
         child: AppStaggeredColumn(
           children: <Widget>[
-            _HomeHeader(profile: profile, bell: bell),
+            Row(
+              children: <Widget>[
+                Expanded(child: profile),
+                const SizedBox(width: 8),
+                bell,
+              ],
+            ),
             const SizedBox(height: 14),
             if (showReviewBanner) ...<Widget>[
               _LegacyReviewBanner(
@@ -315,57 +321,6 @@ class WargaHomeView extends StatelessWidget {
   }
 }
 
-/// Greeting, name and house beside the bell. Ceria sets them on a mint banner
-/// with the drawn houses.
-class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({required this.profile, required this.bell});
-
-  final Widget profile;
-  final Widget bell;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!HouseScene.isEnabled) {
-      return Row(
-        children: <Widget>[
-          Expanded(child: profile),
-          const SizedBox(width: 8),
-          bell,
-        ],
-      );
-    }
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      padding: const EdgeInsets.fromLTRB(16, 12, 12, 0),
-      decoration: BoxDecoration(
-        color: AppColors.action,
-        borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
-        border: AppSpacing.inkOutline,
-        boxShadow: AppShadows.hero,
-      ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            flex: 10,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: profile,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            flex: 11,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: <Widget>[bell, const HouseScene()],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _DuesHeroCard extends StatelessWidget {
   const _DuesHeroCard({
     required this.houseStatus,
@@ -417,6 +372,47 @@ class _DuesHeroCard extends StatelessWidget {
         ? AppColors.accent
         : mutedColor;
 
+    final title = Text(
+      isPaid
+          ? AppStrings.current.heroPaidTitle
+          : paidButPrior
+          ? RupiahFormatter.format(priorArrearsIdr)
+          : isPending
+          ? AppStrings.current.heroPendingTitle
+          : RupiahFormatter.format(totalDueIdr + priorArrearsIdr),
+      key: const ValueKey<String>('home_hero_amount'),
+      style: AppTypography.displayAmount(
+        fontSize: isPending && !paidButPrior ? 22 : 32,
+      ),
+    );
+    // Digits shrink to fit rather than break across two lines.
+    final showsAmount = !isPaid && (paidButPrior || !isPending);
+    final subtitle = Text(
+      key: const ValueKey<String>('home_hero_subtitle'),
+      isPaid
+          ? AppStrings.current.heroPaidSubtitle
+          : paidButPrior
+          ? context.l10n.lmHomePaidButPrior(monthLabel, priorArrearsCount)
+          : hasPrior && !isPending
+          ? context.l10n.lmAllYearsTotal(
+              RupiahFormatter.format(totalDueIdr + priorArrearsIdr),
+              priorArrearsCount + (totalDueIdr > 0 ? 1 : 0),
+            )
+          : isPending
+          ? AppStrings.current.heroPendingSubtitle
+          : totalPaidIdr > 0
+          ? context.l10n.cpPartialPaidSubtitle(
+              RupiahFormatter.format(totalPaidIdr),
+            )
+          : AppStrings.current.heroUnpaidSubtitle(unpaidCount),
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: mutedColor,
+        height: 1.35,
+      ),
+    );
+
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -465,47 +461,11 @@ class _DuesHeroCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  isPaid
-                      ? AppStrings.current.heroPaidTitle
-                      : paidButPrior
-                      ? RupiahFormatter.format(priorArrearsIdr)
-                      : isPending
-                      ? AppStrings.current.heroPendingTitle
-                      : RupiahFormatter.format(totalDueIdr + priorArrearsIdr),
-                  key: const ValueKey<String>('home_hero_amount'),
-                  style: AppTypography.displayAmount(
-                    fontSize: isPending && !paidButPrior ? 22 : 32,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  key: const ValueKey<String>('home_hero_subtitle'),
-                  isPaid
-                      ? AppStrings.current.heroPaidSubtitle
-                      : paidButPrior
-                      ? context.l10n.lmHomePaidButPrior(
-                          monthLabel,
-                          priorArrearsCount,
-                        )
-                      : hasPrior && !isPending
-                      ? context.l10n.lmAllYearsTotal(
-                          RupiahFormatter.format(totalDueIdr + priorArrearsIdr),
-                          priorArrearsCount + (totalDueIdr > 0 ? 1 : 0),
-                        )
-                      : isPending
-                      ? AppStrings.current.heroPendingSubtitle
-                      : totalPaidIdr > 0
-                      ? context.l10n.cpPartialPaidSubtitle(
-                          RupiahFormatter.format(totalPaidIdr),
-                        )
-                      : AppStrings.current.heroUnpaidSubtitle(unpaidCount),
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: mutedColor,
-                    height: 1.35,
-                  ),
+                _HeroSummary(
+                  title: showsAmount
+                      ? FittedBox(fit: BoxFit.scaleDown, child: title)
+                      : title,
+                  subtitle: subtitle,
                 ),
                 const SizedBox(height: 14),
                 InkWell(
@@ -592,6 +552,63 @@ class _DuesHeroCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Amount and explanation of the dues card. Ceria stands its drawn houses
+/// beside them, between the status pill and the progress row, so the drawing
+/// never sits behind text.
+class _HeroSummary extends StatelessWidget {
+  const _HeroSummary({required this.title, required this.subtitle});
+
+  /// Narrowest text column, at normal text size, that still reads well.
+  static const double _minTextWidth = 150;
+
+  final Widget title;
+  final Widget subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[title, const SizedBox(height: 6), subtitle],
+    );
+    if (!HouseScene.isEnabled) return text;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final sceneWidth = (constraints.maxWidth * 0.4).clamp(0.0, 176.0);
+        final textWidth = constraints.maxWidth - sceneWidth - 8;
+        final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        // Small phone or enlarged text: the words get the full width.
+        if (textWidth < _minTextWidth * textScale) return text;
+        return Container(
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: AppColors.heroBorder,
+                width: AppSpacing.cardBorderWidth,
+              ),
+            ),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: text,
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: sceneWidth,
+                child: HouseScene(height: sceneWidth * HouseScene.aspect),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

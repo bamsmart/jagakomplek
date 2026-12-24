@@ -15,6 +15,9 @@ class HouseScene extends StatelessWidget {
   static bool get isEnabled =>
       AppThemeController.instance.variant == AppThemeVariant.ceria;
 
+  /// Height of the drawing for a width of 1.
+  static const double aspect = 112 / 180;
+
   final double height;
 
   @override
