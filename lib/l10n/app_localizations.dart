@@ -7284,6 +7284,354 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Titik tersimpan, tetapi satpam bisa masuk shift tanpa cek lokasi.'**
   String get apStatePausedHint;
+
+  /// No description provided for @termsTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Syarat penggunaan'**
+  String get termsTitle;
+
+  /// No description provided for @termsIntro.
+  ///
+  /// In id, this message translates to:
+  /// **'Sebelum mengirim, setujui aturan ini dulu. Kiriman Anda bisa dilihat warga lain di komplek.'**
+  String get termsIntro;
+
+  /// No description provided for @termsRulePornography.
+  ///
+  /// In id, this message translates to:
+  /// **'Dilarang mengirim pornografi, ketelanjangan, atau kekerasan, termasuk dalam foto.'**
+  String get termsRulePornography;
+
+  /// No description provided for @termsRuleHate.
+  ///
+  /// In id, this message translates to:
+  /// **'Dilarang menghina, mengancam, menipu, atau menyebar kebencian.'**
+  String get termsRuleHate;
+
+  /// No description provided for @termsRulePrivacy.
+  ///
+  /// In id, this message translates to:
+  /// **'Dilarang menyebar data pribadi orang lain tanpa izin.'**
+  String get termsRulePrivacy;
+
+  /// No description provided for @termsConsequence.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengurus bisa menolak foto, menyembunyikan kiriman, dan membatasi pengirim yang melanggar.'**
+  String get termsConsequence;
+
+  /// No description provided for @termsReadFull.
+  ///
+  /// In id, this message translates to:
+  /// **'Baca syarat lengkap'**
+  String get termsReadFull;
+
+  /// No description provided for @termsAccept.
+  ///
+  /// In id, this message translates to:
+  /// **'Saya setuju'**
+  String get termsAccept;
+
+  /// No description provided for @termsLinkCopied.
+  ///
+  /// In id, this message translates to:
+  /// **'Browser tidak terbuka. Alamat syarat penggunaan sudah disalin.'**
+  String get termsLinkCopied;
+
+  /// No description provided for @photoAwaitingReview.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto menunggu moderasi pengurus'**
+  String get photoAwaitingReview;
+
+  /// No description provided for @photoOwnPending.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto Anda menunggu moderasi pengurus. Warga lain belum bisa melihatnya.'**
+  String get photoOwnPending;
+
+  /// No description provided for @photoOwnRejected.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto ditolak pengurus dan tidak ditampilkan. Keluhannya tetap diproses.'**
+  String get photoOwnRejected;
+
+  /// No description provided for @complaintHiddenNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Keluhan ini tidak ditampilkan ke warga lain. Pengurus tetap bisa melihatnya.'**
+  String get complaintHiddenNote;
+
+  /// No description provided for @complaintPhotoFormNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Warga lain baru bisa melihat foto setelah diperiksa pengurus. Foto pornografi atau kekerasan dilarang.'**
+  String get complaintPhotoFormNote;
+
+  /// No description provided for @photoReviewHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto ini belum terlihat warga lain. Periksa dulu isinya.'**
+  String get photoReviewHint;
+
+  /// No description provided for @photoReviewFilter.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto perlu dicek ({count})'**
+  String photoReviewFilter(int count);
+
+  /// No description provided for @photoApproveBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Tampilkan foto'**
+  String get photoApproveBtn;
+
+  /// No description provided for @photoRejectBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Tolak foto'**
+  String get photoRejectBtn;
+
+  /// No description provided for @photoRejectBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto dilepas dari keluhan dan tidak bisa dikembalikan. Keluhannya tetap ada, dan pengirim diberi tahu.'**
+  String get photoRejectBody;
+
+  /// No description provided for @photoShown.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto sekarang terlihat warga.'**
+  String get photoShown;
+
+  /// No description provided for @photoRejected.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto ditolak. Keluhannya tetap ada.'**
+  String get photoRejected;
+
+  /// No description provided for @reportOrBlock.
+  ///
+  /// In id, this message translates to:
+  /// **'Laporkan atau blokir'**
+  String get reportOrBlock;
+
+  /// No description provided for @reportComplaintContent.
+  ///
+  /// In id, this message translates to:
+  /// **'Laporkan keluhan ini'**
+  String get reportComplaintContent;
+
+  /// No description provided for @reportAuthor.
+  ///
+  /// In id, this message translates to:
+  /// **'Laporkan pengirim'**
+  String get reportAuthor;
+
+  /// No description provided for @reportAnnouncement.
+  ///
+  /// In id, this message translates to:
+  /// **'Laporkan pengumuman'**
+  String get reportAnnouncement;
+
+  /// No description provided for @reportDialogIntro.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih alasannya. Pengurus akan memeriksa, dan nama Anda tidak ditampilkan ke mereka.'**
+  String get reportDialogIntro;
+
+  /// No description provided for @reportReasonPornography.
+  ///
+  /// In id, this message translates to:
+  /// **'Pornografi'**
+  String get reportReasonPornography;
+
+  /// No description provided for @reportReasonViolence.
+  ///
+  /// In id, this message translates to:
+  /// **'Kekerasan'**
+  String get reportReasonViolence;
+
+  /// No description provided for @reportReasonHate.
+  ///
+  /// In id, this message translates to:
+  /// **'Hinaan atau kebencian'**
+  String get reportReasonHate;
+
+  /// No description provided for @reportReasonScam.
+  ///
+  /// In id, this message translates to:
+  /// **'Penipuan'**
+  String get reportReasonScam;
+
+  /// No description provided for @reportReasonPersonalData.
+  ///
+  /// In id, this message translates to:
+  /// **'Data pribadi'**
+  String get reportReasonPersonalData;
+
+  /// No description provided for @reportReasonOther.
+  ///
+  /// In id, this message translates to:
+  /// **'Lainnya'**
+  String get reportReasonOther;
+
+  /// No description provided for @reportNoteLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Keterangan (opsional)'**
+  String get reportNoteLabel;
+
+  /// No description provided for @reportSend.
+  ///
+  /// In id, this message translates to:
+  /// **'Kirim laporan'**
+  String get reportSend;
+
+  /// No description provided for @reportSent.
+  ///
+  /// In id, this message translates to:
+  /// **'Laporan terkirim ke pengurus. Terima kasih.'**
+  String get reportSent;
+
+  /// No description provided for @blockAuthor.
+  ///
+  /// In id, this message translates to:
+  /// **'Blokir pengirim'**
+  String get blockAuthor;
+
+  /// No description provided for @blockAuthorBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Keluhan dari {house} tidak akan tampil lagi untuk Anda. Pengirim tidak diberi tahu, dan blokir bisa dibuka lagi di Profil.'**
+  String blockAuthorBody(String house);
+
+  /// No description provided for @blockConfirm.
+  ///
+  /// In id, this message translates to:
+  /// **'Blokir'**
+  String get blockConfirm;
+
+  /// No description provided for @blockDone.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengirim diblokir.'**
+  String get blockDone;
+
+  /// No description provided for @blockedUsersTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Warga yang diblokir'**
+  String get blockedUsersTitle;
+
+  /// No description provided for @blockedUsersEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada yang Anda blokir.'**
+  String get blockedUsersEmpty;
+
+  /// No description provided for @unblock.
+  ///
+  /// In id, this message translates to:
+  /// **'Buka blokir'**
+  String get unblock;
+
+  /// No description provided for @reportsPanelTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Kiriman yang dilaporkan ({count})'**
+  String reportsPanelTitle(int count);
+
+  /// No description provided for @reportsLoadFailed.
+  ///
+  /// In id, this message translates to:
+  /// **'Daftar laporan belum bisa dimuat.'**
+  String get reportsLoadFailed;
+
+  /// No description provided for @reportedComplaint.
+  ///
+  /// In id, this message translates to:
+  /// **'Keluhan'**
+  String get reportedComplaint;
+
+  /// No description provided for @reportedAuthor.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengirim keluhan'**
+  String get reportedAuthor;
+
+  /// No description provided for @reportedAnnouncement.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengumuman'**
+  String get reportedAnnouncement;
+
+  /// No description provided for @reportNoteFromResident.
+  ///
+  /// In id, this message translates to:
+  /// **'Keterangan pelapor: {note}'**
+  String reportNoteFromResident(String note);
+
+  /// No description provided for @reportHideComplaint.
+  ///
+  /// In id, this message translates to:
+  /// **'Sembunyikan keluhan'**
+  String get reportHideComplaint;
+
+  /// No description provided for @reportHideComplaintBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Keluhan tidak tampil lagi ke warga lain. Pengurus, satpam, dan pengirim tetap bisa melihatnya, dan pengirim diberi tahu.'**
+  String get reportHideComplaintBody;
+
+  /// No description provided for @reportRestrictAuthor.
+  ///
+  /// In id, this message translates to:
+  /// **'Batasi pengirim'**
+  String get reportRestrictAuthor;
+
+  /// No description provided for @reportRestrictAuthorBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Semua keluhan bernama dari pengirim ini disembunyikan dari warga lain, termasuk yang baru selama 30 hari. Pengurus tetap menerima keluhannya, dan pengirim diberi tahu.'**
+  String get reportRestrictAuthorBody;
+
+  /// No description provided for @reportDeleteAnnouncement.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus pengumuman'**
+  String get reportDeleteAnnouncement;
+
+  /// No description provided for @reportDeleteAnnouncementBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengumuman dihapus untuk semua warga dan tidak bisa dikembalikan. Pembuatnya diberi tahu.'**
+  String get reportDeleteAnnouncementBody;
+
+  /// No description provided for @reportDismiss.
+  ///
+  /// In id, this message translates to:
+  /// **'Abaikan laporan'**
+  String get reportDismiss;
+
+  /// No description provided for @reportDecided.
+  ///
+  /// In id, this message translates to:
+  /// **'Laporan selesai diproses.'**
+  String get reportDecided;
+
+  /// No description provided for @complaintRestoreBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Tampilkan lagi ke warga'**
+  String get complaintRestoreBtn;
+
+  /// No description provided for @complaintRestored.
+  ///
+  /// In id, this message translates to:
+  /// **'Keluhan tampil lagi ke warga. Batasan pengirimnya dicabut.'**
+  String get complaintRestored;
 }
 
 class _AppLocalizationsDelegate

@@ -993,6 +993,10 @@ void main() {
         await tester.ensureVisible(compSubmitBtn);
         await tester.tap(compSubmitBtn);
         await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey<String>('terms_accept_btn')),
+        );
+        await tester.pumpAndSettle();
 
         final createdComplaint = repo.complaints.first;
         expect(createdComplaint.beforePhotoBytes, isNotNull);

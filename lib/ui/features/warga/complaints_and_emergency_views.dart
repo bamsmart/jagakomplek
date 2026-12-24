@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -12,6 +13,7 @@ import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/content_safety_actions.dart';
 import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
@@ -40,6 +42,36 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
   bool _isAnonymous = false;
   Uint8List? _photoBytes;
   bool _sending = false;
+
+  Future<void> _submit() async {
+    if (_sending || !_formKey.currentState!.validate()) return;
+    // AB-15: cegah kirim dobel karena tombol ditekan berulang.
+    setState(() => _sending = true);
+    final agreed = await ensureTermsAccepted(context, widget.repository);
+    if (!mounted) return;
+    if (!agreed) {
+      setState(() => _sending = false);
+      return;
+    }
+    Future<void>.delayed(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _sending = false);
+    });
+    final messenger = ScaffoldMessenger.of(context);
+    final res = widget.repository.submitComplaint(
+      category: _category,
+      description: _descController.text,
+      isAnonymous: _isAnonymous,
+      beforePhotoBytes: _photoBytes,
+    );
+    if (res.isFailure) {
+      messenger.showSnackBar(SnackBar(content: Text(res.errorOrNull!.message)));
+      return;
+    }
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Laporan diterima pengurus.')),
+    );
+    widget.nav.replaceTop(AppRoute.wargaKeluhan);
+  }
 
   @override
   void dispose() {
@@ -141,6 +173,7 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
               demoSeedTag: 'complaint_before',
               onPhotoChanged: (bytes) => setState(() => _photoBytes = bytes),
             ),
+            ModerationNote(l10n.complaintPhotoFormNote),
             const SizedBox(height: 12),
             AppSurfaceCard(
               child: SwitchListTile.adaptive(
@@ -170,32 +203,7 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
                             minLength: 10,
                           ) ==
                           null
-                  ? () {
-                      if (!_formKey.currentState!.validate()) return;
-                      // AB-15: cegah kirim dobel karena tombol ditekan berulang.
-                      setState(() => _sending = true);
-                      Future<void>.delayed(const Duration(seconds: 3), () {
-                        if (mounted) setState(() => _sending = false);
-                      });
-                      final res = widget.repository.submitComplaint(
-                        category: _category,
-                        description: _descController.text,
-                        isAnonymous: _isAnonymous,
-                        beforePhotoBytes: _photoBytes,
-                      );
-                      if (res.isFailure) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(res.errorOrNull!.message)),
-                        );
-                        return;
-                      }
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Laporan diterima pengurus.'),
-                        ),
-                      );
-                      widget.nav.replaceTop(AppRoute.wargaKeluhan);
-                    }
+                  ? _submit
                   : null,
             ),
           ],
@@ -223,12 +231,25 @@ class ComplaintListView extends StatefulWidget {
 class _ComplaintListViewState extends State<ComplaintListView> {
   /// null = Semua.
   ComplaintStatus? _filter;
+  bool _loadedBlocks = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Server sudah menyaring blokir untuk warga biasa. Pengurus menerima semua
+    // keluhan, jadi daftar blokirnya dimuat untuk disaring di halaman ini.
+    if (_loadedBlocks || !widget.repository.currentUser.hasCommitteeRole) {
+      return;
+    }
+    _loadedBlocks = true;
+    unawaited(contentSafetyBackendOf(context, widget.repository).load());
+  }
 
   @override
   Widget build(BuildContext context) {
     final repository = widget.repository;
     final nav = widget.nav;
-    final all = repository.complaints;
+    final all = repository.residentComplaints;
     int count(ComplaintStatus s) => all.where((c) => c.status == s).length;
     final complaints = _filter == null
         ? all
@@ -372,7 +393,11 @@ class _ComplaintListViewState extends State<ComplaintListView> {
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
-                                'Dilaporkan ${WibDateTime.formatDayMonthYear(c.createdAtWib)} · ${c.hasBeforePhoto ? (c.hasAfterPhoto ? 'Foto before + after' : 'Foto before tersedia') : (c.hasAfterPhoto ? 'Foto after tersedia' : 'Tanpa foto')}',
+                                'Dilaporkan ${WibDateTime.formatDayMonthYear(c.createdAtWib)} · ${repository.isComplaintPhotoHeld(c)
+                                    ? l10n.photoAwaitingReview
+                                    : c.hasBeforePhoto
+                                    ? (c.hasAfterPhoto ? 'Foto before + after' : 'Foto before tersedia')
+                                    : (c.hasAfterPhoto ? 'Foto after tersedia' : 'Tanpa foto')}',
                                 style: TextStyle(
                                   fontSize: 14,
                                   color: AppColors.textSecondary,

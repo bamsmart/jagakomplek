@@ -94,6 +94,16 @@ SELECT is(
         'current_app_user_id',
         'current_pending_user_id',
         'current_user_complex_id',
+        -- 0134: moderasi foto keluhan, lapor, blokir, syarat penggunaan
+        'accept_terms',
+        'block_complaint_author',
+        'decide_content_report',
+        'get_my_content_safety',
+        'list_content_reports',
+        'moderate_complaint_photo',
+        'restore_complaint',
+        'submit_content_report',
+        'unblock_user',
         -- 0131: titik lokasi absen satpam
         -- 0132: tiket selfie absen
         'begin_check_in_selfie',

@@ -14,6 +14,7 @@ import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/announcement_safety_note.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/content_safety_actions.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
@@ -23,6 +24,7 @@ import 'package:jaga_komplek/ui/features/pengurus/admin_legacy_migration_view.da
 import 'package:jaga_komplek/ui/features/pengurus/committee_access_card.dart';
 import 'package:jaga_komplek/ui/features/pengurus/committee_handover_card.dart';
 import 'package:jaga_komplek/ui/features/pengurus/complex_name_card.dart';
+import 'package:jaga_komplek/ui/features/pengurus/content_moderation_cards.dart';
 import 'package:jaga_komplek/ui/features/pengurus/excel_house_importer.dart';
 import 'package:jaga_komplek/ui/features/pengurus/patrol_qr_stickers_view.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
@@ -46,6 +48,7 @@ class _AdminComplaintsAnnouncementsSectionState
     extends State<AdminComplaintsAnnouncementsSection> {
   String _tab = 'Keluhan';
   ComplaintStatus? _statusFilter;
+  bool _photoReviewOnly = false;
   final _annTitleCtrl = TextEditingController();
   final _annBodyCtrl = TextEditingController();
   String _audience = 'Semua warga';
@@ -238,7 +241,11 @@ class _AdminComplaintsAnnouncementsSectionState
   Widget build(BuildContext context) {
     final repo = widget.repository;
     final isAuditor = repo.currentUser.isReadOnlyCommittee;
+    final photosToReview = isAuditor
+        ? 0
+        : repo.complaints.where((c) => c.needsPhotoReview).length;
     final filteredComplaints = repo.complaints.where((c) {
+      if (_photoReviewOnly && photosToReview > 0) return c.needsPhotoReview;
       if (_statusFilter == null) return true;
       return c.status == _statusFilter;
     }).toList();
@@ -257,11 +264,19 @@ class _AdminComplaintsAnnouncementsSectionState
           }).toList(),
         ),
         const SizedBox(height: 12),
+        if (!isAuditor) ContentReportsPanel(repository: repo),
         if (_tab == 'Keluhan') ...<Widget>[
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: <Widget>[
+              if (photosToReview > 0)
+                FilterChip(
+                  key: const ValueKey<String>('photo_review_filter'),
+                  label: Text(context.l10n.photoReviewFilter(photosToReview)),
+                  selected: _photoReviewOnly,
+                  onSelected: (v) => setState(() => _photoReviewOnly = v),
+                ),
               ChoiceChip(
                 label: const Text('Semua'),
                 selected: _statusFilter == null,
@@ -393,6 +408,12 @@ class _AdminComplaintsAnnouncementsSectionState
                         },
                       ),
                     ],
+                    if (!isAuditor)
+                      ComplaintModeration(
+                        key: ValueKey<String>('moderation_${c.id}'),
+                        repository: repo,
+                        complaint: c,
+                      ),
                     if (c.status != ComplaintStatus.resolved && !isAuditor)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
@@ -485,7 +506,12 @@ class _AdminComplaintsAnnouncementsSectionState
                     FilledButton.icon(
                       onPressed: isAuditor
                           ? null
-                          : () {
+                          : () async {
+                              final agreed = await ensureTermsAccepted(
+                                context,
+                                repo,
+                              );
+                              if (!agreed || !context.mounted) return;
                               final res = repo.publishAnnouncement(
                                 title: _annTitleCtrl.text,
                                 body: _annBodyCtrl.text,

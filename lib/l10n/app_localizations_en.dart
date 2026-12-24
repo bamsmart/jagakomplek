@@ -4345,4 +4345,202 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get apStatePausedHint =>
       'Points are kept, but guards can start a shift without a location check.';
+
+  @override
+  String get termsTitle => 'Terms of use';
+
+  @override
+  String get termsIntro =>
+      'Agree to these rules before you post. Other residents in your complex can see your posts.';
+
+  @override
+  String get termsRulePornography =>
+      'No pornography, nudity or violence, including in photos.';
+
+  @override
+  String get termsRuleHate => 'No insults, threats, scams or hate speech.';
+
+  @override
+  String get termsRulePrivacy =>
+      'Do not share other people\'s personal data without permission.';
+
+  @override
+  String get termsConsequence =>
+      'The committee can reject photos, hide posts and restrict people who break the rules.';
+
+  @override
+  String get termsReadFull => 'Read the full terms';
+
+  @override
+  String get termsAccept => 'I agree';
+
+  @override
+  String get termsLinkCopied =>
+      'The browser did not open. The terms link was copied.';
+
+  @override
+  String get photoAwaitingReview => 'Photo awaiting committee review';
+
+  @override
+  String get photoOwnPending =>
+      'Your photo is awaiting committee review. Other residents cannot see it yet.';
+
+  @override
+  String get photoOwnRejected =>
+      'The committee rejected the photo, so it is not shown. The complaint is still being handled.';
+
+  @override
+  String get complaintHiddenNote =>
+      'This complaint is not shown to other residents. The committee can still see it.';
+
+  @override
+  String get complaintPhotoFormNote =>
+      'Other residents see the photo only after the committee reviews it. Pornographic or violent photos are not allowed.';
+
+  @override
+  String get photoReviewHint =>
+      'Other residents cannot see this photo yet. Check it first.';
+
+  @override
+  String photoReviewFilter(int count) {
+    return 'Photos to review ($count)';
+  }
+
+  @override
+  String get photoApproveBtn => 'Show photo';
+
+  @override
+  String get photoRejectBtn => 'Reject photo';
+
+  @override
+  String get photoRejectBody =>
+      'The photo is removed from the complaint and cannot be restored. The complaint stays, and the sender is notified.';
+
+  @override
+  String get photoShown => 'Residents can now see the photo.';
+
+  @override
+  String get photoRejected => 'Photo rejected. The complaint stays.';
+
+  @override
+  String get reportOrBlock => 'Report or block';
+
+  @override
+  String get reportComplaintContent => 'Report this complaint';
+
+  @override
+  String get reportAuthor => 'Report the sender';
+
+  @override
+  String get reportAnnouncement => 'Report announcement';
+
+  @override
+  String get reportDialogIntro =>
+      'Pick a reason. The committee will review it, and your name is not shown to them.';
+
+  @override
+  String get reportReasonPornography => 'Pornography';
+
+  @override
+  String get reportReasonViolence => 'Violence';
+
+  @override
+  String get reportReasonHate => 'Insults or hate';
+
+  @override
+  String get reportReasonScam => 'Scam';
+
+  @override
+  String get reportReasonPersonalData => 'Personal data';
+
+  @override
+  String get reportReasonOther => 'Other';
+
+  @override
+  String get reportNoteLabel => 'Details (optional)';
+
+  @override
+  String get reportSend => 'Send report';
+
+  @override
+  String get reportSent => 'Report sent to the committee. Thank you.';
+
+  @override
+  String get blockAuthor => 'Block the sender';
+
+  @override
+  String blockAuthorBody(String house) {
+    return 'You will no longer see complaints from $house. The sender is not told, and you can unblock them in Profile.';
+  }
+
+  @override
+  String get blockConfirm => 'Block';
+
+  @override
+  String get blockDone => 'Sender blocked.';
+
+  @override
+  String get blockedUsersTitle => 'Blocked residents';
+
+  @override
+  String get blockedUsersEmpty => 'You have not blocked anyone.';
+
+  @override
+  String get unblock => 'Unblock';
+
+  @override
+  String reportsPanelTitle(int count) {
+    return 'Reported posts ($count)';
+  }
+
+  @override
+  String get reportsLoadFailed => 'Reports could not be loaded.';
+
+  @override
+  String get reportedComplaint => 'Complaint';
+
+  @override
+  String get reportedAuthor => 'Complaint sender';
+
+  @override
+  String get reportedAnnouncement => 'Announcement';
+
+  @override
+  String reportNoteFromResident(String note) {
+    return 'Reporter\'s note: $note';
+  }
+
+  @override
+  String get reportHideComplaint => 'Hide complaint';
+
+  @override
+  String get reportHideComplaintBody =>
+      'Other residents will no longer see the complaint. The committee, guards and sender still can, and the sender is notified.';
+
+  @override
+  String get reportRestrictAuthor => 'Restrict sender';
+
+  @override
+  String get reportRestrictAuthorBody =>
+      'All named complaints from this sender are hidden from other residents, including new ones for 30 days. The committee still receives them, and the sender is notified.';
+
+  @override
+  String get reportDeleteAnnouncement => 'Delete announcement';
+
+  @override
+  String get reportDeleteAnnouncementBody =>
+      'The announcement is deleted for everyone and cannot be restored. Its author is notified.';
+
+  @override
+  String get reportDismiss => 'Dismiss report';
+
+  @override
+  String get reportDecided => 'Report handled.';
+
+  @override
+  String get complaintRestoreBtn => 'Show to residents again';
+
+  @override
+  String get complaintRestored =>
+      'Residents can see the complaint again. The sender\'s restriction is lifted.';
 }

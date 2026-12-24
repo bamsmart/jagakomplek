@@ -13,6 +13,7 @@ import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/content_safety_actions.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
@@ -275,7 +276,13 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                   : Icons.event_available_outlined,
               onPressed: !canRate || _stars.isEmpty
                   ? null
-                  : () {
+                  : () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      final agreed = await ensureTermsAccepted(
+                        context,
+                        widget.repository,
+                      );
+                      if (!agreed || !mounted) return;
                       final res = widget.repository.submitGuardRatings(
                         starsByGuardId: _stars,
                         commentsByGuardId: <String, String>{
@@ -284,7 +291,7 @@ class _GuardRatingViewState extends State<GuardRatingView> {
                               e.key: e.value.text.trim(),
                         },
                       );
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      messenger.showSnackBar(
                         SnackBar(
                           content: Text(
                             res.isSuccess
@@ -656,6 +663,18 @@ class HouseProfileView extends StatelessWidget {
                   icon: Icons.privacy_tip_outlined,
                   label: context.l10n.menuPrivacyPolicy,
                   onTap: () => openPrivacyPolicy(context),
+                ),
+                _MenuRow(
+                  key: const ValueKey<String>('profile_terms_row'),
+                  icon: Icons.gavel_outlined,
+                  label: context.l10n.termsTitle,
+                  onTap: () => openTerms(context),
+                ),
+                _MenuRow(
+                  key: const ValueKey<String>('profile_blocked_row'),
+                  icon: Icons.block,
+                  label: context.l10n.blockedUsersTitle,
+                  onTap: () => showBlockedUsers(context, repository),
                 ),
               ],
             ),

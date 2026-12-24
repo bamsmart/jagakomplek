@@ -4336,4 +4336,203 @@ class AppLocalizationsBew extends AppLocalizations {
   @override
   String get apStatePausedHint =>
       'Titik kesimpen, tapi satpam bisa masuk shift tanpa cek lokasi.';
+
+  @override
+  String get termsTitle => 'Syarat pemakéan';
+
+  @override
+  String get termsIntro =>
+      'Sebelom ngirim, setujuin dulu nih aturan. Kiriman ente bisa diliat warga laen di komplek.';
+
+  @override
+  String get termsRulePornography =>
+      'Kagak boleh ngirim pornografi, telanjang, ape kekerasan, termasuk di poto.';
+
+  @override
+  String get termsRuleHate =>
+      'Kagak boleh ngehina, ngancem, nipu, ape nyebar kebencian.';
+
+  @override
+  String get termsRulePrivacy =>
+      'Kagak boleh nyebar data pribadi orang laen kalo kagak ade ijin.';
+
+  @override
+  String get termsConsequence =>
+      'Pengurus bisa nolak poto, ngumpetin kiriman, ame ngebatesin pengirim nyang ngelanggar.';
+
+  @override
+  String get termsReadFull => 'Baca syarat lengkapnye';
+
+  @override
+  String get termsAccept => 'Aye setuju';
+
+  @override
+  String get termsLinkCopied =>
+      'Browser kagak kebuka. Alamat syarat pemakéan udeh disalin.';
+
+  @override
+  String get photoAwaitingReview => 'Poto nungguin moderasi pengurus';
+
+  @override
+  String get photoOwnPending =>
+      'Poto ente lagi nungguin moderasi pengurus. Warga laen belon bisa ngeliat.';
+
+  @override
+  String get photoOwnRejected =>
+      'Poto ditolak pengurus, jadi kagak ditampilin. Keluhannye tetep diproses.';
+
+  @override
+  String get complaintHiddenNote =>
+      'Keluhan ini kagak ditampilin ke warga laen. Pengurus tetep bisa ngeliat.';
+
+  @override
+  String get complaintPhotoFormNote =>
+      'Warga laen baru bisa ngeliat poto abis diperiksa pengurus. Poto pornografi ape kekerasan kagak boleh.';
+
+  @override
+  String get photoReviewHint =>
+      'Poto ini belon keliatan ame warga laen. Periksa dulu isinye.';
+
+  @override
+  String photoReviewFilter(int count) {
+    return 'Poto kudu dicek ($count)';
+  }
+
+  @override
+  String get photoApproveBtn => 'Tampilin poto';
+
+  @override
+  String get photoRejectBtn => 'Tolak poto';
+
+  @override
+  String get photoRejectBody =>
+      'Poto dicopot dari keluhan dan kagak bisa dibalikin. Keluhannye tetep ade, pengirimnye dikasi tau.';
+
+  @override
+  String get photoShown => 'Poto sekarang udeh keliatan ame warga.';
+
+  @override
+  String get photoRejected => 'Poto ditolak. Keluhannye tetep ade.';
+
+  @override
+  String get reportOrBlock => 'Laporin ape blokir';
+
+  @override
+  String get reportComplaintContent => 'Laporin keluhan ini';
+
+  @override
+  String get reportAuthor => 'Laporin pengirimnye';
+
+  @override
+  String get reportAnnouncement => 'Laporin pengumuman';
+
+  @override
+  String get reportDialogIntro =>
+      'Pilih alesannye. Pengurus bakal meriksa, nama ente kagak ditampilin.';
+
+  @override
+  String get reportReasonPornography => 'Pornografi';
+
+  @override
+  String get reportReasonViolence => 'Kekerasan';
+
+  @override
+  String get reportReasonHate => 'Hinaan ape kebencian';
+
+  @override
+  String get reportReasonScam => 'Penipuan';
+
+  @override
+  String get reportReasonPersonalData => 'Data pribadi';
+
+  @override
+  String get reportReasonOther => 'Laennye';
+
+  @override
+  String get reportNoteLabel => 'Keterangan (kalo ade)';
+
+  @override
+  String get reportSend => 'Kirim laporan';
+
+  @override
+  String get reportSent => 'Laporan udeh dikirim ke pengurus. Makasih.';
+
+  @override
+  String get blockAuthor => 'Blokir pengirimnye';
+
+  @override
+  String blockAuthorBody(String house) {
+    return 'Keluhan dari $house kagak bakal nongol lagi buat ente. Pengirimnye kagak dikasi tau, blokirnye bisa dibuka lagi di Profil.';
+  }
+
+  @override
+  String get blockConfirm => 'Blokir';
+
+  @override
+  String get blockDone => 'Pengirimnye udeh diblokir.';
+
+  @override
+  String get blockedUsersTitle => 'Warga nyang diblokir';
+
+  @override
+  String get blockedUsersEmpty => 'Belon ade nyang ente blokir.';
+
+  @override
+  String get unblock => 'Buka blokir';
+
+  @override
+  String reportsPanelTitle(int count) {
+    return 'Kiriman nyang dilaporin ($count)';
+  }
+
+  @override
+  String get reportsLoadFailed => 'Daptar laporan belon bisa dimuat.';
+
+  @override
+  String get reportedComplaint => 'Keluhan';
+
+  @override
+  String get reportedAuthor => 'Pengirim keluhan';
+
+  @override
+  String get reportedAnnouncement => 'Pengumuman';
+
+  @override
+  String reportNoteFromResident(String note) {
+    return 'Keterangan pelapor: $note';
+  }
+
+  @override
+  String get reportHideComplaint => 'Umpetin keluhan';
+
+  @override
+  String get reportHideComplaintBody =>
+      'Keluhan kagak nongol lagi ke warga laen. Pengurus, satpam, ame pengirimnye tetep bisa ngeliat, pengirimnye dikasi tau.';
+
+  @override
+  String get reportRestrictAuthor => 'Batesin pengirim';
+
+  @override
+  String get reportRestrictAuthorBody =>
+      'Semua keluhan pake nama dari pengirim ini diumpetin dari warga laen, termasuk nyang baru selama 30 ari. Pengurus tetep nerima keluhannye, pengirimnye dikasi tau.';
+
+  @override
+  String get reportDeleteAnnouncement => 'Apus pengumuman';
+
+  @override
+  String get reportDeleteAnnouncementBody =>
+      'Pengumuman diapus buat semua warga dan kagak bisa dibalikin. Nyang bikin dikasi tau.';
+
+  @override
+  String get reportDismiss => 'Cuekin laporan';
+
+  @override
+  String get reportDecided => 'Laporan udeh beres diproses.';
+
+  @override
+  String get complaintRestoreBtn => 'Tampilin lagi ke warga';
+
+  @override
+  String get complaintRestored =>
+      'Keluhan nongol lagi ke warga. Batesan pengirimnye dicabut.';
 }

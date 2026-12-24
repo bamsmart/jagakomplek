@@ -6,8 +6,11 @@ Teks resminya ada di halaman web. Ubah di sana, bukan di dokumen ini, dan perbar
 |---|---|---|
 | Kebijakan privasi | `web/kebijakan-privasi.html` | https://jaga-komplek-pwa.bamsmart-id.workers.dev/kebijakan-privasi |
 | Hapus akun | `web/hapus-akun.html` | https://jaga-komplek-pwa.bamsmart-id.workers.dev/hapus-akun |
+| Syarat penggunaan | `web/syarat-penggunaan.html` | https://jaga-komplek-pwa.bamsmart-id.workers.dev/syarat-penggunaan |
 
-Keduanya ikut terbit bersama web lewat `deploy.yml`. Link kebijakan privasi di aplikasi ada di layar masuk, profil rumah, dan profil satpam (`PrivacyPolicyLink`).
+Semuanya ikut terbit bersama web lewat `deploy.yml`. Link kebijakan privasi di aplikasi ada di layar masuk, profil rumah, dan profil satpam (`PrivacyPolicyLink`).
+
+Bila isi syarat penggunaan berubah, ubah juga `currentTermsVersion` di `lib/domain/models/content_safety.dart` sesuai tanggal berlakunya, supaya aplikasi meminta persetujuan lagi.
 
 Perbarui halaman kebijakan bila aplikasi mulai mengumpulkan data baru, meminta izin HP baru, memakai penyedia layanan baru, atau mengubah lama simpan data.
 

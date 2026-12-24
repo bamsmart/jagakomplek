@@ -2086,5 +2086,83 @@
   "apRuleTurnedOff": "\"{rule}\" mati.",
   "@apRuleTurnedOff": {"placeholders": {"rule": {"type": "String"}}},
   "apStatePaused": "Dimatikan",
-  "apStatePausedHint": "Titik tersimpan, tetapi satpam bisa masuk shift tanpa cek lokasi."
+  "apStatePausedHint": "Titik tersimpan, tetapi satpam bisa masuk shift tanpa cek lokasi.",
+  "termsTitle": "Syarat penggunaan",
+  "termsIntro": "Sebelum mengirim, setujui aturan ini dulu. Kiriman Anda bisa dilihat warga lain di komplek.",
+  "termsRulePornography": "Dilarang mengirim pornografi, ketelanjangan, atau kekerasan, termasuk dalam foto.",
+  "termsRuleHate": "Dilarang menghina, mengancam, menipu, atau menyebar kebencian.",
+  "termsRulePrivacy": "Dilarang menyebar data pribadi orang lain tanpa izin.",
+  "termsConsequence": "Pengurus bisa menolak foto, menyembunyikan kiriman, dan membatasi pengirim yang melanggar.",
+  "termsReadFull": "Baca syarat lengkap",
+  "termsAccept": "Saya setuju",
+  "termsLinkCopied": "Browser tidak terbuka. Alamat syarat penggunaan sudah disalin.",
+  "photoAwaitingReview": "Foto menunggu moderasi pengurus",
+  "photoOwnPending": "Foto Anda menunggu moderasi pengurus. Warga lain belum bisa melihatnya.",
+  "photoOwnRejected": "Foto ditolak pengurus dan tidak ditampilkan. Keluhannya tetap diproses.",
+  "complaintHiddenNote": "Keluhan ini tidak ditampilkan ke warga lain. Pengurus tetap bisa melihatnya.",
+  "complaintPhotoFormNote": "Warga lain baru bisa melihat foto setelah diperiksa pengurus. Foto pornografi atau kekerasan dilarang.",
+  "photoReviewHint": "Foto ini belum terlihat warga lain. Periksa dulu isinya.",
+  "photoReviewFilter": "Foto perlu dicek ({count})",
+  "@photoReviewFilter": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "photoApproveBtn": "Tampilkan foto",
+  "photoRejectBtn": "Tolak foto",
+  "photoRejectBody": "Foto dilepas dari keluhan dan tidak bisa dikembalikan. Keluhannya tetap ada, dan pengirim diberi tahu.",
+  "photoShown": "Foto sekarang terlihat warga.",
+  "photoRejected": "Foto ditolak. Keluhannya tetap ada.",
+  "reportOrBlock": "Laporkan atau blokir",
+  "reportComplaintContent": "Laporkan keluhan ini",
+  "reportAuthor": "Laporkan pengirim",
+  "reportAnnouncement": "Laporkan pengumuman",
+  "reportDialogIntro": "Pilih alasannya. Pengurus akan memeriksa, dan nama Anda tidak ditampilkan ke mereka.",
+  "reportReasonPornography": "Pornografi",
+  "reportReasonViolence": "Kekerasan",
+  "reportReasonHate": "Hinaan atau kebencian",
+  "reportReasonScam": "Penipuan",
+  "reportReasonPersonalData": "Data pribadi",
+  "reportReasonOther": "Lainnya",
+  "reportNoteLabel": "Keterangan (opsional)",
+  "reportSend": "Kirim laporan",
+  "reportSent": "Laporan terkirim ke pengurus. Terima kasih.",
+  "blockAuthor": "Blokir pengirim",
+  "blockAuthorBody": "Keluhan dari {house} tidak akan tampil lagi untuk Anda. Pengirim tidak diberi tahu, dan blokir bisa dibuka lagi di Profil.",
+  "@blockAuthorBody": {
+    "placeholders": {
+      "house": { "type": "String" }
+    }
+  },
+  "blockConfirm": "Blokir",
+  "blockDone": "Pengirim diblokir.",
+  "blockedUsersTitle": "Warga yang diblokir",
+  "blockedUsersEmpty": "Belum ada yang Anda blokir.",
+  "unblock": "Buka blokir",
+  "reportsPanelTitle": "Kiriman yang dilaporkan ({count})",
+  "@reportsPanelTitle": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "reportsLoadFailed": "Daftar laporan belum bisa dimuat.",
+  "reportedComplaint": "Keluhan",
+  "reportedAuthor": "Pengirim keluhan",
+  "reportedAnnouncement": "Pengumuman",
+  "reportNoteFromResident": "Keterangan pelapor: {note}",
+  "@reportNoteFromResident": {
+    "placeholders": {
+      "note": { "type": "String" }
+    }
+  },
+  "reportHideComplaint": "Sembunyikan keluhan",
+  "reportHideComplaintBody": "Keluhan tidak tampil lagi ke warga lain. Pengurus, satpam, dan pengirim tetap bisa melihatnya, dan pengirim diberi tahu.",
+  "reportRestrictAuthor": "Batasi pengirim",
+  "reportRestrictAuthorBody": "Semua keluhan bernama dari pengirim ini disembunyikan dari warga lain, termasuk yang baru selama 30 hari. Pengurus tetap menerima keluhannya, dan pengirim diberi tahu.",
+  "reportDeleteAnnouncement": "Hapus pengumuman",
+  "reportDeleteAnnouncementBody": "Pengumuman dihapus untuk semua warga dan tidak bisa dikembalikan. Pembuatnya diberi tahu.",
+  "reportDismiss": "Abaikan laporan",
+  "reportDecided": "Laporan selesai diproses.",
+  "complaintRestoreBtn": "Tampilkan lagi ke warga",
+  "complaintRestored": "Keluhan tampil lagi ke warga. Batasan pengirimnya dicabut."
 }

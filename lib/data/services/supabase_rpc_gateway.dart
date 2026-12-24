@@ -13,6 +13,7 @@ import 'package:jaga_komplek/domain/models/check_in_point_models.dart';
 import 'package:jaga_komplek/domain/models/committee_access.dart';
 import 'package:jaga_komplek/domain/models/committee_handover.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
+import 'package:jaga_komplek/domain/models/content_safety.dart';
 import 'package:jaga_komplek/domain/models/guard_analytics_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/legacy_migration_models.dart';
@@ -984,6 +985,11 @@ final class SupabaseErrorMapper {
 
   /// Codes whose server hint is clearer than a fixed message (0118).
   static const List<(String, String)> _hintFirstErrors = <(String, String)>[
+    // 0134: moderasi foto keluhan, lapor, blokir.
+    ('PHOTO_NOT_AVAILABLE', 'Foto keluhan ini sudah tidak ada.'),
+    ('REPORT_TARGET_GONE', 'Kiriman ini sudah tidak ada.'),
+    ('SELF_REPORT', 'Ini kiriman Anda sendiri.'),
+    ('INVALID_REPORT', 'Pilih alasan laporan dulu.'),
     // REASON_REQUIRED is raised by several RPCs (cancel, legacy correction,
     // dispute, dispute rejection) with a hint that names the right minimum;
     // REJECT_REASON_REQUIRED contains it, so it must be matched first.
@@ -3294,6 +3300,101 @@ class SupabaseRpcGateway {
         'p_complaint_id': complaintId,
         'p_reason': reason,
       });
+    });
+  }
+
+  /// 0134: menampilkan foto keluhan ke warga, atau menolaknya.
+  Future<AppResult<void>> moderateComplaintPhoto({
+    required String complaintId,
+    required bool approve,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('moderate_complaint_photo', <String, dynamic>{
+        'p_complaint_id': complaintId,
+        'p_approve': approve,
+      });
+    });
+  }
+
+  /// 0134: melaporkan keluhan, pengirimnya, atau pengumuman ke pengurus.
+  Future<AppResult<void>> submitContentReport({
+    required ContentReportTarget target,
+    required String targetId,
+    required ContentReportReason reason,
+    String note = '',
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('submit_content_report', <String, dynamic>{
+        'p_target_type': target.serverCode,
+        'p_target_id': targetId,
+        'p_reason': reason.serverCode,
+        'p_note': note,
+      });
+    });
+  }
+
+  Future<AppResult<List<ContentReport>>> listContentReports() {
+    return _guard(() async {
+      final rows = await _transport.callRpcList(
+        'list_content_reports',
+        const <String, dynamic>{},
+      );
+      return rows.map(ContentReport.fromJson).toList();
+    });
+  }
+
+  Future<AppResult<void>> decideContentReport({
+    required String reportId,
+    required bool remove,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('decide_content_report', <String, dynamic>{
+        'p_report_id': reportId,
+        'p_remove': remove,
+      });
+    });
+  }
+
+  /// Menampilkan lagi keluhan yang disembunyikan (0134).
+  Future<AppResult<void>> restoreComplaint(String complaintId) {
+    return _guard(() async {
+      await _transport.callRpc('restore_complaint', <String, dynamic>{
+        'p_complaint_id': complaintId,
+      });
+    });
+  }
+
+  Future<AppResult<void>> blockComplaintAuthor(String complaintId) {
+    return _guard(() async {
+      await _transport.callRpc('block_complaint_author', <String, dynamic>{
+        'p_complaint_id': complaintId,
+      });
+    });
+  }
+
+  Future<AppResult<void>> unblockUser(String userId) {
+    return _guard(() async {
+      await _transport.callRpc('unblock_user', <String, dynamic>{
+        'p_user_id': userId,
+      });
+    });
+  }
+
+  Future<AppResult<void>> acceptTerms(String version) {
+    return _guard(() async {
+      await _transport.callRpc('accept_terms', <String, dynamic>{
+        'p_version': version,
+      });
+    });
+  }
+
+  Future<AppResult<ContentSafetyState>> getMyContentSafety() {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'get_my_content_safety',
+        const <String, dynamic>{},
+      );
+      return ContentSafetyState.fromJson(res);
     });
   }
 

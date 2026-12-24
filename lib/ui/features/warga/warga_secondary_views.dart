@@ -10,10 +10,12 @@ import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
+import 'package:jaga_komplek/domain/models/content_safety.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/announcement_safety_note.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/content_safety_actions.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/payment_proof_viewer.dart';
@@ -661,7 +663,12 @@ class ComplaintDetailView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (repository.complaints.isEmpty) {
+    final visible = repository.residentComplaints;
+    final targetId = repository.selectedComplaintId;
+    final c = targetId == null
+        ? visible.firstOrNull
+        : visible.where((item) => item.id == targetId).firstOrNull;
+    if (c == null) {
       return WargaShell(
         nav: nav,
         title: context.l10n.complaintDetailTitle,
@@ -680,11 +687,9 @@ class ComplaintDetailView extends StatelessWidget {
         ),
       );
     }
-    final targetId = repository.selectedComplaintId;
-    final c = repository.complaints.firstWhere(
-      (item) => item.id == targetId,
-      orElse: () => repository.complaints.first,
-    );
+    final l10n = context.l10n;
+    final own = repository.isOwnComplaint(c);
+    final photoHeld = repository.isComplaintPhotoHeld(c);
 
     return WargaShell(
       nav: nav,
@@ -718,6 +723,12 @@ class ComplaintDetailView extends StatelessWidget {
                             ? SemanticTone.success
                             : SemanticTone.warning,
                       ),
+                      if (!own && !c.isAnonymous)
+                        ComplaintSafetyMenu(
+                          repository: repository,
+                          complaint: c,
+                          onBlocked: nav.pop,
+                        ),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -768,7 +779,7 @@ class ComplaintDetailView extends StatelessWidget {
                             (c.afterPhotoPath != null &&
                                 c.afterPhotoPath!.isNotEmpty);
                         final galleryItems = <PhotoGalleryItem>[
-                          if (hasBefore)
+                          if (hasBefore && !photoHeld)
                             PhotoGalleryItem(
                               title: 'Foto sebelum · ${c.category.label}',
                               subtitle: c.description,
@@ -790,7 +801,9 @@ class ComplaintDetailView extends StatelessWidget {
                         ];
                         return Row(
                           children: <Widget>[
-                            if (hasBefore)
+                            if (hasBefore && photoHeld)
+                              const Expanded(child: HeldPhotoTile()),
+                            if (hasBefore && !photoHeld)
                               Expanded(
                                 child: AppPhotoThumbnail(
                                   height: 112,
@@ -819,7 +832,9 @@ class ComplaintDetailView extends StatelessWidget {
                                   onTap: () => AppPhotoViewerDialog.show(
                                     context,
                                     items: galleryItems,
-                                    initialIndex: hasBefore ? 1 : 0,
+                                    initialIndex: hasBefore && !photoHeld
+                                        ? 1
+                                        : 0,
                                   ),
                                 ),
                               ),
@@ -828,6 +843,12 @@ class ComplaintDetailView extends StatelessWidget {
                       },
                     ),
                   ],
+                  if (own && c.needsPhotoReview)
+                    ModerationNote(l10n.photoOwnPending),
+                  if (own &&
+                      c.beforePhotoModeration == PhotoModeration.rejected)
+                    ModerationNote(l10n.photoOwnRejected),
+                  if (c.isHidden) ModerationNote(l10n.complaintHiddenNote),
                   if (c.assignedGuardName != null) ...<Widget>[
                     const SizedBox(height: 8),
                     Text(
@@ -1046,6 +1067,18 @@ class _AnnouncementsViewState extends State<AnnouncementsView> {
                       icon: const Icon(Icons.copy, size: 16),
                       label: const Text('Salin WA'),
                     ),
+                    if (a.publishedByName != repository.currentUser.fullName)
+                      TextButton.icon(
+                        key: ValueKey<String>('report_announcement_${a.id}'),
+                        onPressed: () => reportContent(
+                          context,
+                          repository: repository,
+                          target: ContentReportTarget.announcement,
+                          targetId: a.id,
+                        ),
+                        icon: const Icon(Icons.flag_outlined, size: 16),
+                        label: Text(context.l10n.reportAnnouncement),
+                      ),
                   ],
                 ),
               ],

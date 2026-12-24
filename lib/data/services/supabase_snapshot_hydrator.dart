@@ -546,6 +546,10 @@ final class SupabaseSnapshotHydrator {
               history:
                   historyByComplaintId[complaintId] ??
                   const <ComplaintHistoryItem>[],
+              beforePhotoModeration: PhotoModeration.fromServer(
+                row['before_photo_status'],
+              ),
+              isHidden: row['is_hidden'] == true,
             );
           }(),
     ];
@@ -2259,6 +2263,10 @@ final class SupabaseSnapshotHydrator {
               history:
                   historyByComplaintId[complaintId] ??
                   const <ComplaintHistoryItem>[],
+              beforePhotoModeration: PhotoModeration.fromServer(
+                row['before_photo_status'],
+              ),
+              isHidden: row['is_hidden'] == true,
             );
           }(),
     ];

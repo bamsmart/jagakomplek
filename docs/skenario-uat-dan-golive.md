@@ -98,7 +98,7 @@ bash tool/reset/reset_staging.sh --seed      # hapus semua lalu isi data contoh
    - [ ] `flutter test` seluruh unit & widget test lulus.
    - [ ] CI GitHub Actions (`Secret Scan`, `Verify Supabase Migrations`, `pgTAP Tests` `01`–`12`, `Type-check Edge Functions`, `Format, Analyze, Test & Build`) hijau semua.
 2. **Database & Backend (Supabase)**
-   - [ ] Seluruh migrasi `0001`–`0133` sudah ter-apply di project Supabase produksi (`supabase db push`).
+   - [ ] Seluruh migrasi `0001`–`0134` sudah ter-apply di project Supabase produksi (`supabase db push`).
    - [ ] Edge Functions (`firebase-exchange`, `send-push`, `delete-account`, dll.) ter-deploy dan secret terkonfigurasi.
    - [ ] Realtime publication (`0030`) aktif dan RLS sudah diverifikasi.
 3. **Aplikasi Client (Android & PWA)**

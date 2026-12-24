@@ -71,6 +71,7 @@ final class PushRouteResolver {
       'complaint' || 'complaint_resolved' => AppRoute.wargaKeluhan,
       'complaint_submitted' ||
       'complaint_reopened' ||
+      'content_reported' ||
       'cash_advance_requested' ||
       'patrol_dispute' ||
       'payment_dispute' ||

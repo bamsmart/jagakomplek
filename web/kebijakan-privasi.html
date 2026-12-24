@@ -25,7 +25,7 @@
 <main>
   <header><img src="/icons/Icon-192.png" alt=""><span>Jaga Komplek</span></header>
   <h1>Kebijakan Privasi</h1>
-  <p class="muted">Berlaku sejak 23 Desember 2026 · <a href="#english">Read in English</a></p>
+  <p class="muted">Berlaku sejak 24 Desember 2026 · <a href="#english">Read in English</a></p>
   <p>Kebijakan ini menjelaskan data yang dikumpulkan aplikasi <strong>Jaga Komplek</strong> (Android <code>com.yubana.jagakomplek</code> dan versi web), untuk apa dipakai, dan siapa yang menerimanya. Jaga Komplek membantu warga, satpam, dan pengurus mengelola iuran, jadwal jaga, dan patroli komplek.</p>
 
   <h2>1. Data yang kami kumpulkan</h2>
@@ -37,6 +37,7 @@
     <li><strong>Foto:</strong> bukti transfer, nota pengeluaran, foto keluhan, foto profil satpam, selfie absen, dan foto patroli.</li>
     <li><strong>Lokasi presisi satpam dan pengurus:</strong> lihat bagian 2.</li>
     <li><strong>Isi yang Anda kirim:</strong> keluhan, saran, titip rumah (termasuk kontak darurat), tanda darurat, serta catatan tamu dan paket di pos.</li>
+    <li><strong>Moderasi:</strong> laporan yang Anda kirim tentang kiriman warga lain, daftar pengirim yang Anda blokir, dan tanggal Anda menyetujui <a href="/syarat-penggunaan">syarat penggunaan</a>.</li>
     <li><strong>Data teknis:</strong> token notifikasi, jenis perangkat, versi aplikasi, dan catatan error.</li>
   </ul>
 
@@ -61,7 +62,8 @@
   <h2>4. Siapa yang bisa melihat data</h2>
   <ul>
     <li><strong>Pengurus dan satpam di komplek Anda,</strong> sesuai tugasnya. Data satu komplek tidak dapat dibuka komplek lain.</li>
-    <li><strong>Warga lain di komplek Anda</strong> dapat melihat informasi bersama, seperti status iuran per rumah dan laporan kas.</li>
+    <li><strong>Warga lain di komplek Anda</strong> dapat melihat informasi bersama, seperti status iuran per rumah dan laporan kas. Keluhan yang dikirim dengan nama juga terlihat warga lain beserta nomor rumahnya, sedangkan fotonya baru terlihat setelah ditampilkan pengurus. Keluhan tanpa nama hanya terlihat pengurus, tanpa nama pengirimnya.</li>
+    <li><strong>Laporan kiriman</strong> dilihat pengurus tanpa nama pelapornya. Pengirim yang Anda blokir tidak diberi tahu.</li>
     <li><strong>Penyedia layanan</strong> yang memproses data untuk menjalankan aplikasi: Google (masuk akun, notifikasi Firebase, dan arsip foto di Google Drive), Supabase (database dan penyimpanan file), Cloudflare (versi web), dan GitHub (salinan cadangan terenkripsi).</li>
     <li><strong>Pihak berwenang,</strong> bila diwajibkan hukum.</li>
   </ul>
@@ -76,6 +78,7 @@
     <li><strong>Catatan iuran, kas, gaji, dan audit:</strong> selama dibutuhkan untuk pembukuan komplek.</li>
     <li><strong>Selfie, foto patroli, dan foto lain:</strong> selama dibutuhkan untuk absensi, gaji, pembukuan, dan penyelesaian sengketa. Foto patroli lama dapat dipindahkan ke arsip Google Drive pengelola.</li>
     <li><strong>Catatan jarak lokasi absen:</strong> 90 hari. <strong>Catatan error:</strong> 30 hari.</li>
+    <li><strong>Laporan kiriman, blokir, dan persetujuan syarat:</strong> selama akun aktif, atau selama dibutuhkan untuk menangani pelanggaran.</li>
     <li><strong>Salinan cadangan:</strong> sampai 30 hari setelah dibuat.</li>
   </ul>
 
@@ -94,7 +97,7 @@
   <hr>
   <section id="english" lang="en">
     <h1>Privacy Policy</h1>
-    <p class="muted">Effective 23 December 2026</p>
+    <p class="muted">Effective 24 December 2026</p>
     <p>This policy covers the <strong>Jaga Komplek</strong> app (Android <code>com.yubana.jagakomplek</code> and web), which helps residents, guards and committee members manage dues, guard shifts and patrols in a housing complex.</p>
     <h2>Data we collect</h2>
     <ul>
@@ -104,15 +107,16 @@
       <li><strong>Guard work data:</strong> shifts, attendance, leave, patrols, ratings, pay, deductions and advances.</li>
       <li><strong>Photos:</strong> receipts, complaint photos, guard profile photos, check-in selfies and patrol photos.</li>
       <li><strong>Content you submit:</strong> complaints, feedback, house-watch requests (including an emergency contact), emergency alerts, and guest and parcel records.</li>
+      <li><strong>Moderation:</strong> reports you send about other people's posts, senders you block, and when you accepted the <a href="/syarat-penggunaan#english">terms of use</a>.</li>
       <li><strong>Technical data:</strong> notification token, device type, app version and error logs.</li>
     </ul>
     <h2>Location and device permissions</h2>
     <p>Precise location is read only while the app is open: when a guard checks in or takes a patrol photo, and when a committee member sets a check-in or patrol point. There is no background tracking. The camera is used for photos you submit and QR codes. Fingerprint and face unlock are handled by your device, and we receive no biometric data. The app receives only the contact number you pick.</p>
     <p>Selfies and receipt text are checked on the device with Google ML Kit. Selfies are checked only for the presence of a face, not for identity. ML Kit may send technical usage data to Google, but not the photos.</p>
     <h2>Use and sharing</h2>
-    <p>We use data to run the features above, send notifications, handle complaints and emergencies, prevent fraud and fix errors. We do not sell personal data or show ads. Data is visible to the committee and guards of your own complex according to their role, and residents can see shared information such as dues status per house. Service providers process data for us: Google (sign-in, Firebase notifications, Google Drive photo archive), Supabase (database and file storage, main database in Singapore), Cloudflare (web hosting) and GitHub (encrypted backups). We disclose data to authorities where the law requires it.</p>
+    <p>We use data to run the features above, send notifications, handle complaints and emergencies, prevent fraud and fix errors. We do not sell personal data or show ads. Data is visible to the committee and guards of your own complex according to their role, and residents can see shared information such as dues status per house. Complaints sent with a name are visible to other residents together with the house number, and their photos only after the committee shows them. Anonymous complaints are visible only to the committee, without the sender's name. Reports are shown to the committee without the reporter's name, and people you block are not told. Service providers process data for us: Google (sign-in, Firebase notifications, Google Drive photo archive), Supabase (database and file storage, main database in Singapore), Cloudflare (web hosting) and GitHub (encrypted backups). We disclose data to authorities where the law requires it.</p>
     <h2>Security and retention</h2>
-    <p>Data is encrypted in transit (HTTPS) and access is limited by complex and role. Account data is kept while the account is active. Financial, payroll and audit records, and photos, are kept as long as needed for the complex's bookkeeping, attendance and disputes. Check-in distance records are kept for 90 days, error logs for 30 days and backups for up to 30 days.</p>
+    <p>Data is encrypted in transit (HTTPS) and access is limited by complex and role. Account data is kept while the account is active. Financial, payroll and audit records, and photos, are kept as long as needed for the complex's bookkeeping, attendance and disputes. Reports, blocks and terms acceptance are kept while the account is active or as needed to handle violations. Check-in distance records are kept for 90 days, error logs for 30 days and backups for up to 30 days.</p>
     <h2>Your rights and account deletion</h2>
     <p>You may ask to access, correct or delete your data, and you can revoke device permissions at any time. See <a href="/hapus-akun#english">Delete your account</a>. The app is intended for adults, not children.</p>
     <h2>Contact</h2>

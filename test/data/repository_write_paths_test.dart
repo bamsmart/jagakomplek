@@ -64,6 +64,10 @@ const Map<String, String> _localOnlyWriters = <String, String>{
   'submitResidentRegistration': 'hanya mode demo dan tes',
   'generateAndPublishMonthlySchedule': 'hanya mode demo dan tes',
   'addGuardProfile': 'hanya mode demo dan tes',
+  // Moderasi (0134): LiveContentSafetyBackend memanggil RPC dulu.
+  'contentSafety': 'content_safety_backend: RPC dulu',
+  'updateComplaintModeration': 'content_safety_backend: RPC dulu',
+  'removeAnnouncement': 'content_safety_backend: RPC dulu',
   // Migrasi tunggakan lama: LiveLegacyMigrationBackend memanggil RPC dulu.
   'localSetCutoffMonth': 'legacy_migration_backend: RPC dulu',
   'localConfirmNoLegacyArrears': 'legacy_migration_backend: RPC dulu',

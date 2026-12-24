@@ -24,6 +24,7 @@ import 'package:jaga_komplek/domain/engines/payment_proof_checks.dart';
 import 'package:jaga_komplek/domain/engines/schedule_and_patrol_engine.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
+import 'package:jaga_komplek/domain/models/content_safety.dart';
 import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/legacy_migration_models.dart';
@@ -2885,6 +2886,69 @@ class KomplekRepository extends ChangeNotifier {
       UnmodifiableListView<TransactionEntry>(_transactions);
   List<Complaint> get complaints =>
       UnmodifiableListView<Complaint>(_complaints);
+
+  ContentSafetyState _contentSafety = const ContentSafetyState();
+  String? _contentSafetyUserId;
+
+  /// Persetujuan syarat dan daftar blokir milik akun yang sedang masuk (0134).
+  ContentSafetyState get contentSafety =>
+      _contentSafetyUserId == _currentUser.id
+      ? _contentSafety
+      : const ContentSafetyState();
+
+  set contentSafety(ContentSafetyState value) {
+    _contentSafety = value;
+    _contentSafetyUserId = _currentUser.id;
+    notifyListeners();
+  }
+
+  /// Server mengosongkan pengirim keluhan anonim, dan hanya mengirimnya ke
+  /// pengirimnya sendiri dan pengurus.
+  bool isOwnComplaint(Complaint c) => c.reporterUserId.isNotEmpty
+      ? c.reporterUserId == _currentUser.id
+      : c.isAnonymous && !isDemoMode && !_currentUser.hasCommitteeRole;
+
+  /// Keluhan di halaman warga: tanpa kiriman yang disembunyikan pengurus dan
+  /// tanpa pengirim yang diblokir. Pengurus melihat semuanya di halamannya.
+  List<Complaint> get residentComplaints {
+    final safety = contentSafety;
+    return _complaints
+        .where(
+          (c) =>
+              isOwnComplaint(c) ||
+              c.isAnonymous ||
+              (!c.isHidden && !safety.isBlocked(c.reporterUserId)),
+        )
+        .toList(growable: false);
+  }
+
+  /// Foto keluhan ditutup untuk akun ini sampai pengurus menampilkannya.
+  bool isComplaintPhotoHeld(Complaint c) =>
+      c.needsPhotoReview &&
+      !isOwnComplaint(c) &&
+      !_currentUser.hasCommitteeRole;
+
+  void updateComplaintModeration(
+    String complaintId, {
+    PhotoModeration? photo,
+    bool? hidden,
+  }) {
+    final i = _complaints.indexWhere((c) => c.id == complaintId);
+    if (i == -1) return;
+    _complaints[i] = photo == PhotoModeration.rejected
+        ? _complaints[i].withRejectedPhoto()
+        : _complaints[i].copyWith(
+            beforePhotoModeration: photo,
+            isHidden: hidden,
+          );
+    notifyListeners();
+  }
+
+  void removeAnnouncement(String announcementId) {
+    _announcements.removeWhere((a) => a.id == announcementId);
+    notifyListeners();
+  }
+
   List<Announcement> get announcements =>
       UnmodifiableListView<Announcement>(_announcements);
   List<ComplexLink> get links => UnmodifiableListView<ComplexLink>(_links);
@@ -8763,6 +8827,12 @@ class KomplekRepository extends ChangeNotifier {
       locationLabel: isAnonymous ? null : house.gang,
       hasBeforePhoto: beforePhotoBytes != null,
       beforePhotoBytes: beforePhotoBytes,
+      beforePhotoModeration: beforePhotoBytes == null
+          ? PhotoModeration.none
+          : _currentUser.canManageCommitteeFeatures || isAnonymous
+          // Foto keluhan anonim memang hanya terlihat pengurus.
+          ? PhotoModeration.approved
+          : PhotoModeration.pending,
       history: <ComplaintHistoryItem>[
         ComplaintHistoryItem(
           status: ComplaintStatus.received,

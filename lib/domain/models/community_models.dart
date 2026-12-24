@@ -31,6 +31,22 @@ enum ComplaintStatus {
   };
 }
 
+/// Pemeriksaan foto keluhan warga oleh pengurus (0134).
+enum PhotoModeration {
+  none,
+  pending,
+  approved,
+  rejected;
+
+  /// Server lama belum mengirim kolomnya; fotonya dianggap boleh tampil.
+  static PhotoModeration fromServer(Object? raw) => switch (raw) {
+    'pending' => PhotoModeration.pending,
+    'rejected' => PhotoModeration.rejected,
+    'none' => PhotoModeration.none,
+    _ => PhotoModeration.approved,
+  };
+}
+
 enum EmergencyType { maling, kebakaran, medis, lainnya }
 
 enum EmergencyStatus {
@@ -92,6 +108,8 @@ class Complaint {
     this.assignedGuardName,
     this.mergedIntoComplaintId,
     this.history = const <ComplaintHistoryItem>[],
+    this.beforePhotoModeration = PhotoModeration.approved,
+    this.isHidden = false,
   });
 
   final String id;
@@ -115,8 +133,44 @@ class Complaint {
   final String? assignedGuardName;
   final String? mergedIntoComplaintId;
   final List<ComplaintHistoryItem> history;
+  final PhotoModeration beforePhotoModeration;
+
+  /// Hanya terlihat pengirim, pengurus, dan satpam.
+  final bool isHidden;
+
+  /// Ada foto dari pelapor yang menunggu diperiksa pengurus. Keluhan tanpa
+  /// nama tidak terlihat warga lain, jadi fotonya tidak perlu diperiksa.
+  bool get needsPhotoReview =>
+      hasBeforePhoto &&
+      !isAnonymous &&
+      beforePhotoModeration == PhotoModeration.pending;
 
   String get visibleHouseLabel => isAnonymous ? 'Anonim' : houseLabel;
+
+  /// Keluhan setelah fotonya ditolak pengurus: fotonya hilang.
+  Complaint withRejectedPhoto() => Complaint(
+    id: id,
+    complexId: complexId,
+    houseId: houseId,
+    houseLabel: houseLabel,
+    reporterUserId: reporterUserId,
+    category: category,
+    description: description,
+    isAnonymous: isAnonymous,
+    status: status,
+    createdAtWib: createdAtWib,
+    locationLabel: locationLabel,
+    hasBeforePhoto: false,
+    hasAfterPhoto: hasAfterPhoto,
+    afterPhotoBytes: afterPhotoBytes,
+    afterPhotoPath: afterPhotoPath,
+    assignedGuardId: assignedGuardId,
+    assignedGuardName: assignedGuardName,
+    mergedIntoComplaintId: mergedIntoComplaintId,
+    history: history,
+    beforePhotoModeration: PhotoModeration.rejected,
+    isHidden: isHidden,
+  );
 
   Complaint copyWith({
     String? id,
@@ -130,6 +184,8 @@ class Complaint {
     String? assignedGuardName,
     String? mergedIntoComplaintId,
     List<ComplaintHistoryItem>? history,
+    PhotoModeration? beforePhotoModeration,
+    bool? isHidden,
   }) {
     return Complaint(
       id: id ?? this.id,
@@ -154,6 +210,9 @@ class Complaint {
       mergedIntoComplaintId:
           mergedIntoComplaintId ?? this.mergedIntoComplaintId,
       history: history ?? this.history,
+      beforePhotoModeration:
+          beforePhotoModeration ?? this.beforePhotoModeration,
+      isHidden: isHidden ?? this.isHidden,
     );
   }
 }
