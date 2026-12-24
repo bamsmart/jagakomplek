@@ -189,7 +189,7 @@ abstract final class LegacyArrearsTextParser {
         }
         continue;
       }
-      final slash = RegExp(r'^(\d{1,2})[./](\d{4})$').firstMatch(token);
+      final slash = RegExp(r'^(\d{1,2})[./-](\d{4})$').firstMatch(token);
       if (slash != null) {
         flush(null);
         final m = int.parse(slash.group(1)!);

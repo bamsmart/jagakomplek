@@ -62,7 +62,33 @@ final class PushRouteResolver {
       'guard_link_approved' ||
       'check_in_point_info' ||
       'check_in_permit_decided' => AppRoute.satpamMasukShift,
-      'committee_join_rejected' => AppRoute.wargaHome,
+      // Untuk warga (misalnya calon penerima jabatan) [resolveForUser]
+      // mengalihkan ke beranda, tempat kartu serah terima tampil.
+      'committee_handover_offer' ||
+      'committee_handover_accepted' ||
+      'committee_handover_rejected' ||
+      'committee_handover_cancelled' ||
+      'committee_handover_ready' ||
+      'committee_handover_transfer_recorded' ||
+      'committee_handover_variance' ||
+      'committee_handover_completed' ||
+      'committee_removal_requested' ||
+      'committee_removal_approved' ||
+      'committee_removal_scheduled' ||
+      'committee_removal_cancelled' ||
+      'committee_resigned' ||
+      'committee_account_deleted' ||
+      'committee_access_changed' ||
+      'finance_approval_decided' ||
+      'weekly_finance_summary' ||
+      'bank_account_change' ||
+      'opening_balance_changed' ||
+      'legacy_setup_locked' ||
+      'config_changed' ||
+      'complex_link_changed' ||
+      'pin_throttled' => AppRoute.pengurusDashboard,
+      'emergency_closed' => AppRoute.wargaDarurat,
+      'committee_join_rejected' || 'committee_removed' => AppRoute.wargaHome,
       'registration_approved' => AppRoute.wargaHome,
       'registration_rejected' => AppRoute.wargaMenunggu,
       'schedule_ending' => AppRoute.pengurusTerbitkanJadwal,

@@ -11,6 +11,7 @@ import 'package:jaga_komplek/core/utils/image_hasher.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/patrol_qr_code.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
+import 'package:jaga_komplek/core/utils/sensitive_redactor.dart';
 import 'package:jaga_komplek/core/utils/server_clock.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/services/device_location_service.dart';
@@ -3379,10 +3380,11 @@ class KomplekRepository extends ChangeNotifier {
           leaseEndDateWib,
           cleanEmail.isEmpty ? null : cleanEmail,
         ).then((res) {
-          if (_remoteHydrationEpoch != epoch) return;
           if (res.isFailure) {
-            _registrationRequests.removeWhere((r) => r.id == req.id);
-            notifyListeners();
+            if (_remoteHydrationEpoch == epoch) {
+              _registrationRequests.removeWhere((r) => r.id == req.id);
+              notifyListeners();
+            }
             _reportCloudWriteFailure(res.errorOrNull!);
           }
         }),
@@ -3439,13 +3441,15 @@ class KomplekRepository extends ChangeNotifier {
           vehicle.vehicleType,
           vehicle.label,
         ).then((res) {
-          if (_remoteHydrationEpoch != epoch) return;
           if (res.isFailure) {
-            _vehicles.removeWhere((v) => v.id == vehicle.id);
-            notifyListeners();
+            if (_remoteHydrationEpoch == epoch) {
+              _vehicles.removeWhere((v) => v.id == vehicle.id);
+              notifyListeners();
+            }
             _reportCloudWriteFailure(res.errorOrNull!);
             return;
           }
+          if (_remoteHydrationEpoch != epoch) return;
           final serverId = res.valueOrNull;
           if (serverId != null && serverId.isNotEmpty) {
             final idx = _vehicles.indexWhere((v) => v.id == vehicle.id);
@@ -4803,6 +4807,14 @@ class KomplekRepository extends ChangeNotifier {
     }
     final child = _houses[childIdx];
     final target = _houses[targetIdx];
+    if (child.isMergedChild || target.isMergedChild) {
+      return const AppFailure(
+        AppException(
+          code: 'HOUSE_MERGED',
+          message: 'Salah satu rumah sudah digabung ke rumah lain.',
+        ),
+      );
+    }
     _houses[childIdx] = child.copyWith(
       mergedIntoHouseId: target.id,
       agreementNote: 'Digabung dengan ${target.displayLabel} (bayar 1 iuran)',
@@ -6336,9 +6348,16 @@ class KomplekRepository extends ChangeNotifier {
     }
     var bills = _bills;
     if (current != null && untilMonth.isBefore(current)) {
+      // Cicilan iuran khusus punya jadwal sendiri, jadi tidak ikut dihapus.
+      final adHocIds = <String>{
+        for (final c in _feeComponents)
+          if (!c.isRoutine) c.id,
+      };
+      bool isBeyond(BillItem b) =>
+          b.month.isAfter(untilMonth) && !adHocIds.contains(b.componentId);
       final touched = bills.any(
         (b) =>
-            b.month.isAfter(untilMonth) &&
+            isBeyond(b) &&
             (b.status != BillStatus.unpaid || b.paidAmountIdr > 0),
       );
       if (touched) {
@@ -6349,7 +6368,7 @@ class KomplekRepository extends ChangeNotifier {
       }
       bills = <BillItem>[
         for (final b in bills)
-          if (!b.month.isAfter(untilMonth)) b,
+          if (!isBeyond(b)) b,
       ];
     }
     for (var m = thisMonth; !m.isAfter(untilMonth); m = m.addMonths(1)) {
@@ -6537,6 +6556,10 @@ class KomplekRepository extends ChangeNotifier {
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
               _feeComponents.removeWhere((c) => c.id == comp.id);
+              _bills = <BillItem>[
+                for (final b in _bills)
+                  if (b.componentId != comp.id) b,
+              ];
               notifyListeners();
             }
             _reportCloudWriteFailure(res.errorOrNull!);
@@ -8584,12 +8607,13 @@ class KomplekRepository extends ChangeNotifier {
           cleanNotes,
           cleanContact,
         ).then((res) {
-          if (_remoteHydrationEpoch != epoch) return;
           if (res.isFailure) {
-            _entrustedHouses.removeWhere((e) => e.id == tempId);
-            notifyListeners();
+            if (_remoteHydrationEpoch == epoch) {
+              _entrustedHouses.removeWhere((e) => e.id == tempId);
+              notifyListeners();
+            }
             _reportCloudWriteFailure(res.errorOrNull!);
-          } else {
+          } else if (_remoteHydrationEpoch == epoch) {
             final serverId = res.valueOrNull;
             if (serverId != null && serverId.isNotEmpty) {
               final idx = _entrustedHouses.indexWhere((e) => e.id == tempId);
@@ -8671,12 +8695,11 @@ class KomplekRepository extends ChangeNotifier {
       final epoch = _remoteHydrationEpoch;
       unawaited(
         cloudFn(watchId, newStatus.serverValue).then((res) {
-          if (_remoteHydrationEpoch != epoch) return;
           if (res.isFailure) {
             final restoreIdx = _entrustedHouses.indexWhere(
               (e) => e.id == watchId,
             );
-            if (restoreIdx != -1) {
+            if (_remoteHydrationEpoch == epoch && restoreIdx != -1) {
               _entrustedHouses[restoreIdx] = prev;
               notifyListeners();
             }
@@ -9149,7 +9172,8 @@ class KomplekRepository extends ChangeNotifier {
 
   /// Alarms cancelled before the server answered, with the status to send once
   /// the server id is known.
-  final Map<String, String> _emergenciesClosedWhileSending = <String, String>{};
+  final Map<String, ({String status, String note})>
+  _emergenciesClosedWhileSending = <String, ({String status, String note})>{};
 
   EmergencyAlert triggerEmergency({EmergencyType? type}) {
     final existing = activeEmergencyAlert;
@@ -9187,13 +9211,13 @@ class KomplekRepository extends ChangeNotifier {
               );
               notifyListeners();
             } else if (_emergenciesClosedWhileSending.remove(alert.id)
-                case final String status) {
+                case final closed?) {
               // Dibatalkan sebelum server menjawab: tutup juga di server,
               // kalau tidak satpam tetap menerima alarm.
               final cloudResolve = _onCloudResolveEmergency;
               if (cloudResolve != null) {
                 unawaited(
-                  cloudResolve(serverId, status, 'Salah tekan').then((r) {
+                  cloudResolve(serverId, closed.status, closed.note).then((r) {
                     if (r.isFailure) _reportCloudWriteFailure(r.errorOrNull!);
                   }),
                 );
@@ -9256,7 +9280,12 @@ class KomplekRepository extends ChangeNotifier {
     );
     activeEmergencyAlert = null;
     final cloudResolve = _onCloudResolveEmergency;
-    if (cloudResolve != null && !alert.id.startsWith('emg_')) {
+    if (cloudResolve != null && alert.status == EmergencyStatus.sending) {
+      _emergenciesClosedWhileSending[alert.id] = (
+        status: 'resolved',
+        note: cleanNotes,
+      );
+    } else if (cloudResolve != null && !alert.id.startsWith('emg_')) {
       unawaited(
         cloudResolve(alert.id, 'resolved', cleanNotes).then((res) {
           if (res.isFailure) {
@@ -9286,7 +9315,10 @@ class KomplekRepository extends ChangeNotifier {
     activeEmergencyAlert = null;
     final cloudResolve = _onCloudResolveEmergency;
     if (cloudResolve != null && alert.status == EmergencyStatus.sending) {
-      _emergenciesClosedWhileSending[alert.id] = 'false_alarm_cancelled';
+      _emergenciesClosedWhileSending[alert.id] = (
+        status: 'false_alarm_cancelled',
+        note: 'Salah tekan',
+      );
     } else if (cloudResolve != null && !alert.id.startsWith('emg_')) {
       unawaited(
         cloudResolve(alert.id, 'false_alarm_cancelled', 'Salah tekan').then((
@@ -9777,7 +9809,6 @@ class KomplekRepository extends ChangeNotifier {
       final epoch = _remoteHydrationEpoch;
       unawaited(
         cloudFn(importPayload).then((res) {
-          if (_remoteHydrationEpoch != epoch) return;
           if (res.isFailure) {
             if (_remoteHydrationEpoch == epoch) {
               _houses
@@ -11497,12 +11528,27 @@ class KomplekRepository extends ChangeNotifier {
         : flushOfflineSync(forceOnline: forceOnline);
   }
 
-  Future<AppResult<int>> flushOfflineSync({bool forceOnline = true}) async {
-    if (_pendingBlobWrites.isNotEmpty) {
-      final writes = List<Future<String>>.from(_pendingBlobWrites.values);
-      _pendingBlobWrites.clear();
-      await Future.wait<String>(writes);
+  /// Menunggu foto selesai disimpan di HP. Foto yang gagal disimpan (memori
+  /// penuh) tidak menghentikan kiriman lain; pengirim melaporkannya hilang.
+  /// Entri baru dilepas setelah selesai, supaya pengiriman lain yang berjalan
+  /// bersamaan ikut menunggu dan tidak menganggap fotonya hilang.
+  Future<void> _finishPendingBlobWrites() async {
+    final writes = Map<String, Future<String>>.of(_pendingBlobWrites);
+    for (final entry in writes.entries) {
+      try {
+        await entry.value;
+      } catch (err) {
+        final safe = SensitiveRedactor.redact('$err', singleLine: true);
+        debugPrint('Offline photo write failed: $safe');
+      }
+      if (identical(_pendingBlobWrites[entry.key], entry.value)) {
+        unawaited(_pendingBlobWrites.remove(entry.key));
+      }
     }
+  }
+
+  Future<AppResult<int>> flushOfflineSync({bool forceOnline = true}) async {
+    await _finishPendingBlobWrites();
     if (!isDemoMode && _cloudOfflineFlusher == null) {
       if (syncQueue.pendingCount == 0) {
         return const AppSuccess<int>(0);

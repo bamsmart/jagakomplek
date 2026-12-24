@@ -209,6 +209,15 @@ Deno.serve(async (req: Request) => {
         .from("patrol-photos")
         .download(photoPath);
       if (dlErr || !blob) {
+        failedCount++;
+        // Hanya foto yang memang sudah tidak ada yang ditandai gagal selamanya.
+        // Gangguan sesaat dicoba lagi pada jadwal berikutnya; kalau ikut
+        // ditandai, fotonya tidak pernah diarsipkan dan Storage terus penuh.
+        const status = Number((dlErr as { status?: number } | null)?.status ?? 0);
+        if (status !== 400 && status !== 404) {
+          console.warn(`archive-photos: foto ${row.id} belum bisa diunduh, dicoba lagi nanti`);
+          continue;
+        }
         await supabase
           .from("patrol_photos")
           .update({
@@ -216,7 +225,6 @@ Deno.serve(async (req: Request) => {
             archive_error: dlErr?.message ?? "storage_download_failed",
           })
           .eq("id", row.id);
-        failedCount++;
         continue;
       }
 
@@ -274,6 +282,24 @@ Deno.serve(async (req: Request) => {
           rowErr instanceof Error ? rowErr.message : String(rowErr),
         );
       }
+    }
+
+    // Foto yang sudah aman di Drive tetapi dulu gagal dihapus dari Storage.
+    const { data: leftovers } = await supabase
+      .from("patrol_photos")
+      .select("id, photo_url")
+      .not("archived_at", "is", null)
+      .is("deleted_from_storage_at", null)
+      .limit(MAX_BATCH_PER_RUN);
+    for (const row of leftovers ?? []) {
+      const { error: rmErr } = await supabase.storage
+        .from("patrol-photos")
+        .remove([String(row.photo_url ?? "")]);
+      if (rmErr) continue;
+      await supabase
+        .from("patrol_photos")
+        .update({ deleted_from_storage_at: new Date().toISOString(), archive_error: null })
+        .eq("id", row.id);
     }
 
     // Purge Drive files > 90 days old (metadata in Postgres stays intact).

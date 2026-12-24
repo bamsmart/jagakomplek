@@ -18,14 +18,53 @@ function resolveNotificationPath(data) {
   const channel = String((data && data.channel) || '').trim().toLowerCase();
   if (type === 'emergency' || channel === 'darurat') return '/warga/darurat';
   switch (type) {
+    case 'payment_verified':
+    case 'payment_dispute_decided':
+    case 'committee_payment_recorded':
+    case 'committee_payment_reversed':
+    case 'payment_superseded_by_cash':
+    case 'payment_superseded_by_committee':
+    case 'house_credit_added':
+      return '/warga/riwayat-bayar';
     case 'payment_submitted':
     case 'shift_hijack_reported':
     case 'registration_submitted':
     case 'phone_change_requested':
-    case 'patrol_late':
-    case 'shift_offer':
+    case 'committee_join_request':
+    case 'committee_joined':
+    case 'committee_join_approved':
+    case 'guard_link_pending':
+    case 'check_in_permit_requested':
+    case 'check_in_fake_gps':
+    case 'check_in_point_changed':
+    case 'check_in_selfie_review':
+    case 'owner_claim':
+    case 'committee_handover_offer':
+    case 'committee_handover_accepted':
+    case 'committee_handover_rejected':
+    case 'committee_handover_cancelled':
+    case 'committee_handover_ready':
+    case 'committee_handover_transfer_recorded':
+    case 'committee_handover_variance':
+    case 'committee_handover_completed':
+    case 'committee_removal_requested':
+    case 'committee_removal_approved':
+    case 'committee_removal_scheduled':
+    case 'committee_removal_cancelled':
+    case 'committee_resigned':
+    case 'committee_account_deleted':
+    case 'committee_access_changed':
+    case 'finance_approval_decided':
+    case 'weekly_finance_summary':
+    case 'bank_account_change':
+    case 'opening_balance_changed':
+    case 'legacy_setup_locked':
+    case 'config_changed':
+    case 'complex_link_changed':
+    case 'pin_throttled':
     case 'complaint_submitted':
     case 'complaint_reopened':
+    case 'content_reported':
     case 'cash_advance_requested':
     case 'patrol_dispute':
     case 'payment_dispute':
@@ -36,6 +75,43 @@ function resolveNotificationPath(data) {
     case 'legacy_dispute_submitted':
     case 'emergency_needs_confirmation':
       return '/pengurus';
+    case 'bill_issued':
+    case 'bill_reminder':
+    case 'bill_daily_noon_reminder':
+    case 'legacy_bill_adjusted':
+    case 'legacy_dispute_decided':
+    case 'revision_limit_reset':
+      return '/warga/tagihan';
+    case 'patrol_reminder':
+    case 'patrol_late':
+      return '/satpam/patroli';
+    case 'schedule_changed':
+    case 'shift_offer':
+    case 'shift_started':
+    case 'shift_assigned':
+    case 'shift_offer_claimed':
+      return '/satpam/jadwal';
+    case 'guard_link_approved':
+    case 'check_in_point_info':
+    case 'check_in_permit_decided':
+      return '/satpam/masuk-shift';
+    case 'emergency_closed':
+      return '/warga/darurat';
+    case 'committee_join_rejected':
+    case 'committee_removed':
+    case 'registration_approved':
+      return '/warga';
+    case 'registration_rejected':
+      return '/warga/menunggu';
+    case 'schedule_ending':
+      return '/pengurus/satpam/terbitkan-jadwal';
+    case 'rating_reminder':
+      return '/warga/rating';
+    case 'announcement':
+      return '/warga/pengumuman';
+    case 'complaint':
+    case 'complaint_resolved':
+      return '/warga/keluhan';
     case 'complaint_assigned':
       return '/satpam/tugas-keluhan';
     case 'house_watch':
@@ -51,40 +127,6 @@ function resolveNotificationPath(data) {
     case 'cash_advance_approved':
     case 'cash_advance_rejected':
       return '/satpam/kasbon';
-    case 'legacy_bill_adjusted':
-    case 'legacy_dispute_decided':
-    case 'revision_limit_reset':
-      return '/warga/tagihan';
-    case 'payment_verified':
-    case 'payment_dispute_decided':
-    case 'committee_payment_recorded':
-    case 'committee_payment_reversed':
-    case 'payment_superseded_by_cash':
-    case 'payment_superseded_by_committee':
-    case 'house_credit_added':
-      return '/warga/riwayat-bayar';
-    case 'bill_issued':
-    case 'bill_reminder':
-    case 'bill_daily_noon_reminder':
-      return '/warga/tagihan';
-    case 'patrol_reminder':
-      return '/satpam/patroli';
-    case 'schedule_changed':
-    case 'shift_started':
-    case 'shift_assigned':
-    case 'shift_offer_claimed':
-      return '/satpam/jadwal';
-    case 'registration_approved':
-      return '/warga';
-    case 'registration_rejected':
-      return '/warga/menunggu';
-    case 'rating_reminder':
-      return '/warga/rating';
-    case 'announcement':
-      return '/warga/pengumuman';
-    case 'complaint':
-    case 'complaint_resolved':
-      return '/warga/keluhan';
     default:
       return '/';
   }

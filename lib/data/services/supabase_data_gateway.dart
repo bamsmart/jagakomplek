@@ -501,6 +501,8 @@ class SupabaseDataGateway {
           'complaint_history',
           complexId: complexId,
           orderBy: 'changed_at',
+          // Terbaru dulu: batas 500 baris tidak boleh membuang riwayat baru.
+          ascending: false,
           limit: 500,
         ),
         _selectListOptional(
@@ -1246,35 +1248,37 @@ class SupabaseDataGateway {
             houseWatchChecks: results[1],
           );
         case SnapshotSlice.community:
-          final results = await Future.wait<List<Map<String, dynamic>>>(
-            <Future<List<Map<String, dynamic>>>>[
-              _selectListOptional(
-                'announcements',
-                complexId: complexId,
-                orderBy: 'published_at',
-                ascending: false,
-                limit: 30,
-              ),
-              _selectListOptional(
-                'complaints',
-                complexId: complexId,
-                orderBy: 'created_at',
-                ascending: false,
-                limit: 200,
-              ),
-              _selectListOptional(
-                'complaint_history',
-                complexId: complexId,
-                orderBy: 'changed_at',
-                limit: 500,
-              ),
-              _selectListOptional(
-                'links',
-                complexId: complexId,
-                orderBy: 'sort_order',
-              ),
-            ],
-          );
+          final results = await Future.wait<List<Map<String, dynamic>>>(<
+            Future<List<Map<String, dynamic>>>
+          >[
+            _selectListOptional(
+              'announcements',
+              complexId: complexId,
+              orderBy: 'published_at',
+              ascending: false,
+              limit: 30,
+            ),
+            _selectListOptional(
+              'complaints',
+              complexId: complexId,
+              orderBy: 'created_at',
+              ascending: false,
+              limit: 200,
+            ),
+            _selectListOptional(
+              'complaint_history',
+              complexId: complexId,
+              orderBy: 'changed_at',
+              // Terbaru dulu: batas 500 baris tidak boleh membuang riwayat baru.
+              ascending: false,
+              limit: 500,
+            ),
+            _selectListOptional(
+              'links',
+              complexId: complexId,
+              orderBy: 'sort_order',
+            ),
+          ]);
           return RemoteComplexSlice(
             slice: slice,
             complexId: complexId,

@@ -119,6 +119,12 @@ abstract final class ExcelHouseImporter {
     final val = cell?.value;
     if (val == null) return '';
     if (val is IntCellValue) return val.value.toString();
+    // Excel mengubah ketikan "2026-08" menjadi tanggal; kembalikan ke teks
+    // yang dikenali pembaca bulan, tanpa jam.
+    if (val is DateCellValue) return _dateText(val.year, val.month, val.day);
+    if (val is DateTimeCellValue) {
+      return _dateText(val.year, val.month, val.day);
+    }
     if (val is DoubleCellValue) {
       final d = val.value;
       if (d == d.truncateToDouble()) return d.toInt().toString();
@@ -129,6 +135,13 @@ abstract final class ExcelHouseImporter {
     if (trailingZero != null) return trailingZero.group(1)!;
     return raw;
   }
+
+  static String _dateText(int year, int month, int day) =>
+      '$year-${month.toString().padLeft(2, '0')}-'
+      '${day.toString().padLeft(2, '0')}';
+
+  static bool _isDateCell(Data? cell) =>
+      cell?.value is DateCellValue || cell?.value is DateTimeCellValue;
 
   static int _findHeaderRowIndex(Sheet table) {
     final limit = table.rows.length < 10 ? table.rows.length : 10;
@@ -218,8 +231,15 @@ abstract final class ExcelHouseImporter {
       }
       final block = rawBlock.isNotEmpty ? rawBlock : lastBlock;
 
-      final isValid = block.isNotEmpty && number.isNotEmpty;
-      final error = !isValid ? 'Blok dan nomor wajib diisi' : null;
+      // Nomor seperti "1/2" diubah Excel menjadi tanggal; angka aslinya sudah
+      // hilang, jadi jangan ditebak.
+      final numberIsDate = row.length > 1 && _isDateCell(row[1]);
+      final isValid = block.isNotEmpty && number.isNotEmpty && !numberIsDate;
+      final error = isValid
+          ? null
+          : numberIsDate
+          ? 'Nomor rumah terbaca sebagai tanggal. Ubah format kolom Nomor menjadi Teks'
+          : 'Blok dan nomor wajib diisi';
 
       rows.add(
         ImportedHouseRow(
@@ -272,6 +292,15 @@ class LegacyExcelPlan {
 
   bool get isEmpty => entries.isEmpty;
 
+  /// Teks bulan yang tidak terbaca. Kolom berisi tanpa satu bulan pun yang
+  /// dikenali dilaporkan utuh supaya tunggakan tidak hilang diam-diam.
+  static List<String> _unreadMonths(
+    String text,
+    ({List<BillingMonth> months, List<String> unknown}) parsed,
+  ) => parsed.months.isEmpty && parsed.unknown.isEmpty
+      ? <String>[text.trim()]
+      : parsed.unknown;
+
   static LegacyExcelPlan build(
     List<ImportedHouseRow> rows, {
     required BillingMonth appStartMonth,
@@ -293,7 +322,7 @@ class LegacyExcelPlan {
           r.legacyArrearsText,
           before: appStartMonth,
         );
-        for (final u in parsed.unknown) {
+        for (final u in _unreadMonths(r.legacyArrearsText, parsed)) {
           issues.add(
             LegacyExcelIssue(
               houseLabel: label,
@@ -360,6 +389,14 @@ class LegacyExcelPlan {
           before: appStartMonth,
           onOrAfter: true,
         );
+        for (final u in _unreadMonths(r.legacyPrepaidText, parsed)) {
+          issues.add(
+            LegacyExcelIssue(
+              houseLabel: label,
+              message: 'Bulan "$u" tidak dikenal',
+            ),
+          );
+        }
         if (perMonth == null || perMonth <= 0) {
           issues.add(
             LegacyExcelIssue(

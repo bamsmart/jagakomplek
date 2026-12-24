@@ -1056,7 +1056,9 @@ class _CutoffDialogState extends State<_CutoffDialog> {
                   firstDate: today,
                   lastDate: today.add(const Duration(days: 120)),
                 );
-                if (picked != null) setState(() => _deadline = picked);
+                if (picked != null && mounted) {
+                  setState(() => _deadline = picked);
+                }
               },
               icon: const Icon(Icons.event_available_outlined, size: 18),
               label: Text(

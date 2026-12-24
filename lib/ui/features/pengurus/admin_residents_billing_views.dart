@@ -445,7 +445,6 @@ class _AdminHousesResidentsSectionState
                               .where(
                                 (o) => o.id != house.id && !o.isMergedChild,
                               )
-                              .take(12)
                               .map(
                                 (o) => DropdownMenuItem<String>(
                                   value: o.id,

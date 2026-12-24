@@ -187,7 +187,7 @@ final class SupabaseSnapshotHydrator {
 
     final registrationRequests = <ResidentRegistrationRequest>[
       for (final row in snapshot.registrationRequests)
-        if (row['id'] is String)
+        if (row['id'] is String && row['status'] != 'cancelled')
           _mapRegistrationRequest(
             row: row,
             userById: userById,
@@ -316,27 +316,16 @@ final class SupabaseSnapshotHydrator {
           ),
     ];
 
-    var bills = <BillItem>[
-      for (final row in snapshot.bills)
-        if (row['id'] is String && row['house_id'] is String)
-          mapBillRow(row, complexId: complexId, nowWib: nowWib),
-    ];
-
-    // If a newly created cloud complex already has houses & fee rates but the
-    // monthly cron hasn't materialized `bills` yet, synthesize current/next month
-    // preview bills cleanly via BillingEngine.
-    if (bills.isEmpty && houses.isNotEmpty && feeComponents.isNotEmpty) {
-      const billingEngine = BillingEngine();
-      final currentMonth = BillingMonth.fromWib(nowWib);
-      for (var i = 0; i < 2; i++) {
-        bills = billingEngine.generateBillsForMonth(
-          houses: houses,
-          components: feeComponents,
-          month: currentMonth.addMonths(i),
-          existingBills: bills,
-        );
-      }
-    }
+    final bills = _mapBills(
+      complexId: complexId,
+      billRows: snapshot.bills,
+      houses: houses,
+      feeComponents: feeComponents,
+      legacySettings: LegacyMigrationSettings.fromConfigurations(
+        snapshot.configurations,
+      ),
+      nowWib: nowWib,
+    );
 
     final payments = <PaymentSubmission>[
       for (final row in snapshot.payments)
@@ -479,7 +468,7 @@ final class SupabaseSnapshotHydrator {
     ];
 
     final historyByComplaintId = <String, List<ComplaintHistoryItem>>{};
-    for (final row in snapshot.complaintHistory) {
+    for (final row in _oldestFirst(snapshot.complaintHistory)) {
       final cid = row['complaint_id'];
       if (cid is! String || cid.isEmpty) continue;
       final changedBy = row['changed_by'] as String?;
@@ -892,6 +881,7 @@ final class SupabaseSnapshotHydrator {
                 billRows: billRows,
                 houses: repo.houses,
                 feeComponents: repo.feeComponents,
+                legacySettings: repo.legacySettings,
                 nowWib: nowWib,
               );
         List<BankAccount>? bankAccounts;
@@ -1123,7 +1113,7 @@ final class SupabaseSnapshotHydrator {
             ? null
             : <ResidentRegistrationRequest>[
                 for (final row in reqRows)
-                  if (row['id'] is String)
+                  if (row['id'] is String && row['status'] != 'cancelled')
                     _mapRegistrationRequest(
                       row: row,
                       userById: userById,
@@ -1392,6 +1382,16 @@ final class SupabaseSnapshotHydrator {
           ),
     ];
   }
+
+  /// Riwayat keluhan diambil dari yang terbaru, tetapi ditampilkan berurutan.
+  static List<Map<String, dynamic>> _oldestFirst(
+    List<Map<String, dynamic>> rows,
+  ) => List<Map<String, dynamic>>.of(rows)
+    ..sort(
+      (a, b) => (_parseTimestampWib(a['changed_at']) ?? DateTime(0)).compareTo(
+        _parseTimestampWib(b['changed_at']) ?? DateTime(0),
+      ),
+    );
 
   /// Satu baris `bills` → [BillItem]. Dipakai snapshot penuh & delta agar
   /// kolom migrasi tunggakan lama (bill_origin, legacy_note, created_by)
@@ -1709,6 +1709,7 @@ final class SupabaseSnapshotHydrator {
     required List<Map<String, dynamic>> billRows,
     required List<House> houses,
     required List<FeeComponent> feeComponents,
+    required LegacyMigrationSettings legacySettings,
     required DateTime nowWib,
   }) {
     var bills = <BillItem>[
@@ -1716,14 +1717,20 @@ final class SupabaseSnapshotHydrator {
         if (row['id'] is String && row['house_id'] is String)
           mapBillRow(row, complexId: complexId, nowWib: nowWib),
     ];
+    // If a newly created cloud complex already has houses & fee rates but the
+    // monthly cron hasn't materialized `bills` yet, synthesize current/next month
+    // preview bills cleanly via BillingEngine. Months before the app start month
+    // are never billed by the server, so they get no preview either.
     if (bills.isEmpty && houses.isNotEmpty && feeComponents.isNotEmpty) {
       const billingEngine = BillingEngine();
       final currentMonth = BillingMonth.fromWib(nowWib);
       for (var i = 0; i < 2; i++) {
+        final month = currentMonth.addMonths(i);
+        if (legacySettings.isPreApp(month)) continue;
         bills = billingEngine.generateBillsForMonth(
           houses: houses,
           components: feeComponents,
-          month: currentMonth.addMonths(i),
+          month: month,
           existingBills: bills,
         );
       }
@@ -2198,7 +2205,7 @@ final class SupabaseSnapshotHydrator {
           ),
     ];
     final historyByComplaintId = <String, List<ComplaintHistoryItem>>{};
-    for (final row in historyRows) {
+    for (final row in _oldestFirst(historyRows)) {
       final cid = row['complaint_id'];
       if (cid is! String || cid.isEmpty) continue;
       final changedBy = row['changed_by'] as String?;
