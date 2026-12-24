@@ -215,6 +215,7 @@ class House {
     this.heirProcess = false,
     this.creditBalanceIdr = 0,
     this.residentNames = const <String>[],
+    this.residentTypes = const <String, HouseMemberType>{},
     this.agreementNote,
     this.isRegisteredInApp = true,
     this.daysSinceLastOpen = 0,
@@ -235,10 +236,23 @@ class House {
   /// Saldo titipan from overpayments, automatically applied to upcoming bills.
   final int creditBalanceIdr;
   final List<String> residentNames;
+
+  /// Status per name in [residentNames]. A name is missing when its status is
+  /// unknown, or when two people here share the name with different statuses.
+  final Map<String, HouseMemberType> residentTypes;
   final String? agreementNote;
   final bool isRegisteredInApp;
   final int daysSinceLastOpen;
   final DateTime? leaseEndDateWib;
+
+  /// Names with their status, such as "Rina (Keluarga)".
+  List<String> get residentLabels => <String>[
+    for (final name in residentNames)
+      if (residentTypes[name] case final type?)
+        '$name (${type.label})'
+      else
+        name,
+  ];
 
   String get displayLabel => '$block-$number';
   String get uniqueCodeFormatted => uniqueCode.toString().padLeft(3, '0');
@@ -255,6 +269,7 @@ class House {
     bool? heirProcess,
     int? creditBalanceIdr,
     List<String>? residentNames,
+    Map<String, HouseMemberType>? residentTypes,
     String? agreementNote,
     bool? isRegisteredInApp,
     DateTime? leaseEndDateWib,
@@ -274,6 +289,7 @@ class House {
       heirProcess: heirProcess ?? this.heirProcess,
       creditBalanceIdr: creditBalanceIdr ?? this.creditBalanceIdr,
       residentNames: residentNames ?? this.residentNames,
+      residentTypes: residentTypes ?? this.residentTypes,
       agreementNote: agreementNote ?? this.agreementNote,
       isRegisteredInApp: isRegisteredInApp ?? this.isRegisteredInApp,
       daysSinceLastOpen: daysSinceLastOpen,

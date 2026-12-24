@@ -140,6 +140,10 @@ final class SupabaseSnapshotHydrator {
 
     // Map active resident names & lease end dates per house.
     final residentNamesByHouse = <String, List<String>>{};
+    final residentTypesByHouse = _residentTypesByHouse(
+      snapshot.houseMembers,
+      userById,
+    );
     final leaseEndByHouse = <String, DateTime>{};
     for (final hm in snapshot.houseMembers) {
       if (hm['is_active'] == false) continue;
@@ -178,6 +182,9 @@ final class SupabaseSnapshotHydrator {
             agreementNote: row['agreement_note'] as String?,
             residentNames:
                 residentNamesByHouse[row['id'] as String] ?? const <String>[],
+            residentTypes:
+                residentTypesByHouse[row['id'] as String] ??
+                const <String, HouseMemberType>{},
             isRegisteredInApp:
                 (residentNamesByHouse[row['id'] as String] ?? const <String>[])
                     .isNotEmpty,
@@ -1307,6 +1314,10 @@ final class SupabaseSnapshotHydrator {
     Map<String, int> creditByHouse = const <String, int>{},
   }) {
     final residentNamesByHouse = <String, List<String>>{};
+    final residentTypesByHouse = _residentTypesByHouse(
+      houseMemberRows,
+      userById,
+    );
     final leaseEndByHouse = <String, DateTime>{};
     for (final hm in houseMemberRows) {
       if (hm['is_active'] == false) continue;
@@ -1343,6 +1354,9 @@ final class SupabaseSnapshotHydrator {
             agreementNote: row['agreement_note'] as String?,
             residentNames:
                 residentNamesByHouse[row['id'] as String] ?? const <String>[],
+            residentTypes:
+                residentTypesByHouse[row['id'] as String] ??
+                const <String, HouseMemberType>{},
             isRegisteredInApp:
                 (residentNamesByHouse[row['id'] as String] ?? const <String>[])
                     .isNotEmpty,
@@ -2570,6 +2584,34 @@ final class SupabaseSnapshotHydrator {
       };
     }
     return const <HouseStatus>{HouseStatus.occupied, HouseStatus.rented};
+  }
+
+  /// Status of each resident by house id and name. The name is the key the
+  /// screens use, so a name shared by two statuses is left out, not guessed.
+  static Map<String, Map<String, HouseMemberType>> _residentTypesByHouse(
+    List<Map<String, dynamic>> memberRows,
+    Map<String, Map<String, dynamic>> userById,
+  ) {
+    final seen = <String, Map<String, Set<HouseMemberType?>>>{};
+    for (final hm in memberRows) {
+      if (hm['is_active'] == false) continue;
+      final houseId = hm['house_id'] as String?;
+      final name = (userById[hm['user_id']]?['full_name'] as String?)?.trim();
+      if (houseId == null || name == null || name.isEmpty) continue;
+      final raw = hm['member_type'] as String?;
+      seen
+          .putIfAbsent(houseId, () => <String, Set<HouseMemberType?>>{})
+          .putIfAbsent(name, () => <HouseMemberType?>{})
+          .add(raw == null ? null : _parseMemberType(raw));
+    }
+    return <String, Map<String, HouseMemberType>>{
+      for (final house in seen.entries)
+        house.key: <String, HouseMemberType>{
+          for (final person in house.value.entries)
+            if (person.value.length == 1 && person.value.single != null)
+              person.key: person.value.single!,
+        },
+    };
   }
 
   static HouseMemberType _parseMemberType(String? raw) => switch (raw) {

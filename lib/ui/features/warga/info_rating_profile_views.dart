@@ -816,8 +816,8 @@ class HouseProfileView extends StatelessWidget {
         house.gang.trim(),
       if (house.residentNames.isNotEmpty)
         house.residentNames.length == 2
-            ? '${house.residentNames[0]} & ${house.residentNames[1]}'
-            : house.residentNames.join(', ')
+            ? '${house.residentLabels[0]} & ${house.residentLabels[1]}'
+            : house.residentLabels.join(', ')
       else if (user.fullName.trim().isNotEmpty)
         user.fullName.trim(),
     ];
