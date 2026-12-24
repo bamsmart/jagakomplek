@@ -410,6 +410,60 @@ void main() {
       expect(e.session.currentHomeRoute, AppRoute.wargaMenunggu);
     });
 
+    testWidgets('penyewa selalu dikirim sebagai rumah disewa', (tester) async {
+      final e = _env();
+      e.fake.answers['submit_registration_v2'] = <String, dynamic>{
+        'request_id': 'r1',
+      };
+      e.session.activeJoinCode = 'WDARTT';
+      await _show(tester, e.session, form, route: AppRoute.wargaDaftar);
+      await tester.enterText(_key('reg_phone_field'), '08112271009');
+      await tester.enterText(_key('reg_block_field'), 'f');
+      await tester.enterText(_key('reg_number_field'), '12');
+      // "Dihuni pemilik" dipilih dulu, lalu berubah menjadi penyewa.
+      await tester.ensureVisible(_key('reg_house_occupied'));
+      await tester.tap(_key('reg_house_occupied'));
+      await tester.tap(_key('reg_member_tenant'));
+      await tester.pumpAndSettle();
+      expect(_key('reg_house_occupied'), findsNothing);
+      expect(_key('reg_house_rented'), findsNothing);
+      await tester.ensureVisible(_key('reg_submit_btn'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('reg_submit_btn'));
+      await tester.pumpAndSettle();
+
+      final sent = e.fake.lastParams['submit_registration_v2']!;
+      expect(sent['p_member_type'], 'tenant');
+      expect(sent['p_house_status'], 'rented');
+    });
+
+    testWidgets('ajukan ulang penyewa lama tanpa status rumah tidak buntu', (
+      tester,
+    ) async {
+      final e = _env();
+      e.fake.answers['resubmit_registration'] = <String, dynamic>{
+        'request_id': 'r2',
+      };
+      e.session.rejectedRegistration = const RemoteMyRegistration(
+        requestId: 'r1',
+        status: RemoteRegistrationStatus.rejected,
+        block: 'F',
+        number: '12',
+        memberType: 'tenant',
+      );
+      await _show(tester, e.session, form, route: AppRoute.wargaDaftar);
+      await tester.enterText(_key('reg_phone_field'), '08112271009');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(_key('reg_submit_btn'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('reg_submit_btn'));
+      await tester.pumpAndSettle();
+
+      final sent = e.fake.lastParams['resubmit_registration']!;
+      expect(sent['p_member_type'], 'tenant');
+      expect(sent['p_house_status'], 'rented');
+    });
+
     testWidgets('kode sudah diganti pengurus: kolom kode muncul', (
       tester,
     ) async {

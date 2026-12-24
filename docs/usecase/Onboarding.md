@@ -396,7 +396,7 @@ Semua sudah diperbaiki (lihat bagian 13).
 
 **Alur utama**
 1. Warga membuka link (atau memasukkan kode); aplikasi memeriksa server khusus komplek bila ada.
-2. Warga mengisi nama, WhatsApp, blok, nomor, "Anda di rumah ini sebagai" (pemilik/penyewa/keluarga), dan "Siapa yang menempati rumah ini?" (pemilik/keluarga atau penyewa; tidak ditanyakan kepada penyewa). Kode komplek dari link dipakai di belakang layar dan tidak tampil; kolomnya hanya muncul bila formulir dibuka tanpa link atau kodenya sudah diganti pengurus (`COMPLEX_NOT_FOUND`).
+2. Warga mengisi nama, WhatsApp, blok, nomor, "Anda di rumah ini sebagai" (pemilik/penyewa/keluarga), dan "Siapa yang menempati rumah ini?" (pemilik/keluarga atau penyewa; tidak ditanyakan kepada penyewa; rumahnya selalu tercatat disewa, dan server menolak penyewa di rumah yang dihuni pemilik). Kode komplek dari link dipakai di belakang layar dan tidak tampil; kolomnya hanya muncul bila formulir dibuka tanpa link atau kodenya sudah diganti pengurus (`COMPLEX_NOT_FOUND`).
 3. Server membuat pendaftaran `pending` dan mengirim `registration_submitted` ke ketua (digabung paling banyak satu per 15 menit).
 4. Saat mengetuk Kirim, HP meminta izin notifikasi; setelah tokennya tercatat, server mengirim `registration_received` (sekali per pendaftaran, `0140`). Warga melihat layar menunggu yang memeriksa tiap 15 detik, saat aplikasi dibuka, dan seketika saat push keputusan masuk. Bila notifikasi belum aktif, layar ini menampilkan tombol untuk mengaktifkannya.
 5. Pengurus inti (bukan pemilik rumah itu sendiri) menekan Setujui.
