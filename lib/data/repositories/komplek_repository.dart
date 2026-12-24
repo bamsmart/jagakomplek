@@ -1831,6 +1831,7 @@ class KomplekRepository extends ChangeNotifier {
   Future<AppResult<void>> Function(String watchId, String newStatus)?
   _onCloudCancelHouseWatch;
   void Function(AppException error)? _onCloudWriteFailure;
+  Future<AppResult<int>> Function({bool forceOnline})? _offlineFlushScheduler;
   int _remoteHydrationEpoch = 0;
   final Map<String, Future<String>> _pendingBlobWrites =
       <String, Future<String>>{};
@@ -2278,6 +2279,7 @@ class KomplekRepository extends ChangeNotifier {
     Future<AppResult<void>> Function(String watchId, String newStatus)?
     onCloudCancelHouseWatch,
     void Function(AppException error)? onCloudWriteFailure,
+    Future<AppResult<int>> Function({bool forceOnline})? offlineFlushScheduler,
     String? boundGuardId,
     String? activeGuardId,
   }) {
@@ -2346,6 +2348,7 @@ class KomplekRepository extends ChangeNotifier {
     _onCloudSubmitHouseWatch = onCloudSubmitHouseWatch;
     _onCloudCancelHouseWatch = onCloudCancelHouseWatch;
     _onCloudWriteFailure = onCloudWriteFailure;
+    _offlineFlushScheduler = offlineFlushScheduler;
     if (boundGuardId != null) _boundGuardId = boundGuardId;
     if (activeGuardId != null) _activeGuardId = activeGuardId;
   }
@@ -3793,7 +3796,7 @@ class KomplekRepository extends ChangeNotifier {
         ),
       );
       if (syncQueue.isOnline && _cloudOfflineFlusher != null) {
-        unawaited(flushOfflineSync(forceOnline: false));
+        unawaited(requestOfflineFlush());
       }
     }
 
@@ -4118,7 +4121,7 @@ class KomplekRepository extends ChangeNotifier {
         ),
       );
       if (syncQueue.isOnline && _cloudOfflineFlusher != null) {
-        unawaited(flushOfflineSync(forceOnline: false));
+        unawaited(requestOfflineFlush());
       }
     }
 
@@ -7423,7 +7426,7 @@ class KomplekRepository extends ChangeNotifier {
         ),
       );
       if (syncQueue.isOnline && _cloudOfflineFlusher != null) {
-        unawaited(flushOfflineSync(forceOnline: false));
+        unawaited(requestOfflineFlush());
       }
     }
 
@@ -10235,21 +10238,35 @@ class KomplekRepository extends ChangeNotifier {
       assignment: assign,
       config: _config,
     );
+    PatrolRound? existing(PatrolWindow w) {
+      for (final r in _patrolRounds) {
+        if (r.assignmentId == assign.id &&
+            r.guardId == guardId &&
+            r.window.roundNumber == w.roundNumber) {
+          return r;
+        }
+      }
+      return null;
+    }
+
+    // Selama toleransi, dua ronde bisa berlaku sekaligus: ronde lama yang
+    // belum selesai didahulukan. Kalau sudah selesai, langsung ronde baru.
     PatrolWindow? current;
     for (final w in windows) {
-      if (!now.isBefore(w.windowStartWib) && !now.isAfter(w.toleranceEndWib)) {
-        current = w;
+      if (now.isBefore(w.windowStartWib) || now.isAfter(w.toleranceEndWib)) {
+        continue;
+      }
+      current = w;
+      final status = existing(w)?.status;
+      if (status == null ||
+          status == PatrolRoundStatus.open ||
+          status == PatrolRoundStatus.missed) {
         break;
       }
     }
     if (current == null) return null;
-    for (final r in _patrolRounds) {
-      if (r.assignmentId == assign.id &&
-          r.guardId == guardId &&
-          r.window.roundNumber == current.roundNumber) {
-        return r;
-      }
-    }
+    final found = existing(current);
+    if (found != null) return found;
     final round = PatrolRound(
       id: 'round_${assign.id}_${current.roundNumber}',
       assignmentId: assign.id,
@@ -10260,6 +10277,21 @@ class KomplekRepository extends ChangeNotifier {
     );
     _patrolRounds.insert(0, round);
     return round;
+  }
+
+  /// Id [round] has now. A data refresh replaces the local id of a round with
+  /// the server's while the camera or GPS is still busy.
+  String currentRoundId(PatrolRound round) {
+    if (_patrolRounds.any((r) => r.id == round.id)) return round.id;
+    for (final r in _patrolRounds) {
+      if (r.assignmentId == round.assignmentId &&
+          r.window.roundNumber == round.window.roundNumber) {
+        return r.id;
+      }
+    }
+    // The refresh dropped a round the server does not know yet.
+    _patrolRounds.insert(0, round);
+    return round.id;
   }
 
   /// Latest round of a guard (active one first) for read-only displays.
@@ -11455,6 +11487,16 @@ class KomplekRepository extends ChangeNotifier {
     }
   }
 
+  /// Sends the queue through the session, which retries later when sending
+  /// fails. Calling [flushOfflineSync] directly would leave the item waiting
+  /// until the app is reopened.
+  Future<AppResult<int>> requestOfflineFlush({bool forceOnline = false}) {
+    final scheduler = _offlineFlushScheduler;
+    return scheduler != null
+        ? scheduler(forceOnline: forceOnline)
+        : flushOfflineSync(forceOnline: forceOnline);
+  }
+
   Future<AppResult<int>> flushOfflineSync({bool forceOnline = true}) async {
     if (_pendingBlobWrites.isNotEmpty) {
       final writes = List<Future<String>>.from(_pendingBlobWrites.values);
@@ -11476,12 +11518,28 @@ class KomplekRepository extends ChangeNotifier {
     if (forceOnline) {
       syncQueue.setOnline(true);
     }
+    final failedBefore = <String>{
+      for (final item in syncQueue.failedItems) item.clientOperationId,
+    };
     final res = await syncQueue.flush(
       sendFn:
           _cloudOfflineFlusher ?? ((_) async => const AppSuccess<void>(null)),
       nowWib: nowWib,
     );
     notifyListeners();
+    // Server menolak kiriman ini: beri tahu pengguna dan muat ulang data, supaya
+    // pembayaran atau foto yang ditolak tidak terus tampil seolah terkirim.
+    for (final item in syncQueue.failedItems) {
+      if (failedBefore.contains(item.clientOperationId)) continue;
+      _reportCloudWriteFailure(
+        AppException(
+          code: item.lastErrorCode ?? 'SYNC_REJECTED',
+          message:
+              item.lastErrorMessage ??
+              'Ada data yang ditolak server. Periksa daftar gagal kirim.',
+        ),
+      );
+    }
     return res;
   }
 

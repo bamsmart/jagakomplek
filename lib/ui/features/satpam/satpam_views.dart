@@ -135,7 +135,7 @@ class SatpamHomeView extends StatelessWidget {
                 if (isOnline) {
                   repository.syncQueue.setOnline(false);
                 } else {
-                  unawaited(repository.flushOfflineSync());
+                  unawaited(repository.requestOfflineFlush(forceOnline: true));
                 }
               },
             ),
@@ -1167,7 +1167,8 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
     if (!mounted) return;
     final clockSnap = ClockIntegrityMonitor.instance.capture();
     final result = widget.repository.capturePatrolPhoto(
-      roundId: round.id,
+      // Id ronde bisa berganti ke id server selama menunggu GPS.
+      roundId: widget.repository.currentRoundId(round),
       checkpoint: resolvedCheckpoint,
       guardId: round.guardId,
       imageBytes: bytes,
@@ -1498,7 +1499,11 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                     if (widget.repository.syncQueue.isOnline) {
                       widget.repository.syncQueue.setOnline(false);
                     } else {
-                      unawaited(widget.repository.flushOfflineSync());
+                      unawaited(
+                        widget.repository.requestOfflineFlush(
+                          forceOnline: true,
+                        ),
+                      );
                     }
                     setState(() {});
                   },

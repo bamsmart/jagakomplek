@@ -96,6 +96,9 @@ SELECT is(
   (SELECT window_start FROM patrol_rounds WHERE assignment_id = '81800000-0000-0000-0000-000000000301' AND round_number = 1),
   (((NOW() AT TIME ZONE 'Asia/Jakarta')::date)::timestamp AT TIME ZONE 'Asia/Jakarta'),
   'jam ronde di server mengikuti jadwal shift');
+-- Foto hanya dihitung pada jam rondenya (0135), jadi jam ronde digeser ke sekarang.
+UPDATE patrol_rounds SET window_start = NOW() - INTERVAL '1 hour', window_end = NOW() + INTERVAL '1 hour', tolerance_end = NOW() + INTERVAL '75 minutes'
+WHERE assignment_id = '81800000-0000-0000-0000-000000000301' AND round_number = 1;
 SELECT pg_temp.as_user('g81_satpam_a');
 SELECT pg_temp.foto(4, '81800000-0000-0000-0000-000000000502', '81800000-0000-0000-0000-000000000301', 1);
 RESET ROLE;
@@ -107,6 +110,10 @@ SELECT pg_temp.as_user('g81_satpam_a');
 SELECT pg_temp.foto(5, '81800000-0000-0000-0000-000000000501', '81800000-0000-0000-0000-000000000301', 2, TRUE);
 SELECT pg_temp.foto(6, '81800000-0000-0000-0000-000000000501', '81800000-0000-0000-0000-000000000301', 2);
 SELECT pg_temp.foto(7, '81800000-0000-0000-0000-000000000502', '81800000-0000-0000-0000-000000000301', 2);
+RESET ROLE;
+UPDATE patrol_rounds SET window_start = NOW() - INTERVAL '1 hour', window_end = NOW() + INTERVAL '1 hour', tolerance_end = NOW() + INTERVAL '75 minutes'
+WHERE assignment_id = '81800000-0000-0000-0000-000000000301' AND round_number = 2;
+SELECT pg_temp.as_user('g81_satpam_a');
 SELECT pg_temp.foto(8, '81800000-0000-0000-0000-000000000502', '81800000-0000-0000-0000-000000000301', 2);
 RESET ROLE;
 SELECT is((SELECT status FROM patrol_rounds WHERE assignment_id = '81800000-0000-0000-0000-000000000301' AND round_number = 2),
@@ -116,7 +123,7 @@ SELECT is((SELECT status FROM patrol_rounds WHERE assignment_id = '81800000-0000
 SELECT pg_temp.as_user('g81_satpam_a');
 SELECT pg_temp.foto(9, '81800000-0000-0000-0000-000000000501', '81800000-0000-0000-0000-000000000301', 3);
 RESET ROLE;
-UPDATE patrol_rounds SET window_end = NOW() - INTERVAL '2 hours', tolerance_end = NOW() - INTERVAL '1 hour'
+UPDATE patrol_rounds SET window_start = NOW() - INTERVAL '3 hours', window_end = NOW() - INTERVAL '20 minutes', tolerance_end = NOW() - INTERVAL '5 minutes'
 WHERE assignment_id = '81800000-0000-0000-0000-000000000301' AND round_number IN (1, 3);
 SELECT job_check_patrol_and_late_guards();
 SELECT is((SELECT status FROM patrol_rounds WHERE assignment_id = '81800000-0000-0000-0000-000000000301' AND round_number = 1),

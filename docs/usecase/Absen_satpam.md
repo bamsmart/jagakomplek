@@ -263,7 +263,7 @@ Android menandai lokasi dari aplikasi Fake GPS. Absen ditolak, percobaan dicatat
 
 ### UC-A14 Akhiri shift
 
-Satpam menekan **Akhiri shift** (di HP Pos dengan PIN). Lokasi **sengaja tidak diwajibkan**, supaya shift tidak menggantung hanya karena GPS gagal. Keberadaan satpam selama shift dibuktikan oleh foto dan QR patroli. Shift yang lupa diakhiri ditutup otomatis pada jam selesainya saat shift berikutnya dimulai.
+Satpam menekan **Akhiri shift** (di HP Pos dengan PIN). Lokasi **sengaja tidak diwajibkan**, supaya shift tidak menggantung hanya karena GPS gagal. Keberadaan satpam selama shift dibuktikan oleh foto dan QR patroli. Shift yang lupa diakhiri ditutup otomatis pada jam selesainya saat shift berikutnya dimulai. Satpam berikutnya yang absen lebih awal (sampai 30 menit) tidak memotong shift ini: keduanya tercatat bertugas sampai jam shift lama selesai, jadi foto ronde terakhir tetap diterima. Ronde patroli hanya selesai oleh foto yang diambil pada jam ronde itu.
 
 ### UC-A15 "Bukan saya"
 

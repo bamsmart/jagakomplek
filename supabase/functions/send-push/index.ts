@@ -41,6 +41,26 @@ function isAuthorized(req: Request, serviceKey: string): boolean {
   return timingSafeEqualStrings(auth, `Bearer ${serviceKey}`);
 }
 
+const TOKEN_PAGE_SIZE = 500;
+
+// Kiriman FCM yang berjalan bersamaan. Satu per satu, siaran darurat ke ratusan
+// HP bisa melewati batas waktu fungsi lalu terkirim dua kali.
+const SEND_CONCURRENCY = 20;
+
+async function forEachConcurrent<T>(
+  items: T[],
+  limit: number,
+  run: (item: T) => Promise<void>,
+): Promise<void> {
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      await run(items[next++]);
+    }
+  });
+  await Promise.all(workers);
+}
+
 const COMMITTEE_ROLES = new Set([
   'ketua',
   'bendahara',
@@ -78,16 +98,23 @@ async function fetchTargets(
   if (role === 'all_warga') {
     // AB-25: siaran hanya ke akun warga yang sudah disetujui dan aktif, bukan
     // ke pendaftar yang belum/tidak disetujui.
-    const res = await fetch(
-      `${supabaseUrl}/rest/v1/push_tokens?complex_id=eq.${row.complex_id}&select=id,token,platform,users!inner(is_approved,is_active)&users.is_approved=eq.true&users.is_active=eq.true`,
-      { headers },
-    );
-    return res.ok ? ((await res.json()) as PushTokenRow[]) : [];
+    // Dibaca per halaman: PostgREST memotong hasil di 1000 baris tanpa galat.
+    const all: PushTokenRow[] = [];
+    for (let offset = 0; ; offset += TOKEN_PAGE_SIZE) {
+      const res = await fetch(
+        `${supabaseUrl}/rest/v1/push_tokens?complex_id=eq.${row.complex_id}&select=id,token,platform,users!inner(is_approved,is_active)&users.is_approved=eq.true&users.is_active=eq.true&order=id.asc&limit=${TOKEN_PAGE_SIZE}&offset=${offset}`,
+        { headers },
+      );
+      const page = (await res.json()) as PushTokenRow[];
+      all.push(...page);
+      if (page.length < TOKEN_PAGE_SIZE) return all;
+    }
   }
 
   if (COMMITTEE_ROLES.has(role)) {
+    const todayWib = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
     const termsRes = await fetch(
-      `${supabaseUrl}/rest/v1/committee_terms?complex_id=eq.${row.complex_id}&is_active=eq.true&end_date=is.null&committee_roles.code=eq.${encodeURIComponent(role)}&select=user_id,committee_roles!inner(code)`,
+      `${supabaseUrl}/rest/v1/committee_terms?complex_id=eq.${row.complex_id}&is_active=eq.true&or=(end_date.is.null,end_date.gte.${todayWib})&committee_roles.code=eq.${encodeURIComponent(role)}&select=user_id,committee_roles!inner(code)`,
       { headers },
     );
     if (!termsRes.ok) return [];
@@ -338,22 +365,21 @@ Deno.serve(async (req: Request) => {
       let lastError: string | null = null;
       const isUrgent = item.channel === 'darurat' || item.channel === 'patroli';
 
-      for (const target of targets) {
-        const fcmRes = await fetch(fcmEndpoint, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${fcmToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ message: buildFcmMessage(item, target, isUrgent) }),
-        });
-
-        if (fcmRes.ok) {
-          anyDelivered = true;
-        } else {
-          const errText = await fcmRes.text();
-          const isDeadToken = isDeadFcmToken(fcmRes.status, errText);
-          if (isDeadToken) {
+      await forEachConcurrent(targets, SEND_CONCURRENCY, async (target) => {
+        // Satu HP yang gagal tidak membatalkan kiriman ke HP lain.
+        try {
+          const fcmRes = await fetch(fcmEndpoint, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${fcmToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ message: buildFcmMessage(item, target, isUrgent) }),
+          });
+          const resText = await fcmRes.text();
+          if (fcmRes.ok) {
+            anyDelivered = true;
+          } else if (isDeadFcmToken(fcmRes.status, resText)) {
             await fetch(`${supabaseUrl}/rest/v1/push_tokens?id=eq.${target.id}`, {
               method: 'DELETE',
               headers: restHeaders,
@@ -362,10 +388,13 @@ Deno.serve(async (req: Request) => {
             itemDeadTokensRemoved++;
           } else {
             anyTransientFailure = true;
-            lastError = `HTTP ${fcmRes.status}: ${errText.slice(0, 200)}`;
+            lastError = `HTTP ${fcmRes.status}: ${resText.slice(0, 200)}`;
           }
+        } catch (sendErr) {
+          anyTransientFailure = true;
+          lastError = (sendErr instanceof Error ? sendErr.message : String(sendErr)).slice(0, 200);
         }
-      }
+      });
 
       const allDeadTokensCleaned =
         !anyDelivered && !anyTransientFailure && itemDeadTokensRemoved === targets.length;

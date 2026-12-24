@@ -116,8 +116,13 @@ final class SupabaseErrorMapper {
   /// Matches a status code reported by PostgREST / FunctionsException, e.g.
   /// `statusCode: 401`, `code: 503` or `status 540`.
   static final RegExp _httpStatus = RegExp(
-    r'\b(http|status(code)?|code)\s*[:=]?\s*"?(401|503|540)\b',
+    r'\b(http|status(code)?|code)\s*[:=]?\s*"?(401|413|503|540)\b',
     caseSensitive: false,
+  );
+
+  /// Whole word only, so `SELF_CLAIM_FORBIDDEN` keeps its own explanation.
+  static final RegExp _wholeForbidden = RegExp(
+    r'(?<![A-Z0-9_-])(42501|FORBIDDEN)(?![A-Z0-9_-])',
   );
 
   static const List<(String, String)> _formErrors = <(String, String)>[
@@ -373,6 +378,12 @@ final class SupabaseErrorMapper {
       'Usulan sudah lewat 7 hari. Buat usulan baru kalau masih perlu.',
     ),
     ('ALREADY_DECIDED', 'Usulan ini sudah diputuskan.'),
+    (
+      'ALREADY_REVIEWED',
+      'Pendaftaran ini sudah diproses pengurus lain. Muat ulang daftarnya.',
+    ),
+    ('EMPTY_ANNOUNCEMENT', 'Isi judul dan isi pengumuman dulu.'),
+    ('INVALID_EXPENSE', 'Periksa lagi nominal, kategori, dan keterangannya.'),
     (
       'LAST_KETUA',
       'Komplek tidak boleh tanpa ketua. Serahkan jabatan ketua dulu lewat serah terima.',
@@ -654,9 +665,8 @@ final class SupabaseErrorMapper {
             'Hanya pengurus komplek yang dapat mencatat atau membatalkan pembayaran warga.',
       );
     }
-    if (upper.contains('42501') ||
-        upper.contains('ROW-LEVEL SECURITY') ||
-        upper.contains('FORBIDDEN')) {
+    if (_wholeForbidden.hasMatch(upper) ||
+        upper.contains('ROW-LEVEL SECURITY')) {
       return const AppException(
         code: 'FORBIDDEN',
         message:
@@ -730,7 +740,7 @@ final class SupabaseErrorMapper {
     if (upper.contains('MAXIMUM ALLOWED SIZE') ||
         upper.contains('PAYLOAD TOO LARGE') ||
         upper.contains('ENTITYTOOLARGE') ||
-        upper.contains('413')) {
+        httpStatus == '413') {
       return const AppException(
         code: 'FILE_TOO_LARGE',
         message: 'Ukuran foto terlalu besar. Pilih atau ambil ulang foto.',

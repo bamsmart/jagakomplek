@@ -289,6 +289,30 @@ class OfflineSyncQueue extends ChangeNotifier {
     'DAILY_LIMIT_REACHED',
     'ALREADY_CLOSED',
     'NOT_FOUND',
+    // Isi kiriman yang pasti ditolak lagi: dulu dicoba 8 kali dan menahan
+    // semua foto di belakangnya.
+    'CHECKPOINT_NOT_FOUND',
+    'GUARD_NOT_FOUND',
+    'INVALID_PHOTO_PATH',
+    'PHOTO_TOO_OLD',
+    'FILE_TOO_LARGE',
+    'INVALID_EVENT_TYPE',
+    'ACCOUNT_NOT_FOUND',
+    'HOUSE_ACCESS_DENIED',
+    'INVALID_AMOUNT',
+    'AMOUNT_OUT_OF_RANGE',
+    'NO_MONTH_SELECTED',
+    'MONTH_NOT_BILLED',
+    'TOO_MANY_MONTHS',
+    'TOO_MANY_PENDING',
+    'REVISION_LIMIT_REACHED',
+    'DUPLICATE_PROOF',
+    'DUPLICATE_BANK_REFERENCE',
+    'PROOF_REQUIRED',
+    'PROOF_NOT_RECEIPT',
+    'PROOF_OWNER_MISMATCH',
+    'INVALID_PROOF_PATH',
+    'INVALID_PROOF_URL',
   };
 
   /// Error codes representing network unavailability or temporary server pause.

@@ -1986,6 +1986,7 @@ class AppSession extends ChangeNotifier {
       onCloudCancelHouseWatch: (watchId, newStatus) =>
           rpc.cancelHouseWatch(watchId: watchId, newStatus: newStatus),
       onCloudWriteFailure: _handleCloudWriteFailure,
+      offlineFlushScheduler: flushOfflineQueueWithBackoff,
     );
 
     final primaryRoleCode = switch (repo.currentUser.primaryRole) {
