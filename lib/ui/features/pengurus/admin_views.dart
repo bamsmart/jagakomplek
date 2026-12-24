@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
@@ -63,6 +65,30 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
 
   String get _section => widget.nav.currentAdminSection;
 
+  final ScrollController _sectionStrip = ScrollController();
+  final GlobalKey _selectedSectionKey = GlobalKey();
+  String? _shownSection;
+
+  /// Keeps the open section's chip in view when it was opened from elsewhere.
+  void _revealSection() {
+    if (_shownSection == _section) return;
+    _shownSection = _section;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final chip = _selectedSectionKey.currentContext?.findRenderObject();
+      if (!mounted || chip == null || !_sectionStrip.hasClients) return;
+      unawaited(
+        _sectionStrip.position.ensureVisible(
+          chip,
+          alignment: 0.5,
+          duration: AppMotion.reduced(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -81,6 +107,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
   @override
   void dispose() {
     widget.nav.removeListener(_onNavChanged);
+    _sectionStrip.dispose();
     super.dispose();
   }
 
@@ -260,7 +287,6 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 6,
-                    runSpacing: 6,
                     children: presets.map((reason) {
                       return ChoiceChip(
                         label: Text(reason),
@@ -912,6 +938,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
 
   @override
   Widget build(BuildContext context) {
+    _revealSection();
     final user = widget.repository.currentUser;
     final isAuditor = user.isReadOnlyCommittee;
     final period = BillingMonth.fromWib(widget.repository.nowWib);
@@ -1083,11 +1110,13 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                 if (!isWide) ...<Widget>[
                   const SizedBox(height: 12),
                   SingleChildScrollView(
+                    controller: _sectionStrip,
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: <Widget>[
                         for (final s in _sections) ...<Widget>[
                           ChoiceChip(
+                            key: _section == s ? _selectedSectionKey : null,
                             label: Text(
                               AppStrings.current.adminSectionLabel(s),
                             ),

@@ -1386,30 +1386,37 @@ class WargaCommunityHubView extends StatelessWidget {
                   ],
                 ),
               )
-            : ListView.separated(
-                itemCount: enabledModules.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (_, i) {
-                  final mod = enabledModules[i];
-                  return AppSurfaceCard(
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(
-                        Icons.groups_outlined,
-                        color: AppColors.primary,
-                      ),
-                      title: Text(
-                        mod.$1,
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                      subtitle: Text(mod.$2),
-                      trailing: mod.$3 != null
-                          ? const Icon(Icons.chevron_right_rounded)
-                          : null,
-                      onTap: mod.$3,
-                    ),
-                  );
-                },
+            : SingleChildScrollView(
+                child: AppSurfaceCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: <Widget>[
+                      for (final (i, mod)
+                          in enabledModules.indexed) ...<Widget>[
+                        if (i > 0) const Divider(height: 1, indent: 58),
+                        ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 2,
+                          ),
+                          leading: Icon(
+                            Icons.groups_outlined,
+                            color: AppColors.primary,
+                          ),
+                          title: Text(
+                            mod.$1,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          subtitle: Text(mod.$2),
+                          trailing: mod.$3 != null
+                              ? const Icon(Icons.chevron_right_rounded)
+                              : null,
+                          onTap: mod.$3,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ),
       ),
     );

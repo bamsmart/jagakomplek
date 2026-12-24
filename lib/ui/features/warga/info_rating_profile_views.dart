@@ -601,7 +601,6 @@ class HouseProfileView extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 value: user.whatsappReminderEnabled,
                 onChanged: repository.toggleWhatsappReminder,
-                activeTrackColor: AppColors.successText,
                 title: Text(
                   'Pengingat iuran bulanan',
                   style: AppTypography.title(16, weight: FontWeight.w700),
@@ -1005,7 +1004,6 @@ class HouseProfileView extends StatelessWidget {
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
-                      runSpacing: 8,
                       children: <Widget>[
                         ChoiceChip(
                           key: const ValueKey<String>(
@@ -1191,7 +1189,6 @@ class _CloudComplexSwitcherCard extends StatelessWidget {
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
-                  runSpacing: 8,
                   children: memberships.map((membership) {
                     final selected = membership.complexId == activeId;
                     return ChoiceChip(

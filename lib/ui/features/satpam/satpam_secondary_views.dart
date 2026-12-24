@@ -52,7 +52,6 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
               children: <Widget>[
                 Wrap(
                   spacing: 6,
-                  runSpacing: 6,
                   children:
                       <String>[
                         'Hujan deras / cuaca',
@@ -304,7 +303,7 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                               Icons.rate_review_outlined,
                               size: 16,
                             ),
-                            label: const Text('Ajukan sanggahan (S15)'),
+                            label: const Text('Ajukan sanggahan'),
                           ),
                         ],
                       ],
@@ -541,7 +540,6 @@ class EntrustedHousesView extends StatelessWidget {
                 children: <Widget>[
                   Wrap(
                     spacing: 8,
-                    runSpacing: 8,
                     children: <Widget>[
                       ChoiceChip(
                         key: ValueKey<String>('entrusted_safe_${e.id}'),
@@ -1072,7 +1070,7 @@ class _GuardEmergencyViewState extends State<GuardEmergencyView> {
                     ),
                     const SizedBox(height: 14),
                     const Text(
-                      'Jenis kejadian (S09)',
+                      'Jenis kejadian',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -1081,7 +1079,6 @@ class _GuardEmergencyViewState extends State<GuardEmergencyView> {
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
-                      runSpacing: 8,
                       children: EmergencyType.values.map((t) {
                         final label = switch (t) {
                           EmergencyType.medis => 'Medis',

@@ -2453,31 +2453,31 @@ abstract class AppLocalizations {
   /// No description provided for @dialogRecordExpenseTitle.
   ///
   /// In id, this message translates to:
-  /// **'Catat pengeluaran (P16)'**
+  /// **'Catat pengeluaran'**
   String get dialogRecordExpenseTitle;
 
   /// No description provided for @dialogRecordOtherIncomeTitle.
   ///
   /// In id, this message translates to:
-  /// **'Catat pemasukan lain (P15)'**
+  /// **'Catat pemasukan lain'**
   String get dialogRecordOtherIncomeTitle;
 
   /// No description provided for @dialogAccountTransferTitle.
   ///
   /// In id, this message translates to:
-  /// **'Transfer antar rekening (P16)'**
+  /// **'Transfer antar rekening'**
   String get dialogAccountTransferTitle;
 
   /// No description provided for @dialogReconcileBalanceTitle.
   ///
   /// In id, this message translates to:
-  /// **'Rekonsiliasi saldo (P17)'**
+  /// **'Rekonsiliasi saldo'**
   String get dialogReconcileBalanceTitle;
 
   /// No description provided for @dialogAssignToGuardTitle.
   ///
   /// In id, this message translates to:
-  /// **'Tugaskan ke satpam (P19)'**
+  /// **'Tugaskan ke satpam'**
   String get dialogAssignToGuardTitle;
 
   /// No description provided for @markImportantAnnouncement.
@@ -2537,13 +2537,13 @@ abstract class AppLocalizations {
   /// No description provided for @dialogAddGuardTitle.
   ///
   /// In id, this message translates to:
-  /// **'Tambah satpam (P12)'**
+  /// **'Tambah satpam'**
   String get dialogAddGuardTitle;
 
   /// No description provided for @dialogCreateSpecialDuesTitle.
   ///
   /// In id, this message translates to:
-  /// **'Buat iuran tambahan (P08)'**
+  /// **'Buat iuran tambahan'**
   String get dialogCreateSpecialDuesTitle;
 
   /// No description provided for @dialogDuesPeriodTitle.
@@ -6581,7 +6581,7 @@ abstract class AppLocalizations {
   /// No description provided for @paymentDisputeBtn.
   ///
   /// In id, this message translates to:
-  /// **'Sanggah penolakan (W12)'**
+  /// **'Sanggah penolakan'**
   String get paymentDisputeBtn;
 
   /// No description provided for @paperLogbookBtn.

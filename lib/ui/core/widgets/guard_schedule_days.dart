@@ -126,9 +126,10 @@ class GuardScheduleDays extends StatelessWidget {
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 8,
                         children: <Widget>[
                           SizedBox(
-                            width: 118,
+                            width: MediaQuery.textScalerOf(context).scale(148),
                             child: Text(
                               '${s.label} ${s.timeRangeLabel}',
                               style: TextStyle(

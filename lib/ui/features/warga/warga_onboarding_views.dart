@@ -345,7 +345,6 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
-                        runSpacing: 8,
                         children:
                             <HouseMemberType>[
                               HouseMemberType.owner,
@@ -383,7 +382,6 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
-                        runSpacing: 8,
                         children: <Widget>[
                           ChoiceChip(
                             key: const ValueKey<String>('reg_house_occupied'),

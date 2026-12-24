@@ -1209,7 +1209,6 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
         if (cloud) CommitteeJoinRequestsCard(repository: _repo),
         Wrap(
           spacing: 8,
-          runSpacing: 8,
           children: <Widget>[
             for (final p in _positions)
               ChoiceChip(
@@ -3200,7 +3199,6 @@ class _GuardScheduleCardState extends State<GuardScheduleCard> {
             const SizedBox(height: 6),
             Wrap(
               spacing: 8,
-              runSpacing: 6,
               children: <Widget>[
                 ChoiceChip(
                   key: const ValueKey<String>('schedule_start_today_chip'),
@@ -4202,7 +4200,6 @@ class _ComplexInfoSheetState extends State<_ComplexInfoSheet> {
         ),
         Wrap(
           spacing: 8,
-          runSpacing: 8,
           children: <Widget>[
             for (final (value, label) in _categories)
               ChoiceChip(

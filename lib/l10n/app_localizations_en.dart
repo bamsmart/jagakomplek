@@ -1309,19 +1309,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guardCheckInTitle => 'Guard shift check-in';
 
   @override
-  String get dialogRecordExpenseTitle => 'Record expense (P16)';
+  String get dialogRecordExpenseTitle => 'Record expense';
 
   @override
-  String get dialogRecordOtherIncomeTitle => 'Record other income (P15)';
+  String get dialogRecordOtherIncomeTitle => 'Record other income';
 
   @override
-  String get dialogAccountTransferTitle => 'Account-to-account transfer (P16)';
+  String get dialogAccountTransferTitle => 'Account-to-account transfer';
 
   @override
-  String get dialogReconcileBalanceTitle => 'Balance reconciliation (P17)';
+  String get dialogReconcileBalanceTitle => 'Balance reconciliation';
 
   @override
-  String get dialogAssignToGuardTitle => 'Assign to guard (P19)';
+  String get dialogAssignToGuardTitle => 'Assign to guard';
 
   @override
   String get markImportantAnnouncement => 'Mark as important announcement';
@@ -1352,10 +1352,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Committee appreciation (Residents to Admins)';
 
   @override
-  String get dialogAddGuardTitle => 'Add guard (P12)';
+  String get dialogAddGuardTitle => 'Add guard';
 
   @override
-  String get dialogCreateSpecialDuesTitle => 'Create special dues (P08)';
+  String get dialogCreateSpecialDuesTitle => 'Create special dues';
 
   @override
   String get dialogDuesPeriodTitle => 'Extend dues period';
@@ -3915,7 +3915,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get paymentDisputeBtn => 'Dispute the rejection (W12)';
+  String get paymentDisputeBtn => 'Dispute the rejection';
 
   @override
   String get paperLogbookBtn => 'Record from the paper logbook';

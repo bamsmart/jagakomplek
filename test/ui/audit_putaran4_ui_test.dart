@@ -209,7 +209,7 @@ void main() {
         repo,
         () => AdminFinanceReportsSection(repository: repo),
       );
-      await tester.tap(find.text('Tutup Buku & Laporan (P18)'));
+      await tester.tap(find.text('Tutup Buku & Laporan'));
       await tester.pumpAndSettle();
       expect(find.text('Tutup buku ${month.label}'), findsOneWidget);
       await tester.tap(

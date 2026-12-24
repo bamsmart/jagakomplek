@@ -224,7 +224,7 @@ class _GuardAnalyticsViewState extends State<GuardAnalyticsView> {
         : '100';
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -232,6 +232,7 @@ class _GuardAnalyticsViewState extends State<GuardAnalyticsView> {
           Row(
             children: <Widget>[
               IconButton(
+                visualDensity: const VisualDensity(horizontal: -2),
                 icon: const Icon(Icons.chevron_left),
                 onPressed: () {
                   setState(() {
@@ -244,17 +245,21 @@ class _GuardAnalyticsViewState extends State<GuardAnalyticsView> {
                 },
               ),
               Expanded(
-                child: Text(
-                  _selectedMonthLabel,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: AppTypography.displayFont,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    _selectedMonthLabel,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontFamily: AppTypography.displayFont,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
               IconButton(
+                visualDensity: const VisualDensity(horizontal: -2),
                 icon: const Icon(Icons.chevron_right),
                 onPressed: () {
                   setState(() {
@@ -267,7 +272,7 @@ class _GuardAnalyticsViewState extends State<GuardAnalyticsView> {
                 },
               ),
               const SizedBox(width: 8),
-              FilledButton.icon(
+              OutlinedButton.icon(
                 key: const Key('analytics_export_excel_btn'),
                 onPressed: _exportExcel,
                 icon: const Icon(Icons.table_chart_outlined, size: 18),
@@ -398,6 +403,7 @@ class _GuardAnalyticsViewState extends State<GuardAnalyticsView> {
                   ),
                 ),
                 SegmentedButton<String>(
+                  showSelectedIcon: false,
                   segments: const <ButtonSegment<String>>[
                     ButtonSegment<String>(
                       value: 'Rencana',
@@ -421,9 +427,12 @@ class _GuardAnalyticsViewState extends State<GuardAnalyticsView> {
             const SizedBox(height: 10),
 
             // Fairness Table
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: _FairnessTable(summaries: summaries, mode: _mode),
+            AppSurfaceCard(
+              padding: EdgeInsets.zero,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: _FairnessTable(summaries: summaries, mode: _mode),
+              ),
             ),
             const SizedBox(height: 24),
 
@@ -548,13 +557,14 @@ class _SummaryStatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppSurfaceCard(
+      padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
             title,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               fontWeight: FontWeight.w600,
               color: AppColors.textSecondary,
             ),
@@ -571,7 +581,7 @@ class _SummaryStatCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             subtext,
-            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
         ],
       ),
@@ -595,7 +605,8 @@ class _FairnessTable extends StatelessWidget {
     }
 
     return DataTable(
-      columnSpacing: 16,
+      columnSpacing: 18,
+      horizontalMargin: 14,
       headingRowHeight: 40,
       columns: const <DataColumn>[
         DataColumn(label: Text('Nama Satpam')),

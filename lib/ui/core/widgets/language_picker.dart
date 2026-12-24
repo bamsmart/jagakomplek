@@ -144,7 +144,8 @@ class _LanguageBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      // Fits the 24px line of a closed dropdown.
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: selected ? AppColors.primary : AppColors.surfaceSubtle,
         borderRadius: BorderRadius.circular(8),
@@ -157,6 +158,7 @@ class _LanguageBadge extends StatelessWidget {
         style: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w800,
+          height: 1.2,
           letterSpacing: 0.4,
           color: selected ? Colors.white : AppColors.textPrimary,
         ),

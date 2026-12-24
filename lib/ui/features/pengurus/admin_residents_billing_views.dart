@@ -227,7 +227,7 @@ class _AdminHousesResidentsSectionState
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Ubah status rumah (P04)',
+                    'Ubah status rumah',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 6),
@@ -522,7 +522,6 @@ class _AdminHousesResidentsSectionState
       children: <Widget>[
         Wrap(
           spacing: 8,
-          runSpacing: 8,
           children:
               <String>[
                 'Semua rumah',
@@ -1188,7 +1187,7 @@ class _AdminDuesAndMutationsSectionState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               const Text(
-                'Impor & cocokkan mutasi bank (P06)',
+                'Impor & cocokkan mutasi bank',
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 4),
@@ -1248,7 +1247,7 @@ class _AdminDuesAndMutationsSectionState
           children: <Widget>[
             const Expanded(
               child: Text(
-                'Komponen tarif & iuran tambahan (P07/P08)',
+                'Komponen tarif & iuran tambahan',
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
               ),
             ),

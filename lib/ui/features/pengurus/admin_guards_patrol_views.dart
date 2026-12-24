@@ -545,7 +545,6 @@ class _AdminGuardsAndPatrolSectionState
       children: <Widget>[
         Wrap(
           spacing: 8,
-          runSpacing: 8,
           children:
               <_GuardSubTab>[
                 _GuardSubTab.patroli,
@@ -564,7 +563,7 @@ class _AdminGuardsAndPatrolSectionState
         const SizedBox(height: 12),
         if (_subTab == _GuardSubTab.patroli) ...<Widget>[
           const Text(
-            'Monitoring patroli gang & sanggahan (P10 / P11)',
+            'Monitoring patroli gang & sanggahan',
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
@@ -775,7 +774,7 @@ class _AdminGuardsAndPatrolSectionState
             ),
           const SizedBox(height: 12),
           const Text(
-            'Izin, tukar shift & pengajuan kasbon (P14)',
+            'Izin, tukar shift & pengajuan kasbon',
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
@@ -799,7 +798,7 @@ class _AdminGuardsAndPatrolSectionState
             children: <Widget>[
               Expanded(
                 child: Text(
-                  'Daftar satpam & slip gaji ${period.fullName} (P12/P13)',
+                  'Daftar satpam & slip gaji ${period.fullName}',
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
@@ -898,11 +897,10 @@ class _AdminGuardsAndPatrolSectionState
                   final paid = repo.isPayslipPaid(g.id, period);
 
                   return AppSurfaceCard(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
+                        Row(
                           children: <Widget>[
                             GuardPortrait(
                               initials: g.initials,
@@ -910,6 +908,31 @@ class _AdminGuardsAndPatrolSectionState
                               photoUrl: g.photoUrl,
                               size: 48,
                               viewerTitle: g.fullName,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    g.fullName,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${guardTypeAndPayLabel(g)} · '
+                                    '${g.phoneMode == GuardPhoneMode.personal ? 'HP pribadi' : 'HP pos'}',
+                                    key: ValueKey<String>(
+                                      'guard_pay_label_${g.id}',
+                                    ),
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                             TextButton(
                               key: Key('guard_photo_edit_${g.id}'),
@@ -930,146 +953,125 @@ class _AdminGuardsAndPatrolSectionState
                             ),
                           ],
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                        const SizedBox(height: 10),
+                        Text(
+                          'Masuk ${_fmtShifts(recap.attendedShifts)}/${_fmtShifts(recap.scheduledShifts)} shift'
+                          '${recap.extraShifts > 0 ? ' +${_fmtShifts(recap.extraShifts)} pengganti' : ''}'
+                          ' · Ronde ${recap.validPatrolRounds} valid, ${recap.missedPatrolRounds} terlewat'
+                          '${recap.absentShifts > 0 ? ' · ${_fmtShifts(recap.absentShifts)} tidak masuk' : ''}',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        Text(
+                          'Bersih: ${RupiahFormatter.format(slip.netPayIdr)} · Bonus ${RupiahFormatter.format(slip.bonusIdr)} · Potongan ${RupiahFormatter.format(slip.patrolDeductionAppliedIdr)}',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        OutlinedButtonTheme(
+                          data: OutlinedButtonThemeData(
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                              ),
+                            ).merge(OutlinedButtonTheme.of(context).style),
+                          ),
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
                             children: <Widget>[
-                              Text(
-                                g.fullName,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              Text(
-                                '${guardTypeAndPayLabel(g)} · '
-                                '${g.phoneMode == GuardPhoneMode.personal ? 'HP pribadi' : 'HP pos'}',
-                                key: ValueKey<String>(
-                                  'guard_pay_label_${g.id}',
-                                ),
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                              Text(
-                                'Masuk ${_fmtShifts(recap.attendedShifts)}/${_fmtShifts(recap.scheduledShifts)} shift'
-                                '${recap.extraShifts > 0 ? ' +${_fmtShifts(recap.extraShifts)} pengganti' : ''}'
-                                ' · Ronde ${recap.validPatrolRounds} valid, ${recap.missedPatrolRounds} terlewat'
-                                '${recap.absentShifts > 0 ? ' · ${_fmtShifts(recap.absentShifts)} tidak masuk' : ''}',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                              Text(
-                                'Bersih: ${RupiahFormatter.format(slip.netPayIdr)} · Bonus ${RupiahFormatter.format(slip.bonusIdr)} · Potongan ${RupiahFormatter.format(slip.patrolDeductionAppliedIdr)}',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 4,
-                                children: <Widget>[
-                                  if (repo
-                                      .currentUser
-                                      .canManageGuards) ...<Widget>[
-                                    OutlinedButton(
-                                      key: ValueKey<String>(
-                                        'admin_guard_edit_btn_${g.id}',
-                                      ),
-                                      onPressed: () => unawaited(
-                                        showEditGuardDialog(context, repo, g),
-                                      ),
-                                      child: const Text('Ubah'),
-                                    ),
-                                    OutlinedButton(
-                                      key: ValueKey<String>(
-                                        'admin_guard_delete_btn_${g.id}',
-                                      ),
-                                      style: OutlinedButton.styleFrom(
-                                        foregroundColor: AppColors.dangerText,
-                                      ),
-                                      onPressed: () => unawaited(
-                                        showDeleteOrDeactivateGuardDialog(
-                                          context,
-                                          repo,
-                                          g,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        !g.isActive
-                                            ? 'Kelola'
-                                            : (repo.hasActiveGuardSchedule(g.id)
-                                                  ? 'Nonaktifkan'
-                                                  : 'Hapus'),
-                                      ),
-                                    ),
-                                  ],
-                                  if (repo.currentUser.canManageGuards ||
-                                      repo.currentUser.canVerifyPayments)
-                                    OutlinedButton(
-                                      key: ValueKey<String>(
-                                        'admin_guard_rate_btn_${g.id}',
-                                      ),
-                                      onPressed: () => unawaited(
-                                        showGuardRateDialog(context, repo, g),
-                                      ),
-                                      child: const Text('Gaji'),
-                                    ),
-                                  if (repo.currentUser.canManageGuards &&
-                                      !repo.isDemoMode &&
-                                      g.isActive &&
-                                      g.phoneMode == GuardPhoneMode.personal)
-                                    OutlinedButton(
-                                      key: ValueKey<String>(
-                                        'admin_guard_new_link_btn_${g.id}',
-                                      ),
-                                      onPressed: () => unawaited(
-                                        showRenewGuardLinkDialog(
-                                          context,
-                                          repo,
-                                          g,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        context.l10n.guardNewLinkButton,
-                                      ),
-                                    ),
-                                  if (repo.currentUser.canManageGuards &&
-                                      g.phoneMode == GuardPhoneMode.postShared)
-                                    OutlinedButton(
-                                      key: ValueKey<String>(
-                                        'admin_guard_pin_btn_${g.id}',
-                                      ),
-                                      onPressed: () =>
-                                          unawaited(_newPin(context, g)),
-                                      child: const Text('Atur PIN'),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              if (paid)
-                                const StatusPill(
-                                  label: 'Sudah dibayar',
-                                  tone: SemanticTone.success,
-                                )
-                              else if (canPayGuards)
+                              if (repo.currentUser.canManageGuards) ...<Widget>[
                                 OutlinedButton(
                                   key: ValueKey<String>(
-                                    'admin_guard_pay_btn_${g.id}',
+                                    'admin_guard_edit_btn_${g.id}',
                                   ),
                                   onPressed: () => unawaited(
-                                    _recordPayroll(context, g, period),
+                                    showEditGuardDialog(context, repo, g),
                                   ),
-                                  child: Text(context.l10n.markPaidBtn),
+                                  child: const Text('Ubah'),
+                                ),
+                                OutlinedButton(
+                                  key: ValueKey<String>(
+                                    'admin_guard_delete_btn_${g.id}',
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.dangerText,
+                                  ),
+                                  onPressed: () => unawaited(
+                                    showDeleteOrDeactivateGuardDialog(
+                                      context,
+                                      repo,
+                                      g,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    !g.isActive
+                                        ? 'Kelola'
+                                        : (repo.hasActiveGuardSchedule(g.id)
+                                              ? 'Nonaktifkan'
+                                              : 'Hapus'),
+                                  ),
+                                ),
+                              ],
+                              if (repo.currentUser.canManageGuards ||
+                                  repo.currentUser.canVerifyPayments)
+                                OutlinedButton(
+                                  key: ValueKey<String>(
+                                    'admin_guard_rate_btn_${g.id}',
+                                  ),
+                                  onPressed: () => unawaited(
+                                    showGuardRateDialog(context, repo, g),
+                                  ),
+                                  child: const Text('Gaji'),
+                                ),
+                              if (repo.currentUser.canManageGuards &&
+                                  !repo.isDemoMode &&
+                                  g.isActive &&
+                                  g.phoneMode == GuardPhoneMode.personal)
+                                OutlinedButton(
+                                  key: ValueKey<String>(
+                                    'admin_guard_new_link_btn_${g.id}',
+                                  ),
+                                  onPressed: () => unawaited(
+                                    showRenewGuardLinkDialog(context, repo, g),
+                                  ),
+                                  child: Text(context.l10n.guardNewLinkButton),
+                                ),
+                              if (repo.currentUser.canManageGuards &&
+                                  g.phoneMode == GuardPhoneMode.postShared)
+                                OutlinedButton(
+                                  key: ValueKey<String>(
+                                    'admin_guard_pin_btn_${g.id}',
+                                  ),
+                                  onPressed: () =>
+                                      unawaited(_newPin(context, g)),
+                                  child: const Text('Atur PIN'),
                                 ),
                             ],
                           ),
                         ),
+                        const SizedBox(height: 8),
+                        if (paid)
+                          const Align(
+                            alignment: Alignment.centerLeft,
+                            child: StatusPill(
+                              label: 'Sudah dibayar',
+                              tone: SemanticTone.success,
+                            ),
+                          )
+                        else if (canPayGuards)
+                          OutlinedButton(
+                            key: ValueKey<String>(
+                              'admin_guard_pay_btn_${g.id}',
+                            ),
+                            onPressed: () =>
+                                unawaited(_recordPayroll(context, g, period)),
+                            child: Text(context.l10n.markPaidBtn),
+                          ),
                       ],
                     ),
                   );
@@ -1081,7 +1083,7 @@ class _AdminGuardsAndPatrolSectionState
             children: <Widget>[
               const Expanded(
                 child: Text(
-                  'Penilaian koordinator & aktivitas (P27)',
+                  'Penilaian koordinator & aktivitas',
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                 ),
               ),

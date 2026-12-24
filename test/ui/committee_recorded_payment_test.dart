@@ -639,7 +639,7 @@ void main() {
           find.text('Alasan pembatalan: Salah nominal tunai'),
           findsOneWidget,
         );
-        expect(find.text('Sanggah penolakan (W12)'), findsNothing);
+        expect(find.text('Sanggah penolakan'), findsNothing);
       },
     );
 

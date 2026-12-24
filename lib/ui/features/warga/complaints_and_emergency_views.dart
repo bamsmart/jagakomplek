@@ -112,7 +112,6 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
-              runSpacing: 8,
               children: ComplaintCategory.values.map((cat) {
                 final label = switch (cat) {
                   ComplaintCategory.lampuJalan => 'Lampu jalan',

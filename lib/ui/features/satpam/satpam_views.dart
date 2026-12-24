@@ -1539,7 +1539,6 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
-                runSpacing: 8,
                 children: types.map((t) {
                   return ChoiceChip(
                     label: Text(t),
@@ -1839,7 +1838,6 @@ class _LeaveSwapViewState extends State<LeaveSwapView> {
                 const SizedBox(height: 14),
                 Wrap(
                   spacing: 8,
-                  runSpacing: 8,
                   children: <String>['Tukar shift', 'Izin', 'Sakit'].map((t) {
                     return ChoiceChip(
                       label: Text(t),
@@ -1856,7 +1854,6 @@ class _LeaveSwapViewState extends State<LeaveSwapView> {
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
-                  runSpacing: 8,
                   children: candidates.map((g) {
                     final label = g.guardType == GuardType.reserve
                         ? '${g.fullName} (Cadangan)'

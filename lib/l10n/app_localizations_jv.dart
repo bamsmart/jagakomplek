@@ -1312,19 +1312,19 @@ class AppLocalizationsJv extends AppLocalizations {
   String get guardCheckInTitle => 'Mlebu shift satpam';
 
   @override
-  String get dialogRecordExpenseTitle => 'Cathet dhuwit metu (P16)';
+  String get dialogRecordExpenseTitle => 'Cathet dhuwit metu';
 
   @override
-  String get dialogRecordOtherIncomeTitle => 'Cathet pemasukan liyane (P15)';
+  String get dialogRecordOtherIncomeTitle => 'Cathet pemasukan liyane';
 
   @override
-  String get dialogAccountTransferTitle => 'Transfer antar rekening (P16)';
+  String get dialogAccountTransferTitle => 'Transfer antar rekening';
 
   @override
-  String get dialogReconcileBalanceTitle => 'Rekonsiliasi saldo (P17)';
+  String get dialogReconcileBalanceTitle => 'Rekonsiliasi saldo';
 
   @override
-  String get dialogAssignToGuardTitle => 'Tugaske menyang satpam (P19)';
+  String get dialogAssignToGuardTitle => 'Tugaske menyang satpam';
 
   @override
   String get markImportantAnnouncement => 'Tandhani pengumuman penting';
@@ -1355,10 +1355,10 @@ class AppLocalizationsJv extends AppLocalizations {
       'Apresiasi Pengurus (Warga menyang Pengurus)';
 
   @override
-  String get dialogAddGuardTitle => 'Tambah satpam (P12)';
+  String get dialogAddGuardTitle => 'Tambah satpam';
 
   @override
-  String get dialogCreateSpecialDuesTitle => 'Gawe iuran tambahan (P08)';
+  String get dialogCreateSpecialDuesTitle => 'Gawe iuran tambahan';
 
   @override
   String get dialogDuesPeriodTitle => 'Dawakke masa laku iuran';
@@ -3916,7 +3916,7 @@ class AppLocalizationsJv extends AppLocalizations {
   }
 
   @override
-  String get paymentDisputeBtn => 'Sanggah penolakan (W12)';
+  String get paymentDisputeBtn => 'Sanggah penolakan';
 
   @override
   String get paperLogbookBtn => 'Cathet saka buku kertas';

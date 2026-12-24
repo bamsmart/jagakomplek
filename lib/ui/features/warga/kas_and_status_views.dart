@@ -543,7 +543,6 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
-              runSpacing: 8,
               children:
                   <(String, int)>[
                     ('Semua', total),

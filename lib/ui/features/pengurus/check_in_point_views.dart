@@ -637,7 +637,6 @@ class _CheckInPointPanelState extends State<CheckInPointPanel> {
         const SizedBox(height: 6),
         Wrap(
           spacing: 8,
-          runSpacing: 6,
           children: <Widget>[
             for (final r in radii)
               ChoiceChip(

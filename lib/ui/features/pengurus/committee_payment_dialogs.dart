@@ -822,7 +822,6 @@ class _RecordCommitteePaymentSheetState
           const SizedBox(height: 6),
           Wrap(
             spacing: 8,
-            runSpacing: 8,
             children: <Widget>[
               ChoiceChip(
                 key: const ValueKey<String>(

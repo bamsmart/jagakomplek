@@ -795,12 +795,11 @@ class _AdminFinanceReportsSectionState
       children: <Widget>[
         Wrap(
           spacing: 8,
-          runSpacing: 8,
           children:
               <String>[
                 'Kas & Pengeluaran',
-                'Rekonsiliasi (P17)',
-                'Tutup Buku & Laporan (P18)',
+                'Rekonsiliasi',
+                'Tutup Buku & Laporan',
               ].map((tab) {
                 return ChoiceChip(
                   label: Text(tab),
@@ -858,7 +857,7 @@ class _AdminFinanceReportsSectionState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 const Text(
-                  'Saldo per rekening (P15)',
+                  'Saldo per rekening',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 8),
@@ -1091,7 +1090,7 @@ class _AdminFinanceReportsSectionState
               ),
             ),
         ],
-        if (_subTab == 'Rekonsiliasi (P17)') ...<Widget>[
+        if (_subTab == 'Rekonsiliasi') ...<Widget>[
           Row(
             children: <Widget>[
               const Expanded(
@@ -1213,7 +1212,7 @@ class _AdminFinanceReportsSectionState
               ),
             ),
         ],
-        if (_subTab == 'Tutup Buku & Laporan (P18)') ...<Widget>[
+        if (_subTab == 'Tutup Buku & Laporan') ...<Widget>[
           AppSurfaceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -235,7 +235,6 @@ class _ReportDialogState extends State<_ReportDialog> {
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
-            runSpacing: 8,
             children: <Widget>[
               for (final r in ContentReportReason.values)
                 ChoiceChip(

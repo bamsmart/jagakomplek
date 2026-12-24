@@ -270,7 +270,6 @@ class _AdminComplaintsAnnouncementsSectionState
         if (_tab == 'Keluhan') ...<Widget>[
           Wrap(
             spacing: 8,
-            runSpacing: 8,
             children: <Widget>[
               if (photosToReview > 0)
                 FilterChip(
@@ -450,7 +449,7 @@ class _AdminComplaintsAnnouncementsSectionState
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 const Text(
-                  'Buat & kirim pengumuman (P21)',
+                  'Buat & kirim pengumuman',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 8),
@@ -696,7 +695,7 @@ class _AdminGovernanceSettingsSectionState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               const Text(
-                'Aturan komplek & kebijakan internal (P25)',
+                'Aturan komplek & kebijakan internal',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 6),
@@ -758,7 +757,7 @@ class _AdminGovernanceSettingsSectionState
               ),
               const Divider(height: 24),
               const Text(
-                'Modul pelengkap opsional (Task 6.10 · default nonaktif)',
+                'Modul pelengkap opsional',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 4),
@@ -1038,7 +1037,7 @@ class _AdminSystemAndSetupSectionState
                 children: <Widget>[
                   const Expanded(
                     child: Text(
-                      'Kapasitas sistem & umpan balik warga (P29)',
+                      'Kapasitas sistem & umpan balik warga',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
@@ -1351,7 +1350,7 @@ class _AdminSystemAndSetupSectionState
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               const Text(
-                'Ekspor & cadangkan data komplek (P31)',
+                'Ekspor & cadangkan data komplek',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 6),
