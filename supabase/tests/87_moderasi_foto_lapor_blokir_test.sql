@@ -1,7 +1,7 @@
 -- supabase/tests/87_moderasi_foto_lapor_blokir_test.sql
 -- 0134: foto keluhan menunggu pengurus, lapor, blokir, dan persetujuan syarat.
 BEGIN;
-SELECT plan(44);
+SELECT plan(47);
 
 CREATE OR REPLACE FUNCTION pg_temp.as_user(p_sub TEXT)
 RETURNS VOID
@@ -123,10 +123,12 @@ SELECT is((SELECT count(*) FROM complaints WHERE id = :'c1'), 0::bigint, 'keluha
 SELECT is((SELECT count(*) FROM storage.objects WHERE bucket_id = 'complaints'), 0::bigint, 'fotonya ikut tertutup');
 
 -- Pengirimnya dilaporkan: semua keluhannya tersembunyi, yang baru juga.
+SELECT submit_content_report('complaint', :'c2', 'lainnya');
 SELECT (submit_content_report('complaint_author', :'c2', 'kebencian') ->> 'report_id')::uuid AS r2 \gset
 RESET ROLE;
 SELECT pg_temp.as_user('t87_ketua');
 SELECT decide_content_report(:'r2', TRUE);
+SELECT is((SELECT count(*) FROM list_content_reports()), 0::bigint, 'laporan keluhan dari pengirim yang sama ikut selesai');
 RESET ROLE;
 SELECT pg_temp.as_user('t87_warga_a');
 SELECT (submit_complaint('87000000-0000-0000-0000-000000000001', 'lampu',
@@ -177,7 +179,13 @@ SELECT accept_terms('2026-12-24');
 SELECT is(get_my_content_safety() -> 'accepted_terms', '["2026-12-24"]'::jsonb, 'persetujuan syarat tercatat');
 SELECT throws_ok($$SELECT accept_terms('2099-01-01')$$, 'P0001', 'INVALID_INPUT', 'versi syarat dibatasi');
 SELECT throws_ok($$SELECT count(*) FROM app.content_reports$$, '42501', NULL, 'tabel laporan tidak bisa dibaca langsung');
+SELECT block_complaint_author(:'ck');
+SELECT request_account_deletion();
 RESET ROLE;
+SELECT is((SELECT count(*) FROM app.terms_acceptances WHERE user_id = '87000000-0000-0000-0000-000000000102'), 0::bigint,
+  'hapus akun ikut menghapus persetujuan syarat');
+SELECT is((SELECT count(*) FROM app.user_blocks WHERE blocker_user_id = '87000000-0000-0000-0000-000000000102'), 0::bigint,
+  'hapus akun ikut menghapus daftar blokir');
 
 SELECT * FROM finish();
 ROLLBACK;

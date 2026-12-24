@@ -2891,6 +2891,7 @@ class AppLocalizationsBew extends AppLocalizations {
       'config': 'Pengaturan',
       'vehicles': 'Kendaraan',
       'pos_devices': 'HP Pos',
+      'complaints': 'Keluhan',
       'announcements': 'Pengumuman',
       'house_watch': 'Titip rumah',
       'house_watches': 'Titip rumah',

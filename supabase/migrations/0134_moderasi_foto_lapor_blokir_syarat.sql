@@ -95,6 +95,28 @@ REVOKE ALL ON app.terms_acceptances, app.user_blocks, app.content_reports, app.c
 GRANT ALL ON app.terms_acceptances, app.user_blocks, app.content_reports, app.content_restrictions
   TO service_role;
 
+-- Hapus akun hanya menganonimkan baris users, jadi ON DELETE CASCADE tidak
+-- jalan. Daftar blokir dan persetujuan syarat dihapus di sini.
+CREATE OR REPLACE FUNCTION app.trg_clear_content_safety_of_deleted_account()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, app
+AS $$
+BEGIN
+  DELETE FROM app.terms_acceptances WHERE user_id = NEW.id;
+  DELETE FROM app.user_blocks WHERE blocker_user_id = NEW.id;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION app.trg_clear_content_safety_of_deleted_account() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS trg_clear_content_safety_of_deleted_account ON public.users;
+CREATE TRIGGER trg_clear_content_safety_of_deleted_account
+  AFTER UPDATE OF auth_uid, is_active ON public.users
+  FOR EACH ROW
+  WHEN (OLD.auth_uid IS NOT NULL AND NEW.auth_uid IS NULL AND NEW.is_active = FALSE)
+  EXECUTE FUNCTION app.trg_clear_content_safety_of_deleted_account();
+
 -- ---------------------------------------------------------------------------
 -- 2. Status awal keluhan baru
 -- ---------------------------------------------------------------------------
@@ -280,7 +302,7 @@ BEGIN
   INSERT INTO public.audit_logs (complex_id, actor_user_id, actor_label, module, action, target_table, target_id, new_value)
   VALUES (v_complex_id, v_user_id, app.session_actor_label(v_complex_id), 'complaints',
           CASE WHEN v_status = 'approved' THEN 'Tampilkan foto keluhan ke warga' ELSE 'Tolak foto keluhan' END,
-          'complaints', p_complaint_id, jsonb_build_object('before_photo_status', v_status));
+          'complaints', p_complaint_id, '{}'::jsonb);
 
   IF v_status = 'rejected' THEN
     PERFORM app.notify_user(
@@ -449,15 +471,23 @@ BEGIN
   SET status = CASE WHEN v_remove THEN 'removed' ELSE 'dismissed' END,
       decided_by = v_user_id, decided_at = NOW()
   WHERE complex_id = v_complex_id AND status = 'open'
-    AND target_type = v_rep.target_type
-    AND (target_id = v_rep.target_id
-         OR (v_rep.target_type = 'complaint_author' AND author_user_id = v_rep.author_user_id));
+    AND (
+      (target_type = v_rep.target_type AND target_id = v_rep.target_id)
+      OR (v_rep.target_type = 'complaint_author' AND author_user_id = v_rep.author_user_id
+          -- Pengirim dibatasi: semua keluhannya sudah tersembunyi.
+          AND (target_type = 'complaint_author' OR (v_remove AND target_type = 'complaint')))
+    );
 
   INSERT INTO public.audit_logs (complex_id, actor_user_id, actor_label, module, action, target_table, target_id, new_value)
   VALUES (v_complex_id, v_user_id, app.session_actor_label(v_complex_id), 'complaints',
-          CASE WHEN v_remove THEN 'Tindak kiriman yang dilaporkan' ELSE 'Abaikan laporan kiriman' END,
+          CASE
+            WHEN NOT v_remove THEN 'Abaikan laporan kiriman'
+            WHEN v_rep.target_type = 'announcement' THEN 'Hapus pengumuman yang dilaporkan'
+            WHEN v_rep.target_type = 'complaint_author' THEN 'Batasi pengirim keluhan 30 hari'
+            ELSE 'Sembunyikan keluhan yang dilaporkan'
+          END,
           'content_reports', v_rep.id,
-          jsonb_build_object('jenis', v_rep.target_type, 'alasan', v_rep.reason, 'isi', v_rep.excerpt));
+          jsonb_build_object('reason', replace(v_rep.reason, '_', ' '), 'description', v_rep.excerpt));
 
   IF v_remove AND v_rep.author_user_id IS DISTINCT FROM v_user_id THEN
     PERFORM app.notify_user(
@@ -507,8 +537,7 @@ BEGIN
   WHERE user_id = v_row.reporter_user_id AND complex_id = v_complex_id;
   INSERT INTO public.audit_logs (complex_id, actor_user_id, actor_label, module, action, target_table, target_id, new_value)
   VALUES (v_complex_id, v_user_id, app.session_actor_label(v_complex_id), 'complaints',
-          'Tampilkan lagi keluhan yang disembunyikan', 'complaints', p_complaint_id,
-          jsonb_build_object('is_hidden', FALSE));
+          'Tampilkan lagi keluhan yang disembunyikan', 'complaints', p_complaint_id, '{}'::jsonb);
   RETURN jsonb_build_object('complaint_id', p_complaint_id, 'is_hidden', FALSE);
 END;
 $$;

@@ -2897,6 +2897,7 @@ class AppLocalizationsJv extends AppLocalizations {
       'config': 'Setelan',
       'vehicles': 'Kendaraan',
       'pos_devices': 'HP Pos',
+      'complaints': 'Keluhan',
       'announcements': 'Woro-woro',
       'house_watch': 'Titip omah',
       'house_watches': 'Titip omah',

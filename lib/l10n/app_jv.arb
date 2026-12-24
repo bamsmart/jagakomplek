@@ -836,7 +836,7 @@
   "joinCancelKeep": "Tetep ngenteni",
   "joinCancelConfirm": "Batalaké",
   "joinCancelledMessage": "Panjaluk sampéyan wis dibatalaké. Njaluk link anyar marang pengurus yèn arep gabung manèh.",
-  "auditModule": "{module, select, houses{Omah} payments{Pambayaran} transactions{Kas} finance{Keuangan} billing{Tagihan} committee{Pengurus} pengurus{Pengurus} approvals{Persetujuan} privacy{Privasi} privasi{Privasi} satpam{Satpam} guards{Satpam} payroll{Bayaran} schedule{Jadwal} schedules{Jadwal} patrol{Patroli} setup{Setelan} config{Setelan} vehicles{Kendaraan} pos_devices{HP Pos} announcements{Woro-woro} house_watch{Titip omah} house_watches{Titip omah} residents{Warga} ratings{Biji} emergency{Darurat} links{Tautan} other{Liyane}}",
+  "auditModule": "{module, select, houses{Omah} payments{Pambayaran} transactions{Kas} finance{Keuangan} billing{Tagihan} committee{Pengurus} pengurus{Pengurus} approvals{Persetujuan} privacy{Privasi} privasi{Privasi} satpam{Satpam} guards{Satpam} payroll{Bayaran} schedule{Jadwal} schedules{Jadwal} patrol{Patroli} setup{Setelan} config{Setelan} vehicles{Kendaraan} pos_devices{HP Pos} complaints{Keluhan} announcements{Woro-woro} house_watch{Titip omah} house_watches{Titip omah} residents{Warga} ratings{Biji} emergency{Darurat} links{Tautan} other{Liyane}}",
   "@auditModule": {
     "placeholders": { "module": { "type": "String" } }
   },

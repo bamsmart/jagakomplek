@@ -5051,7 +5051,7 @@ abstract class AppLocalizations {
   /// No description provided for @auditModule.
   ///
   /// In id, this message translates to:
-  /// **'{module, select, houses{Rumah} payments{Pembayaran} transactions{Kas} finance{Keuangan} billing{Tagihan} committee{Pengurus} pengurus{Pengurus} approvals{Persetujuan} privacy{Privasi} privasi{Privasi} satpam{Satpam} guards{Satpam} payroll{Gaji} schedule{Jadwal} schedules{Jadwal} patrol{Patroli} setup{Pengaturan} config{Pengaturan} vehicles{Kendaraan} pos_devices{HP Pos} announcements{Pengumuman} house_watch{Titip rumah} house_watches{Titip rumah} residents{Warga} ratings{Penilaian} emergency{Darurat} links{Tautan} other{Lainnya}}'**
+  /// **'{module, select, houses{Rumah} payments{Pembayaran} transactions{Kas} finance{Keuangan} billing{Tagihan} committee{Pengurus} pengurus{Pengurus} approvals{Persetujuan} privacy{Privasi} privasi{Privasi} satpam{Satpam} guards{Satpam} payroll{Gaji} schedule{Jadwal} schedules{Jadwal} patrol{Patroli} setup{Pengaturan} config{Pengaturan} vehicles{Kendaraan} pos_devices{HP Pos} complaints{Keluhan} announcements{Pengumuman} house_watch{Titip rumah} house_watches{Titip rumah} residents{Warga} ratings{Penilaian} emergency{Darurat} links{Tautan} other{Lainnya}}'**
   String auditModule(String module);
 
   /// No description provided for @auditField.

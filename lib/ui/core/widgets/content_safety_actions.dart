@@ -44,7 +44,8 @@ String contentReportReasonLabel(AppLocalizations l10n, ContentReportReason r) =>
       ContentReportReason.other => l10n.reportReasonOther,
     };
 
-void _showResult(
+/// Pesan hasil aksi: galat dari server, atau [success].
+void showActionResult(
   ScaffoldMessengerState messenger,
   AppResult<void> res,
   String success,
@@ -167,7 +168,7 @@ Future<bool> ensureTermsAccepted(
     await prefs?.setString(prefKey, unsent);
     return true;
   }
-  _showResult(messenger, res, '');
+  showActionResult(messenger, res, '');
   return false;
 }
 
@@ -192,7 +193,7 @@ Future<void> reportContent(
     reason: picked.$1,
     note: picked.$2,
   );
-  _showResult(messenger, res, l10n.reportSent);
+  showActionResult(messenger, res, l10n.reportSent);
 }
 
 class _ReportDialog extends StatefulWidget {
@@ -296,7 +297,7 @@ class ComplaintSafetyMenu extends StatelessWidget {
     );
     if (!ok) return;
     final res = await backend.blockAuthor(complaint);
-    _showResult(messenger, res, l10n.blockDone);
+    showActionResult(messenger, res, l10n.blockDone);
     if (res.isSuccess && context.mounted) onBlocked();
   }
 
@@ -345,7 +346,7 @@ Future<void> showBlockedUsers(
   final backend = contentSafetyBackendOf(context, repository);
   final loaded = await backend.load();
   if (loaded.isFailure) {
-    _showResult(messenger, loaded, '');
+    showActionResult(messenger, loaded, '');
     return;
   }
   if (!context.mounted) return;
@@ -371,7 +372,7 @@ Future<void> showBlockedUsers(
                     TextButton(
                       onPressed: () async {
                         final res = await backend.unblock(b);
-                        if (res.isFailure) _showResult(messenger, res, '');
+                        if (res.isFailure) showActionResult(messenger, res, '');
                       },
                       child: Text(l10n.unblock),
                     ),

@@ -836,7 +836,7 @@
   "joinCancelKeep": "Tetep nungguan",
   "joinCancelConfirm": "Bolaykeun",
   "joinCancelledMessage": "Pamundut anjeun parantos dibolaykeun. Pundut link énggal ka pengurus upami hoyong gabung deui.",
-  "auditModule": "{module, select, houses{Imah} payments{Pamayaran} transactions{Kas} finance{Kauangan} billing{Tagihan} committee{Pangurus} pengurus{Pangurus} approvals{Persetujuan} privacy{Privasi} privasi{Privasi} satpam{Satpam} guards{Satpam} payroll{Gajih} schedule{Jadwal} schedules{Jadwal} patrol{Patroli} setup{Setélan} config{Setélan} vehicles{Kandaraan} pos_devices{HP Pos} announcements{Wawaran} house_watch{Titip imah} house_watches{Titip imah} residents{Warga} ratings{Peunteun} emergency{Darurat} links{Tautan} other{Lianna}}",
+  "auditModule": "{module, select, houses{Imah} payments{Pamayaran} transactions{Kas} finance{Kauangan} billing{Tagihan} committee{Pangurus} pengurus{Pangurus} approvals{Persetujuan} privacy{Privasi} privasi{Privasi} satpam{Satpam} guards{Satpam} payroll{Gajih} schedule{Jadwal} schedules{Jadwal} patrol{Patroli} setup{Setélan} config{Setélan} vehicles{Kandaraan} pos_devices{HP Pos} complaints{Keluhan} announcements{Wawaran} house_watch{Titip imah} house_watches{Titip imah} residents{Warga} ratings{Peunteun} emergency{Darurat} links{Tautan} other{Lianna}}",
   "@auditModule": {
     "placeholders": { "module": { "type": "String" } }
   },

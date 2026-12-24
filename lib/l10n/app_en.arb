@@ -824,7 +824,7 @@
   "joinCancelKeep": "Keep waiting",
   "joinCancelConfirm": "Withdraw",
   "joinCancelledMessage": "Your request was withdrawn. Ask an officer for a new link if you want to join again.",
-  "auditModule": "{module, select, houses{Houses} payments{Payments} transactions{Cash} finance{Finance} billing{Bills} committee{Committee} pengurus{Committee} approvals{Approvals} privacy{Privacy} privasi{Privacy} satpam{Guards} guards{Guards} payroll{Payroll} schedule{Schedule} schedules{Schedule} patrol{Patrol} setup{Settings} config{Settings} vehicles{Vehicles} pos_devices{Post phone} announcements{Announcements} house_watch{House watch} house_watches{House watch} residents{Residents} ratings{Ratings} emergency{Emergency} links{Links} other{Other}}",
+  "auditModule": "{module, select, houses{Houses} payments{Payments} transactions{Cash} finance{Finance} billing{Bills} committee{Committee} pengurus{Committee} approvals{Approvals} privacy{Privacy} privasi{Privacy} satpam{Guards} guards{Guards} payroll{Payroll} schedule{Schedule} schedules{Schedule} patrol{Patrol} setup{Settings} config{Settings} vehicles{Vehicles} pos_devices{Post phone} complaints{Complaints} announcements{Announcements} house_watch{House watch} house_watches{House watch} residents{Residents} ratings{Ratings} emergency{Emergency} links{Links} other{Other}}",
   "@auditModule": {
     "placeholders": { "module": { "type": "String" } }
   },

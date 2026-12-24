@@ -144,6 +144,13 @@ void main() {
     await _pump(tester, repo, () => _admin(repo));
 
     await _tapKey(tester, 'photo_review_filter');
+    // Saringan status tetap berlaku bersama saringan foto.
+    final approve = find.byKey(ValueKey<String>('photo_approve_${c.id}'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Selesai'));
+    await tester.pumpAndSettle();
+    expect(approve, findsNothing);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Diterima'));
+    await tester.pumpAndSettle();
     await _tapKey(tester, 'photo_approve_${c.id}');
     expect(now().beforePhotoModeration, PhotoModeration.approved);
 

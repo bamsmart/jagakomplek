@@ -2894,6 +2894,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'config': 'Settings',
       'vehicles': 'Vehicles',
       'pos_devices': 'Post phone',
+      'complaints': 'Complaints',
       'announcements': 'Announcements',
       'house_watch': 'House watch',
       'house_watches': 'House watch',

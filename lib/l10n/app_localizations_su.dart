@@ -2895,6 +2895,7 @@ class AppLocalizationsSu extends AppLocalizations {
       'config': 'Setélan',
       'vehicles': 'Kandaraan',
       'pos_devices': 'HP Pos',
+      'complaints': 'Keluhan',
       'announcements': 'Wawaran',
       'house_watch': 'Titip imah',
       'house_watches': 'Titip imah',

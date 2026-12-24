@@ -1351,7 +1351,7 @@
   "joinCancelKeep": "Tetap menunggu",
   "joinCancelConfirm": "Batalkan",
   "joinCancelledMessage": "Permintaan Anda sudah dibatalkan. Minta link baru ke pengurus kalau ingin bergabung lagi.",
-  "auditModule": "{module, select, houses{Rumah} payments{Pembayaran} transactions{Kas} finance{Keuangan} billing{Tagihan} committee{Pengurus} pengurus{Pengurus} approvals{Persetujuan} privacy{Privasi} privasi{Privasi} satpam{Satpam} guards{Satpam} payroll{Gaji} schedule{Jadwal} schedules{Jadwal} patrol{Patroli} setup{Pengaturan} config{Pengaturan} vehicles{Kendaraan} pos_devices{HP Pos} announcements{Pengumuman} house_watch{Titip rumah} house_watches{Titip rumah} residents{Warga} ratings{Penilaian} emergency{Darurat} links{Tautan} other{Lainnya}}",
+  "auditModule": "{module, select, houses{Rumah} payments{Pembayaran} transactions{Kas} finance{Keuangan} billing{Tagihan} committee{Pengurus} pengurus{Pengurus} approvals{Persetujuan} privacy{Privasi} privasi{Privasi} satpam{Satpam} guards{Satpam} payroll{Gaji} schedule{Jadwal} schedules{Jadwal} patrol{Patroli} setup{Pengaturan} config{Pengaturan} vehicles{Kendaraan} pos_devices{HP Pos} complaints{Keluhan} announcements{Pengumuman} house_watch{Titip rumah} house_watches{Titip rumah} residents{Warga} ratings{Penilaian} emergency{Darurat} links{Tautan} other{Lainnya}}",
   "@auditModule": {
     "placeholders": { "module": { "type": "String" } }
   },

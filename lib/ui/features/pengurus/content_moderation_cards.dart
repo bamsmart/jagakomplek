@@ -11,17 +11,6 @@ import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/content_safety_actions.dart';
 import 'package:jaga_komplek/ui/core/widgets/note_dialog.dart';
 
-void _show(BuildContext context, AppResult<void> res, String success) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        backgroundColor: res.isFailure ? AppColors.dangerCard : null,
-        content: Text(res.isFailure ? res.errorOrNull!.message : success),
-      ),
-    );
-}
-
 /// Keputusan pengurus pada satu kartu keluhan: foto yang menunggu, foto yang
 /// telanjur ditampilkan, dan keluhan yang disembunyikan.
 class ComplaintModeration extends StatefulWidget {
@@ -49,7 +38,7 @@ class _ComplaintModerationState extends State<ComplaintModeration> {
     final res = await call;
     if (!mounted) return;
     setState(() => _busy = false);
-    _show(context, res, success);
+    showActionResult(ScaffoldMessenger.of(context), res, success);
   }
 
   Future<void> _reject() async {
@@ -148,6 +137,19 @@ class _ContentReportsPanelState extends State<ContentReportsPanel> {
   List<ContentReport> _reports = const <ContentReport>[];
   AppException? _error;
   bool _busy = false;
+  DateTime _loadedAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Data komplek yang dimuat ulang membangun ulang layar ini, jadi laporan
+  /// baru ikut diambil. Dibatasi supaya ketukan biasa tidak memanggil server.
+  @override
+  void didUpdateWidget(ContentReportsPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_backend == null || _busy) return;
+    if (DateTime.now().difference(_loadedAt) < const Duration(seconds: 30)) {
+      return;
+    }
+    _load();
+  }
 
   @override
   void didChangeDependencies() {
@@ -159,6 +161,7 @@ class _ContentReportsPanelState extends State<ContentReportsPanel> {
   }
 
   Future<void> _load() async {
+    _loadedAt = DateTime.now();
     final res = await _backend!.listReports();
     if (!mounted) return;
     setState(() {
@@ -186,7 +189,7 @@ class _ContentReportsPanelState extends State<ContentReportsPanel> {
     final res = await _backend!.decideReport(report, remove: remove);
     if (!mounted) return;
     setState(() => _busy = false);
-    _show(context, res, l10n.reportDecided);
+    showActionResult(ScaffoldMessenger.of(context), res, l10n.reportDecided);
     await _load();
   }
 

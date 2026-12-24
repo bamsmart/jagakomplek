@@ -245,7 +245,9 @@ class _AdminComplaintsAnnouncementsSectionState
         ? 0
         : repo.complaints.where((c) => c.needsPhotoReview).length;
     final filteredComplaints = repo.complaints.where((c) {
-      if (_photoReviewOnly && photosToReview > 0) return c.needsPhotoReview;
+      if (_photoReviewOnly && photosToReview > 0 && !c.needsPhotoReview) {
+        return false;
+      }
       if (_statusFilter == null) return true;
       return c.status == _statusFilter;
     }).toList();
