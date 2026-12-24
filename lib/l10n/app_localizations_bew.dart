@@ -592,6 +592,9 @@ class AppLocalizationsBew extends AppLocalizations {
   String get allHousesStatusTitle => 'Status iuran semue rumah';
 
   @override
+  String get myHouseTitle => 'Rumah ente';
+
+  @override
   String get registerTenantTitle => 'Daftarin nyang ngontrak';
 
   @override

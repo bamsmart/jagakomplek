@@ -591,6 +591,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get allHousesStatusTitle => 'Status iuran semua rumah';
 
   @override
+  String get myHouseTitle => 'Rumah Anda';
+
+  @override
   String get registerTenantTitle => 'Daftarkan penyewa';
 
   @override

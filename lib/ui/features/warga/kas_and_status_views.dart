@@ -683,30 +683,69 @@ class _MyHouseCard extends StatelessWidget {
     };
     final canPay =
         status != BillStatus.paid && status != BillStatus.pendingVerification;
+    // The status color fills the whole card, so the resident's own house
+    // stands out from the white block cards below it.
     return AppSurfaceCard(
       key: const ValueKey<String>('status_my_house_card'),
-      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
+      backgroundColor: bg,
+      borderColor: fg,
+      borderWidth: 2,
       child: Row(
         children: <Widget>[
-          AppTintedIcon(
-            icon: icon,
-            size: 40,
-            iconSize: 18,
-            borderRadius: 999,
-            backgroundColor: bg,
-            iconColor: fg,
-          ),
-          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  'Rumah $label (Rumah Anda)',
-                  style: AppTypography.title(15.5, weight: FontWeight.w700),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    Text(
+                      context.l10n.myHouseTitle,
+                      style: AppTypography.title(17, weight: FontWeight.w700),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: fg,
+                        borderRadius: BorderRadius.circular(AppSpacing.r(8)),
+                      ),
+                      child: Text(
+                        label,
+                        style: AppTypography.mono(
+                          fontWeight: FontWeight.w600,
+                          color: bg,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 2),
-                Text(note, style: TextStyle(fontSize: 14, color: fg)),
+                const SizedBox(height: 6),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Icon(icon, size: 16, color: fg),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        note,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: fg,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -719,7 +758,7 @@ class _MyHouseCard extends StatelessWidget {
                 backgroundColor: AppColors.heroCta,
                 foregroundColor: AppColors.heroCtaInk,
                 minimumSize: const Size(0, 44),
-                padding: const EdgeInsets.symmetric(horizontal: 18),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
                 ),

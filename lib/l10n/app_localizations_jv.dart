@@ -591,6 +591,9 @@ class AppLocalizationsJv extends AppLocalizations {
   String get allHousesStatusTitle => 'Status iuran kabeh omah';
 
   @override
+  String get myHouseTitle => 'Omah panjenengan';
+
+  @override
   String get registerTenantTitle => 'Daftarke penyewa';
 
   @override

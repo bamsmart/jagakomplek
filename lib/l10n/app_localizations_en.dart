@@ -591,6 +591,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allHousesStatusTitle => 'All houses dues status';
 
   @override
+  String get myHouseTitle => 'Your house';
+
+  @override
   String get registerTenantTitle => 'Register tenant';
 
   @override
