@@ -743,7 +743,8 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
-                TextButton(
+                const SizedBox(width: 8),
+                OutlinedButton(
                   onPressed: () =>
                       widget.nav.selectAdminSection('Rumah & warga'),
                   child: const Text('Buka'),
@@ -873,7 +874,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                         children: <Widget>[
                           Text(
                             '${tx.description} · ${RupiahFormatter.format(tx.amountIdr)}',
-                            style: AppTypography.amount(fontSize: 14),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                           Text(
                             'Diinput oleh ${tx.inputByName}',
@@ -908,6 +909,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                         ),
                         icon: const Icon(Icons.receipt_long_outlined),
                       ),
+                    const SizedBox(width: 10),
                     if (!isAuditor)
                       FilledButton(
                         onPressed: () {

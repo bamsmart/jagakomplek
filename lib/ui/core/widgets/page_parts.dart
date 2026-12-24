@@ -33,7 +33,7 @@ class AppDarkHero extends StatelessWidget {
       ),
       child: Stack(
         children: <Widget>[
-          if (dots) const HeroMotif() else const BrandRingsMotif(),
+          if (dots) const HeroMotif(onDark: true) else const BrandRingsMotif(),
           Padding(padding: padding, child: child),
         ],
       ),
@@ -358,11 +358,7 @@ class _FilterPill extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: selected
-            ? AppColors.primary
-            : AppSpacing.soft
-            ? AppColors.surfaceSubtle
-            : AppColors.surface,
+        color: selected ? AppColors.primary : AppColors.surfaceSubtle,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
           side: selected

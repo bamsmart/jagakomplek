@@ -109,20 +109,21 @@ final class AppSpacing {
   static double get inputRadius => _s.inputRadius;
   static double get cardBorderWidth => _s.cardBorderWidth;
 
-  /// True in Kawung and Hijau: surfaces are told apart by fill, without outlines.
-  static bool get soft => AppThemeController.instance.variant.isKawungFamily;
-
-  /// Maps a Kawung-scale corner radius to the active theme: square ink
-  /// corners for Buku Kas, tight sign-plate corners for Papan Pos.
+  /// Maps a Kawung-scale corner radius to the active theme: tighter paper
+  /// corners for Buku Kas, rounded sign-plate corners for Papan Pos.
   static double r(double kawungRadius) {
     switch (AppThemeController.instance.variant) {
       case AppThemeVariant.kawung:
       case AppThemeVariant.hijau:
         return kawungRadius;
       case AppThemeVariant.bukuKas:
-        return kawungRadius < 4 ? kawungRadius : 3;
+        return kawungRadius < 4
+            ? kawungRadius
+            : (kawungRadius * 0.65).clamp(4, 12);
       case AppThemeVariant.papanPos:
-        return (kawungRadius * 0.45).clamp(3, 10);
+        return kawungRadius < 4
+            ? kawungRadius
+            : (kawungRadius * 0.8).clamp(4, 14);
     }
   }
 
@@ -152,8 +153,8 @@ final class AppSpacing {
   }
 }
 
-/// Depth per theme. Buku Kas and Papan Pos are flat by design (ink rules and
-/// thick borders carry the hierarchy); Kawung keeps a 1px "paper edge".
+/// Depth per theme: a hairline shadow under cards and a soft one under the
+/// hero, tinted with the ink of the active theme.
 final class AppShadows {
   const AppShadows._();
 
@@ -224,7 +225,7 @@ final class AppTypography {
     final variant = AppThemeController.instance.variant;
     final big = fontSize >= 20;
     final family = switch (variant) {
-      AppThemeVariant.bukuKas => big ? _s.displayFont : _s.labelFont,
+      AppThemeVariant.bukuKas => big ? _s.displayFont : _s.monoFont,
       AppThemeVariant.papanPos => _s.displayFont,
       AppThemeVariant.kawung || AppThemeVariant.hijau => _s.displayFont,
     };
@@ -242,7 +243,7 @@ final class AppTypography {
           switch (variant) {
             AppThemeVariant.bukuKas => FontWeight.w600,
             AppThemeVariant.kawung || AppThemeVariant.hijau => FontWeight.w600,
-            AppThemeVariant.papanPos => FontWeight.w800,
+            AppThemeVariant.papanPos => FontWeight.w700,
           },
       color: color ?? AppColors.textPrimary,
       letterSpacing: big ? _s.displayLetterSpacing * 0.6 : 0,
@@ -282,7 +283,7 @@ final class AppTypography {
     fontFeatures: tabular,
   );
 
-  /// Small caps-like section label (mono in Buku Kas, condensed in Papan Pos).
+  /// Small caps-like section label (condensed in Papan Pos).
   static TextStyle get overline => TextStyle(
     fontFamily: _s.labelFont,
     fontFamilyFallback: AppTheme.fontFamilyFallback,
@@ -330,10 +331,7 @@ final class AppButtonStyles {
       minimumSize: const Size(0, 48),
       foregroundColor: AppColors.dangerText,
       backgroundColor: AppColors.dangerSurface,
-      side: BorderSide(
-        color: AppColors.dangerBorder,
-        width: AppSpacing.cardBorderWidth > 1 ? 2 : 1.2,
-      ),
+      side: BorderSide(color: AppColors.dangerBorder, width: 1.2),
       overlayColor: AppColors.dangerBg,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
@@ -385,8 +383,6 @@ final class AppTheme {
     final isSign =
         AppThemeController.instance.variant == AppThemeVariant.papanPos;
     final borderW = shape.cardBorderWidth;
-    // Kawung separates by fill, not by outline.
-    final soft = AppSpacing.soft;
 
     TextStyle headline(double size) => TextStyle(
       fontFamily: display,
@@ -427,7 +423,7 @@ final class AppTheme {
       fontFamily: body,
       fontFamilyFallback: fontFamilyFallback,
       fontSize: isSign ? 16 : 14,
-      fontWeight: soft ? FontWeight.w600 : FontWeight.w700,
+      fontWeight: FontWeight.w600,
     );
 
     return base.copyWith(
@@ -488,7 +484,7 @@ final class AppTheme {
               fontSize: 16,
               fontWeight: FontWeight.w500,
               color: AppColors.textPrimary,
-              letterSpacing: soft ? 0 : null,
+              letterSpacing: 0,
               height: 1.45,
             ),
             bodyMedium: TextStyle(
@@ -497,7 +493,7 @@ final class AppTheme {
               fontSize: 14,
               fontWeight: FontWeight.w500,
               color: AppColors.textPrimary,
-              letterSpacing: soft ? 0 : null,
+              letterSpacing: 0,
               height: 1.4,
             ),
             bodySmall: TextStyle(
@@ -506,7 +502,7 @@ final class AppTheme {
               fontSize: 14,
               fontWeight: FontWeight.w500,
               color: AppColors.textSecondary,
-              letterSpacing: soft ? 0 : null,
+              letterSpacing: 0,
               height: 1.35,
             ),
           ),
@@ -520,7 +516,7 @@ final class AppTheme {
         ),
       ),
       dividerTheme: DividerThemeData(
-        color: isSign ? AppColors.surfaceSubtle : AppColors.border,
+        color: AppColors.border,
         thickness: 1,
         space: 1,
       ),
@@ -581,14 +577,9 @@ final class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 48),
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          foregroundColor: soft ? AppColors.primary : AppColors.textPrimary,
+          foregroundColor: AppColors.primary,
           backgroundColor: AppColors.tonal,
-          side: soft
-              ? BorderSide.none
-              : BorderSide(
-                  color: isSign ? AppColors.darkInk : AppColors.inputBorder,
-                  width: borderW,
-                ),
+          side: BorderSide.none,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(shape.buttonRadius),
           ),
@@ -597,7 +588,7 @@ final class AppTheme {
       ),
       chipTheme: ChipThemeData(
         // Chips sit on the page and inside white cards: the fill shows on both.
-        backgroundColor: soft ? AppColors.surfaceSubtle : AppColors.surface,
+        backgroundColor: AppColors.surfaceSubtle,
         // Selected chips are filled with the primary ink, like a pressed tab.
         selectedColor: AppColors.primary,
         checkmarkColor: AppColors.onPrimary,
@@ -636,15 +627,11 @@ final class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: soft ? 66 : 80,
+        height: 66,
         elevation: 0,
         backgroundColor: isSign ? AppColors.darkInk : AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: soft
-            ? Colors.transparent
-            : isSign
-            ? AppColors.accent
-            : AppColors.primarySoft,
+        indicatorColor: Colors.transparent,
         indicatorShape: shape.cardRadius >= 16
             ? const StadiumBorder()
             : RoundedRectangleBorder(
@@ -656,7 +643,7 @@ final class AppTheme {
         >{
           WidgetState.selected: IconThemeData(
             size: 26,
-            color: isSign ? AppColors.accentInk : AppColors.primary,
+            color: isSign ? AppColors.accent : AppColors.primary,
           ),
           WidgetState.any: IconThemeData(
             size: 24,
@@ -671,14 +658,14 @@ final class AppTheme {
             fontFamily: shape.labelFont,
             fontFamilyFallback: fontFamilyFallback,
             fontSize: 14,
-            fontWeight: soft ? FontWeight.w600 : FontWeight.w800,
+            fontWeight: FontWeight.w600,
             color: isSign ? AppColors.accent : AppColors.primary,
           ),
           WidgetState.any: TextStyle(
             fontFamily: shape.labelFont,
             fontFamilyFallback: fontFamilyFallback,
             fontSize: 14,
-            fontWeight: soft ? FontWeight.w500 : FontWeight.w600,
+            fontWeight: FontWeight.w500,
             color: isSign ? AppColors.textOnDarkMuted : AppColors.textSecondary,
           ),
         }),
@@ -687,9 +674,6 @@ final class AppTheme {
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(shape.heroRadius),
-          side: borderW > 1
-              ? BorderSide(color: AppColors.darkInk, width: borderW)
-              : BorderSide.none,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(

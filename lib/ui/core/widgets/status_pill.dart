@@ -54,7 +54,7 @@ class StatusPill extends StatelessWidget {
         fontSize: 14,
         fontWeight: FontWeight.w700,
         color: fg,
-        letterSpacing: style == PillStyle.soft ? -0.1 : 0.8,
+        letterSpacing: style == PillStyle.soft ? -0.1 : 0.4,
         height: 1.1,
       ),
     );
@@ -75,8 +75,8 @@ class StatusPill extends StatelessWidget {
             // Paper fill keeps the stamp legible on dark cards too.
             decoration: BoxDecoration(
               color: AppColors.surface,
-              border: Border.all(color: stampColor, width: 1.8),
-              borderRadius: BorderRadius.circular(3),
+              border: Border.all(color: stampColor, width: 1.4),
+              borderRadius: BorderRadius.circular(6),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -91,11 +91,11 @@ class StatusPill extends StatelessWidget {
                     child: Text(
                       AppTypography.label(label),
                       style: TextStyle(
-                        fontFamily: AppTypography.labelFont,
+                        fontFamily: AppThemeController.instance.shape.monoFont,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: stampColor,
-                        letterSpacing: 0.8,
+                        letterSpacing: 0.2,
                         height: 1.1,
                       ),
                     ),
@@ -120,7 +120,7 @@ class StatusPill extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
             color: plate,
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

@@ -403,12 +403,7 @@ class _LoginViewState extends State<LoginView> {
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             foregroundColor: AppColors.iconPlateInk,
-                            side: AppSpacing.soft
-                                ? BorderSide.none
-                                : BorderSide(
-                                    color: AppColors.border,
-                                    width: 1.2,
-                                  ),
+                            side: BorderSide.none,
                             textStyle: AppButtonStyles.buttonText(fontSize: 15),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(

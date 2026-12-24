@@ -164,7 +164,8 @@ class WargaPersistentShell extends StatelessWidget {
                 for (final d in destinations)
                   NavigationDestination(
                     icon: Icon(d.icon),
-                    selectedIcon: Icon(d.selected, color: AppColors.primary),
+                    // Tint comes from the nav bar theme (yellow in Papan Pos).
+                    selectedIcon: Icon(d.selected),
                     label: d.label,
                   ),
               ],

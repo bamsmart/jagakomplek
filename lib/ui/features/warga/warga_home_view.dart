@@ -567,14 +567,6 @@ class _GuestApprovalCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: isAllowed ? AppColors.successBg : AppColors.warningBg,
         borderRadius: BorderRadius.circular(AppSpacing.r(14)),
-        // Kawung keeps the tint alone; the other themes also rule the edge.
-        border: AppThemeController.instance.variant.isKawungFamily
-            ? null
-            : Border.all(
-                color: isAllowed
-                    ? AppColors.successBorder
-                    : AppColors.warningBorder,
-              ),
       ),
       child: Row(
         children: <Widget>[

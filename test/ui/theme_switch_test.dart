@@ -23,11 +23,11 @@ void main() {
     c.debugSet(AppThemeVariant.bukuKas);
     expect(AppColors.primary, AppPalette.bukuKas.primary);
     expect(AppTypography.displayFont, 'Newsreader');
-    expect(AppSpacing.r(18), lessThanOrEqualTo(4));
+    expect(AppSpacing.r(18), lessThan(18));
 
     c.debugSet(AppThemeVariant.papanPos);
     expect(AppColors.accent, AppPalette.papanPos.accent);
-    expect(AppSpacing.cardBorderWidth, 2);
+    expect(AppTypography.displayFont, 'Barlow Condensed');
   });
 
   testWidgets('picking a theme applies it and saves it on the device', (

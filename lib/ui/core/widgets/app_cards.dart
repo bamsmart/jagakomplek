@@ -246,9 +246,7 @@ class AppSecondaryButton extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             backgroundColor: AppColors.tonal,
             foregroundColor: AppColors.iconPlateInk,
-            side: AppSpacing.soft
-                ? BorderSide.none
-                : BorderSide(color: AppColors.inputBorder),
+            side: BorderSide.none,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
             ),
@@ -310,9 +308,7 @@ class AppDangerButton extends StatelessWidget {
             backgroundColor: AppColors.dangerSurface,
             foregroundColor: AppColors.dangerText,
             overlayColor: AppColors.dangerBg,
-            side: AppSpacing.soft
-                ? BorderSide.none
-                : BorderSide(color: AppColors.dangerBorderSoft, width: 1.3),
+            side: BorderSide.none,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
             ),

@@ -194,9 +194,6 @@ class ComplexCashView extends StatelessWidget {
                       child: OutlinedButton(
                         key: const ValueKey<String>('kas_reports_btn'),
                         style: OutlinedButton.styleFrom(
-                          backgroundColor: AppColors.surface,
-                          foregroundColor: AppColors.primary,
-                          side: BorderSide(color: AppColors.border, width: 1.2),
                           minimumSize: const Size(0, 48),
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           shape: RoundedRectangleBorder(

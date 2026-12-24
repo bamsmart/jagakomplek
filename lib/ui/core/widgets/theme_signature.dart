@@ -1,10 +1,8 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 
 /// House number chip set beside the family name, in the language of the
-/// active theme: a nila tag (Kawung), an ink-ruled box (Buku Kas) or a
+/// active theme: a nila tag (Kawung), a paper tag (Buku Kas) or a
 /// road-sign plate (Papan Pos).
 class HouseBadge extends StatelessWidget {
   const HouseBadge({super.key, required this.label});
@@ -22,16 +20,16 @@ class HouseBadge extends StatelessWidget {
         8.0,
       ),
       AppThemeVariant.bukuKas => (
-        AppColors.surface,
+        AppColors.tertiarySoft,
         AppColors.darkInk,
-        AppColors.darkInk,
+        null,
         AppSpacing.buttonRadius,
       ),
       AppThemeVariant.papanPos => (
         AppColors.darkInk,
         AppColors.accent,
         null,
-        4.0,
+        8.0,
       ),
     };
     return Container(
@@ -59,7 +57,11 @@ class HouseBadge extends StatelessWidget {
 /// Decorative layer for hero cards. Place it first in a [Stack] that fills
 /// the card; it never takes taps.
 class HeroMotif extends StatelessWidget {
-  const HeroMotif({super.key});
+  const HeroMotif({super.key, this.onDark = false});
+
+  /// Set on dark panels: Buku Kas then rules them in pale ink, because its
+  /// home hero is a paper sheet and the default ink would vanish.
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +73,13 @@ class HeroMotif extends StatelessWidget {
             AppThemeVariant.kawung ||
             AppThemeVariant.hijau => _KawungFieldPainter(AppColors.motif),
             AppThemeVariant.bukuKas => _LedgerPainter(
-              AppColors.darkInk.withAlpha(20),
+              rule: onDark
+                  ? AppColors.textOnDarkMuted.withAlpha(30)
+                  : AppColors.darkInk.withAlpha(18),
+              margin: onDark
+                  ? AppColors.accent.withAlpha(110)
+                  : AppColors.dangerBorder.withAlpha(90),
+              glow: AppColors.motif.withAlpha(onDark ? 40 : 46),
             ),
             AppThemeVariant.papanPos => _HazardPainter(AppColors.motif),
           },
@@ -92,7 +100,7 @@ void _paintCornerGlow(Canvas canvas, Size size, Color color) {
       ..shader = RadialGradient(
         center: Alignment.topRight,
         radius: 1.1,
-        colors: <Color>[color.withAlpha(56), color.withAlpha(0)],
+        colors: <Color>[color, color.withAlpha(0)],
       ).createShader(rect),
   );
 }
@@ -106,7 +114,7 @@ class _KawungFieldPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    _paintCornerGlow(canvas, size, color);
+    _paintCornerGlow(canvas, size, color.withAlpha(56));
     const cell = 44.0;
     const radius = 17.0;
     // Alpha by diagonal distance from the corner.
@@ -126,6 +134,8 @@ class _KawungFieldPainter extends CustomPainter {
   bool shouldRepaint(covariant _KawungFieldPainter old) => old.color != color;
 }
 
+/// Barrier tape along the top edge, plus wide road-marking bars that fade out
+/// from the top-right corner towards the text.
 class _HazardPainter extends CustomPainter {
   _HazardPainter(this.color);
 
@@ -133,51 +143,75 @@ class _HazardPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const band = 8.0;
     canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    _paintCornerGlow(canvas, size, color.withAlpha(34));
+
+    const bars = <int>[34, 25, 17, 9];
+    const barWidth = 22.0;
+    for (var i = 0; i < bars.length; i++) {
+      final right = size.width + 40 - i * barWidth * 2;
+      _bar(canvas, right, size.height, barWidth, color.withAlpha(bars[i]));
+    }
+
+    const band = 6.0;
     canvas.clipRect(Rect.fromLTWH(0, 0, size.width, band));
-    final paint = Paint()..color = color;
-    const stripe = 10.0;
-    for (var x = -band; x < size.width + band; x += stripe * 2) {
-      final path = Path()
-        ..moveTo(x, band)
-        ..lineTo(x + band, 0)
-        ..lineTo(x + band + stripe, 0)
-        ..lineTo(x + stripe, band)
-        ..close();
-      canvas.drawPath(path, paint);
+    canvas.drawColor(AppColors.darkInk, BlendMode.srcOver);
+    for (var x = 0.0; x < size.width + band; x += 20) {
+      _bar(canvas, x + 10, band, 10, color);
     }
     canvas.restore();
+  }
+
+  /// A 45 degree bar whose top edge ends at [right].
+  void _bar(Canvas canvas, double right, double h, double w, Color color) {
+    canvas.drawPath(
+      Path()
+        ..moveTo(right, 0)
+        ..lineTo(right - w, 0)
+        ..lineTo(right - w - h, h)
+        ..lineTo(right - h, h)
+        ..close(),
+      Paint()..color = color,
+    );
   }
 
   @override
   bool shouldRepaint(covariant _HazardPainter old) => old.color != color;
 }
 
+/// A cash book page: faint rules, the double margin line on the left and warm
+/// light from the corner.
 class _LedgerPainter extends CustomPainter {
-  _LedgerPainter(this.color);
+  _LedgerPainter({
+    required this.rule,
+    required this.margin,
+    required this.glow,
+  });
 
-  final Color color;
+  final Color rule;
+  final Color margin;
+  final Color glow;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
+    _paintCornerGlow(canvas, size, glow);
+    final rulePaint = Paint()
+      ..color = rule
       ..strokeWidth = 1;
-    // Faint horizontal ledger rules every 28px, like a cash book page.
-    for (var y = 28.0; y < size.height; y += 28) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    for (var y = 24.0; y < size.height; y += 24) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), rulePaint);
     }
-    // Double red-ish margin rule on the left.
-    final margin = Paint()
-      ..color = color.withValues(alpha: math.min(1, color.a * 2))
+    final marginPaint = Paint()
+      ..color = margin
       ..strokeWidth = 1;
-    canvas.drawLine(const Offset(7, 0), Offset(7, size.height), margin);
-    canvas.drawLine(const Offset(10, 0), Offset(10, size.height), margin);
+    canvas.drawLine(const Offset(7, 0), Offset(7, size.height), marginPaint);
+    canvas.drawLine(const Offset(10, 0), Offset(10, size.height), marginPaint);
   }
 
   @override
-  bool shouldRepaint(covariant _LedgerPainter old) => old.color != color;
+  bool shouldRepaint(covariant _LedgerPainter old) =>
+      old.rule != rule || old.margin != margin || old.glow != glow;
 }
 
 /// Brand layer for the dark welcome / check-in cards: a kawung flower drawn
@@ -189,7 +223,7 @@ class BrandRingsMotif extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!AppThemeController.instance.variant.isKawungFamily) {
-      return const HeroMotif();
+      return const HeroMotif(onDark: true);
     }
     return Positioned.fill(
       child: IgnorePointer(
@@ -206,7 +240,7 @@ class _RingsPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    _paintCornerGlow(canvas, size, color);
+    _paintCornerGlow(canvas, size, color.withAlpha(56));
     final paint = Paint()
       ..color = color.withAlpha(70)
       ..style = PaintingStyle.stroke

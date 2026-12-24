@@ -2420,9 +2420,6 @@ class _GuardFacePhotoCard extends StatelessWidget {
           const SizedBox(width: 8),
           OutlinedButton(
             key: const Key('satpam_face_photo_button'),
-            style: OutlinedButton.styleFrom(
-              backgroundColor: Colors.transparent,
-            ),
             onPressed: () => _change(context),
             child: Text(hasPhoto ? 'Ganti' : 'Pasang'),
           ),

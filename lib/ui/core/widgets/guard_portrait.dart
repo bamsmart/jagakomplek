@@ -12,7 +12,7 @@ import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// Face of a guard, framed in the language of the active theme:
 /// a round portrait (Kawung), a pasfoto with paper margin (Buku Kas) or a
-/// hard-edged ID plate (Papan Pos). Falls back to initials when there is no
+/// ID plate (Papan Pos). Falls back to initials when there is no
 /// decodable photo. Tapping a real photo opens it full screen.
 class GuardPortrait extends StatefulWidget {
   const GuardPortrait({
@@ -179,9 +179,10 @@ class _GuardPortraitState extends State<GuardPortrait> {
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          border: Border.all(color: AppColors.darkInk),
+          border: Border.all(color: AppColors.inputBorder),
+          borderRadius: BorderRadius.circular(6),
         ),
-        child: face,
+        child: ClipRRect(borderRadius: BorderRadius.circular(3), child: face),
       ),
       AppThemeVariant.papanPos => Container(
         width: widget.size,
@@ -189,9 +190,9 @@ class _GuardPortraitState extends State<GuardPortrait> {
         decoration: BoxDecoration(
           color: AppColors.darkInk,
           border: Border.all(color: AppColors.darkInk, width: 2),
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(12),
         ),
-        child: ClipRRect(borderRadius: BorderRadius.circular(2), child: face),
+        child: ClipRRect(borderRadius: BorderRadius.circular(10), child: face),
       ),
     };
 
