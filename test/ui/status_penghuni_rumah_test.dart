@@ -209,7 +209,7 @@ void main() {
         ],
       );
       expect(ResidentHouseStatusCard.isNeeded(repo), isTrue);
-      final nav = AppNavigationController(initialRoute: AppRoute.wargaHome);
+      final nav = AppNavigationController();
       addTearDown(nav.dispose);
       await tester.pumpWidget(
         MaterialApp(
