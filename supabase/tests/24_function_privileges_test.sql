@@ -212,6 +212,7 @@ SELECT is(
         -- 0136: hanya mengubah sakelar milik akun sendiri
         'set_announcement_push',
         'submit_house_watch',
+        'reject_second_expense',
         'update_house_details',
         'update_house_status',
         -- Dues / Payments / Finance

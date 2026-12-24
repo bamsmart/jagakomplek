@@ -1743,6 +1743,8 @@ class KomplekRepository extends ChangeNotifier {
   )?
   _onCloudCreateAccountTransfer;
   Future<AppResult<void>> Function(String txId)? _onCloudApproveSecondExpense;
+  Future<AppResult<void>> Function(String txId, String reason)?
+  _onCloudRejectSecondExpense;
   Future<AppResult<String>> Function(
     String accountId,
     int statementBalanceIdr,
@@ -2192,6 +2194,8 @@ class KomplekRepository extends ChangeNotifier {
     )?
     onCloudCreateAccountTransfer,
     Future<AppResult<void>> Function(String txId)? onCloudApproveSecondExpense,
+    Future<AppResult<void>> Function(String txId, String reason)?
+    onCloudRejectSecondExpense,
     Future<AppResult<String>> Function(
       String accountId,
       int statementBalanceIdr,
@@ -2326,6 +2330,7 @@ class KomplekRepository extends ChangeNotifier {
     _onCloudRecordOtherIncome = onCloudRecordOtherIncome;
     _onCloudCreateAccountTransfer = onCloudCreateAccountTransfer;
     _onCloudApproveSecondExpense = onCloudApproveSecondExpense;
+    _onCloudRejectSecondExpense = onCloudRejectSecondExpense;
     _onCloudSubmitReconciliation = onCloudSubmitReconciliation;
     _onCloudMarkReconciliationAudited = onCloudMarkReconciliationAudited;
     _onCloudCloseMonthlyBook = onCloudCloseMonthlyBook;
@@ -3270,7 +3275,7 @@ class KomplekRepository extends ChangeNotifier {
         }.toList();
         _houses[hIdx] = house.copyWith(
           residentNames: updatedNames,
-          isRegisteredInApp: true,
+          isRegisteredInApp: house.isRegisteredInApp || !current.isOwnerInvited,
           status:
               current.memberType == HouseMemberType.tenant ||
                   current.houseRented
@@ -7027,6 +7032,61 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
     return res;
+  }
+
+  /// Pengurus lain menolak, atau pencatatnya membatalkan, pengeluaran yang
+  /// masih menunggu persetujuan kedua. Kas belum berkurang, jadi catatannya
+  /// cukup hilang dari daftar; alasannya ada di riwayat perubahan.
+  AppResult<void> rejectSecondExpense(String txId, {required String reason}) {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+
+    final idx = _transactions.indexWhere((t) => t.id == txId);
+    if (idx == -1) {
+      return _fail('NOT_FOUND', 'Transaksi tidak ditemukan.');
+    }
+    final tx = _transactions[idx];
+    if (!tx.isWaitingSecondApproval) {
+      return _fail(
+        'ALREADY_APPROVED',
+        'Pengeluaran ini sudah masuk kas, jadi tidak bisa ditolak.',
+      );
+    }
+    final cleanReason = AppInputValidators.sanitizeText(
+      reason,
+      maxLength: AppTextLimits.note,
+    );
+    if (cleanReason.length < 3) {
+      return _fail('REASON_REQUIRED', 'Isi alasannya minimal 3 huruf.');
+    }
+    final isOwn = tx.inputByUserId == _currentUser.id;
+    _transactions.removeAt(idx);
+    _appendAudit(
+      module: 'transactions',
+      action:
+          '${isOwn ? 'Batalkan' : 'Tolak'} pengeluaran ${tx.description}: $cleanReason',
+      oldValue: 'Menunggu pengurus kedua',
+      newValue: isOwn ? 'Dibatalkan' : 'Ditolak',
+    );
+    notifyListeners();
+
+    final cloudFn = _onCloudRejectSecondExpense;
+    if (cloudFn != null && !isDemoMode) {
+      final epoch = _remoteHydrationEpoch;
+      unawaited(
+        cloudFn(txId, cleanReason).then((r) {
+          if (r.isFailure) {
+            if (_remoteHydrationEpoch == epoch &&
+                !_transactions.any((t) => t.id == tx.id)) {
+              _transactions.insert(idx.clamp(0, _transactions.length), tx);
+              notifyListeners();
+            }
+            _reportCloudWriteFailure(r.errorOrNull!);
+          }
+        }),
+      );
+    }
+    return const AppSuccess<void>(null);
   }
 
   AppResult<AccountReconciliation> submitReconciliation({

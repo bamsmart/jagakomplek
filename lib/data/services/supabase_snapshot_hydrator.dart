@@ -170,6 +170,9 @@ final class SupabaseSnapshotHydrator {
             gang: ((row['gang'] as String?) ?? 'Utama').trim(),
             uniqueCode: (row['unique_code'] as num?)?.toInt() ?? 0,
             status: _parseHouseStatus(row['status'] as String?),
+            vacantFeeMode: _parseVacantFeeMode(
+              row['vacant_fee_mode'] as String?,
+            ),
             heirProcess: row['heir_process'] == true,
             mergedIntoHouseId: row['merged_into_house_id'] as String?,
             agreementNote: row['agreement_note'] as String?,
@@ -209,6 +212,8 @@ final class SupabaseSnapshotHydrator {
       final id = row['id'] as String?;
       final accId = row['bank_account_id'] as String?;
       if (id == null || accId == null) continue;
+      // Pengeluaran yang ditolak tidak pernah masuk kas (0137).
+      if (row['rejected_at'] != null) continue;
       final type = _parseTxType(row['tx_type'] as String?);
       final amount = (row['amount_idr'] as num?)?.toInt() ?? 0;
       final inputBy = (row['input_by'] as String?) ?? '';
@@ -946,6 +951,7 @@ final class SupabaseSnapshotHydrator {
           final id = row['id'] as String?;
           final accId = row['bank_account_id'] as String?;
           if (id == null || accId == null) continue;
+          if (row['rejected_at'] != null) continue;
           final type = _parseTxType(row['tx_type'] as String?);
           final amount = (row['amount_idr'] as num?)?.toInt() ?? 0;
           final inputBy = (row['input_by'] as String?) ?? '';
@@ -1325,6 +1331,9 @@ final class SupabaseSnapshotHydrator {
             gang: ((row['gang'] as String?) ?? 'Utama').trim(),
             uniqueCode: (row['unique_code'] as num?)?.toInt() ?? 0,
             status: _parseHouseStatus(row['status'] as String?),
+            vacantFeeMode: _parseVacantFeeMode(
+              row['vacant_fee_mode'] as String?,
+            ),
             heirProcess: row['heir_process'] == true,
             mergedIntoHouseId: row['merged_into_house_id'] as String?,
             agreementNote: row['agreement_note'] as String?,
@@ -2538,6 +2547,12 @@ final class SupabaseSnapshotHydrator {
     'rented' => HouseStatus.rented,
     'vacant' => HouseStatus.vacant,
     _ => HouseStatus.occupied,
+  };
+
+  static VacantFeeMode _parseVacantFeeMode(String? raw) => switch (raw) {
+    'security_only' => VacantFeeMode.securityOnly,
+    'full' => VacantFeeMode.full,
+    _ => VacantFeeMode.exempt,
   };
 
   static Set<HouseStatus> _parseBillableStatuses(Object? raw) {

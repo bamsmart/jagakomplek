@@ -1008,6 +1008,14 @@ final class SupabaseErrorMapper {
       'Tulis alasan penolakan supaya warga tahu yang harus diperbaiki.',
     ),
     ('REASON_REQUIRED', 'Isi alasan pembatalan minimal 3 huruf.'),
+    // Pengeluaran menunggu, rekening, dan rumah kosong (0137).
+    ('ALREADY_REJECTED', 'Pengeluaran ini sudah ditolak atau dibatalkan.'),
+    ('BALANCE_NOT_ZERO', 'Rekening ini masih bersaldo. Pindahkan dulu.'),
+    (
+      'ACCOUNT_IN_USE',
+      'Masih ada pembayaran atau pengeluaran di rekening ini yang menunggu diperiksa.',
+    ),
+    ('INVALID_VACANT_MODE', 'Pilih iuran untuk rumah kosong dulu.'),
     // Selfie absen (0132).
     ('SELFIE_REQUIRED', 'Selfie awal shift wajib diambil sebelum masuk jaga.'),
     ('TOO_MANY_SELFIES', 'Terlalu banyak selfie. Tunggu 10 menit.'),
@@ -2351,6 +2359,7 @@ class SupabaseRpcGateway {
     required String block,
     required String number,
     String? status,
+    String? vacantFeeMode,
   }) {
     return _guard(
       () => _transport.callRpc('update_house_details', <String, dynamic>{
@@ -2358,6 +2367,8 @@ class SupabaseRpcGateway {
         'p_block': block,
         'p_number': number,
         'p_status': status,
+        // Hanya dikirim untuk rumah kosong.
+        'p_vacant_fee_mode': ?vacantFeeMode,
       }),
     );
   }
@@ -3935,6 +3946,20 @@ class SupabaseRpcGateway {
     return _guard(() async {
       await _transport.callRpc('approve_second_expense', <String, dynamic>{
         'p_tx_id': txId,
+      });
+    });
+  }
+
+  /// Rejects or cancels an expense still waiting for its second approval
+  /// (`0137`).
+  Future<AppResult<void>> rejectSecondExpense({
+    required String txId,
+    required String reason,
+  }) {
+    return _guard(() async {
+      await _transport.callRpc('reject_second_expense', <String, dynamic>{
+        'p_tx_id': txId,
+        'p_reason': reason,
       });
     });
   }

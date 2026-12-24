@@ -24,6 +24,7 @@ import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_legacy_migration_view.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_onboarding_views.dart';
 import 'package:jaga_komplek/ui/features/pengurus/committee_payment_dialogs.dart';
+import 'package:jaga_komplek/ui/features/pengurus/second_approval_actions.dart';
 
 /// P15-Kas-rekening + P16-Input-pengeluaran + P17-Rekonsiliasi + P18-Tutup-buku-laporan.
 class AdminFinanceReportsSection extends StatefulWidget {
@@ -1072,19 +1073,7 @@ class _AdminFinanceReportsSectionState
                             label: const Text('Lihat nota'),
                           ),
                         if (tx.isWaitingSecondApproval && !isAuditor)
-                          TextButton(
-                            onPressed: () {
-                              final res = repo.approveSecondExpense(tx.id);
-                              _showMessage(
-                                context,
-                                res.isFailure
-                                    ? res.errorOrNull!.message
-                                    : 'Pengeluaran disetujui pengurus kedua.',
-                                isError: res.isFailure,
-                              );
-                            },
-                            child: const Text('Setujui ke-2'),
-                          ),
+                          SecondApprovalActions(repository: repo, tx: tx),
                       ],
                     ),
                   ],
