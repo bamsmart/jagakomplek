@@ -159,6 +159,7 @@ class _AdminFinanceReportsSectionState
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       DropdownButtonFormField<String>(
+                        isExpanded: true,
                         initialValue: selectedAccId,
                         decoration: InputDecoration(
                           labelText: ctx.l10n.fieldFromAccount,
@@ -181,6 +182,7 @@ class _AdminFinanceReportsSectionState
                       ),
                       const SizedBox(height: 8),
                       DropdownButtonFormField<String>(
+                        isExpanded: true,
                         initialValue: category,
                         decoration: InputDecoration(
                           labelText: ctx.l10n.fieldCategory,
@@ -364,6 +366,7 @@ class _AdminFinanceReportsSectionState
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: selectedAccId,
                     decoration: InputDecoration(
                       labelText: ctx.l10n.fieldDestinationAccount,
@@ -382,6 +385,7 @@ class _AdminFinanceReportsSectionState
                   ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: category,
                     decoration: InputDecoration(
                       labelText: ctx.l10n.fieldCategory,
@@ -502,6 +506,7 @@ class _AdminFinanceReportsSectionState
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: fromId,
                     decoration: InputDecoration(
                       labelText: ctx.l10n.fieldFromAccount,
@@ -520,6 +525,7 @@ class _AdminFinanceReportsSectionState
                   ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: toId,
                     decoration: InputDecoration(
                       labelText: ctx.l10n.fieldToAccount,
@@ -642,6 +648,7 @@ class _AdminFinanceReportsSectionState
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
                       initialValue: accountId,
                       decoration: InputDecoration(
                         labelText: ctx.l10n.fieldSelectAccount,
@@ -1217,6 +1224,7 @@ class _AdminFinanceReportsSectionState
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<BillingMonth>(
+                  isExpanded: true,
                   key: const ValueKey<String>('close_book_month_field'),
                   initialValue: closeMonth,
                   decoration: InputDecoration(

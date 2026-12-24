@@ -47,8 +47,8 @@ FROM public.create_complex_v2(
 RESET ROLE;
 SELECT id AS ketua_id FROM public.users WHERE auth_uid = 't73_ketua' \gset
 
-SELECT (date_trunc('month', CURRENT_DATE) - INTERVAL '2 months')::date AS m1,
-       (date_trunc('month', CURRENT_DATE) - INTERVAL '1 month')::date AS m2 \gset
+SELECT (date_trunc('month', (NOW() AT TIME ZONE 'Asia/Jakarta')::date) - INTERVAL '2 months')::date AS m1,
+       (date_trunc('month', (NOW() AT TIME ZONE 'Asia/Jakarta')::date) - INTERVAL '1 month')::date AS m2 \gset
 
 INSERT INTO public.users (id, complex_id, auth_uid, full_name, phone, primary_role, is_approved) VALUES
   ('73000000-0000-0000-0000-000000000101', :'cx', 't73_warga_a', 'Warga A', '081273000111', 'warga', TRUE),
@@ -71,7 +71,7 @@ INSERT INTO public.bank_accounts (id, complex_id, holder_user_id, bank_name, acc
 INSERT INTO public.users (id, complex_id, auth_uid, full_name, phone, primary_role, is_approved)
 VALUES ('73000000-0000-0000-0000-000000000104', :'cx', 't73_bendahara', 'Bendahara T73', '081273000114', 'warga', TRUE);
 INSERT INTO public.committee_terms (complex_id, user_id, role_id, start_date)
-SELECT :'cx', '73000000-0000-0000-0000-000000000104', r.id, CURRENT_DATE
+SELECT :'cx', '73000000-0000-0000-0000-000000000104', r.id, (NOW() AT TIME ZONE 'Asia/Jakarta')::date
 FROM public.committee_roles r WHERE r.complex_id = :'cx'::uuid AND r.code = 'bendahara';
 INSERT INTO public.fee_components (id, complex_id, name, is_routine)
 VALUES ('73000000-0000-0000-0000-000000000401', :'cx', 'Iuran Uji T73', TRUE);
@@ -80,9 +80,9 @@ SELECT :'cx', h.id::uuid, '73000000-0000-0000-0000-000000000401', m.month, 'Iura
 FROM (VALUES ('73000000-0000-0000-0000-000000000001'), ('73000000-0000-0000-0000-000000000002')) AS h(id),
      (VALUES (:'m1'::date), (:'m2'::date)) AS m(month);
 INSERT INTO public.guards (id, complex_id, user_id, guard_type, phone_mode, pin_hash, join_date) VALUES
-  ('73000000-0000-0000-0000-000000000221', :'cx', '73000000-0000-0000-0000-000000000121', 'permanent', 'personal', crypt('739182', gen_salt('bf')), CURRENT_DATE - 365),
-  ('73000000-0000-0000-0000-000000000222', :'cx', '73000000-0000-0000-0000-000000000122', 'permanent', 'post_shared', crypt('482915', gen_salt('bf')), CURRENT_DATE - 365),
-  ('73000000-0000-0000-0000-000000000223', :'cx', '73000000-0000-0000-0000-000000000123', 'permanent', 'post_shared', crypt('615384', gen_salt('bf')), CURRENT_DATE - 365);
+  ('73000000-0000-0000-0000-000000000221', :'cx', '73000000-0000-0000-0000-000000000121', 'permanent', 'personal', crypt('739182', gen_salt('bf')), (NOW() AT TIME ZONE 'Asia/Jakarta')::date - 365),
+  ('73000000-0000-0000-0000-000000000222', :'cx', '73000000-0000-0000-0000-000000000122', 'permanent', 'post_shared', crypt('482915', gen_salt('bf')), (NOW() AT TIME ZONE 'Asia/Jakarta')::date - 365),
+  ('73000000-0000-0000-0000-000000000223', :'cx', '73000000-0000-0000-0000-000000000123', 'permanent', 'post_shared', crypt('615384', gen_salt('bf')), (NOW() AT TIME ZONE 'Asia/Jakarta')::date - 365);
 
 -- 1-4. Kasbon yang lunas lewat potong gaji tidak lagi menghalangi kasbon baru.
 SELECT pg_temp.as_user('t73_satpam_a');
@@ -157,7 +157,7 @@ FROM public.fee_rates fr
 WHERE fr.component_id = (SELECT id FROM public.fee_components WHERE complex_id = :'cx' AND is_routine AND id <> '73000000-0000-0000-0000-000000000401' ORDER BY created_at LIMIT 1)
 ORDER BY fr.effective_month DESC LIMIT 1 \gset
 SELECT id AS comp FROM public.fee_components WHERE complex_id = :'cx' AND is_routine AND id <> '73000000-0000-0000-0000-000000000401' ORDER BY created_at LIMIT 1 \gset
-SELECT (date_trunc('month', CURRENT_DATE) + INTERVAL '1 month')::date AS next_month \gset
+SELECT (date_trunc('month', (NOW() AT TIME ZONE 'Asia/Jakarta')::date) + INTERVAL '1 month')::date AS next_month \gset
 SELECT pg_temp.as_user('t73_ketua');
 SELECT is(
   public.set_fee_rate(:'comp', (:'rate'::bigint) * 2, :'next_month')->>'pending_approval',
@@ -178,7 +178,7 @@ INSERT INTO public.shifts (id, complex_id, code, label, start_hour, end_hour)
 VALUES ('73000000-0000-0000-0000-000000000501', :'cx', 'pagi', 'Shift Uji', 0, 8)
 ON CONFLICT (complex_id, code) DO NOTHING;
 INSERT INTO public.shift_assignments (id, complex_id, shift_date, shift_id, guard_id, is_weekly_off_slot, is_published)
-SELECT v.id::uuid, :'cx'::uuid, CURRENT_DATE + v.d, s.id, v.g::uuid, FALSE, TRUE
+SELECT v.id::uuid, :'cx'::uuid, (NOW() AT TIME ZONE 'Asia/Jakarta')::date + v.d, s.id, v.g::uuid, FALSE, TRUE
 FROM public.shifts s,
      (VALUES ('73000000-0000-0000-0000-000000000601', '73000000-0000-0000-0000-000000000222', 0),
              ('73000000-0000-0000-0000-000000000602', '73000000-0000-0000-0000-000000000221', 2)) AS v(id, g, d)

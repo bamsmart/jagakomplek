@@ -94,6 +94,7 @@ class _AdminComplaintsAnnouncementsSectionState
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: selectedGuardId,
                   decoration: InputDecoration(
                     labelText: ctx.l10n.fieldSelectGuard,

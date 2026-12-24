@@ -595,64 +595,67 @@ class _DemoFullPhotoCard extends StatelessWidget {
     final badgeText = isCloudUnavailable
         ? 'Foto belum termuat · Periksa koneksi internet untuk memuat foto ini'
         : 'Foto arsip demo · Ambil foto baru via kamera untuk pratinjau langsung';
-    return Container(
-      width: double.infinity,
-      constraints: const BoxConstraints(maxWidth: 420, minHeight: 280),
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppSpacing.r(20)),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[Color(0xFF1A4731), Color(0xFF0E2419)],
+    // Bisa digulir saat HP miring atau hurufnya besar.
+    return SingleChildScrollView(
+      child: Container(
+        width: double.infinity,
+        constraints: const BoxConstraints(maxWidth: 420, minHeight: 280),
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppSpacing.r(20)),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: <Color>[Color(0xFF1A4731), Color(0xFF0E2419)],
+          ),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
         ),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: <Widget>[
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.14),
-              shape: BoxShape.circle,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.14),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(item.accentIcon, color: Colors.white, size: 36),
             ),
-            child: Icon(item.accentIcon, color: Colors.white, size: 36),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            item.title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          if (item.subtitle != null && item.subtitle!.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 6),
+            const SizedBox(height: 16),
             Text(
-              item.subtitle!,
+              item.title,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 14),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            if (item.subtitle != null && item.subtitle!.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 6),
+              Text(
+                item.subtitle!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 14),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(AppSpacing.pill),
+              ),
+              child: Text(
+                badgeText,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14),
+              ),
             ),
           ],
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(AppSpacing.pill),
-            ),
-            child: Text(
-              badgeText,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

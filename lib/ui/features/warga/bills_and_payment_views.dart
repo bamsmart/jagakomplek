@@ -2622,10 +2622,12 @@ class _PayDuesViewState extends State<PayDuesView> {
                 ),
               ),
               if (!valid)
-                StatusPill(
-                  label: l10n.payNeedsAction,
-                  tone: SemanticTone.warning,
-                  showIcon: false,
+                Flexible(
+                  child: StatusPill(
+                    label: l10n.payNeedsAction,
+                    tone: SemanticTone.warning,
+                    showIcon: false,
+                  ),
                 ),
             ],
           ),

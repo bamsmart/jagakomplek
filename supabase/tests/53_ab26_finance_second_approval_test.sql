@@ -32,7 +32,7 @@ SELECT id AS ketua_id FROM public.users WHERE auth_uid = 't53_ketua' \gset
 INSERT INTO public.users (id, complex_id, auth_uid, full_name, phone, primary_role, is_approved)
 VALUES ('53000000-0000-0000-0000-000000000002', :'cx', 't53_bendahara', 'Bendahara T53', '081253000102', 'warga', TRUE);
 INSERT INTO public.committee_terms (complex_id, user_id, role_id, start_date)
-SELECT :'cx', '53000000-0000-0000-0000-000000000002', r.id, CURRENT_DATE
+SELECT :'cx', '53000000-0000-0000-0000-000000000002', r.id, (NOW() AT TIME ZONE 'Asia/Jakarta')::date
 FROM public.committee_roles r WHERE r.complex_id = :'cx'::uuid AND r.code = 'bendahara';
 INSERT INTO public.houses (id, complex_id, block, number, gang, unique_code, status) VALUES
   ('53000000-0000-0000-0000-0000000000b2', :'cx', 'B', '02', 'B', 532, 'occupied'),
@@ -41,15 +41,15 @@ INSERT INTO public.houses (id, complex_id, block, number, gang, unique_code, sta
 INSERT INTO public.house_members (complex_id, house_id, user_id, member_type, is_active)
 VALUES (:'cx', '53000000-0000-0000-0000-0000000000b2', '53000000-0000-0000-0000-000000000002', 'owner', TRUE);
 INSERT INTO public.bills (complex_id, house_id, billing_month, item_label, amount_idr, status) VALUES
-  (:'cx', '53000000-0000-0000-0000-0000000000b2', date_trunc('month', CURRENT_DATE)::date, 'IPL', 150000, 'unpaid'),
-  (:'cx', '53000000-0000-0000-0000-0000000000c3', date_trunc('month', CURRENT_DATE)::date, 'IPL', 150000, 'unpaid');
+  (:'cx', '53000000-0000-0000-0000-0000000000b2', date_trunc('month', (NOW() AT TIME ZONE 'Asia/Jakarta')::date)::date, 'IPL', 150000, 'unpaid'),
+  (:'cx', '53000000-0000-0000-0000-0000000000c3', date_trunc('month', (NOW() AT TIME ZONE 'Asia/Jakarta')::date)::date, 'IPL', 150000, 'unpaid');
 INSERT INTO public.guard_rates (complex_id, guard_id, base_salary_idr, effective_month, proposed_by)
-VALUES (:'cx', :'gid', 2000000, date_trunc('month', CURRENT_DATE)::date, :'ketua_id');
+VALUES (:'cx', :'gid', 2000000, date_trunc('month', (NOW() AT TIME ZONE 'Asia/Jakarta')::date)::date, :'ketua_id');
 
 -- 1-2. Rumah sendiri ditolak.
 SELECT pg_temp.as_user('t53_bendahara');
 SELECT throws_ok(
-  $q$SELECT public.record_cash_payment('53000000-0000-0000-0000-0000000000b2', date_trunc('month', CURRENT_DATE)::date)$q$,
+  $q$SELECT public.record_cash_payment('53000000-0000-0000-0000-0000000000b2', date_trunc('month', (NOW() AT TIME ZONE 'Asia/Jakarta')::date)::date)$q$,
   'P0001', 'SELF_HOUSE', '1. Bendahara tidak bisa mencatat bayar tunai untuk rumahnya sendiri');
 SELECT throws_ok(
   $q$SELECT public.update_house_status('53000000-0000-0000-0000-0000000000b2', 'vacant')$q$,
@@ -101,13 +101,13 @@ RESET ROLE;
 SELECT fc.id AS comp, (SELECT amount_idr FROM public.fee_rates fr WHERE fr.component_id = fc.id ORDER BY effective_month DESC LIMIT 1) AS rate
 FROM public.fee_components fc WHERE fc.complex_id = :'cx' AND fc.is_routine ORDER BY fc.created_at LIMIT 1 \gset
 SELECT pg_temp.as_user('t53_bendahara');
-SELECT ok((public.set_fee_rate(:'comp', (:'rate'::bigint) * 3, (date_trunc('month', CURRENT_DATE) + INTERVAL '1 month')::date)->>'pending_approval')::boolean,
+SELECT ok((public.set_fee_rate(:'comp', (:'rate'::bigint) * 3, (date_trunc('month', (NOW() AT TIME ZONE 'Asia/Jakarta')::date) + INTERVAL '1 month')::date)->>'pending_approval')::boolean,
   '16. Tarif naik lebih dari 2x menunggu persetujuan');
-SELECT ok(NOT (public.set_fee_rate(:'comp', (:'rate'::bigint) + 10000, (date_trunc('month', CURRENT_DATE) + INTERVAL '2 month')::date)->>'pending_approval')::boolean,
+SELECT ok(NOT (public.set_fee_rate(:'comp', (:'rate'::bigint) + 10000, (date_trunc('month', (NOW() AT TIME ZONE 'Asia/Jakarta')::date) + INTERVAL '2 month')::date)->>'pending_approval')::boolean,
   '17. Kenaikan kecil langsung berlaku');
-SELECT ok((public.create_ad_hoc_fee('Iuran Besar', 5000000, date_trunc('month', CURRENT_DATE)::date, 1, ARRAY['occupied'])->>'pending_approval')::boolean,
+SELECT ok((public.create_ad_hoc_fee('Iuran Besar', 5000000, date_trunc('month', (NOW() AT TIME ZONE 'Asia/Jakarta')::date)::date, 1, ARRAY['occupied'])->>'pending_approval')::boolean,
   '18. Iuran tambahan yang sangat besar menunggu persetujuan');
-SELECT ok((public.create_ad_hoc_fee('Iuran 17-an', 20000, date_trunc('month', CURRENT_DATE)::date, 1, ARRAY['occupied'])->>'component_id') IS NOT NULL,
+SELECT ok((public.create_ad_hoc_fee('Iuran 17-an', 20000, date_trunc('month', (NOW() AT TIME ZONE 'Asia/Jakarta')::date)::date, 1, ARRAY['occupied'])->>'component_id') IS NOT NULL,
   '19. Iuran tambahan biasa langsung dibuat');
 RESET ROLE;
 SELECT is((SELECT count(*)::int FROM public.announcements WHERE complex_id = :'cx'
