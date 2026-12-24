@@ -419,6 +419,10 @@ Semua sudah diperbaiki (lihat bagian 13).
 - Membatalkan pendaftaran ikut menutup penolakan lama di komplek itu dan permintaan persetujuan kedua (AB-09).
 - Warga komplek lain yang mendaftar di komplek kedua tetap berada di komplek lamanya sampai diterima.
 - Layar menunggu kembali ke halaman awal bila pendaftarannya sudah ditutup di server.
+- Warga yang sudah diterima dan mendaftarkan rumah lain melihat status rumah itu sendiri (menunggu, atau ditolak dengan alasannya). Menutup layar status membawanya ke Beranda, bukan keluar akun.
+- Warga yang diterima tanpa rumah (misalnya mantan pengurus) melihat kartu "Rumah Anda belum tercatat / menunggu / ditolak" di Beranda sebagai pengganti kartu iuran.
+- "Daftarkan penyewa" hanya tampil untuk pemilik rumah dan pengurus. Nomor HP penyewa diperiksa dengan aturan yang sama seperti pendaftar. Pengajuannya mengabari pengurus inti; keputusannya sampai ke pemilik sebagai `tenant_registration_approved` / `tenant_registration_rejected`. Mengajukan lagi penyewa yang sudah tinggal berarti memperpanjang masa sewanya.
+- Rumah yang diajukan pengurus lewat "Rumah saya" juga mengabari pengurus inti lain, dan mengganti alamatnya membatalkan persetujuan kedua untuk alamat lama.
 
 ---
 
@@ -696,3 +700,4 @@ Keputusan yang diambil saat 0118 dibuat, dengan pilihan paling aman. **Perlu dik
 | 23 Des 2026 | Layar masuk: tautan **Masuk dengan email** (`email_sign_in_dialog.dart`, `signInWithEmail`) untuk akun yang dibuat pengelola di Firebase Console, terutama akun reviewer Play Store. Tidak ada pendaftaran akun email di aplikasi; warga dan pengurus tetap memakai Google. Cara menyiapkan: [`panduan-akun-reviewer-play-store.md`](../panduan-akun-reviewer-play-store.md). |
 | 25 Des 2026 | Migrasi `0140` & aplikasi (UC-07): kode komplek tidak tampil di formulir warga, blok dan nomor otomatis huruf kapital, pesan error tidak terpotong, pertanyaan status diperjelas, izin notifikasi diminta saat mendaftar, notifikasi `registration_received`, push keputusan dikirim dengan prioritas tinggi, dan warga yang sudah diterima selalu langsung ke Beranda (link lama, link kedaluwarsa, ketuk notifikasi, atau aplikasi dibuka lagi). |
 | 25 Des 2026 | Migrasi `0141` & aplikasi: celah pendaftaran rumah ditutup (rumah gabungan, "Blok F", status rumah sewa, pembatalan, pengingat pengurus inti, layar menunggu yang macet). Formulir pengurus dan "Rumah saya" memakai dua pertanyaan yang sama dengan formulir warga (`HouseRoleFields`), jadi pengurus yang menyewakan rumahnya tercatat sebagai pemilik. |
+| 25 Des 2026 | `0141` putaran kedua: layar status untuk warga lama, kartu rumah di Beranda, pengajuan penyewa dan rumah pengurus mengabari pengurus inti, perpanjangan sewa, persetujuan bersamaan, "BLOK F" pada aturan satu rumah satu pengurus. |

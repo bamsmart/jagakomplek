@@ -759,6 +759,90 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    Map<String, dynamic> memberState(String status) => <String, dynamic>{
+      'registration': <String, dynamic>{
+        'request_id': 'r2',
+        'status': status,
+        'block': 'G',
+        'number': '7',
+        'complex_name': 'Griya Asri',
+        'rejection_note': status == 'rejected' ? 'Bukan rumah Anda' : null,
+      },
+      'is_approved': true,
+    };
+
+    Future<AppNavigationController> openStatus(WidgetTester tester, _Env e) =>
+        _show(
+          tester,
+          e.session,
+          (repo, nav) => PendingApprovalView(repository: repo, nav: nav),
+          route: AppRoute.wargaMenunggu,
+        );
+
+    testWidgets('warga lama, rumah kedua ditolak: alasan tampil, bukan '
+        '"disetujui"', (tester) async {
+      final e = _env(repository: _acceptedRepo());
+      e.fake.answers['get_my_onboarding_state'] = memberState('rejected');
+      final nav = await openStatus(tester, e);
+      expect(_key('registration_approved_snackbar'), findsNothing);
+      expect(_key('registration_rejected_dialog'), findsOneWidget);
+      expect(find.textContaining('Bukan rumah Anda'), findsWidgets);
+      await tester.tap(_key('registration_rejected_home_btn'));
+      await tester.pumpAndSettle();
+      expect(nav.currentRoute, AppRoute.wargaHome);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('warga lama, rumah kedua masih menunggu: tidak dianggap '
+        'disetujui, tutup kembali ke beranda', (tester) async {
+      final e = _env(repository: _acceptedRepo());
+      e.fake.answers['get_my_onboarding_state'] = memberState('pending');
+      final nav = await openStatus(tester, e);
+      expect(nav.currentRoute, AppRoute.wargaMenunggu);
+      expect(_key('registration_approved_snackbar'), findsNothing);
+      expect(_key('registration_cancel_btn'), findsOneWidget);
+      await tester.tap(_key('registration_close_btn'));
+      await tester.pumpAndSettle();
+      expect(nav.currentRoute, AppRoute.wargaHome);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('notifikasi lama dibuka warga yang sudah diterima: beranda '
+        'tanpa ucapan selamat lagi', (tester) async {
+      final e = _env(repository: _acceptedRepo());
+      e.fake.answers['get_my_onboarding_state'] = memberState('approved');
+      final nav = await openStatus(tester, e);
+      expect(nav.currentRoute, AppRoute.wargaHome);
+      expect(_key('registration_approved_snackbar'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('link komplek lain tidak memakai data penolakan komplek lama', (
+      tester,
+    ) async {
+      final e = _env();
+      e.session
+        ..rejectedRegistration = _pending
+        ..activeJoinCode = 'LAINXX'
+        ..activeJoinComplexName = 'Komplek Lain';
+      await _show(tester, e.session, form, route: AppRoute.wargaDaftar);
+      expect(find.text('Komplek Lain'), findsOneWidget);
+      expect(find.text('Griya Asri'), findsNothing);
+      expect(e.session.rejectedRegistration, isNull);
+    });
+
+    test('kabar penyewa membawa pemilik ke beranda, bukan layar menunggu', () {
+      for (final type in <String>[
+        'tenant_registration_approved',
+        'tenant_registration_rejected',
+      ]) {
+        expect(
+          PushRouteResolver.resolveRoute(<String, dynamic>{'type': type}),
+          AppRoute.wargaHome,
+        );
+      }
+    });
+
     test('registration_received membuka status', () {
       expect(
         PushRouteResolver.resolveRoute(<String, dynamic>{

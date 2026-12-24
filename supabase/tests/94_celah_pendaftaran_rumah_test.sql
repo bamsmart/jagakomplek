@@ -3,7 +3,7 @@
 -- status pengurus di rumahnya sendiri.
 
 BEGIN;
-SELECT plan(23);
+SELECT plan(33);
 
 CREATE OR REPLACE FUNCTION pg_temp.as_user(p_sub TEXT)
 RETURNS VOID
@@ -199,6 +199,86 @@ RESET ROLE;
 SELECT is(
   (SELECT count(*) FROM notification_outbox WHERE complex_id = :'cx' AND NOT payload ? 'reminder'),
   3::bigint, '0141: pengingat tidak menahan kabar pendaftaran baru');
+
+-- 11. Penyewa yang diajukan pemilik: pengurus dikabari, nomor diperiksa,
+--     pemilik tidak menerima kabar seolah rumahnya sendiri yang diputuskan.
+SELECT pg_temp.as_user('t94_pemilik');
+SELECT submit_registration_v2(:'jc', 'Pemilik Sewa', '081122710020', 'S', '1', 'owner', 'rented') ->> 'request_id' AS rs \gset
+RESET ROLE;
+SELECT pg_temp.as_user('t94_ketua');
+SELECT approve_registration(:'rs', TRUE) ->> 'house_id' AS h_s1 \gset
+RESET ROLE;
+DELETE FROM notification_outbox WHERE complex_id = :'cx';
+SELECT pg_temp.as_user('t94_pemilik');
+SELECT register_tenant(:'h_s1', 'Penyewa Sah', '0811-2271-0021', CURRENT_DATE + 90) AS rt \gset
+SELECT throws_like(
+  format('SELECT register_tenant(%L, %L, %L, CURRENT_DATE + 90)', :'h_s1', 'Penyewa Salah', '12345678'),
+  'INVALID_PHONE%', '0141: nomor HP penyewa diperiksa seperti nomor pendaftar');
+RESET ROLE;
+SELECT is(
+  (SELECT count(*) FROM notification_outbox WHERE complex_id = :'cx' AND payload ->> 'type' = 'registration_submitted'),
+  3::bigint, '0141: pengajuan penyewa mengabari pengurus inti');
+SELECT pg_temp.as_user('t94_ketua');
+SELECT approve_registration(:'rt', TRUE);
+RESET ROLE;
+SELECT is(
+  (SELECT count(*) FROM notification_outbox o JOIN users u ON u.id = o.recipient_user_id
+   WHERE u.auth_uid = 't94_pemilik' AND o.payload ->> 'type' = 'tenant_registration_approved'),
+  1::bigint, '0141: kabar penyewa punya jenis sendiri');
+
+-- 12. Perpanjangan sewa memperbarui masa sewa penyewa yang sudah tinggal.
+SELECT pg_temp.as_user('t94_penyewa');
+SELECT submit_registration_v2(:'jc', 'Penyewa Sah', '081122710021', 'S', '1', 'tenant', 'rented') ->> 'request_id' AS rq \gset
+RESET ROLE;
+SELECT pg_temp.as_user('t94_ketua');
+SELECT approve_registration(:'rq', TRUE);
+RESET ROLE;
+SELECT is(
+  (SELECT lease_end FROM house_members hm JOIN users u ON u.id = hm.user_id WHERE u.auth_uid = 't94_penyewa'),
+  CURRENT_DATE + 90, '0141: masa sewa ikut pengajuan pemilik');
+SELECT pg_temp.as_user('t94_pemilik');
+SELECT register_tenant(:'h_s1', 'Penyewa Sah', '081122710021', CURRENT_DATE + 450) AS rt2 \gset
+RESET ROLE;
+SELECT pg_temp.as_user('t94_ketua');
+SELECT approve_registration(:'rt2', TRUE);
+RESET ROLE;
+SELECT is(
+  (SELECT lease_end FROM house_members hm JOIN users u ON u.id = hm.user_id WHERE u.auth_uid = 't94_penyewa'),
+  CURRENT_DATE + 450, '0141: perpanjangan sewa tersimpan');
+SELECT is(
+  (SELECT title FROM notification_outbox o JOIN users u ON u.id = o.recipient_user_id
+   WHERE u.auth_uid = 't94_pemilik' AND o.payload ->> 'request_id' = :'rt2'),
+  'Masa sewa diperbarui', '0141: pemilik tidak disuruh mendaftarkan penyewa lagi');
+
+-- 13. Satu rumah satu pengurus: "BLOK S" dan "S" rumah yang sama.
+UPDATE houses SET block = 'BLOK K' WHERE id = (
+  SELECT hm.house_id FROM house_members hm JOIN users u ON u.id = hm.user_id WHERE u.auth_uid = 't94_sekre');
+SELECT is(
+  (SELECT holder_name FROM app.house_committee_holder(:'cx', 'K', '1')),
+  'Pak Sekretaris', '0141: kata "Blok" tidak meloloskan pengurus kedua di satu rumah');
+
+-- 14. Rumah yang diajukan pengurus: pengurus lain dikabari, dan pemilik ganda
+--     ditandai. Ganti alamat membatalkan persetujuan untuk alamat lama.
+UPDATE house_members SET is_active = FALSE
+WHERE user_id = (SELECT id FROM users WHERE auth_uid = 't94_bendahara');
+UPDATE registration_requests SET status = 'cancelled' WHERE complex_id = :'cx' AND status = 'pending';
+DELETE FROM notification_outbox WHERE complex_id = :'cx';
+SELECT pg_temp.as_user('t94_bendahara');
+SELECT set_my_house('S', '1', 'occupied', 'owner') ->> 'request_id' AS rb \gset
+RESET ROLE;
+SELECT is(
+  (SELECT count(*) FROM notification_outbox WHERE complex_id = :'cx' AND payload ->> 'type' = 'registration_submitted'),
+  2::bigint, '0141: rumah yang diajukan pengurus mengabari pengurus inti lain');
+SELECT is((SELECT owner_conflict FROM registration_requests WHERE id = :'rb'), TRUE, '0141: pengurus yang mengaku pemilik rumah orang ditandai');
+SELECT pg_temp.as_user('t94_ketua');
+SELECT approve_registration(:'rb', TRUE);
+RESET ROLE;
+SELECT pg_temp.as_user('t94_bendahara');
+SELECT set_my_house('S', '9', 'occupied', 'owner');
+RESET ROLE;
+SELECT is(
+  (SELECT status FROM app.finance_approvals WHERE target_key = :'rb'),
+  'rejected', '0141: persetujuan untuk alamat lama tidak berlaku lagi');
 
 SELECT * FROM finish();
 ROLLBACK;

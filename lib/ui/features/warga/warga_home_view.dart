@@ -18,6 +18,7 @@ import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
 import 'package:jaga_komplek/ui/features/pengurus/committee_handover_card.dart';
 import 'package:jaga_komplek/ui/features/warga/guard_on_duty_section.dart';
+import 'package:jaga_komplek/ui/features/warga/my_house_card.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
@@ -215,19 +216,22 @@ class WargaHomeView extends StatelessWidget {
               ),
               const SizedBox(height: 10),
             ],
-            _DuesHeroCard(
-              houseStatus: houseStatus,
-              monthLabel: currentMonth.label,
-              priorArrearsCount: arrears.priorMonths.length,
-              priorArrearsIdr: arrears.priorIdr,
-              totalDueIdr: totalDueIdr,
-              totalPaidIdr: totalPaidIdr,
-              paidCount: progress.paidCount,
-              activeHouseCount: progress.activeHouseCount,
-              unpaidCount: progress.unpaidCount,
-              onPayTap: () => nav.push(AppRoute.wargaBayar),
-              onProgressTap: () => nav.push(AppRoute.wargaStatusRumah),
-            ),
+            if (ResidentHouseStatusCard.isNeeded(repository))
+              ResidentHouseStatusCard(repository: repository, nav: nav)
+            else
+              _DuesHeroCard(
+                houseStatus: houseStatus,
+                monthLabel: currentMonth.label,
+                priorArrearsCount: arrears.priorMonths.length,
+                priorArrearsIdr: arrears.priorIdr,
+                totalDueIdr: totalDueIdr,
+                totalPaidIdr: totalPaidIdr,
+                paidCount: progress.paidCount,
+                activeHouseCount: progress.activeHouseCount,
+                unpaidCount: progress.unpaidCount,
+                onPayTap: () => nav.push(AppRoute.wargaBayar),
+                onProgressTap: () => nav.push(AppRoute.wargaStatusRumah),
+              ),
             const SizedBox(height: 10),
             // Tagihan and Lapor already live in the bottom bar, so the
             // shortcuts only lead where the bar does not.
