@@ -164,7 +164,7 @@ class SatpamHomeView extends StatelessWidget {
                       '${guard.fullName} · $shiftLabel',
                       style: TextStyle(
                         fontSize: 14,
-                        color: AppColors.textOnDarkMuted,
+                        color: AppColors.panelMuted,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -175,14 +175,17 @@ class SatpamHomeView extends StatelessWidget {
                       children: <Widget>[
                         Text(
                           roundLabel,
-                          style: AppTypography.title(24, color: Colors.white),
+                          style: AppTypography.title(
+                            24,
+                            color: AppColors.onPanel,
+                          ),
                         ),
                         Text(
                           remainingLabel,
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.accent,
+                            color: AppColors.panelAccent,
                             fontFeatures: AppTypography.tabular,
                           ),
                         ),
@@ -192,7 +195,7 @@ class SatpamHomeView extends StatelessWidget {
                     AppCellMeter(
                       count: completedCheckpoints.length,
                       total: checkpoints.length,
-                      color: AppColors.onlineDot,
+                      color: AppColors.panelOk,
                       height: 6,
                     ),
                     const SizedBox(height: 8),
@@ -200,7 +203,7 @@ class SatpamHomeView extends StatelessWidget {
                       '${completedCheckpoints.length} dari ${checkpoints.length} gang selesai (min $minPhotos foto/gang)',
                       style: TextStyle(
                         fontSize: 14,
-                        color: AppColors.textOnDarkMuted,
+                        color: AppColors.panelMuted,
                         fontFeatures: AppTypography.tabular,
                       ),
                     ),
@@ -251,7 +254,7 @@ class SatpamHomeView extends StatelessWidget {
                                   decoration: BoxDecoration(
                                     border: Border(
                                       top: BorderSide(
-                                        color: Colors.white.withAlpha(36),
+                                        color: AppColors.onPanel.withAlpha(36),
                                       ),
                                     ),
                                   ),
@@ -262,15 +265,13 @@ class SatpamHomeView extends StatelessWidget {
                                         height: 24,
                                         decoration: BoxDecoration(
                                           color: done
-                                              ? AppColors.onlineDot.withAlpha(
-                                                  36,
-                                                )
+                                              ? AppColors.panelOk.withAlpha(36)
                                               : Colors.transparent,
                                           shape: BoxShape.circle,
                                           border: done
                                               ? null
                                               : Border.all(
-                                                  color: AppColors.accent,
+                                                  color: AppColors.panelAccent,
                                                   width: 1.5,
                                                 ),
                                         ),
@@ -280,16 +281,16 @@ class SatpamHomeView extends StatelessWidget {
                                               : Icons.camera_alt_outlined,
                                           size: 14,
                                           color: done
-                                              ? AppColors.onlineDot
-                                              : AppColors.accent,
+                                              ? AppColors.panelOk
+                                              : AppColors.panelAccent,
                                         ),
                                       ),
                                       const SizedBox(width: 10),
                                       Expanded(
                                         child: Text(
                                           cp.name,
-                                          style: const TextStyle(
-                                            color: Colors.white,
+                                          style: TextStyle(
+                                            color: AppColors.onPanel,
                                             fontSize: 15,
                                             fontWeight: FontWeight.w600,
                                           ),
@@ -300,7 +301,7 @@ class SatpamHomeView extends StatelessWidget {
                                         Icon(
                                           Icons.photo_library_outlined,
                                           size: 15,
-                                          color: AppColors.onlineDot,
+                                          color: AppColors.panelOk,
                                         ),
                                         const SizedBox(width: 4),
                                       ],
@@ -308,8 +309,8 @@ class SatpamHomeView extends StatelessWidget {
                                         '$photoCount/$minPhotos foto',
                                         style: TextStyle(
                                           color: done
-                                              ? AppColors.onlineDot
-                                              : AppColors.accent,
+                                              ? AppColors.panelOk
+                                              : AppColors.panelAccent,
                                           fontSize: 14,
                                           fontWeight: FontWeight.w700,
                                           fontFeatures: AppTypography.tabular,
@@ -319,7 +320,7 @@ class SatpamHomeView extends StatelessWidget {
                                       Icon(
                                         Icons.chevron_right_rounded,
                                         size: 18,
-                                        color: AppColors.textOnDarkMuted,
+                                        color: AppColors.panelMuted,
                                       ),
                                     ],
                                   ),
@@ -342,8 +343,11 @@ class SatpamHomeView extends StatelessWidget {
                 child: Material(
                   color: nextCheckpoint == null
                       ? AppColors.border
-                      : AppColors.primary,
-                  borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
+                      : AppColors.action,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
+                    side: AppSpacing.inkOutline?.top ?? BorderSide.none,
+                  ),
                   child: InkWell(
                     key: const ValueKey<String>('satpam_foto_patroli_btn'),
                     borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
@@ -369,14 +373,14 @@ class SatpamHomeView extends StatelessWidget {
                               width: 44,
                               height: 44,
                               decoration: BoxDecoration(
-                                color: Colors.white.withAlpha(32),
+                                color: AppColors.onActionCard.withAlpha(32),
                                 borderRadius: BorderRadius.circular(
                                   AppSpacing.r(13),
                                 ),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.camera_alt_rounded,
-                                color: Colors.white,
+                                color: AppColors.onActionCard,
                                 size: 24,
                               ),
                             ),
@@ -395,8 +399,8 @@ class SatpamHomeView extends StatelessWidget {
                                         : l10n.photoCheckpointBtn(
                                             nextCheckpoint.name,
                                           ),
-                                    style: const TextStyle(
-                                      color: Colors.white,
+                                    style: TextStyle(
+                                      color: AppColors.onActionCard,
                                       fontSize: 17,
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: -0.2,
@@ -408,7 +412,7 @@ class SatpamHomeView extends StatelessWidget {
                                         ? l10n.askAdminAddCheckpoint
                                         : 'Min. $minPhotos foto · jam dan lokasi otomatis',
                                     style: TextStyle(
-                                      color: AppColors.primaryTint,
+                                      color: AppColors.onActionCardMuted,
                                       fontSize: 14,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -1223,7 +1227,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                         key: ValueKey<String>('patrol_cp_chip_${cp.id}'),
                         selected: selected,
                         backgroundColor: AppColors.darkSurfaceSecondary,
-                        selectedColor: AppColors.primary,
+                        selectedColor: AppColors.action,
                         side: BorderSide(
                           color: selected
                               ? AppColors.onlineDot
@@ -1233,7 +1237,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                           '${cp.name} ($cpCount/$minPhotos)',
                           style: TextStyle(
                             color: selected
-                                ? AppColors.onPrimary
+                                ? AppColors.onAction
                                 : (cpDone
                                       ? AppColors.onlineDot
                                       : AppColors.textOnDarkMuted),
@@ -1979,7 +1983,7 @@ class PayslipView extends StatelessWidget {
                       '${slip.guardName} · ${slip.periodMonth.label}',
                       style: TextStyle(
                         fontSize: 14,
-                        color: AppColors.textOnDarkMuted,
+                        color: AppColors.panelMuted,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1989,7 +1993,7 @@ class PayslipView extends StatelessWidget {
                           : 'Gaji belum tampil',
                       style: AppTypography.amount(
                         fontSize: 30,
-                        color: AppColors.amountOnDark,
+                        color: AppColors.panelAmount,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -1998,7 +2002,7 @@ class PayslipView extends StatelessWidget {
                       'Ronde valid ${recap.validPatrolRounds} · terlewat ${recap.missedPatrolRounds} · tidak masuk ${_fmtShift(recap.absentShifts)} shift',
                       style: TextStyle(
                         fontSize: 14,
-                        color: AppColors.onlineDot,
+                        color: AppColors.panelOk,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

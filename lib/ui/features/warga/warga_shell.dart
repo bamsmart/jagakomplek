@@ -147,8 +147,9 @@ class WargaPersistentShell extends StatelessWidget {
                 AppColors.surface,
           ),
           child: DecoratedBox(
+            // In front of the bar, whose own fill would hide the line.
+            position: DecorationPosition.foreground,
             decoration: BoxDecoration(
-              color: AppColors.surface,
               border: Border(top: BorderSide(color: AppColors.cardBorder)),
             ),
             child: NavigationBar(

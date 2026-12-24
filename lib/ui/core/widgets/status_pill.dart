@@ -46,15 +46,16 @@ class StatusPill extends StatelessWidget {
     };
 
     final style = AppThemeController.instance.shape.pillStyle;
+    final caps = style == PillStyle.stamp || style == PillStyle.solid;
     final text = Text(
       AppTypography.label(label),
       style: TextStyle(
-        fontFamily: style == PillStyle.soft ? null : AppTypography.labelFont,
+        fontFamily: caps ? AppTypography.labelFont : null,
         // P2.3: minimal 14 px agar status Lunas/Belum terbaca lansia.
         fontSize: 14,
         fontWeight: FontWeight.w700,
         color: fg,
-        letterSpacing: style == PillStyle.soft ? -0.1 : 0.4,
+        letterSpacing: caps ? 0.4 : -0.1,
         height: 1.1,
       ),
     );
@@ -138,6 +139,25 @@ class StatusPill extends StatelessWidget {
                   ),
                 ),
               ),
+            ],
+          ),
+        );
+      case PillStyle.tag:
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: AppColors.cardBorder, width: 1.3),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (showIcon) ...<Widget>[
+                Icon(icon ?? defaultIcon, size: 14, color: fg),
+                const SizedBox(width: 5),
+              ],
+              Flexible(child: text),
             ],
           ),
         );

@@ -939,7 +939,7 @@ class _AdminFinanceReportsSectionState
                         'finance_record_committee_payment_btn',
                       ),
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary,
+                        backgroundColor: AppColors.action,
                       ),
                       onPressed:
                           isAuditor ||
@@ -1262,7 +1262,7 @@ class _AdminFinanceReportsSectionState
                       ? null
                       : () => unawaited(_closeBook(context, closeMonth)),
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
+                    backgroundColor: AppColors.action,
                   ),
                   icon: const Icon(Icons.publish, size: 18),
                   label: Text(

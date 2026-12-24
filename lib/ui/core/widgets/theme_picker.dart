@@ -133,7 +133,7 @@ class _ThemeSwatch extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          _dot(p.primary),
+          _dot(p.action ?? p.primary),
           const SizedBox(width: 3),
           _dot(p.accent),
           const SizedBox(width: 3),

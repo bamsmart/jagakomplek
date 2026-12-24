@@ -82,6 +82,7 @@ class AppTintedIcon extends StatelessWidget {
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(borderRadius),
+        border: AppSpacing.inkOutline,
       ),
       child: Icon(icon, color: iconColor, size: iconSize),
     );
@@ -162,8 +163,8 @@ class AppPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final backgroundColor = this.backgroundColor ?? AppColors.primary;
-    final foregroundColor = this.foregroundColor ?? AppColors.onPrimary;
+    final backgroundColor = this.backgroundColor ?? AppColors.action;
+    final foregroundColor = this.foregroundColor ?? AppColors.onAction;
     return SizedBox(
       width: double.infinity,
       child: ConstrainedBox(
@@ -180,9 +181,7 @@ class AppPrimaryButton extends StatelessWidget {
             backgroundColor: backgroundColor,
             foregroundColor: foregroundColor,
             elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
-            ),
+            shape: AppSpacing.buttonShape,
             textStyle: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontFamilyFallback: AppTheme.fontFamilyFallback,
@@ -246,10 +245,7 @@ class AppSecondaryButton extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             backgroundColor: AppColors.tonal,
             foregroundColor: AppColors.iconPlateInk,
-            side: BorderSide.none,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
-            ),
+            shape: AppSpacing.buttonShape,
             textStyle: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontFamilyFallback: AppTheme.fontFamilyFallback,
@@ -308,10 +304,7 @@ class AppDangerButton extends StatelessWidget {
             backgroundColor: AppColors.dangerSurface,
             foregroundColor: AppColors.dangerText,
             overlayColor: AppColors.dangerBg,
-            side: BorderSide.none,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
-            ),
+            shape: AppSpacing.buttonShape,
             textStyle: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontFamilyFallback: AppTheme.fontFamilyFallback,

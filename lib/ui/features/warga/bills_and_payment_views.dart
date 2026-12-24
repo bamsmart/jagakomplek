@@ -380,7 +380,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
     // The month tiles right below show the same progress, one tile a month.
     final paidTitle = Text(
       '$paidCount dari 12 bulan lunas',
-      style: AppTypography.title(19, color: Colors.white),
+      style: AppTypography.title(19, color: AppColors.onPanel),
     );
     final textScaler = MediaQuery.textScalerOf(context);
     // Two rows of six; four a row once the text is enlarged.
@@ -475,7 +475,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                       TextSpan(
                         style: TextStyle(
                           fontSize: 14,
-                          color: AppColors.textOnDarkMuted,
+                          color: AppColors.panelMuted,
                         ),
                         children: openMonths.isEmpty
                             ? <InlineSpan>[
@@ -493,7 +493,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                                   text: RupiahFormatter.format(openTotal),
                                   style: TextStyle(
                                     fontWeight: FontWeight.w800,
-                                    color: AppColors.amountOnDark,
+                                    color: AppColors.panelAmount,
                                   ),
                                 ),
                                 TextSpan(
@@ -516,7 +516,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.amountOnDark,
+                        color: AppColors.panelAmount,
                       ),
                     ),
                   ],
@@ -2411,7 +2411,7 @@ class _PayDuesViewState extends State<PayDuesView> {
     final monthsLabel = quote.months.length > 1
         ? '${quote.months.first.shortLabel} – ${quote.months.last.shortLabel}'
         : quote.months.first.shortLabel;
-    final muted = TextStyle(fontSize: 14, color: AppColors.textOnDarkMuted);
+    final muted = TextStyle(fontSize: 14, color: AppColors.panelMuted);
     return AppDarkHero(
       padding: const EdgeInsets.fromLTRB(18, 14, 16, 14),
       child: Column(
@@ -2433,17 +2433,17 @@ class _PayDuesViewState extends State<PayDuesView> {
                   vertical: 3,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.darkSurfaceSecondary,
+                  color: AppColors.panelChip,
                   borderRadius: BorderRadius.circular(AppSpacing.pill),
                 ),
                 child: Text(
                   monthsLabel,
                   key: const ValueKey<String>('pay_months_label'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: AppColors.onPanel,
                   ),
                 ),
               ),
@@ -2460,7 +2460,7 @@ class _PayDuesViewState extends State<PayDuesView> {
                     RupiahFormatter.format(exact),
                     key: const ValueKey<String>('pay_exact_nominal'),
                     style: AppTypography.displayAmount(
-                      color: AppColors.amountOnDark,
+                      color: AppColors.panelAmount,
                     ),
                   ),
                 ),
@@ -2506,7 +2506,7 @@ class _PayDuesViewState extends State<PayDuesView> {
                 l10n.payUniqueCode('${house.uniqueCode}'),
                 style: muted.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  color: AppColors.onPanel,
                 ),
               ),
             ],
@@ -2604,7 +2604,9 @@ class _PayDuesViewState extends State<PayDuesView> {
 
     return AppSurfaceCard(
       key: const ValueKey<String>('pay_proof_card'),
-      borderColor: AppColors.accent,
+      borderColor: AppSpacing.inkOutline == null
+          ? AppColors.accent
+          : AppColors.cardBorder,
       borderWidth: 1.5,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3220,7 +3222,7 @@ class _MonthCountChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = onTap != null;
     final fg = selected
-        ? AppColors.onPrimary
+        ? AppColors.onAction
         : enabled
         ? AppColors.textPrimary
         : AppColors.textMuted;
@@ -3231,14 +3233,16 @@ class _MonthCountChip extends StatelessWidget {
       selected: selected,
       child: Material(
         color: selected
-            ? AppColors.primary
+            ? AppColors.action
             : enabled
             ? AppColors.surface
             : AppColors.surfaceSubtle,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
           side: BorderSide(
-            color: selected ? AppColors.primary : AppColors.cardBorder,
+            color: selected && AppSpacing.inkOutline == null
+                ? AppColors.primary
+                : AppColors.cardBorder,
             width: 1.2,
           ),
         ),
@@ -3359,7 +3363,7 @@ class _HeroYearTab extends StatelessWidget {
                       fontFeatures: AppTypography.tabular,
                       color: selected
                           ? AppColors.accentInk
-                          : AppColors.textOnDarkMuted,
+                          : AppColors.panelMuted,
                     ),
                   ),
                   if (badgeCount > 0) ...<Widget>[

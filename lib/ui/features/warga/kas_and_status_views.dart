@@ -74,7 +74,7 @@ class ComplexCashView extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textOnDarkMuted,
+                      color: AppColors.panelMuted,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -85,7 +85,7 @@ class ComplexCashView extends StatelessWidget {
                       RupiahFormatter.format(summary.totalBalanceIdr),
                       style: AppTypography.displayAmount(
                         fontSize: 30,
-                        color: AppColors.amountOnDark,
+                        color: AppColors.panelAmount,
                       ),
                     ),
                   ),
@@ -100,15 +100,15 @@ class ComplexCashView extends StatelessWidget {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.darkSurfaceSecondary,
+                          color: AppColors.panelChip,
                           borderRadius: BorderRadius.circular(AppSpacing.pill),
                         ),
                         child: Text(
                           '${acc.bankName} · ${RupiahFormatter.formatCompact(acc.balanceIdr)}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                            color: AppColors.onPanel,
                           ),
                         ),
                       );
@@ -475,7 +475,7 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
                               l10n.housesPaidProgress(paid, total),
                               style: AppTypography.title(
                                 19,
-                                color: Colors.white,
+                                color: AppColors.onPanel,
                               ),
                             ),
                           ],

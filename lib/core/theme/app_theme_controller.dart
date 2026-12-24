@@ -27,6 +27,7 @@ class AppThemeController extends ChangeNotifier {
     AppThemeVariant.hijau => AppPalette.hijau,
     AppThemeVariant.bukuKas => AppPalette.bukuKas,
     AppThemeVariant.papanPos => AppPalette.papanPos,
+    AppThemeVariant.ceria => AppPalette.ceria,
   };
 
   static AppShape shapeOf(AppThemeVariant v) => switch (v) {
@@ -34,6 +35,7 @@ class AppThemeController extends ChangeNotifier {
     AppThemeVariant.hijau => AppShape.hijau,
     AppThemeVariant.bukuKas => AppShape.bukuKas,
     AppThemeVariant.papanPos => AppShape.papanPos,
+    AppThemeVariant.ceria => AppShape.ceria,
   };
 
   /// Restores the saved choice. Safe to call before `runApp`.

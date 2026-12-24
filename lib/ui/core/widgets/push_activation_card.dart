@@ -280,7 +280,7 @@ class _PushOptInBannerState extends State<PushOptInBanner> {
                     FilledButton(
                       key: const ValueKey<String>('push_banner_activate_btn'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary,
+                        backgroundColor: AppColors.action,
                       ),
                       onPressed: _busy
                           ? null

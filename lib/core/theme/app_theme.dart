@@ -88,6 +88,26 @@ final class AppColors {
   static Color get iconPlateInk => _p.iconPlateInk;
   static Color get textPrimary => _p.textPrimary;
 
+  /// Main buttons and selected chips.
+  static Color get action => _p.action ?? _p.primary;
+  static Color get onAction => _p.onAction ?? _p.onPrimary;
+
+  /// Big text and quiet text on a large [action] card.
+  static Color get onActionCard => _p.onAction ?? Colors.white;
+  static Color get onActionCardMuted => _p.onAction ?? _p.primaryTint;
+
+  /// Hero panels ([AppDarkHero]): dark with pale text, or light in Ceria.
+  static Color get panel => _p.panel ?? _p.darkInk;
+  static Color get onPanel => _p.onPanel ?? Colors.white;
+  static Color get panelMuted => _p.panelMuted ?? _p.textOnDarkMuted;
+  static Color get panelChip => _p.panelChip ?? _p.darkSurfaceSecondary;
+  static Color get panelTile => _p.panelChip ?? _p.darkInkElevated;
+  static Color get panelTileBorder => _p.onPanel ?? _p.darkBorder;
+  static Color get panelAccent => _p.onPanel ?? _p.accent;
+  static Color get panelAmount => _p.onPanel ?? _p.amountOnDark;
+  static Color get panelOk => _p.onPanel ?? _p.onlineDot;
+  static Color get panelTrack => onPanel.withAlpha(46);
+
   static const Color whatsAppGreen = Color(0xFF1FA855);
 }
 
@@ -109,6 +129,22 @@ final class AppSpacing {
   static double get inputRadius => _s.inputRadius;
   static double get cardBorderWidth => _s.cardBorderWidth;
 
+  /// Ink outline of a filled block that has none in the other themes.
+  static Border? get inkOutline => _s.inkOutline
+      ? Border.all(color: AppColors.cardBorder, width: _s.cardBorderWidth)
+      : null;
+
+  /// Shape of every button. Ceria adds the outline and a hard shadow.
+  static OutlinedBorder get buttonShape {
+    final radius = BorderRadius.circular(buttonRadius);
+    return _s.inkOutline
+        ? InkShadowBorder(
+            borderRadius: radius,
+            side: BorderSide(color: AppColors.cardBorder, width: 1.5),
+          )
+        : RoundedRectangleBorder(borderRadius: radius);
+  }
+
   /// Maps a Kawung-scale corner radius to the active theme: tighter paper
   /// corners for Buku Kas, rounded sign-plate corners for Papan Pos.
   static double r(double kawungRadius) {
@@ -124,6 +160,10 @@ final class AppSpacing {
         return kawungRadius < 4
             ? kawungRadius
             : (kawungRadius * 0.8).clamp(4, 14);
+      case AppThemeVariant.ceria:
+        return kawungRadius < 4
+            ? kawungRadius
+            : (kawungRadius * 0.75).clamp(4, 14);
     }
   }
 
@@ -169,6 +209,56 @@ final class AppShadows {
   static List<BoxShadow> get heroPrimary => hero;
   static List<BoxShadow> get heroAmber => hero;
   static List<BoxShadow> get heroDark => hero;
+}
+
+/// Rounded button outline with a solid shadow to the bottom right, like a
+/// printed sticker. The shadow is paint only: it takes no layout space.
+class InkShadowBorder extends RoundedRectangleBorder {
+  const InkShadowBorder({super.side, super.borderRadius});
+
+  static const Offset _offset = Offset(2, 3);
+
+  @override
+  InkShadowBorder copyWith({
+    BorderSide? side,
+    BorderRadiusGeometry? borderRadius,
+  }) => InkShadowBorder(
+    side: side ?? this.side,
+    borderRadius: borderRadius ?? this.borderRadius,
+  );
+
+  @override
+  InkShadowBorder scale(double t) =>
+      InkShadowBorder(side: side.scale(t), borderRadius: borderRadius * t);
+
+  @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) =>
+      a is InkShadowBorder ? _lerp(a, this, t) : super.lerpFrom(a, t);
+
+  @override
+  ShapeBorder? lerpTo(ShapeBorder? b, double t) =>
+      b is InkShadowBorder ? _lerp(this, b, t) : super.lerpTo(b, t);
+
+  static InkShadowBorder _lerp(
+    InkShadowBorder a,
+    InkShadowBorder b,
+    double t,
+  ) => InkShadowBorder(
+    side: BorderSide.lerp(a.side, b.side, t),
+    borderRadius: BorderRadiusGeometry.lerp(a.borderRadius, b.borderRadius, t)!,
+  );
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
+    if (side.style != BorderStyle.none) {
+      final face = getOuterPath(rect, textDirection: textDirection);
+      canvas.drawPath(
+        Path.combine(PathOperation.difference, face.shift(_offset), face),
+        Paint()..color = side.color,
+      );
+    }
+    super.paint(canvas, rect, textDirection: textDirection);
+  }
 }
 
 final class AppTypography {
@@ -227,7 +317,9 @@ final class AppTypography {
     final family = switch (variant) {
       AppThemeVariant.bukuKas => big ? _s.displayFont : _s.monoFont,
       AppThemeVariant.papanPos => _s.displayFont,
-      AppThemeVariant.kawung || AppThemeVariant.hijau => _s.displayFont,
+      AppThemeVariant.kawung ||
+      AppThemeVariant.hijau ||
+      AppThemeVariant.ceria => _s.displayFont,
     };
     final size = variant == AppThemeVariant.papanPos
         ? fontSize * 1.18
@@ -244,6 +336,7 @@ final class AppTypography {
             AppThemeVariant.bukuKas => FontWeight.w600,
             AppThemeVariant.kawung || AppThemeVariant.hijau => FontWeight.w600,
             AppThemeVariant.papanPos => FontWeight.w700,
+            AppThemeVariant.ceria => FontWeight.w700,
           },
       color: color ?? AppColors.textPrimary,
       letterSpacing: big ? _s.displayLetterSpacing * 0.6 : 0,
@@ -291,17 +384,17 @@ final class AppTypography {
         ? 15
         : 14,
     fontWeight: FontWeight.w700,
-    letterSpacing: AppThemeController.instance.variant.isKawungFamily
-        ? 0.2
-        : 1.0,
+    letterSpacing: _writesCaps ? 1.0 : 0.2,
     color: AppColors.textSecondary,
   );
 
+  static bool get _writesCaps => switch (_s.pillStyle) {
+    PillStyle.stamp || PillStyle.solid => true,
+    PillStyle.soft || PillStyle.tag => false,
+  };
+
   /// Labels are written in caps for Buku Kas and Papan Pos.
-  static String label(String text) =>
-      AppThemeController.instance.variant.isKawungFamily
-      ? text
-      : text.toUpperCase();
+  static String label(String text) => _writesCaps ? text.toUpperCase() : text;
 }
 
 /// Reusable semantic button styles across Jaga Komplek.
@@ -333,9 +426,7 @@ final class AppButtonStyles {
       backgroundColor: AppColors.dangerSurface,
       side: BorderSide(color: AppColors.dangerBorder, width: 1.2),
       overlayColor: AppColors.dangerBg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
-      ),
+      shape: AppSpacing.buttonShape,
       textStyle: _buttonText(FontWeight.w700),
     );
   }
@@ -347,9 +438,7 @@ final class AppButtonStyles {
       backgroundColor: AppColors.dangerBorder,
       foregroundColor: Colors.white,
       elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
-      ),
+      shape: AppSpacing.buttonShape,
       textStyle: _buttonText(FontWeight.w800),
     );
   }
@@ -543,11 +632,9 @@ final class AppTheme {
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, 48),
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          backgroundColor: AppColors.primary,
-          foregroundColor: AppColors.onPrimary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(shape.buttonRadius),
-          ),
+          backgroundColor: AppColors.action,
+          foregroundColor: AppColors.onAction,
+          shape: AppSpacing.buttonShape,
           textStyle: buttonText,
         ),
       ),
@@ -557,9 +644,7 @@ final class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           backgroundColor: AppColors.surface,
           foregroundColor: AppColors.primary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(shape.buttonRadius),
-          ),
+          shape: AppSpacing.buttonShape,
           textStyle: buttonText,
         ),
       ),
@@ -567,8 +652,8 @@ final class AppTheme {
         style: SegmentedButton.styleFrom(
           backgroundColor: AppColors.surface,
           foregroundColor: AppColors.textPrimary,
-          selectedBackgroundColor: AppColors.primary,
-          selectedForegroundColor: AppColors.onPrimary,
+          selectedBackgroundColor: AppColors.action,
+          selectedForegroundColor: AppColors.onAction,
           side: BorderSide(color: AppColors.cardBorder, width: borderW),
           textStyle: buttonText,
         ),
@@ -579,10 +664,10 @@ final class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           foregroundColor: AppColors.primary,
           backgroundColor: AppColors.tonal,
-          side: BorderSide.none,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(shape.buttonRadius),
-          ),
+          side: shape.inkOutline
+              ? BorderSide(color: AppColors.cardBorder, width: 1.5)
+              : BorderSide.none,
+          shape: AppSpacing.buttonShape,
           textStyle: buttonText,
         ),
       ),
@@ -590,8 +675,8 @@ final class AppTheme {
         // Chips sit on the page and inside white cards: the fill shows on both.
         backgroundColor: AppColors.surfaceSubtle,
         // Selected chips are filled with the primary ink, like a pressed tab.
-        selectedColor: AppColors.primary,
-        checkmarkColor: AppColors.onPrimary,
+        selectedColor: AppColors.action,
+        checkmarkColor: AppColors.onAction,
         surfaceTintColor: Colors.transparent,
         side: BorderSide(color: AppColors.cardBorder, width: borderW),
         shape: shape.cardRadius >= 16
@@ -613,7 +698,7 @@ final class AppTheme {
           fontFamilyFallback: fontFamilyFallback,
           fontSize: 14,
           fontWeight: FontWeight.w700,
-          color: AppColors.onPrimary,
+          color: AppColors.onAction,
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
@@ -627,15 +712,20 @@ final class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: 66,
+        height: shape.inkOutline ? 74 : 66,
         elevation: 0,
         backgroundColor: isSign ? AppColors.darkInk : AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: Colors.transparent,
+        indicatorColor: shape.inkOutline
+            ? AppColors.action
+            : Colors.transparent,
         indicatorShape: shape.cardRadius >= 16
             ? const StadiumBorder()
             : RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(shape.buttonRadius),
+                side: shape.inkOutline
+                    ? BorderSide(color: AppColors.cardBorder, width: 1.5)
+                    : BorderSide.none,
               ),
         iconTheme: WidgetStateProperty<IconThemeData?>.fromMap(<
           WidgetStatesConstraint,
@@ -674,6 +764,9 @@ final class AppTheme {
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(shape.heroRadius),
+          side: shape.inkOutline
+              ? BorderSide(color: AppColors.cardBorder, width: borderW)
+              : BorderSide.none,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(

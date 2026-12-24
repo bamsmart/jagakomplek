@@ -883,7 +883,7 @@ class _AdminHousesResidentsSectionState
                               child: FilledButton(
                                 key: ValueKey<String>('approve_reg_${reg.id}'),
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: AppColors.primary,
+                                  backgroundColor: AppColors.action,
                                 ),
                                 onPressed: () {
                                   final res = widget.repository
@@ -1210,7 +1210,7 @@ class _AdminDuesAndMutationsSectionState
               FilledButton.icon(
                 key: const ValueKey<String>('import_mutations_btn'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: AppColors.action,
                 ),
                 onPressed: () {
                   final res = widget.repository.importBankMutationsCsv(

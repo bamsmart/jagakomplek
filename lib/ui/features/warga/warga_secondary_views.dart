@@ -1028,8 +1028,8 @@ class _AnnouncementsViewState extends State<AnnouncementsView> {
                     if (!read)
                       FilledButton.icon(
                         style: _pillButton(
-                          AppColors.primary,
-                          AppColors.onPrimary,
+                          AppColors.action,
+                          AppColors.onAction,
                         ),
                         onPressed: () => repository.markAnnouncementRead(a.id),
                         icon: const Icon(Icons.check_rounded, size: 16),
@@ -1153,7 +1153,7 @@ class CitizenActivenessView extends StatelessWidget {
                   Text(
                     '${score.totalPoints} / 45 poin',
                     style: AppTypography.displayAmount(
-                      color: AppColors.amountOnDark,
+                      color: AppColors.panelAmount,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -1163,10 +1163,7 @@ class CitizenActivenessView extends StatelessWidget {
                     score.isEligibleForWin
                         ? 'Memenuhi syarat program apresiasi warga aktif'
                         : 'Rumah pengurus / dalam jeda pemenang tidak ikut undian',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: AppColors.textOnDarkMuted,
-                    ),
+                    style: TextStyle(fontSize: 14, color: AppColors.panelMuted),
                   ),
                 ],
               ),

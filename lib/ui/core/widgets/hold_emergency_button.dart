@@ -164,6 +164,7 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
               decoration: BoxDecoration(
                 color: AppColors.dangerSurface,
                 borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+                border: AppSpacing.inkOutline,
               ),
               clipBehavior: Clip.antiAlias,
               child: Stack(

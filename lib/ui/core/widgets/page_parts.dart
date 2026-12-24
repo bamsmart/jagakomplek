@@ -27,8 +27,9 @@ class AppDarkHero extends StatelessWidget {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: AppColors.darkInk,
+        color: AppColors.panel,
         borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
+        border: AppSpacing.inkOutline,
         boxShadow: AppShadows.hero,
       ),
       child: Stack(
@@ -55,7 +56,7 @@ class HeroOverline extends StatelessWidget {
         fontFamily: AppTypography.labelFont,
         fontSize: 14,
         fontWeight: FontWeight.w600,
-        color: AppColors.accent,
+        color: AppColors.panelAccent,
       ),
     );
   }
@@ -94,8 +95,8 @@ class AppCellMeter extends StatelessWidget {
         painter: _CellMeterPainter(
           value: value,
           total: total,
-          color: color ?? AppColors.accent,
-          track: trackColor ?? Colors.white.withAlpha(46),
+          color: color ?? AppColors.panelAccent,
+          track: trackColor ?? AppColors.panelTrack,
         ),
       ),
     );
@@ -182,13 +183,13 @@ class AppProgressBar extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: <Widget>[
-            ColoredBox(color: trackColor ?? Colors.white.withAlpha(46)),
+            ColoredBox(color: trackColor ?? AppColors.panelTrack),
             FractionallySizedBox(
               alignment: Alignment.centerLeft,
               widthFactor: value.clamp(0.0, 1.0),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: color ?? AppColors.accent,
+                  color: color ?? AppColors.panelAccent,
                   borderRadius: BorderRadius.circular(height),
                 ),
               ),
@@ -221,13 +222,13 @@ class AppPillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = filled ? AppColors.onPrimary : AppColors.textPrimary;
+    final fg = filled ? AppColors.onAction : AppColors.textPrimary;
     final radius = BorderRadius.circular(AppSpacing.buttonRadius);
     return Material(
-      color: filled ? AppColors.primary : AppColors.surface,
+      color: filled ? AppColors.action : AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: radius,
-        side: filled
+        side: filled && AppSpacing.inkOutline == null
             ? BorderSide.none
             : BorderSide(color: AppColors.cardBorder, width: 1.2),
       ),
@@ -352,16 +353,16 @@ class _FilterPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? AppColors.onPrimary : AppColors.textSecondary;
+    final fg = selected ? AppColors.onAction : AppColors.textSecondary;
     final radius = BorderRadius.circular(AppSpacing.buttonRadius);
     return Semantics(
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? AppColors.primary : AppColors.surfaceSubtle,
+        color: selected ? AppColors.action : AppColors.surfaceSubtle,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
-          side: selected
+          side: selected && AppSpacing.inkOutline == null
               ? BorderSide.none
               : BorderSide(color: AppColors.cardBorder),
         ),
@@ -426,8 +427,8 @@ class AppPillFab extends StatelessWidget {
         boxShadow: AppShadows.hero,
       ),
       child: Material(
-        color: AppColors.primary,
-        borderRadius: radius,
+        color: AppColors.action,
+        shape: AppSpacing.buttonShape,
         child: InkWell(
           borderRadius: radius,
           onTap: () {
@@ -441,7 +442,7 @@ class AppPillFab extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Icon(icon, size: 20, color: AppColors.onPrimary),
+                  Icon(icon, size: 20, color: AppColors.onAction),
                   const SizedBox(width: 10),
                   Text(
                     label,
@@ -449,7 +450,7 @@ class AppPillFab extends StatelessWidget {
                       fontFamily: AppTypography.labelFont,
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.onPrimary,
+                      color: AppColors.onAction,
                     ),
                   ),
                 ],

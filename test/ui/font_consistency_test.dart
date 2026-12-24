@@ -90,7 +90,7 @@ void main() {
         expect(labelStyle?.fontFamily, isNotNull);
         expect(secondaryLabelStyle?.fontFamily, isNotNull);
         expect(labelStyle?.color, AppColors.textPrimary);
-        expect(secondaryLabelStyle?.color, AppColors.onPrimary);
+        expect(secondaryLabelStyle?.color, AppColors.onAction);
       }
       AppThemeController.instance.debugSet(AppThemeVariant.kawung);
     },
@@ -128,7 +128,7 @@ void main() {
                     onSelected: (_) {},
                     labelStyle: AppButtonStyles.buttonText(
                       fontSize: 14,
-                    ).copyWith(color: AppColors.onPrimary),
+                    ).copyWith(color: AppColors.onAction),
                     label: const Text('Filter On'),
                   ),
                   FilterChip(
@@ -163,17 +163,17 @@ void main() {
         final segOn = paintedStyle('Seg On');
         final segOff = paintedStyle('Seg Off');
 
-        expect(choiceOn.color, AppColors.onPrimary);
+        expect(choiceOn.color, AppColors.onAction);
         expect(choiceOn.fontFamily, isNotNull);
         expect(choiceOff.color, AppColors.textPrimary);
         expect(choiceOff.fontFamily, isNotNull);
 
-        expect(filterOn.color, AppColors.onPrimary);
+        expect(filterOn.color, AppColors.onAction);
         expect(filterOn.fontFamily, isNotNull);
         expect(filterOff.color, AppColors.textPrimary);
         expect(filterOff.fontFamily, isNotNull);
 
-        expect(segOn.color, AppColors.onPrimary);
+        expect(segOn.color, AppColors.onAction);
         expect(segOn.fontFamily, isNotNull);
         expect(segOff.color, AppColors.textPrimary);
         expect(segOff.fontFamily, isNotNull);

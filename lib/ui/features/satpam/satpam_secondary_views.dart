@@ -1467,10 +1467,10 @@ class GuardPointsAndRatingView extends StatelessWidget {
                   children: <Widget>[
                     Text(
                       '$totalPts poin · $ratingText',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
-                        color: Colors.white,
+                        color: AppColors.onPanel,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -1478,7 +1478,7 @@ class GuardPointsAndRatingView extends StatelessWidget {
                       'Perkiraan bonus bulan ini: ${RupiahFormatter.format(estBonus)} (maks ${RupiahFormatter.format(repository.config.maxMonthlyBonusIdr)})',
                       style: TextStyle(
                         fontSize: 14,
-                        color: AppColors.onlineDot,
+                        color: AppColors.panelOk,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

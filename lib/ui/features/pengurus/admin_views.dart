@@ -706,7 +706,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                             child: FilledButton(
                               key: ValueKey<String>('approve_payment_${p.id}'),
                               style: FilledButton.styleFrom(
-                                backgroundColor: AppColors.primary,
+                                backgroundColor: AppColors.action,
                               ),
                               onPressed: () => p.needsDuplicateReview
                                   ? _openDuplicateApproveDialog(p)
@@ -1444,8 +1444,10 @@ class _KpiBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = highlighted ? Colors.white : AppColors.textPrimary;
-    final muted = highlighted ? AppColors.primaryTint : AppColors.textSecondary;
+    final fg = highlighted ? AppColors.onActionCard : AppColors.textPrimary;
+    final muted = highlighted
+        ? AppColors.onActionCardMuted
+        : AppColors.textSecondary;
     final subtitleStyle = TextStyle(
       fontSize: 14,
       color: muted,
@@ -1454,7 +1456,7 @@ class _KpiBox extends StatelessWidget {
     );
     return AppSurfaceCard(
       padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
-      backgroundColor: highlighted ? AppColors.primary : AppColors.surface,
+      backgroundColor: highlighted ? AppColors.action : AppColors.surface,
       borderColor: highlighted ? AppColors.primary : AppColors.border,
       shadows: highlighted ? AppShadows.heroPrimary : AppShadows.card,
       child: Column(

@@ -10,6 +10,7 @@ import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/hold_emergency_button.dart';
+import 'package:jaga_komplek/ui/core/widgets/house_scene.dart';
 import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/push_activation_card.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
@@ -84,132 +85,120 @@ class WargaHomeView extends StatelessWidget {
     final showGuardAlert =
         hasGuardSchedule && GuardOnDutyCard.needsAttention(guardState);
 
+    final profile = Semantics(
+      button: true,
+      label: 'Profil rumah ${house.displayLabel}',
+      child: AppPressable(
+        key: const ValueKey<String>('home_profile_avatar'),
+        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          nav.push(AppRoute.wargaProfil);
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                _greetingForWib(repository.nowWib),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              Row(
+                children: <Widget>[
+                  Flexible(
+                    child: Text(
+                      repository.currentUser.fullName,
+                      style: AppTypography.title(18),
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: AppColors.textMuted,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Row(
+                children: <Widget>[
+                  Icon(
+                    Icons.location_on_outlined,
+                    size: 16,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      '${house.displayLabel} · ${repository.config.complexName}',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final bell = Tooltip(
+      message: context.l10n.menuAllAnnouncements,
+      child: AppPressable(
+        key: const ValueKey<String>('home_announcement_bell'),
+        borderRadius: BorderRadius.circular(AppSpacing.r(12)),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          nav.push(AppRoute.wargaPengumuman);
+        },
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+            border: Border.all(color: AppColors.cardBorder),
+            boxShadow: AppShadows.card,
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: <Widget>[
+              Icon(
+                Icons.notifications_none_rounded,
+                size: 20,
+                color: AppColors.textPrimary,
+              ),
+              if (unreadCount > 0)
+                Positioned(
+                  top: 8,
+                  right: 9,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: AppColors.dangerBorder,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.surface, width: 1.5),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+
     return WargaShell(
       nav: nav,
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
         child: AppStaggeredColumn(
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    label: 'Profil rumah ${house.displayLabel}',
-                    child: AppPressable(
-                      key: const ValueKey<String>('home_profile_avatar'),
-                      borderRadius: BorderRadius.circular(
-                        AppSpacing.cardRadius,
-                      ),
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        nav.push(AppRoute.wargaProfil);
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              _greetingForWib(repository.nowWib),
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                            Row(
-                              children: <Widget>[
-                                Flexible(
-                                  child: Text(
-                                    repository.currentUser.fullName,
-                                    style: AppTypography.title(18),
-                                  ),
-                                ),
-                                const SizedBox(width: 2),
-                                Icon(
-                                  Icons.chevron_right_rounded,
-                                  size: 20,
-                                  color: AppColors.textMuted,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 2),
-                            Row(
-                              children: <Widget>[
-                                Icon(
-                                  Icons.location_on_outlined,
-                                  size: 16,
-                                  color: AppColors.primary,
-                                ),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    '${house.displayLabel} · ${repository.config.complexName}',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Tooltip(
-                  message: context.l10n.menuAllAnnouncements,
-                  child: AppPressable(
-                    key: const ValueKey<String>('home_announcement_bell'),
-                    borderRadius: BorderRadius.circular(AppSpacing.r(12)),
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      nav.push(AppRoute.wargaPengumuman);
-                    },
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(
-                          AppSpacing.buttonRadius,
-                        ),
-                        border: Border.all(color: AppColors.cardBorder),
-                        boxShadow: AppShadows.card,
-                      ),
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: <Widget>[
-                          Icon(
-                            Icons.notifications_none_rounded,
-                            size: 20,
-                            color: AppColors.textPrimary,
-                          ),
-                          if (unreadCount > 0)
-                            Positioned(
-                              top: 8,
-                              right: 9,
-                              child: Container(
-                                width: 8,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  color: AppColors.dangerPillText,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: AppColors.surface,
-                                    width: 1.5,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            _HomeHeader(profile: profile, bell: bell),
             const SizedBox(height: 14),
             if (showReviewBanner) ...<Widget>[
               _LegacyReviewBanner(
@@ -320,6 +309,57 @@ class WargaHomeView extends StatelessWidget {
   }
 }
 
+/// Greeting, name and house beside the bell. Ceria sets them on a mint banner
+/// with the drawn houses.
+class _HomeHeader extends StatelessWidget {
+  const _HomeHeader({required this.profile, required this.bell});
+
+  final Widget profile;
+  final Widget bell;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!HouseScene.isEnabled) {
+      return Row(
+        children: <Widget>[
+          Expanded(child: profile),
+          const SizedBox(width: 8),
+          bell,
+        ],
+      );
+    }
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 0),
+      decoration: BoxDecoration(
+        color: AppColors.action,
+        borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
+        border: AppSpacing.inkOutline,
+        boxShadow: AppShadows.hero,
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            flex: 10,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: profile,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 11,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: <Widget>[bell, const HouseScene()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _DuesHeroCard extends StatelessWidget {
   const _DuesHeroCard({
     required this.houseStatus,
@@ -376,12 +416,15 @@ class _DuesHeroCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: heroColor,
         borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
-        border: Border.all(color: AppColors.heroBorder),
+        border: Border.all(
+          color: AppColors.heroBorder,
+          width: AppSpacing.cardBorderWidth,
+        ),
         boxShadow: AppShadows.hero,
       ),
       child: Stack(
         children: <Widget>[
-          const HeroMotif(),
+          if (!HouseScene.isEnabled) const HeroMotif(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
             child: Column(
@@ -515,11 +558,11 @@ class _DuesHeroCard extends StatelessWidget {
                         count: paidCount,
                         total: activeHouseCount,
                         trackColor: onHero.withAlpha(46),
-                        color:
-                            AppThemeController.instance.variant ==
-                                AppThemeVariant.bukuKas
-                            ? AppColors.successBorder
-                            : AppColors.accent,
+                        color: switch (AppThemeController.instance.variant) {
+                          AppThemeVariant.bukuKas => AppColors.successBorder,
+                          AppThemeVariant.ceria => onHero,
+                          _ => AppColors.accent,
+                        },
                       ),
                     ],
                   ),
@@ -567,6 +610,7 @@ class _GuestApprovalCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: isAllowed ? AppColors.successBg : AppColors.warningBg,
         borderRadius: BorderRadius.circular(AppSpacing.r(14)),
+        border: AppSpacing.inkOutline,
       ),
       child: Row(
         children: <Widget>[
@@ -608,7 +652,7 @@ class _GuestApprovalCard extends StatelessWidget {
             FilledButton(
               onPressed: onAllow,
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
+                backgroundColor: AppColors.action,
                 minimumSize: const Size(0, 40),
                 padding: const EdgeInsets.symmetric(horizontal: 14),
               ),

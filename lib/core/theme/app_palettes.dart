@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 /// * [hijau]   — Kawung's layout and motif in deep green and lime.
 /// * [bukuKas] — A · Buku Kas RT: paper, ink rules, serif numbers, stamps.
 /// * [papanPos] — B · Papan Pos: road-sign black & yellow, condensed type.
+/// * [ceria]   — cartoon ink outlines, hard shadows, pastel cards, a drawn house.
 enum AppThemeVariant {
   kawung(
     id: 'kawung',
@@ -26,6 +27,11 @@ enum AppThemeVariant {
     id: 'papan_pos',
     label: 'Papan Pos',
     tagline: 'Tegas seperti rambu jalan, mudah dibaca di bawah terik.',
+  ),
+  ceria(
+    id: 'ceria',
+    label: 'Ceria',
+    tagline: 'Cerah dan ramah: warna pastel, garis tegas, gambar rumah.',
   );
 
   const AppThemeVariant({
@@ -60,6 +66,9 @@ enum PillStyle {
 
   /// Solid block with white condensed caps (Papan Pos).
   solid,
+
+  /// Pastel tag with an ink outline (Ceria).
+  tag,
 }
 
 /// Every semantic color token used by the app, per variant.
@@ -121,6 +130,12 @@ class AppPalette {
     required this.iconPlate,
     required this.iconPlateInk,
     required this.textPrimary,
+    this.action,
+    this.onAction,
+    this.panel,
+    this.onPanel,
+    this.panelMuted,
+    this.panelChip,
   });
 
   final Color background;
@@ -209,6 +224,18 @@ class AppPalette {
   /// Body text and headings on light surfaces. Kept separate from
   /// [darkInk], which fills dark hero panels.
   final Color textPrimary;
+
+  /// Fill and label of main buttons and selected chips, when they differ from
+  /// [primary] / [onPrimary]. Ceria writes in ink but fills with mint.
+  final Color? action;
+  final Color? onAction;
+
+  /// Fill, text, quiet text and chip fill of the hero panels, for themes whose
+  /// panels are light. Null keeps them on [darkInk] with pale text.
+  final Color? panel;
+  final Color? onPanel;
+  final Color? panelMuted;
+  final Color? panelChip;
 
   /// Kawung: nila and kunyit on a cool, quiet page. Deep nila fills the one
   /// dark panel per screen, brighter nila marks what can be tapped, and
@@ -446,6 +473,72 @@ class AppPalette {
     iconPlateInk: Color(0xFF121417),
     textPrimary: Color(0xFF121417),
   );
+
+  /// Ceria: a picture book page. Everything is written and outlined in ink;
+  /// mint marks what can be tapped, sun yellow the bill, lilac the panels.
+  static const AppPalette ceria = AppPalette(
+    background: Color(0xFFFDF9F0),
+    surface: Color(0xFFFFFFFF),
+    surfaceSubtle: Color(0xFFF3EDDF),
+    primary: Color(0xFF1D1D1B),
+    primaryDeep: Color(0xFF000000),
+    primarySoft: Color(0xFFD5F5E1),
+    primaryTint: Color(0xFF87E0AE),
+    onPrimary: Color(0xFFFFFFFF),
+    darkInk: Color(0xFF1D1D1B),
+    darkInkElevated: Color(0xFF2C2C29),
+    darkSurfaceSecondary: Color(0xFF383834),
+    darkBorder: Color(0xFF55554F),
+    textSecondary: Color(0xFF4A4A45),
+    textMuted: Color(0xFF5F5F59),
+    textOnDarkMuted: Color(0xFFCFCDC2),
+    border: Color(0xFF1D1D1B),
+    cardBorder: Color(0xFF1D1D1B),
+    tonal: Color(0xFFFFFFFF),
+    inputBorder: Color(0xFF1D1D1B),
+    accent: Color(0xFFFADC74),
+    accentInk: Color(0xFF1D1D1B),
+    successBg: Color(0xFFB9F0C0),
+    successBorder: Color(0xFF1B6B3C),
+    successText: Color(0xFF14502D),
+    onlineDot: Color(0xFF87E0AE),
+    warningBg: Color(0xFFFDE9A6),
+    warningBorder: Color(0xFF6B4E00),
+    warningText: Color(0xFF573F00),
+    dangerCard: Color(0xFFB5301F),
+    dangerCardDeep: Color(0xFF9C2A1B),
+    dangerBg: Color(0xFFFBC9C1),
+    dangerSurface: Color(0xFFFDE4E0),
+    dangerBorderSoft: Color(0xFF1D1D1B),
+    dangerBorder: Color(0xFFB3301F),
+    dangerText: Color(0xFF8F2114),
+    dangerOnCardMuted: Color(0xFFFFE6E1),
+    dangerPillBg: Color(0xFFF29384),
+    dangerPillText: Color(0xFF1D1D1B),
+    heroUnpaid: Color(0xFFFADC74),
+    heroPaid: Color(0xFF87E0AE),
+    heroPending: Color(0xFFB3DDFA),
+    heroAmount: Color(0xFF1D1D1B),
+    heroMuted: Color(0xFF3B3A33),
+    motif: Color(0xFFFFFFFF),
+    heroOn: Color(0xFF1D1D1B),
+    heroBorder: Color(0xFF1D1D1B),
+    heroCta: Color(0xFF1D1D1B),
+    heroCtaInk: Color(0xFFFFFFFF),
+    amountOnDark: Color(0xFFFADC74),
+    rating: Color(0xFF8A5A00),
+    tertiary: Color(0xFF1D1D1B),
+    tertiarySoft: Color(0xFFFADC74),
+    iconPlate: Color(0xFFB3DDFA),
+    iconPlateInk: Color(0xFF1D1D1B),
+    textPrimary: Color(0xFF1D1D1B),
+    action: Color(0xFF87E0AE),
+    onAction: Color(0xFF1D1D1B),
+    panel: Color(0xFFC0B3F7),
+    onPanel: Color(0xFF1D1D1B),
+    panelMuted: Color(0xFF35324A),
+    panelChip: Color(0xFFFFFFFF),
+  );
 }
 
 /// Shapes, borders, depth and type families per variant.
@@ -466,6 +559,7 @@ class AppShape {
     required this.monoFont,
     required this.displayWeight,
     required this.displayLetterSpacing,
+    this.inkOutline = false,
   });
 
   final double cardRadius;
@@ -484,6 +578,9 @@ class AppShape {
   final String monoFont;
   final FontWeight displayWeight;
   final double displayLetterSpacing;
+
+  /// Every raised surface gets an ink outline and a hard offset shadow.
+  final bool inkOutline;
 
   static const AppShape kawung = AppShape(
     cardRadius: 18,
@@ -588,5 +685,27 @@ class AppShape {
     monoFont: 'Geist Mono',
     displayWeight: FontWeight.w700,
     displayLetterSpacing: 0,
+  );
+
+  static const AppShape ceria = AppShape(
+    cardRadius: 14,
+    heroRadius: 16,
+    buttonRadius: 10,
+    inputRadius: 10,
+    cardBorderWidth: 1.6,
+    cardShadow: <BoxShadow>[
+      BoxShadow(color: Color(0xFF1D1D1B), offset: Offset(3, 4)),
+    ],
+    heroShadow: <BoxShadow>[
+      BoxShadow(color: Color(0xFF1D1D1B), offset: Offset(3, 4)),
+    ],
+    pillStyle: PillStyle.tag,
+    bodyFont: 'DM Sans',
+    displayFont: 'Space Grotesk',
+    labelFont: 'DM Sans',
+    monoFont: 'Geist Mono',
+    displayWeight: FontWeight.w700,
+    displayLetterSpacing: -1,
+    inkOutline: true,
   );
 }

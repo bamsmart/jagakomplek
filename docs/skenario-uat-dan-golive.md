@@ -62,7 +62,7 @@ bash tool/reset/reset_staging.sh --seed      # hapus semua lalu isi data contoh
 | UAT-W06 | Kendaraan, Keluhan, Tamu & Rumah Kosong | Tambah/hapus kendaraan -> Kirim keluhan berfoto -> Lapor tamu/rumah kosong -> Cek setelah refresh/login ulang | Semua data tersinkron ke server Supabase dan tetap ada setelah reload | [ ] |
 | UAT-W08 | Tunggakan lintas tahun & sanggah | Rumah dengan tunggakan 2026 yang sudah melunasi Jan 2027 buka **Beranda** -> **Tagihan** (tab 2026 berlencana angka) -> bulan *Pra-aplikasi* -> **Sudah bayar? Sanggah** -> isi keterangan -> **Bayar** -> chip **Lunasi tunggakan lama (N bln)** | Beranda tidak hijau dan tetap ada tombol **Bayar sekarang** ("… lunas · Masih ada N bln tunggakan sebelumnya"); banner *Periksa catatan* selama masa sanggah; status *Sanggahan sedang diperiksa*; memilih bulan baru sambil melompati bulan lama memunculkan peringatan; >24 bulan terpecah otomatis dengan info sisa bulan | [ ] |
 | UAT-W09 | Matriks Tahunan read-only | **Status Semua Rumah** -> **Matriks Tahunan** -> ganti tahun, filter blok, cari nomor rumah di HP 360 dp | 12 bulan muat satu layar tanpa geser samping, rumah sendiri berbingkai, legenda ikon lengkap, **tidak ada nominal Rupiah** | [ ] |
-| UAT-W07 | Ganti Tema & Bahasa | Buka **Profil** -> Ganti tema (*Kawung*, *Hijau*, *Buku Kas*, *Papan Pos*) dan bahasa (*Indonesia*, *Jawa*, *Sunda*, *Betawi*, *English*) | Semua teks tombol, chip, dan ikon tetap kontras dan terbaca | [ ] |
+| UAT-W07 | Ganti Tema & Bahasa | Buka **Profil** -> Ganti tema (*Kawung*, *Hijau*, *Buku Kas*, *Papan Pos*, *Ceria*) dan bahasa (*Indonesia*, *Jawa*, *Sunda*, *Betawi*, *English*) | Semua teks tombol, chip, dan ikon tetap kontras dan terbaca | [ ] |
 
 ### C. Alur Satpam
 

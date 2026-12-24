@@ -31,6 +31,12 @@ class HouseBadge extends StatelessWidget {
         null,
         8.0,
       ),
+      AppThemeVariant.ceria => (
+        AppColors.tertiarySoft,
+        AppColors.tertiary,
+        AppColors.cardBorder,
+        7.0,
+      ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -82,6 +88,10 @@ class HeroMotif extends StatelessWidget {
               glow: AppColors.motif.withAlpha(onDark ? 40 : 46),
             ),
             AppThemeVariant.papanPos => _HazardPainter(AppColors.motif),
+            AppThemeVariant.ceria => _CloudPainter(
+              fill: AppColors.motif,
+              ink: AppColors.cardBorder,
+            ),
           },
         ),
       ),
@@ -212,6 +222,42 @@ class _LedgerPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _LedgerPainter old) =>
       old.rule != rule || old.margin != margin || old.glow != glow;
+}
+
+/// An outlined cloud in the top-right corner.
+class _CloudPainter extends CustomPainter {
+  _CloudPainter({required this.fill, required this.ink});
+
+  final Color fill;
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    _cloud(canvas, Offset(size.width - 34, 26), 0.8, 90);
+  }
+
+  void _cloud(Canvas canvas, Offset base, double s, int alpha) {
+    Offset at(double x, double y) => base + Offset(x, y) * s;
+    final path = Path()..moveTo(at(-26, 0).dx, at(-26, 0).dy);
+    path
+      ..arcToPoint(at(-15, -13), radius: Radius.circular(13 * s))
+      ..arcToPoint(at(13, -13), radius: Radius.circular(15 * s))
+      ..arcToPoint(at(26, 0), radius: Radius.circular(13 * s))
+      ..close();
+    canvas
+      ..drawPath(path, Paint()..color = fill.withAlpha(alpha))
+      ..drawPath(
+        path,
+        Paint()
+          ..color = ink.withAlpha(alpha ~/ 2)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4,
+      );
+  }
+
+  @override
+  bool shouldRepaint(covariant _CloudPainter old) =>
+      old.fill != fill || old.ink != ink;
 }
 
 /// Brand layer for the dark welcome / check-in cards: a kawung flower drawn

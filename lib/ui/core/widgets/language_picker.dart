@@ -182,9 +182,9 @@ class CompactLanguageChipBar extends StatelessWidget {
       animation: controller,
       builder: (context, _) {
         final current = controller.language;
-        final fg = onDarkBackground ? Colors.white : AppColors.textPrimary;
+        final fg = onDarkBackground ? AppColors.onPanel : AppColors.textPrimary;
         final border = onDarkBackground
-            ? Colors.white.withValues(alpha: 0.28)
+            ? AppColors.onPanel.withValues(alpha: 0.28)
             : AppColors.border;
         // D-02: one small "ID ▾" button instead of five chips.
         return PopupMenuButton<AppLanguage>(

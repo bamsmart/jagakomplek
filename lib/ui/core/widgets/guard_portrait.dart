@@ -194,6 +194,15 @@ class _GuardPortraitState extends State<GuardPortrait> {
         ),
         child: ClipRRect(borderRadius: BorderRadius.circular(10), child: face),
       ),
+      AppThemeVariant.ceria => Container(
+        width: widget.size,
+        height: height,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: AppSpacing.inkOutline,
+        ),
+        child: ClipOval(child: face),
+      ),
     };
 
     if (!hasPhoto) return framed;
@@ -227,7 +236,8 @@ class _GuardPortraitState extends State<GuardPortrait> {
     final (bg, fg) = switch (variant) {
       AppThemeVariant.papanPos => (AppColors.darkInk, AppColors.accent),
       AppThemeVariant.kawung ||
-      AppThemeVariant.hijau => (AppColors.iconPlate, AppColors.iconPlateInk),
+      AppThemeVariant.hijau ||
+      AppThemeVariant.ceria => (AppColors.iconPlate, AppColors.iconPlateInk),
       AppThemeVariant.bukuKas => (AppColors.primarySoft, AppColors.primary),
     };
     return ColoredBox(

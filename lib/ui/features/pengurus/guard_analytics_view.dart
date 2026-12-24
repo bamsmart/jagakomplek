@@ -291,7 +291,7 @@ class _GuardAnalyticsViewState extends State<GuardAnalyticsView> {
                   label: const Text('Semua Satpam'),
                   labelStyle: AppButtonStyles.buttonText(fontSize: 14).copyWith(
                     color: _selectedGuardId == null
-                        ? AppColors.onPrimary
+                        ? AppColors.onAction
                         : AppColors.textPrimary,
                   ),
                   selected: _selectedGuardId == null,
@@ -304,7 +304,7 @@ class _GuardAnalyticsViewState extends State<GuardAnalyticsView> {
                     labelStyle: AppButtonStyles.buttonText(fontSize: 14)
                         .copyWith(
                           color: _selectedGuardId == g.id
-                              ? AppColors.onPrimary
+                              ? AppColors.onAction
                               : AppColors.textPrimary,
                         ),
                     selected: _selectedGuardId == g.id,

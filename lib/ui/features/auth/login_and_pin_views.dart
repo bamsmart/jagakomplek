@@ -28,6 +28,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_version_footer.dart';
+import 'package:jaga_komplek/ui/core/widgets/house_scene.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/note_dialog.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
@@ -403,13 +404,8 @@ class _LoginViewState extends State<LoginView> {
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             foregroundColor: AppColors.iconPlateInk,
-                            side: BorderSide.none,
                             textStyle: AppButtonStyles.buttonText(fontSize: 15),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                AppSpacing.buttonRadius,
-                              ),
-                            ),
+                            shape: AppSpacing.buttonShape,
                           ),
                           onPressed: () {
                             HapticFeedback.lightImpact();
@@ -655,7 +651,8 @@ class _WelcomeHero extends StatelessWidget {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: AppColors.darkInk,
+        color: AppColors.panel,
+        border: AppSpacing.inkOutline,
         borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
         boxShadow: AppShadows.hero,
       ),
@@ -667,19 +664,25 @@ class _WelcomeHero extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
+                if (HouseScene.isEnabled) ...<Widget>[
+                  const Center(
+                    child: SizedBox(width: 216, child: HouseScene(height: 134)),
+                  ),
+                  const SizedBox(height: 14),
+                ],
                 Row(
                   children: <Widget>[
                     Container(
                       width: 52,
                       height: 52,
                       decoration: BoxDecoration(
-                        color: AppColors.darkInkElevated,
+                        color: AppColors.panelTile,
                         borderRadius: BorderRadius.circular(AppSpacing.r(16)),
-                        border: Border.all(color: AppColors.darkBorder),
+                        border: Border.all(color: AppColors.panelTileBorder),
                       ),
                       child: Icon(
                         Icons.shield_rounded,
-                        color: AppColors.accent,
+                        color: AppColors.panelAccent,
                         size: 26,
                       ),
                     ),
@@ -691,7 +694,7 @@ class _WelcomeHero extends StatelessWidget {
                           Text(
                             complexName,
                             style: TextStyle(
-                              color: AppColors.accent,
+                              color: AppColors.panelAccent,
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
                             ),
@@ -701,7 +704,7 @@ class _WelcomeHero extends StatelessWidget {
                             'Jaga Komplek',
                             style: TextStyle(
                               fontFamily: AppTypography.displayFont,
-                              color: Colors.white,
+                              color: AppColors.onPanel,
                               fontSize: 26,
                               fontWeight: FontWeight.w700,
                               letterSpacing: -0.5,
@@ -720,7 +723,7 @@ class _WelcomeHero extends StatelessWidget {
                   s.loginTagline,
                   style: TextStyle(
                     fontSize: 14,
-                    color: AppColors.textOnDarkMuted,
+                    color: AppColors.panelMuted,
                     height: 1.45,
                   ),
                 ),
@@ -763,19 +766,19 @@ class _HeroFeatureChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.darkInkElevated,
+        color: AppColors.panelTile,
         borderRadius: BorderRadius.circular(AppSpacing.pill),
-        border: Border.all(color: AppColors.darkBorder),
+        border: Border.all(color: AppColors.panelTileBorder),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(icon, size: 13, color: AppColors.accent),
+          Icon(icon, size: 13, color: AppColors.panelAccent),
           const SizedBox(width: 6),
           Text(
             label,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: AppColors.onPanel,
               fontSize: 14,
               fontWeight: FontWeight.w600,
             ),
@@ -1570,7 +1573,8 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
               Container(
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: AppColors.darkInk,
+                  color: AppColors.panel,
+                  border: AppSpacing.inkOutline,
                   borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
                   boxShadow: AppShadows.hero,
                 ),
@@ -1596,7 +1600,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                             shiftTitle,
                             style: TextStyle(
                               fontFamily: AppTypography.displayFont,
-                              color: Colors.white,
+                              color: AppColors.onPanel,
                               fontSize: 22,
                               fontWeight: FontWeight.w700,
                               letterSpacing: -0.3,
@@ -1608,7 +1612,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                             'Minimal 3 ronde patroli (setiap 3 jam · toleransi 15 mnt)',
                             style: TextStyle(
                               fontSize: 14,
-                              color: AppColors.textOnDarkMuted,
+                              color: AppColors.panelMuted,
                             ),
                           ),
                         ],
@@ -2008,11 +2012,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
                                 backgroundColor: AppColors.surface,
                                 foregroundColor: AppColors.textPrimary,
                                 side: BorderSide(color: AppColors.primary),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    AppSpacing.buttonRadius,
-                                  ),
-                                ),
+                                shape: AppSpacing.buttonShape,
                                 textStyle: AppButtonStyles.buttonText(
                                   fontSize: 14,
                                 ),
@@ -2126,7 +2126,7 @@ class _GuardNameOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? AppColors.onPrimary : AppColors.textPrimary;
+    final fg = selected ? AppColors.onAction : AppColors.textPrimary;
     return Semantics(
       button: true,
       selected: selected,
@@ -2139,7 +2139,7 @@ class _GuardNameOption extends StatelessWidget {
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
-            color: selected ? AppColors.primary : AppColors.surface,
+            color: selected ? AppColors.action : AppColors.surface,
             borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
             border: Border.all(
               color: selected ? AppColors.primary : AppColors.border,
@@ -2155,7 +2155,7 @@ class _GuardNameOption extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: selected
-                      ? AppColors.onPrimary.withValues(alpha: 0.16)
+                      ? AppColors.onAction.withValues(alpha: 0.16)
                       : AppColors.surfaceSubtle,
                 ),
                 child: selected
