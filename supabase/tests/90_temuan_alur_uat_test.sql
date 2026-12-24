@@ -1,7 +1,7 @@
 -- supabase/tests/90_temuan_alur_uat_test.sql
 -- 0137: penelusuran skenario UAT dari awal sampai akhir.
 BEGIN;
-SELECT plan(37);
+SELECT plan(38);
 
 CREATE OR REPLACE FUNCTION pg_temp.as_user(p_sub TEXT)
 RETURNS VOID
@@ -170,6 +170,10 @@ RESET ROLE;
 UPDATE public.payments SET status = 'rejected' WHERE bank_account_id = '90000000-0000-0000-0000-000000000a02';
 SELECT pg_temp.as_user('t90_ketua');
 SELECT lives_ok($$SELECT public.deactivate_bank_account('90000000-0000-0000-0000-000000000a02')$$, '37. Rekening kosong bisa dinonaktifkan');
+
+RESET ROLE;
+SELECT ok(EXISTS (SELECT 1 FROM public.schema_migrations WHERE version = '0137'),
+  '38. Migrasi 0137 tercatat, supaya backup dipulihkan dengan skema yang benar');
 
 SELECT * FROM finish();
 ROLLBACK;
