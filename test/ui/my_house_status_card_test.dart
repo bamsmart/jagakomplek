@@ -89,6 +89,24 @@ void main() {
     );
   });
 
+  testWidgets('penjelasan privasi ada di balik ikon info', (tester) async {
+    final repo = await pumpStatus(tester, width: 360);
+    final info = find.textContaining('demi privasi warga');
+    expect(info, findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey<String>('status_privacy_info')));
+    await tester.pumpAndSettle();
+    expect(info, findsOneWidget);
+    expect(
+      find.textContaining('(${repo.currentHouse.displayLabel})'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Tutup'));
+    await tester.pumpAndSettle();
+    expect(info, findsNothing);
+  });
+
   testWidgets('layar sempit dan huruf besar tidak terpotong', (tester) async {
     await pumpStatus(tester, width: 320, textScale: 1.3);
     expect(card, findsOneWidget);

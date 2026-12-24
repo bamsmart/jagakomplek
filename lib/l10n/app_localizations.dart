@@ -1148,6 +1148,18 @@ abstract class AppLocalizations {
   /// **'Rumah Anda'**
   String get myHouseTitle;
 
+  /// No description provided for @aboutThisPageTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Tentang halaman ini'**
+  String get aboutThisPageTitle;
+
+  /// No description provided for @allHousesPrivacyInfo.
+  ///
+  /// In id, this message translates to:
+  /// **'Hanya menampilkan nomor rumah dan status demi privasi warga. Rumah Anda ({house}) ditandai bingkai tebal.'**
+  String allHousesPrivacyInfo(String house);
+
   /// No description provided for @registerTenantTitle.
   ///
   /// In id, this message translates to:

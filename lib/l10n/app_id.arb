@@ -273,6 +273,15 @@
   "menuSwitchAccount": "Ganti akun / keluar",
   "allHousesStatusTitle": "Status iuran semua rumah",
   "myHouseTitle": "Rumah Anda",
+  "aboutThisPageTitle": "Tentang halaman ini",
+  "allHousesPrivacyInfo": "Hanya menampilkan nomor rumah dan status demi privasi warga. Rumah Anda ({house}) ditandai bingkai tebal.",
+  "@allHousesPrivacyInfo": {
+    "placeholders": {
+      "house": {
+        "type": "String"
+      }
+    }
+  },
   "registerTenantTitle": "Daftarkan penyewa",
   "notificationSettingsTitle": "Pengaturan notifikasi",
   "installGuideTitle": "Pasang aplikasi ke layar utama",
