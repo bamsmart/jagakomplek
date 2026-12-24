@@ -536,7 +536,7 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
                       color: AppColors.textPrimary,
                     ),
                   ),
-                  const TextSpan(text: ') ditandai bingkai biru.'),
+                  const TextSpan(text: ') ditandai bingkai tebal.'),
                 ],
               ),
             ),

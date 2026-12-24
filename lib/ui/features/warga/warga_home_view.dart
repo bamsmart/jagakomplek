@@ -365,7 +365,7 @@ class _DuesHeroCard extends StatelessWidget {
     final mutedColor = AppColors.heroMuted;
     final onHero = AppColors.heroOn;
     final linkColor =
-        AppThemeController.instance.variant == AppThemeVariant.kawung &&
+        AppThemeController.instance.variant.isKawungFamily &&
             !isPaid &&
             !isPending
         ? AppColors.accent
@@ -568,7 +568,7 @@ class _GuestApprovalCard extends StatelessWidget {
         color: isAllowed ? AppColors.successBg : AppColors.warningBg,
         borderRadius: BorderRadius.circular(AppSpacing.r(14)),
         // Kawung keeps the tint alone; the other themes also rule the edge.
-        border: AppThemeController.instance.variant == AppThemeVariant.kawung
+        border: AppThemeController.instance.variant.isKawungFamily
             ? null
             : Border.all(
                 color: isAllowed

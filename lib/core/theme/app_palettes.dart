@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// The three visual directions a household can pick in Pengaturan.
+/// The visual directions a household can pick in Pengaturan.
 ///
 /// * [kawung]  — C · Kawung (default): nila & kunyit on a cool, borderless page.
+/// * [hijau]   — Kawung's layout and motif in deep green and lime.
 /// * [bukuKas] — A · Buku Kas RT: paper, ink rules, serif numbers, stamps.
 /// * [papanPos] — B · Papan Pos: road-sign black & yellow, condensed type.
 enum AppThemeVariant {
@@ -10,6 +11,11 @@ enum AppThemeVariant {
     id: 'kawung',
     label: 'Kawung',
     tagline: 'Bersih dan ringkas: nila untuk aksi, kunyit untuk bayar.',
+  ),
+  hijau(
+    id: 'hijau',
+    label: 'Hijau',
+    tagline: 'Sejuk dan ringkas: hijau untuk aksi, lime untuk bayar.',
   ),
   bukuKas(
     id: 'buku_kas',
@@ -31,6 +37,10 @@ enum AppThemeVariant {
   final String id;
   final String label;
   final String tagline;
+
+  /// Kawung and its green sibling: borderless surfaces, soft pills and the
+  /// kawung motif. They differ in palette only.
+  bool get isKawungFamily => this == kawung || this == hijau;
 
   static AppThemeVariant fromId(String? id) {
     for (final v in AppThemeVariant.values) {
@@ -261,6 +271,66 @@ class AppPalette {
     textPrimary: Color(0xFF0E1433),
   );
 
+  /// Hijau: Kawung with deep green panels, green for what can be tapped and
+  /// lime kept for paying and for progress.
+  static const AppPalette hijau = AppPalette(
+    background: Color(0xFFF1F5F2),
+    surface: Color(0xFFFFFFFF),
+    surfaceSubtle: Color(0xFFE2EBE5),
+    primary: Color(0xFF0A6843),
+    primaryDeep: Color(0xFF07472F),
+    primarySoft: Color(0xFFE1F2E8),
+    primaryTint: Color(0xFFC3E3D1),
+    onPrimary: Color(0xFFFFFFFF),
+    darkInk: Color(0xFF07472F),
+    darkInkElevated: Color(0xFF0A5137),
+    darkSurfaceSecondary: Color(0xFF0F5B3F),
+    darkBorder: Color(0xFF2A7356),
+    textSecondary: Color(0xFF44554C),
+    textMuted: Color(0xFF56675E),
+    textOnDarkMuted: Color(0xFFBFDDCF),
+    border: Color(0xFFE0E9E3),
+    cardBorder: Color(0x00FFFFFF),
+    tonal: Color(0xFFD9EDE2),
+    inputBorder: Color(0xFFB5C6BC),
+    accent: Color(0xFFC8F169),
+    accentInk: Color(0xFF14290A),
+    successBg: Color(0xFFDCF3E5),
+    successBorder: Color(0xFF11784C),
+    successText: Color(0xFF0A5636),
+    onlineDot: Color(0xFF6BE3A1),
+    warningBg: Color(0xFFFFF0CF),
+    warningBorder: Color(0xFF8F5C00),
+    warningText: Color(0xFF6A4400),
+    dangerCard: Color(0xFFBE1B22),
+    dangerCardDeep: Color(0xFF930D15),
+    dangerBg: Color(0xFFFFE2E0),
+    dangerSurface: Color(0xFFFFECEB),
+    dangerBorderSoft: Color(0xFFF4B9B6),
+    dangerBorder: Color(0xFFBE1B22),
+    dangerText: Color(0xFF9C1018),
+    dangerOnCardMuted: Color(0xFFFBDAD9),
+    dangerPillBg: Color(0xFFFFE2E0),
+    dangerPillText: Color(0xFF9C1018),
+    heroUnpaid: Color(0xFF07472F),
+    heroPaid: Color(0xFF0A6843),
+    heroPending: Color(0xFF5C400A),
+    heroAmount: Color(0xFFFFFFFF),
+    heroMuted: Color(0xFFCDE8DA),
+    motif: Color(0xFF9CE5BC),
+    heroOn: Color(0xFFFFFFFF),
+    heroBorder: Color(0x00000000),
+    heroCta: Color(0xFFC8F169),
+    heroCtaInk: Color(0xFF14290A),
+    amountOnDark: Color(0xFFFFFFFF),
+    rating: Color(0xFFA36A00),
+    tertiary: Color(0xFF0A6843),
+    tertiarySoft: Color(0xFFE1F2E8),
+    iconPlate: Color(0xFFE1F2E8),
+    iconPlateInk: Color(0xFF0A6843),
+    textPrimary: Color(0xFF0E2219),
+  );
+
   static const AppPalette bukuKas = AppPalette(
     background: Color(0xFFF3EFE6),
     surface: Color(0xFFFFFDF8),
@@ -427,6 +497,33 @@ class AppShape {
     heroShadow: <BoxShadow>[
       BoxShadow(
         color: Color(0x330D1542),
+        offset: Offset(0, 8),
+        blurRadius: 20,
+        spreadRadius: -8,
+      ),
+    ],
+    pillStyle: PillStyle.soft,
+    bodyFont: 'Geist',
+    displayFont: 'Geist',
+    labelFont: 'Geist',
+    monoFont: 'Geist Mono',
+    displayWeight: FontWeight.w600,
+    displayLetterSpacing: -0.9,
+  );
+
+  /// Same shapes as [kawung]; only the shadow tint follows the green.
+  static const AppShape hijau = AppShape(
+    cardRadius: 18,
+    heroRadius: 22,
+    buttonRadius: 13,
+    inputRadius: 13,
+    cardBorderWidth: 1,
+    cardShadow: <BoxShadow>[
+      BoxShadow(color: Color(0x0A07472F), offset: Offset(0, 1), blurRadius: 3),
+    ],
+    heroShadow: <BoxShadow>[
+      BoxShadow(
+        color: Color(0x3307472F),
         offset: Offset(0, 8),
         blurRadius: 20,
         spreadRadius: -8,

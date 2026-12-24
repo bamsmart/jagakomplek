@@ -24,12 +24,14 @@ class AppThemeController extends ChangeNotifier {
 
   static AppPalette paletteOf(AppThemeVariant v) => switch (v) {
     AppThemeVariant.kawung => AppPalette.kawung,
+    AppThemeVariant.hijau => AppPalette.hijau,
     AppThemeVariant.bukuKas => AppPalette.bukuKas,
     AppThemeVariant.papanPos => AppPalette.papanPos,
   };
 
   static AppShape shapeOf(AppThemeVariant v) => switch (v) {
     AppThemeVariant.kawung => AppShape.kawung,
+    AppThemeVariant.hijau => AppShape.hijau,
     AppThemeVariant.bukuKas => AppShape.bukuKas,
     AppThemeVariant.papanPos => AppShape.papanPos,
   };

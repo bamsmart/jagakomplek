@@ -69,6 +69,13 @@ final class AppColors {
   static Color get heroAmount => _p.heroAmount;
   static Color get heroMuted => _p.heroMuted;
   static Color get motif => _p.motif;
+
+  /// Running balance in the cash chart. Income bars are green, so Hijau
+  /// draws the balance in blue instead of its green primary.
+  static Color get balanceLine =>
+      AppThemeController.instance.variant == AppThemeVariant.hijau
+      ? const Color(0xFF1F4FA8)
+      : _p.primary;
   static Color get heroOn => _p.heroOn;
   static Color get heroBorder => _p.heroBorder;
   static Color get heroCta => _p.heroCta;
@@ -102,15 +109,15 @@ final class AppSpacing {
   static double get inputRadius => _s.inputRadius;
   static double get cardBorderWidth => _s.cardBorderWidth;
 
-  /// True in Kawung: surfaces are told apart by fill, without outlines.
-  static bool get soft =>
-      AppThemeController.instance.variant == AppThemeVariant.kawung;
+  /// True in Kawung and Hijau: surfaces are told apart by fill, without outlines.
+  static bool get soft => AppThemeController.instance.variant.isKawungFamily;
 
   /// Maps a Kawung-scale corner radius to the active theme: square ink
   /// corners for Buku Kas, tight sign-plate corners for Papan Pos.
   static double r(double kawungRadius) {
     switch (AppThemeController.instance.variant) {
       case AppThemeVariant.kawung:
+      case AppThemeVariant.hijau:
         return kawungRadius;
       case AppThemeVariant.bukuKas:
         return kawungRadius < 4 ? kawungRadius : 3;
@@ -119,7 +126,7 @@ final class AppSpacing {
     }
   }
 
-  /// Capsule radius (fully round in Kawung only).
+  /// Capsule radius (fully round in Kawung and Hijau).
   static double get pill => r(999);
 
   static const double mobileMaxContentWidth = 480;
@@ -219,7 +226,7 @@ final class AppTypography {
     final family = switch (variant) {
       AppThemeVariant.bukuKas => big ? _s.displayFont : _s.labelFont,
       AppThemeVariant.papanPos => _s.displayFont,
-      AppThemeVariant.kawung => _s.displayFont,
+      AppThemeVariant.kawung || AppThemeVariant.hijau => _s.displayFont,
     };
     final size = variant == AppThemeVariant.papanPos
         ? fontSize * 1.18
@@ -234,7 +241,7 @@ final class AppTypography {
           fontWeight ??
           switch (variant) {
             AppThemeVariant.bukuKas => FontWeight.w600,
-            AppThemeVariant.kawung => FontWeight.w600,
+            AppThemeVariant.kawung || AppThemeVariant.hijau => FontWeight.w600,
             AppThemeVariant.papanPos => FontWeight.w800,
           },
       color: color ?? AppColors.textPrimary,
@@ -283,7 +290,7 @@ final class AppTypography {
         ? 15
         : 14,
     fontWeight: FontWeight.w700,
-    letterSpacing: AppThemeController.instance.variant == AppThemeVariant.kawung
+    letterSpacing: AppThemeController.instance.variant.isKawungFamily
         ? 0.2
         : 1.0,
     color: AppColors.textSecondary,
@@ -291,7 +298,7 @@ final class AppTypography {
 
   /// Labels are written in caps for Buku Kas and Papan Pos.
   static String label(String text) =>
-      AppThemeController.instance.variant == AppThemeVariant.kawung
+      AppThemeController.instance.variant.isKawungFamily
       ? text
       : text.toUpperCase();
 }

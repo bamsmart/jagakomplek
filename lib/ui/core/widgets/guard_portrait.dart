@@ -170,7 +170,7 @@ class _GuardPortraitState extends State<GuardPortrait> {
         : _initials();
 
     final Widget framed = switch (variant) {
-      AppThemeVariant.kawung => ClipOval(
+      AppThemeVariant.kawung || AppThemeVariant.hijau => ClipOval(
         child: SizedBox(width: widget.size, height: height, child: face),
       ),
       AppThemeVariant.bukuKas => Container(
@@ -225,7 +225,8 @@ class _GuardPortraitState extends State<GuardPortrait> {
     final variant = AppThemeController.instance.variant;
     final (bg, fg) = switch (variant) {
       AppThemeVariant.papanPos => (AppColors.darkInk, AppColors.accent),
-      AppThemeVariant.kawung => (AppColors.iconPlate, AppColors.iconPlateInk),
+      AppThemeVariant.kawung ||
+      AppThemeVariant.hijau => (AppColors.iconPlate, AppColors.iconPlateInk),
       AppThemeVariant.bukuKas => (AppColors.primarySoft, AppColors.primary),
     };
     return ColoredBox(

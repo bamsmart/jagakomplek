@@ -15,7 +15,7 @@ class HouseBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final variant = AppThemeController.instance.variant;
     final (Color bg, Color ink, Color? line, double radius) = switch (variant) {
-      AppThemeVariant.kawung => (
+      AppThemeVariant.kawung || AppThemeVariant.hijau => (
         AppColors.tertiarySoft,
         AppColors.tertiary,
         null,
@@ -68,7 +68,8 @@ class HeroMotif extends StatelessWidget {
       child: IgnorePointer(
         child: CustomPaint(
           painter: switch (variant) {
-            AppThemeVariant.kawung => _KawungFieldPainter(AppColors.motif),
+            AppThemeVariant.kawung ||
+            AppThemeVariant.hijau => _KawungFieldPainter(AppColors.motif),
             AppThemeVariant.bukuKas => _LedgerPainter(
               AppColors.darkInk.withAlpha(20),
             ),
@@ -187,7 +188,7 @@ class BrandRingsMotif extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (AppThemeController.instance.variant != AppThemeVariant.kawung) {
+    if (!AppThemeController.instance.variant.isKawungFamily) {
       return const HeroMotif();
     }
     return Positioned.fill(

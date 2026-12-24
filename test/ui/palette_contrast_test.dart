@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jaga_komplek/core/theme/app_palettes.dart';
 import 'package:jaga_komplek/core/theme/app_theme_controller.dart';
 
-/// P2.3: kontras teks memenuhi WCAG AA (4,5:1) di ketiga tema, termasuk
+/// P2.3: kontras teks memenuhi WCAG AA (4,5:1) di semua tema, termasuk
 /// panel gelap layar satpam yang dibaca saat jaga malam (target 7:1 untuk
 /// teks utama di atas panel gelap).
 double _contrast(Color a, Color b) {

@@ -79,7 +79,7 @@ class _CashflowChartCardState extends State<CashflowChartCard> {
               _LegendItem(color: AppColors.successText, label: s.cashInLabel),
               _LegendItem(color: AppColors.dangerCard, label: s.cashOutLabel),
               _LegendItem(
-                color: AppColors.primary,
+                color: AppColors.balanceLine,
                 label: s.cashBalanceLabel,
                 isLine: true,
               ),
@@ -95,7 +95,7 @@ class _CashflowChartCardState extends State<CashflowChartCard> {
                 selectedIndex: _selectedIndex,
                 incomeColor: AppColors.successText,
                 expenseColor: AppColors.dangerCard,
-                balanceColor: AppColors.primary,
+                balanceColor: AppColors.balanceLine,
                 gridColor: AppColors.border,
                 highlightColor: AppColors.primarySoft,
               ),
@@ -177,7 +177,7 @@ class _CashflowChartCardState extends State<CashflowChartCard> {
                         value: RupiahFormatter.formatCompact(
                           selected.endingBalanceIdr,
                         ),
-                        color: AppColors.primary,
+                        color: AppColors.balanceLine,
                       ),
                     ),
                   ],
