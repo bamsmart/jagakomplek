@@ -57,7 +57,7 @@ class HouseBadge extends StatelessWidget {
 }
 
 /// Decorative layer for hero cards. Place it first in a [Stack] that fills
-/// the card; it never takes taps. Kawung has none: its panels stay plain.
+/// the card; it never takes taps.
 class HeroMotif extends StatelessWidget {
   const HeroMotif({super.key});
 
@@ -68,7 +68,7 @@ class HeroMotif extends StatelessWidget {
       child: IgnorePointer(
         child: CustomPaint(
           painter: switch (variant) {
-            AppThemeVariant.kawung => null,
+            AppThemeVariant.kawung => _KawungFieldPainter(AppColors.motif),
             AppThemeVariant.bukuKas => _LedgerPainter(
               AppColors.darkInk.withAlpha(20),
             ),
@@ -78,6 +78,51 @@ class HeroMotif extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Soft light from the top-right corner, so a kawung panel has depth instead
+/// of one flat fill. A pale tint at low alpha works on the nila, paid and pending
+/// panels alike.
+void _paintCornerGlow(Canvas canvas, Size size, Color color) {
+  final rect = Offset.zero & size;
+  canvas.drawRect(
+    rect,
+    Paint()
+      ..shader = RadialGradient(
+        center: Alignment.topRight,
+        radius: 1.1,
+        colors: <Color>[color.withAlpha(56), color.withAlpha(0)],
+      ).createShader(rect),
+  );
+}
+
+/// Kawung reduced to its essence: a loose grid of soft round "seeds" in the
+/// top-right corner of the hero, fading out towards the text.
+class _KawungFieldPainter extends CustomPainter {
+  _KawungFieldPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    _paintCornerGlow(canvas, size, color);
+    const cell = 44.0;
+    const radius = 17.0;
+    // Alpha by diagonal distance from the corner.
+    const fade = <int>[44, 35, 25, 14];
+    for (var row = 0; row < fade.length; row++) {
+      for (var col = 0; col < fade.length - row; col++) {
+        canvas.drawCircle(
+          Offset(size.width - 22 - col * cell, 18 + row * cell),
+          radius,
+          Paint()..color = color.withAlpha(fade[row + col]),
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _KawungFieldPainter old) => old.color != color;
 }
 
 class _HazardPainter extends CustomPainter {
@@ -126,8 +171,8 @@ class _LedgerPainter extends CustomPainter {
     final margin = Paint()
       ..color = color.withValues(alpha: math.min(1, color.a * 2))
       ..strokeWidth = 1;
-    canvas.drawLine(const Offset(14, 0), Offset(14, size.height), margin);
-    canvas.drawLine(const Offset(17, 0), Offset(17, size.height), margin);
+    canvas.drawLine(const Offset(7, 0), Offset(7, size.height), margin);
+    canvas.drawLine(const Offset(10, 0), Offset(10, size.height), margin);
   }
 
   @override
@@ -147,7 +192,7 @@ class BrandRingsMotif extends StatelessWidget {
     }
     return Positioned.fill(
       child: IgnorePointer(
-        child: CustomPaint(painter: _RingsPainter(AppColors.textOnDarkMuted)),
+        child: CustomPaint(painter: _RingsPainter(AppColors.motif)),
       ),
     );
   }
@@ -160,11 +205,13 @@ class _RingsPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    _paintCornerGlow(canvas, size, color);
     final paint = Paint()
-      ..color = color.withAlpha(46)
+      ..color = color.withAlpha(70)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
-    final r = math.min(size.height * 0.42, 64.0);
+    // Slim panels crop the flower instead of shrinking it to a dot.
+    final r = (size.height * 0.42).clamp(44.0, 64.0);
     final c = Offset(size.width - r * 0.9, r * 0.95);
     // Four petals of the kawung flower, plus the outer ring that holds them.
     for (final d in <Offset>[

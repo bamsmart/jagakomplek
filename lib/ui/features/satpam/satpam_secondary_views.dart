@@ -15,6 +15,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
+import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/satpam/guard_pin_confirm.dart';
@@ -1462,12 +1463,8 @@ class GuardPointsAndRatingView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Container(
+              AppDarkHero(
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.darkInk,
-                  borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
-                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[

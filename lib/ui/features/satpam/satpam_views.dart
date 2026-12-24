@@ -155,13 +155,8 @@ class SatpamHomeView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Container(
+              AppDarkHero(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                decoration: BoxDecoration(
-                  color: AppColors.darkInk,
-                  borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
-                  boxShadow: AppShadows.heroDark,
-                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
@@ -256,7 +251,7 @@ class SatpamHomeView extends StatelessWidget {
                                   decoration: BoxDecoration(
                                     border: Border(
                                       top: BorderSide(
-                                        color: AppColors.darkSurfaceSecondary,
+                                        color: Colors.white.withAlpha(36),
                                       ),
                                     ),
                                   ),
@@ -1978,12 +1973,8 @@ class PayslipView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Container(
+              AppDarkHero(
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.darkInk,
-                  borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
-                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[

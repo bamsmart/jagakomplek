@@ -2412,13 +2412,8 @@ class _PayDuesViewState extends State<PayDuesView> {
         ? '${quote.months.first.shortLabel} – ${quote.months.last.shortLabel}'
         : quote.months.first.shortLabel;
     final muted = TextStyle(fontSize: 14, color: AppColors.textOnDarkMuted);
-    return Container(
+    return AppDarkHero(
       padding: const EdgeInsets.fromLTRB(18, 14, 16, 14),
-      decoration: BoxDecoration(
-        color: AppColors.darkInk,
-        borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
-        boxShadow: AppShadows.heroDark,
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[

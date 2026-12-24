@@ -247,7 +247,7 @@ class AppPalette {
     heroPending: Color(0xFF5C400A),
     heroAmount: Color(0xFFFFFFFF),
     heroMuted: Color(0xFFCDD5F5),
-    motif: Color(0xFFFFFFFF),
+    motif: Color(0xFF9FB2FF),
     heroOn: Color(0xFFFFFFFF),
     heroBorder: Color(0x00000000),
     heroCta: Color(0xFFFFB931),

@@ -33,9 +33,7 @@ class AppDarkHero extends StatelessWidget {
       ),
       child: Stack(
         children: <Widget>[
-          // Kawung keeps the panel plain so the figures carry it.
-          if (!AppSpacing.soft)
-            if (dots) const HeroMotif() else const BrandRingsMotif(),
+          if (dots) const HeroMotif() else const BrandRingsMotif(),
           Padding(padding: padding, child: child),
         ],
       ),
@@ -97,7 +95,7 @@ class AppCellMeter extends StatelessWidget {
           value: value,
           total: total,
           color: color ?? AppColors.accent,
-          track: trackColor ?? AppColors.darkSurfaceSecondary,
+          track: trackColor ?? Colors.white.withAlpha(46),
         ),
       ),
     );
@@ -184,7 +182,7 @@ class AppProgressBar extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: <Widget>[
-            ColoredBox(color: trackColor ?? AppColors.darkSurfaceSecondary),
+            ColoredBox(color: trackColor ?? Colors.white.withAlpha(46)),
             FractionallySizedBox(
               alignment: Alignment.centerLeft,
               widthFactor: value.clamp(0.0, 1.0),
