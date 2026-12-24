@@ -1321,5 +1321,14 @@
   "announcementRemoveTime": "Apus waktu acara",
   "announcementTimeHint": "Isi kalo ada acaranye aje. Kalo waktunye udah lewat, pengumuman kaga nongol lagi di beranda warga.",
   "announcementEventPassed": "Udah lewat",
-  "announcementPublishedTo": "Pengumuman udah diterbitin. Nyang nerima: {audience}."
+  "announcementPublishedTo": "Pengumuman udah diterbitin. Nyang nerima: {audience}.",
+  "announcementEditTitle": "Ubah pengumuman",
+  "announcementNotifyAgain": "Kasi tau warga lagi",
+  "announcementNotifyAgainHint": "Pengumuman jadi Baru lagi dan notifikasi dikirim lagi ke HP warga. Biarin mati kalo cuma benerin dikit.",
+  "announcementEdited": "Perubahan udah disimpen.",
+  "announcementEditedNotified": "Perubahan udah disimpen dan warga udah dikasi tau lagi.",
+  "announcementEditedNoPush": "Perubahan udah disimpen, tapi notifikasi kaga dikirim soalnye hari ini udah ada 5 pengumuman atawa acaranye udah lewat.",
+  "announcementEditNeedsApproval": "Isinye ada link atawa nomor. Perubahan ini nongol di warga abis disetujuin pengurus laen.",
+  "announcementDeleteBody": "\"{title}\" ilang dari beranda semua warga dan kaga bisa dibalikin.",
+  "announcementDeleted": "Pengumuman udah diapus."
 }

@@ -4583,4 +4583,37 @@ class AppLocalizationsBew extends AppLocalizations {
   String announcementPublishedTo(String audience) {
     return 'Pengumuman udah diterbitin. Nyang nerima: $audience.';
   }
+
+  @override
+  String get announcementEditTitle => 'Ubah pengumuman';
+
+  @override
+  String get announcementNotifyAgain => 'Kasi tau warga lagi';
+
+  @override
+  String get announcementNotifyAgainHint =>
+      'Pengumuman jadi Baru lagi dan notifikasi dikirim lagi ke HP warga. Biarin mati kalo cuma benerin dikit.';
+
+  @override
+  String get announcementEdited => 'Perubahan udah disimpen.';
+
+  @override
+  String get announcementEditedNotified =>
+      'Perubahan udah disimpen dan warga udah dikasi tau lagi.';
+
+  @override
+  String get announcementEditedNoPush =>
+      'Perubahan udah disimpen, tapi notifikasi kaga dikirim soalnye hari ini udah ada 5 pengumuman atawa acaranye udah lewat.';
+
+  @override
+  String get announcementEditNeedsApproval =>
+      'Isinye ada link atawa nomor. Perubahan ini nongol di warga abis disetujuin pengurus laen.';
+
+  @override
+  String announcementDeleteBody(String title) {
+    return '\"$title\" ilang dari beranda semua warga dan kaga bisa dibalikin.';
+  }
+
+  @override
+  String get announcementDeleted => 'Pengumuman udah diapus.';
 }

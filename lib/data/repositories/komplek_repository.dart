@@ -1552,6 +1552,13 @@ class KomplekRepository extends ChangeNotifier {
   _onCloudResolveEmergency;
   Future<AppResult<PublishedAnnouncement>> Function(Announcement announcement)?
   _onCloudPublishAnnouncement;
+  Future<AppResult<AnnouncementUpdateResult>> Function(
+    Announcement announcement, {
+    required bool notifyAgain,
+  })?
+  _onCloudUpdateAnnouncement;
+  Future<AppResult<void>> Function(String announcementId)?
+  _onCloudDeleteAnnouncement;
   Future<AppResult<String>> Function(Complaint complaint)?
   _onCloudSubmitComplaint;
   Future<AppResult<String>> Function(
@@ -2003,6 +2010,13 @@ class KomplekRepository extends ChangeNotifier {
       Announcement announcement,
     )?
     onCloudPublishAnnouncement,
+    Future<AppResult<AnnouncementUpdateResult>> Function(
+      Announcement announcement, {
+      required bool notifyAgain,
+    })?
+    onCloudUpdateAnnouncement,
+    Future<AppResult<void>> Function(String announcementId)?
+    onCloudDeleteAnnouncement,
     Future<AppResult<String>> Function(Complaint complaint)?
     onCloudSubmitComplaint,
     Future<AppResult<String>> Function(
@@ -2296,6 +2310,8 @@ class KomplekRepository extends ChangeNotifier {
     _onCloudTriggerEmergency = onCloudTriggerEmergency;
     _onCloudResolveEmergency = onCloudResolveEmergency;
     _onCloudPublishAnnouncement = onCloudPublishAnnouncement;
+    _onCloudUpdateAnnouncement = onCloudUpdateAnnouncement;
+    _onCloudDeleteAnnouncement = onCloudDeleteAnnouncement;
     _onCloudSubmitComplaint = onCloudSubmitComplaint;
     _onCloudRecordExpense = onCloudRecordExpense;
     _onCloudSetGuardPhoto = onCloudSetGuardPhoto;
@@ -2963,15 +2979,19 @@ class KomplekRepository extends ChangeNotifier {
   }
 
   /// A read mark never goes back: one made on this phone a moment ago may not
-  /// be in the server data yet.
+  /// be in the server data yet. An edit sent to residents again has a new
+  /// version, and that one starts unread.
   void _replaceAnnouncements(List<Announcement> incoming) {
-    final readBefore = <String, Set<String>>{
-      for (final a in _announcements) a.id: a.readHouseIds,
+    final readBefore = <(String, int), Set<String>>{
+      for (final a in _announcements) (a.id, a.version): a.readHouseIds,
     };
     final merged = <Announcement>[
       for (final a in incoming)
         a.copyWith(
-          readHouseIds: <String>{...a.readHouseIds, ...?readBefore[a.id]},
+          readHouseIds: <String>{
+            ...a.readHouseIds,
+            ...?readBefore[(a.id, a.version)],
+          },
         ),
     ];
     _announcements
@@ -9625,6 +9645,140 @@ class KomplekRepository extends ChangeNotifier {
     notifyListeners();
     return AppSuccess(item);
   }
+
+  /// Changes an announcement that already exists. The server decides first;
+  /// this phone changes only after it accepts.
+  Future<AppResult<AnnouncementUpdateResult>> updateAnnouncement({
+    required String announcementId,
+    required String title,
+    required String body,
+    bool isImportant = false,
+    DateTime? eventAtWib,
+    List<String> targetBlocks = const <String>[],
+    bool notifyAgain = false,
+  }) async {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    final before = _announcements
+        .where((a) => a.id == announcementId)
+        .firstOrNull;
+    if (before == null) return _announcementGone();
+    if (title.trim().isEmpty || body.trim().isEmpty) {
+      return _fail(
+        'EMPTY_ANNOUNCEMENT',
+        'Judul dan isi pengumuman wajib diisi.',
+      );
+    }
+    if (title.trim().length > AppTextLimits.shortText) {
+      return _fail(
+        'INVALID_ANNOUNCEMENT',
+        'Judul pengumuman maksimal ${AppTextLimits.shortText} karakter.',
+      );
+    }
+    // The text of an event that is over may be fixed; a new time may not be in
+    // the past.
+    if (eventAtWib != null &&
+        eventAtWib != before.eventAtWib &&
+        !eventAtWib.isAfter(nowWib)) {
+      return _fail(
+        'ANNOUNCEMENT_TIME_PAST',
+        'Waktu acara sudah lewat. Pilih waktu yang akan datang.',
+      );
+    }
+    final cloudUpdate = _onCloudUpdateAnnouncement;
+    if (cloudUpdate != null && _isUnsentAnnouncement(before)) {
+      return _announcementStillSending();
+    }
+    final cleanTitle = AppInputValidators.sanitizeText(title);
+    final cleanBody = AppInputValidators.sanitizeText(
+      body,
+      maxLength: AppTextLimits.longText,
+    );
+    final sendAgain = notifyAgain && !before.isHeld;
+    Announcement edited({bool isHeld = false}) => Announcement(
+      id: before.id,
+      complexId: before.complexId,
+      title: cleanTitle,
+      body: cleanBody,
+      targetBlocks: List<String>.unmodifiable(targetBlocks),
+      eventAtWib: eventAtWib,
+      publishedAtWib: sendAgain ? nowWib : before.publishedAtWib,
+      publishedByName: before.publishedByName,
+      isImportant: isImportant,
+      hasSensitiveContent: AppInputValidators.hasLinkOrLongNumber(
+        '$cleanTitle\n$cleanBody',
+      ),
+      isHeld: isHeld,
+      readHouseIds: sendAgain ? const <String>{} : before.readHouseIds,
+      version: sendAgain ? before.version + 1 : before.version,
+    );
+
+    var result = AnnouncementUpdateResult(pushSent: sendAgain);
+    if (cloudUpdate != null) {
+      final res = await cloudUpdate(edited(), notifyAgain: sendAgain);
+      if (res.isFailure) return AppFailure(res.errorOrNull!);
+      result = res.valueOrNull!;
+    }
+    // While an edit waits for approval residents keep the old text. One that
+    // was never published just waits with the new text.
+    if (!result.needsApproval || before.isHeld) {
+      final idx = _announcements.indexWhere((a) => a.id == announcementId);
+      if (idx != -1) {
+        _announcements[idx] = edited(isHeld: result.needsApproval);
+      }
+    }
+    _appendAudit(
+      module: 'announcements',
+      action: result.needsApproval
+          ? 'Ajukan perubahan pengumuman (perlu persetujuan)'
+          : 'Ubah pengumuman',
+      oldValue: before.title,
+      newValue: cleanTitle,
+    );
+    notifyListeners();
+    return AppSuccess<AnnouncementUpdateResult>(result);
+  }
+
+  /// Removes an announcement for every resident, once the server accepts.
+  Future<AppResult<void>> deleteAnnouncement(String announcementId) async {
+    final guardCheck = _requireActiveCommitteeWriter();
+    if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
+    final item = _announcements
+        .where((a) => a.id == announcementId)
+        .firstOrNull;
+    if (item == null) return _announcementGone();
+    final cloudDelete = _onCloudDeleteAnnouncement;
+    if (cloudDelete != null) {
+      if (_isUnsentAnnouncement(item)) return _announcementStillSending();
+      final res = await cloudDelete(announcementId);
+      if (res.isFailure) return AppFailure(res.errorOrNull!);
+    }
+    _appendAudit(
+      module: 'announcements',
+      action: 'Hapus pengumuman',
+      oldValue: item.title,
+      newValue: '-',
+    );
+    removeAnnouncement(announcementId);
+    return const AppSuccess<void>(null);
+  }
+
+  /// Published a moment ago and still without the server's id.
+  static bool _isUnsentAnnouncement(Announcement a) => a.id.startsWith('ann_');
+
+  AppFailure<T> _announcementGone<T>() => const AppFailure(
+    AppException(
+      code: 'ANNOUNCEMENT_GONE',
+      message: 'Pengumuman ini sudah tidak ada.',
+    ),
+  );
+
+  AppFailure<T> _announcementStillSending<T>() => const AppFailure(
+    AppException(
+      code: 'ANNOUNCEMENT_SENDING',
+      message: 'Pengumuman ini masih dikirim. Coba lagi sebentar lagi.',
+    ),
+  );
 
   AppResult<AppFeedbackItem> submitAppFeedback({
     required String category,

@@ -391,6 +391,11 @@ final class SupabaseErrorMapper {
       'ANNOUNCEMENT_BLOCK_UNKNOWN',
       'Blok yang dipilih tidak ada di komplek ini. Muat ulang lalu pilih lagi.',
     ),
+    ('ANNOUNCEMENT_GONE', 'Pengumuman ini sudah tidak ada.'),
+    (
+      'ANNOUNCEMENT_NOTIFY_LIMIT',
+      'Notifikasi ulang paling banyak 5 kali per hari. Simpan tanpa mengirim notifikasi lagi.',
+    ),
     ('INVALID_EXPENSE', 'Periksa lagi nominal, kategori, dan keterangannya.'),
     (
       'LAST_KETUA',
@@ -3205,6 +3210,44 @@ class SupabaseRpcGateway {
         id: id,
         needsApproval: res['needs_approval'] == true,
       );
+    });
+  }
+
+  /// Changes an existing announcement. Quiet unless [notifyAgain].
+  Future<AppResult<AnnouncementUpdateResult>> updateAnnouncement({
+    required String announcementId,
+    required String title,
+    required String body,
+    bool isImportant = false,
+    DateTime? eventAtWib,
+    List<String> targetBlocks = const <String>[],
+    bool notifyAgain = false,
+  }) {
+    return _guard(() async {
+      final res = await _transport
+          .callRpc('update_announcement', <String, dynamic>{
+            'p_announcement_id': announcementId,
+            'p_title': title,
+            'p_body': body,
+            'p_is_important': isImportant,
+            if (eventAtWib != null)
+              'p_event_at': WibDateTime.wibToUtc(eventAtWib).toIso8601String(),
+            if (targetBlocks.isNotEmpty) 'p_target_blocks': targetBlocks,
+            'p_notify': notifyAgain,
+          });
+      return AnnouncementUpdateResult(
+        needsApproval: res['needs_approval'] == true,
+        pushSent: res['push_sent'] == true,
+      );
+    });
+  }
+
+  /// Removes an announcement for every resident.
+  Future<AppResult<void>> deleteAnnouncement({required String announcementId}) {
+    return _guard(() async {
+      await _transport.callRpc('delete_announcement', <String, dynamic>{
+        'p_announcement_id': announcementId,
+      });
     });
   }
 

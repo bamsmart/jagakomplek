@@ -4592,4 +4592,37 @@ class AppLocalizationsJv extends AppLocalizations {
   String announcementPublishedTo(String audience) {
     return 'Woro-woro wis diterbitake. Sing nampa: $audience.';
   }
+
+  @override
+  String get announcementEditTitle => 'Owahi woro-woro';
+
+  @override
+  String get announcementNotifyAgain => 'Kabari warga maneh';
+
+  @override
+  String get announcementNotifyAgainHint =>
+      'Woro-woro dadi Anyar maneh lan notifikasi dikirim maneh menyang HP warga. Aja diuripake yen mung mbenerake sithik.';
+
+  @override
+  String get announcementEdited => 'Owahan wis disimpen.';
+
+  @override
+  String get announcementEditedNotified =>
+      'Owahan wis disimpen lan warga wis dikabari maneh.';
+
+  @override
+  String get announcementEditedNoPush =>
+      'Owahan wis disimpen, nanging notifikasi ora dikirim amarga dina iki wis ana 5 woro-woro utawa acarane wis liwat.';
+
+  @override
+  String get announcementEditNeedsApproval =>
+      'Isine ana link utawa nomer. Owahan iki katon ing warga sawise disetujoni pengurus liyane.';
+
+  @override
+  String announcementDeleteBody(String title) {
+    return '\"$title\" ilang saka beranda kabeh warga lan ora bisa dibalekake.';
+  }
+
+  @override
+  String get announcementDeleted => 'Woro-woro wis dibusak.';
 }

@@ -4590,4 +4590,37 @@ class AppLocalizationsSu extends AppLocalizations {
   String announcementPublishedTo(String audience) {
     return 'Pengumuman parantos diterbitkeun. Nu nampi: $audience.';
   }
+
+  @override
+  String get announcementEditTitle => 'Robih pengumuman';
+
+  @override
+  String get announcementNotifyAgain => 'Béjaan deui warga';
+
+  @override
+  String get announcementNotifyAgainHint =>
+      'Pengumuman janten Anyar deui sareng bewara dikirim deui ka HP warga. Ulah dihurungkeun upami ngan ngoméan saeutik.';
+
+  @override
+  String get announcementEdited => 'Parobahan parantos disimpen.';
+
+  @override
+  String get announcementEditedNotified =>
+      'Parobahan parantos disimpen sareng warga parantos dibéjaan deui.';
+
+  @override
+  String get announcementEditedNoPush =>
+      'Parobahan parantos disimpen, nanging bewara teu dikirim margi dinten ieu parantos aya 5 pengumuman atanapi acarana parantos liwat.';
+
+  @override
+  String get announcementEditNeedsApproval =>
+      'Eusina aya link atanapi nomer. Parobahan ieu muncul ka warga saatos disatujuan pengurus séjén.';
+
+  @override
+  String announcementDeleteBody(String title) {
+    return '\"$title\" ical tina beranda sadaya warga sareng teu tiasa dibalikkeun.';
+  }
+
+  @override
+  String get announcementDeleted => 'Pengumuman parantos dipupus.';
 }

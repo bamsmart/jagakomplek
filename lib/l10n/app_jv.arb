@@ -1321,5 +1321,14 @@
   "announcementRemoveTime": "Busak wektu acara",
   "announcementTimeHint": "Isinen mung yen ana acarane. Sawise wektune liwat, woro-woro ora katon maneh ing beranda warga.",
   "announcementEventPassed": "Wis liwat",
-  "announcementPublishedTo": "Woro-woro wis diterbitake. Sing nampa: {audience}."
+  "announcementPublishedTo": "Woro-woro wis diterbitake. Sing nampa: {audience}.",
+  "announcementEditTitle": "Owahi woro-woro",
+  "announcementNotifyAgain": "Kabari warga maneh",
+  "announcementNotifyAgainHint": "Woro-woro dadi Anyar maneh lan notifikasi dikirim maneh menyang HP warga. Aja diuripake yen mung mbenerake sithik.",
+  "announcementEdited": "Owahan wis disimpen.",
+  "announcementEditedNotified": "Owahan wis disimpen lan warga wis dikabari maneh.",
+  "announcementEditedNoPush": "Owahan wis disimpen, nanging notifikasi ora dikirim amarga dina iki wis ana 5 woro-woro utawa acarane wis liwat.",
+  "announcementEditNeedsApproval": "Isine ana link utawa nomer. Owahan iki katon ing warga sawise disetujoni pengurus liyane.",
+  "announcementDeleteBody": "\"{title}\" ilang saka beranda kabeh warga lan ora bisa dibalekake.",
+  "announcementDeleted": "Woro-woro wis dibusak."
 }

@@ -4591,4 +4591,37 @@ class AppLocalizationsId extends AppLocalizations {
   String announcementPublishedTo(String audience) {
     return 'Pengumuman diterbitkan. Penerima: $audience.';
   }
+
+  @override
+  String get announcementEditTitle => 'Ubah pengumuman';
+
+  @override
+  String get announcementNotifyAgain => 'Beri tahu warga lagi';
+
+  @override
+  String get announcementNotifyAgainHint =>
+      'Pengumuman kembali bertanda Baru dan notifikasi dikirim lagi ke HP warga. Biarkan mati untuk perbaikan kecil.';
+
+  @override
+  String get announcementEdited => 'Perubahan disimpan.';
+
+  @override
+  String get announcementEditedNotified =>
+      'Perubahan disimpan dan notifikasi dikirim lagi ke warga.';
+
+  @override
+  String get announcementEditedNoPush =>
+      'Perubahan disimpan, tetapi notifikasi tidak dikirim karena sudah 5 pengumuman hari ini atau acaranya sudah lewat.';
+
+  @override
+  String get announcementEditNeedsApproval =>
+      'Isinya berisi link atau nomor. Perubahan ini tampil ke warga setelah pengurus lain menyetujuinya.';
+
+  @override
+  String announcementDeleteBody(String title) {
+    return '\"$title\" hilang dari beranda semua warga dan tidak bisa dikembalikan.';
+  }
+
+  @override
+  String get announcementDeleted => 'Pengumuman dihapus.';
 }

@@ -1309,5 +1309,14 @@
   "announcementRemoveTime": "Remove event time",
   "announcementTimeHint": "Only for events. Once the time has passed, the announcement leaves the residents’ home screen.",
   "announcementEventPassed": "Over",
-  "announcementPublishedTo": "Announcement published. Recipients: {audience}."
+  "announcementPublishedTo": "Announcement published. Recipients: {audience}.",
+  "announcementEditTitle": "Edit announcement",
+  "announcementNotifyAgain": "Notify residents again",
+  "announcementNotifyAgainHint": "The announcement is marked New again and residents get another notification. Leave it off for small fixes.",
+  "announcementEdited": "Changes saved.",
+  "announcementEditedNotified": "Changes saved and residents were notified again.",
+  "announcementEditedNoPush": "Changes saved, but no notification was sent because there were already 5 announcements today or the event is over.",
+  "announcementEditNeedsApproval": "The text contains a link or number. Residents see this change after another committee member approves it.",
+  "announcementDeleteBody": "\"{title}\" disappears from every resident’s home screen and cannot be restored.",
+  "announcementDeleted": "Announcement deleted."
 }

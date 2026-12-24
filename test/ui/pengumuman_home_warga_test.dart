@@ -19,6 +19,7 @@ import 'package:jaga_komplek/ui/features/warga/warga_home_view.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
 class _FakeTransport implements SupabaseRpcTransport {
+  String? lastFunction;
   Map<String, dynamic>? lastParams;
 
   @override
@@ -26,6 +27,7 @@ class _FakeTransport implements SupabaseRpcTransport {
     String functionName,
     Map<String, dynamic> params,
   ) async {
+    lastFunction = functionName;
     lastParams = params;
     return <String, dynamic>{'announcement_id': 'ann-1'};
   }
@@ -46,6 +48,7 @@ Announcement _ann(
   List<String> blocks = const <String>[],
   bool read = false,
   bool held = false,
+  int version = 1,
 }) => Announcement(
   id: id,
   complexId: 'cx',
@@ -56,6 +59,7 @@ Announcement _ann(
   eventAtWib: eventAt,
   targetBlocks: blocks,
   isHeld: held,
+  version: version,
   readHouseIds: read ? const <String>{'house_A12'} : const <String>{},
 );
 
@@ -68,6 +72,12 @@ KomplekRepository _repo(List<Announcement> items, {DateTime Function()? now}) {
   repo.applySlicePatch(announcements: items);
   return repo;
 }
+
+void _asKetua(KomplekRepository repo) => repo.switchDemoAccount(
+  repo.demoAccounts.firstWhere(
+    (u) => u.committeePositions.contains(CommitteePosition.ketua),
+  ),
+);
 
 List<String> _home(KomplekRepository repo) =>
     repo.homeAnnouncements.map((a) => a.id).toList();
@@ -157,7 +167,144 @@ void main() {
     });
   });
 
+  group('Edit dan hapus oleh pengurus', () {
+    KomplekRepository ketua(List<Announcement> items) {
+      final repo = _repo(items);
+      _asKetua(repo);
+      return repo;
+    }
+
+    test('edit diam-diam tidak mengubah status dibaca', () async {
+      final repo = ketua(<Announcement>[_ann('a', read: true)]);
+      bool? notify;
+      repo.attachCloudSync(
+        onCloudUpdateAnnouncement: (a, {required notifyAgain}) async {
+          notify = notifyAgain;
+          return const AppSuccess(AnnouncementUpdateResult());
+        },
+      );
+      final res = await repo.updateAnnouncement(
+        announcementId: 'a',
+        title: 'Judul baru',
+        body: 'Isi baru',
+      );
+      expect(res.isSuccess, isTrue);
+      expect(notify, isFalse);
+      final a = repo.announcements.single;
+      expect((a.title, a.body), ('Judul baru', 'Isi baru'));
+      expect(a.readHouseIds, contains('house_A12'));
+      expect(a.publishedAtWib, WibDateTime.wib(2026, 12, 20, 8));
+    });
+
+    test('dikirim lagi: kembali belum dibaca dan tetap begitu saat data '
+        'server datang', () async {
+      final repo = ketua(<Announcement>[_ann('a', read: true)]);
+      await repo.updateAnnouncement(
+        announcementId: 'a',
+        title: 'Judul a',
+        body: 'Isi a',
+        notifyAgain: true,
+      );
+      expect(repo.announcements.single.readHouseIds, isEmpty);
+
+      final warga = _repo(<Announcement>[_ann('a', read: true)]);
+      warga.applySlicePatch(
+        announcements: <Announcement>[_ann('a', version: 2)],
+      );
+      expect(warga.announcements.single.readHouseIds, isEmpty);
+    });
+
+    test('perlu persetujuan: teks lama tetap', () async {
+      final repo = ketua(<Announcement>[_ann('a')]);
+      repo.attachCloudSync(
+        onCloudUpdateAnnouncement: (a, {required notifyAgain}) async =>
+            const AppSuccess(AnnouncementUpdateResult(needsApproval: true)),
+      );
+      final res = await repo.updateAnnouncement(
+        announcementId: 'a',
+        title: 'Judul a',
+        body: 'Transfer ke 9876543210123',
+      );
+      expect(res.valueOrNull!.needsApproval, isTrue);
+      expect(repo.announcements.single.body, 'Isi a');
+      expect(repo.announcements.single.isHeld, isFalse);
+    });
+
+    test('server menolak: tidak ada yang berubah', () async {
+      final repo = ketua(<Announcement>[_ann('a')]);
+      const gagal = AppException(code: 'X', message: 'Gagal');
+      repo.attachCloudSync(
+        onCloudUpdateAnnouncement: (a, {required notifyAgain}) async =>
+            const AppFailure(gagal),
+        onCloudDeleteAnnouncement: (_) async => const AppFailure(gagal),
+      );
+      final edit = await repo.updateAnnouncement(
+        announcementId: 'a',
+        title: 'Lain',
+        body: 'Lain',
+      );
+      final hapus = await repo.deleteAnnouncement('a');
+      expect(edit.isFailure && hapus.isFailure, isTrue);
+      expect(repo.announcements.single.title, 'Judul a');
+    });
+
+    test('warga tidak bisa mengubah atau menghapus', () async {
+      final repo = _repo(<Announcement>[_ann('a')]);
+      final edit = await repo.updateAnnouncement(
+        announcementId: 'a',
+        title: 'Lain',
+        body: 'Lain',
+      );
+      final hapus = await repo.deleteAnnouncement('a');
+      expect(edit.isFailure && hapus.isFailure, isTrue);
+      expect(repo.announcements, hasLength(1));
+    });
+
+    test('acara yang sudah lewat tetap bisa diperbaiki teksnya', () async {
+      final past = WibDateTime.wib(2026, 12, 21, 7);
+      final repo = ketua(<Announcement>[_ann('a', eventAt: past)]);
+      final sama = await repo.updateAnnouncement(
+        announcementId: 'a',
+        title: 'Judul a',
+        body: 'Terima kasih',
+        eventAtWib: past,
+      );
+      expect(sama.isSuccess, isTrue);
+      final mundur = await repo.updateAnnouncement(
+        announcementId: 'a',
+        title: 'Judul a',
+        body: 'Terima kasih',
+        eventAtWib: WibDateTime.wib(2026, 12, 22, 7),
+      );
+      expect(mundur.errorOrNull!.code, 'ANNOUNCEMENT_TIME_PAST');
+    });
+  });
+
   group('Server', () {
+    test('edit dan hapus memanggil fungsi server yang benar', () async {
+      final transport = _FakeTransport();
+      final gateway = SupabaseRpcGateway(transport);
+      await gateway.updateAnnouncement(
+        announcementId: 'a',
+        title: 't',
+        body: 'b',
+        eventAtWib: WibDateTime.wib(2026, 12, 27, 7, 30),
+        notifyAgain: true,
+      );
+      expect(transport.lastFunction, 'update_announcement');
+      expect(transport.lastParams, <String, dynamic>{
+        'p_announcement_id': 'a',
+        'p_title': 't',
+        'p_body': 'b',
+        'p_is_important': false,
+        'p_event_at': '2026-12-27T00:30:00.000Z',
+        'p_notify': true,
+      });
+      await gateway.deleteAnnouncement(announcementId: 'a');
+      expect(transport.lastFunction, 'delete_announcement');
+      expect(transport.lastParams, <String, dynamic>{'p_announcement_id': 'a'});
+    });
+
     test('status dibaca digabung ke baris pengumuman', () {
       final rows = SupabaseDataGateway.mergeAnnouncementReads(
         <Map<String, dynamic>>[
@@ -376,6 +523,61 @@ void main() {
       expect(find.text('Untuk semua'), findsOneWidget);
       expect(find.text('Untuk blok A'), findsOneWidget);
       expect(find.text('Untuk blok B'), findsNothing);
+
+      // Pengurus mengubah satu dan menghapus satu.
+      _asKetua(repo);
+      nav.go(AppRoute.pengurusDashboard);
+      await tester.pumpAndSettle();
+      await tap(find.text('Keluhan & pengumuman').first);
+      if (find.text('Terbitkan pengumuman').evaluate().isEmpty) {
+        await tap(find.text('Pengumuman').first);
+      }
+      String idOf(String title) =>
+          repo.announcements.firstWhere((a) => a.title == title).id;
+      final semua = idOf('Untuk semua');
+      final blokA = idOf('Untuk blok A');
+
+      await tap(find.byKey(ValueKey<String>('announcement_edit_$semua')));
+      final sheet = find.byKey(
+        const ValueKey<String>('announcement_edit_sheet'),
+      );
+      final fields = find.descendant(
+        of: sheet,
+        matching: find.byType(TextField),
+      );
+      expect(
+        tester.widget<TextField>(fields.at(0)).controller!.text,
+        'Untuk semua',
+      );
+      final save = find.byKey(const ValueKey<String>('announcement_edit_save'));
+      await tester.enterText(fields.at(0), ' ');
+      await tap(save);
+      expect(
+        find.byKey(const ValueKey<String>('announcement_edit_error')),
+        findsOneWidget,
+      );
+      await tester.enterText(fields.at(0), 'Judul diperbaiki');
+      await tap(save);
+      expect(sheet, findsNothing);
+      expect(find.text('Perubahan disimpan.'), findsOneWidget);
+
+      final hapus = find.byKey(ValueKey<String>('announcement_delete_$blokA'));
+      await tap(hapus);
+      await tap(find.text('Batal'));
+      expect(repo.announcements, hasLength(3));
+      await tap(hapus);
+      await tap(find.text('Hapus').last);
+      expect(repo.announcements, hasLength(2));
+
+      repo.switchDemoAccount(
+        repo.demoAccounts.firstWhere((u) => u.id == 'user_budi'),
+        mode: AppMode.warga,
+      );
+      nav.go(AppRoute.wargaHome);
+      await tester.pumpAndSettle();
+      expect(find.text('Judul diperbaiki'), findsOneWidget);
+      expect(find.text('Untuk semua'), findsNothing);
+      expect(find.text('Untuk blok A'), findsNothing);
     });
   }
 }

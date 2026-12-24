@@ -1368,6 +1368,18 @@ class AppSession extends ChangeNotifier {
         eventAtWib: announcement.eventAtWib,
         targetBlocks: announcement.targetBlocks,
       ),
+      onCloudUpdateAnnouncement: (announcement, {required notifyAgain}) =>
+          rpc.updateAnnouncement(
+            announcementId: announcement.id,
+            title: announcement.title,
+            body: announcement.body,
+            isImportant: announcement.isImportant,
+            eventAtWib: announcement.eventAtWib,
+            targetBlocks: announcement.targetBlocks,
+            notifyAgain: notifyAgain,
+          ),
+      onCloudDeleteAnnouncement: (announcementId) =>
+          rpc.deleteAnnouncement(announcementId: announcementId),
       onCloudSubmitComplaint: (complaint) async {
         String? beforeUrl;
         AppException? photoIssue;

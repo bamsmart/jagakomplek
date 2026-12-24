@@ -7710,6 +7710,60 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Pengumuman diterbitkan. Penerima: {audience}.'**
   String announcementPublishedTo(String audience);
+
+  /// No description provided for @announcementEditTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Ubah pengumuman'**
+  String get announcementEditTitle;
+
+  /// No description provided for @announcementNotifyAgain.
+  ///
+  /// In id, this message translates to:
+  /// **'Beri tahu warga lagi'**
+  String get announcementNotifyAgain;
+
+  /// No description provided for @announcementNotifyAgainHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengumuman kembali bertanda Baru dan notifikasi dikirim lagi ke HP warga. Biarkan mati untuk perbaikan kecil.'**
+  String get announcementNotifyAgainHint;
+
+  /// No description provided for @announcementEdited.
+  ///
+  /// In id, this message translates to:
+  /// **'Perubahan disimpan.'**
+  String get announcementEdited;
+
+  /// No description provided for @announcementEditedNotified.
+  ///
+  /// In id, this message translates to:
+  /// **'Perubahan disimpan dan notifikasi dikirim lagi ke warga.'**
+  String get announcementEditedNotified;
+
+  /// No description provided for @announcementEditedNoPush.
+  ///
+  /// In id, this message translates to:
+  /// **'Perubahan disimpan, tetapi notifikasi tidak dikirim karena sudah 5 pengumuman hari ini atau acaranya sudah lewat.'**
+  String get announcementEditedNoPush;
+
+  /// No description provided for @announcementEditNeedsApproval.
+  ///
+  /// In id, this message translates to:
+  /// **'Isinya berisi link atau nomor. Perubahan ini tampil ke warga setelah pengurus lain menyetujuinya.'**
+  String get announcementEditNeedsApproval;
+
+  /// No description provided for @announcementDeleteBody.
+  ///
+  /// In id, this message translates to:
+  /// **'\"{title}\" hilang dari beranda semua warga dan tidak bisa dikembalikan.'**
+  String announcementDeleteBody(String title);
+
+  /// No description provided for @announcementDeleted.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengumuman dihapus.'**
+  String get announcementDeleted;
 }
 
 class _AppLocalizationsDelegate

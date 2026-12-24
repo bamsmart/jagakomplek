@@ -1321,5 +1321,14 @@
   "announcementRemoveTime": "Hapus waktos acara",
   "announcementTimeHint": "Eusian ngan upami aya acarana. Saatos waktosna liwat, pengumuman moal muncul deui di beranda warga.",
   "announcementEventPassed": "Atos liwat",
-  "announcementPublishedTo": "Pengumuman parantos diterbitkeun. Nu nampi: {audience}."
+  "announcementPublishedTo": "Pengumuman parantos diterbitkeun. Nu nampi: {audience}.",
+  "announcementEditTitle": "Robih pengumuman",
+  "announcementNotifyAgain": "Béjaan deui warga",
+  "announcementNotifyAgainHint": "Pengumuman janten Anyar deui sareng bewara dikirim deui ka HP warga. Ulah dihurungkeun upami ngan ngoméan saeutik.",
+  "announcementEdited": "Parobahan parantos disimpen.",
+  "announcementEditedNotified": "Parobahan parantos disimpen sareng warga parantos dibéjaan deui.",
+  "announcementEditedNoPush": "Parobahan parantos disimpen, nanging bewara teu dikirim margi dinten ieu parantos aya 5 pengumuman atanapi acarana parantos liwat.",
+  "announcementEditNeedsApproval": "Eusina aya link atanapi nomer. Parobahan ieu muncul ka warga saatos disatujuan pengurus séjén.",
+  "announcementDeleteBody": "\"{title}\" ical tina beranda sadaya warga sareng teu tiasa dibalikkeun.",
+  "announcementDeleted": "Pengumuman parantos dipupus."
 }

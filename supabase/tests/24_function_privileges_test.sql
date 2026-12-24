@@ -280,6 +280,8 @@ SELECT is(
         'my_pos_pairing_status',
         'pos_pairing_code_status',
         'publish_announcement',
+        'update_announcement',
+        'delete_announcement',
         'publish_shift_schedule',
         'record_paper_logbook_fallback',
         'record_payroll_paid',

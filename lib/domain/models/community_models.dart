@@ -232,6 +232,7 @@ class Announcement {
     this.readHouseIds = const <String>{},
     this.hasSensitiveContent = false,
     this.isHeld = false,
+    this.version = 1,
   });
 
   final String id;
@@ -257,6 +258,10 @@ class Announcement {
   /// to residents.
   final bool isHeld;
 
+  /// Goes up when an edit is sent to residents again, which makes the
+  /// announcement unread. A quiet edit keeps the version.
+  final int version;
+
   /// True once the event time is over. Ordinary announcements never pass.
   bool hasPassed(DateTime nowWib) =>
       eventAtWib != null && !eventAtWib!.isAfter(nowWib);
@@ -278,8 +283,25 @@ class Announcement {
       readHouseIds: readHouseIds ?? this.readHouseIds,
       hasSensitiveContent: hasSensitiveContent,
       isHeld: isHeld ?? this.isHeld,
+      version: version,
     );
   }
+}
+
+/// Server answer to `update_announcement`.
+@immutable
+class AnnouncementUpdateResult {
+  const AnnouncementUpdateResult({
+    this.needsApproval = false,
+    this.pushSent = false,
+  });
+
+  /// The new text holds a link or long number: residents keep seeing the old
+  /// text until a second committee member approves.
+  final bool needsApproval;
+
+  /// Residents got a notification for this edit.
+  final bool pushSent;
 }
 
 /// AB-24: server answer to `publish_announcement`.

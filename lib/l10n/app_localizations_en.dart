@@ -4591,4 +4591,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String announcementPublishedTo(String audience) {
     return 'Announcement published. Recipients: $audience.';
   }
+
+  @override
+  String get announcementEditTitle => 'Edit announcement';
+
+  @override
+  String get announcementNotifyAgain => 'Notify residents again';
+
+  @override
+  String get announcementNotifyAgainHint =>
+      'The announcement is marked New again and residents get another notification. Leave it off for small fixes.';
+
+  @override
+  String get announcementEdited => 'Changes saved.';
+
+  @override
+  String get announcementEditedNotified =>
+      'Changes saved and residents were notified again.';
+
+  @override
+  String get announcementEditedNoPush =>
+      'Changes saved, but no notification was sent because there were already 5 announcements today or the event is over.';
+
+  @override
+  String get announcementEditNeedsApproval =>
+      'The text contains a link or number. Residents see this change after another committee member approves it.';
+
+  @override
+  String announcementDeleteBody(String title) {
+    return '\"$title\" disappears from every resident’s home screen and cannot be restored.';
+  }
+
+  @override
+  String get announcementDeleted => 'Announcement deleted.';
 }
