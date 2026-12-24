@@ -89,8 +89,6 @@ class KomplekRepository extends ChangeNotifier {
     List<AppFeedbackItem> feedbackItems = const <AppFeedbackItem>[],
     List<AccountReconciliation> reconciliations =
         const <AccountReconciliation>[],
-    NotificationPreference notificationPreference =
-        const NotificationPreference(),
     this.activeEmergencyAlert,
     DateTime Function()? clock,
     this.isDemoMode = false,
@@ -145,7 +143,6 @@ class KomplekRepository extends ChangeNotifier {
        _ratedHouseMonthKeys = Set<String>.from(ratedHouseMonthAt.keys),
        _feedbackItems = List<AppFeedbackItem>.from(feedbackItems),
        _reconciliations = List<AccountReconciliation>.from(reconciliations),
-       _notificationPreference = notificationPreference,
        _joinCode = joinCode,
        _isGuardPostDevice = isGuardPostDevice,
        _invites = List<ComplexInvite>.from(invites);
@@ -584,6 +581,7 @@ class KomplekRepository extends ChangeNotifier {
         amountIdr: 200007,
         mutationDateWib: WibDateTime.wib(2026, 12, 7, 12, 39),
         description: 'TRSF E-BANKING CR 07/12 YONO 200007',
+        matchedPaymentId: 'pay_a07_des',
       ),
       BankMutationEntry(
         id: 'mut_2',
@@ -591,6 +589,7 @@ class KomplekRepository extends ChangeNotifier {
         amountIdr: 600003,
         mutationDateWib: WibDateTime.wib(2026, 12, 7, 10, 11),
         description: 'TRSF E-BANKING CR 07/12 DEWI 600003',
+        matchedPaymentId: 'pay_b03_des',
       ),
     ];
 
@@ -1495,7 +1494,6 @@ class KomplekRepository extends ChangeNotifier {
   final List<CashAdvance> _cashAdvances;
   final List<AppFeedbackItem> _feedbackItems;
   final List<AccountReconciliation> _reconciliations;
-  NotificationPreference _notificationPreference;
   bool _initialSetupLocked = false;
   int _setupCompletedSteps = 8;
 
@@ -1791,6 +1789,7 @@ class KomplekRepository extends ChangeNotifier {
   Future<AppResult<void>> Function()? _onCloudLockInitialSetup;
   Future<AppResult<void>> Function(bool whatsappReminder)?
   _onCloudUpdateNotificationPrefs;
+  Future<AppResult<void>> Function(bool enabled)? _onCloudSetAnnouncementPush;
   Future<AppResult<void>> Function(String announcementId)?
   _onCloudMarkAnnouncementRead;
   Future<AppResult<void>> Function(String assignmentId)?
@@ -2239,6 +2238,7 @@ class KomplekRepository extends ChangeNotifier {
     Future<AppResult<void>> Function()? onCloudLockInitialSetup,
     Future<AppResult<void>> Function(bool whatsappReminder)?
     onCloudUpdateNotificationPrefs,
+    Future<AppResult<void>> Function(bool enabled)? onCloudSetAnnouncementPush,
     Future<AppResult<void>> Function(String announcementId)?
     onCloudMarkAnnouncementRead,
     Future<AppResult<void>> Function(String assignmentId)?
@@ -2338,6 +2338,7 @@ class KomplekRepository extends ChangeNotifier {
     _onCloudUpdateComplexConfig = onCloudUpdateComplexConfig;
     _onCloudLockInitialSetup = onCloudLockInitialSetup;
     _onCloudUpdateNotificationPrefs = onCloudUpdateNotificationPrefs;
+    _onCloudSetAnnouncementPush = onCloudSetAnnouncementPush;
     _onCloudMarkAnnouncementRead = onCloudMarkAnnouncementRead;
     _onCloudAcknowledgeSchedule = onCloudAcknowledgeSchedule;
     _onCloudSubmitFeedback = onCloudSubmitFeedback;
@@ -2388,6 +2389,7 @@ class KomplekRepository extends ChangeNotifier {
     _payments
       ..clear()
       ..addAll(fresh._payments);
+    _matchBankMutations();
     _guards
       ..clear()
       ..addAll(fresh._guards);
@@ -2592,6 +2594,7 @@ class KomplekRepository extends ChangeNotifier {
       _payments
         ..clear()
         ..addAll(payments);
+      _matchBankMutations();
     }
     if (guards != null) {
       _guards
@@ -2853,6 +2856,16 @@ class KomplekRepository extends ChangeNotifier {
   List<House> get houses => UnmodifiableListView<House>(_houses);
   List<BankAccount> get bankAccounts =>
       UnmodifiableListView<BankAccount>(_bankAccounts);
+
+  /// Accounts money can still go in or out of, including the cash box.
+  List<BankAccount> get activeBankAccounts =>
+      _bankAccounts.where((a) => a.isActive).toList(growable: false);
+
+  /// Accounts to show with their balance: an account that was switched off
+  /// stays visible only while there is money left in it.
+  List<BankAccount> get visibleBankAccounts => _bankAccounts
+      .where((a) => a.isActive || a.balanceIdr != 0)
+      .toList(growable: false);
   List<FeeComponent> get feeComponents =>
       UnmodifiableListView<FeeComponent>(_feeComponents);
   List<BillItem> get bills => UnmodifiableListView<BillItem>(_bills);
@@ -2982,7 +2995,6 @@ class KomplekRepository extends ChangeNotifier {
       UnmodifiableListView<AppFeedbackItem>(_feedbackItems);
   List<AccountReconciliation> get reconciliations =>
       UnmodifiableListView<AccountReconciliation>(_reconciliations);
-  NotificationPreference get notificationPreference => _notificationPreference;
   bool get initialSetupLocked => _initialSetupLocked;
   LegacyMigrationSettings get legacySettings => _legacySettings;
   List<LegacyBillDispute> get legacyDisputes =>
@@ -3494,11 +3506,6 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
     return const AppSuccess<void>(null);
-  }
-
-  void updateNotificationPreferences(NotificationPreference pref) {
-    _notificationPreference = pref;
-    toggleWhatsappReminder(pref.whatsappReminder);
   }
 
   // ---------------------------------------------------------------------------
@@ -6255,51 +6262,63 @@ class KomplekRepository extends ChangeNotifier {
       );
     }
 
-    var imported = 0;
+    final rows = <({int amountIdr, String description})>[];
     for (final line in lines) {
       final parts = line.contains(';') ? line.split(';') : line.split(',');
       final amount = parseMutationAmount(parts.first);
       if (amount == null || amount <= 0) continue;
-      final desc = parts.length > 1
-          ? AppInputValidators.sanitizeText(
-              parts.sublist(1).join(' '),
-              maxLength: AppTextLimits.note,
-            )
-          : 'Mutasi CSV';
-      _bankMutations.insert(
-        0,
-        BankMutationEntry(
-          id: 'mut_${DateTime.now().microsecondsSinceEpoch}_$imported',
-          bankAccountId: bankAccountId,
-          amountIdr: amount,
-          mutationDateWib: nowWib,
-          description: desc,
-        ),
-      );
-      imported++;
+      rows.add((
+        amountIdr: amount,
+        description: parts.length > 1
+            ? AppInputValidators.sanitizeText(
+                parts.sublist(1).join(' '),
+                maxLength: AppTextLimits.note,
+              )
+            : 'Mutasi CSV',
+      ));
     }
-
-    if (imported == 0) {
+    if (rows.isEmpty) {
       return _fail(
         'NO_VALID_ROW',
         'Tidak ada baris dengan nominal yang terbaca. Contoh format: 150.123;TRSF DARI BUDI',
       );
     }
 
-    var matched = 0;
-    for (var i = 0; i < _payments.length; i++) {
-      final p = _payments[i];
-      if (p.status != PaymentStatus.pending) continue;
-      final eval = billingEngine.evaluateProofAndMutationMatch(
-        candidate: p,
-        historicalSubmissions: _payments.where((o) => o.id != p.id).toList(),
-        bankMutations: _bankMutations,
-      );
-      if (eval.mutationMatched && !p.mutationMatched) {
-        _payments[i] = p.copyWith(mutationMatched: true);
-        matched++;
-      }
+    // Baris yang sama dari impor sebelumnya dilewati: satu transfer tidak
+    // boleh dipakai mencocokkan dua pembayaran.
+    final known = <({int amountIdr, String description}), int>{};
+    for (final m in _bankMutations) {
+      if (m.bankAccountId != bankAccountId) continue;
+      final key = (amountIdr: m.amountIdr, description: m.description);
+      known[key] = (known[key] ?? 0) + 1;
     }
+    var imported = 0;
+    for (final row in rows) {
+      final seen = known[row] ?? 0;
+      if (seen > 0) {
+        known[row] = seen - 1;
+        continue;
+      }
+      _bankMutations.insert(
+        0,
+        BankMutationEntry(
+          id: 'mut_${DateTime.now().microsecondsSinceEpoch}_$imported',
+          bankAccountId: bankAccountId,
+          amountIdr: row.amountIdr,
+          mutationDateWib: nowWib,
+          description: row.description,
+        ),
+      );
+      imported++;
+    }
+    if (imported == 0) {
+      return _fail(
+        'ALREADY_IMPORTED',
+        'Semua baris mutasi ini sudah pernah diimpor.',
+      );
+    }
+
+    final matched = _matchBankMutations();
 
     _appendAudit(
       module: 'mutations',
@@ -6309,6 +6328,82 @@ class KomplekRepository extends ChangeNotifier {
     );
     notifyListeners();
     return AppSuccess((importedCount: imported, matchedCount: matched));
+  }
+
+  /// Memasangkan mutasi yang diimpor dengan pembayaran yang menunggu, satu
+  /// mutasi untuk satu pembayaran, dan mengembalikan jumlah pasangan baru.
+  ///
+  /// Mutasi hanya tersimpan di HP ini, jadi pencocokan diulang setiap kali
+  /// daftar pembayaran dimuat ulang dari server. Tanggal transfer tidak ada di
+  /// baris yang ditempel, jadi yang dibandingkan adalah rekening dan nominal.
+  int _matchBankMutations() {
+    if (_bankMutations.isEmpty) return 0;
+    var added = 0;
+    final byId = <String, int>{
+      for (var i = 0; i < _payments.length; i++) _payments[i].id: i,
+    };
+    for (var i = 0; i < _bankMutations.length; i++) {
+      final paymentIdx = byId[_bankMutations[i].matchedPaymentId];
+      if (paymentIdx == null) continue;
+      final p = _payments[paymentIdx];
+      if (p.status == PaymentStatus.rejected ||
+          p.status == PaymentStatus.reversed) {
+        // Transfernya bisa dipakai lagi oleh bukti yang dikirim ulang.
+        _bankMutations[i] = _bankMutations[i].withMatch(null);
+      } else if (!p.mutationMatched) {
+        _payments[paymentIdx] = p.copyWith(mutationMatched: true);
+      }
+    }
+
+    final open = <({String accountId, int amountIdr}), List<int>>{};
+    for (var i = 0; i < _bankMutations.length; i++) {
+      final m = _bankMutations[i];
+      if (m.matchedPaymentId != null) continue;
+      (open[(accountId: m.bankAccountId, amountIdr: m.amountIdr)] ??= <int>[])
+          .add(i);
+    }
+    for (final entry in open.entries) {
+      final waiting = <int>[
+        for (var i = 0; i < _payments.length; i++)
+          if (_payments[i].status == PaymentStatus.pending &&
+              !_payments[i].mutationMatched &&
+              _payments[i].bankAccountId == entry.key.accountId &&
+              _payments[i].totalTransferIdr == entry.key.amountIdr)
+            i,
+      ];
+      // Lebih banyak pembayaran daripada transfer: hanya yang rumahnya disebut
+      // di keterangan mutasi yang boleh dianggap cocok.
+      final needsLabel = waiting.length > entry.value.length;
+      for (final mutationIdx in entry.value) {
+        final m = _bankMutations[mutationIdx];
+        final named = waiting.indexWhere(
+          (i) => _mentionsHouse(m.description, _payments[i].houseLabel),
+        );
+        final pick = named != -1 ? named : (needsLabel ? -1 : 0);
+        if (pick == -1 || waiting.isEmpty) continue;
+        final paymentIdx = waiting.removeAt(pick);
+        _payments[paymentIdx] = _payments[paymentIdx].copyWith(
+          mutationMatched: true,
+        );
+        _bankMutations[mutationIdx] = m.withMatch(_payments[paymentIdx].id);
+        added++;
+      }
+    }
+    return added;
+  }
+
+  /// True bila [description] menyebut rumah [houseLabel], misalnya "A12",
+  /// "A-12", atau "A 12" untuk rumah A-12.
+  static bool _mentionsHouse(String description, String houseLabel) {
+    final dash = houseLabel.lastIndexOf('-');
+    if (dash <= 0) return false;
+    final block = RegExp.escape(houseLabel.substring(0, dash).trim());
+    final number = houseLabel.substring(dash + 1).trim();
+    final digits = number.replaceFirst(RegExp('^0+(?=.)'), '');
+    return RegExp(
+      '(^|[^A-Z0-9])$block[ ./-]*0*${RegExp.escape(digits)}([^A-Z0-9]|\$)',
+      caseSensitive: false,
+    ).hasMatch(description);
   }
 
   /// Bulan terakhir yang tagihan IPL rutinnya sudah terbit (0031), atau null
@@ -10124,6 +10219,52 @@ class KomplekRepository extends ChangeNotifier {
     return at.isBefore(deadline);
   }
 
+  /// Skor warga aktif rumah aktif untuk bulan berjalan. Hanya menghitung yang
+  /// benar-benar tercatat; kehadiran kegiatan belum dicatat aplikasi, jadi
+  /// belum memberi poin.
+  CitizenActivenessScore get currentHouseActiveness {
+    final house = currentHouse;
+    final period = BillingMonth.fromWib(nowWib);
+    return financeEngine.calculateCitizenActiveness(
+      house: house,
+      periodMonth: period,
+      ratedAllGuardsInWindow: hasRatedGuardsThisPeriod,
+      ratedWithinFirst24Hours: ratedGuardsWithinFirst24Hours,
+      ratingCompletedAtWib: guardRatingCompletedAtWib,
+      houseComplaintsInMonth: <Complaint>[
+        for (final c in _complaints)
+          if (c.houseId == house.id &&
+              c.createdAtWib.year == period.year &&
+              c.createdAtWib.month == period.month)
+            c,
+      ],
+      paidDuesByTenth: _paidByTenth(house.id, period),
+      attendedEventsCount: 0,
+      isCommitteeHouse: _currentUser.hasCommitteeRole,
+      recentWonMonths: const <BillingMonth>[],
+      config: _config,
+    );
+  }
+
+  /// Tagihan [month] lunas dengan pembayaran paling lambat tanggal 10. Lunas
+  /// tanpa pembayaran yang tercatat (misalnya dari saldo) dianggap tepat waktu.
+  bool _paidByTenth(String houseId, BillingMonth month) {
+    if (houseStatusForMonth(houseId, month) != BillStatus.paid) return false;
+    final lastDay = DateTime.utc(month.year, month.month, 10);
+    for (final p in _payments) {
+      if (p.houseId != houseId ||
+          p.status != PaymentStatus.approved ||
+          !p.months.contains(month)) {
+        continue;
+      }
+      final at = p.paidAtDateWib ?? p.submittedAtWib;
+      if (DateTime.utc(at.year, at.month, at.day).isAfter(lastDay)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /// Resolves aggregate status for a house in a specific [month].
   ///
   /// O(1) after the first call per month: statuses for all houses are indexed
@@ -11428,7 +11569,7 @@ class KomplekRepository extends ChangeNotifier {
   void createLogbookEntry({
     required String guardName,
     required String notes,
-    required String inventorySummary,
+    String inventorySummary = '',
   }) {
     final entry = LogbookEntry(
       id: 'log_${DateTime.now().microsecondsSinceEpoch}',
@@ -11492,30 +11633,44 @@ class KomplekRepository extends ChangeNotifier {
   }
 
   void toggleWhatsappReminder(bool enabled) {
-    _currentUser = UserAccount(
-      id: _currentUser.id,
-      complexId: _currentUser.complexId,
-      fullName: _currentUser.fullName,
-      phone: _currentUser.phone,
-      email: _currentUser.email,
-      primaryRole: _currentUser.primaryRole,
-      houseIds: _currentUser.houseIds,
-      committeePositions: _currentUser.committeePositions,
-      isApproved: _currentUser.isApproved,
-      whatsappReminderEnabled: enabled,
+    _saveOwnPreference(
+      (user, value) => user.copyWith(whatsappReminderEnabled: value),
+      _onCloudUpdateNotificationPrefs,
+      enabled,
     );
-    notifyListeners();
+  }
 
-    final cloudFn = _onCloudUpdateNotificationPrefs;
-    if (cloudFn != null && !isDemoMode) {
-      unawaited(
-        cloudFn(enabled).then((res) {
-          if (res.isFailure) {
-            _reportCloudWriteFailure(res.errorOrNull!);
-          }
-        }),
-      );
-    }
+  /// Mengatur apakah pengumuman pengurus dikirim ke HP warga ini.
+  void setAnnouncementPush(bool enabled) {
+    _saveOwnPreference(
+      (user, value) => user.copyWith(announcementPushEnabled: value),
+      _onCloudSetAnnouncementPush,
+      enabled,
+    );
+  }
+
+  /// Shows the switch right away and puts it back when saving fails, so the
+  /// screen never claims a choice the server does not have.
+  void _saveOwnPreference(
+    UserAccount Function(UserAccount user, bool value) apply,
+    Future<AppResult<void>> Function(bool enabled)? cloudFn,
+    bool enabled,
+  ) {
+    final userId = _currentUser.id;
+    _currentUser = apply(_currentUser, enabled);
+    notifyListeners();
+    if (cloudFn == null || isDemoMode) return;
+    final epoch = _remoteHydrationEpoch;
+    unawaited(
+      cloudFn(enabled).then((res) {
+        if (res.isSuccess) return;
+        if (_remoteHydrationEpoch == epoch && _currentUser.id == userId) {
+          _currentUser = apply(_currentUser, !enabled);
+          notifyListeners();
+        }
+        _reportCloudWriteFailure(res.errorOrNull!);
+      }),
+    );
   }
 
   /// Sends the queue through the session, which retries later when sending

@@ -18,6 +18,7 @@ import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
+import 'package:jaga_komplek/ui/core/widgets/note_dialog.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_legacy_migration_view.dart';
@@ -460,17 +461,35 @@ class _AdminHousesResidentsSectionState
                       TextButton(
                         onPressed: mergeTargetId == null
                             ? null
-                            : () {
+                            : () async {
+                                final targetId = mergeTargetId!;
+                                final targetLabel = widget.repository.houses
+                                    .where((h) => h.id == targetId)
+                                    .firstOrNull
+                                    ?.displayLabel;
+                                final ok = await askConfirm(
+                                  ctx,
+                                  title:
+                                      'Gabungkan ${house.displayLabel} ke ${targetLabel ?? '-'}?',
+                                  message:
+                                      'Rumah ${house.displayLabel} tidak ditagih sendiri lagi dan mengikuti iuran rumah ${targetLabel ?? '-'}. Penggabungan tidak bisa dibatalkan dari aplikasi.',
+                                  confirmLabel: 'Gabungkan',
+                                );
+                                if (!ok || !ctx.mounted || !context.mounted) {
+                                  return;
+                                }
                                 final res = widget.repository.mergeHouses(
                                   childHouseId: house.id,
-                                  targetHouseId: mergeTargetId!,
+                                  targetHouseId: targetId,
                                 );
                                 Navigator.of(ctx).pop();
                                 _showMessage(
                                   context,
                                   res.isFailure
                                       ? res.errorOrNull!.message
-                                      : 'Rumah digabungkan.',
+                                      : widget.repository.isDemoMode
+                                      ? 'Rumah digabungkan.'
+                                      : 'Penggabungan dikirim. Bila ada pengurus lain, menunggu persetujuannya dulu.',
                                   isError: res.isFailure,
                                 );
                               },
@@ -1048,6 +1067,7 @@ class AdminDuesAndMutationsSection extends StatefulWidget {
 
 class _AdminDuesAndMutationsSectionState
     extends State<AdminDuesAndMutationsSection> {
+  String? _mutationAccountId;
   // TA-05: contoh mutasi hanya di mode demo; komplek nyata mulai kosong.
   late final TextEditingController _csvCtrl = TextEditingController(
     text: widget.repository.isDemoMode
@@ -1177,6 +1197,12 @@ class _AdminDuesAndMutationsSectionState
   Widget build(BuildContext context) {
     final components = widget.repository.feeComponents;
     final mutations = widget.repository.bankMutations;
+    final mutationAccounts = widget.repository.bankAccounts
+        .where((a) => !a.isCashRegister && a.isActive)
+        .toList();
+    final accountId = mutationAccounts.any((a) => a.id == _mutationAccountId)
+        ? _mutationAccountId
+        : mutationAccounts.firstOrNull?.id;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1192,10 +1218,34 @@ class _AdminDuesAndMutationsSectionState
               ),
               const SizedBox(height: 4),
               Text(
-                'Format: nominal;keterangan per baris. Otomatis mencocokkan kode unik pembayaran warga.',
+                mutationAccounts.isEmpty
+                    ? 'Tambahkan rekening bank komplek dulu di menu Keuangan & laporan.'
+                    : 'Format: nominal;keterangan per baris. Pembayaran yang nominalnya sama ditandai "Cocok mutasi" di HP ini.',
                 style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 10),
+              if (mutationAccounts.length > 1) ...<Widget>[
+                DropdownButtonFormField<String>(
+                  key: const ValueKey<String>('import_mutations_account'),
+                  initialValue: accountId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: context.l10n.fieldSelectAccount,
+                  ),
+                  items: <DropdownMenuItem<String>>[
+                    for (final a in mutationAccounts)
+                      DropdownMenuItem<String>(
+                        value: a.id,
+                        child: Text(
+                          '${a.bankName} · ${a.holderName}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() => _mutationAccountId = v),
+                ),
+                const SizedBox(height: 10),
+              ],
               TextField(
                 controller: _csvCtrl,
                 inputFormatters: AppInputFormatters.csv,
@@ -1212,21 +1262,24 @@ class _AdminDuesAndMutationsSectionState
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.action,
                 ),
-                onPressed: () {
-                  final res = widget.repository.importBankMutationsCsv(
-                    bankAccountId: 'acc_bca_rina',
-                    csvText: _csvCtrl.text,
-                  );
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        res.isFailure
-                            ? res.errorOrNull!.message
-                            : '${res.valueOrNull!.importedCount} mutasi diimpor · ${res.valueOrNull!.matchedCount} cocok otomatis.',
-                      ),
-                    ),
-                  );
-                },
+                onPressed: accountId == null
+                    ? null
+                    : () {
+                        final res = widget.repository.importBankMutationsCsv(
+                          bankAccountId: accountId,
+                          csvText: _csvCtrl.text,
+                        );
+                        if (res.isSuccess) _csvCtrl.clear();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              res.isFailure
+                                  ? res.errorOrNull!.message
+                                  : '${res.valueOrNull!.importedCount} mutasi diimpor · ${res.valueOrNull!.matchedCount} cocok otomatis.',
+                            ),
+                          ),
+                        );
+                      },
                 icon: const Icon(Icons.upload_file, size: 18),
                 label: const Text('Impor & cocokkan mutasi'),
               ),

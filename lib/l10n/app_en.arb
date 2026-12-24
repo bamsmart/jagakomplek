@@ -956,7 +956,7 @@
   "cpRequestReverseDialogTitle": "Request reversal for {house}?",
   "cpOver24hApprovalBadge": "Past 24 hours · Needs another officer",
   "cpApprovalBadgeReverseOver24h": "Payment reversal >24 hours",
-  "cpApprovalBadgeOverpayment": "Overpayment credit (AB-08)",
+  "cpApprovalBadgeOverpayment": "Overpayment credit",
   "cpRecordedByWaBadge": "Recorded by {name} · Transfer via WhatsApp",
   "cpRecordedByCashBadge": "Recorded in cash by {name}",
   "cpViewTransferProofBtn": "View transfer proof",

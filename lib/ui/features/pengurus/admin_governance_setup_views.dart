@@ -51,7 +51,6 @@ class _AdminComplaintsAnnouncementsSectionState
   bool _photoReviewOnly = false;
   final _annTitleCtrl = TextEditingController();
   final _annBodyCtrl = TextEditingController();
-  String _audience = 'Semua warga';
   bool _important = false;
 
   @override
@@ -470,22 +469,6 @@ class _AdminComplaintsAnnouncementsSectionState
                   ),
                 ),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children:
-                      <String>[
-                        'Semua warga',
-                        'Blok A',
-                        'Blok B',
-                        'Pemilik saja',
-                      ].map((aud) {
-                        return ChoiceChip(
-                          label: Text(aud),
-                          selected: _audience == aud,
-                          onSelected: (_) => setState(() => _audience = aud),
-                        );
-                      }).toList(),
-                ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(context.l10n.markImportantAnnouncement),
@@ -516,7 +499,7 @@ class _AdminComplaintsAnnouncementsSectionState
                               final res = repo.publishAnnouncement(
                                 title: _annTitleCtrl.text,
                                 body: _annBodyCtrl.text,
-                                audienceLabel: _audience,
+                                audienceLabel: 'Semua warga',
                                 isImportant: _important,
                               );
                               if (res.isFailure) {
@@ -535,7 +518,7 @@ class _AdminComplaintsAnnouncementsSectionState
                                 // pengurus lain dulu.
                                 res.valueOrNull!.hasSensitiveContent
                                     ? 'Pengumuman berisi link atau nomor. Bila ada pengurus inti lain, pengumuman baru dikirim ke warga setelah salah satu dari mereka menyetujuinya.'
-                                    : 'Pengumuman diterbitkan ke $_audience.',
+                                    : 'Pengumuman diterbitkan ke semua warga.',
                               );
                             },
                       icon: const Icon(Icons.campaign, size: 18),
@@ -1097,11 +1080,6 @@ class _AdminSystemAndSetupSectionState
                 usedText:
                     'Est. ${(driveYearlyMbEst / 1024).toStringAsFixed(1)} GB / tahun',
                 progress: driveProgress,
-              ),
-              const _QuotaBar(
-                label: 'Cloudflare Pages / Bandwidth Web',
-                usedText: 'Rp0 / bulan · Aman',
-                progress: 0.04,
               ),
               const SizedBox(height: 6),
               Container(

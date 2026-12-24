@@ -122,7 +122,7 @@ class _AdminFinanceReportsSectionState
 
   void _openExpenseDialog(BuildContext context) {
     final repo = widget.repository;
-    if (repo.bankAccounts.isEmpty) {
+    if (repo.activeBankAccounts.isEmpty) {
       _showMessage(
         context,
         'Belum ada rekening atau kas tunai yang terdaftar.',
@@ -132,7 +132,7 @@ class _AdminFinanceReportsSectionState
     }
     final amountCtrl = TextEditingController();
     final descCtrl = TextEditingController();
-    String selectedAccId = repo.bankAccounts.first.id;
+    String selectedAccId = repo.activeBankAccounts.first.id;
     String category = 'Operasional pos';
     final formKey = GlobalKey<FormState>();
     Uint8List? receiptPhotoBytes;
@@ -162,7 +162,7 @@ class _AdminFinanceReportsSectionState
                         decoration: InputDecoration(
                           labelText: ctx.l10n.fieldFromAccount,
                         ),
-                        items: repo.bankAccounts
+                        items: repo.activeBankAccounts
                             .map(
                               (a) => DropdownMenuItem<String>(
                                 value: a.id,
@@ -334,7 +334,7 @@ class _AdminFinanceReportsSectionState
 
   void _openOtherIncomeDialog(BuildContext context) {
     final repo = widget.repository;
-    if (repo.bankAccounts.isEmpty) {
+    if (repo.activeBankAccounts.isEmpty) {
       _showMessage(
         context,
         'Belum ada rekening atau kas tunai yang terdaftar.',
@@ -345,7 +345,7 @@ class _AdminFinanceReportsSectionState
     final formKey = GlobalKey<FormState>();
     final amountCtrl = TextEditingController();
     final descCtrl = TextEditingController();
-    String selectedAccId = repo.bankAccounts.first.id;
+    String selectedAccId = repo.activeBankAccounts.first.id;
     String category = 'Sumbangan warga';
 
     showDialog<void>(
@@ -367,7 +367,7 @@ class _AdminFinanceReportsSectionState
                     decoration: InputDecoration(
                       labelText: ctx.l10n.fieldDestinationAccount,
                     ),
-                    items: repo.bankAccounts
+                    items: repo.activeBankAccounts
                         .map(
                           (a) => DropdownMenuItem<String>(
                             value: a.id,
@@ -479,10 +479,10 @@ class _AdminFinanceReportsSectionState
 
   void _openTransferDialog(BuildContext context) {
     final repo = widget.repository;
-    if (repo.bankAccounts.length < 2) return;
+    if (repo.activeBankAccounts.length < 2) return;
     final formKey = GlobalKey<FormState>();
-    String fromId = repo.bankAccounts.last.id;
-    String toId = repo.bankAccounts.first.id;
+    String fromId = repo.activeBankAccounts.last.id;
+    String toId = repo.activeBankAccounts.first.id;
     final amountCtrl = TextEditingController();
     final noteCtrl = TextEditingController(text: 'Setor kas tunai ke rekening');
 
@@ -505,7 +505,7 @@ class _AdminFinanceReportsSectionState
                     decoration: InputDecoration(
                       labelText: ctx.l10n.fieldFromAccount,
                     ),
-                    items: repo.bankAccounts
+                    items: repo.activeBankAccounts
                         .map(
                           (a) => DropdownMenuItem<String>(
                             value: a.id,
@@ -523,7 +523,7 @@ class _AdminFinanceReportsSectionState
                     decoration: InputDecoration(
                       labelText: ctx.l10n.fieldToAccount,
                     ),
-                    items: repo.bankAccounts
+                    items: repo.activeBankAccounts
                         .map(
                           (a) => DropdownMenuItem<String>(
                             value: a.id,
@@ -607,7 +607,7 @@ class _AdminFinanceReportsSectionState
 
   void _openReconcileDialog(BuildContext context) {
     final repo = widget.repository;
-    if (repo.bankAccounts.isEmpty) {
+    if (repo.activeBankAccounts.isEmpty) {
       _showMessage(
         context,
         'Belum ada rekening atau kas tunai yang terdaftar.',
@@ -616,9 +616,11 @@ class _AdminFinanceReportsSectionState
       return;
     }
     final formKey = GlobalKey<FormState>();
-    String accountId = repo.bankAccounts.first.id;
+    String accountId = repo.activeBankAccounts.first.id;
     final balCtrl = TextEditingController(
-      text: RupiahFormatter.formatDigits(repo.bankAccounts.first.balanceIdr),
+      text: RupiahFormatter.formatDigits(
+        repo.activeBankAccounts.first.balanceIdr,
+      ),
     );
     final noteCtrl = TextEditingController();
     Uint8List? cashPhotoBytes;
@@ -643,7 +645,7 @@ class _AdminFinanceReportsSectionState
                       decoration: InputDecoration(
                         labelText: ctx.l10n.fieldSelectAccount,
                       ),
-                      items: repo.bankAccounts
+                      items: repo.activeBankAccounts
                           .map(
                             (a) => DropdownMenuItem<String>(
                               value: a.id,
@@ -653,7 +655,7 @@ class _AdminFinanceReportsSectionState
                           .toList(),
                       onChanged: (v) {
                         if (v != null) {
-                          final acc = repo.bankAccounts
+                          final acc = repo.activeBankAccounts
                               .where((a) => a.id == v)
                               .firstOrNull;
                           if (acc == null) return;
@@ -861,7 +863,7 @@ class _AdminFinanceReportsSectionState
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 8),
-                for (final acc in repo.bankAccounts)
+                for (final acc in repo.visibleBankAccounts)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Row(

@@ -136,6 +136,11 @@ class _AdminLegacyMigrationViewState extends State<AdminLegacyMigrationView> {
       if (b.origin == BillOrigin.legacyArrears) b.month,
   };
 
+  BillItem? _savedArrears(String houseId, BillingMonth m) => _repo
+      .legacyBillsForHouse(houseId)
+      .where((b) => b.month == m && b.origin == BillOrigin.legacyArrears)
+      .firstOrNull;
+
   Set<BillingMonth> _monthsFor(String houseId) =>
       _draft[houseId] ?? _savedMonths(houseId);
 
@@ -160,6 +165,8 @@ class _AdminLegacyMigrationViewState extends State<AdminLegacyMigrationView> {
   }
 
   Future<void> _editCellAmount(String houseId, BillingMonth m) async {
+    // A month that already has money on it is changed from its history only.
+    if (_isLockedCell(houseId, m)) return;
     final l10n = context.l10n;
     final existing = _repo
         .legacyBillsForHouse(houseId)
@@ -460,7 +467,11 @@ class _AdminLegacyMigrationViewState extends State<AdminLegacyMigrationView> {
     for (final e in _draft.entries) {
       for (final m in e.value) {
         draftMonths++;
-        draftIdr += _cellAmount['${e.key}|$m'] ?? _rate ?? 0;
+        draftIdr +=
+            _cellAmount['${e.key}|$m'] ??
+            _savedArrears(e.key, m)?.amountIdr ??
+            _rate ??
+            0;
       }
     }
     return AppSurfaceCard(

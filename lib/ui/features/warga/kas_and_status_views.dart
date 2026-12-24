@@ -93,7 +93,7 @@ class ComplexCashView extends StatelessWidget {
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
-                    children: repository.bankAccounts.map((acc) {
+                    children: repository.visibleBankAccounts.map((acc) {
                       return Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,

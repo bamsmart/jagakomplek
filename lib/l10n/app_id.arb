@@ -1538,7 +1538,7 @@
   },
   "cpOver24hApprovalBadge": "Lewat 24 jam · Perlu pengurus lain",
   "cpApprovalBadgeReverseOver24h": "Pembatalan pembayaran >24 jam",
-  "cpApprovalBadgeOverpayment": "Kelebihan bayar (AB-08)",
+  "cpApprovalBadgeOverpayment": "Kelebihan bayar",
   "cpRecordedByWaBadge": "Dicatat oleh {name} · Transfer via WhatsApp",
   "@cpRecordedByWaBadge": {
     "placeholders": { "name": { "type": "String" } }

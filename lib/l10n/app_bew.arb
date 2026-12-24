@@ -968,7 +968,7 @@
   "cpRequestReverseDialogTitle": "Ajuin pembatalan {house}?",
   "cpOver24hApprovalBadge": "Lewat 24 jam · Perlu pengurus laen",
   "cpApprovalBadgeReverseOver24h": "Pembatalan bayaran >24 jam",
-  "cpApprovalBadgeOverpayment": "Lebih bayar (AB-08)",
+  "cpApprovalBadgeOverpayment": "Lebih bayar",
   "cpRecordedByWaBadge": "Dicatet ame {name} · Transfer lewat WhatsApp",
   "cpRecordedByCashBadge": "Dicatet tunai ame {name}",
   "cpViewTransferProofBtn": "Liat bukti transfer",

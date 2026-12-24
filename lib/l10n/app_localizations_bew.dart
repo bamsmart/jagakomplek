@@ -3310,7 +3310,7 @@ class AppLocalizationsBew extends AppLocalizations {
   String get cpApprovalBadgeReverseOver24h => 'Pembatalan bayaran >24 jam';
 
   @override
-  String get cpApprovalBadgeOverpayment => 'Lebih bayar (AB-08)';
+  String get cpApprovalBadgeOverpayment => 'Lebih bayar';
 
   @override
   String cpRecordedByWaBadge(String name) {

@@ -3314,7 +3314,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cpApprovalBadgeReverseOver24h => 'Payment reversal >24 hours';
 
   @override
-  String get cpApprovalBadgeOverpayment => 'Overpayment credit (AB-08)';
+  String get cpApprovalBadgeOverpayment => 'Overpayment credit';
 
   @override
   String cpRecordedByWaBadge(String name) {

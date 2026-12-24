@@ -1921,6 +1921,8 @@ class AppSession extends ChangeNotifier {
       onCloudLockInitialSetup: () => rpc.lockInitialSetup(),
       onCloudUpdateNotificationPrefs: (whatsappReminder) =>
           rpc.updateNotificationPreferences(whatsappReminder: whatsappReminder),
+      onCloudSetAnnouncementPush: (enabled) =>
+          rpc.setAnnouncementPush(enabled: enabled),
       onCloudMarkAnnouncementRead: (announcementId) =>
           rpc.markAnnouncementRead(announcementId: announcementId),
       onCloudAcknowledgeSchedule: (assignmentId) =>

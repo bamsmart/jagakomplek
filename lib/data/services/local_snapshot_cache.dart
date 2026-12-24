@@ -53,6 +53,7 @@ class LocalSnapshotCache {
           'primary_role': profile.primaryRole,
           'is_approved': profile.isApproved,
           'whatsapp_reminder_enabled': profile.whatsappReminderEnabled,
+          'announcement_push_enabled': profile.announcementPushEnabled,
           'house_ids': profile.houseIds,
           'committee_roles': profile.committeeRoles,
           'guard_id': profile.guardId,

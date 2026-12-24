@@ -457,39 +457,6 @@ class AuditLogEntry {
 }
 
 @immutable
-class NotificationPreference {
-  const NotificationPreference({
-    this.announcements = true,
-    this.patrolReports = false,
-    this.guestAlerts = true,
-    this.packages = true,
-    this.whatsappReminder = true,
-  });
-
-  final bool announcements;
-  final bool patrolReports;
-  final bool guestAlerts;
-  final bool packages;
-  final bool whatsappReminder;
-
-  NotificationPreference copyWith({
-    bool? announcements,
-    bool? patrolReports,
-    bool? guestAlerts,
-    bool? packages,
-    bool? whatsappReminder,
-  }) {
-    return NotificationPreference(
-      announcements: announcements ?? this.announcements,
-      patrolReports: patrolReports ?? this.patrolReports,
-      guestAlerts: guestAlerts ?? this.guestAlerts,
-      packages: packages ?? this.packages,
-      whatsappReminder: whatsappReminder ?? this.whatsappReminder,
-    );
-  }
-}
-
-@immutable
 class AppFeedbackItem {
   const AppFeedbackItem({
     required this.id,

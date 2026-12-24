@@ -23,6 +23,23 @@ bool openUrlOnWeb(String url) {
   }
 }
 
+@JS('navigator.maxTouchPoints')
+external JSNumber? get _jsMaxTouchPoints;
+
+/// Opens the phone app with [phone] filled in. Returns false on devices
+/// without a touch screen (a laptop has no dialer to open).
+bool openDialerOnWeb(String phone) {
+  try {
+    if ((_jsMaxTouchPoints?.toDartInt ?? 0) < 1) return false;
+    final digits = phone.replaceAll(RegExp('[^0-9+]'), '');
+    if (digits.isEmpty) return false;
+    _jsWindowOpen('tel:$digits'.toJS, '_self'.toJS);
+    return true;
+  } on Object {
+    return false;
+  }
+}
+
 /// Triggers a browser file download via `Blob` + `<a download>` in
 /// `web/media_capture.js`.
 bool downloadBytesOnWeb({

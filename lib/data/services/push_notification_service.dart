@@ -486,6 +486,14 @@ class PushNotificationService {
       }
     });
 
+    if (onNotificationRoute != null) {
+      listenWebNotificationTaps((data) {
+        if (_disposed) return;
+        final route = PushRouteResolver.resolveRoute(data);
+        if (route != null) onNotificationRoute(route);
+      });
+    }
+
     try {
       final initialMsg = await _messaging.getInitialMessage();
       if (initialMsg != null && onNotificationRoute != null) {
@@ -1003,6 +1011,7 @@ class PushNotificationService {
     await _tokenRefreshSub?.cancel();
     await _foregroundMsgSub?.cancel();
     await _openedAppSub?.cancel();
+    listenWebNotificationTaps(null);
     await _foregroundMessageController.close();
     _tokenNotifier.dispose();
   }

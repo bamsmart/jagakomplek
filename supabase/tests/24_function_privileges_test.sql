@@ -209,6 +209,8 @@ SELECT is(
         'register_tenant',
         'remove_vehicle',
         'set_my_house',
+        -- 0136: hanya mengubah sakelar milik akun sendiri
+        'set_announcement_push',
         'submit_house_watch',
         'update_house_details',
         'update_house_status',

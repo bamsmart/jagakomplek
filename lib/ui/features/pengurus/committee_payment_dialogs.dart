@@ -1605,7 +1605,7 @@ class _RecordCommitteePaymentSheetState
     if (parsedAmount > selectedTotalDue) {
       final surplus = parsedAmount - selectedTotalDue;
       return 'Lebih bayar ${RupiahFormatter.format(surplus, withSpace: true)} '
-          '— sisa masuk saldo kredit rumah (AB-08 bila besar).';
+          '— sisa masuk saldo kredit rumah.';
     }
     return 'Pas dengan total ${_selectedMonths.length} bulan '
         '(${RupiahFormatter.format(selectedTotalDue, withSpace: true)}).';
@@ -1699,7 +1699,7 @@ Future<CommitteeReversalOutcome?> showReverseCommitteePaymentDialog({
                       ? 'Pencatatan ${RupiahFormatter.format(payment.totalTransferIdr, withSpace: true)} '
                             '(${payment.months.map((m) => m.shortLabel).join(', ')}) '
                             'sudah lewat 24 jam. Usulan pembatalan akan masuk ke '
-                            'antrean Persetujuan Keuangan (AB-26) untuk disetujui '
+                            'antrean Persetujuan Keuangan untuk disetujui '
                             'pengurus inti lain.'
                       : 'Nominal ${RupiahFormatter.format(payment.totalTransferIdr, withSpace: true)} '
                             '(${payment.months.map((m) => m.shortLabel).join(', ')}) '
@@ -2064,7 +2064,7 @@ class _HouseCommitteePaymentsSectionState
                         widget.onShowMessage?.call(
                           outcome.pendingApproval
                               ? 'Usulan pembatalan Rumah ${widget.house.displayLabel} '
-                                    'dikirim ke Persetujuan Keuangan (AB-26).'
+                                    'dikirim ke Persetujuan Keuangan.'
                               : 'Pencatatan pembayaran Rumah ${widget.house.displayLabel} '
                                     'dibatalkan.',
                         );

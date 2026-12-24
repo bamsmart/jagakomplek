@@ -640,6 +640,7 @@ final class SupabaseSnapshotHydrator {
           .toList(),
       isApproved: profile.isApproved,
       whatsappReminderEnabled: profile.whatsappReminderEnabled,
+      announcementPushEnabled: profile.announcementPushEnabled,
       auditorCanManage: snapshot.configurations['auditor_can_manage'] == true,
     );
 

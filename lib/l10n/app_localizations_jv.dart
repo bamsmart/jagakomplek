@@ -3317,7 +3317,7 @@ class AppLocalizationsJv extends AppLocalizations {
   String get cpApprovalBadgeReverseOver24h => 'Pembatalan pembayaran >24 jam';
 
   @override
-  String get cpApprovalBadgeOverpayment => 'Langkung bayar (AB-08)';
+  String get cpApprovalBadgeOverpayment => 'Langkung bayar';
 
   @override
   String cpRecordedByWaBadge(String name) {

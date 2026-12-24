@@ -170,6 +170,14 @@ self.addEventListener('notificationclick', function (event) {
             return client.navigate(targetUrl).then(function (navigated) {
               return navigated ? navigated.focus() : client.focus();
             }).catch(function () {
+              // This worker has its own scope, so it never controls the app
+              // page and navigate() is refused. Ask the page to open the
+              // right screen instead (see push_foreground.js).
+              client.postMessage({
+                type: 'jk-notification-tap',
+                path: targetPath,
+                data: event.notification.data || {}
+              });
               return client.focus();
             });
           }

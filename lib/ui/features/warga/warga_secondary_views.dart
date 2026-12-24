@@ -1116,24 +1116,7 @@ class CitizenActivenessView extends StatelessWidget {
   Widget build(BuildContext context) {
     final house = repository.currentHouse;
     final period = BillingMonth.fromWib(repository.nowWib);
-    final isPaidCurrentMonth =
-        repository.houseStatusForMonth(house.id, period) == BillStatus.paid;
-    final rated = repository.hasRatedGuardsThisPeriod;
-    final score = repository.financeEngine.calculateCitizenActiveness(
-      house: house,
-      periodMonth: period,
-      ratedAllGuardsInWindow: rated,
-      ratedWithinFirst24Hours: repository.ratedGuardsWithinFirst24Hours,
-      ratingCompletedAtWib: repository.guardRatingCompletedAtWib,
-      houseComplaintsInMonth: repository.complaints
-          .where((c) => c.houseId == house.id)
-          .toList(),
-      paidDuesByTenth: isPaidCurrentMonth,
-      attendedEventsCount: 1,
-      isCommitteeHouse: repository.currentUser.hasCommitteeRole,
-      recentWonMonths: const <BillingMonth>[],
-      config: repository.config,
-    );
+    final score = repository.currentHouseActiveness;
 
     return WargaShell(
       nav: nav,

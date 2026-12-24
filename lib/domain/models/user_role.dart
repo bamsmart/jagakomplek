@@ -82,6 +82,7 @@ class UserAccount {
     this.committeePositions = const <CommitteePosition>[],
     this.isApproved = true,
     this.whatsappReminderEnabled = true,
+    this.announcementPushEnabled = true,
     this.auditorCanManage = false,
   });
 
@@ -112,6 +113,8 @@ class UserAccount {
           isApproved: json['isApproved'] as bool? ?? true,
           whatsappReminderEnabled:
               json['whatsappReminderEnabled'] as bool? ?? true,
+          announcementPushEnabled:
+              json['announcementPushEnabled'] as bool? ?? true,
           auditorCanManage: json['auditorCanManage'] as bool? ?? false,
         ),
       _ => throw const FormatException('Payload UserAccount tidak valid'),
@@ -128,6 +131,9 @@ class UserAccount {
   final List<CommitteePosition> committeePositions;
   final bool isApproved;
   final bool whatsappReminderEnabled;
+
+  /// Pengumuman dikirim sebagai notifikasi ke HP (`0136`).
+  final bool announcementPushEnabled;
 
   /// F-11: mirrors [ComplexConfig.auditorCanManage] for the active complex.
   final bool auditorCanManage;
@@ -157,6 +163,7 @@ class UserAccount {
     List<CommitteePosition>? committeePositions,
     bool? isApproved,
     bool? whatsappReminderEnabled,
+    bool? announcementPushEnabled,
     bool? auditorCanManage,
   }) {
     return UserAccount(
@@ -171,6 +178,8 @@ class UserAccount {
       isApproved: isApproved ?? this.isApproved,
       whatsappReminderEnabled:
           whatsappReminderEnabled ?? this.whatsappReminderEnabled,
+      announcementPushEnabled:
+          announcementPushEnabled ?? this.announcementPushEnabled,
       auditorCanManage: auditorCanManage ?? this.auditorCanManage,
     );
   }
@@ -186,6 +195,7 @@ class UserAccount {
     'committeePositions': committeePositions.map((p) => p.name).toList(),
     'isApproved': isApproved,
     'whatsappReminderEnabled': whatsappReminderEnabled,
+    'announcementPushEnabled': announcementPushEnabled,
     'auditorCanManage': auditorCanManage,
   };
 }

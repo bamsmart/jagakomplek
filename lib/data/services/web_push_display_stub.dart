@@ -7,3 +7,8 @@ void showWebForegroundNotification({
 
 /// Only the web build registers a messaging service worker.
 Future<bool> ensureWebMessagingServiceWorker() async => true;
+
+/// Non-web taps arrive through `onMessageOpenedApp`.
+void listenWebNotificationTaps(
+  void Function(Map<String, dynamic> data)? onTap,
+) {}

@@ -5609,7 +5609,7 @@ abstract class AppLocalizations {
   /// No description provided for @cpApprovalBadgeOverpayment.
   ///
   /// In id, this message translates to:
-  /// **'Kelebihan bayar (AB-08)'**
+  /// **'Kelebihan bayar'**
   String get cpApprovalBadgeOverpayment;
 
   /// No description provided for @cpRecordedByWaBadge.

@@ -60,3 +60,23 @@ Future<bool> ensureWebMessagingServiceWorker() async {
     return false;
   }
 }
+
+@JS('jkOnNotificationTap')
+external set _jkOnNotificationTap(JSFunction? handler);
+
+/// Calls [onTap] with the push `data` when a notification is tapped while the
+/// PWA is already open. Pass null to stop listening.
+void listenWebNotificationTaps(
+  void Function(Map<String, dynamic> data)? onTap,
+) {
+  _jkOnNotificationTap = onTap == null
+      ? null
+      : ((JSString dataJson) {
+          try {
+            final decoded = jsonDecode(dataJson.toDart);
+            if (decoded is Map) onTap(Map<String, dynamic>.from(decoded));
+          } on FormatException catch (err) {
+            debugPrint('Skip notification tap: $err');
+          }
+        }).toJS;
+}

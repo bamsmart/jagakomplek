@@ -12,3 +12,6 @@ Future<Uint8List?> pickFileBytesOnWeb({required String accept}) async => null;
 
 /// Non-web stub for opening a page in a new tab.
 bool openUrlOnWeb(String url) => false;
+
+/// Non-web stub for opening the phone app.
+bool openDialerOnWeb(String phone) => false;

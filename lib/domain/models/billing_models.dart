@@ -540,6 +540,15 @@ class BankMutationEntry {
   final DateTime mutationDateWib;
   final String description;
   final String? matchedPaymentId;
+
+  BankMutationEntry withMatch(String? paymentId) => BankMutationEntry(
+    id: id,
+    bankAccountId: bankAccountId,
+    amountIdr: amountIdr,
+    mutationDateWib: mutationDateWib,
+    description: description,
+    matchedPaymentId: paymentId,
+  );
 }
 
 @immutable

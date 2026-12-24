@@ -4371,6 +4371,15 @@ class SupabaseRpcGateway {
     });
   }
 
+  /// Menyimpan pilihan sendiri: pengumuman dikirim ke HP atau tidak (`0136`).
+  Future<AppResult<void>> setAnnouncementPush({required bool enabled}) {
+    return _guard(() async {
+      await _transport.callRpc('set_announcement_push', <String, dynamic>{
+        'p_enabled': enabled,
+      });
+    });
+  }
+
   /// Marks an announcement as read (`0045`).
   Future<AppResult<void>> markAnnouncementRead({
     required String announcementId,
@@ -4863,6 +4872,7 @@ class RemoteSessionProfile {
     this.primaryRole = 'warga',
     this.isApproved = false,
     this.whatsappReminderEnabled = true,
+    this.announcementPushEnabled = true,
     this.houseIds = const <String>[],
     this.committeeRoles = const <String>[],
     this.guardId,
@@ -4922,6 +4932,7 @@ class RemoteSessionProfile {
       primaryRole: (json['primary_role'] as String?) ?? 'warga',
       isApproved: json['is_approved'] == true,
       whatsappReminderEnabled: json['whatsapp_reminder_enabled'] != false,
+      announcementPushEnabled: json['announcement_push_enabled'] != false,
       houseIds: rawHouses is List
           ? rawHouses.whereType<String>().toList()
           : const <String>[],
@@ -4947,6 +4958,7 @@ class RemoteSessionProfile {
   final String primaryRole;
   final bool isApproved;
   final bool whatsappReminderEnabled;
+  final bool announcementPushEnabled;
   final List<String> houseIds;
   final List<String> committeeRoles;
   final String? guardId;

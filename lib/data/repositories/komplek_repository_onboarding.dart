@@ -498,7 +498,9 @@ extension KomplekOnboarding on KomplekRepository {
 
   /// Demo counterpart of `upsert_complex_link` (info komplek). Same rules as
   /// the server: a title, and https:// for everything except phone numbers.
+  /// With [linkId] it changes that entry instead of adding one.
   AppResult<ComplexLink> addComplexLinkLocally({
+    String? linkId,
     required String category,
     required String title,
     required String targetValue,
@@ -542,15 +544,97 @@ extension KomplekOnboarding on KomplekRepository {
         'Link harus diawali https://',
       );
     }
+    final index = linkId == null
+        ? -1
+        : _links.indexWhere((l) => l.id == linkId);
+    if (linkId != null && index == -1) {
+      return KomplekRepository._fail('NOT_FOUND', 'Info ini sudah dihapus.');
+    }
     final link = ComplexLink(
-      id: 'link_${nowWib.microsecondsSinceEpoch}',
+      id: linkId ?? 'link_${nowWib.microsecondsSinceEpoch}',
       category: category,
       title: cleanTitle,
       targetValue: target,
+      subtitle: index == -1 ? null : _links[index].subtitle,
     );
-    _links.add(link);
+    if (index == -1) {
+      _links.add(link);
+    } else {
+      _links[index] = link;
+    }
     _notify();
     return AppSuccess<ComplexLink>(link);
+  }
+
+  /// Demo counterpart of `delete_complex_link`.
+  AppResult<void> removeComplexLinkLocally(String linkId) {
+    if (!_currentUser.canManageCommitteeFeatures) {
+      return KomplekRepository._fail(
+        'FORBIDDEN',
+        'Hanya pengurus yang bisa menghapus info komplek.',
+      );
+    }
+    _links.removeWhere((l) => l.id == linkId);
+    _notify();
+    return const AppSuccess<void>(null);
+  }
+
+  /// Demo counterpart of `deactivate_bank_account`: the last transfer account
+  /// always stays, so residents never lose the place to pay to.
+  AppResult<void> deactivateBankAccountLocally(String accountId) {
+    if (!_currentUser.canManageCommitteeFeatures) {
+      return KomplekRepository._fail(
+        'FORBIDDEN',
+        'Hanya pengurus yang bisa menonaktifkan rekening.',
+      );
+    }
+    final index = _bankAccounts.indexWhere((a) => a.id == accountId);
+    if (index == -1) {
+      return KomplekRepository._fail('NOT_FOUND', 'Rekening tidak ditemukan.');
+    }
+    if (!_bankAccounts.any(
+      (a) => a.id != accountId && a.isActive && !a.isCashRegister,
+    )) {
+      return KomplekRepository._fail(
+        'LAST_ACCOUNT',
+        'Ini satu-satunya rekening tujuan transfer. Tambah rekening lain dulu.',
+      );
+    }
+    _bankAccounts[index] = _bankAccounts[index].copyWith(isActive: false);
+    _appendAudit(
+      module: 'finance',
+      action: 'Nonaktifkan rekening',
+      oldValue: _bankAccounts[index].bankName,
+      newValue: '-',
+    );
+    _notify();
+    return const AppSuccess<void>(null);
+  }
+
+  /// Demo counterpart of `deactivate_checkpoint`.
+  AppResult<void> removeCheckpointLocally(String checkpointId) {
+    if (!_currentUser.canManageGuards) {
+      return KomplekRepository._fail(
+        'FORBIDDEN',
+        'Hanya ketua atau koordinator keamanan yang bisa menghapus titik patroli.',
+      );
+    }
+    final index = _checkpoints.indexWhere((c) => c.id == checkpointId);
+    if (index == -1) {
+      return KomplekRepository._fail(
+        'NOT_FOUND',
+        'Titik patroli tidak ditemukan.',
+      );
+    }
+    final removed = _checkpoints.removeAt(index);
+    _appendAudit(
+      module: 'patrol',
+      action: 'Nonaktifkan titik patroli ${removed.name}',
+      oldValue: removed.name,
+      newValue: '-',
+    );
+    _notify();
+    return const AppSuccess<void>(null);
   }
 
   /// Tahap 6.3: the resident code after `rotate_join_code` (production) or a

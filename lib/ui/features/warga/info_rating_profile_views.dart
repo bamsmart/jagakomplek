@@ -7,12 +7,12 @@ import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
-import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/contact_link_actions.dart';
 import 'package:jaga_komplek/ui/core/widgets/content_safety_actions.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
@@ -67,103 +67,106 @@ class ComplexInfoView extends StatelessWidget {
               GuardScheduleTodayCard(repository: repository),
               const SizedBox(height: 16),
             ],
-            const Text(
-              'Kamera CCTV komplek',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
-            _MenuCard(
-              children: <Widget>[
-                for (final link in cctv)
-                  ListTile(
-                    leading: Icon(
-                      Icons.videocam_outlined,
-                      color: AppColors.primary,
-                    ),
-                    title: Text(
-                      link.title,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Text(link.subtitle ?? link.targetValue),
-                    trailing: const Icon(Icons.open_in_new, size: 18),
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Membuka CCTV: ${link.title}')),
-                      );
-                    },
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Nomor penting & darurat',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
-            _MenuCard(
-              children: <Widget>[
-                for (final numLink in numbers)
-                  ListTile(
-                    leading: Icon(
-                      Icons.call_outlined,
-                      color: AppColors.dangerText,
-                    ),
-                    title: Text(
-                      numLink.title,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Text(
-                      AppInputValidators.formatIndonesianPhone(
-                        numLink.subtitle ?? numLink.targetValue,
+            if (repository.links.isEmpty)
+              const AppEmptyState(
+                icon: Icons.info_outline_rounded,
+                title: 'Info komplek belum diisi',
+                message:
+                    'CCTV, nomor penting, dan grup warga tampil di sini setelah diisi pengurus.',
+              ),
+            if (cctv.isNotEmpty) ...<Widget>[
+              const Text(
+                'Kamera CCTV komplek',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              _MenuCard(
+                children: <Widget>[
+                  for (final link in cctv)
+                    ListTile(
+                      leading: Icon(
+                        Icons.videocam_outlined,
+                        color: AppColors.primary,
                       ),
-                      style: const TextStyle(
-                        fontFeatures: <FontFeature>[
-                          FontFeature.tabularFigures(),
-                        ],
+                      title: Text(
+                        link.title,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(link.subtitle ?? link.targetValue),
+                      trailing: const Icon(Icons.open_in_new, size: 18),
+                      onTap: () => unawaited(openComplexLink(context, link)),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (numbers.isNotEmpty) ...<Widget>[
+              const Text(
+                'Nomor penting & darurat',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              _MenuCard(
+                children: <Widget>[
+                  for (final numLink in numbers)
+                    ListTile(
+                      leading: Icon(
+                        Icons.call_outlined,
+                        color: AppColors.dangerText,
+                      ),
+                      title: Text(
+                        numLink.title,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        AppInputValidators.formatIndonesianPhone(
+                          numLink.subtitle ?? numLink.targetValue,
+                        ),
+                        style: const TextStyle(
+                          fontFeatures: <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
+                        ),
+                      ),
+                      trailing: const Icon(Icons.phone_forwarded, size: 18),
+                      onTap: () => unawaited(
+                        dialPhoneNumber(
+                          context,
+                          numLink.targetValue,
+                          numLink.title,
+                        ),
                       ),
                     ),
-                    trailing: const Icon(Icons.phone_forwarded, size: 18),
-                    onTap: () {
-                      final formatted =
-                          AppInputValidators.formatIndonesianPhone(
-                            numLink.targetValue,
-                          );
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Menghubungi $formatted...')),
-                      );
-                    },
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Grup warga & informasi',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
-            _MenuCard(
-              children: <Widget>[
-                for (final comm in community)
-                  ListTile(
-                    leading: Icon(
-                      comm.category == 'whatsapp'
-                          ? Icons.forum_outlined
-                          : Icons.public,
-                      color: AppColors.whatsAppGreen,
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (community.isNotEmpty) ...<Widget>[
+              const Text(
+                'Grup warga & informasi',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              _MenuCard(
+                children: <Widget>[
+                  for (final comm in community)
+                    ListTile(
+                      leading: Icon(
+                        comm.category == 'whatsapp'
+                            ? Icons.forum_outlined
+                            : Icons.public,
+                        color: AppColors.whatsAppGreen,
+                      ),
+                      title: Text(
+                        comm.title,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(comm.targetValue),
+                      onTap: () => unawaited(openComplexLink(context, comm)),
                     ),
-                    title: Text(
-                      comm.title,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Text(comm.targetValue),
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Membuka ${comm.title}')),
-                      );
-                    },
-                  ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -484,25 +487,7 @@ class HouseProfileView extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = repository.currentUser;
     final house = repository.currentHouse;
-    final period = BillingMonth.fromWib(repository.nowWib);
-    final isPaidCurrentMonth =
-        repository.houseStatusForMonth(house.id, period) == BillStatus.paid;
-    final rated = repository.hasRatedGuardsThisPeriod;
-    final activeness = repository.financeEngine.calculateCitizenActiveness(
-      house: house,
-      periodMonth: period,
-      ratedAllGuardsInWindow: rated,
-      ratedWithinFirst24Hours: repository.ratedGuardsWithinFirst24Hours,
-      ratingCompletedAtWib: repository.guardRatingCompletedAtWib,
-      houseComplaintsInMonth: repository.complaints
-          .where((c) => c.houseId == house.id)
-          .toList(),
-      paidDuesByTenth: isPaidCurrentMonth,
-      attendedEventsCount: 1,
-      isCommitteeHouse: user.hasCommitteeRole,
-      recentWonMonths: const <BillingMonth>[],
-      config: repository.config,
-    );
+    final activeness = repository.currentHouseActiveness;
 
     final ownHouse = repository.ownHouse;
     final pendingHouse = ownHouse == null
@@ -606,7 +591,7 @@ class HouseProfileView extends StatelessWidget {
                   style: AppTypography.title(16, weight: FontWeight.w700),
                 ),
                 subtitle: Text(
-                  'Notifikasi awal bulan & mendekati tanggal 10',
+                  'Diingatkan setiap siang selama iuran belum lunas',
                   style: TextStyle(
                     fontSize: 14,
                     color: AppColors.textSecondary,

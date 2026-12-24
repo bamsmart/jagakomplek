@@ -1022,12 +1022,16 @@ class _GuardEmergencyViewState extends State<GuardEmergencyView> {
                           color: AppColors.textSecondary,
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      AppSecondaryButton(
-                        label: 'Simulasikan alarm darurat Rumah A-12',
-                        icon: Icons.warning_amber_rounded,
-                        onPressed: () => widget.repository.triggerEmergency(),
-                      ),
+                      // Hanya di mode demo: di komplek asli tombol ini akan
+                      // mengirim alarm sungguhan.
+                      if (widget.repository.isDemoMode) ...<Widget>[
+                        const SizedBox(height: 12),
+                        AppSecondaryButton(
+                          label: 'Simulasikan alarm darurat Rumah A-12',
+                          icon: Icons.warning_amber_rounded,
+                          onPressed: () => widget.repository.triggerEmergency(),
+                        ),
+                      ],
                     ],
                   ),
                 )

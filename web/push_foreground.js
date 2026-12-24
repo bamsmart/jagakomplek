@@ -53,6 +53,27 @@
     });
   };
 
+  // A tapped notification while the app is already open: the worker cannot
+  // navigate this page, so it sends the target here. The app routes in place
+  // when it is running (jkOnNotificationTap); otherwise the page is loaded.
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', function (event) {
+      var msg = event.data;
+      if (!msg || msg.type !== 'jk-notification-tap') return;
+      if (typeof window.jkOnNotificationTap === 'function') {
+        window.jkOnNotificationTap(JSON.stringify(msg.data || {}));
+        return;
+      }
+      var path = String(msg.path || '/');
+      if (path.charAt(0) === '/' && path.charAt(1) !== '/') {
+        window.location.assign(path);
+      }
+    });
+    if (navigator.serviceWorker.startMessages) {
+      navigator.serviceWorker.startMessages();
+    }
+  }
+
   // Firebase registers its messaging worker inside getToken() and then asks
   // the push manager to subscribe. On a first visit (or right after an app
   // update) that worker is still installing, so Chrome answers "Subscription

@@ -14,6 +14,7 @@ import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_version_footer.dart';
+import 'package:jaga_komplek/ui/core/widgets/contact_link_actions.dart';
 import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/push_activation_card.dart';
 import 'package:jaga_komplek/ui/core/widgets/sign_out_dialog.dart';
@@ -871,13 +872,9 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
                         label:
                             'Hubungi Ketua (${AppInputValidators.formatIndonesianPhone(ketua.phone)})',
                         icon: Icons.call_outlined,
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Menghubungi ${ketua.fullName}...'),
-                            ),
-                          );
-                        },
+                        onPressed: () => unawaited(
+                          dialPhoneNumber(context, ketua.phone, ketua.fullName),
+                        ),
                       ),
                       const SizedBox(height: 10),
                     ],
@@ -1404,7 +1401,7 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
   }
 }
 
-/// W06-Notifikasi: Granular push/WhatsApp notification preferences.
+/// W06-Notifikasi: pilihan notifikasi yang benar-benar dipakai server.
 class NotificationSettingsView extends StatelessWidget {
   const NotificationSettingsView({
     super.key,
@@ -1417,7 +1414,7 @@ class NotificationSettingsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pref = repository.notificationPreference;
+    final user = repository.currentUser;
 
     return WargaShell(
       nav: nav,
@@ -1439,79 +1436,40 @@ class NotificationSettingsView extends StatelessWidget {
                 children: <Widget>[
                   SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
-                    value: pref.whatsappReminder,
-                    onChanged: (v) => repository.updateNotificationPreferences(
-                      pref.copyWith(whatsappReminder: v),
-                    ),
+                    key: const ValueKey<String>('notif_dues_switch'),
+                    value: user.whatsappReminderEnabled,
+                    onChanged: repository.toggleWhatsappReminder,
                     title: const Text(
                       'Pengingat iuran bulanan',
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                     subtitle: const Text(
-                      'Tanggal 1 terbit tagihan & pengingat mendekati tanggal 10',
+                      'Diingatkan setiap siang selama iuran belum lunas',
                     ),
                   ),
                   const Divider(height: 1),
                   SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
-                    value: pref.announcements,
-                    onChanged: (v) => repository.updateNotificationPreferences(
-                      pref.copyWith(announcements: v),
-                    ),
+                    key: const ValueKey<String>('notif_announcement_switch'),
+                    value: user.announcementPushEnabled,
+                    onChanged: repository.setAnnouncementPush,
                     title: const Text(
                       'Pengumuman pengurus komplek',
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                     subtitle: const Text(
-                      'Kerja bakti, rapat warga, dan info penting',
-                    ),
-                  ),
-                  if (repository.config.featureFlags.bukuTamu) ...<Widget>[
-                    const Divider(height: 1),
-                    SwitchListTile.adaptive(
-                      contentPadding: EdgeInsets.zero,
-                      value: pref.guestAlerts,
-                      onChanged: (v) =>
-                          repository.updateNotificationPreferences(
-                            pref.copyWith(guestAlerts: v),
-                          ),
-                      title: const Text(
-                        'Persetujuan tamu di gerbang',
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: const Text(
-                        'Konfirmasi 1 ketukan saat tamu menuju rumah Anda',
-                      ),
-                    ),
-                  ],
-                  const Divider(height: 1),
-                  SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    value: pref.packages,
-                    onChanged: (v) => repository.updateNotificationPreferences(
-                      pref.copyWith(packages: v),
-                    ),
-                    title: const Text(
-                      'Titipan paket di pos satpam',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: const Text(
-                      'Kode ambil paket saat kurir menitipkan di pos',
+                      'Kerja bakti, rapat warga, dan info penting. Bila dimatikan, pengumuman tetap bisa dibaca di aplikasi.',
                     ),
                   ),
                   const Divider(height: 1),
-                  SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    value: pref.patrolReports,
-                    onChanged: (v) => repository.updateNotificationPreferences(
-                      pref.copyWith(patrolReports: v),
-                    ),
-                    title: const Text(
-                      'Ringkasan patroli malam',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: const Text(
-                      'Notifikasi ringkas setiap pagi jam 07.00 WIB',
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(
+                      'Alarm darurat, hasil verifikasi pembayaran, dan jawaban keluhan selalu dikirim.',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ),
                 ],

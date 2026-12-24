@@ -449,7 +449,7 @@ void main() {
           PaymentStatus.approved,
         );
         expect(
-          find.textContaining('dikirim ke Persetujuan Keuangan (AB-26)'),
+          find.textContaining('dikirim ke Persetujuan Keuangan'),
           findsOneWidget,
         );
 

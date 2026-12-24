@@ -51,11 +51,12 @@ abstract final class ShareService {
   }
 
   /// Opens the phone app with [phone] filled in, ready to call. Where no
-  /// dialer is available (web, tests) the number is copied instead. Returns
+  /// dialer is available (laptop browser, tests) the number is copied instead. Returns
   /// false only when the number was copied or is empty.
   static Future<bool> openDialer(String phone) async {
     final number = phone.trim();
     if (number.isEmpty) return false;
+    if (kIsWeb && web_share.openDialerOnWeb(number)) return true;
     try {
       final opened = await _channel.invokeMethod<bool>(
         'openDialer',

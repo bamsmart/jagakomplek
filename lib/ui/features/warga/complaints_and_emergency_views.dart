@@ -7,12 +7,12 @@ import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
-import 'package:jaga_komplek/data/services/share_service.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/contact_link_actions.dart';
 import 'package:jaga_komplek/ui/core/widgets/content_safety_actions.dart';
 import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
@@ -544,11 +544,8 @@ class EmergencyActiveView extends StatelessWidget {
                       key: const ValueKey<String>('emergency_call_guard_btn'),
                       label: context.l10n.callGuardPost(phoneSuffix),
                       icon: Icons.call,
-                      onPressed: () => _dialEmergencyNumber(
-                        context,
-                        guardPhone,
-                        'pos satpam',
-                      ),
+                      onPressed: () =>
+                          dialPhoneNumber(context, guardPhone, 'pos satpam'),
                     ),
                   );
                 },
@@ -557,8 +554,7 @@ class EmergencyActiveView extends StatelessWidget {
                 key: const ValueKey<String>('emergency_call_112_btn'),
                 label: context.l10n.callEmergency112,
                 icon: Icons.local_hospital_outlined,
-                onPressed: () =>
-                    _dialEmergencyNumber(context, '112', 'darurat 112'),
+                onPressed: () => dialPhoneNumber(context, '112', 'darurat 112'),
               ),
               const SizedBox(height: 12),
               AppDangerButton(
@@ -584,23 +580,4 @@ class EmergencyActiveView extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Membuka aplikasi telepon dengan [phone] terisi. Bila HP tidak bisa membuka
-/// aplikasi telepon, nomornya disalin supaya warga bisa menempelnya sendiri.
-Future<void> _dialEmergencyNumber(
-  BuildContext context,
-  String phone,
-  String label,
-) async {
-  final messenger = ScaffoldMessenger.of(context);
-  final opened = await ShareService.openDialer(phone);
-  if (opened) return;
-  messenger.showSnackBar(
-    SnackBar(
-      content: Text(
-        'Aplikasi telepon tidak terbuka. Nomor $label ($phone) sudah disalin, tempel di aplikasi telepon.',
-      ),
-    ),
-  );
 }

@@ -15,6 +15,7 @@ import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/share_service.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
+import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/onboarding_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
@@ -25,6 +26,7 @@ import 'package:jaga_komplek/ui/core/widgets/bank_name_field.dart';
 import 'package:jaga_komplek/ui/core/widgets/contact_picker_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/house_has_committee_dialog.dart';
+import 'package:jaga_komplek/ui/core/widgets/note_dialog.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_legacy_migration_view.dart';
 import 'package:jaga_komplek/ui/features/pengurus/check_in_point_views.dart';
@@ -1494,6 +1496,25 @@ Future<void> showEditGuardDialog(
   );
   GuardType type = guard.guardType;
   GuardPhoneMode mode = guard.phoneMode;
+
+  // The pay field is a monthly salary for a permanent guard and a rate per
+  // shift for a reserve one. Switching the type never carries one over as the
+  // other: a salary of 3 million would become 3 million per shift.
+  final payByType = <GuardType, String>{
+    GuardType.permanent: guard.baseSalaryIdr > 0
+        ? RupiahFormatter.formatDigits(guard.baseSalaryIdr)
+        : '',
+    GuardType.reserve: guard.reserveShiftRateIdr > 0
+        ? RupiahFormatter.formatDigits(guard.reserveShiftRateIdr)
+        : '',
+  };
+  void switchType(GuardType next) {
+    if (next == type) return;
+    payByType[type] = payController.text;
+    type = next;
+    payController.text = payByType[next] ?? '';
+  }
+
   final session = AppSessionScope.maybeOf(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   var saving = false;
@@ -1534,14 +1555,14 @@ Future<void> showEditGuardDialog(
                       label: const Text('Tetap'),
                       selected: type == GuardType.permanent,
                       onSelected: (_) =>
-                          setDialogState(() => type = GuardType.permanent),
+                          setDialogState(() => switchType(GuardType.permanent)),
                     ),
                     ChoiceChip(
                       key: const ValueKey<String>('edit_guard_type_reserve'),
                       label: const Text('Cadangan'),
                       selected: type == GuardType.reserve,
                       onSelected: (_) =>
-                          setDialogState(() => type = GuardType.reserve),
+                          setDialogState(() => switchType(GuardType.reserve)),
                     ),
                   ],
                 ),
@@ -1630,8 +1651,12 @@ Future<void> showEditGuardDialog(
                             ) ??
                             0;
                         final basePay = type == GuardType.permanent ? pay : 0;
+                        // Pay for an extra shift is set under "Gaji": saving a
+                        // new name here must not put it back to the default.
                         final reservePay = type == GuardType.reserve
                             ? pay
+                            : guard.reserveShiftRateIdr > 0
+                            ? guard.reserveShiftRateIdr
                             : defaultExtraShiftRateIdr;
 
                         setDialogState(() {
@@ -3451,6 +3476,40 @@ class _CheckpointSheetState extends State<_CheckpointSheet> {
     }
   }
 
+  /// A point saved at the wrong spot can be removed, then saved again there.
+  Future<void> _remove(Checkpoint c) async {
+    if (_busy) return;
+    if (_cloudWriteUnavailable(context, widget.repository)) {
+      setState(() => _error = BackendEnvironment.serverNotReadyMessage);
+      return;
+    }
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final ok = await askConfirm(
+      context,
+      title: l10n.apDeleteTitle(c.name),
+      message:
+          'Satpam tidak lagi diminta foto di titik ini. Foto patroli yang sudah ada tetap tersimpan.',
+      confirmLabel: l10n.apDelete,
+    );
+    if (!ok || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final rpc = _cloudRpc(context, widget.repository);
+    final res = rpc == null
+        ? widget.repository.removeCheckpointLocally(c.id)
+        : await rpc.deactivateCheckpoint(c.id);
+    if (res.isSuccess && rpc != null && mounted) await _reloadCloud(context);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = res.errorOrNull?.message;
+    });
+    if (res.isSuccess) _snack(messenger, 'Titik ${c.name} dihapus.');
+  }
+
   @override
   Widget build(BuildContext context) {
     final saved = widget.repository.checkpoints
@@ -3503,6 +3562,12 @@ class _CheckpointSheetState extends State<_CheckpointSheet> {
               title: Text(c.name),
               subtitle: Text(
                 '${c.latitude.toStringAsFixed(5)}, ${c.longitude.toStringAsFixed(5)} · radius ${c.radiusMeters} m',
+              ),
+              trailing: IconButton(
+                key: ValueKey<String>('checkpoint_delete_${c.id}'),
+                tooltip: 'Hapus titik',
+                icon: const Icon(Icons.delete_outline_rounded),
+                onPressed: _busy ? null : () => unawaited(_remove(c)),
               ),
             ),
         ],
@@ -3660,6 +3725,51 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
     setState(() => _error = res.errorOrNull?.message);
   }
 
+  /// Residents stop seeing the account; its history stays in the reports.
+  Future<void> _deactivate(BankAccount a) async {
+    if (_busy) return;
+    if (_cloudWriteUnavailable(context, widget.repository)) {
+      setState(() => _error = BackendEnvironment.serverNotReadyMessage);
+      return;
+    }
+    final label =
+        '${a.bankName} ${BankAccountNumber.display(a.accountNumberMasked)}';
+    if (a.balanceIdr != 0) {
+      setState(
+        () => _error =
+            'Saldo $label masih ${RupiahFormatter.format(a.balanceIdr)}. Pindahkan dulu ke rekening lain, lalu nonaktifkan.',
+      );
+      return;
+    }
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final ok = await askConfirm(
+      context,
+      title: 'Nonaktifkan $label?',
+      message:
+          'Warga tidak bisa memilih rekening ini lagi untuk membayar. Riwayat transaksinya tetap tersimpan.',
+      confirmLabel: 'Nonaktifkan',
+    );
+    if (!ok || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final rpc = _cloudRpc(context, widget.repository);
+    final res = rpc == null
+        ? widget.repository.deactivateBankAccountLocally(a.id)
+        : await rpc.deactivateBankAccount(a.id);
+    if (res.isSuccess && rpc != null && mounted) await _reloadCloud(context);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = res.errorOrNull?.message;
+    });
+    if (res.isSuccess) {
+      if (_editingId == a.id) _cancelEdit();
+      _snack(messenger, 'Rekening $label dinonaktifkan.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final accounts = widget.repository.bankAccounts
@@ -3743,11 +3853,23 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
               ),
               subtitle: Text('a.n. ${a.holderName}'),
               selected: a.id == _editingId,
-              trailing: IconButton(
-                key: ValueKey<String>('account_edit_${a.id}'),
-                tooltip: 'Ubah rekening',
-                icon: const Icon(Icons.edit_rounded),
-                onPressed: _busy ? null : () => _startEdit(a),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  IconButton(
+                    key: ValueKey<String>('account_edit_${a.id}'),
+                    tooltip: 'Ubah rekening',
+                    icon: const Icon(Icons.edit_rounded),
+                    onPressed: _busy ? null : () => _startEdit(a),
+                  ),
+                  if (accounts.length > 1)
+                    IconButton(
+                      key: ValueKey<String>('account_deactivate_${a.id}'),
+                      tooltip: 'Nonaktifkan rekening',
+                      icon: const Icon(Icons.block_rounded),
+                      onPressed: _busy ? null : () => unawaited(_deactivate(a)),
+                    ),
+                ],
               ),
             ),
         ],
@@ -4136,6 +4258,7 @@ class _ComplexInfoSheetState extends State<_ComplexInfoSheet> {
   final TextEditingController _title = TextEditingController();
   final TextEditingController _target = TextEditingController();
   String _category = 'whatsapp';
+  String? _editingId;
   bool _busy = false;
   String? _error;
 
@@ -4147,6 +4270,57 @@ class _ComplexInfoSheetState extends State<_ComplexInfoSheet> {
   }
 
   bool get _isPhone => _category == 'emergency_number';
+
+  void _startEdit(ComplexLink l) => setState(() {
+    _editingId = l.id;
+    _category = l.category;
+    _title.text = l.title;
+    _target.text = l.targetValue;
+    _error = null;
+  });
+
+  void _cancelEdit() => setState(() {
+    _editingId = null;
+    _title.clear();
+    _target.clear();
+    _error = null;
+  });
+
+  Future<void> _remove(ComplexLink l) async {
+    if (_busy) return;
+    if (_cloudWriteUnavailable(context, widget.repository)) {
+      setState(() => _error = BackendEnvironment.serverNotReadyMessage);
+      return;
+    }
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final ok = await askConfirm(
+      context,
+      title: 'Hapus ${l.title}?',
+      message: 'Warga tidak melihat info ini lagi.',
+      confirmLabel: 'Hapus',
+    );
+    if (!ok || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final rpc = _cloudRpc(context, widget.repository);
+    final res = rpc == null
+        ? widget.repository.removeComplexLinkLocally(l.id)
+        : await rpc.deleteComplexLink(l.id);
+    if (res.isSuccess && rpc != null && mounted) await _reloadCloud(context);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = res.errorOrNull?.message;
+      if (res.isSuccess && _editingId == l.id) {
+        _editingId = null;
+        _title.clear();
+        _target.clear();
+      }
+    });
+    if (res.isSuccess) _snack(messenger, '${l.title} dihapus.');
+  }
 
   Future<void> _save() async {
     if (_cloudWriteUnavailable(context, widget.repository)) {
@@ -4161,6 +4335,7 @@ class _ComplexInfoSheetState extends State<_ComplexInfoSheet> {
     String? error;
     if (rpc != null) {
       final res = await rpc.upsertComplexLink(
+        linkId: _editingId,
         category: _category,
         title: _title.text.trim(),
         targetValue: _target.text.trim(),
@@ -4170,6 +4345,7 @@ class _ComplexInfoSheetState extends State<_ComplexInfoSheet> {
     } else {
       error = widget.repository
           .addComplexLinkLocally(
+            linkId: _editingId,
             category: _category,
             title: _title.text,
             targetValue: _target.text,
@@ -4234,10 +4410,22 @@ class _ComplexInfoSheetState extends State<_ComplexInfoSheet> {
         const SizedBox(height: 12),
         AppPrimaryButton(
           key: const ValueKey<String>('info_save_btn'),
-          label: _busy ? 'Menyimpan...' : 'Simpan',
-          icon: Icons.add_link_rounded,
+          label: _busy
+              ? 'Menyimpan...'
+              : _editingId == null
+              ? 'Simpan'
+              : 'Simpan perubahan',
+          icon: _editingId == null
+              ? Icons.add_link_rounded
+              : Icons.save_outlined,
           onPressed: _busy ? null : () => unawaited(_save()),
         ),
+        if (_editingId != null)
+          TextButton(
+            key: const ValueKey<String>('info_cancel_edit_btn'),
+            onPressed: _busy ? null : _cancelEdit,
+            child: const Text('Batal ubah'),
+          ),
         if (_error != null) ...<Widget>[
           const SizedBox(height: 10),
           Text(_error!, style: TextStyle(color: AppColors.dangerText)),
@@ -4256,6 +4444,24 @@ class _ComplexInfoSheetState extends State<_ComplexInfoSheet> {
               ),
               title: Text(l.title),
               subtitle: Text(l.targetValue),
+              selected: l.id == _editingId,
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  IconButton(
+                    key: ValueKey<String>('info_edit_${l.id}'),
+                    tooltip: 'Ubah',
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: _busy ? null : () => _startEdit(l),
+                  ),
+                  IconButton(
+                    key: ValueKey<String>('info_delete_${l.id}'),
+                    tooltip: 'Hapus',
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    onPressed: _busy ? null : () => unawaited(_remove(l)),
+                  ),
+                ],
+              ),
             ),
         ],
       ],

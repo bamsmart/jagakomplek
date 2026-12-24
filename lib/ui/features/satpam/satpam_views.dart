@@ -17,6 +17,7 @@ import 'package:jaga_komplek/data/services/device_location_service.dart';
 import 'package:jaga_komplek/data/services/device_media_ocr_service.dart';
 import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
+import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
@@ -92,15 +93,12 @@ class SatpamHomeView extends StatelessWidget {
     final isOnline = repository.syncQueue.isOnline;
     final pendingSync = repository.syncQueue.pendingCount;
 
-    final totalPoints = repository.pointLedger
-        .where((p) => p.guardId == guard.id)
-        .fold<int>(0, (s, p) => s + p.pointsDelta);
-
     // Same source as the Poin & rating page and the payslip.
     final month = BillingMonth.fromWib(repository.nowWib);
+    final slip = repository.payslipFor(guard.id, month);
+    final totalPoints = slip.rawPoints;
     final String ratingLabel;
     if (repository.hasGuardRating(guard.id, month)) {
-      final slip = repository.payslipFor(guard.id, month);
       ratingLabel = '${slip.ratingScore}/5 (${slip.ratingMultiplier}x)';
     } else {
       ratingLabel = 'Belum dinilai';
@@ -139,8 +137,15 @@ class SatpamHomeView extends StatelessWidget {
               ),
               onPressed: () {
                 HapticFeedback.selectionClick();
-                if (isOnline) {
+                if (isOnline && repository.isDemoMode) {
+                  // Demo: ketuk untuk meniru sinyal hilang.
                   repository.syncQueue.setOnline(false);
+                } else if (isOnline && pendingSync == 0) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Semua data satpam sudah terkirim.'),
+                    ),
+                  );
                 } else {
                   unawaited(repository.requestOfflineFlush(forceOnline: true));
                 }
@@ -1303,7 +1308,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                           const SizedBox(height: 4),
                           Text(
                             widget.repository.syncQueue.isOnline
-                                ? 'GPS akurat ±8 m · Kamera langsung (tanpa galeri)'
+                                ? 'Lokasi dicatat otomatis · Kamera langsung (tanpa galeri)'
                                 : 'Mode offline aktif · Foto diantrekan aman',
                             style: TextStyle(
                               color: AppColors.textOnDarkMuted,
@@ -1634,8 +1639,12 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
                     return;
                   }
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Aktivitas tercatat (+5 poin).'),
+                    SnackBar(
+                      content: Text(
+                        res.valueOrNull!.status == ApprovalStatus.approved
+                            ? 'Aktivitas tercatat (+${res.valueOrNull!.pointsAwarded} poin).'
+                            : 'Laporan terkirim. Poin masuk setelah disetujui pengurus.',
+                      ),
                     ),
                   );
                   widget.nav.go(AppRoute.satpamHome);
@@ -1665,10 +1674,20 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
                                   ),
                                 ),
                               ),
-                              StatusPill(
-                                label: '+${act.pointsAwarded} poin',
-                                tone: SemanticTone.success,
-                              ),
+                              switch (act.status) {
+                                ApprovalStatus.approved => StatusPill(
+                                  label: '+${act.pointsAwarded} poin',
+                                  tone: SemanticTone.success,
+                                ),
+                                ApprovalStatus.rejected => const StatusPill(
+                                  label: 'Ditolak',
+                                  tone: SemanticTone.danger,
+                                ),
+                                _ => const StatusPill(
+                                  label: 'Menunggu persetujuan',
+                                  tone: SemanticTone.warning,
+                                ),
+                              },
                             ],
                           ),
                           const SizedBox(height: 4),
@@ -1689,6 +1708,8 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
                                   child: AppPhotoThumbnail(
                                     height: 82,
                                     imageBytes: act.beforePhotoBytes,
+                                    storageBucket: StorageBuckets.patrolPhotos,
+                                    storagePath: act.beforePhotoPath,
                                     label: 'Foto sebelum',
                                     badgeLabel: 'Sebelum',
                                     badgeTone: SemanticTone.neutral,
@@ -1700,6 +1721,9 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
                                               '${act.activityType} · Sebelum',
                                           subtitle: act.notes,
                                           imageBytes: act.beforePhotoBytes,
+                                          storageBucket:
+                                              StorageBuckets.patrolPhotos,
+                                          storagePath: act.beforePhotoPath,
                                           badgeLabel: 'Sebelum',
                                           badgeTone: SemanticTone.neutral,
                                         ),
@@ -1708,6 +1732,9 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
                                               '${act.activityType} · Sesudah',
                                           subtitle: act.notes,
                                           imageBytes: act.afterPhotoBytes,
+                                          storageBucket:
+                                              StorageBuckets.patrolPhotos,
+                                          storagePath: act.afterPhotoPath,
                                           badgeLabel: 'Sesudah',
                                         ),
                                       ],
@@ -1719,6 +1746,8 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
                                   child: AppPhotoThumbnail(
                                     height: 82,
                                     imageBytes: act.afterPhotoBytes,
+                                    storageBucket: StorageBuckets.patrolPhotos,
+                                    storagePath: act.afterPhotoPath,
                                     label: 'Foto sesudah',
                                     badgeLabel: 'Sesudah',
                                     onTap: () => AppPhotoViewerDialog.show(
@@ -1729,6 +1758,9 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
                                               '${act.activityType} · Sebelum',
                                           subtitle: act.notes,
                                           imageBytes: act.beforePhotoBytes,
+                                          storageBucket:
+                                              StorageBuckets.patrolPhotos,
+                                          storagePath: act.beforePhotoPath,
                                           badgeLabel: 'Sebelum',
                                           badgeTone: SemanticTone.neutral,
                                         ),
@@ -1737,6 +1769,9 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
                                               '${act.activityType} · Sesudah',
                                           subtitle: act.notes,
                                           imageBytes: act.afterPhotoBytes,
+                                          storageBucket:
+                                              StorageBuckets.patrolPhotos,
+                                          storagePath: act.afterPhotoPath,
                                           badgeLabel: 'Sesudah',
                                         ),
                                       ],
@@ -2305,7 +2340,6 @@ class _GateOperationsViewState extends State<GateOperationsView> {
                     guardName:
                         widget.repository.currentGuard?.fullName ?? 'Satpam',
                     notes: _logNotesController.text,
-                    inventorySummary: 'HT (2) Baik · Senter (2) Baik',
                   );
                   _logNotesController.clear();
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -2333,7 +2367,7 @@ class _GateOperationsViewState extends State<GateOperationsView> {
                         ),
                         const SizedBox(height: 4),
                         Text(log.notes),
-                        if (log.inventorySummary != null)
+                        if (log.inventorySummary?.isNotEmpty ?? false)
                           Text(
                             log.inventorySummary!,
                             style: TextStyle(

@@ -968,7 +968,7 @@
   "cpRequestReverseDialogTitle": "Ajokaken pembatalan {house}?",
   "cpOver24hApprovalBadge": "Liwat 24 jam · Perlu pengurus liyane",
   "cpApprovalBadgeReverseOver24h": "Pembatalan pembayaran >24 jam",
-  "cpApprovalBadgeOverpayment": "Langkung bayar (AB-08)",
+  "cpApprovalBadgeOverpayment": "Langkung bayar",
   "cpRecordedByWaBadge": "Kacathet déning {name} · Transfer liwat WhatsApp",
   "cpRecordedByCashBadge": "Kacathet tunai déning {name}",
   "cpViewTransferProofBtn": "Tingali bukti transfer",
