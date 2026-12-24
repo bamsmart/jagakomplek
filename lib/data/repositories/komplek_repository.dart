@@ -3100,6 +3100,30 @@ class KomplekRepository extends ChangeNotifier {
     return null;
   }
 
+  /// The person's newest house request, decided or not.
+  ResidentRegistrationRequest? get ownLatestHouseRequest =>
+      _registrationRequests
+          .where((r) => r.requesterUserId == _currentUser.id)
+          .fold<ResidentRegistrationRequest?>(
+            null,
+            (best, r) =>
+                best == null || r.submittedAtWib.isAfter(best.submittedAtWib)
+                ? r
+                : best,
+          );
+
+  /// Only the owner of the house (or a committee member for their own house)
+  /// may register a tenant; the server refuses everyone else. An unknown status
+  /// is left for the server to decide.
+  bool get canRegisterTenant {
+    if (isDemoMode) return true;
+    final own = ownHouse;
+    if (own == null) return false;
+    if (_currentUser.canManageCommitteeFeatures) return true;
+    final type = own.residentTypes[_currentUser.fullName];
+    return type == null || type == HouseMemberType.owner;
+  }
+
   House get currentHouse {
     final own = ownHouse;
     if (own != null) return own;
@@ -3395,6 +3419,12 @@ class KomplekRepository extends ChangeNotifier {
     required DateTime leaseEndDateWib,
     String tenantEmail = '',
   }) {
+    if (!canRegisterTenant) {
+      return _fail(
+        'FORBIDDEN',
+        'Hanya pemilik rumah yang bisa mendaftarkan penyewa.',
+      );
+    }
     final house = currentHouse;
     final nameError = AppInputValidators.validateFullName(
       tenantName,
@@ -3445,6 +3475,7 @@ class KomplekRepository extends ChangeNotifier {
       houseLabel: house.displayLabel,
       memberType: HouseMemberType.tenant,
       isOwnerInvited: true,
+      houseRented: true,
       leaseEndDateWib: leaseEndDateWib,
       submittedAtWib: nowWib,
     );

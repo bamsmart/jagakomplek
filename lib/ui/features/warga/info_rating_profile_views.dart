@@ -571,11 +571,13 @@ class HouseProfileView extends StatelessWidget {
                   label: context.l10n.menuMonthlyGuardRating,
                   onTap: () => nav.push(AppRoute.wargaRating),
                 ),
-                _MenuRow(
-                  icon: Icons.person_add_outlined,
-                  label: context.l10n.menuRegisterTenant,
-                  onTap: () => nav.push(AppRoute.wargaSewa),
-                ),
+                if (repository.canRegisterTenant)
+                  _MenuRow(
+                    key: const ValueKey<String>('profile_register_tenant_row'),
+                    icon: Icons.person_add_outlined,
+                    label: context.l10n.menuRegisterTenant,
+                    onTap: () => nav.push(AppRoute.wargaSewa),
+                  ),
               ],
             ),
             const SizedBox(height: 12),

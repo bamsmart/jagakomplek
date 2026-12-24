@@ -8,6 +8,9 @@ import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_snapshot_hydrator.dart';
 import 'package:jaga_komplek/l10n/app_localizations.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_residents_billing_views.dart';
+import 'package:jaga_komplek/ui/features/warga/my_house_card.dart';
+import 'package:jaga_komplek/ui/features/warga/warga_onboarding_views.dart';
+import 'package:jaga_komplek/ui/routing/app_router.dart';
 
 const List<Map<String, dynamic>> _houses = <Map<String, dynamic>>[
   <String, dynamic>{
@@ -36,8 +39,11 @@ Map<String, dynamic> _member(String userId, String? type) => <String, dynamic>{
 KomplekRepository _repo(
   List<Map<String, dynamic>> members, {
   List<Map<String, dynamic>> users = _users,
+  List<String> houseIds = const <String>['h1'],
+  List<String> roles = const <String>['ketua'],
+  List<Map<String, dynamic>> requests = const <Map<String, dynamic>>[],
 }) => SupabaseSnapshotHydrator.buildRepository(
-  profile: RemoteSessionProfile.fromJson(const <String, dynamic>{
+  profile: RemoteSessionProfile.fromJson(<String, dynamic>{
     'has_active_complex': true,
     'complex_id': 'c1',
     'complex_name': 'Griya Asri',
@@ -46,15 +52,15 @@ KomplekRepository _repo(
     'phone': '08112271009',
     'primary_role': 'warga',
     'is_approved': true,
-    'house_ids': <String>['h1'],
-    'committee_roles': <String>['ketua'],
+    'house_ids': houseIds,
+    'committee_roles': roles,
   }),
   snapshot: RemoteComplexSnapshot(
     complexId: 'c1',
     houses: _houses,
     houseMembers: members,
     users: users,
-    registrationRequests: const <Map<String, dynamic>>[],
+    registrationRequests: requests,
     bankAccounts: const <Map<String, dynamic>>[],
     feeComponents: const <Map<String, dynamic>>[],
     guards: const <Map<String, dynamic>>[],
@@ -148,6 +154,89 @@ void main() {
     expect(
       find.text('Penghuni: Taufik (Pemilik), Rina (Keluarga)'),
       findsOneWidget,
+    );
+  });
+
+  test('hanya pemilik (atau pengurus) yang ditawari mendaftarkan penyewa', () {
+    KomplekRepository as(String? type, {List<String> roles = const []}) =>
+        _repo(<Map<String, dynamic>>[_member('u1', type)], roles: roles);
+    expect(as('owner').canRegisterTenant, isTrue);
+    expect(as('tenant').canRegisterTenant, isFalse);
+    expect(as('family').canRegisterTenant, isFalse);
+    expect(as('family', roles: <String>['ketua']).canRegisterTenant, isTrue);
+    expect(as(null).canRegisterTenant, isTrue);
+    expect(
+      _repo(
+        const <Map<String, dynamic>>[],
+        houseIds: const <String>[],
+        roles: const <String>[],
+      ).canRegisterTenant,
+      isFalse,
+    );
+    final res = as('tenant').registerTenantByOwner(
+      tenantName: 'Budi Santoso',
+      tenantPhone: '081122710099',
+      leaseEndDateWib: DateTime.now().add(const Duration(days: 90)),
+    );
+    expect(res.errorOrNull?.code, 'FORBIDDEN');
+  });
+
+  test('masa sewa dihitung per bulan kalender', () {
+    expect(leaseEndAfter(DateTime(2026, 12, 25), 12), DateTime(2027, 12, 25));
+    expect(leaseEndAfter(DateTime(2026, 8, 31), 6), DateTime(2027, 2, 28));
+  });
+
+  testWidgets('warga tanpa rumah: beranda menjelaskan dan memberi jalan', (
+    tester,
+  ) async {
+    Future<AppRoute> tapCard(String? status, String expected) async {
+      final repo = _repo(
+        const <Map<String, dynamic>>[],
+        houseIds: const <String>[],
+        roles: const <String>[],
+        requests: <Map<String, dynamic>>[
+          if (status != null)
+            <String, dynamic>{
+              'id': 'r1',
+              'user_id': 'u1',
+              'proposed_block': 'G',
+              'proposed_number': '7',
+              'member_type': 'owner',
+              'status': status,
+              'rejection_note': 'Alamat salah',
+              'created_at': '2026-12-20T01:00:00Z',
+            },
+        ],
+      );
+      expect(ResidentHouseStatusCard.isNeeded(repo), isTrue);
+      final nav = AppNavigationController(initialRoute: AppRoute.wargaHome);
+      addTearDown(nav.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          theme: AppTheme.buildTheme(),
+          locale: const Locale('id'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: appLocalizationsDelegates,
+          home: Scaffold(
+            body: ResidentHouseStatusCard(repository: repo, nav: nav),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining(expected), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('home_house_status_btn')),
+      );
+      return nav.currentRoute;
+    }
+
+    expect(await tapCard(null, 'belum tercatat'), AppRoute.wargaDaftar);
+    expect(await tapCard('pending', 'menunggu'), AppRoute.wargaMenunggu);
+    expect(await tapCard('rejected', 'Alamat salah'), AppRoute.wargaMenunggu);
+    expect(
+      ResidentHouseStatusCard.isNeeded(_repo(<Map<String, dynamic>>[])),
+      isFalse,
     );
   });
 }

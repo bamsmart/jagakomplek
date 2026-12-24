@@ -13,6 +13,10 @@
 --   7. Pengurus yang menyewakan rumahnya tercatat sebagai penyewa.
 --   8. Nama, blok, dan nomor tanpa batas panjang di server; dua kiriman
 --      bersamaan bisa berakhir dengan pesan error mentah.
+--   9. Penyewa yang diajukan pemilik dan rumah yang diajukan pengurus tidak
+--      mengabari siapa pun; perpanjangan sewa tidak memperbarui masa sewa.
+--  10. Dua pengurus yang menyetujui dua pemilik untuk rumah yang sama pada
+--      saat bersamaan melewati persetujuan kedua.
 
 ALTER TABLE public.committee_join_requests
   ADD COLUMN IF NOT EXISTS member_type TEXT
@@ -105,10 +109,47 @@ AS $$
     AND app.is_executive_member(p_complex_id, x.user_id);
 $$;
 
+-- AB-09: paling banyak satu kabar pendaftaran per 15 menit per komplek. Yang
+-- terlewat ikut diingatkan app.job_remind_pending_registrations().
+CREATE OR REPLACE FUNCTION app.notify_registration_submitted(
+  p_complex_id UUID, p_exclude UUID, p_request_id UUID, p_name TEXT, p_label TEXT)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, app
+AS $$
+DECLARE
+  v_pending INTEGER;
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.notification_outbox o
+    WHERE o.complex_id = p_complex_id
+      AND o.payload->>'type' = 'registration_submitted'
+      AND NOT (o.payload ? 'reminder')
+      AND o.created_at > NOW() - INTERVAL '15 minutes'
+  ) THEN
+    RETURN;
+  END IF;
+  SELECT count(*) INTO v_pending
+  FROM public.registration_requests
+  WHERE complex_id = p_complex_id AND status = 'pending';
+  PERFORM app.notify_executives(
+    p_complex_id, p_exclude, 'Pendaftaran warga baru',
+    CASE WHEN v_pending > 1
+      THEN format('%s pendaftaran menunggu persetujuan. Terbaru: %s untuk rumah %s.',
+                  v_pending, p_name, p_label)
+      ELSE format('%s mendaftar untuk rumah %s.', p_name, p_label)
+    END,
+    jsonb_build_object('type', 'registration_submitted', 'request_id', p_request_id)
+  );
+END;
+$$;
+
 REVOKE ALL ON FUNCTION app.strip_block_word(TEXT) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION app.find_house_by_address(UUID, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION app.house_status_after_join(UUID, UUID, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION app.notify_executives(UUID, UUID, TEXT, TEXT, JSONB) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION app.notify_registration_submitted(UUID, UUID, UUID, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 2. Mengirim pendaftaran
@@ -133,7 +174,6 @@ DECLARE
   v_conflict BOOLEAN := FALSE;
   v_name TEXT := trim(coalesce(p_full_name, ''));
   v_attempts INTEGER := 0;
-  v_pending INTEGER := 0;
   v_owner RECORD;
   v_phone TEXT := regexp_replace(coalesce(p_phone, ''), '[^0-9+]', '', 'g');
   v_raw_block TEXT := app.strip_block_word(p_block);
@@ -293,28 +333,8 @@ BEGIN
   VALUES (v_sub, v_complex_id)
   ON CONFLICT (auth_uid) DO UPDATE SET complex_id = EXCLUDED.complex_id, updated_at = NOW();
 
-  -- AB-09: paling banyak satu pemberitahuan per 15 menit per komplek. Yang
-  -- terlewat ikut diingatkan app.job_remind_pending_registrations().
-  IF NOT EXISTS (
-    SELECT 1 FROM public.notification_outbox o
-    WHERE o.complex_id = v_complex_id
-      AND o.payload->>'type' = 'registration_submitted'
-      AND NOT (o.payload ? 'reminder')
-      AND o.created_at > NOW() - INTERVAL '15 minutes'
-  ) THEN
-    SELECT count(*) INTO v_pending
-    FROM public.registration_requests
-    WHERE complex_id = v_complex_id AND status = 'pending';
-    PERFORM app.notify_executives(
-      v_complex_id, v_user_id, 'Pendaftaran warga baru',
-      CASE WHEN v_pending > 1
-        THEN format('%s pendaftaran menunggu persetujuan. Terbaru: %s untuk rumah %s-%s.',
-                    v_pending, v_name, v_raw_block, v_norm_number)
-        ELSE format('%s mendaftar untuk rumah %s-%s.', v_name, v_raw_block, v_norm_number)
-      END,
-      jsonb_build_object('type', 'registration_submitted', 'request_id', v_request_id)
-    );
-  END IF;
+  PERFORM app.notify_registration_submitted(
+    v_complex_id, v_user_id, v_request_id, v_name, v_raw_block || '-' || v_norm_number);
 
   RETURN jsonb_build_object('request_id', v_request_id, 'owner_conflict', v_conflict);
 END;
@@ -336,6 +356,12 @@ DECLARE
   v_approval UUID;
   v_house_id UUID;
 BEGIN
+  -- Dua pengurus bisa memutuskan dua pemilik untuk rumah yang sama bersamaan:
+  -- yang kedua menunggu, supaya pemilik pertama sudah terlihat di bawah. Kunci
+  -- diambil sebelum baris pendaftaran, urutan yang sama dengan set_my_house.
+  PERFORM pg_advisory_xact_lock(hashtext('house_reg:' || rr.complex_id::text))
+  FROM public.registration_requests rr WHERE rr.id = p_request_id;
+
   SELECT * INTO v_req FROM public.registration_requests WHERE id = p_request_id FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'NOT_FOUND';
@@ -436,7 +462,7 @@ BEGIN
       PERFORM app.notify_house_owners(
         v_req.complex_id, v_req.house_id, 'Pengajuan penyewa ditolak',
         format('Penyewa %s untuk Rumah %s: %s', COALESCE(v_req.tenant_name, ''), v_label, v_note),
-        jsonb_build_object('type', 'registration_rejected', 'request_id', v_req.id));
+        jsonb_build_object('type', 'tenant_registration_rejected', 'request_id', v_req.id));
       RETURN NULL;
     END IF;
 
@@ -488,12 +514,28 @@ BEGIN
         reviewed_by = public.current_app_user_id(), reviewed_at = NOW()
     WHERE id = v_req.id;
     PERFORM public.issue_house_bills_for_month(v_house_id, v_month);
+    -- Penyewa yang sudah punya akun: pengajuan baru berarti sewanya diperpanjang.
+    UPDATE public.house_members hm
+    SET lease_end = v_req.lease_end_date
+    FROM public.users u
+    WHERE u.id = hm.user_id AND hm.house_id = v_house_id
+      AND hm.is_active AND hm.member_type = 'tenant'
+      AND app.phone_key(u.phone) = app.phone_key(v_req.tenant_phone);
+    IF FOUND THEN
+      PERFORM app.notify_house_owners(
+        v_req.complex_id, v_house_id, 'Masa sewa diperbarui',
+        format('Masa sewa %s di Rumah %s berlaku sampai %s.',
+               COALESCE(NULLIF(v_req.tenant_name, ''), 'penyewa'), v_label,
+               COALESCE(to_char(v_req.lease_end_date, 'DD-MM-YYYY'), 'tanpa batas')),
+        jsonb_build_object('type', 'tenant_registration_approved', 'request_id', v_req.id, 'house_id', v_house_id));
+      RETURN v_house_id;
+    END IF;
     PERFORM app.notify_house_owners(
       v_req.complex_id, v_house_id, 'Penyewa disetujui',
       format('Minta %s memasang aplikasi, lalu mendaftar dengan kode komplek %s untuk Rumah %s sebagai penyewa.',
              COALESCE(NULLIF(v_req.tenant_name, ''), 'penyewa'),
              (SELECT join_code FROM public.complexes WHERE id = v_req.complex_id), v_label),
-      jsonb_build_object('type', 'registration_approved', 'request_id', v_req.id, 'house_id', v_house_id));
+      jsonb_build_object('type', 'tenant_registration_approved', 'request_id', v_req.id, 'house_id', v_house_id));
     RETURN v_house_id;
   END IF;
 
@@ -647,7 +689,8 @@ DECLARE
   v_sent INTEGER := 0;
 BEGIN
   FOR v_row IN
-    SELECT rr.complex_id, count(*) AS n, (NOW()::date - min(rr.created_at)::date) AS days
+    SELECT rr.complex_id, count(*) AS n, ((NOW() AT TIME ZONE 'Asia/Jakarta')::date
+            - (min(rr.created_at) AT TIME ZONE 'Asia/Jakarta')::date) AS days
     FROM public.registration_requests rr
     WHERE rr.status = 'pending' AND rr.created_at < NOW() - INTERVAL '1 day'
     GROUP BY rr.complex_id
@@ -1296,6 +1339,7 @@ DECLARE
   v_house_id UUID;
   v_request_id UUID;
   v_code INTEGER;
+  v_conflict BOOLEAN;
   v_month DATE := date_trunc('month', NOW() AT TIME ZONE 'Asia/Jakarta')::date;
 BEGIN
   IF v_complex_id IS NULL OR v_user_id IS NULL THEN
@@ -1367,7 +1411,9 @@ BEGIN
       VALUES (v_complex_id, v_block, v_number, v_block, v_code, v_status)
       RETURNING id INTO v_house_id;
     ELSE
-      UPDATE houses SET status = v_status WHERE id = v_house_id;
+      UPDATE houses
+      SET status = app.house_status_after_join(v_house_id, v_user_id, v_member_type, v_status)
+      WHERE id = v_house_id;
     END IF;
     INSERT INTO house_members (complex_id, house_id, user_id, member_type, approved_by, approved_at)
     VALUES (v_complex_id, v_house_id, v_user_id,
@@ -1387,21 +1433,36 @@ BEGIN
   END IF;
 
   v_house_id := app.find_house_by_address(v_complex_id, v_block, v_number);
+  v_conflict := v_member_type = 'owner' AND EXISTS (
+    SELECT 1 FROM house_members hm
+    WHERE hm.house_id = v_house_id AND hm.is_active
+      AND hm.member_type = 'owner' AND hm.user_id <> v_user_id
+  );
   SELECT id INTO v_request_id FROM registration_requests
   WHERE complex_id = v_complex_id AND user_id = v_user_id AND status = 'pending'
   LIMIT 1 FOR UPDATE;
   IF v_request_id IS NULL THEN
     INSERT INTO registration_requests (complex_id, user_id, house_id, proposed_block, proposed_number,
-                                       member_type, house_status)
+                                       member_type, house_status, owner_conflict)
     VALUES (v_complex_id, v_user_id, v_house_id, v_block, v_number,
-            v_member_type, v_status)
+            v_member_type, v_status, v_conflict)
     RETURNING id INTO v_request_id;
+    PERFORM app.notify_registration_submitted(
+      v_complex_id, v_user_id, v_request_id,
+      COALESCE((SELECT NULLIF(trim(u.full_name), '') FROM users u WHERE u.id = v_user_id), 'Pengurus'),
+      v_block || '-' || v_number);
   ELSE
     UPDATE registration_requests
     SET house_id = v_house_id, proposed_block = v_block, proposed_number = v_number,
         member_type = v_member_type,
-        house_status = v_status
+        house_status = v_status,
+        owner_conflict = v_conflict
     WHERE id = v_request_id;
+    -- Persetujuan kedua yang sudah diminta berlaku untuk isian sebelumnya.
+    UPDATE app.finance_approvals
+    SET status = 'rejected', decided_at = NOW()
+    WHERE complex_id = v_complex_id AND kind = 'owner_registration'
+      AND target_key = v_request_id::text AND status = 'pending';
   END IF;
   INSERT INTO audit_logs (complex_id, actor_user_id, actor_label, module, action, target_table, target_id, new_value)
   VALUES (v_complex_id, v_user_id, 'Pengurus', 'houses', 'Ajukan rumah ' || v_block || '-' || v_number,
@@ -1413,6 +1474,141 @@ END;
 $function$;
 REVOKE ALL ON FUNCTION public.set_my_house(TEXT, TEXT, TEXT, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.set_my_house(TEXT, TEXT, TEXT, TEXT) TO authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 7. Penyewa dari pemilik, dan satu rumah satu pengurus
+-- ---------------------------------------------------------------------------
+
+CREATE OR REPLACE FUNCTION public.register_tenant(p_house_id uuid, p_tenant_name text, p_tenant_phone text, p_lease_end_date date, p_tenant_email text DEFAULT NULL::text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'app'
+AS $function$
+DECLARE
+  v_complex_id UUID := current_user_complex_id();
+  v_user_id UUID := current_app_user_id();
+  v_house RECORD;
+  v_new_id UUID;
+  v_clean_name TEXT;
+  v_clean_phone TEXT;
+  v_clean_email TEXT;
+BEGIN
+  IF v_complex_id IS NULL OR v_user_id IS NULL THEN
+    RAISE EXCEPTION 'UNAUTHORIZED: Sesi pengguna tidak ditemukan.';
+  END IF;
+  SELECT id, block, number INTO v_house FROM public.houses WHERE id = p_house_id AND complex_id = v_complex_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'HOUSE_NOT_FOUND: Rumah tidak ditemukan.';
+  END IF;
+  IF NOT (
+    app.is_executive_committee(v_complex_id)
+    OR EXISTS (
+      SELECT 1 FROM public.house_members hm
+      WHERE hm.complex_id = v_complex_id AND hm.house_id = p_house_id AND hm.user_id = v_user_id
+        AND hm.is_active = TRUE AND hm.member_type = 'owner'
+    )
+  ) THEN
+    RAISE EXCEPTION 'FORBIDDEN: Hanya pemilik rumah atau pengurus yang dapat mendaftarkan penyewa.';
+  END IF;
+  v_clean_name := left(btrim(COALESCE(p_tenant_name, '')), 60);
+  v_clean_phone := regexp_replace(COALESCE(p_tenant_phone, ''), '[^0-9+]', '', 'g');
+  v_clean_email := NULLIF(btrim(COALESCE(p_tenant_email, '')), '');
+  IF length(v_clean_name) < 2 THEN
+    RAISE EXCEPTION 'INVALID_TENANT: Nama penyewa minimal 2 karakter.';
+  END IF;
+  -- Penyewa mendaftar sendiri dengan nomor ini, jadi aturannya sama.
+  IF v_clean_phone !~ '^(\+62|62|0)8[0-9]{7,12}$' THEN
+    RAISE EXCEPTION 'INVALID_PHONE: Nomor HP penyewa tidak valid.';
+  END IF;
+  IF p_lease_end_date < (NOW() AT TIME ZONE 'Asia/Jakarta')::DATE THEN
+    RAISE EXCEPTION 'INVALID_LEASE_END: Tanggal akhir sewa tidak boleh di masa lalu.';
+  END IF;
+  -- Ketuk dua kali atau kirim ulang: pakai pengajuan yang masih menunggu.
+  PERFORM pg_advisory_xact_lock(hashtext('tenant_reg:' || p_house_id::text));
+  SELECT id INTO v_new_id FROM public.registration_requests
+  WHERE complex_id = v_complex_id AND house_id = p_house_id AND is_owner_invited
+    AND status = 'pending' AND app.phone_key(tenant_phone) = app.phone_key(v_clean_phone)
+  LIMIT 1;
+  IF FOUND THEN
+    RETURN v_new_id;
+  END IF;
+  INSERT INTO public.registration_requests (
+    complex_id, user_id, house_id, proposed_block, proposed_number, member_type,
+    house_status, email, tenant_name, tenant_phone, lease_end_date, is_owner_invited, status
+  ) VALUES (
+    v_complex_id, NULL, p_house_id, v_house.block, v_house.number, 'tenant',
+    'rented', v_clean_email, v_clean_name, v_clean_phone, p_lease_end_date, TRUE, 'pending'
+  )
+  RETURNING id INTO v_new_id;
+  INSERT INTO public.audit_logs (complex_id, actor_user_id, actor_label, module, action, target_table, target_id, new_value)
+  VALUES (v_complex_id, v_user_id, 'Pemilik/Pengurus', 'houses',
+          'Ajukan penyewa rumah ' || v_house.block || '-' || v_house.number,
+          'registration_requests', v_new_id, to_jsonb(v_clean_name));
+  PERFORM app.notify_registration_submitted(
+    v_complex_id, v_user_id, v_new_id, v_clean_name || ' (penyewa)', v_house.block || '-' || v_house.number);
+  RETURN v_new_id;
+END;
+$function$;
+
+-- "BLOK F" dan "F" adalah rumah yang sama.
+CREATE OR REPLACE FUNCTION app.house_committee_holder(p_complex_id uuid, p_block text, p_number text, p_skip_user uuid DEFAULT NULL::uuid, p_skip_auth_uid text DEFAULT NULL::text, p_skip_request uuid DEFAULT NULL::uuid)
+ RETURNS TABLE(holder_name text, holder_role text, is_candidate boolean)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'app'
+AS $function$
+  WITH target AS (
+    SELECT app.normalize_house_block(app.strip_block_word(p_block)) AS b,
+           app.normalize_house_number(p_number) AS n
+  ),
+  officers AS (
+    SELECT DISTINCT ON (u.id)
+           u.id AS user_id, u.auth_uid, u.full_name,
+           coalesce(cr.display_name, cr.code) AS role_label
+    FROM committee_terms ct
+    JOIN committee_roles cr ON cr.id = ct.role_id
+    JOIN users u ON u.id = ct.user_id AND u.is_active = TRUE
+    WHERE ct.complex_id = p_complex_id
+      AND ct.is_active = TRUE
+      AND (ct.end_date IS NULL OR ct.end_date >= (NOW() AT TIME ZONE 'Asia/Jakarta')::date)
+    ORDER BY u.id, cr.code = 'ketua' DESC
+  )
+  SELECT o.full_name, o.role_label, FALSE
+  FROM officers o, target t
+  WHERE (p_skip_user IS NULL OR o.user_id <> p_skip_user)
+    AND (p_skip_auth_uid IS NULL OR o.auth_uid IS DISTINCT FROM p_skip_auth_uid)
+    AND (
+      EXISTS (
+        SELECT 1 FROM house_members hm
+        JOIN houses h ON h.id = hm.house_id
+        WHERE hm.user_id = o.user_id AND hm.complex_id = p_complex_id AND hm.is_active = TRUE
+          AND app.normalize_house_block(app.strip_block_word(h.block)) = t.b
+          AND app.normalize_house_number(h.number) = t.n
+      )
+      OR EXISTS (
+        SELECT 1 FROM registration_requests rr
+        LEFT JOIN houses h ON h.id = rr.house_id
+        WHERE rr.user_id = o.user_id AND rr.complex_id = p_complex_id AND rr.status = 'pending'
+          AND app.normalize_house_block(app.strip_block_word(coalesce(h.block, rr.proposed_block))) = t.b
+          AND app.normalize_house_number(coalesce(h.number, rr.proposed_number)) = t.n
+      )
+    )
+  UNION ALL
+  SELECT r.full_name, coalesce(cr.display_name, r.role_code), TRUE
+  FROM committee_join_requests r
+  LEFT JOIN committee_roles cr ON cr.complex_id = r.complex_id AND cr.code = r.role_code
+  CROSS JOIN target t
+  WHERE r.complex_id = p_complex_id
+    AND r.status = 'menunggu'
+    AND r.requested_at >= NOW() - INTERVAL '24 hours'
+    AND r.house_block IS NOT NULL
+    AND (p_skip_request IS NULL OR r.id <> p_skip_request)
+    AND (p_skip_auth_uid IS NULL OR r.auth_uid <> p_skip_auth_uid)
+    AND app.normalize_house_block(app.strip_block_word(r.house_block)) = t.b
+    AND app.normalize_house_number(r.house_number) = t.n
+  LIMIT 1;
+$function$;
 
 INSERT INTO public.schema_migrations (version, description)
 VALUES ('0141', 'Celah pendaftaran rumah: rumah gabungan, status rumah, pembatalan, pengingat, status pengurus')

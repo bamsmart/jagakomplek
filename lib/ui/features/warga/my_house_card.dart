@@ -11,6 +11,7 @@ import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/features/onboarding/onboarding_views.dart';
+import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// "Rumah saya" on the profile page for committee members: shows their own
@@ -82,6 +83,97 @@ class MyHouseCard extends StatelessWidget {
             onPressed: () => unawaited(showMyHouseSheet(context, repository)),
             icon: const Icon(Icons.edit_rounded, size: 18),
             label: Text(button),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Beranda of an accepted person without a house in the list (for example a
+/// former committee member): says so, and leads to the registration, its status
+/// or the reason it was rejected. Residents with a house never see it.
+class ResidentHouseStatusCard extends StatelessWidget {
+  const ResidentHouseStatusCard({
+    super.key,
+    required this.repository,
+    required this.nav,
+  });
+
+  final KomplekRepository repository;
+  final AppNavigationController nav;
+
+  static bool isNeeded(KomplekRepository repository) =>
+      !repository.isDemoMode &&
+      // Not `ownHouse`: the house list may still be loading.
+      repository.currentUser.houseIds.isEmpty &&
+      repository.currentUser.isApproved &&
+      !repository.currentUser.hasCommitteeRole &&
+      repository.currentUser.primaryRole == AppRole.warga;
+
+  @override
+  Widget build(BuildContext context) {
+    final latest = repository.ownLatestHouseRequest;
+    final pending = latest?.status == RegistrationStatus.pending;
+    final rejected = latest?.status == RegistrationStatus.rejected;
+    final reason = latest?.rejectionNote?.trim() ?? '';
+    final (title, body, button) = pending
+        ? (
+            'Rumah ${latest!.houseLabel} menunggu persetujuan',
+            'Tagihan muncul setelah pengurus menyetujui rumah Anda.',
+            'Lihat status',
+          )
+        : rejected
+        ? (
+            'Rumah ${latest!.houseLabel} ditolak pengurus',
+            'Alasan: ${reason.isEmpty ? '-' : reason}',
+            'Perbaiki dan ajukan ulang',
+          )
+        : (
+            'Rumah Anda belum tercatat',
+            'Daftarkan blok dan nomor rumah supaya tagihan Anda muncul.',
+            'Daftarkan rumah',
+          );
+    return AppSurfaceCard(
+      key: const ValueKey<String>('home_house_status_card'),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(Icons.home_rounded, color: AppColors.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            body,
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.4,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 12),
+          AppPrimaryButton(
+            key: const ValueKey<String>('home_house_status_btn'),
+            label: button,
+            icon: pending ? Icons.hourglass_top_outlined : Icons.edit_outlined,
+            onPressed: () => nav.push(
+              pending || rejected
+                  ? AppRoute.wargaMenunggu
+                  : AppRoute.wargaDaftar,
+            ),
           ),
         ],
       ),

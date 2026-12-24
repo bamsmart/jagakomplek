@@ -100,6 +100,8 @@ function resolveNotificationPath(data) {
     case 'committee_join_rejected':
     case 'committee_removed':
     case 'registration_approved':
+    case 'tenant_registration_approved':
+    case 'tenant_registration_rejected':
       return '/warga';
     case 'registration_received':
     case 'registration_rejected':

@@ -76,6 +76,16 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
         _joinCodeController.text = code;
       }
       // Tahap 5.4: correcting a rejected registration.
+      final wantedCode = session.activeJoinCode?.trim().toUpperCase() ?? '';
+      final rejectedCode =
+          session.rejectedRegistration?.joinCode?.trim().toUpperCase() ?? '';
+      if (wantedCode.isNotEmpty &&
+          rejectedCode.isNotEmpty &&
+          wantedCode != rejectedCode) {
+        // "Perbaiki data" was left for another complex's link: do not carry the
+        // old address and complex name into this form.
+        session.rejectedRegistration = null;
+      }
       final rejected = session.rejectedRegistration;
       _askJoinCode =
           _joinCodeController.text.trim().length < 4 && rejected == null;
@@ -203,6 +213,13 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
                   _complexName(session) ?? '',
                 ),
               ),
+            ),
+          );
+          // Beranda shows "menunggu persetujuan" for someone without a house.
+          unawaited(
+            session.hydrateActiveCloudComplex(
+              preserveRoute: true,
+              inPlaceIfSameComplex: true,
             ),
           );
           widget.nav.go(session.currentHomeRoute);
@@ -522,6 +539,9 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
   String? _error;
   Timer? _poll;
 
+  /// This page has shown the registration as still waiting.
+  bool _sawPending = false;
+
   /// The rejected request already announced in a dialog, so a poll does not
   /// open the same dialog again.
   String? _rejectionShownFor;
@@ -592,9 +612,20 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
       if (state != null) _state = state;
       if (manual && res.isFailure) _error = res.errorOrNull!.message;
     });
+    // Someone who already lives here and registers another house, or an owner
+    // who opened an old notification: being a member is not the answer to the
+    // registration on this page.
+    final member = _isMember;
+    final status = state?.registration?.status;
+    if (status == RemoteRegistrationStatus.pending) _sawPending = true;
+    if (member && status == RemoteRegistrationStatus.approved && !_sawPending) {
+      _movedOn = true;
+      _leave();
+      return;
+    }
     if (state != null &&
-        (state.isApproved ||
-            state.registration?.status == RemoteRegistrationStatus.approved)) {
+        (status == RemoteRegistrationStatus.approved ||
+            (state.isApproved && !member))) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         const SnackBar(
           key: ValueKey<String>('registration_approved_snackbar'),
@@ -631,9 +662,28 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
     }
   }
 
+  /// Already an accepted member of the complex on screen.
+  bool get _isMember {
+    final session = AppSessionScope.maybeOf(context);
+    return session != null &&
+        session.hasActiveCloudComplex &&
+        session.currentHomeRoute != AppRoute.wargaMenunggu;
+  }
+
+  /// Members go back to their home; others to the start page.
+  void _leave() {
+    _poll?.cancel();
+    final session = AppSessionScope.maybeOf(context);
+    widget.nav.go(_isMember ? session!.currentHomeRoute : AppRoute.startChoice);
+  }
+
   void _leaveClosedRegistration() {
     _movedOn = true;
     _poll?.cancel();
+    if (_isMember) {
+      _leave();
+      return;
+    }
     final session = AppSessionScope.maybeOf(context);
     session?.pendingOrRejectedRegistration = null;
     session?.rejectedRegistration = null;
@@ -685,7 +735,7 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
     if (fix == true) {
       _resubmit(reg);
     } else {
-      widget.nav.go(AppRoute.startChoice);
+      _leave();
     }
   }
 
@@ -764,12 +814,21 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
     session?.rejectedRegistration = null;
     session?.activeJoinCode = null;
     setState(() => _cancelling = false);
-    widget.nav.go(AppRoute.startChoice);
+    if (session != null && session.hasActiveCloudComplex) {
+      unawaited(
+        session.hydrateActiveCloudComplex(
+          preserveRoute: true,
+          inPlaceIfSameComplex: true,
+        ),
+      );
+    }
+    _leave();
   }
 
   @override
   Widget build(BuildContext context) {
     final isCloud = _rpc != null;
+    final member = _isMember;
     final session = AppSessionScope.maybeOf(context);
     final remote =
         _state?.registration ?? session?.pendingOrRejectedRegistration;
@@ -802,9 +861,23 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
         // Signing in again brings them straight back here.
         leading: IconButton(
           key: const ValueKey<String>('registration_close_btn'),
-          tooltip: isCloud ? 'Keluar' : null,
-          icon: Icon(isCloud ? Icons.logout_rounded : Icons.close),
+          tooltip: member
+              ? 'Kembali'
+              : isCloud
+              ? 'Keluar'
+              : null,
+          icon: Icon(
+            member
+                ? Icons.arrow_back_rounded
+                : isCloud
+                ? Icons.logout_rounded
+                : Icons.close,
+          ),
           onPressed: () async {
+            if (member) {
+              _leave();
+              return;
+            }
             if (isCloud) {
               await confirmAndSignOut(context, nav: widget.nav);
               return;
@@ -875,9 +948,11 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
                         key: const ValueKey<String>(
                           'registration_start_over_btn',
                         ),
-                        label: 'Ke halaman awal (buat atau gabung komplek)',
+                        label: member
+                            ? 'Ke beranda'
+                            : 'Ke halaman awal (buat atau gabung komplek)',
                         icon: Icons.home_outlined,
-                        onPressed: () => widget.nav.go(AppRoute.startChoice),
+                        onPressed: _leave,
                       ),
                     ] else ...<Widget>[
                       Text(
@@ -1326,6 +1401,17 @@ class RegisterTenantView extends StatefulWidget {
   State<RegisterTenantView> createState() => _RegisterTenantViewState();
 }
 
+/// The same day [months] later, or the last day of that month when it is
+/// shorter (31 Agustus + 6 bulan = 28 Februari).
+DateTime leaseEndAfter(DateTime start, int months) {
+  final lastDay = DateTime(start.year, start.month + months + 1, 0).day;
+  return DateTime(
+    start.year,
+    start.month + months,
+    start.day > lastDay ? lastDay : start.day,
+  );
+}
+
 class _RegisterTenantViewState extends State<RegisterTenantView> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _nameController = TextEditingController();
@@ -1344,9 +1430,7 @@ class _RegisterTenantViewState extends State<RegisterTenantView> {
   @override
   Widget build(BuildContext context) {
     final house = widget.repository.currentHouse;
-    final endDate = widget.repository.nowWib.add(
-      Duration(days: _leaseMonths * 30),
-    );
+    final endDate = leaseEndAfter(widget.repository.nowWib, _leaseMonths);
 
     return WargaShell(
       nav: widget.nav,

@@ -90,7 +90,10 @@ final class PushRouteResolver {
       'pin_throttled' => AppRoute.pengurusDashboard,
       'emergency_closed' => AppRoute.wargaDarurat,
       'committee_join_rejected' || 'committee_removed' => AppRoute.wargaHome,
-      'registration_approved' => AppRoute.wargaHome,
+      'registration_approved' ||
+      // Untuk pemilik yang mengajukan penyewa (0141).
+      'tenant_registration_approved' ||
+      'tenant_registration_rejected' => AppRoute.wargaHome,
       'registration_received' ||
       'registration_rejected' => AppRoute.wargaMenunggu,
       'schedule_ending' => AppRoute.pengurusTerbitkanJadwal,
