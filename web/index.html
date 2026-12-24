@@ -6,7 +6,7 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0D1542">
+  <meta name="theme-color" content="#07472F">
   <!-- Samsung Internet / Chrome "force dark" would otherwise invert the
        canvas and make the app look glitched. -->
   <meta name="color-scheme" content="light only">
@@ -40,11 +40,11 @@
       font-weight: 700;
       font-display: swap;
     }
-    html, body { margin: 0; height: 100%; background: #F3F5FB; color-scheme: light only; }
+    html, body { margin: 0; height: 100%; background: #F1F5F2; color-scheme: light only; }
     #jk-splash {
       position: fixed; inset: 0; z-index: 9999;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 16px; background: #F3F5FB; color: #0D1542;
+      gap: 16px; background: #F1F5F2; color: #07472F;
       font-family: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       text-align: center; padding: 24px; box-sizing: border-box;
       transition: opacity .25s ease;
@@ -52,10 +52,10 @@
     #jk-splash.jk-hide { opacity: 0; pointer-events: none; }
     #jk-splash img { width: 88px; height: 88px; border-radius: 22px; }
     #jk-splash .jk-title { font-size: 20px; font-weight: 800; }
-    #jk-splash .jk-msg { font-size: 15px; color: #4A5470; max-width: 320px; line-height: 1.45; }
-    #jk-splash .jk-bar { width: 160px; height: 4px; border-radius: 2px; background: #DDE2F0; overflow: hidden; }
+    #jk-splash .jk-msg { font-size: 15px; color: #44554C; max-width: 320px; line-height: 1.45; }
+    #jk-splash .jk-bar { width: 160px; height: 4px; border-radius: 2px; background: #E2EBE5; overflow: hidden; }
     #jk-splash .jk-bar::after {
-      content: ""; display: block; width: 40%; height: 100%; background: #0D1542;
+      content: ""; display: block; width: 40%; height: 100%; background: #07472F;
       animation: jk-slide 1.1s ease-in-out infinite;
     }
     @keyframes jk-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
@@ -64,29 +64,29 @@
     #jk-splash.jk-stuck .jk-bar { display: none; }
     #jk-splash button {
       font: inherit; font-size: 15px; font-weight: 700; min-height: 44px; padding: 0 20px;
-      border-radius: 12px; border: 1px solid #0D1542; background: #0D1542; color: #fff;
+      border-radius: 12px; border: 1px solid #07472F; background: #07472F; color: #fff;
     }
-    #jk-splash button.jk-secondary { background: transparent; color: #0D1542; }
+    #jk-splash button.jk-secondary { background: transparent; color: #07472F; }
     @media (prefers-reduced-motion: reduce) { #jk-splash .jk-bar::after { animation: none; width: 100%; } }
     /* Pilihan buka di aplikasi Android untuk link undangan. */
     #jk-native {
       position: fixed; inset: 0; z-index: 10000; display: none;
-      align-items: center; justify-content: center; background: #F3F5FB;
+      align-items: center; justify-content: center; background: #F1F5F2;
       font-family: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      color: #0D1542; padding: 24px; box-sizing: border-box; text-align: center;
+      color: #07472F; padding: 24px; box-sizing: border-box; text-align: center;
     }
     #jk-native.jk-show { display: flex; }
     #jk-native .jk-card { max-width: 360px; width: 100%; display: flex; flex-direction: column; gap: 12px; }
     #jk-native img { width: 72px; height: 72px; border-radius: 18px; align-self: center; }
     #jk-native h1 { font-size: 20px; margin: 4px 0 0; }
-    #jk-native p { font-size: 15px; color: #4A5470; line-height: 1.45; margin: 0 0 8px; }
+    #jk-native p { font-size: 15px; color: #44554C; line-height: 1.45; margin: 0 0 8px; }
     #jk-native a, #jk-native button {
       font: inherit; font-size: 16px; font-weight: 700; min-height: 48px; border-radius: 12px;
       display: flex; align-items: center; justify-content: center; text-decoration: none;
-      border: 1px solid #0D1542; background: #0D1542; color: #fff; padding: 0 16px; box-sizing: border-box;
+      border: 1px solid #07472F; background: #07472F; color: #fff; padding: 0 16px; box-sizing: border-box;
     }
-    #jk-native .jk-secondary { background: transparent; color: #0D1542; }
-    #jk-native .jk-link { border: none; background: transparent; color: #4A5470; font-weight: 600; text-decoration: underline; }
+    #jk-native .jk-secondary { background: transparent; color: #07472F; }
+    #jk-native .jk-link { border: none; background: transparent; color: #44554C; font-weight: 600; text-decoration: underline; }
   </style>
 </head>
 <body>

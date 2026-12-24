@@ -79,7 +79,7 @@ void main() {
 
   group('system bar colors', () {
     tearDown(
-      () => AppThemeController.instance.debugSet(AppThemeVariant.kawung),
+      () => AppThemeController.instance.debugSet(AppThemeVariant.fallback),
     );
 
     test('Android 10+ draws edge-to-edge with transparent bars', () {

@@ -68,7 +68,9 @@ void main() {
     'Sistem & setup',
   ];
 
-  tearDown(() => AppThemeController.instance.debugSet(AppThemeVariant.kawung));
+  tearDown(
+    () => AppThemeController.instance.debugSet(AppThemeVariant.fallback),
+  );
 
   for (final variant in AppThemeVariant.values) {
     testWidgets('text & icon contrast holds in ${variant.label}', (

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 /// The visual directions a household can pick in Pengaturan.
 ///
-/// * [kawung]  — C · Kawung (default): nila & kunyit on a cool, borderless page.
-/// * [hijau]   — Kawung's layout and motif in deep green and lime.
+/// * [kawung]  — C · Kawung: nila & kunyit on a cool, borderless page.
+/// * [hijau]   — Kawung's layout and motif in deep green and lime (default).
 /// * [bukuKas] — A · Buku Kas RT: paper, ink rules, serif numbers, stamps.
 /// * [papanPos] — B · Papan Pos: road-sign black & yellow, condensed type.
 /// * [ceria]   — cartoon ink outlines, hard shadows, pastel cards, a drawn house.
@@ -48,11 +48,15 @@ enum AppThemeVariant {
   /// kawung motif. They differ in palette only.
   bool get isKawungFamily => this == kawung || this == hijau;
 
+  /// Used until someone picks a theme on the device. The web splash, the
+  /// Android splash and the boot screen in `main.dart` repeat its colours.
+  static const AppThemeVariant fallback = AppThemeVariant.hijau;
+
   static AppThemeVariant fromId(String? id) {
     for (final v in AppThemeVariant.values) {
       if (v.id == id) return v;
     }
-    return AppThemeVariant.kawung;
+    return fallback;
   }
 }
 

@@ -90,7 +90,7 @@ void main() {
       ) async {
         AppThemeController.instance.debugSet(variant);
         addTearDown(
-          () => AppThemeController.instance.debugSet(AppThemeVariant.kawung),
+          () => AppThemeController.instance.debugSet(AppThemeVariant.fallback),
         );
         await tester.binding.setSurfaceSize(const Size(390, 844));
         addTearDown(() => tester.binding.setSurfaceSize(null));

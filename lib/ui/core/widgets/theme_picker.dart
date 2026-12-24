@@ -42,7 +42,7 @@ class ThemePickerCard extends StatelessWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          variant == AppThemeVariant.kawung
+                          variant == AppThemeVariant.fallback
                               ? '${variant.label} (bawaan)'
                               : variant.label,
                           overflow: TextOverflow.ellipsis,
@@ -74,7 +74,7 @@ class ThemePickerCard extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
                                 Text(
-                                  variant == AppThemeVariant.kawung
+                                  variant == AppThemeVariant.fallback
                                       ? '${variant.label} (bawaan)'
                                       : variant.label,
                                   overflow: TextOverflow.ellipsis,

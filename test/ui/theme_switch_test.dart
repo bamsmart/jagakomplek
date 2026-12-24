@@ -6,11 +6,13 @@ import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  tearDown(() => AppThemeController.instance.debugSet(AppThemeVariant.kawung));
+  tearDown(
+    () => AppThemeController.instance.debugSet(AppThemeVariant.fallback),
+  );
 
   test('Kawung is the default theme and unknown ids fall back to it', () {
-    expect(AppThemeController.instance.variant, AppThemeVariant.kawung);
-    expect(AppThemeVariant.fromId('tidak-ada'), AppThemeVariant.kawung);
+    expect(AppThemeController.instance.variant, AppThemeVariant.hijau);
+    expect(AppThemeVariant.fromId('tidak-ada'), AppThemeVariant.hijau);
     expect(AppThemeVariant.fromId('buku_kas'), AppThemeVariant.bukuKas);
   });
 

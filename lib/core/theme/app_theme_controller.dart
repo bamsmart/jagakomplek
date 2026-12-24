@@ -13,7 +13,7 @@ class AppThemeController extends ChangeNotifier {
 
   static const String _prefsKey = 'app_theme_variant';
 
-  AppThemeVariant _variant = AppThemeVariant.kawung;
+  AppThemeVariant _variant = AppThemeVariant.fallback;
   int _mutationVersion = 0;
 
   AppThemeVariant get variant => _variant;
