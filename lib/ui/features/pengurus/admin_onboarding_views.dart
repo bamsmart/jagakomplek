@@ -4169,6 +4169,7 @@ class _OpeningBalanceSheetState extends State<_OpeningBalanceSheet> {
           )
         else ...<Widget>[
           DropdownButtonFormField<String>(
+            isExpanded: true,
             key: const ValueKey<String>('opening_account_field'),
             initialValue: _accountId,
             decoration: InputDecoration(

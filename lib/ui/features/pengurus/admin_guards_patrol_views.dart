@@ -471,6 +471,7 @@ class _AdminGuardsAndPatrolSectionState
             if (!readOnly && !locked) ...<Widget>[
               const SizedBox(height: 8),
               DropdownButtonFormField<double>(
+                isExpanded: true,
                 key: ValueKey<String>('coordinator_rating_${g.id}'),
                 initialValue: _starChoices.contains(coordinator)
                     ? coordinator

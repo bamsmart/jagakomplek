@@ -7,6 +7,11 @@
 BEGIN;
 SELECT plan(19);
 
+-- Bulan depan dan dua bulan sesudahnya, supaya tes tetap benar di tahun apa pun.
+SELECT (date_trunc('month', NOW() AT TIME ZONE 'Asia/Jakarta') + INTERVAL '1 month')::date AS bln1,
+       (date_trunc('month', NOW() AT TIME ZONE 'Asia/Jakarta') + INTERVAL '2 months')::date AS bln2,
+       (date_trunc('month', NOW() AT TIME ZONE 'Asia/Jakarta') + INTERVAL '3 months')::date AS bln3 \gset
+
 CREATE OR REPLACE FUNCTION pg_temp.as_user(p_sub TEXT)
 RETURNS VOID
 LANGUAGE plpgsql
@@ -67,8 +72,8 @@ VALUES ('25000000-0000-0000-0000-000000000301', :'cx', :'ketua_uid', 'BCA', '***
 
 -- Create Jan 2027 bills for both houses (Rp100.000 each).
 INSERT INTO bills (id, complex_id, house_id, component_id, billing_month, item_label, amount_idr, paid_amount_idr, status) VALUES
-  ('25000000-0000-0000-0000-000000000501', :'cx', '25000000-0000-0000-0000-000000000001', :'comp_sec', DATE '2027-01-01', 'Iuran Keamanan', 100000, 0, 'unpaid'),
-  ('25000000-0000-0000-0000-000000000502', :'cx', '25000000-0000-0000-0000-000000000002', :'comp_sec', DATE '2027-01-01', 'Iuran Keamanan', 100000, 0, 'unpaid');
+  ('25000000-0000-0000-0000-000000000501', :'cx', '25000000-0000-0000-0000-000000000001', :'comp_sec', :'bln1'::date, 'Iuran Keamanan', 100000, 0, 'unpaid'),
+  ('25000000-0000-0000-0000-000000000502', :'cx', '25000000-0000-0000-0000-000000000002', :'comp_sec', :'bln1'::date, 'Iuran Keamanan', 100000, 0, 'unpaid');
 
 -- ---------------------------------------------------------------------------
 -- Scenario 1: Exact payment (Rp100.000 + unique 1 = Rp100.001) on House 2
@@ -76,7 +81,7 @@ INSERT INTO bills (id, complex_id, house_id, component_id, billing_month, item_l
 SELECT pg_temp.as_user('t25_warga2');
 SELECT (submit_payment_idempotent(
   '25000000-0000-0000-0000-00000000a001', '25000000-0000-0000-0000-000000000002',
-  '25000000-0000-0000-0000-000000000301', ARRAY[DATE '2027-01-01'],
+  '25000000-0000-0000-0000-000000000301', ARRAY[:'bln1'::date],
   100000, 1, 100001, pg_temp.proof('25000000-0000-0000-0000-000000000002'::uuid, 'pa001')
 )->>'payment_id')::uuid AS p_exact \gset
 RESET ROLE;
@@ -114,7 +119,7 @@ SELECT is(
 SELECT pg_temp.as_user('t25_warga1');
 SELECT (submit_payment_idempotent(
   '25000000-0000-0000-0000-00000000a002', '25000000-0000-0000-0000-000000000001',
-  '25000000-0000-0000-0000-000000000301', ARRAY[DATE '2027-01-01'],
+  '25000000-0000-0000-0000-000000000301', ARRAY[:'bln1'::date],
   250000, 2, 250002, pg_temp.proof('25000000-0000-0000-0000-000000000001'::uuid, 'pa002')
 )->>'payment_id')::uuid AS p_over \gset
 RESET ROLE;
@@ -139,9 +144,9 @@ SELECT is(
 );
 
 -- Next month (2027-02-01, Rp100.000) generated via job_generate_monthly_bills consumes Rp100.000 credit -> bill auto-paid, Rp50.000 remains!
-SELECT job_generate_monthly_bills(DATE '2027-02-01');
+SELECT job_generate_monthly_bills(:'bln2'::date);
 SELECT is(
-  (SELECT status FROM bills WHERE house_id = '25000000-0000-0000-0000-000000000001' AND billing_month = DATE '2027-02-01' AND component_id = :'comp_sec'),
+  (SELECT status FROM bills WHERE house_id = '25000000-0000-0000-0000-000000000001' AND billing_month = :'bln2'::date AND component_id = :'comp_sec'),
   'paid',
   'KA-03: tagihan bulan berikutnya otomatis lunas memakai saldo house_credits'
 );
@@ -152,14 +157,14 @@ SELECT is(
 );
 
 -- Month after (2027-03-01, Rp100.000) generated via issue_house_bills_single_month consumes remaining Rp50.000 -> unpaid with paid_amount_idr = 50000!
-SELECT issue_house_bills_single_month('25000000-0000-0000-0000-000000000001', DATE '2027-03-01');
+SELECT issue_house_bills_single_month('25000000-0000-0000-0000-000000000001', :'bln3'::date);
 SELECT is(
-  (SELECT paid_amount_idr FROM bills WHERE house_id = '25000000-0000-0000-0000-000000000001' AND billing_month = DATE '2027-03-01' AND component_id = :'comp_sec'),
+  (SELECT paid_amount_idr FROM bills WHERE house_id = '25000000-0000-0000-0000-000000000001' AND billing_month = :'bln3'::date AND component_id = :'comp_sec'),
   50000::bigint,
   'KA-03: sisa saldo kredit Rp50.000 memotong tagihan Maret menjadi paid_amount_idr=50000'
 );
 SELECT is(
-  (SELECT status FROM bills WHERE house_id = '25000000-0000-0000-0000-000000000001' AND billing_month = DATE '2027-03-01' AND component_id = :'comp_sec'),
+  (SELECT status FROM bills WHERE house_id = '25000000-0000-0000-0000-000000000001' AND billing_month = :'bln3'::date AND component_id = :'comp_sec'),
   'unpaid',
   'KA-03: tagihan yang baru terpotong sebagian tetap berstatus unpaid'
 );
@@ -170,7 +175,7 @@ SELECT is(
 SELECT pg_temp.as_user('t25_warga1');
 SELECT (submit_payment_idempotent(
   '25000000-0000-0000-0000-00000000a003', '25000000-0000-0000-0000-000000000001',
-  '25000000-0000-0000-0000-000000000301', ARRAY[DATE '2027-03-01'],
+  '25000000-0000-0000-0000-000000000301', ARRAY[:'bln3'::date],
   20000, 0, 20000, pg_temp.proof('25000000-0000-0000-0000-000000000001'::uuid, 'pa003')
 )->>'payment_id')::uuid AS p_under \gset
 RESET ROLE;
@@ -185,12 +190,12 @@ SELECT is(
   'KA-03: kurang bayar menandai payment sebagai underpaid'
 );
 SELECT is(
-  (SELECT paid_amount_idr FROM bills WHERE house_id = '25000000-0000-0000-0000-000000000001' AND billing_month = DATE '2027-03-01' AND component_id = :'comp_sec'),
+  (SELECT paid_amount_idr FROM bills WHERE house_id = '25000000-0000-0000-0000-000000000001' AND billing_month = :'bln3'::date AND component_id = :'comp_sec'),
   70000::bigint,
   'KA-03: kurang bayar menambah paid_amount_idr dari 50.000 menjadi 70.000'
 );
 SELECT is(
-  (SELECT status FROM bills WHERE house_id = '25000000-0000-0000-0000-000000000001' AND billing_month = DATE '2027-03-01' AND component_id = :'comp_sec'),
+  (SELECT status FROM bills WHERE house_id = '25000000-0000-0000-0000-000000000001' AND billing_month = :'bln3'::date AND component_id = :'comp_sec'),
   'unpaid',
   'KA-03: tagihan kurang bayar tetap unpaid hingga lunas penuh'
 );
@@ -204,7 +209,7 @@ INSERT INTO payments (
 ) VALUES (
   '25000000-0000-0000-0000-00000000c001', :'cx', '25000000-0000-0000-0000-000000000002',
   '25000000-0000-0000-0000-000000000102', '25000000-0000-0000-0000-000000000301',
-  ARRAY[DATE '2027-01-01'], 100000, 2, 100002, 'pending'
+  ARRAY[:'bln1'::date], 100000, 2, 100002, 'pending'
 );
 
 SELECT pg_temp.as_user('t25_ketua');

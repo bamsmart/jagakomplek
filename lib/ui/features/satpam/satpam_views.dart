@@ -2597,7 +2597,7 @@ void _showGangPhotosSheet({
     context: context,
     isScrollControlled: true,
     builder: (sheetCtx) => SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,

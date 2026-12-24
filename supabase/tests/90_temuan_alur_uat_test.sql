@@ -1,7 +1,7 @@
 -- supabase/tests/90_temuan_alur_uat_test.sql
 -- 0137: penelusuran skenario UAT dari awal sampai akhir.
 BEGIN;
-SELECT plan(38);
+SELECT plan(44);
 
 CREATE OR REPLACE FUNCTION pg_temp.as_user(p_sub TEXT)
 RETURNS VOID
@@ -174,6 +174,41 @@ SELECT lives_ok($$SELECT public.deactivate_bank_account('90000000-0000-0000-0000
 RESET ROLE;
 SELECT ok(EXISTS (SELECT 1 FROM public.schema_migrations WHERE version = '0137'),
   '38. Migrasi 0137 tercatat, supaya backup dipulihkan dengan skema yang benar');
+
+-- == 7. Ubah tarif ==
+SELECT (:'bulan_ini'::date + INTERVAL '1 month')::date AS depan, (:'bulan_ini'::date + INTERVAL '2 months')::date AS lusa \gset
+SELECT id AS keamanan FROM public.fee_components WHERE complex_id = :'cx' AND name ILIKE '%keamanan%' LIMIT 1 \gset
+UPDATE public.houses SET status = 'occupied', merged_into_house_id = NULL WHERE id = :'b3';
+SELECT app.sync_house_future_bills(:'b3');
+-- Bayar di muka dua bulan, lalu rumahnya kosong bebas iuran.
+UPDATE public.bills SET status = 'paid', paid_amount_idr = amount_idr
+WHERE house_id = :'b3' AND component_id = :'keamanan' AND billing_month IN (:'depan', :'lusa');
+UPDATE public.houses SET status = 'vacant', vacant_fee_mode = 'exempt' WHERE id = :'b3';
+SELECT app.sync_house_future_bills(:'b3');
+SELECT is((SELECT count(*)::int FROM public.bills WHERE house_id = :'b3' AND component_id = :'keamanan' AND billing_month > :'bulan_ini'), 2,
+  '39. Bulan yang sudah dibayar di muka tetap tercatat');
+SELECT pg_temp.as_user('t90_ketua');
+SELECT public.set_fee_rate(:'keamanan', 150000, :'depan') \gset naik_
+RESET ROLE;
+SELECT is((SELECT count(*)::int FROM public.bills WHERE house_id = :'b3' AND is_rate_hike_diff), 0,
+  '40. Rumah kosong bebas iuran tidak ditagih selisih kenaikan tarif');
+UPDATE public.bills SET status = 'unpaid', paid_amount_idr = 0
+WHERE house_id = :'b3' AND component_id = :'keamanan' AND billing_month = :'depan';
+SET CONSTRAINTS ALL IMMEDIATE;
+SELECT is((SELECT count(*)::int FROM public.bills WHERE house_id = :'b3' AND component_id = :'keamanan' AND billing_month = :'depan'), 0,
+  '41. Bayar di muka yang dibatalkan tidak menghidupkan tagihan rumah kosong');
+SELECT pg_temp.as_user('t90_ketua');
+SELECT public.set_fee_rate(:'keamanan', 0, :'depan') \gset nol_
+RESET ROLE;
+SELECT is((SELECT count(*)::int FROM public.bills WHERE complex_id = :'cx' AND amount_idr = 0), 0,
+  '42. Iuran yang dihentikan tidak menyisakan tagihan Rp0');
+SELECT pg_temp.as_user('t90_ketua');
+SELECT public.set_fee_rate(:'keamanan', 120000, :'lusa') \gset lagi_
+RESET ROLE;
+SELECT is((SELECT count(*)::int FROM public.bills WHERE house_id = :'b1' AND component_id = :'keamanan' AND billing_month = :'depan'), 0,
+  '43. Bulan tanpa iuran tetap tanpa tagihan');
+SELECT is((SELECT amount_idr FROM public.bills WHERE house_id = :'b1' AND component_id = :'keamanan' AND billing_month = :'lusa'), 120000::bigint,
+  '44. Iuran yang berlaku lagi menerbitkan tagihannya');
 
 SELECT * FROM finish();
 ROLLBACK;

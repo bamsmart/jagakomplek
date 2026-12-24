@@ -371,6 +371,7 @@ Future<void> showTitipRumahFormSheet(
                   const SizedBox(height: 12),
                   if (fixedHouse == null) ...<Widget>[
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
                       key: const ValueKey<String>('titip_rumah_house_dropdown'),
                       initialValue: selectedHouseId,
                       decoration: InputDecoration(

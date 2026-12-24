@@ -400,9 +400,9 @@ SELECT format('[{"path": "%s/81800000-0000-0000-0000-000000000101/2026/12/op_2.j
 SELECT pg_temp.as_user('g81_ketua');
 SELECT throws_ok(format('SELECT attach_payment_proofs(%L, %L)', '81800000-0000-0000-0000-000000000c01', :'struk'),
   'P0001', 'PAYMENT_NOT_FOUND', 'hanya pengirim yang bisa menempel struk');
-SELECT lives_ok(format('SELECT record_expense_idempotent(gen_random_uuid(), %L, %L, 1000, %L, CURRENT_DATE, %L)',
+SELECT lives_ok(format('SELECT record_expense_idempotent(gen_random_uuid(), %L, %L, 1000, %L, (NOW() AT TIME ZONE ''Asia/Jakarta'')::date, %L)',
   '81800000-0000-0000-0000-000000000901', 'Operasional', 'Beli lampu', :'cx' || '/2026/12/nota.jpg'), 'pengeluaran dengan nota');
-SELECT throws_ok(format('SELECT record_expense_idempotent(gen_random_uuid(), %L, %L, 1000, %L, CURRENT_DATE, %L)',
+SELECT throws_ok(format('SELECT record_expense_idempotent(gen_random_uuid(), %L, %L, 1000, %L, (NOW() AT TIME ZONE ''Asia/Jakarta'')::date, %L)',
   '81800000-0000-0000-0000-000000000901', 'Operasional', 'Beli lampu', :'cx' || '/2026/12/tidak-ada.jpg'), 'P0001', 'INVALID_PHOTO_PATH', 'nota harus benar-benar terunggah');
 SELECT submit_reconciliation('81800000-0000-0000-0000-000000000901', 250000, NULL, :'cx' || '/2026/12/saldo.jpg') AS rec_foto \gset
 RESET ROLE;
@@ -462,24 +462,24 @@ RESET ROLE;
 -- Catatan warga ikut tersimpan bersama bintangnya.
 SELECT pg_temp.as_user('g81_warga');
 RESET ROLE;
-SELECT app.ab22_submit_guard_ratings(DATE '2027-01-01',
+SELECT app.ab22_submit_guard_ratings(DATE '2031-01-01',
   '[{"guard_id":"81800000-0000-0000-0000-000000000202","stars":5,"comment":"  Ramah sekali "}]'::jsonb,
-  TIMESTAMPTZ '2027-01-25 10:00+07');
-SELECT is((SELECT comment FROM ratings WHERE complex_id = :'cx' AND period_month = DATE '2027-01-01'), 'Ramah sekali',
+  TIMESTAMPTZ '2031-01-25 10:00+07');
+SELECT is((SELECT comment FROM ratings WHERE complex_id = :'cx' AND period_month = DATE '2031-01-01'), 'Ramah sekali',
   'catatan warga untuk satpam tersimpan');
 
 -- Satu komplek yang gagal tidak membatalkan tagihan komplek lain.
 CREATE FUNCTION pg_temp.gagalkan() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF NEW.complex_id = current_setting('t81.gagal')::uuid AND NEW.billing_month = DATE '2028-05-01' THEN
+  IF NEW.complex_id = current_setting('t81.gagal')::uuid AND NEW.billing_month = DATE '2060-05-01' THEN
     RAISE EXCEPTION 'sengaja gagal';
   END IF;
   RETURN NEW;
 END $$;
 CREATE TRIGGER t81_gagal BEFORE INSERT ON bills FOR EACH ROW EXECUTE FUNCTION pg_temp.gagalkan();
 SELECT set_config('t81.gagal', :'cx', TRUE);
-SELECT is(jsonb_array_length(job_generate_monthly_bills(DATE '2028-05-01') -> 'errors'), 1, 'kegagalan satu komplek dilaporkan');
-SELECT is((SELECT status FROM job_runs WHERE job_name = 'generate_monthly_bills' AND summary ->> 'billing_month' = '2028-05-01'),
+SELECT is(jsonb_array_length(job_generate_monthly_bills(DATE '2060-05-01') -> 'errors'), 1, 'kegagalan satu komplek dilaporkan');
+SELECT is((SELECT status FROM job_runs WHERE job_name = 'generate_monthly_bills' AND summary ->> 'billing_month' = '2060-05-01'),
   'failed', 'tugas tagihan tercatat gagal, bukan batal seluruhnya');
 
 SELECT * FROM finish();

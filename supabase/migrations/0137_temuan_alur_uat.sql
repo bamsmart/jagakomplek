@@ -7,6 +7,9 @@
 -- 4. Sanggahan pembayaran hanya dari penghuni rumahnya.
 -- 5. Rekening yang masih dipakai tidak bisa dinonaktifkan.
 -- 6. Kirim ulang bukti bayar saat kiriman pertama masih berjalan.
+-- 7. Ubah tarif tidak menagih rumah kosong, dan iuran yang dihentikan tidak
+--    menyisakan tagihan Rp0.
+-- 8. Tanggal masa jabatan memakai WIB.
 
 -- ---------------------------------------------------------------------------
 -- 1. Pengeluaran ditolak pengurus kedua atau dibatalkan pencatatnya
@@ -1762,6 +1765,174 @@ END;
 $function$;
 
 -- ---------------------------------------------------------------------------
+-- 7. Ubah tarif: rumah kosong dan iuran yang dihentikan
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION app.ab26_set_fee_rate_impl(p_component_id uuid, p_amount_idr bigint, p_effective_month date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'app'
+AS $function$
+DECLARE
+  v_this_month DATE := date_trunc('month', NOW() AT TIME ZONE 'Asia/Jakarta')::date;
+  v_month DATE := date_trunc('month', p_effective_month)::date;
+  v_component fee_components%ROWTYPE;
+  v_old_amount BIGINT;
+  v_updated INTEGER := 0;
+  v_diffs INTEGER := 0;
+BEGIN
+  SELECT * INTO v_component FROM fee_components WHERE id = p_component_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'NOT_FOUND' USING HINT = 'Komponen iuran tidak ditemukan.';
+  END IF;
+  IF NOT app.is_executive_committee(v_component.complex_id) THEN
+    RAISE EXCEPTION 'FORBIDDEN' USING HINT = 'Hanya pengurus komplek yang bisa mengubah tarif iuran.';
+  END IF;
+  IF p_amount_idr IS NULL OR p_amount_idr < 0 THEN
+    RAISE EXCEPTION 'INVALID_AMOUNT' USING HINT = 'Isi tarif iuran yang benar.';
+  END IF;
+  IF v_month IS NULL OR v_month <= v_this_month THEN
+    RAISE EXCEPTION 'RATE_BACKDATE'
+      USING HINT = 'Tarif baru hanya bisa berlaku mulai bulan depan, tidak bisa untuk bulan ini atau bulan lalu.';
+  END IF;
+  SELECT amount_idr INTO v_old_amount FROM fee_rates
+  WHERE component_id = p_component_id AND effective_month <= v_month
+  ORDER BY effective_month DESC LIMIT 1;
+  INSERT INTO fee_rates (complex_id, component_id, amount_idr, effective_month, approved_by, approved_at)
+  VALUES (v_component.complex_id, p_component_id, p_amount_idr, v_month, current_app_user_id(), NOW())
+  ON CONFLICT (component_id, effective_month)
+  DO UPDATE SET amount_idr = EXCLUDED.amount_idr, approved_by = EXCLUDED.approved_by, approved_at = EXCLUDED.approved_at;
+  WITH target AS (
+    SELECT b.id,
+      (SELECT fr.amount_idr FROM fee_rates fr
+        WHERE fr.component_id = b.component_id AND fr.effective_month <= b.billing_month
+        ORDER BY fr.effective_month DESC LIMIT 1) AS rate
+    FROM bills b
+    WHERE b.component_id = p_component_id AND b.billing_month >= v_month
+      AND b.is_rate_hike_diff = FALSE AND b.status = 'unpaid' AND b.paid_amount_idr = 0
+  ),
+  changed AS (
+    UPDATE bills b SET amount_idr = t.rate
+    FROM target t WHERE b.id = t.id AND t.rate IS NOT NULL AND b.amount_idr <> t.rate
+    RETURNING 1
+  )
+  SELECT count(*) INTO v_updated FROM changed;
+  -- Iuran dihentikan (tarif Rp0): tidak boleh tersisa tagihan Rp0 yang
+  -- selamanya "belum bayar" karena tidak ada yang bisa dibayar.
+  DELETE FROM bills b
+  WHERE b.component_id = p_component_id AND b.billing_month >= v_month
+    AND b.amount_idr = 0 AND b.status = 'unpaid' AND b.paid_amount_idr = 0;
+  -- Tarif diturunkan lagi: tagihan selisih yang belum dibayar tidak berlaku.
+  DELETE FROM bills d
+  WHERE d.component_id = p_component_id AND d.billing_month >= v_month
+    AND d.is_rate_hike_diff = TRUE AND d.status = 'unpaid' AND d.paid_amount_idr = 0
+    AND NOT EXISTS (
+      SELECT 1 FROM bills b
+      WHERE b.house_id = d.house_id AND b.component_id = d.component_id
+        AND b.billing_month = d.billing_month AND b.is_rate_hike_diff = FALSE
+        AND b.amount_idr < (SELECT fr.amount_idr FROM fee_rates fr
+                            WHERE fr.component_id = b.component_id AND fr.effective_month <= b.billing_month
+                            ORDER BY fr.effective_month DESC LIMIT 1)
+    );
+
+  WITH paid AS (
+    SELECT b.complex_id, b.house_id, b.billing_month, b.amount_idr,
+      (SELECT fr.amount_idr FROM fee_rates fr
+        WHERE fr.component_id = b.component_id AND fr.effective_month <= b.billing_month
+        ORDER BY fr.effective_month DESC LIMIT 1) AS rate
+    FROM bills b
+    JOIN houses h ON h.id = b.house_id
+    WHERE b.component_id = p_component_id AND b.billing_month >= v_month
+      AND b.is_rate_hike_diff = FALSE AND b.status IN ('paid', 'pending_verification')
+      -- Rumah kosong bebas iuran atau yang sudah digabung tidak ditagih selisih.
+      AND h.merged_into_house_id IS NULL
+      AND app.house_pays_component(h.status, h.vacant_fee_mode, v_component.name)
+  ),
+  diffs AS (
+    INSERT INTO bills (complex_id, house_id, billing_month, component_id, item_label, is_rate_hike_diff, amount_idr, status)
+    SELECT p.complex_id, p.house_id, p.billing_month, p_component_id,
+           'Selisih kenaikan ' || v_component.name, TRUE, p.rate - p.amount_idr, 'unpaid'
+    FROM paid p WHERE p.rate > p.amount_idr
+    ON CONFLICT (house_id, billing_month, item_label, is_rate_hike_diff)
+    DO UPDATE SET amount_idr = EXCLUDED.amount_idr
+      WHERE bills.status = 'unpaid' AND bills.paid_amount_idr = 0
+    RETURNING 1
+  )
+  SELECT count(*) INTO v_diffs FROM diffs;
+  -- Iuran yang sempat dihentikan berlaku lagi: terbitkan bulan yang sudah
+  -- masuk masa tagihan.
+  IF p_amount_idr > 0 AND COALESCE(v_old_amount, 0) = 0 AND v_component.is_routine THEN
+    PERFORM app.sync_house_future_bills(h.id)
+    FROM houses h
+    WHERE h.complex_id = v_component.complex_id AND h.merged_into_house_id IS NULL;
+  END IF;
+  INSERT INTO audit_logs (complex_id, actor_user_id, actor_label, module, action, target_table, target_id, old_value, new_value)
+  VALUES (v_component.complex_id, current_app_user_id(), 'Pengurus', 'billing',
+          'Ubah tarif ' || v_component.name || ' mulai ' || to_char(v_month, 'MM/YYYY'),
+          'fee_rates', p_component_id,
+          jsonb_build_object('amount_idr', v_old_amount),
+          jsonb_build_object('amount_idr', p_amount_idr, 'effective_month', v_month,
+                             'bills_updated', v_updated, 'diff_bills', v_diffs));
+  RETURN jsonb_build_object('component_id', p_component_id, 'amount_idr', p_amount_idr,
+                            'effective_month', v_month, 'bills_updated', v_updated, 'diff_bills', v_diffs);
+END;
+$function$;
+
+-- Bayar di muka yang ditolak atau dibatalkan setelah rumahnya kosong tidak
+-- boleh menghidupkan lagi tagihan bulan depan. Ditunda sampai akhir transaksi
+-- supaya proses pembayaran yang sedang berjalan tetap melihat tagihannya.
+CREATE OR REPLACE FUNCTION app.trg_bills_drop_future_unbillable()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'app'
+AS $function$
+BEGIN
+  DELETE FROM public.bills b
+  USING public.houses h, public.fee_components fc
+  WHERE b.id = NEW.id
+    AND b.billing_month > (NOW() AT TIME ZONE 'Asia/Jakarta')::date
+    AND b.status = 'unpaid' AND b.paid_amount_idr = 0
+    AND h.id = b.house_id
+    AND fc.id = b.component_id AND fc.is_routine
+    AND (h.merged_into_house_id IS NOT NULL
+         OR NOT app.house_pays_component(h.status, h.vacant_fee_mode, fc.name));
+  RETURN NULL;
+END;
+$function$;
+REVOKE ALL ON FUNCTION app.trg_bills_drop_future_unbillable() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS trg_bills_drop_future_unbillable ON public.bills;
+CREATE CONSTRAINT TRIGGER trg_bills_drop_future_unbillable
+  AFTER UPDATE OF status, paid_amount_idr ON public.bills
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW
+  WHEN (NEW.status = 'unpaid' AND NEW.paid_amount_idr = 0
+        AND (OLD.status IS DISTINCT FROM NEW.status
+             OR OLD.paid_amount_idr IS DISTINCT FROM NEW.paid_amount_idr))
+  EXECUTE FUNCTION app.trg_bills_drop_future_unbillable();
+
+-- ---------------------------------------------------------------------------
+-- 8. Tanggal masa jabatan memakai WIB, bukan UTC
+-- ---------------------------------------------------------------------------
+-- Antara pukul 00.00 dan 07.00 WIB, CURRENT_DATE masih kemarin.
+DO $$
+DECLARE
+  v_fn regprocedure;
+BEGIN
+  FOR v_fn IN
+    SELECT p.oid::regprocedure FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname IN ('public', 'app') AND p.prokind = 'f'
+      AND p.proname IN ('_create_complex_impl', 'accept_committee_invite',
+                        'accept_committee_invite_v2', 'decide_committee_join_request')
+      AND p.prosrc LIKE '%CURRENT_DATE%'
+  LOOP
+    EXECUTE replace(pg_get_functiondef(v_fn), 'CURRENT_DATE', '(NOW() AT TIME ZONE ''Asia/Jakarta'')::date');
+  END LOOP;
+END;
+$$;
+
+-- ---------------------------------------------------------------------------
 -- Hak akses
 -- ---------------------------------------------------------------------------
 REVOKE ALL ON FUNCTION public.reject_second_expense(UUID, TEXT) FROM PUBLIC, anon;
@@ -1776,8 +1947,11 @@ REVOKE ALL ON FUNCTION app.notify_house_owners(UUID, UUID, TEXT, TEXT, JSONB) FR
 
 -- ---------------------------------------------------------------------------
 -- Rapikan data yang sudah terlanjur: tagihan bulan depan milik rumah kosong
--- atau rumah yang sudah digabung.
+-- atau rumah yang sudah digabung, dan tagihan Rp0 dari iuran yang dihentikan.
 -- ---------------------------------------------------------------------------
+DELETE FROM public.bills
+WHERE amount_idr = 0 AND status = 'unpaid' AND paid_amount_idr = 0 AND component_id IS NOT NULL;
+
 SELECT app.sync_house_future_bills(h.id)
 FROM public.houses h
 WHERE h.status = 'vacant' OR h.merged_into_house_id IS NOT NULL;

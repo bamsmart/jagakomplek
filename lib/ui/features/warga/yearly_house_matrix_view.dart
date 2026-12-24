@@ -114,7 +114,7 @@ class _YearlyHouseMatrixState extends State<YearlyHouseMatrix> {
             (q.isEmpty || h.label.toUpperCase().contains(q)))
           h,
     ];
-    return Column(
+    final header = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Text(
@@ -166,66 +166,80 @@ class _YearlyHouseMatrixState extends State<YearlyHouseMatrix> {
         const SizedBox(height: 8),
         _Legend(l10n: l10n),
         const SizedBox(height: 8),
-        Expanded(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : _error != null
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text(
-                        l10n.lmMatrixLoadFailed,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: AppColors.textSecondary),
-                      ),
-                      TextButton(
-                        key: const ValueKey<String>('matrix_retry_btn'),
-                        onPressed: _load,
-                        child: Text(l10n.retry),
-                      ),
-                    ],
-                  ),
-                )
-              : visible.isEmpty
-              ? Center(
+      ],
+    );
+    // Judul dan saringan ikut tergulir, supaya daftarnya tetap terbaca saat HP
+    // miring, papan ketik terbuka, atau hurufnya besar.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scale = MediaQuery.textScalerOf(context).scale(14);
+        final labelW = math.max(56.0, scale * 4.2);
+        final cell = ((constraints.maxWidth - labelW - 1) / 12)
+            .floorToDouble()
+            .clamp(12.0, 40.0);
+        final rowH = math.max(cell, scale * 1.6);
+        return CustomScrollView(
+          key: const ValueKey<String>('matrix_list'),
+          slivers: <Widget>[
+            SliverToBoxAdapter(child: header),
+            if (_loading)
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+              )
+            else if (_error != null)
+              SliverToBoxAdapter(
+                child: Column(
+                  children: <Widget>[
+                    Text(
+                      l10n.lmMatrixLoadFailed,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
+                    TextButton(
+                      key: const ValueKey<String>('matrix_retry_btn'),
+                      onPressed: _load,
+                      child: Text(l10n.retry),
+                    ),
+                  ],
+                ),
+              )
+            else if (visible.isEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
                   child: Text(
                     l10n.lmMatrixEmpty,
+                    textAlign: TextAlign.center,
                     style: TextStyle(color: AppColors.textSecondary),
                   ),
-                )
-              : LayoutBuilder(
-                  builder: (context, constraints) {
-                    final scale = MediaQuery.textScalerOf(context).scale(14);
-                    final labelW = math.max(56.0, scale * 4.2);
-                    final cell = ((constraints.maxWidth - labelW - 1) / 12)
-                        .floorToDouble()
-                        .clamp(12.0, 40.0);
-                    final rowH = math.max(cell, scale * 1.6);
-                    return ListView.builder(
-                      key: const ValueKey<String>('matrix_list'),
-                      itemCount: visible.length + 1,
-                      itemExtent: rowH + 4,
-                      itemBuilder: (context, i) {
-                        if (i == 0) {
-                          return _HeaderRow(labelW: labelW, cell: cell);
-                        }
-                        final h = visible[i - 1];
-                        return _HouseRow(
-                          house: h,
-                          year: _year,
-                          currentMonth: widget.repository.currentBillingMonth,
-                          labelW: labelW,
-                          cell: cell,
-                          isMine: h.houseId == myHouseId,
-                          l10n: l10n,
-                        );
-                      },
-                    );
-                  },
                 ),
-        ),
-      ],
+              )
+            else
+              SliverFixedExtentList.builder(
+                itemCount: visible.length + 1,
+                itemExtent: rowH + 4,
+                itemBuilder: (context, i) {
+                  if (i == 0) {
+                    return _HeaderRow(labelW: labelW, cell: cell);
+                  }
+                  final h = visible[i - 1];
+                  return _HouseRow(
+                    house: h,
+                    year: _year,
+                    currentMonth: widget.repository.currentBillingMonth,
+                    labelW: labelW,
+                    cell: cell,
+                    isMine: h.houseId == myHouseId,
+                    l10n: l10n,
+                  );
+                },
+              ),
+          ],
+        );
+      },
     );
   }
 }
