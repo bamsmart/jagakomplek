@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -188,6 +189,15 @@ final class PushErrorMapper {
             'alamat situs → Notifikasi → Izinkan, lalu coba lagi. ($code)',
       );
     }
+    if (lower.contains('invalidaccesserror') ||
+        lower.contains('applicationserverkey')) {
+      return AppException(
+        code: 'NOTIF_CONFIG_INVALID',
+        message:
+            'Pengaturan notifikasi web di server belum benar (kunci VAPID). '
+            'Hubungi admin aplikasi. ($code)',
+      );
+    }
     if (lower.contains('permission-default')) {
       return AppException(
         code: 'NOTIF_NOT_ANSWERED',
@@ -288,6 +298,49 @@ class PushNotificationService {
 
   final SupabaseRpcGateway rpcGateway;
   final String webVapidKey;
+
+  late final String? _usableVapidKey = _resolveVapidKey(webVapidKey);
+
+  static String? _resolveVapidKey(String raw) {
+    final key = normalizeVapidKey(raw);
+    if (key == null && raw.trim().isNotEmpty) {
+      // A wrong key makes the browser refuse every push subscription
+      // (`InvalidAccessError`). Firebase's default key still gives a token
+      // that `send-push` can target, so fall back to it.
+      debugPrint(
+        'FIREBASE_WEB_VAPID_KEY bukan kunci publik VAPID yang valid; '
+        'memakai kunci bawaan Firebase.',
+      );
+    }
+    return key;
+  }
+
+  /// Returns the Web Push public key in base64url form, or null when [raw]
+  /// is empty or not a valid public key.
+  ///
+  /// A valid key decodes to 65 bytes starting with 0x04 (an uncompressed
+  /// P-256 point; about 87 characters). The 43-character private key, the
+  /// Firebase server key, quotes or a cut-off copy are all rejected: the
+  /// browser would answer them with `InvalidAccessError`.
+  static String? normalizeVapidKey(String raw) {
+    var key = raw.trim();
+    if (key.length >= 2 &&
+        ((key.startsWith('"') && key.endsWith('"')) ||
+            (key.startsWith("'") && key.endsWith("'")))) {
+      key = key.substring(1, key.length - 1).trim();
+    }
+    key = key.replaceAll(RegExp(r'\s'), '').replaceAll('=', '');
+    if (key.isEmpty) return null;
+    final urlSafe = key.replaceAll('+', '-').replaceAll('/', '_');
+    if (!RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(urlSafe)) return null;
+    try {
+      final bytes = base64Url.decode(base64Url.normalize(urlSafe));
+      if (bytes.length != 65 || bytes.first != 0x04) return null;
+    } on FormatException {
+      return null;
+    }
+    return urlSafe;
+  }
 
   /// Pause before the single `getToken()` retry (see [PushErrorMapper.isRetryable]).
   final Duration retryDelay;
@@ -544,9 +597,7 @@ class PushNotificationService {
 
   Future<String?> _getTokenOnce() {
     // ignore: deprecated_member_use
-    return _messaging.getToken(
-      vapidKey: kIsWeb && webVapidKey.isNotEmpty ? webVapidKey : null,
-    );
+    return _messaging.getToken(vapidKey: kIsWeb ? _usableVapidKey : null);
   }
 
   /// Silently checks OS/browser push permission and uploads the FCM

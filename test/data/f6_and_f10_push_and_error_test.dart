@@ -271,6 +271,37 @@ void main() {
       },
     );
 
+    test('normalizeVapidKey hanya menerima kunci publik VAPID', () {
+      const valid =
+          'BAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8';
+      expect(PushNotificationService.normalizeVapidKey(valid), valid);
+      expect(PushNotificationService.normalizeVapidKey(' "$valid" '), valid);
+      // Kunci privat (43 karakter), terpotong, atau kosong ditolak.
+      expect(
+        PushNotificationService.normalizeVapidKey(
+          'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8',
+        ),
+        isNull,
+      );
+      expect(
+        PushNotificationService.normalizeVapidKey(valid.substring(0, 60)),
+        isNull,
+      );
+      expect(PushNotificationService.normalizeVapidKey('  '), isNull);
+      expect(PushNotificationService.normalizeVapidKey('bukan kunci!'), isNull);
+    });
+
+    test('PushErrorMapper: InvalidAccessError berarti kunci VAPID salah', () {
+      final err = PushErrorMapper.map(
+        Exception(
+          "InvalidAccessError: Failed to execute 'subscribe' on 'PushManager': "
+          'The provided applicationServerKey is not valid.',
+        ),
+      );
+      expect(err.code, 'NOTIF_CONFIG_INVALID');
+      expect(err.message, contains('InvalidAccessError'));
+    });
+
     test('PushErrorMapper memetakan izin diblokir dan error tak dikenal', () {
       final blocked = PushErrorMapper.map(
         FirebaseException(

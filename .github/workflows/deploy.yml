@@ -151,6 +151,32 @@ jobs:
             exit 1
           fi
 
+      # Kunci VAPID yang salah (mis. kunci privat atau terpotong) membuat
+      # browser menolak notifikasi dengan InvalidAccessError. Aplikasi lalu
+      # memakai kunci bawaan Firebase, tapi beri tahu di sini supaya diganti.
+      - name: Cek kunci VAPID notifikasi web
+        env:
+          FIREBASE_WEB_VAPID_KEY: ${{ secrets.FIREBASE_WEB_VAPID_KEY }}
+        run: |
+          python3 - <<'PY'
+          import base64, os
+          raw = os.environ.get("FIREBASE_WEB_VAPID_KEY", "").strip().strip("'\"")
+          key = "".join(raw.split()).rstrip("=").replace("+", "-").replace("/", "_")
+          if not key:
+              print("::notice::FIREBASE_WEB_VAPID_KEY kosong; notifikasi web memakai kunci bawaan Firebase.")
+          else:
+              try:
+                  data = base64.urlsafe_b64decode(key + "=" * (-len(key) % 4))
+              except Exception:
+                  data = b""
+              if len(data) != 65 or data[0] != 4:
+                  print(f"::warning::FIREBASE_WEB_VAPID_KEY bukan kunci publik VAPID (panjang {len(key)} karakter, seharusnya 87). "
+                        "Ambil dari Firebase Console > Project settings > Cloud Messaging > Web Push certificates, kolom Key pair. "
+                        "Sementara ini notifikasi web memakai kunci bawaan Firebase.")
+              else:
+                  print("Kunci VAPID valid.")
+          PY
+
       - name: Build PWA Release
         run: |
           flutter pub get
