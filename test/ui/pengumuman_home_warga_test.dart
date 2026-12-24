@@ -13,6 +13,7 @@ import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/l10n/app_localizations.dart';
+import 'package:jaga_komplek/main.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_governance_setup_views.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_home_view.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
@@ -302,4 +303,79 @@ void main() {
     expect(sent?.targetBlocks, <String>[repo.houseBlocks.last]);
     expect(sent?.eventAtWib, WibDateTime.wib(2026, 12, 27, 7));
   });
+
+  for (final (name, size) in <(String, Size)>[
+    ('HP', const Size(390, 844)),
+    ('desktop', const Size(1280, 900)),
+  ]) {
+    testWidgets('dari menu pengurus sampai beranda warga, $name', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final repo = _repo(const <Announcement>[]);
+      repo.switchDemoAccount(
+        repo.demoAccounts.firstWhere(
+          (u) => u.committeePositions.contains(CommitteePosition.ketua),
+        ),
+      );
+      final nav = AppNavigationController(
+        initialRoute: AppRoute.pengurusDashboard,
+      );
+      await tester.pumpWidget(
+        JagaKomplekApp(repository: repo, navController: nav),
+      );
+      await tester.pumpAndSettle();
+
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> publish(String title, String block) async {
+        final fields = find.descendant(
+          of: find.byType(AdminComplaintsAnnouncementsSection),
+          matching: find.byType(TextField),
+        );
+        await tester.ensureVisible(fields.at(0));
+        await tester.enterText(fields.at(0), title);
+        await tester.enterText(fields.at(1), 'Isi $title');
+        await tap(find.byKey(ValueKey<String>('announcement_audience_$block')));
+        await tap(find.text('Terbitkan pengumuman'));
+        final terms = find.byKey(const ValueKey<String>('terms_accept_btn'));
+        if (terms.evaluate().isNotEmpty) await tap(terms);
+      }
+
+      await tap(find.text('Keluhan & pengumuman').first);
+      await tap(find.text('Pengumuman').first);
+
+      // Tanpa isi: ditolak dengan pesan, tidak terbit.
+      await tap(find.text('Terbitkan pengumuman'));
+      final terms = find.byKey(const ValueKey<String>('terms_accept_btn'));
+      if (terms.evaluate().isNotEmpty) await tap(terms);
+      expect(
+        find.text('Judul dan isi pengumuman wajib diisi.'),
+        findsOneWidget,
+      );
+      expect(repo.announcements, isEmpty);
+
+      await publish('Untuk blok B', 'Blok B');
+      await publish('Untuk blok A', 'Blok A');
+      await publish('Untuk semua', 'Seluruh warga');
+      expect(repo.announcements, hasLength(3));
+
+      // Warga rumah A-12.
+      repo.switchDemoAccount(
+        repo.demoAccounts.firstWhere((u) => u.id == 'user_budi'),
+        mode: AppMode.warga,
+      );
+      nav.go(AppRoute.wargaHome);
+      await tester.pumpAndSettle();
+      expect(find.text('Untuk semua'), findsOneWidget);
+      expect(find.text('Untuk blok A'), findsOneWidget);
+      expect(find.text('Untuk blok B'), findsNothing);
+    });
+  }
 }
