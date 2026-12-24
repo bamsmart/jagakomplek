@@ -591,6 +591,9 @@ class AppLocalizationsSu extends AppLocalizations {
   String get allHousesStatusTitle => 'Status iuran sadaya bumi';
 
   @override
+  String get myHouseTitle => 'Bumi anjeun';
+
+  @override
   String get registerTenantTitle => 'Daftarkeun nu nyewa';
 
   @override

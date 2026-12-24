@@ -1142,6 +1142,12 @@ abstract class AppLocalizations {
   /// **'Status iuran semua rumah'**
   String get allHousesStatusTitle;
 
+  /// No description provided for @myHouseTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah Anda'**
+  String get myHouseTitle;
+
   /// No description provided for @registerTenantTitle.
   ///
   /// In id, this message translates to:
