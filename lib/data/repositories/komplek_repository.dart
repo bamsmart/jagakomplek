@@ -4796,6 +4796,7 @@ class KomplekRepository extends ChangeNotifier {
     required String block,
     required String number,
     required bool rented,
+    HouseMemberType memberType = HouseMemberType.owner,
   }) {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
@@ -4808,7 +4809,17 @@ class KomplekRepository extends ChangeNotifier {
         number: number,
       );
       if (addr.isFailure) return addr;
-      return updateHouseStatus(houseId: own.id, status: status);
+      final updated = updateHouseStatus(houseId: own.id, status: status);
+      if (updated.isFailure) return updated;
+      final at = _houses.indexWhere((h) => h.id == own.id);
+      _houses[at] = _houses[at].copyWith(
+        residentTypes: <String, HouseMemberType>{
+          ..._houses[at].residentTypes,
+          _currentUser.fullName: memberType,
+        },
+      );
+      notifyListeners();
+      return AppSuccess(_houses[at]);
     }
     final b = block.trim().replaceAll(RegExp(r'\s+'), ' ').toUpperCase();
     var n = number.replaceAll(RegExp(r'\s+'), '').toUpperCase();
@@ -4842,6 +4853,9 @@ class KomplekRepository extends ChangeNotifier {
           uniqueCode: code,
           status: status,
           residentNames: <String>[_currentUser.fullName],
+          residentTypes: <String, HouseMemberType>{
+            _currentUser.fullName: memberType,
+          },
         ),
       );
       idx = _houses.length - 1;
@@ -4853,6 +4867,10 @@ class KomplekRepository extends ChangeNotifier {
           ...h.residentNames,
           _currentUser.fullName,
         }.toList(),
+        residentTypes: <String, HouseMemberType>{
+          ...h.residentTypes,
+          _currentUser.fullName: memberType,
+        },
       );
     }
     final house = _houses[idx];

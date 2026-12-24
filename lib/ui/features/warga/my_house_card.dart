@@ -10,6 +10,7 @@ import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/features/onboarding/onboarding_views.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
 
 /// "Rumah saya" on the profile page for committee members: shows their own
@@ -120,6 +121,10 @@ class _MyHouseSheetState extends State<_MyHouseSheet> {
   );
   late bool _rented =
       _own?.status == HouseStatus.rented || (_pending?.houseRented ?? false);
+  late HouseMemberType _memberType =
+      _own?.residentTypes[widget.repository.currentUser.fullName] ??
+      _pending?.memberType ??
+      HouseMemberType.owner;
   bool _busy = false;
   String? _error;
 
@@ -154,6 +159,7 @@ class _MyHouseSheetState extends State<_MyHouseSheet> {
         block: _block.text.trim(),
         number: _number.text.trim(),
         rented: _rented,
+        memberType: _memberType.serverCode,
       );
       error = res.errorOrNull?.message;
       if (error == null) {
@@ -176,6 +182,7 @@ class _MyHouseSheetState extends State<_MyHouseSheet> {
         block: _block.text,
         number: _number.text,
         rented: _rented,
+        memberType: _memberType,
       );
       error = res.errorOrNull?.message;
       if (error == null) {
@@ -245,22 +252,14 @@ class _MyHouseSheetState extends State<_MyHouseSheet> {
             ],
           ),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            children: <Widget>[
-              ChoiceChip(
-                key: const ValueKey<String>('my_house_occupied_chip'),
-                label: const Text('Dihuni'),
-                selected: !_rented,
-                onSelected: (_) => setState(() => _rented = false),
-              ),
-              ChoiceChip(
-                key: const ValueKey<String>('my_house_rented_chip'),
-                label: const Text('Disewa'),
-                selected: _rented,
-                onSelected: (_) => setState(() => _rented = true),
-              ),
-            ],
+          HouseRoleFields(
+            keyPrefix: 'my',
+            memberType: _memberType,
+            rented: _rented,
+            onChanged: (type, rented) => setState(() {
+              _memberType = type;
+              _rented = rented;
+            }),
           ),
           if (_error != null) ...<Widget>[
             const SizedBox(height: 10),

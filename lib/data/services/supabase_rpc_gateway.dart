@@ -1008,6 +1008,8 @@ final class SupabaseErrorMapper {
 
   /// Codes whose server hint is clearer than a fixed message (0118).
   static const List<(String, String)> _hintFirstErrors = <(String, String)>[
+    // 0141: rumah pengurus sudah punya pemilik lain.
+    ('OWNER_EXISTS', 'Rumah ini sudah punya pemilik terdaftar.'),
     // 0134: moderasi foto keluhan, lapor, blokir.
     ('PHOTO_NOT_AVAILABLE', 'Foto keluhan ini sudah tidak ada.'),
     ('REPORT_TARGET_GONE', 'Kiriman ini sudah tidak ada.'),
@@ -2015,6 +2017,7 @@ class SupabaseRpcGateway {
     required String houseBlock,
     required String houseNumber,
     required bool houseRented,
+    String? memberType,
   }) {
     return _guard(() async {
       final res = await _transport
@@ -2025,6 +2028,7 @@ class SupabaseRpcGateway {
             'p_house_block': houseBlock,
             'p_house_number': houseNumber,
             'p_house_status': houseRented ? 'rented' : 'occupied',
+            'p_member_type': ?memberType,
           });
       return RemoteAcceptedCommitteeInvite.fromJson(res);
     });
@@ -2392,12 +2396,14 @@ class SupabaseRpcGateway {
     required String block,
     required String number,
     required bool rented,
+    String? memberType,
   }) {
     return _guard(
       () => _transport.callRpc('set_my_house', <String, dynamic>{
         'p_block': block,
         'p_number': number,
         'p_status': rented ? 'rented' : 'occupied',
+        'p_member_type': ?memberType,
       }),
     );
   }
@@ -5469,6 +5475,8 @@ class RemoteMyRegistration {
     this.ownerConflict = false,
     this.complexName,
     this.joinCode,
+    this.fullName,
+    this.phone,
   });
 
   factory RemoteMyRegistration.fromJson(Map<String, dynamic> json) {
@@ -5501,6 +5509,30 @@ class RemoteMyRegistration {
   final bool ownerConflict;
   final String? complexName;
   final String? joinCode;
+
+  /// What the person typed in this registration, so correcting it does not
+  /// start from an empty name and phone number.
+  final String? fullName;
+  final String? phone;
+
+  RemoteMyRegistration withContact({String? fullName, String? phone}) {
+    String? pick(String? next, String? old) =>
+        next == null || next.trim().isEmpty ? old : next;
+    return RemoteMyRegistration(
+      requestId: requestId,
+      status: status,
+      block: block,
+      number: number,
+      memberType: memberType,
+      houseRented: houseRented,
+      rejectionNote: rejectionNote,
+      ownerConflict: ownerConflict,
+      complexName: complexName,
+      joinCode: joinCode,
+      fullName: pick(fullName, this.fullName),
+      phone: pick(phone, this.phone),
+    );
+  }
 
   String get houseLabel => '$block-$number';
 }

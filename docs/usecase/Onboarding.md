@@ -397,7 +397,7 @@ Semua sudah diperbaiki (lihat bagian 13).
 **Alur utama**
 1. Warga membuka link (atau memasukkan kode); aplikasi memeriksa server khusus komplek bila ada.
 2. Warga mengisi nama, WhatsApp, blok, nomor, "Anda di rumah ini sebagai" (pemilik/penyewa/keluarga), dan "Siapa yang menempati rumah ini?" (pemilik/keluarga atau penyewa; tidak ditanyakan kepada penyewa; rumahnya selalu tercatat disewa, dan server menolak penyewa di rumah yang dihuni pemilik). Kode komplek dari link dipakai di belakang layar dan tidak tampil; kolomnya hanya muncul bila formulir dibuka tanpa link atau kodenya sudah diganti pengurus (`COMPLEX_NOT_FOUND`).
-3. Server membuat pendaftaran `pending` dan mengirim `registration_submitted` ke ketua (digabung paling banyak satu per 15 menit).
+3. Server membuat pendaftaran `pending` dan mengirim `registration_submitted` ke semua pengurus inti (digabung paling banyak satu per 15 menit). Yang belum diputuskan lebih dari sehari diingatkan tiap 3 hari (`app.job_remind_pending_registrations`, `0141`).
 4. Saat mengetuk Kirim, HP meminta izin notifikasi; setelah tokennya tercatat, server mengirim `registration_received` (sekali per pendaftaran, `0140`). Warga melihat layar menunggu yang memeriksa tiap 15 detik, saat aplikasi dibuka, dan seketika saat push keputusan masuk. Bila notifikasi belum aktif, layar ini menampilkan tombol untuk mengaktifkannya.
 5. Pengurus inti (bukan pemilik rumah itu sendiri) menekan Setujui.
 6. Warga mendapat `registration_approved`; dari layar mana pun aplikasi memuat komplek dan langsung membuka Beranda. "Lengkapi data diri" hanya muncul bila nama atau nomor HP benar-benar kosong. Statusnya (Pemilik, Penyewa, Keluarga) tampil di samping namanya di daftar dan detail rumah pengurus serta di Profil. Status keluarga tidak memberi akses menu pengurus; akses itu melekat pada akun yang memegang jabatan.
@@ -413,7 +413,12 @@ Semua sudah diperbaiki (lihat bagian 13).
 
 **Status akhir**: `approved`, `rejected` (bisa diperbaiki), `cancelled`.
 
-**[CELAH H10]** Pendaftaran `pending` tidak punya batas waktu dan notifikasi hanya ke peran ketua. Bila ketua tidak aktif, tidak ada yang diingatkan. Warga tetap punya jalan keluar (batal).
+**Aturan alamat dan status rumah (`0141`)**
+- Kata "Blok" di depan nama blok dibuang ("Blok F" = "F"). Alamat rumah yang sudah digabung masuk ke rumah tujuannya.
+- Rumah yang masih punya penyewa aktif tetap `rented`. Jawaban anggota keluarga tidak mengubah status rumah yang sudah berpenghuni.
+- Membatalkan pendaftaran ikut menutup penolakan lama di komplek itu dan permintaan persetujuan kedua (AB-09).
+- Warga komplek lain yang mendaftar di komplek kedua tetap berada di komplek lamanya sampai diterima.
+- Layar menunggu kembali ke halaman awal bila pendaftarannya sudah ditutup di server.
 
 ---
 
@@ -613,7 +618,6 @@ Pesan yang dilihat pengguna berasal dari HINT server. Untuk `HOUSE_HAS_COMMITTEE
 | --- | --- | --- | --- |
 | H4-satpam | Kode link satpam tidak disimpan selama menunggu | Setelah aplikasi ditutup satpam harus membuka link lagi | Simpan kode seperti jalur pengurus |
 | H9 | Antrean pemilik ganda ditolak/lewat 7 hari: pendaftaran kembali pending tanpa kabar | Pendaftar menunggu tanpa tahu | Beri tahu pengurus pertama dan pendaftar |
-| H10 | Pendaftaran rumah pending tanpa batas waktu, notifikasi hanya ke ketua | Bila ketua tidak aktif tidak ada yang diingatkan | Kirim ke semua pengurus inti, pengingat setelah 3 hari |
 | H11 | `register_tenant` membuat baris tanpa akun | Tidak bisa disetujui | Verifikasi lalu ubah jadi undangan penyewa |
 | H12 | Serah terima macet setelah saldo pindah dan penerus keluar | Memblokir mundur dan hapus akun | Serah terima paksa (Tahap 4 Pergantian pengurus) |
 | H13 | Komplek tanpa ketua | Tidak ada jalur ketua baru | Serah terima paksa / pemilihan ketua |
@@ -653,7 +657,7 @@ Keputusan yang diambil saat 0118 dibuat, dengan pilihan paling aman. **Perlu dik
 | `committee_joined` | Pengurus lain | `decide_committee_join_request` | Dasbor pengurus |
 | `committee_join_approved` | Pengurus baru | `decide_committee_join_request` (0118) | Dasbor pengurus |
 | `committee_join_rejected` | Calon yang sudah warga | `decide_committee_join_request` (0118) | Beranda warga |
-| `registration_submitted` | Ketua | `submit_registration_v2` | Dasbor pengurus |
+| `registration_submitted` | Pengurus inti | `submit_registration_v2`, `app.job_remind_pending_registrations` | Dasbor pengurus |
 | `registration_received` | Pendaftar | trigger `push_tokens` (0140) | Layar menunggu warga |
 | `registration_approved` | Pendaftar | `approve_registration` | Beranda warga |
 | `registration_rejected` | Pendaftar | `approve_registration` | Layar menunggu warga |
@@ -691,3 +695,4 @@ Keputusan yang diambil saat 0118 dibuat, dengan pilihan paling aman. **Perlu dik
 | 21 Des 2026 | Migrasi `0127` (tunggakan lama): item kesiapan `tunggakan_lama`, layar Migrasi & Tunggakan Lama, impor Excel kolom tunggakan, kunci data awal menolak bila ada sanggahan, status kunci dimuat ulang dari server. Keluar akun dan berhenti jadi pengurus kini memakai dialog konfirmasi lalu menghapus seluruh sesi lokal. |
 | 23 Des 2026 | Layar masuk: tautan **Masuk dengan email** (`email_sign_in_dialog.dart`, `signInWithEmail`) untuk akun yang dibuat pengelola di Firebase Console, terutama akun reviewer Play Store. Tidak ada pendaftaran akun email di aplikasi; warga dan pengurus tetap memakai Google. Cara menyiapkan: [`panduan-akun-reviewer-play-store.md`](../panduan-akun-reviewer-play-store.md). |
 | 25 Des 2026 | Migrasi `0140` & aplikasi (UC-07): kode komplek tidak tampil di formulir warga, blok dan nomor otomatis huruf kapital, pesan error tidak terpotong, pertanyaan status diperjelas, izin notifikasi diminta saat mendaftar, notifikasi `registration_received`, push keputusan dikirim dengan prioritas tinggi, dan warga yang sudah diterima selalu langsung ke Beranda (link lama, link kedaluwarsa, ketuk notifikasi, atau aplikasi dibuka lagi). |
+| 25 Des 2026 | Migrasi `0141` & aplikasi: celah pendaftaran rumah ditutup (rumah gabungan, "Blok F", status rumah sewa, pembatalan, pengingat pengurus inti, layar menunggu yang macet). Formulir pengurus dan "Rumah saya" memakai dua pertanyaan yang sama dengan formulir warga (`HouseRoleFields`), jadi pengurus yang menyewakan rumahnya tercatat sebagai pemilik. |
