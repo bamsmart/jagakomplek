@@ -277,6 +277,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your transfer receipt is being matched with the bank statement.';
 
   @override
+  String heroUnpaidSubtitle(int unpaidCount) {
+    return 'Your house is among $unpaidCount houses with unpaid dues this month.';
+  }
+
+  @override
   String housesPaidProgress(int paidCount, int activeHouseCount) {
     return '$paidCount of $activeHouseCount houses paid';
   }

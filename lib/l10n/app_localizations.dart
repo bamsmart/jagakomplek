@@ -590,6 +590,12 @@ abstract class AppLocalizations {
   /// **'Bukti transfer Anda sedang dicocokkan dengan mutasi rekening.'**
   String get heroPendingSubtitle;
 
+  /// No description provided for @heroUnpaidSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah Anda termasuk {unpaidCount} rumah yang belum bayar bulan ini.'**
+  String heroUnpaidSubtitle(int unpaidCount);
+
   /// No description provided for @housesPaidProgress.
   ///
   /// In id, this message translates to:

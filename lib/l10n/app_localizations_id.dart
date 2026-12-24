@@ -278,6 +278,11 @@ class AppLocalizationsId extends AppLocalizations {
       'Bukti transfer Anda sedang dicocokkan dengan mutasi rekening.';
 
   @override
+  String heroUnpaidSubtitle(int unpaidCount) {
+    return 'Rumah Anda termasuk $unpaidCount rumah yang belum bayar bulan ini.';
+  }
+
+  @override
   String housesPaidProgress(int paidCount, int activeHouseCount) {
     return '$paidCount dari $activeHouseCount rumah sudah lunas';
   }

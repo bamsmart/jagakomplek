@@ -278,6 +278,11 @@ class AppLocalizationsJv extends AppLocalizations {
       'Bukti transfer panjenengan nembe dicocogake karo mutasi rekening.';
 
   @override
+  String heroUnpaidSubtitle(int unpaidCount) {
+    return 'Omah panjenengan kalebu $unpaidCount omah sing durung bayar wulan iki.';
+  }
+
+  @override
   String housesPaidProgress(int paidCount, int activeHouseCount) {
     return '$paidCount saka $activeHouseCount omah wis lunas';
   }

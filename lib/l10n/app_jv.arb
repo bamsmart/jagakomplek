@@ -81,6 +81,7 @@
   "statusUnpaidTiny": "Durung",
   "heroPaidSubtitle": "Matur nuwun sampun njagi komplek tetep aman lan resik.",
   "heroPendingSubtitle": "Bukti transfer panjenengan nembe dicocogake karo mutasi rekening.",
+  "heroUnpaidSubtitle": "Omah panjenengan kalebu {unpaidCount} omah sing durung bayar wulan iki.",
   "housesPaidProgress": "{paidCount} saka {activeHouseCount} omah wis lunas",
   "viewStatusLink": "Deleng status",
   "payNow": "Bayar saiki",

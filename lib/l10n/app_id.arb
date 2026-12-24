@@ -94,6 +94,12 @@
   "statusUnpaidTiny": "Belum",
   "heroPaidSubtitle": "Terima kasih sudah menjaga komplek tetap aman & bersih.",
   "heroPendingSubtitle": "Bukti transfer Anda sedang dicocokkan dengan mutasi rekening.",
+  "heroUnpaidSubtitle": "Rumah Anda termasuk {unpaidCount} rumah yang belum bayar bulan ini.",
+  "@heroUnpaidSubtitle": {
+    "placeholders": {
+      "unpaidCount": { "type": "int" }
+    }
+  },
   "housesPaidProgress": "{paidCount} dari {activeHouseCount} rumah sudah lunas",
   "@housesPaidProgress": {
     "placeholders": {

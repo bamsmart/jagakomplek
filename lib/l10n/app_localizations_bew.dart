@@ -279,6 +279,11 @@ class AppLocalizationsBew extends AppLocalizations {
       'Bukti transfer ente lagi dicocokin ame mutasi rekening.';
 
   @override
+  String heroUnpaidSubtitle(int unpaidCount) {
+    return 'Rumah ente masuk $unpaidCount rumah nyang belon bayar bulan ini.';
+  }
+
+  @override
   String housesPaidProgress(int paidCount, int activeHouseCount) {
     return '$paidCount dari $activeHouseCount rumah udeh lunas';
   }

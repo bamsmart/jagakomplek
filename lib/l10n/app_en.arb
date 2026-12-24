@@ -81,6 +81,7 @@
   "statusUnpaidTiny": "Unpaid",
   "heroPaidSubtitle": "Thank you for helping keep our neighborhood safe & clean.",
   "heroPendingSubtitle": "Your transfer receipt is being matched with the bank statement.",
+  "heroUnpaidSubtitle": "Your house is among {unpaidCount} houses with unpaid dues this month.",
   "housesPaidProgress": "{paidCount} of {activeHouseCount} houses paid",
   "viewStatusLink": "View status",
   "payNow": "Pay now",

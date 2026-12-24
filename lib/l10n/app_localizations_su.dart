@@ -278,6 +278,11 @@ class AppLocalizationsSu extends AppLocalizations {
       'Bukti transfer anjeun nuju dicocogkeun sareng mutasi rekening.';
 
   @override
+  String heroUnpaidSubtitle(int unpaidCount) {
+    return 'Bumi anjeun kalebet $unpaidCount bumi anu teu acan bayar sasih ieu.';
+  }
+
+  @override
   String housesPaidProgress(int paidCount, int activeHouseCount) {
     return '$paidCount tina $activeHouseCount bumi parantos lunas';
   }

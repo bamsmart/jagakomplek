@@ -224,6 +224,7 @@ class WargaHomeView extends StatelessWidget {
               totalPaidIdr: totalPaidIdr,
               paidCount: progress.paidCount,
               activeHouseCount: progress.activeHouseCount,
+              unpaidCount: progress.unpaidCount,
               onPayTap: () => nav.push(AppRoute.wargaBayar),
               onProgressTap: () => nav.push(AppRoute.wargaStatusRumah),
             ),
@@ -330,6 +331,7 @@ class _DuesHeroCard extends StatelessWidget {
     this.totalPaidIdr = 0,
     required this.paidCount,
     required this.activeHouseCount,
+    required this.unpaidCount,
     required this.onPayTap,
     required this.onProgressTap,
   });
@@ -344,6 +346,7 @@ class _DuesHeroCard extends StatelessWidget {
   final int totalPaidIdr;
   final int paidCount;
   final int activeHouseCount;
+  final int unpaidCount;
   final VoidCallback onPayTap;
   final VoidCallback onProgressTap;
 
@@ -392,7 +395,7 @@ class _DuesHeroCard extends StatelessWidget {
         ? context.l10n.cpPartialPaidSubtitle(
             RupiahFormatter.format(totalPaidIdr),
           )
-        : null;
+        : AppStrings.current.heroUnpaidSubtitle(unpaidCount);
 
     return Container(
       clipBehavior: Clip.antiAlias,
@@ -456,17 +459,16 @@ class _DuesHeroCard extends StatelessWidget {
                           style: AppTypography.displayAmount(fontSize: 28),
                         ),
                       ),
-                    if (note != null)
-                      Text(
-                        note,
-                        key: const ValueKey<String>('home_hero_subtitle'),
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: mutedColor,
-                          height: 1.35,
-                        ),
+                    Text(
+                      note,
+                      key: const ValueKey<String>('home_hero_subtitle'),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: mutedColor,
+                        height: 1.35,
                       ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 14),

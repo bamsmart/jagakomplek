@@ -81,6 +81,7 @@
   "statusUnpaidTiny": "Can",
   "heroPaidSubtitle": "Hatur nuhun tos ngajagi komplek tetep aman sareng beresih.",
   "heroPendingSubtitle": "Bukti transfer anjeun nuju dicocogkeun sareng mutasi rekening.",
+  "heroUnpaidSubtitle": "Bumi anjeun kalebet {unpaidCount} bumi anu teu acan bayar sasih ieu.",
   "housesPaidProgress": "{paidCount} tina {activeHouseCount} bumi parantos lunas",
   "viewStatusLink": "Tingali status",
   "payNow": "Bayar ayeuna",
