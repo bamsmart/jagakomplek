@@ -450,6 +450,27 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
       nav: widget.nav,
       title: l10n.allHousesStatusTitle,
       showBackButton: true,
+      actions: <Widget>[
+        IconButton(
+          key: const ValueKey<String>('status_privacy_info'),
+          tooltip: l10n.aboutThisPageTitle,
+          icon: const Icon(Icons.info_outline_rounded),
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              scrollable: true,
+              title: AppDialogTitle(title: ctx.l10n.aboutThisPageTitle),
+              content: Text(ctx.l10n.allHousesPrivacyInfo(me.displayLabel)),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(ctx.l10n.close),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         child: Column(
@@ -511,30 +532,6 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
                   borderRadius: BorderRadius.circular(AppSpacing.pill),
                   borderSide: BorderSide(color: AppColors.border),
                 ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text.rich(
-              TextSpan(
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.45,
-                  color: AppColors.textSecondary,
-                ),
-                children: <InlineSpan>[
-                  const TextSpan(
-                    text:
-                        'Hanya menampilkan nomor rumah dan status demi privasi warga. Rumah Anda (',
-                  ),
-                  TextSpan(
-                    text: me.displayLabel,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const TextSpan(text: ') ditandai bingkai tebal.'),
-                ],
               ),
             ),
             const SizedBox(height: 12),

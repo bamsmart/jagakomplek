@@ -594,6 +594,14 @@ class AppLocalizationsSu extends AppLocalizations {
   String get myHouseTitle => 'Bumi anjeun';
 
   @override
+  String get aboutThisPageTitle => 'Ngeunaan kaca ieu';
+
+  @override
+  String allHousesPrivacyInfo(String house) {
+    return 'Ngan nampilkeun nomer bumi sareng status pikeun ngajagi privasi warga. Bumi anjeun ($house) ditandaan ku bingkai kandel.';
+  }
+
+  @override
   String get registerTenantTitle => 'Daftarkeun nu nyewa';
 
   @override

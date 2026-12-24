@@ -594,6 +594,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myHouseTitle => 'Your house';
 
   @override
+  String get aboutThisPageTitle => 'About this page';
+
+  @override
+  String allHousesPrivacyInfo(String house) {
+    return 'Only house numbers and statuses are shown, to protect residents\' privacy. Your house ($house) has a thick outline.';
+  }
+
+  @override
   String get registerTenantTitle => 'Register tenant';
 
   @override

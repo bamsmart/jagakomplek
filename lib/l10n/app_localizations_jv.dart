@@ -594,6 +594,14 @@ class AppLocalizationsJv extends AppLocalizations {
   String get myHouseTitle => 'Omah panjenengan';
 
   @override
+  String get aboutThisPageTitle => 'Babagan kaca iki';
+
+  @override
+  String allHousesPrivacyInfo(String house) {
+    return 'Mung nampilake nomer omah lan status kanggo njaga privasi warga. Omah panjenengan ($house) ditandhani bingkai kandel.';
+  }
+
+  @override
   String get registerTenantTitle => 'Daftarke penyewa';
 
   @override

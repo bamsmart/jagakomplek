@@ -594,6 +594,14 @@ class AppLocalizationsId extends AppLocalizations {
   String get myHouseTitle => 'Rumah Anda';
 
   @override
+  String get aboutThisPageTitle => 'Tentang halaman ini';
+
+  @override
+  String allHousesPrivacyInfo(String house) {
+    return 'Hanya menampilkan nomor rumah dan status demi privasi warga. Rumah Anda ($house) ditandai bingkai tebal.';
+  }
+
+  @override
   String get registerTenantTitle => 'Daftarkan penyewa';
 
   @override

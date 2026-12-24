@@ -595,6 +595,14 @@ class AppLocalizationsBew extends AppLocalizations {
   String get myHouseTitle => 'Rumah ente';
 
   @override
+  String get aboutThisPageTitle => 'Soal halaman ini';
+
+  @override
+  String allHousesPrivacyInfo(String house) {
+    return 'Cuman nampilin nomor rumah ame status biar privasi warga kejaga. Rumah ente ($house) ditandain bingkai tebel.';
+  }
+
+  @override
   String get registerTenantTitle => 'Daftarin nyang ngontrak';
 
   @override
