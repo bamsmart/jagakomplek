@@ -3944,11 +3944,11 @@ class KomplekRepository extends ChangeNotifier {
       for (final bill in unpaidBills) {
         if (targetMonths.isEmpty ||
             targetMonths.contains(bill.month) ||
-            remaining >= bill.amountIdr) {
+            remaining >= bill.remainingIdr) {
           if (!targetMonths.contains(bill.month)) {
             targetMonths.add(bill.month);
           }
-          remaining -= bill.amountIdr;
+          remaining -= bill.remainingIdr;
           if (remaining <= 0) break;
         }
       }

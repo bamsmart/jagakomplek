@@ -13,6 +13,7 @@ import 'package:jaga_komplek/data/services/push_notification_service.dart';
 import 'package:jaga_komplek/data/services/supabase_data_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_snapshot_hydrator.dart';
+import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
@@ -212,6 +213,62 @@ void main() {
         targetHouseId: h[0].id,
       );
       expect(again.errorOrNull?.code, 'HOUSE_MERGED');
+    });
+
+    test('paket struk menghitung sisa tagihan yang sudah dibayar sebagian', () {
+      final repo = asCommittee();
+      int remainingOf(String houseId, BillingMonth m) => repo.bills
+          .where(
+            (b) =>
+                b.houseId == houseId &&
+                b.month == m &&
+                b.status == BillStatus.unpaid,
+          )
+          .fold<int>(0, (s, b) => s + b.remainingIdr);
+      List<BillingMonth> openMonths(String houseId) =>
+          repo.bills
+              .where(
+                (b) => b.houseId == houseId && b.status == BillStatus.unpaid,
+              )
+              .map((b) => b.month)
+              .toSet()
+              .toList()
+            ..sort();
+      final house = repo.houses.firstWhere(
+        (h) => !h.isMergedChild && openMonths(h.id).length >= 2,
+      );
+      final months = openMonths(house.id).take(2).toList();
+      expect(
+        repo
+            .recordCashPaymentByCommittee(
+              houseId: house.id,
+              month: months.first,
+              amountIdr: remainingOf(house.id, months.first) ~/ 4,
+            )
+            .isSuccess,
+        isTrue,
+      );
+      // Pas untuk sisa bulan pertama ditambah satu komponen bulan kedua.
+      final due =
+          remainingOf(house.id, months.first) +
+          repo.bills
+              .firstWhere(
+                (b) => b.houseId == house.id && b.month == months.last,
+              )
+              .remainingIdr;
+      final res = repo.submitBatchPayment(
+        house: house,
+        bankAccountId: repo.bankAccounts.first.id,
+        receipts: <ReceiptProofItem>[
+          ReceiptProofItem(
+            id: 'r1',
+            imageBytes: Uint8List.fromList(<int>[1, 2, 3]),
+            sha256: 'hash-sisa',
+            userAmountIdr: due,
+          ),
+        ],
+      );
+      expect(res.valueOrNull?.months, months);
     });
   });
 
