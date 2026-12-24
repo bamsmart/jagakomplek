@@ -3342,6 +3342,10 @@ class KomplekRepository extends ChangeNotifier {
         }.toList();
         _houses[hIdx] = house.copyWith(
           residentNames: updatedNames,
+          residentTypes: <String, HouseMemberType>{
+            ...house.residentTypes,
+            current.fullName: current.memberType,
+          },
           isRegisteredInApp: house.isRegisteredInApp || !current.isOwnerInvited,
           status:
               current.memberType == HouseMemberType.tenant ||
@@ -9921,6 +9925,10 @@ class KomplekRepository extends ChangeNotifier {
           residentNames: <String>[
             for (final n in h.residentNames) n == oldName ? name : n,
           ],
+          residentTypes: <String, HouseMemberType>{
+            for (final e in h.residentTypes.entries)
+              e.key == oldName ? name : e.key: e.value,
+          },
         );
       }
     }

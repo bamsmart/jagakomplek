@@ -182,7 +182,7 @@ class _AdminHousesResidentsSectionState
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Penghuni: ${house.residentNames.join(', ')}',
+                    'Penghuni: ${house.residentLabels.join(', ')}',
                     style: const TextStyle(fontSize: 14),
                   ),
                   if (house.agreementNote != null)
@@ -999,7 +999,7 @@ class _AdminHousesResidentsSectionState
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
                             Text(
-                              '${h.residentNames.join(', ')} · ${h.gang}',
+                              '${h.residentLabels.join(', ')} · ${h.gang}',
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
                               ),

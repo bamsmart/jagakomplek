@@ -400,7 +400,7 @@ Semua sudah diperbaiki (lihat bagian 13).
 3. Server membuat pendaftaran `pending` dan mengirim `registration_submitted` ke ketua (digabung paling banyak satu per 15 menit).
 4. Saat mengetuk Kirim, HP meminta izin notifikasi; setelah tokennya tercatat, server mengirim `registration_received` (sekali per pendaftaran, `0140`). Warga melihat layar menunggu yang memeriksa tiap 15 detik, saat aplikasi dibuka, dan seketika saat push keputusan masuk. Bila notifikasi belum aktif, layar ini menampilkan tombol untuk mengaktifkannya.
 5. Pengurus inti (bukan pemilik rumah itu sendiri) menekan Setujui.
-6. Warga mendapat `registration_approved`; dari layar mana pun aplikasi memuat komplek dan langsung membuka Beranda. "Lengkapi data diri" hanya muncul bila nama atau nomor HP benar-benar kosong.
+6. Warga mendapat `registration_approved`; dari layar mana pun aplikasi memuat komplek dan langsung membuka Beranda. "Lengkapi data diri" hanya muncul bila nama atau nomor HP benar-benar kosong. Statusnya (Pemilik, Penyewa, Keluarga) tampil di samping namanya di daftar dan detail rumah pengurus serta di Profil. Status keluarga tidak memberi akses menu pengurus; akses itu melekat pada akun yang memegang jabatan.
 
 **Alur alternatif**
 - 5a. Ditolak dengan alasan: warga melihat dialog "Pengurus menolak pendaftaran rumah X. Alasan: …", pilihan "Perbaiki data" (pendaftaran baru) atau "Ke halaman awal".
