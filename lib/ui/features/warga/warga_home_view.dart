@@ -27,12 +27,8 @@ class WargaHomeView extends StatelessWidget {
   final KomplekRepository repository;
   final AppNavigationController nav;
 
-  /// "Selamat sore · Komplek Melati Asri": one quiet line under the name.
-  String _greetingLine() {
-    final greeting = AppStrings.current
-        .greetingForHour(repository.nowWib.hour)
-        .replaceFirst(RegExp(r',\s*$'), '');
-    return '$greeting · ${repository.config.complexName}';
+  String _greetingForWib(DateTime nowWib) {
+    return AppStrings.current.greetingForHour(nowWib.hour);
   }
 
   @override
@@ -111,38 +107,49 @@ class WargaHomeView extends StatelessWidget {
                       },
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 2),
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            _HouseTile(label: house.displayLabel),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Row(
-                                    children: <Widget>[
-                                      Flexible(
-                                        child: Text(
-                                          repository.currentUser.fullName,
-                                          style: AppTypography.title(18),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 2),
-                                      Icon(
-                                        Icons.chevron_right_rounded,
-                                        size: 20,
-                                        color: AppColors.textMuted,
-                                      ),
-                                    ],
+                            Text(
+                              _greetingForWib(repository.nowWib),
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            Row(
+                              children: <Widget>[
+                                Flexible(
+                                  child: Text(
+                                    repository.currentUser.fullName,
+                                    style: AppTypography.title(18),
                                   ),
-                                  Text(
-                                    _greetingLine(),
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.bodySmall,
+                                ),
+                                const SizedBox(width: 2),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 20,
+                                  color: AppColors.textMuted,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Row(
+                              children: <Widget>[
+                                Icon(
+                                  Icons.location_on_outlined,
+                                  size: 16,
+                                  color: AppColors.primary,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    '${house.displayLabel} · ${repository.config.complexName}',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.textPrimary,
+                                    ),
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -661,35 +668,6 @@ class _QuickTile extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// House number at the start of the header, in place of an avatar.
-class _HouseTile extends StatelessWidget {
-  const _HouseTile({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 46,
-      height: 46,
-      padding: const EdgeInsets.symmetric(horizontal: 5),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: AppColors.darkInk,
-        borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          label,
-          maxLines: 1,
-          style: AppTypography.title(15, color: Colors.white),
         ),
       ),
     );
