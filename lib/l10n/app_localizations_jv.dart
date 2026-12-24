@@ -4635,4 +4635,27 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get announcementDeleted => 'Woro-woro wis dibusak.';
+
+  @override
+  String get valFillHouseNumber => 'Isi nomer omah';
+
+  @override
+  String get regMemberQuestion => 'Panjenengan ing omah iki minangka';
+
+  @override
+  String get regOccupantQuestion => 'Sapa sing manggon ing omah iki?';
+
+  @override
+  String get regOccupantOwner => 'Sing duwe/kulawarga';
+
+  @override
+  String get regOccupantTenant => 'Sing nyewa';
+
+  @override
+  String get regPushPrompt =>
+      'Uripna notifikasi supaya HP iki langsung ngabari yen pengurus nampa utawa nolak pendhaftaran Panjenengan.';
+
+  @override
+  String get regPushActive =>
+      'Notifikasi wis urip. HP iki dikabari yen pengurus wis mutusake.';
 }

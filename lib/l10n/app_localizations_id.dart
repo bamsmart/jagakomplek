@@ -4634,4 +4634,27 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get announcementDeleted => 'Pengumuman dihapus.';
+
+  @override
+  String get valFillHouseNumber => 'Isi nomor rumah';
+
+  @override
+  String get regMemberQuestion => 'Anda di rumah ini sebagai';
+
+  @override
+  String get regOccupantQuestion => 'Siapa yang menempati rumah ini?';
+
+  @override
+  String get regOccupantOwner => 'Pemilik/keluarga';
+
+  @override
+  String get regOccupantTenant => 'Penyewa';
+
+  @override
+  String get regPushPrompt =>
+      'Aktifkan notifikasi supaya HP ini langsung mengabari begitu pengurus menerima atau menolak pendaftaran Anda.';
+
+  @override
+  String get regPushActive =>
+      'Notifikasi aktif. HP ini dikabari begitu pengurus memutuskan.';
 }

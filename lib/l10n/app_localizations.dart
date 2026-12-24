@@ -7776,6 +7776,48 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Pengumuman dihapus.'**
   String get announcementDeleted;
+
+  /// No description provided for @valFillHouseNumber.
+  ///
+  /// In id, this message translates to:
+  /// **'Isi nomor rumah'**
+  String get valFillHouseNumber;
+
+  /// No description provided for @regMemberQuestion.
+  ///
+  /// In id, this message translates to:
+  /// **'Anda di rumah ini sebagai'**
+  String get regMemberQuestion;
+
+  /// No description provided for @regOccupantQuestion.
+  ///
+  /// In id, this message translates to:
+  /// **'Siapa yang menempati rumah ini?'**
+  String get regOccupantQuestion;
+
+  /// No description provided for @regOccupantOwner.
+  ///
+  /// In id, this message translates to:
+  /// **'Pemilik/keluarga'**
+  String get regOccupantOwner;
+
+  /// No description provided for @regOccupantTenant.
+  ///
+  /// In id, this message translates to:
+  /// **'Penyewa'**
+  String get regOccupantTenant;
+
+  /// No description provided for @regPushPrompt.
+  ///
+  /// In id, this message translates to:
+  /// **'Aktifkan notifikasi supaya HP ini langsung mengabari begitu pengurus menerima atau menolak pendaftaran Anda.'**
+  String get regPushPrompt;
+
+  /// No description provided for @regPushActive.
+  ///
+  /// In id, this message translates to:
+  /// **'Notifikasi aktif. HP ini dikabari begitu pengurus memutuskan.'**
+  String get regPushActive;
 }
 
 class _AppLocalizationsDelegate

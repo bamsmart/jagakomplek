@@ -91,6 +91,7 @@ final class PushRouteResolver {
       'emergency_closed' => AppRoute.wargaDarurat,
       'committee_join_rejected' || 'committee_removed' => AppRoute.wargaHome,
       'registration_approved' => AppRoute.wargaHome,
+      'registration_received' ||
       'registration_rejected' => AppRoute.wargaMenunggu,
       'schedule_ending' => AppRoute.pengurusTerbitkanJadwal,
       'rating_reminder' => AppRoute.wargaRating,
@@ -869,6 +870,22 @@ class PushNotificationService {
       }
     }
     return true;
+  }
+
+  /// Asks for the OS/browser permission only. The registration form calls this
+  /// from the "Kirim pendaftaran" tap (browsers only allow the question during
+  /// a tap); the token itself can be stored only after the server has the
+  /// registration, through [syncTokenIfPermitted].
+  Future<bool> askPermission() async {
+    try {
+      final settings = await _messaging.requestPermission();
+      return settings.authorizationStatus == AuthorizationStatus.authorized ||
+          settings.authorizationStatus == AuthorizationStatus.provisional;
+    } catch (err) {
+      final safe = SensitiveRedactor.redact('$err', singleLine: true);
+      debugPrint('Skip push permission request: $safe');
+      return false;
+    }
   }
 
   /// Requests OS/browser push permission (call from user tap!) and registers

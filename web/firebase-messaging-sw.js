@@ -101,6 +101,7 @@ function resolveNotificationPath(data) {
     case 'committee_removed':
     case 'registration_approved':
       return '/warga';
+    case 'registration_received':
     case 'registration_rejected':
       return '/warga/menunggu';
     case 'schedule_ending':

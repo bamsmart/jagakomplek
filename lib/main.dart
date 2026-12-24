@@ -149,6 +149,27 @@ Future<void> main() async {
       }
       return;
     }
+    final session = activeSession;
+    if (session != null &&
+        !repo.isDemoMode &&
+        !repo.isGuardPostDevice &&
+        session.isSignedIn &&
+        !session.hasActiveCloudComplex) {
+      // The committee/guard waiting screen reacts to its own pushes.
+      if (nav.currentRoute == AppRoute.joinInvite &&
+          route != AppRoute.wargaHome &&
+          route != AppRoute.wargaMenunggu) {
+        return;
+      }
+      // Still the empty placeholder complex: pushing a home onto it would show
+      // a blank home. Load the real one, or show the registration status.
+      unawaited(
+        session.resolvePushWithoutComplex(route).then((target) {
+          if (target != null) activeNavGetter().go(target);
+        }),
+      );
+      return;
+    }
     final target = PushRouteResolver.resolveForUser(
       route,
       user: repo.currentUser,
@@ -166,6 +187,9 @@ Future<void> main() async {
     }
     ClientErrorReporter(rpcGateway: cloudAuth.rpcGateway).installGlobalHandlers(
       currentRoute: () => activeNavGetter().currentRoute.path,
+    );
+    cloudAuth.pushService.foregroundMessages.listen(
+      (data) => unawaited(activeSession?.onPushMessage(data)),
     );
     unawaited(
       cloudAuth.pushService.initialize(
@@ -382,6 +406,7 @@ class _JagaKomplekAppState extends State<JagaKomplekApp>
       case AppLifecycleState.resumed:
         _session.setAppInForeground(true);
         _session.refreshOnScreenOpen(minInterval: Duration.zero);
+        unawaited(_session.checkAcceptanceOnResume());
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
         _session.setAppInForeground(false);
@@ -546,9 +571,25 @@ class _ComplexAppState extends State<_ComplexApp> {
   }
 
   void _flushPendingCloudErrorToast() {
-    final err = widget.session.consumePendingCloudError();
-    if (err == null || !mounted) return;
+    if (!mounted) return;
     final messenger = _scaffoldMessengerKey.currentState;
+    // Only once the complex is open; the old screen is about to be replaced.
+    if (messenger != null && widget.session.hasActiveCloudComplex) {
+      final notice = widget.session.consumePendingNotice();
+      if (notice != null) {
+        messenger.showSnackBar(
+          SnackBar(
+            key: const ValueKey<String>('session_notice_snackbar'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.primary,
+            content: Text(notice, style: const TextStyle(color: Colors.white)),
+            duration: const Duration(seconds: 5),
+          ),
+        );
+      }
+    }
+    final err = widget.session.consumePendingCloudError();
+    if (err == null) return;
     if (messenger == null) return;
     messenger
       ..hideCurrentSnackBar()

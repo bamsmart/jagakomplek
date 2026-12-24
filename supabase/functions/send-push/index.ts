@@ -41,6 +41,17 @@ function isAuthorized(req: Request, serviceKey: string): boolean {
   return timingSafeEqualStrings(auth, `Bearer ${serviceKey}`);
 }
 
+// Orangnya sedang menunggu jawaban ini. Prioritas NORMAL ditahan Android saat
+// HP diam (Doze), sehingga "Pendaftaran disetujui" bisa datang berjam-jam telat.
+const PROMPT_TYPES = new Set([
+  'registration_received',
+  'registration_approved',
+  'registration_rejected',
+  'committee_join_approved',
+  'committee_join_rejected',
+  'guard_link_approved',
+]);
+
 const TOKEN_PAGE_SIZE = 500;
 
 // Kiriman FCM yang berjalan bersamaan. Satu per satu, siaran darurat ke ratusan
@@ -212,13 +223,14 @@ function buildFcmMessage(
     outbox_id: item.id,
     ...stringifyPayload(item.payload),
   };
+  const isPrompt = isUrgent || PROMPT_TYPES.has(String(item.payload?.type ?? ''));
   if (target.platform === 'web') {
     return {
       token: target.token,
       data: { ...data, title: item.title, body: item.body },
       webpush: {
         headers: {
-          Urgency: isUrgent ? 'high' : 'normal',
+          Urgency: isPrompt ? 'high' : 'normal',
           TTL: isUrgent ? '3600' : '86400',
         },
       },
@@ -232,7 +244,7 @@ function buildFcmMessage(
     },
     data,
     android: {
-      priority: isUrgent ? 'HIGH' : 'NORMAL',
+      priority: isPrompt ? 'HIGH' : 'NORMAL',
       notification: {
         channel_id: item.channel,
       },

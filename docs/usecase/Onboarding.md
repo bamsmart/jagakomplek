@@ -395,18 +395,19 @@ Semua sudah diperbaiki (lihat bagian 13).
 | **Tabel** | `registration_requests`, `users`, `houses`, `house_members`, `bills`, `finance_approvals`, `notifications`. |
 
 **Alur utama**
-1. Warga memasukkan kode; aplikasi memeriksa server khusus komplek bila ada.
-2. Warga mengisi nama, WhatsApp, status (pemilik/penyewa/keluarga), dihuni/disewa, blok, dan nomor.
+1. Warga membuka link (atau memasukkan kode); aplikasi memeriksa server khusus komplek bila ada.
+2. Warga mengisi nama, WhatsApp, blok, nomor, "Anda di rumah ini sebagai" (pemilik/penyewa/keluarga), dan "Siapa yang menempati rumah ini?" (pemilik/keluarga atau penyewa; tidak ditanyakan kepada penyewa). Kode komplek dari link dipakai di belakang layar dan tidak tampil; kolomnya hanya muncul bila formulir dibuka tanpa link atau kodenya sudah diganti pengurus (`COMPLEX_NOT_FOUND`).
 3. Server membuat pendaftaran `pending` dan mengirim `registration_submitted` ke ketua (digabung paling banyak satu per 15 menit).
-4. Warga melihat layar menunggu yang memeriksa tiap 15 detik dan saat aplikasi dibuka.
+4. Saat mengetuk Kirim, HP meminta izin notifikasi; setelah tokennya tercatat, server mengirim `registration_received` (sekali per pendaftaran, `0140`). Warga melihat layar menunggu yang memeriksa tiap 15 detik, saat aplikasi dibuka, dan seketika saat push keputusan masuk. Bila notifikasi belum aktif, layar ini menampilkan tombol untuk mengaktifkannya.
 5. Pengurus inti (bukan pemilik rumah itu sendiri) menekan Setujui.
-6. Warga diberi tahu, aplikasi memuat komplek, lalu meminta melengkapi data diri bila perlu.
+6. Warga mendapat `registration_approved`; dari layar mana pun aplikasi memuat komplek dan langsung membuka Beranda. "Lengkapi data diri" hanya muncul bila nama atau nomor HP benar-benar kosong.
 
 **Alur alternatif**
 - 5a. Ditolak dengan alasan: warga melihat dialog "Pengurus menolak pendaftaran rumah X. Alasan: …", pilihan "Perbaiki data" (pendaftaran baru) atau "Ke halaman awal".
 - 4a. Warga menekan batal: status `cancelled`.
 - 5b. Pemilik ganda (UC-08).
-- 1a. Aplikasi ditutup: saat dibuka lagi, sesi membawa warga ke layar menunggu.
+- 1a. Aplikasi ditutup: saat dibuka lagi, sesi membawa warga ke layar menunggu, atau ke Beranda bila sudah diterima.
+- 1b. Link dibuka lagi setelah mendaftar: `preview_invite.my_status` (`0140`) `pending` membuka layar menunggu, `approved` membuka Beranda. Link warga yang sudah diganti tidak menghalangi: yang sudah diterima tetap ke Beranda.
 
 **Pengecualian**: `ANONYMOUS_NOT_ALLOWED`, `RATE_LIMITED`, `COMPLEX_NOT_FOUND`, `INVALID_REGISTRATION`, `INVALID_PHONE`, `INVALID_ADDRESS`, `OTHER_REGISTRATION_PENDING`, `NOT_FOUND`, `FORBIDDEN`, `SELF_APPROVAL`, `ALREADY_REVIEWED`, `HOUSE_LIMIT`, `CANNOT_CANCEL`.
 
@@ -653,6 +654,7 @@ Keputusan yang diambil saat 0118 dibuat, dengan pilihan paling aman. **Perlu dik
 | `committee_join_approved` | Pengurus baru | `decide_committee_join_request` (0118) | Dasbor pengurus |
 | `committee_join_rejected` | Calon yang sudah warga | `decide_committee_join_request` (0118) | Beranda warga |
 | `registration_submitted` | Ketua | `submit_registration_v2` | Dasbor pengurus |
+| `registration_received` | Pendaftar | trigger `push_tokens` (0140) | Layar menunggu warga |
 | `registration_approved` | Pendaftar | `approve_registration` | Beranda warga |
 | `registration_rejected` | Pendaftar | `approve_registration` | Layar menunggu warga |
 | `owner_claim` | Pemilik lama | `submit_registration_v2` | Dasbor pengurus |
@@ -688,3 +690,4 @@ Keputusan yang diambil saat 0118 dibuat, dengan pilihan paling aman. **Perlu dik
 | 20 Des 2026 | Sanitasi & hardening kode: (1) `AppInputValidators.sanitizeText(..., singleLine: true)` pada nama komplek, nama pengurus, nama bank/pemilik rekening, dan nama satpam di `KomplekOnboarding` serta `renameComplex`/`updateOwnProfile` (`0125`), (2) `KomplekOnboarding.acceptGuardInvite` menegakkan aturan PIN lengkap (tolak PIN lemah, 6 digit terakhir HP, & `PIN_IN_USE`), (3) `deactivateGuard` menyegarkan jadwal starter otomatis (`_autoScheduleActive`) agar satpam nonaktif langsung keluar dari shift mendatang, (4) `AppSession` membersihkan timer & state pada perpindahan akun/komplek (`switchCloudComplex`/`signOutCloud`), dan (5) `test/data/code_sanitation_bugfixes_test.dart` menambahkan uji regresi penuh. |
 | 21 Des 2026 | Migrasi `0127` (tunggakan lama): item kesiapan `tunggakan_lama`, layar Migrasi & Tunggakan Lama, impor Excel kolom tunggakan, kunci data awal menolak bila ada sanggahan, status kunci dimuat ulang dari server. Keluar akun dan berhenti jadi pengurus kini memakai dialog konfirmasi lalu menghapus seluruh sesi lokal. |
 | 23 Des 2026 | Layar masuk: tautan **Masuk dengan email** (`email_sign_in_dialog.dart`, `signInWithEmail`) untuk akun yang dibuat pengelola di Firebase Console, terutama akun reviewer Play Store. Tidak ada pendaftaran akun email di aplikasi; warga dan pengurus tetap memakai Google. Cara menyiapkan: [`panduan-akun-reviewer-play-store.md`](../panduan-akun-reviewer-play-store.md). |
+| 25 Des 2026 | Migrasi `0140` & aplikasi (UC-07): kode komplek tidak tampil di formulir warga, blok dan nomor otomatis huruf kapital, pesan error tidak terpotong, pertanyaan status diperjelas, izin notifikasi diminta saat mendaftar, notifikasi `registration_received`, push keputusan dikirim dengan prioritas tinggi, dan warga yang sudah diterima selalu langsung ke Beranda (link lama, link kedaluwarsa, ketuk notifikasi, atau aplikasi dibuka lagi). |

@@ -898,11 +898,38 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
       ? session!.currentHomeRoute
       : AppRoute.startChoice;
 
+  /// Already accepted in [complexName]: an invite link has nothing left to do,
+  /// so go to the home screen instead of the form.
+  void _goHomeAsMember(AppSession session, String complexName) {
+    _clearPendingCode();
+    session.inviteAcceptedBeforeSignIn = false;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(AppSession.alreadyMemberNotice(complexName))),
+      );
+    widget.nav.go(session.currentHomeRoute);
+  }
+
   /// The invite no longer works: tell the person plainly, empty the code box,
-  /// go back to it, and ask for a new code (or return already signed-in
-  /// members to their Home when opened from an old link).
-  void _showDeadInvite(String message) {
+  /// go back to it, and ask for a new code. Someone who opened an old link but
+  /// is already accepted (or waiting) goes to their own screen instead, so a
+  /// dead link never blocks them.
+  Future<void> _showDeadInvite(String message, {InviteKind? kind}) async {
     final session = AppSessionScope.maybeOf(context);
+    if (_openedFromPendingLink && session != null && _isCloud) {
+      // Accepted after this phone last loaded: ask the server once more.
+      if (!session.hasActiveCloudComplex && await session.openIfAccepted()) {
+        return;
+      }
+      if (!mounted) return;
+      if (kind != InviteKind.pengurus &&
+          kind != InviteKind.satpam &&
+          session.isAcceptedMember) {
+        _goHomeAsMember(session, widget.repository.config.complexName);
+        return;
+      }
+    }
     _clearPendingCode();
     _code.clear();
     unawaited(HapticFeedback.heavyImpact());
@@ -915,9 +942,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
         ),
       );
     if (_openedFromPendingLink && _canReturnHomeOnLeave(session)) {
-      if (!widget.nav.pop()) {
-        widget.nav.go(session!.currentHomeRoute);
-      }
+      widget.nav.go(session!.currentHomeRoute);
       return;
     }
     setState(() {
@@ -979,6 +1004,10 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
         );
         return;
       }
+      if (session!.isOwnComplexCode(cleanCode)) {
+        _goHomeAsMember(session, widget.repository.config.complexName);
+        return;
+      }
       unawaited(HapticFeedback.selectionClick());
       setState(() {
         _submitting = true;
@@ -1000,7 +1029,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
             _stage = _JoinStage.waiting;
           });
           _startWaitingChecks();
-          final push = session?.cloudAuth?.pushService;
+          final push = session.cloudAuth?.pushService;
           if (push != null) {
             unawaited(
               push.syncTokenIfPermitted(
@@ -1019,18 +1048,50 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
           return;
         }
         if (!preview.isActive) {
-          _showDeadInvite(
+          await _showDeadInvite(
             inviteStatusMessage(
               preview.status,
               preview.kind,
               outcome: preview.requestOutcome,
             ),
+            kind: preview.kind,
           );
           return;
         }
         setState(() => _deadInviteMessage = null);
         switch (preview.kind) {
           case InviteKind.warga:
+            if (preview.myStatus == RemoteRegistrationStatus.approved) {
+              if (session.isAcceptedMember &&
+                  widget.repository.config.complexId == preview.complexId) {
+                _goHomeAsMember(session, preview.complexName ?? '');
+                return;
+              }
+              final opened = await session.openIfAccepted(
+                complexId: preview.complexId,
+                notice: AppSession.alreadyMemberNotice(
+                  preview.complexName ?? '',
+                ),
+              );
+              if (!opened && mounted) {
+                setState(
+                  () => _error =
+                      'Anda sudah diterima di ${preview.complexName ?? 'komplek ini'}, '
+                      'tetapi datanya belum bisa dimuat. Coba lagi.',
+                );
+              }
+              return;
+            }
+            final waiting = session.pendingOrRejectedRegistration;
+            if (preview.myStatus == RemoteRegistrationStatus.pending ||
+                (waiting?.status == RemoteRegistrationStatus.pending &&
+                    waiting?.joinCode?.toUpperCase() == cleanCode)) {
+              // Already registered: show the status, not an empty form again.
+              _clearPendingCode();
+              session.inviteAcceptedBeforeSignIn = false;
+              widget.nav.go(AppRoute.wargaMenunggu);
+              return;
+            }
             final dirRes = await rpc.lookupComplexServer(cleanCode);
             if (!mounted) return;
             final entry = dirRes.valueOrNull;
@@ -1038,14 +1099,15 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
                 entry.found &&
                 entry.isDedicatedServer &&
                 entry.supabaseUrl.isNotEmpty &&
-                entry.supabaseUrl != session!.environment.supabaseUrl) {
+                entry.supabaseUrl != session.environment.supabaseUrl) {
               setState(
                 () => _error =
                     'Komplek ${entry.complexName} berjalan di server khusus (${entry.supabaseUrl}). Buka tautan resmi komplek Anda.',
               );
               return;
             }
-            session!.activeJoinCode = cleanCode;
+            session.activeJoinCode = cleanCode;
+            session.activeJoinComplexName = preview.complexName;
             if (_consumeAcceptedBeforeSignIn()) {
               setState(() => _error = null);
               widget.nav.push(AppRoute.wargaDaftar);
@@ -1103,10 +1165,11 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     }
     if (invite.kind != InviteKind.warga &&
         !invite.isUsableAt(widget.repository.nowWib)) {
-      _showDeadInvite(
+      await _showDeadInvite(
         invite.isUsed
             ? 'Link ini sudah dipakai. Minta link baru ke pengurus.'
             : 'Link sudah tidak berlaku. Minta link baru ke pengurus.',
+        kind: invite.kind,
       );
       return;
     }
@@ -1178,7 +1241,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
         if (res.isFailure) {
           final err = res.errorOrNull!;
           if (deadInviteErrorCodes.contains(err.code)) {
-            _showDeadInvite(err.message);
+            unawaited(_showDeadInvite(err.message, kind: InviteKind.pengurus));
           } else if (err.code == 'HOUSE_HAS_COMMITTEE') {
             // 0118: the link still works; the person fixes the address.
             setState(() => _error = err.message);
@@ -1424,13 +1487,16 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
           }
           if (preview.status != RemoteInviteStatus.used) {
             _stopWaitingChecks();
-            _showDeadInvite(
+            final kind =
+                preview.kind ??
+                (_waitingGuard ? InviteKind.satpam : InviteKind.pengurus);
+            await _showDeadInvite(
               inviteStatusMessage(
                 preview.status,
-                preview.kind ??
-                    (_waitingGuard ? InviteKind.satpam : InviteKind.pengurus),
+                kind,
                 outcome: preview.requestOutcome,
               ),
+              kind: kind,
             );
             return;
           }
@@ -1469,8 +1535,9 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
           preview.status == RemoteInviteStatus.used &&
           !_waitingGuard) {
         _stopWaitingChecks();
-        _showDeadInvite(
+        await _showDeadInvite(
           inviteStatusMessage(RemoteInviteStatus.used, InviteKind.pengurus),
+          kind: InviteKind.pengurus,
         );
         return;
       }
@@ -1674,7 +1741,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
         if (res.isFailure) {
           final err = res.errorOrNull!;
           if (deadInviteErrorCodes.contains(err.code)) {
-            _showDeadInvite(err.message);
+            unawaited(_showDeadInvite(err.message, kind: InviteKind.satpam));
           } else {
             setState(() => _error = err.message);
           }
@@ -2292,9 +2359,7 @@ class AddressFields extends StatelessWidget {
                 focusNode: blockFocus,
                 textCapitalization: TextCapitalization.characters,
                 onChanged: (_) => onChanged?.call(),
-                inputFormatters: <TextInputFormatter>[
-                  LengthLimitingTextInputFormatter(10),
-                ],
+                inputFormatters: AppInputFormatters.houseAddress(10),
                 validator: (v) =>
                     (v ?? '').trim().isEmpty ? l10n.valFillBlock : null,
                 decoration: InputDecoration(
@@ -2311,15 +2376,14 @@ class AddressFields extends StatelessWidget {
                 controller: number,
                 textCapitalization: TextCapitalization.characters,
                 onChanged: (_) => onChanged?.call(),
-                inputFormatters: <TextInputFormatter>[
-                  LengthLimitingTextInputFormatter(5),
-                ],
-                validator: (v) =>
-                    KomplekOnboarding.normalizeAddress(
-                          block.text.isEmpty ? 'A' : block.text,
-                          v ?? '',
-                        ) ==
-                        null
+                inputFormatters: AppInputFormatters.houseAddress(5),
+                validator: (v) => (v ?? '').trim().isEmpty
+                    ? l10n.valFillHouseNumber
+                    : KomplekOnboarding.normalizeAddress(
+                            block.text.isEmpty ? 'A' : block.text,
+                            v ?? '',
+                          ) ==
+                          null
                     ? l10n.valHouseNumberHint
                     : null,
                 decoration: InputDecoration(

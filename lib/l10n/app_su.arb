@@ -1332,5 +1332,12 @@
   "announcementEditedNoPush": "Parobahan parantos disimpen, nanging bewara teu dikirim margi dinten ieu parantos aya 5 pengumuman atanapi acarana parantos liwat.",
   "announcementEditNeedsApproval": "Eusina aya link atanapi nomer. Parobahan ieu muncul ka warga saatos disatujuan pengurus séjén.",
   "announcementDeleteBody": "\"{title}\" ical tina beranda sadaya warga sareng teu tiasa dibalikkeun.",
-  "announcementDeleted": "Pengumuman parantos dipupus."
+  "announcementDeleted": "Pengumuman parantos dipupus.",
+  "valFillHouseNumber": "Eusian nomer bumi",
+  "regMemberQuestion": "Anjeun di bumi ieu salaku",
+  "regOccupantQuestion": "Saha anu ngeusian bumi ieu?",
+  "regOccupantOwner": "Nu gaduh/kulawarga",
+  "regOccupantTenant": "Nu nyewa",
+  "regPushPrompt": "Hurungkeun notifikasi supados HP ieu langsung ngawartosan nalika pangurus nampi atanapi nolak pendaptaran Anjeun.",
+  "regPushActive": "Notifikasi hurung. HP ieu diwartosan nalika pangurus mutuskeun."
 }

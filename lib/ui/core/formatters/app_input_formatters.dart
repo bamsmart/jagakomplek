@@ -34,6 +34,17 @@ abstract final class AppInputFormatters {
     LengthLimitingTextInputFormatter(AppTextLimits.shortText),
   ];
 
+  /// House block and number, always shown in capitals (`f` becomes `F`,
+  /// `12a` becomes `12A`), as they are stored.
+  static List<TextInputFormatter> houseAddress(int maxLength) =>
+      <TextInputFormatter>[
+        TextInputFormatter.withFunction(
+          (oldValue, newValue) =>
+              newValue.copyWith(text: newValue.text.toUpperCase()),
+        ),
+        LengthLimitingTextInputFormatter(maxLength),
+      ];
+
   /// Notes and reasons.
   static final List<TextInputFormatter> note = <TextInputFormatter>[
     LengthLimitingTextInputFormatter(AppTextLimits.note),

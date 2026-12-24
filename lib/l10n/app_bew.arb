@@ -1332,5 +1332,12 @@
   "announcementEditedNoPush": "Perubahan udah disimpen, tapi notifikasi kaga dikirim soalnye hari ini udah ada 5 pengumuman atawa acaranye udah lewat.",
   "announcementEditNeedsApproval": "Isinye ada link atawa nomor. Perubahan ini nongol di warga abis disetujuin pengurus laen.",
   "announcementDeleteBody": "\"{title}\" ilang dari beranda semua warga dan kaga bisa dibalikin.",
-  "announcementDeleted": "Pengumuman udah diapus."
+  "announcementDeleted": "Pengumuman udah diapus.",
+  "valFillHouseNumber": "Isi nomor rumahnye",
+  "regMemberQuestion": "Ente di rumah ini sebagai",
+  "regOccupantQuestion": "Siapa nyang nempatin rumah ini?",
+  "regOccupantOwner": "Nyang punya/keluarga",
+  "regOccupantTenant": "Nyang ngontrak",
+  "regPushPrompt": "Nyalain notifikasi biar HP ini langsung ngabarin begitu pengurus nerima atawa nolak pendaftaran ente.",
+  "regPushActive": "Notifikasi udeh nyala. HP ini dikabarin begitu pengurus mutusin."
 }

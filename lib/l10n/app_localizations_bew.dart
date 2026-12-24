@@ -4626,4 +4626,27 @@ class AppLocalizationsBew extends AppLocalizations {
 
   @override
   String get announcementDeleted => 'Pengumuman udah diapus.';
+
+  @override
+  String get valFillHouseNumber => 'Isi nomor rumahnye';
+
+  @override
+  String get regMemberQuestion => 'Ente di rumah ini sebagai';
+
+  @override
+  String get regOccupantQuestion => 'Siapa nyang nempatin rumah ini?';
+
+  @override
+  String get regOccupantOwner => 'Nyang punya/keluarga';
+
+  @override
+  String get regOccupantTenant => 'Nyang ngontrak';
+
+  @override
+  String get regPushPrompt =>
+      'Nyalain notifikasi biar HP ini langsung ngabarin begitu pengurus nerima atawa nolak pendaftaran ente.';
+
+  @override
+  String get regPushActive =>
+      'Notifikasi udeh nyala. HP ini dikabarin begitu pengurus mutusin.';
 }

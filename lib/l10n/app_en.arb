@@ -1320,5 +1320,12 @@
   "announcementEditedNoPush": "Changes saved, but no notification was sent because there were already 5 announcements today or the event is over.",
   "announcementEditNeedsApproval": "The text contains a link or number. Residents see this change after another committee member approves it.",
   "announcementDeleteBody": "\"{title}\" disappears from every resident’s home screen and cannot be restored.",
-  "announcementDeleted": "Announcement deleted."
+  "announcementDeleted": "Announcement deleted.",
+  "valFillHouseNumber": "Enter house number",
+  "regMemberQuestion": "Your role in this house",
+  "regOccupantQuestion": "Who lives in this house?",
+  "regOccupantOwner": "Owner/family",
+  "regOccupantTenant": "A tenant",
+  "regPushPrompt": "Turn on notifications so this phone tells you as soon as the committee accepts or rejects your registration.",
+  "regPushActive": "Notifications are on. This phone is told as soon as the committee decides."
 }

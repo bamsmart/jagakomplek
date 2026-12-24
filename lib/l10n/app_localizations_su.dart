@@ -4633,4 +4633,27 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String get announcementDeleted => 'Pengumuman parantos dipupus.';
+
+  @override
+  String get valFillHouseNumber => 'Eusian nomer bumi';
+
+  @override
+  String get regMemberQuestion => 'Anjeun di bumi ieu salaku';
+
+  @override
+  String get regOccupantQuestion => 'Saha anu ngeusian bumi ieu?';
+
+  @override
+  String get regOccupantOwner => 'Nu gaduh/kulawarga';
+
+  @override
+  String get regOccupantTenant => 'Nu nyewa';
+
+  @override
+  String get regPushPrompt =>
+      'Hurungkeun notifikasi supados HP ieu langsung ngawartosan nalika pangurus nampi atanapi nolak pendaptaran Anjeun.';
+
+  @override
+  String get regPushActive =>
+      'Notifikasi hurung. HP ieu diwartosan nalika pangurus mutuskeun.';
 }

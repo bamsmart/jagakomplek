@@ -2224,5 +2224,12 @@
       }
     }
   },
-  "announcementDeleted": "Pengumuman dihapus."
+  "announcementDeleted": "Pengumuman dihapus.",
+  "valFillHouseNumber": "Isi nomor rumah",
+  "regMemberQuestion": "Anda di rumah ini sebagai",
+  "regOccupantQuestion": "Siapa yang menempati rumah ini?",
+  "regOccupantOwner": "Pemilik/keluarga",
+  "regOccupantTenant": "Penyewa",
+  "regPushPrompt": "Aktifkan notifikasi supaya HP ini langsung mengabari begitu pengurus menerima atau menolak pendaftaran Anda.",
+  "regPushActive": "Notifikasi aktif. HP ini dikabari begitu pengurus memutuskan."
 }
