@@ -101,6 +101,33 @@ Pantau hasilnya di tab **Actions → Rilis Android (tag)**. Tag yang salah bisa
 dihapus dengan `git push origin :refs/tags/v1.0.0` lalu `git tag -d v1.0.0`.
 Build yang sudah terunggah ke Firebase atau Play tidak ikut terhapus.
 
+### Rilis ke Google Play Console
+
+**Sebelum push tag final**, pastikan:
+
+1. Run [`deploy.yml`](https://github.com/bamsmart/jagakomplek/actions/workflows/deploy.yml) terakhir di `main` sudah hijau, supaya server sesuai dengan aplikasi yang dirilis.
+2. Secret `PLAY_SERVICE_ACCOUNT_JSON` sudah terisi. Tanpa secret ini workflow berhenti sebelum build, jadi AAB tidak terbentuk, termasuk untuk unggahan pertama yang manual.
+3. Service account-nya sudah diundang di Play Console → **Users and permissions** (izin lengkap ada di [langkah 2 panduan rilis](docs/panduan-rilis-otomatis.md#langkah-2-service-account-google-cloud)).
+4. Selama aplikasi masih berstatus draft di Play Console, variabel `PLAY_RELEASE_STATUS` berisi `draft`.
+5. Nomor versi belum pernah dipakai. Kalau `v1.0.0` sudah ada, naikkan jadi `v1.0.1`.
+
+**Unggahan pertama (manual, sekali saja).** Google Play belum menerima unggahan
+otomatis sebelum aplikasi punya rilis pertama, jadi langkah *Unggah ke Google
+Play* kemungkinan gagal. Itu wajar, karena AAB sudah disimpan lebih dulu:
+
+1. Buka run tag itu di [Actions](https://github.com/bamsmart/jagakomplek/actions/workflows/release.yml), lalu unduh artifact `jaga-komplek-v1.0.0`.
+2. Ekstrak dan ambil `app-prod-release.aab`.
+3. Di Play Console, buka **Testing → Internal testing → Create new release**, unggah AAB itu, lalu **Start rollout to Internal testing**.
+4. Jangan jalankan ulang run yang gagal tadi. Nomor versionCode-nya sama dan sudah terpakai, jadi Play akan menolaknya. Rilis berikutnya memakai tag baru.
+5. Daftarkan SHA-1 dan SHA-256 *App signing key certificate* dari Play Console ke Firebase, supaya login Google jalan di versi dari Play ([langkah 5 panduan rilis](docs/panduan-rilis-otomatis.md#langkah-5-opsional-app-links-setelah-play-app-signing-aktif)).
+
+**Rilis berikutnya (otomatis).** Cukup push tag `vX.Y.Z` baru; AAB masuk sendiri
+ke Internal testing. Kalau `PLAY_RELEASE_STATUS` masih `draft`, tekan **Start
+rollout** sendiri di Play Console. Setelah aplikasi aktif, hapus variabel itu
+supaya rilis langsung tersedia untuk tester.
+
+Naik dari Internal testing ke Production tetap dilakukan di Play Console.
+
 ### Di mana menyimpan secret
 
 Proyek ini hanya punya **satu project Supabase, dan itu production**. Di

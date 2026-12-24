@@ -175,7 +175,9 @@ diunggah lewat Play Console.
 1. Di Play Console, **Create app** (bila belum): nama *Jaga Komplek*, bahasa
    default Indonesia, tipe App, gratis. Package name akan terkunci ke
    `com.yubana.jagakomplek` saat AAB pertama diunggah.
-2. Isi secret dari langkah 1–3, lalu dorong tag versi pertama:
+2. Isi secret dari langkah 1–3, termasuk `PLAY_SERVICE_ACCOUNT_JSON` (tanpa itu
+   workflow berhenti sebelum build dan AAB tidak terbentuk), lalu dorong tag
+   versi pertama:
    ```bash
    git tag v1.0.0 && git push origin v1.0.0
    ```
@@ -191,6 +193,8 @@ diunggah lewat Play Console.
    bagikan link *opt-in* ke mereka.
 6. Mulai rilis berikutnya (`v1.0.1`, `v1.1.0`, …) workflow akan mengunggah
    sendiri.
+   Jangan jalankan ulang run pertama yang gagal: versionCode-nya sama dengan AAB
+   yang sudah diunggah manual, jadi Play akan menolaknya.
 
 **Error "Only releases with status draft may be created on draft app"**:
 selama aplikasi belum lolos pengisian *App content* / belum pernah dipublikasikan,
@@ -204,7 +208,8 @@ aktif.
 Karena Play menandatangani ulang aplikasi, salin **SHA-256 certificate
 fingerprint** dari Play Console → **Setup → App signing → App signing key
 certificate** ke variabel `ANDROID_APP_SIGNING_SHA256` (sudah dipakai
-`deploy.yml` untuk `assetlinks.json`). Tambahkan juga sidik jari ini di
+`deploy.yml` untuk `assetlinks.json`). Tambahkan juga **SHA-1** dan
+**SHA-256** dari halaman yang sama di
 Firebase Project settings → aplikasi Android → *Add fingerprint*, supaya login
 Google tetap jalan di versi dari Play.
 
