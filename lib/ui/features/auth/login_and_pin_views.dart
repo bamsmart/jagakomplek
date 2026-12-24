@@ -401,12 +401,14 @@ class _LoginViewState extends State<LoginView> {
                         child: OutlinedButton.icon(
                           key: const ValueKey<String>('login_satpam_link'),
                           style: OutlinedButton.styleFrom(
-                            backgroundColor: AppColors.surface,
-                            foregroundColor: AppColors.primary,
-                            side: BorderSide(
-                              color: AppColors.border,
-                              width: 1.2,
-                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            foregroundColor: AppColors.iconPlateInk,
+                            side: AppSpacing.soft
+                                ? BorderSide.none
+                                : BorderSide(
+                                    color: AppColors.border,
+                                    width: 1.2,
+                                  ),
                             textStyle: AppButtonStyles.buttonText(fontSize: 15),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(
@@ -1553,6 +1555,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         title: AppBarTitle(context.l10n.guardCheckInTitle),
         leading: AppRoundBackButton(
           onPressed: () {

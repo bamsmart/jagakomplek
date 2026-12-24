@@ -202,6 +202,7 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
+          titleSpacing: 4,
           title: AppBarTitle(context.l10n.complexSetupTitle),
           leading: AppRoundBackButton(
             onPressed: _stage == _SetupStage.ready ? _finish : _back,

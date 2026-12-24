@@ -24,6 +24,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
+import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/privacy_policy_link.dart';
 import 'package:jaga_komplek/ui/core/widgets/push_activation_card.dart';
@@ -95,6 +96,16 @@ class SatpamHomeView extends StatelessWidget {
         .where((p) => p.guardId == guard.id)
         .fold<int>(0, (s, p) => s + p.pointsDelta);
 
+    // Same source as the Poin & rating page and the payslip.
+    final month = BillingMonth.fromWib(repository.nowWib);
+    final String ratingLabel;
+    if (repository.hasGuardRating(guard.id, month)) {
+      final slip = repository.payslipFor(guard.id, month);
+      ratingLabel = '${slip.ratingScore}/5 (${slip.ratingMultiplier}x)';
+    } else {
+      ratingLabel = 'Belum dinilai';
+    }
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -112,11 +123,7 @@ class SatpamHomeView extends StatelessWidget {
               backgroundColor: isOnline
                   ? AppColors.successBg
                   : AppColors.warningBg,
-              side: BorderSide(
-                color:
-                    (isOnline ? AppColors.successText : AppColors.warningText)
-                        .withAlpha(45),
-              ),
+              side: BorderSide.none,
               label: Text(
                 isOnline
                     ? (pendingSync > 0 ? 'Sinkronkan ($pendingSync)' : 'Online')
@@ -144,94 +151,56 @@ class SatpamHomeView extends StatelessWidget {
       ),
       body: MobileResponsiveFrame(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Container(
-                padding: const EdgeInsets.all(18),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: <Color>[
-                      AppColors.darkInk,
-                      AppColors.darkInkElevated,
-                    ],
-                  ),
+                  color: AppColors.darkInk,
                   borderRadius: BorderRadius.circular(AppSpacing.heroRadius),
-                  border: Border.all(color: AppColors.darkBorder),
                   boxShadow: AppShadows.heroDark,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Row(
+                    Text(
+                      '${guard.fullName} · $shiftLabel',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppColors.textOnDarkMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            '${guard.fullName} · $shiftLabel',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textOnDarkMuted,
-                            ),
-                          ),
+                        Text(
+                          roundLabel,
+                          style: AppTypography.title(24, color: Colors.white),
                         ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.darkSurfaceSecondary,
-                              borderRadius: BorderRadius.circular(
-                                AppSpacing.pill,
-                              ),
-                              border: Border.all(color: AppColors.darkBorder),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                Container(
-                                  width: 6,
-                                  height: 6,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.onlineDot,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    remainingLabel,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.accent,
-                                      fontFeatures: AppTypography.tabular,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
+                        Text(
+                          remainingLabel,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.accent,
+                            fontFeatures: AppTypography.tabular,
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
-                    Text(
-                      roundLabel,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        letterSpacing: -0.3,
-                      ),
+                    AppCellMeter(
+                      count: completedCheckpoints.length,
+                      total: checkpoints.length,
+                      color: AppColors.onlineDot,
+                      height: 6,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 8),
                     Text(
                       '${completedCheckpoints.length} dari ${checkpoints.length} gang selesai (min $minPhotos foto/gang)',
                       style: TextStyle(
@@ -240,7 +209,7 @@ class SatpamHomeView extends StatelessWidget {
                         fontFeatures: AppTypography.tabular,
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 6),
                     for (final cp in checkpoints) ...<Widget>[
                       Builder(
                         builder: (context) {
@@ -250,9 +219,9 @@ class SatpamHomeView extends StatelessWidget {
                           final photoCount = cpPhotos.length;
                           final done = photoCount >= minPhotos;
                           return Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
+                            padding: EdgeInsets.zero,
                             child: Material(
-                              color: AppColors.darkSurfaceSecondary,
+                              color: Colors.transparent,
                               borderRadius: BorderRadius.circular(
                                 AppSpacing.r(12),
                               ),
@@ -281,18 +250,14 @@ class SatpamHomeView extends StatelessWidget {
                                   }
                                 },
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 10,
+                                  constraints: const BoxConstraints(
+                                    minHeight: 48,
                                   ),
                                   decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(
-                                      AppSpacing.r(12),
-                                    ),
-                                    border: Border.all(
-                                      color: done
-                                          ? AppColors.onlineDot.withAlpha(64)
-                                          : AppColors.darkBorder,
+                                    border: Border(
+                                      top: BorderSide(
+                                        color: AppColors.darkSurfaceSecondary,
+                                      ),
                                     ),
                                   ),
                                   child: Row(
@@ -326,29 +291,13 @@ class SatpamHomeView extends StatelessWidget {
                                       ),
                                       const SizedBox(width: 10),
                                       Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: <Widget>[
-                                            Text(
-                                              cp.name,
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                            Text(
-                                              photoCount > 0
-                                                  ? 'Ketuk untuk lihat foto'
-                                                  : 'Ketuk untuk ambil foto',
-                                              style: TextStyle(
-                                                color:
-                                                    AppColors.textOnDarkMuted,
-                                                fontSize: 14,
-                                              ),
-                                            ),
-                                          ],
+                                        child: Text(
+                                          cp.name,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                         ),
                                       ),
                                       const SizedBox(width: 8),
@@ -412,7 +361,7 @@ class SatpamHomeView extends StatelessWidget {
                             );
                           },
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 76),
+                      constraints: const BoxConstraints(minHeight: 68),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 18,
@@ -582,7 +531,7 @@ class SatpamHomeView extends StatelessWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '4,6 ★ (1,2x)',
+                              ratingLabel,
                               style: AppTypography.kpiValue(fontSize: 20),
                             ),
                           ],
@@ -1241,14 +1190,15 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
     return Scaffold(
       backgroundColor: AppColors.darkInk,
       appBar: AppBar(
+        titleSpacing: 4,
         backgroundColor: AppColors.darkInk,
         foregroundColor: Colors.white,
         title: AppBarTitle(
           context.l10n.patrolCameraTitle(targetCheckpoint.name),
           style: const TextStyle(color: Colors.white),
         ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+        leading: AppRoundBackButton(
+          onDark: true,
           onPressed: () {
             if (!widget.nav.pop()) {
               widget.nav.go(AppRoute.satpamHome);
@@ -1384,6 +1334,8 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                 AppPrimaryButton(
                   key: const ValueKey<String>('patrol_scan_qr_btn'),
                   height: 64,
+                  backgroundColor: AppColors.accent,
+                  foregroundColor: AppColors.accentInk,
                   icon: Icons.qr_code_scanner_rounded,
                   label: context.l10n.patrolQrScanButton,
                   onPressed: _isCapturing
@@ -1394,6 +1346,8 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                 AppPrimaryButton(
                   key: const ValueKey<String>('patrol_shutter_btn'),
                   height: 64,
+                  backgroundColor: AppColors.accent,
+                  foregroundColor: AppColors.accentInk,
                   icon: Icons.camera_alt,
                   label: _isCapturing
                       ? 'Membuka kamera...'
@@ -1487,6 +1441,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                           simulateFastTap: true,
                         ),
                   style: OutlinedButton.styleFrom(
+                    backgroundColor: Colors.transparent,
                     foregroundColor: AppColors.textOnDarkMuted,
                     side: BorderSide(color: AppColors.darkBorder),
                   ),
@@ -1508,6 +1463,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                     setState(() {});
                   },
                   style: OutlinedButton.styleFrom(
+                    backgroundColor: Colors.transparent,
                     foregroundColor: AppColors.textOnDarkMuted,
                     side: BorderSide(color: AppColors.darkBorder),
                   ),
@@ -1571,11 +1527,9 @@ class _ExtraActivityViewState extends State<ExtraActivityView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         title: AppBarTitle(context.l10n.extraActivityTitle),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => widget.nav.pop(),
-        ),
+        leading: AppRoundBackButton(onPressed: () => widget.nav.pop()),
       ),
       body: MobileResponsiveFrame(
         child: SingleChildScrollView(
@@ -1860,11 +1814,9 @@ class _LeaveSwapViewState extends State<LeaveSwapView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         title: AppBarTitle(context.l10n.shiftSwapTitle),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => widget.nav.pop(),
-        ),
+        leading: AppRoundBackButton(onPressed: () => widget.nav.pop()),
       ),
       body: MobileResponsiveFrame(
         child: SingleChildScrollView(
@@ -2010,17 +1962,15 @@ class PayslipView extends StatelessWidget {
         guard.reserveShiftRateIdr > 0 ||
         slip.baseSalaryIdr > 0;
     final ratingText = repository.hasGuardRating(guard.id, period)
-        ? 'Rating ${slip.ratingScore} ★ (${slip.ratingMultiplier}x)'
+        ? 'Rating ${slip.ratingScore}/5 (${slip.ratingMultiplier}x)'
         : 'Belum dinilai';
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         title: AppBarTitle(context.l10n.payslipTitle),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => nav.pop(),
-        ),
+        leading: AppRoundBackButton(onPressed: () => nav.pop()),
       ),
       body: MobileResponsiveFrame(
         child: SingleChildScrollView(
@@ -2225,11 +2175,9 @@ class _GateOperationsViewState extends State<GateOperationsView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         title: AppBarTitle(context.l10n.gateAndLogbookTitle),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => widget.nav.pop(),
-        ),
+        leading: AppRoundBackButton(onPressed: () => widget.nav.pop()),
       ),
       body: MobileResponsiveFrame(
         child: SingleChildScrollView(
@@ -2565,9 +2513,9 @@ class _NoActiveGuardScaffold extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         title: AppBarTitle(context.l10n.guardPostTitle),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+        leading: AppRoundBackButton(
           onPressed: () {
             if (!nav.pop()) nav.go(AppRoute.login);
           },

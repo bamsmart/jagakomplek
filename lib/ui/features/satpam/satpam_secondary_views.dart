@@ -137,11 +137,9 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         title: AppBarTitle(context.l10n.guardMenuPatrolHistory),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => nav.pop(),
-        ),
+        leading: AppRoundBackButton(onPressed: () => nav.pop()),
       ),
       body: MobileResponsiveFrame(
         child: SingleChildScrollView(
@@ -379,11 +377,9 @@ class EntrustedHousesView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         title: AppBarTitle(context.l10n.guardMenuEntrustedHouses),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => nav.pop(),
-        ),
+        leading: AppRoundBackButton(onPressed: () => nav.pop()),
       ),
       body: MobileResponsiveFrame(
         child: SingleChildScrollView(
@@ -821,11 +817,9 @@ class GuardComplaintTasksView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         title: AppBarTitle(context.l10n.guardMenuComplaints),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => nav.pop(),
-        ),
+        leading: AppRoundBackButton(onPressed: () => nav.pop()),
       ),
       body: MobileResponsiveFrame(
         child: tasks.isEmpty
@@ -996,14 +990,15 @@ class _GuardEmergencyViewState extends State<GuardEmergencyView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         backgroundColor: AppColors.dangerCard,
         foregroundColor: Colors.white,
         title: AppBarTitle(
           context.l10n.guardMenuEmergency,
           style: const TextStyle(color: Colors.white),
         ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+        leading: AppRoundBackButton(
+          onDark: true,
           onPressed: () => widget.nav.pop(),
         ),
       ),
@@ -1228,11 +1223,9 @@ class GuardScheduleAndOffersView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         title: AppBarTitle(context.l10n.guardMenuShiftSchedule),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => nav.pop(),
-        ),
+        leading: AppRoundBackButton(onPressed: () => nav.pop()),
       ),
       body: MobileResponsiveFrame(
         child: SingleChildScrollView(
@@ -1452,18 +1445,16 @@ class GuardPointsAndRatingView extends StatelessWidget {
     final totalPts = slip?.rawPoints ?? 0;
     final ratingText =
         slip != null && repository.hasGuardRating(guard!.id, month)
-        ? 'Rating ${slip.ratingScore} ★ (${slip.ratingMultiplier}x)'
+        ? 'Rating ${slip.ratingScore}/5 (${slip.ratingMultiplier}x)'
         : 'Belum dinilai';
     final estBonus = slip?.bonusIdr ?? 0;
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         title: AppBarTitle(context.l10n.pointsAndRatingTitle),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => nav.pop(),
-        ),
+        leading: AppRoundBackButton(onPressed: () => nav.pop()),
       ),
       body: MobileResponsiveFrame(
         child: SingleChildScrollView(
@@ -1621,11 +1612,9 @@ class _GuardCashAdvanceViewState extends State<GuardCashAdvanceView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         title: AppBarTitle(context.l10n.cashAdvanceTitle),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => widget.nav.pop(),
-        ),
+        leading: AppRoundBackButton(onPressed: () => widget.nav.pop()),
       ),
       body: MobileResponsiveFrame(
         child: SingleChildScrollView(
@@ -1810,11 +1799,9 @@ class GuardRulesView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         title: AppBarTitle(context.l10n.guardRulesTitle),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => nav.pop(),
-        ),
+        leading: AppRoundBackButton(onPressed: () => nav.pop()),
       ),
       body: MobileResponsiveFrame(
         child: SingleChildScrollView(

@@ -285,7 +285,7 @@ class _ComplaintListViewState extends State<ComplaintListView> {
               ),
             )
           : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 96),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
               itemCount: complaints.length + 1,
               separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
@@ -447,6 +447,7 @@ class EmergencyActiveView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         backgroundColor: AppColors.dangerCard,
         foregroundColor: Colors.white,
         title: const AppBarTitle(

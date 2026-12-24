@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
@@ -24,6 +26,34 @@ class WargaPersistentShell extends StatelessWidget {
   static bool isInside(BuildContext context) {
     return context.dependOnInheritedWidgetOfExactType<_WargaShellScope>() !=
         null;
+  }
+
+  /// The theme's compact bar holds one-line labels. When a label has to wrap
+  /// (enlarged text on a narrow phone, a longer language) the bar goes back
+  /// to the Material height so the second line is never cut off.
+  static double? _barHeight(
+    BuildContext context,
+    Iterable<String> labels,
+    double width,
+  ) {
+    final theme = NavigationBarTheme.of(context);
+    final style = theme.labelTextStyle?.resolve(<WidgetState>{
+      WidgetState.selected,
+    });
+    // NavigationBar itself caps label scaling at 1.3.
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
+    final cell = width / labels.length;
+    for (final label in labels) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout();
+      final wraps = painter.width > cell;
+      painter.dispose();
+      if (wraps) return math.max(theme.height ?? 80, 80);
+    }
+    return theme.height;
   }
 
   @override
@@ -119,10 +149,15 @@ class WargaPersistentShell extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: AppColors.surface,
-              border: Border(top: BorderSide(color: AppColors.border)),
+              border: Border(top: BorderSide(color: AppColors.cardBorder)),
             ),
             child: NavigationBar(
               key: const ValueKey<String>('warga_bottom_nav'),
+              height: _barHeight(
+                context,
+                destinations.map((d) => d.label),
+                width,
+              ),
               selectedIndex: nav.wargaTabIndex,
               onDestinationSelected: onSelect,
               destinations: <NavigationDestination>[
@@ -196,10 +231,10 @@ class WargaShell extends StatelessWidget {
           : AppBar(
               // Tab pages get a larger title; pushed pages keep 18pt beside
               // the round back button.
-              titleSpacing: showBackButton ? null : 20,
+              titleSpacing: showBackButton ? 4 : 16,
               toolbarHeight: adaptiveToolbarHeight(
                 MediaQuery.textScalerOf(context),
-                base: showBackButton ? kToolbarHeight : 68,
+                base: showBackButton ? kToolbarHeight : 60,
                 fontSize: 20,
               ),
               title: Row(
@@ -208,7 +243,7 @@ class WargaShell extends StatelessWidget {
                   Flexible(
                     child: AppBarTitle(
                       title!,
-                      style: AppTypography.title(20, weight: FontWeight.w700),
+                      style: AppTypography.title(showBackButton ? 18 : 20),
                     ),
                   ),
                   if (titleBadge != null) ...<Widget>[
@@ -219,25 +254,8 @@ class WargaShell extends StatelessWidget {
               ),
               automaticallyImplyLeading: showBackButton,
               leading: showBackButton
-                  ? IconButton(
-                      tooltip: AppStrings.current.back,
-                      // A small round back button, like the bell on Beranda.
-                      icon: Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: Icon(
-                          Icons.arrow_back_rounded,
-                          size: 18,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
+                  ? AppRoundBackButton(
                       onPressed: () {
-                        HapticFeedback.selectionClick();
                         if (!nav.pop()) {
                           nav.go(AppRoute.wargaHome);
                         }
@@ -268,7 +286,7 @@ class _BottomActionBar extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.border)),
+        border: Border(top: BorderSide(color: AppColors.cardBorder)),
       ),
       child: SafeArea(
         top: false,
@@ -282,7 +300,7 @@ class _BottomActionBar extends StatelessWidget {
               ),
             ),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: child,
             ),
           ),

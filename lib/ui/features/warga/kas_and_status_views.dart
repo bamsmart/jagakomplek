@@ -59,13 +59,13 @@ class ComplexCashView extends StatelessWidget {
       title: s.kasTitle,
       showBackButton: true,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             AppDarkHero(
               dots: true,
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -100,7 +100,7 @@ class ComplexCashView extends StatelessWidget {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.primaryDeep,
+                          color: AppColors.darkSurfaceSecondary,
                           borderRadius: BorderRadius.circular(AppSpacing.pill),
                         ),
                         child: Text(
@@ -130,7 +130,7 @@ class ComplexCashView extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             AppSurfaceCard(
-              padding: const EdgeInsets.fromLTRB(20, 14, 12, 18),
+              padding: const EdgeInsets.fromLTRB(16, 12, 10, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -477,9 +477,8 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
                             Text(
                               l10n.housesPaidProgress(paid, total),
                               style: AppTypography.title(
-                                22,
+                                19,
                                 color: Colors.white,
-                                weight: FontWeight.w700,
                               ),
                             ),
                           ],
@@ -494,7 +493,7 @@ class _AllHousesStatusViewState extends State<AllHousesStatusView> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  AppProgressBar(value: total == 0 ? 0 : paid / total),
+                  AppCellMeter(count: paid, total: total),
                   // Per-status counts sit on the filter chips below.
                 ],
               ),

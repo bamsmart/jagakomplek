@@ -18,7 +18,7 @@ void main() {
     final c = AppThemeController.instance;
     c.debugSet(AppThemeVariant.kawung);
     expect(AppColors.primary, AppPalette.kawung.primary);
-    expect(AppTheme.fontFamily, 'Instrument Sans');
+    expect(AppTheme.fontFamily, 'Geist');
 
     c.debugSet(AppThemeVariant.bukuKas);
     expect(AppColors.primary, AppPalette.bukuKas.primary);

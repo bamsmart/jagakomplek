@@ -36,6 +36,8 @@ final class AppColors {
   static Color get textOnDarkMuted => _p.textOnDarkMuted;
 
   static Color get border => _p.border;
+  static Color get cardBorder => _p.cardBorder;
+  static Color get tonal => _p.tonal;
   static Color get inputBorder => _p.inputBorder;
 
   static Color get accent => _p.accent;
@@ -99,6 +101,10 @@ final class AppSpacing {
   static double get buttonRadius => _s.buttonRadius;
   static double get inputRadius => _s.inputRadius;
   static double get cardBorderWidth => _s.cardBorderWidth;
+
+  /// True in Kawung: surfaces are told apart by fill, without outlines.
+  static bool get soft =>
+      AppThemeController.instance.variant == AppThemeVariant.kawung;
 
   /// Maps a Kawung-scale corner radius to the active theme: square ink
   /// corners for Buku Kas, tight sign-plate corners for Papan Pos.
@@ -228,7 +234,7 @@ final class AppTypography {
           fontWeight ??
           switch (variant) {
             AppThemeVariant.bukuKas => FontWeight.w600,
-            AppThemeVariant.kawung => FontWeight.w700,
+            AppThemeVariant.kawung => FontWeight.w600,
             AppThemeVariant.papanPos => FontWeight.w800,
           },
       color: color ?? AppColors.textPrimary,
@@ -319,7 +325,7 @@ final class AppButtonStyles {
       backgroundColor: AppColors.dangerSurface,
       side: BorderSide(
         color: AppColors.dangerBorder,
-        width: AppSpacing.cardBorderWidth > 1 ? 2 : 1.4,
+        width: AppSpacing.cardBorderWidth > 1 ? 2 : 1.2,
       ),
       overlayColor: AppColors.dangerBg,
       shape: RoundedRectangleBorder(
@@ -372,6 +378,8 @@ final class AppTheme {
     final isSign =
         AppThemeController.instance.variant == AppThemeVariant.papanPos;
     final borderW = shape.cardBorderWidth;
+    // Kawung separates by fill, not by outline.
+    final soft = AppSpacing.soft;
 
     TextStyle headline(double size) => TextStyle(
       fontFamily: display,
@@ -412,7 +420,7 @@ final class AppTheme {
       fontFamily: body,
       fontFamilyFallback: fontFamilyFallback,
       fontSize: isSign ? 16 : 14,
-      fontWeight: FontWeight.w700,
+      fontWeight: soft ? FontWeight.w600 : FontWeight.w700,
     );
 
     return base.copyWith(
@@ -473,6 +481,7 @@ final class AppTheme {
               fontSize: 16,
               fontWeight: FontWeight.w500,
               color: AppColors.textPrimary,
+              letterSpacing: soft ? 0 : null,
               height: 1.45,
             ),
             bodyMedium: TextStyle(
@@ -481,6 +490,7 @@ final class AppTheme {
               fontSize: 14,
               fontWeight: FontWeight.w500,
               color: AppColors.textPrimary,
+              letterSpacing: soft ? 0 : null,
               height: 1.4,
             ),
             bodySmall: TextStyle(
@@ -489,6 +499,7 @@ final class AppTheme {
               fontSize: 14,
               fontWeight: FontWeight.w500,
               color: AppColors.textSecondary,
+              letterSpacing: soft ? 0 : null,
               height: 1.35,
             ),
           ),
@@ -498,13 +509,18 @@ final class AppTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(shape.cardRadius),
-          side: BorderSide(color: AppColors.border, width: borderW),
+          side: BorderSide(color: AppColors.cardBorder, width: borderW),
         ),
       ),
       dividerTheme: DividerThemeData(
         color: isSign ? AppColors.surfaceSubtle : AppColors.border,
         thickness: 1,
         space: 1,
+      ),
+      // One back button on every page, also where the app bar adds its own.
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (context) =>
+            const Icon(Icons.arrow_back_rounded, size: 22),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
@@ -550,7 +566,7 @@ final class AppTheme {
           foregroundColor: AppColors.textPrimary,
           selectedBackgroundColor: AppColors.primary,
           selectedForegroundColor: AppColors.onPrimary,
-          side: BorderSide(color: AppColors.border, width: borderW),
+          side: BorderSide(color: AppColors.cardBorder, width: borderW),
           textStyle: buttonText,
         ),
       ),
@@ -558,12 +574,14 @@ final class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 48),
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          foregroundColor: AppColors.textPrimary,
-          backgroundColor: AppColors.surface,
-          side: BorderSide(
-            color: isSign ? AppColors.darkInk : AppColors.inputBorder,
-            width: borderW,
-          ),
+          foregroundColor: soft ? AppColors.primary : AppColors.textPrimary,
+          backgroundColor: AppColors.tonal,
+          side: soft
+              ? BorderSide.none
+              : BorderSide(
+                  color: isSign ? AppColors.darkInk : AppColors.inputBorder,
+                  width: borderW,
+                ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(shape.buttonRadius),
           ),
@@ -571,12 +589,13 @@ final class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: AppColors.surface,
+        // Chips sit on the page and inside white cards: the fill shows on both.
+        backgroundColor: soft ? AppColors.surfaceSubtle : AppColors.surface,
         // Selected chips are filled with the primary ink, like a pressed tab.
         selectedColor: AppColors.primary,
         checkmarkColor: AppColors.onPrimary,
         surfaceTintColor: Colors.transparent,
-        side: BorderSide(color: AppColors.border, width: borderW),
+        side: BorderSide(color: AppColors.cardBorder, width: borderW),
         shape: shape.cardRadius >= 16
             ? const StadiumBorder()
             : RoundedRectangleBorder(
@@ -610,11 +629,15 @@ final class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: 80,
+        height: soft ? 66 : 80,
         elevation: 0,
         backgroundColor: isSign ? AppColors.darkInk : AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: isSign ? AppColors.accent : AppColors.primarySoft,
+        indicatorColor: soft
+            ? Colors.transparent
+            : isSign
+            ? AppColors.accent
+            : AppColors.primarySoft,
         indicatorShape: shape.cardRadius >= 16
             ? const StadiumBorder()
             : RoundedRectangleBorder(
@@ -641,14 +664,14 @@ final class AppTheme {
             fontFamily: shape.labelFont,
             fontFamilyFallback: fontFamilyFallback,
             fontSize: 14,
-            fontWeight: FontWeight.w800,
+            fontWeight: soft ? FontWeight.w600 : FontWeight.w800,
             color: isSign ? AppColors.accent : AppColors.primary,
           ),
           WidgetState.any: TextStyle(
             fontFamily: shape.labelFont,
             fontFamilyFallback: fontFamilyFallback,
             fontSize: 14,
-            fontWeight: FontWeight.w600,
+            fontWeight: soft ? FontWeight.w500 : FontWeight.w600,
             color: isSign ? AppColors.textOnDarkMuted : AppColors.textSecondary,
           ),
         }),

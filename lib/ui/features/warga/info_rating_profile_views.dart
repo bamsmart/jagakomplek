@@ -72,12 +72,10 @@ class ComplexInfoView extends StatelessWidget {
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
-            for (final link in cctv)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: AppSurfaceCard(
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
+            _MenuCard(
+              children: <Widget>[
+                for (final link in cctv)
+                  ListTile(
                     leading: Icon(
                       Icons.videocam_outlined,
                       color: AppColors.primary,
@@ -94,20 +92,18 @@ class ComplexInfoView extends StatelessWidget {
                       );
                     },
                   ),
-                ),
-              ),
+              ],
+            ),
             const SizedBox(height: 12),
             const Text(
               'Nomor penting & darurat',
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
-            for (final numLink in numbers)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: AppSurfaceCard(
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
+            _MenuCard(
+              children: <Widget>[
+                for (final numLink in numbers)
+                  ListTile(
                     leading: Icon(
                       Icons.call_outlined,
                       color: AppColors.dangerText,
@@ -137,20 +133,18 @@ class ComplexInfoView extends StatelessWidget {
                       );
                     },
                   ),
-                ),
-              ),
+              ],
+            ),
             const SizedBox(height: 12),
             const Text(
               'Grup warga & informasi',
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
-            for (final comm in community)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: AppSurfaceCard(
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
+            _MenuCard(
+              children: <Widget>[
+                for (final comm in community)
+                  ListTile(
                     leading: Icon(
                       comm.category == 'whatsapp'
                           ? Icons.forum_outlined
@@ -168,8 +162,8 @@ class ComplexInfoView extends StatelessWidget {
                       );
                     },
                   ),
-                ),
-              ),
+              ],
+            ),
           ],
         ),
       ),
@@ -319,7 +313,7 @@ class _GuardRatingViewState extends State<GuardRatingView> {
             )
           : SingleChildScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
@@ -523,7 +517,7 @@ class HouseProfileView extends StatelessWidget {
       nav: nav,
       title: context.l10n.profileMoreTitle,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -852,9 +846,13 @@ class HouseProfileView extends StatelessWidget {
             // House labels are short ("G-1"): the code pill shrinks to fit
             // so the title, Ubah and the code share one line.
             Flexible(
-              child: Text(
-                'Rumah ${house.displayLabel}',
-                style: AppTypography.title(21, weight: FontWeight.w700),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'Rumah ${house.displayLabel}',
+                  maxLines: 1,
+                  style: AppTypography.title(19),
+                ),
               ),
             ),
             const SizedBox(width: 8),
@@ -1246,7 +1244,7 @@ class _MenuRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        padding: const EdgeInsets.fromLTRB(14, 9, 12, 9),
         child: Row(
           children: <Widget>[
             AppTintedIcon(
@@ -1255,7 +1253,7 @@ class _MenuRow extends StatelessWidget {
               iconSize: 17,
               borderRadius: AppSpacing.r(8),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 label,
@@ -1311,12 +1309,14 @@ class _MenuCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (children.isEmpty) return const SizedBox.shrink();
     return AppSurfaceCard(
       padding: EdgeInsets.zero,
       child: Column(
         children: <Widget>[
           for (var i = 0; i < children.length; i++) ...<Widget>[
-            if (i > 0) Divider(height: 1, color: AppColors.border),
+            // The rule starts at the text, so icons read as one column.
+            if (i > 0) const Divider(height: 1, indent: 58),
             children[i],
           ],
         ],

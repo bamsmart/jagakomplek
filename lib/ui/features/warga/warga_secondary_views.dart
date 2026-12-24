@@ -954,7 +954,7 @@ class _AnnouncementsViewState extends State<AnnouncementsView> {
       title: context.l10n.announcementsTitle,
       showBackButton: true,
       body: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         itemCount: list.length + 1,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (context, index) {

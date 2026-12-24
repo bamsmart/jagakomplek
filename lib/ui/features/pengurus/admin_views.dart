@@ -403,52 +403,47 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
         AppSectionHeader(
           title: AppStrings.current.adminVerifyTitle,
           subtitle: AppStrings.current.adminVerifySubtitle,
-          trailing:
-              (!isAuditor &&
-                  pendingPayments.any(
-                    (p) => p.mutationMatched && !p.isFlaggedSuspicious,
-                  ))
-              ? FilledButton.icon(
-                  key: const ValueKey<String>('accept_matched_btn'),
-                  onPressed: () => _acceptAllMatched(pendingPayments),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                  ),
-                  icon: const Icon(Icons.done_all_rounded, size: 18),
-                  label: Text(AppStrings.current.acceptMatchedBtn),
-                )
-              : null,
         ),
         if (!isAuditor) ...<Widget>[
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              key: const ValueKey<String>(
-                'verify_record_committee_payment_btn',
+          const SizedBox(height: 10),
+          _VerifyActions(
+            children: <Widget>[
+              if (pendingPayments.any(
+                (p) => p.mutationMatched && !p.isFlaggedSuspicious,
+              ))
+                FilledButton.icon(
+                  key: const ValueKey<String>('accept_matched_btn'),
+                  onPressed: () => _acceptAllMatched(pendingPayments),
+                  icon: const Icon(Icons.done_all_rounded, size: 18),
+                  label: Text(AppStrings.current.acceptMatchedBtn),
+                ),
+              OutlinedButton.icon(
+                key: const ValueKey<String>(
+                  'verify_record_committee_payment_btn',
+                ),
+                onPressed: (!repo.isDemoMode && !repo.syncQueue.isOnline)
+                    ? null
+                    : () async {
+                        final result = await showRecordCommitteePaymentSheet(
+                          context: context,
+                          repository: repo,
+                          allowHouseSelection: true,
+                          allowSaveAndNext: true,
+                        );
+                        if (result == null || !result.anyRecorded || !mounted) {
+                          return;
+                        }
+                        final msg = result.recordedCount == 1
+                            ? 'Pembayaran Rumah ${result.lastHouseLabel ?? '-'} dicatat.'
+                            : '${result.recordedCount} pembayaran warga berhasil dicatat.';
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(SnackBar(content: Text(msg)));
+                      },
+                icon: const Icon(Icons.receipt_long_rounded, size: 18),
+                label: Text(context.l10n.cpQuickEntryBtn),
               ),
-              onPressed: (!repo.isDemoMode && !repo.syncQueue.isOnline)
-                  ? null
-                  : () async {
-                      final result = await showRecordCommitteePaymentSheet(
-                        context: context,
-                        repository: repo,
-                        allowHouseSelection: true,
-                        allowSaveAndNext: true,
-                      );
-                      if (result == null || !result.anyRecorded || !mounted) {
-                        return;
-                      }
-                      final msg = result.recordedCount == 1
-                          ? 'Pembayaran Rumah ${result.lastHouseLabel ?? '-'} dicatat.'
-                          : '${result.recordedCount} pembayaran warga berhasil dicatat.';
-                      ScaffoldMessenger.of(context)
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(SnackBar(content: Text(msg)));
-                    },
-              icon: const Icon(Icons.receipt_long_rounded, size: 18),
-              label: Text(context.l10n.cpQuickEntryBtn),
-            ),
+            ],
           ),
         ],
         const SizedBox(height: 12),
@@ -495,10 +490,10 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Rumah ${p.houseLabel} · ${p.submittedByName}',
+                            p.submittedByName,
                             style: const TextStyle(
                               fontSize: 15,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
@@ -1033,8 +1028,8 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
           final isWide = constraints.maxWidth >= AppSpacing.wideBreakpoint;
           final mainBody = SingleChildScrollView(
             padding: EdgeInsets.symmetric(
-              horizontal: isWide ? 32 : 18,
-              vertical: isWide ? 26 : 18,
+              horizontal: isWide ? 32 : 16,
+              vertical: isWide ? 26 : 14,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1113,7 +1108,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 18),
+                const SizedBox(height: 14),
                 _KpiStrip(
                   isWide: isWide,
                   children: <Widget>[
@@ -1348,6 +1343,26 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
   }
 }
 
+/// Stacked full-width buttons on phones, natural width side by side on
+/// tablets and desktop.
+class _VerifyActions extends StatelessWidget {
+  const _VerifyActions({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.sizeOf(context).width >= AppSpacing.tabletBreakpoint) {
+      return Wrap(spacing: 8, runSpacing: 8, children: children);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: children,
+    );
+  }
+}
+
 /// Mobile: three equal tiles in one row so all key numbers are visible at a
 /// glance without scrolling. Wide: fixed-width tiles that wrap.
 class _KpiStrip extends StatelessWidget {
@@ -1400,8 +1415,14 @@ class _KpiBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = highlighted ? Colors.white : AppColors.textPrimary;
     final muted = highlighted ? AppColors.primaryTint : AppColors.textSecondary;
+    final subtitleStyle = TextStyle(
+      fontSize: 14,
+      color: muted,
+      height: 1.25,
+      fontFeatures: AppTypography.tabular,
+    );
     return AppSurfaceCard(
-      padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+      padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
       backgroundColor: highlighted ? AppColors.primary : AppColors.surface,
       borderColor: highlighted ? AppColors.primary : AppColors.border,
       shadows: highlighted ? AppShadows.heroPrimary : AppShadows.card,
@@ -1428,14 +1449,15 @@ class _KpiBox extends StatelessWidget {
             child: Text(value, style: AppTypography.kpiValue(color: fg)),
           ),
           const SizedBox(height: 2),
-          Text(
-            subtitle,
-            style: TextStyle(
-              fontSize: 14,
-              color: muted,
-              fontFeatures: AppTypography.tabular,
+          // A full Rupiah figure has no space to wrap at: scale it instead.
+          if (subtitle.contains(' '))
+            Text(subtitle, style: subtitleStyle)
+          else
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(subtitle, maxLines: 1, style: subtitleStyle),
             ),
-          ),
         ],
       ),
     );
@@ -1457,9 +1479,9 @@ class AuditLogView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         title: AppBarTitle(context.l10n.adminAuditLogTitle),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
+        leading: AppRoundBackButton(
           onPressed: () {
             if (!nav.pop()) {
               nav.go(AppRoute.pengurusDashboard);

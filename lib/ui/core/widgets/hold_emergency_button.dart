@@ -163,8 +163,12 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
               width: double.infinity,
               decoration: BoxDecoration(
                 color: AppColors.dangerSurface,
-                borderRadius: BorderRadius.circular(AppSpacing.r(16)),
-                border: Border.all(color: AppColors.dangerBorder, width: 2),
+                borderRadius: BorderRadius.circular(
+                  AppSpacing.soft ? AppSpacing.cardRadius : AppSpacing.r(16),
+                ),
+                border: AppSpacing.soft
+                    ? null
+                    : Border.all(color: AppColors.dangerBorder, width: 2),
               ),
               clipBehavior: Clip.antiAlias,
               child: Stack(

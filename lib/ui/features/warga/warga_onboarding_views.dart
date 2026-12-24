@@ -213,9 +213,9 @@ class _RegisterHouseViewState extends State<RegisterHouseView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         title: AppBarTitle(context.l10n.registerHouseTitle),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+        leading: AppRoundBackButton(
           onPressed: () {
             if (!widget.nav.pop()) {
               widget.nav.go(AppRoute.startChoice);
@@ -727,6 +727,7 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         title: AppBarTitle(
           rejected ? 'Pendaftaran ditolak' : context.l10n.waitingApprovalTitle,
         ),

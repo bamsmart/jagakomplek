@@ -10,6 +10,7 @@ import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/hold_emergency_button.dart';
+import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/push_activation_card.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
@@ -18,16 +19,20 @@ import 'package:jaga_komplek/ui/features/warga/guard_on_duty_section.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
-/// Main.dc.html: Warga Beranda with house dues hero card, live attendance-driven
-/// guard card, 4 quick menu tiles, latest announcement, and 2s hold emergency button.
+/// Main.dc.html: Warga Beranda with house dues hero card, a strip of
+/// shortcuts, cards that only appear when needed, and the 2s hold emergency button.
 class WargaHomeView extends StatelessWidget {
   const WargaHomeView({super.key, required this.repository, required this.nav});
 
   final KomplekRepository repository;
   final AppNavigationController nav;
 
-  String _greetingForWib(DateTime nowWib) {
-    return AppStrings.current.greetingForHour(nowWib.hour);
+  /// "Selamat sore · Komplek Melati Asri": one quiet line under the name.
+  String _greetingLine() {
+    final greeting = AppStrings.current
+        .greetingForHour(repository.nowWib.hour)
+        .replaceFirst(RegExp(r',\s*$'), '');
+    return '$greeting · ${repository.config.complexName}';
   }
 
   @override
@@ -86,11 +91,10 @@ class WargaHomeView extends StatelessWidget {
     return WargaShell(
       nav: nav,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
         child: AppStaggeredColumn(
           children: <Widget>[
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Expanded(
                   child: Semantics(
@@ -106,55 +110,39 @@ class WargaHomeView extends StatelessWidget {
                         nav.push(AppRoute.wargaProfil);
                       },
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(2, 2, 4, 4),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
                           children: <Widget>[
-                            Text(
-                              _greetingForWib(repository.nowWib),
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Row(
-                              children: <Widget>[
-                                Flexible(
-                                  child: Text(
-                                    repository.currentUser.fullName,
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.titleLarge,
+                            _HouseTile(label: house.displayLabel),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Row(
+                                    children: <Widget>[
+                                      Flexible(
+                                        child: Text(
+                                          repository.currentUser.fullName,
+                                          style: AppTypography.title(18),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 2),
+                                      Icon(
+                                        Icons.chevron_right_rounded,
+                                        size: 20,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ],
                                   ),
-                                ),
-                                const SizedBox(width: 4),
-                                Icon(
-                                  Icons.chevron_right_rounded,
-                                  size: 20,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: <Widget>[
-                                Icon(
-                                  Icons.location_on_outlined,
-                                  size: 14,
-                                  color: AppColors.textSecondary,
-                                ),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    '${house.displayLabel} · ${repository.config.complexName}',
+                                  Text(
+                                    _greetingLine(),
                                     style: Theme.of(
                                       context,
                                     ).textTheme.bodySmall,
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ],
                         ),
@@ -177,8 +165,10 @@ class WargaHomeView extends StatelessWidget {
                       height: 44,
                       decoration: BoxDecoration(
                         color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(AppSpacing.r(12)),
-                        border: Border.all(color: AppColors.border),
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.buttonRadius,
+                        ),
+                        border: Border.all(color: AppColors.cardBorder),
                         boxShadow: AppShadows.card,
                       ),
                       child: Stack(
@@ -237,32 +227,29 @@ class WargaHomeView extends StatelessWidget {
             const SizedBox(height: 10),
             // Tagihan and Lapor already live in the bottom bar, so the
             // shortcuts only lead where the bar does not.
-            IntrinsicHeight(
+            AppSurfaceCard(
+              padding: EdgeInsets.zero,
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   _QuickTile(
                     key: const ValueKey<String>('quick_kas'),
-                    icon: Icons.trending_up_rounded,
+                    icon: Icons.account_balance_wallet_outlined,
                     label: AppStrings.current.quickTileCash,
                     onTap: () => nav.push(AppRoute.wargaKas),
                   ),
-                  const SizedBox(width: 8),
                   _QuickTile(
                     key: const ValueKey<String>('quick_info'),
                     icon: Icons.campaign_outlined,
                     label: AppStrings.current.quickTileInfo,
                     onTap: () => nav.push(AppRoute.wargaInfo),
                   ),
-                  if (hasGuardSchedule) ...<Widget>[
-                    const SizedBox(width: 8),
+                  if (hasGuardSchedule)
                     _QuickTile(
                       key: const ValueKey<String>('quick_rating'),
                       icon: Icons.star_outline_rounded,
                       label: AppStrings.current.quickTileRating,
                       onTap: () => nav.push(AppRoute.wargaRating),
                     ),
-                  ],
                 ],
               ),
             ),
@@ -377,10 +364,6 @@ class _DuesHeroCard extends StatelessWidget {
         ? AppColors.accent
         : mutedColor;
 
-    final ratio = activeHouseCount == 0
-        ? 0.0
-        : (paidCount / activeHouseCount).clamp(0.0, 1.0);
-
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -393,7 +376,7 @@ class _DuesHeroCard extends StatelessWidget {
         children: <Widget>[
           const HeroMotif(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -436,15 +419,7 @@ class _DuesHeroCard extends StatelessWidget {
                       : RupiahFormatter.format(totalDueIdr + priorArrearsIdr),
                   key: const ValueKey<String>('home_hero_amount'),
                   style: AppTypography.displayAmount(
-                    fontSize: isPending && !paidButPrior ? 22 : 30,
-                    // Kawung: the open bill reads in gold on the navy hero.
-                    color:
-                        !isPaid &&
-                            !isPending &&
-                            AppThemeController.instance.variant ==
-                                AppThemeVariant.kawung
-                        ? AppColors.amountOnDark
-                        : null,
+                    fontSize: isPending && !paidButPrior ? 22 : 32,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -504,14 +479,8 @@ class _DuesHeroCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
-                            decoration: BoxDecoration(
-                              color: onHero.withAlpha(26),
-                              borderRadius: BorderRadius.circular(
-                                AppSpacing.buttonRadius,
-                              ),
-                            ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: <Widget>[
@@ -535,28 +504,15 @@ class _DuesHeroCard extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 7),
-                      TweenAnimationBuilder<double>(
-                        duration: const Duration(milliseconds: 350),
-                        curve: Curves.easeOutCubic,
-                        tween: Tween<double>(begin: 0, end: ratio),
-                        builder: (context, animatedRatio, _) {
-                          return ClipRRect(
-                            borderRadius: BorderRadius.circular(
-                              AppSpacing.pill,
-                            ),
-                            child: LinearProgressIndicator(
-                              value: animatedRatio,
-                              minHeight: 6,
-                              backgroundColor: onHero.withAlpha(46),
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                AppThemeController.instance.variant ==
-                                        AppThemeVariant.bukuKas
-                                    ? AppColors.successBorder
-                                    : AppColors.accent,
-                              ),
-                            ),
-                          );
-                        },
+                      AppCellMeter(
+                        count: paidCount,
+                        total: activeHouseCount,
+                        trackColor: onHero.withAlpha(46),
+                        color:
+                            AppThemeController.instance.variant ==
+                                AppThemeVariant.bukuKas
+                            ? AppColors.successBorder
+                            : AppColors.accent,
                       ),
                     ],
                   ),
@@ -680,21 +636,18 @@ class _QuickTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: AppPressable(
+      child: InkWell(
         onTap: () {
           HapticFeedback.lightImpact();
           onTap();
         },
-        borderRadius: BorderRadius.circular(AppSpacing.r(12)),
-        child: AppSurfaceCard(
+        child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-          borderRadius: AppSpacing.r(12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              Icon(icon, size: 20, color: AppColors.textPrimary),
-              const SizedBox(height: 6),
+              Icon(icon, size: 22, color: AppColors.iconPlateInk),
+              const SizedBox(height: 4),
               Text(
                 label,
                 textAlign: TextAlign.center,
@@ -702,12 +655,41 @@ class _QuickTile extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 14,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary,
                 ),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// House number at the start of the header, in place of an avatar.
+class _HouseTile extends StatelessWidget {
+  const _HouseTile({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 46,
+      height: 46,
+      padding: const EdgeInsets.symmetric(horizontal: 5),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: AppColors.darkInk,
+        borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          label,
+          maxLines: 1,
+          style: AppTypography.title(15, color: Colors.white),
         ),
       ),
     );

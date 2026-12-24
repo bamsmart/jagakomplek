@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
 
 /// Dark summary card at the top of a page (Tagihan, Kas, Status rumah), with
@@ -9,7 +12,7 @@ class AppDarkHero extends StatelessWidget {
   const AppDarkHero({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.fromLTRB(20, 18, 20, 20),
+    this.padding = const EdgeInsets.fromLTRB(18, 16, 18, 18),
     this.dots = false,
   });
 
@@ -30,7 +33,9 @@ class AppDarkHero extends StatelessWidget {
       ),
       child: Stack(
         children: <Widget>[
-          if (dots) const HeroMotif() else const BrandRingsMotif(),
+          // Kawung keeps the panel plain so the figures carry it.
+          if (!AppSpacing.soft)
+            if (dots) const HeroMotif() else const BrandRingsMotif(),
           Padding(padding: padding, child: child),
         ],
       ),
@@ -56,6 +61,103 @@ class HeroOverline extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Progress counted in things, not percent: one lit cell per paid house or
+/// month. Falls back to one solid bar when the cells would get too thin to
+/// tell apart (a complex with hundreds of houses, or a very narrow card).
+class AppCellMeter extends StatelessWidget {
+  const AppCellMeter({
+    super.key,
+    required this.count,
+    required this.total,
+    this.color,
+    this.trackColor,
+    this.height = 10,
+  });
+
+  final int count;
+  final int total;
+  final Color? color;
+  final Color? trackColor;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final target = total <= 0 ? 0.0 : (count / total).clamp(0.0, 1.0);
+    return TweenAnimationBuilder<double>(
+      duration: AppMotion.reduced(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 450),
+      curve: Curves.easeOutCubic,
+      tween: Tween<double>(begin: 0, end: target),
+      builder: (context, value, _) => CustomPaint(
+        size: Size(double.infinity, height),
+        painter: _CellMeterPainter(
+          value: value,
+          total: total,
+          color: color ?? AppColors.accent,
+          track: trackColor ?? AppColors.darkSurfaceSecondary,
+        ),
+      ),
+    );
+  }
+}
+
+class _CellMeterPainter extends CustomPainter {
+  const _CellMeterPainter({
+    required this.value,
+    required this.total,
+    required this.color,
+    required this.track,
+  });
+
+  final double value;
+  final int total;
+  final Color color;
+  final Color track;
+
+  static const double _gap = 3;
+  static const double _minCell = 3;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final on = Paint()..color = color;
+    final off = Paint()..color = track;
+    final cell = total <= 0 ? 0.0 : (size.width + _gap) / total - _gap;
+    if (cell < _minCell) {
+      final r = Radius.circular(size.height / 2);
+      canvas.drawRRect(RRect.fromRectAndRadius(Offset.zero & size, r), off);
+      if (value > 0) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Offset.zero & Size(size.width * value, size.height),
+            r,
+          ),
+          on,
+        );
+      }
+      return;
+    }
+    final r = Radius.circular(math.min(cell / 2, 2.5));
+    final lit = (value * total).round();
+    for (var i = 0; i < total; i++) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(i * (cell + _gap), 0, cell, size.height),
+          r,
+        ),
+        i < lit ? on : off,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CellMeterPainter old) =>
+      old.value != value ||
+      old.total != total ||
+      old.color != color ||
+      old.track != track;
 }
 
 /// Thin rounded progress bar (gold on the dark hero by default).
@@ -129,7 +231,7 @@ class AppPillButton extends StatelessWidget {
         borderRadius: radius,
         side: filled
             ? BorderSide.none
-            : BorderSide(color: AppColors.border, width: 1.2),
+            : BorderSide(color: AppColors.cardBorder, width: 1.2),
       ),
       child: InkWell(
         borderRadius: radius,
@@ -258,12 +360,16 @@ class _FilterPill extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? AppColors.primary : AppColors.surface,
+        color: selected
+            ? AppColors.primary
+            : AppSpacing.soft
+            ? AppColors.surfaceSubtle
+            : AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
           side: selected
               ? BorderSide.none
-              : BorderSide(color: AppColors.border),
+              : BorderSide(color: AppColors.cardBorder),
         ),
         child: InkWell(
           borderRadius: radius,

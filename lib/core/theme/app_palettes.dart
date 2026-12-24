@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 
 /// The three visual directions a household can pick in Pengaturan.
 ///
-/// * [kawung]  — C · Kawung (default): batik dyes nila, soga & kunyit on mori.
+/// * [kawung]  — C · Kawung (default): nila & kunyit on a cool, borderless page.
 /// * [bukuKas] — A · Buku Kas RT: paper, ink rules, serif numbers, stamps.
 /// * [papanPos] — B · Papan Pos: road-sign black & yellow, condensed type.
 enum AppThemeVariant {
   kawung(
     id: 'kawung',
     label: 'Kawung',
-    tagline: 'Hangat dan tenang: nila, soga dan kunyit di atas kain mori.',
+    tagline: 'Bersih dan ringkas: nila untuk aksi, kunyit untuk bayar.',
   ),
   bukuKas(
     id: 'buku_kas',
@@ -72,6 +72,8 @@ class AppPalette {
     required this.textMuted,
     required this.textOnDarkMuted,
     required this.border,
+    required this.cardBorder,
+    required this.tonal,
     required this.inputBorder,
     required this.accent,
     required this.accentInk,
@@ -127,6 +129,14 @@ class AppPalette {
   final Color textMuted;
   final Color textOnDarkMuted;
   final Color border;
+
+  /// Outline of cards and controls that sit on the page background.
+  /// Transparent in Kawung, where white on the cool page is edge enough;
+  /// [border] still draws dividers inside a card.
+  final Color cardBorder;
+
+  /// Fill of secondary (outlined) buttons.
+  final Color tonal;
   final Color inputBorder;
   final Color accent;
   final Color accentInk;
@@ -178,7 +188,7 @@ class AppPalette {
   /// Filled rating stars on light surfaces (>= 3:1).
   final Color rating;
 
-  /// House-number chip (soga brown on cream in Kawung).
+  /// House-number chip.
   final Color tertiary;
   final Color tertiarySoft;
 
@@ -190,62 +200,65 @@ class AppPalette {
   /// [darkInk], which fills dark hero panels.
   final Color textPrimary;
 
-  /// Melati Asri design system: nila #021141, soga #5C3D2E, kunyit #D9A144
-  /// on a warm mori surface #FCF9F2, charcoal #1C1C18 text.
+  /// Kawung: nila and kunyit on a cool, quiet page. Deep nila fills the one
+  /// dark panel per screen, brighter nila marks what can be tapped, and
+  /// kunyit is kept for paying and for progress.
   static const AppPalette kawung = AppPalette(
-    background: Color(0xFFFCF9F2),
+    background: Color(0xFFF3F5FB),
     surface: Color(0xFFFFFFFF),
-    surfaceSubtle: Color(0xFFF1EEE7),
-    primary: Color(0xFF021141),
-    primaryDeep: Color(0xFF020A2B),
-    primarySoft: Color(0xFFE0E6FF),
-    primaryTint: Color(0xFFC6CADC),
+    surfaceSubtle: Color(0xFFE7EBF6),
+    primary: Color(0xFF1D2F93),
+    primaryDeep: Color(0xFF0D1542),
+    primarySoft: Color(0xFFE3E8FC),
+    primaryTint: Color(0xFFCBD4F7),
     onPrimary: Color(0xFFFFFFFF),
-    darkInk: Color(0xFF1A2756),
-    darkInkElevated: Color(0xFF2A3462),
-    darkSurfaceSecondary: Color(0xFF2E3866),
-    darkBorder: Color(0xFF424C7B),
-    textSecondary: Color(0xFF45464F),
-    textMuted: Color(0xFF6A6A72),
-    textOnDarkMuted: Color(0xFFC6CADC),
-    border: Color(0xFFDDDAD2),
-    inputBorder: Color(0xFFC6C5D0),
-    accent: Color(0xFFD9A144),
-    accentInk: Color(0xFF281800),
-    successBg: Color(0xFFE3F5EB),
-    successBorder: Color(0xFF1E7B4C),
-    successText: Color(0xFF0F4D2D),
-    onlineDot: Color(0xFF6DCB8C),
-    warningBg: Color(0xFFFFF0D6),
-    warningBorder: Color(0xFF8C5D00),
-    warningText: Color(0xFF6B4700),
-    dangerCard: Color(0xFFBA1A1A),
-    dangerCardDeep: Color(0xFF93000A),
-    dangerBg: Color(0xFFFFDAD6),
-    dangerSurface: Color(0xFFFCEDEB),
-    dangerBorderSoft: Color(0xFFEDB3AC),
-    dangerBorder: Color(0xFFBA1A1A),
-    dangerText: Color(0xFF93000A),
-    dangerOnCardMuted: Color(0xFFF7D6D2),
-    dangerPillBg: Color(0xFFFFDAD6),
-    dangerPillText: Color(0xFF93000A),
-    heroUnpaid: Color(0xFF1A2756),
-    heroPaid: Color(0xFF175E3A),
-    heroPending: Color(0xFF6E4F14),
+    darkInk: Color(0xFF0D1542),
+    darkInkElevated: Color(0xFF18225C),
+    darkSurfaceSecondary: Color(0xFF212D6E),
+    darkBorder: Color(0xFF35428A),
+    textSecondary: Color(0xFF474F6E),
+    textMuted: Color(0xFF5C6484),
+    textOnDarkMuted: Color(0xFFBFC9EE),
+    border: Color(0xFFE3E7F1),
+    cardBorder: Color(0x00FFFFFF),
+    tonal: Color(0xFFDCE3FB),
+    inputBorder: Color(0xFFBFC7DB),
+    accent: Color(0xFFFFB931),
+    accentInk: Color(0xFF221500),
+    successBg: Color(0xFFDCF4E7),
+    successBorder: Color(0xFF11784C),
+    successText: Color(0xFF0A5636),
+    onlineDot: Color(0xFF5FDC9A),
+    warningBg: Color(0xFFFFF0CF),
+    warningBorder: Color(0xFF8F5C00),
+    warningText: Color(0xFF6A4400),
+    dangerCard: Color(0xFFBE1B22),
+    dangerCardDeep: Color(0xFF930D15),
+    dangerBg: Color(0xFFFFE2E0),
+    dangerSurface: Color(0xFFFFECEB),
+    dangerBorderSoft: Color(0xFFF4B9B6),
+    dangerBorder: Color(0xFFBE1B22),
+    dangerText: Color(0xFF9C1018),
+    dangerOnCardMuted: Color(0xFFFBDAD9),
+    dangerPillBg: Color(0xFFFFE2E0),
+    dangerPillText: Color(0xFF9C1018),
+    heroUnpaid: Color(0xFF0D1542),
+    heroPaid: Color(0xFF0A5638),
+    heroPending: Color(0xFF5C400A),
     heroAmount: Color(0xFFFFFFFF),
-    heroMuted: Color(0xFFE0E6FF),
+    heroMuted: Color(0xFFCDD5F5),
     motif: Color(0xFFFFFFFF),
     heroOn: Color(0xFFFFFFFF),
     heroBorder: Color(0x00000000),
-    heroCta: Color(0xFFD9A144),
-    heroCtaInk: Color(0xFF281800),
-    amountOnDark: Color(0xFFD9A144),
-    rating: Color(0xFF8F6514),
-    tertiary: Color(0xFF5C3D2E),
-    tertiarySoft: Color(0xFFF7E6DA),
-    iconPlate: Color(0xFFF1EEE7),
-    iconPlateInk: Color(0xFF021141),
-    textPrimary: Color(0xFF1C1C18),
+    heroCta: Color(0xFFFFB931),
+    heroCtaInk: Color(0xFF221500),
+    amountOnDark: Color(0xFFFFFFFF),
+    rating: Color(0xFFA36A00),
+    tertiary: Color(0xFF1D2F93),
+    tertiarySoft: Color(0xFFE3E8FC),
+    iconPlate: Color(0xFFE3E8FC),
+    iconPlateInk: Color(0xFF1D2F93),
+    textPrimary: Color(0xFF0E1433),
   );
 
   static const AppPalette bukuKas = AppPalette(
@@ -265,6 +278,8 @@ class AppPalette {
     textMuted: Color(0xFF696458),
     textOnDarkMuted: Color(0xFFCFC8B8),
     border: Color(0xFFD9D2C3),
+    cardBorder: Color(0xFFD9D2C3),
+    tonal: Color(0xFFFFFDF8),
     inputBorder: Color(0xFFA9A08C),
     accent: Color(0xFFF2D04B),
     accentInk: Color(0xFF1C1B17),
@@ -321,6 +336,8 @@ class AppPalette {
     textMuted: Color(0xFF63666B),
     textOnDarkMuted: Color(0xFFB9BCC0),
     border: Color(0xFF121417),
+    cardBorder: Color(0xFF121417),
+    tonal: Color(0xFFFFFFFF),
     inputBorder: Color(0xFF121417),
     accent: Color(0xFFFFD23F),
     accentInk: Color(0xFF121417),
@@ -399,29 +416,29 @@ class AppShape {
   final double displayLetterSpacing;
 
   static const AppShape kawung = AppShape(
-    cardRadius: 16,
-    heroRadius: 20,
-    buttonRadius: 8,
-    inputRadius: 12,
+    cardRadius: 18,
+    heroRadius: 22,
+    buttonRadius: 13,
+    inputRadius: 13,
     cardBorderWidth: 1,
     cardShadow: <BoxShadow>[
-      BoxShadow(color: Color(0x0A021141), offset: Offset(0, 2), blurRadius: 12),
+      BoxShadow(color: Color(0x0A0D1542), offset: Offset(0, 1), blurRadius: 3),
     ],
     heroShadow: <BoxShadow>[
       BoxShadow(
-        color: Color(0x47021141),
-        offset: Offset(0, 12),
-        blurRadius: 28,
-        spreadRadius: -6,
+        color: Color(0x330D1542),
+        offset: Offset(0, 8),
+        blurRadius: 20,
+        spreadRadius: -8,
       ),
     ],
     pillStyle: PillStyle.soft,
-    bodyFont: 'Instrument Sans',
-    displayFont: 'Red Hat Display',
-    labelFont: 'Instrument Sans',
-    monoFont: 'Source Code Pro',
-    displayWeight: FontWeight.w700,
-    displayLetterSpacing: -0.8,
+    bodyFont: 'Geist',
+    displayFont: 'Geist',
+    labelFont: 'Geist',
+    monoFont: 'Geist Mono',
+    displayWeight: FontWeight.w600,
+    displayLetterSpacing: -0.9,
   );
 
   static const AppShape bukuKas = AppShape(
@@ -453,7 +470,7 @@ class AppShape {
     bodyFont: 'Barlow',
     displayFont: 'Barlow Condensed',
     labelFont: 'Barlow Condensed',
-    monoFont: 'Source Code Pro',
+    monoFont: 'Geist Mono',
     displayWeight: FontWeight.w800,
     displayLetterSpacing: 0,
   );

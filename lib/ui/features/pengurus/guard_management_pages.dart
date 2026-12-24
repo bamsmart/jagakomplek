@@ -25,6 +25,7 @@ class AdminAddGuardView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         title: AppBarTitle(context.l10n.adminAddGuardTitle),
         leading: AppRoundBackButton(
           onPressed: () {
@@ -77,6 +78,7 @@ class AdminPosQrView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         title: AppBarTitle(context.l10n.adminPosQrTitle),
         leading: AppRoundBackButton(
           onPressed: () {
@@ -155,6 +157,7 @@ class AdminPublishScheduleView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         title: AppBarTitle(context.l10n.adminPublishScheduleTitle),
         leading: AppRoundBackButton(
           onPressed: () {

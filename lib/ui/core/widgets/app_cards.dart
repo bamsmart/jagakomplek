@@ -24,7 +24,10 @@ class AppSurfaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borderColor = this.borderColor ?? AppColors.border;
+    final borderColor =
+        this.borderColor == null || this.borderColor == AppColors.border
+        ? AppColors.cardBorder
+        : this.borderColor!;
     final borderWidth = this.borderWidth ?? AppSpacing.cardBorderWidth;
     final backgroundColor = this.backgroundColor ?? AppColors.surface;
     final borderRadius = this.borderRadius ?? AppSpacing.cardRadius;
@@ -184,7 +187,7 @@ class AppPrimaryButton extends StatelessWidget {
               fontFamily: AppTheme.fontFamily,
               fontFamilyFallback: AppTheme.fontFamilyFallback,
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               letterSpacing: -0.1,
             ),
           ),
@@ -241,9 +244,11 @@ class AppSecondaryButton extends StatelessWidget {
                 },
           style: OutlinedButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-            backgroundColor: AppColors.surface,
-            foregroundColor: AppColors.textPrimary,
-            side: BorderSide(color: AppColors.inputBorder),
+            backgroundColor: AppColors.tonal,
+            foregroundColor: AppColors.iconPlateInk,
+            side: AppSpacing.soft
+                ? BorderSide.none
+                : BorderSide(color: AppColors.inputBorder),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
             ),
@@ -305,7 +310,9 @@ class AppDangerButton extends StatelessWidget {
             backgroundColor: AppColors.dangerSurface,
             foregroundColor: AppColors.dangerText,
             overlayColor: AppColors.dangerBg,
-            side: BorderSide(color: AppColors.dangerBorderSoft, width: 1.3),
+            side: AppSpacing.soft
+                ? BorderSide.none
+                : BorderSide(color: AppColors.dangerBorderSoft, width: 1.3),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
             ),
@@ -414,11 +421,18 @@ Future<T?> showAppModalBottomSheet<T>({
   );
 }
 
-/// Small round back button used in page headers.
+/// Back button used in every page header.
 class AppRoundBackButton extends StatelessWidget {
-  const AppRoundBackButton({super.key, required this.onPressed});
+  const AppRoundBackButton({
+    super.key,
+    required this.onPressed,
+    this.onDark = false,
+  });
 
   final VoidCallback onPressed;
+
+  /// For pages with a dark app bar (patrol camera, emergency).
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
@@ -429,17 +443,17 @@ class AppRoundBackButton extends StatelessWidget {
         onPressed();
       },
       icon: Container(
-        width: 36,
-        height: 36,
+        width: 40,
+        height: 40,
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.border),
+          color: onDark ? Colors.white.withAlpha(36) : AppColors.surface,
+          borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+          border: onDark ? null : Border.all(color: AppColors.cardBorder),
         ),
         child: Icon(
           Icons.arrow_back_rounded,
-          size: 18,
-          color: AppColors.textPrimary,
+          size: 20,
+          color: onDark ? Colors.white : AppColors.textPrimary,
         ),
       ),
     );

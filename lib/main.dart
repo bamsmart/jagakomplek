@@ -222,7 +222,7 @@ Future<void> main() async {
 /// builds so a single widget exception never breaks the screen with a raw box.
 Widget buildFriendlyErrorWidget(FlutterErrorDetails details) {
   return Material(
-    color: const Color(0xFFFCF9F2),
+    color: const Color(0xFFF3F5FB),
     child: Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -234,7 +234,7 @@ Widget buildFriendlyErrorWidget(FlutterErrorDetails details) {
               Icon(
                 Icons.info_outline_rounded,
                 size: 40,
-                color: Color(0xFF021141),
+                color: Color(0xFF0D1542),
               ),
               SizedBox(height: 12),
               Text(
@@ -243,7 +243,7 @@ Widget buildFriendlyErrorWidget(FlutterErrorDetails details) {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF021141),
+                  color: Color(0xFF0D1542),
                 ),
               ),
               SizedBox(height: 6),

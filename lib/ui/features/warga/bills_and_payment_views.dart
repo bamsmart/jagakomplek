@@ -377,6 +377,17 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
           }),
         ),
     ];
+    // The month tiles right below show the same progress, one tile a month.
+    final paidTitle = Text(
+      '$paidCount dari 12 bulan lunas',
+      style: AppTypography.title(19, color: Colors.white),
+    );
+    final textScaler = MediaQuery.textScalerOf(context);
+    // Two rows of six; four a row once the text is enlarged.
+    final monthColumns =
+        textScaler.scale(15) <= 17 && MediaQuery.sizeOf(context).width >= 350
+        ? 6
+        : 4;
     final l10n = context.l10n;
     return WargaShell(
       nav: widget.nav,
@@ -433,18 +444,20 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             AppDarkHero(
+              padding: const EdgeInsets.fromLTRB(16, 8, 10, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   if (years.length <= 2)
                     Row(
                       children: <Widget>[
-                        const Expanded(child: HeroOverline('Ringkasan iuran')),
+                        Expanded(child: paidTitle),
+                        const SizedBox(width: 8),
                         ...yearTabs,
                       ],
                     )
                   else ...<Widget>[
-                    const HeroOverline('Ringkasan iuran'),
+                    paidTitle,
                     const SizedBox(height: 4),
                     SingleChildScrollView(
                       key: const ValueKey<String>('tagihan_year_tabs'),
@@ -452,17 +465,6 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                       child: Row(children: yearTabs),
                     ),
                   ],
-                  const SizedBox(height: 6),
-                  Text(
-                    '$paidCount dari 12 bulan lunas',
-                    style: AppTypography.title(
-                      22,
-                      color: Colors.white,
-                      weight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  AppProgressBar(value: paidCount / 12),
                   // One open month is already spelled out by its red tile,
                   // the detail card and the pay button; the hero only adds
                   // a line when it says something new.
@@ -542,14 +544,14 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: 12,
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 4,
-                      crossAxisSpacing: 8,
-                      mainAxisSpacing: 8,
+                      crossAxisCount: monthColumns,
+                      crossAxisSpacing: 6,
+                      mainAxisSpacing: 6,
                       // Month name over a status icon; grows with the system
                       // text size so nothing is cut (P2.3).
                       mainAxisExtent: math.max(
                         56,
-                        MediaQuery.textScalerOf(context).scale(15) * 1.3 + 32,
+                        textScaler.scale(15) * 1.3 + 32,
                       ),
                     ),
                     itemBuilder: (context, index) {
@@ -3241,7 +3243,7 @@ class _MonthCountChip extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: radius,
           side: BorderSide(
-            color: selected ? AppColors.primary : AppColors.border,
+            color: selected ? AppColors.primary : AppColors.cardBorder,
             width: 1.2,
           ),
         ),

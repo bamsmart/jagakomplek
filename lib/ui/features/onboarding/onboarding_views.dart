@@ -395,6 +395,7 @@ class _CreateComplexViewState extends State<CreateComplexView> {
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
+          titleSpacing: 4,
           title: AppBarTitle(l10n.createComplexTitle),
           leading: AppRoundBackButton(onPressed: _goBack),
         ),
@@ -1745,6 +1746,7 @@ class _JoinWithCodeViewState extends State<JoinWithCodeView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        titleSpacing: 4,
         title: AppBarTitle(context.l10n.joinByInviteTitle),
         leading: AppRoundBackButton(
           onPressed: () {
