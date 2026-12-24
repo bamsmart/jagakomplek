@@ -4543,4 +4543,47 @@ class AppLocalizationsSu extends AppLocalizations {
   @override
   String get complaintRestored =>
       'Keluhan katingali deui ku warga. Watesan pangirimna dicabut.';
+
+  @override
+  String get announcementHomeTitle => 'Pengumuman';
+
+  @override
+  String get announcementSeeAll => 'Tingali sadaya';
+
+  @override
+  String announcementMoreUnread(int count) {
+    return '$count deui can dibaca';
+  }
+
+  @override
+  String get announcementImportant => 'Penting';
+
+  @override
+  String get announcementAudienceAll => 'Sadaya warga';
+
+  @override
+  String announcementAudienceBlocks(String blocks) {
+    return 'Blok $blocks';
+  }
+
+  @override
+  String get announcementRecipients => 'Nu nampi';
+
+  @override
+  String get announcementAddTime => 'Tambah waktos acara';
+
+  @override
+  String get announcementRemoveTime => 'Hapus waktos acara';
+
+  @override
+  String get announcementTimeHint =>
+      'Eusian ngan upami aya acarana. Saatos waktosna liwat, pengumuman moal muncul deui di beranda warga.';
+
+  @override
+  String get announcementEventPassed => 'Atos liwat';
+
+  @override
+  String announcementPublishedTo(String audience) {
+    return 'Pengumuman parantos diterbitkeun. Nu nampi: $audience.';
+  }
 }

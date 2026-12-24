@@ -7632,6 +7632,78 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Keluhan tampil lagi ke warga. Batasan pengirimnya dicabut.'**
   String get complaintRestored;
+
+  /// No description provided for @announcementHomeTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengumuman'**
+  String get announcementHomeTitle;
+
+  /// No description provided for @announcementSeeAll.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat semua'**
+  String get announcementSeeAll;
+
+  /// No description provided for @announcementMoreUnread.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} lainnya belum dibaca'**
+  String announcementMoreUnread(int count);
+
+  /// No description provided for @announcementImportant.
+  ///
+  /// In id, this message translates to:
+  /// **'Penting'**
+  String get announcementImportant;
+
+  /// No description provided for @announcementAudienceAll.
+  ///
+  /// In id, this message translates to:
+  /// **'Seluruh warga'**
+  String get announcementAudienceAll;
+
+  /// No description provided for @announcementAudienceBlocks.
+  ///
+  /// In id, this message translates to:
+  /// **'Blok {blocks}'**
+  String announcementAudienceBlocks(String blocks);
+
+  /// No description provided for @announcementRecipients.
+  ///
+  /// In id, this message translates to:
+  /// **'Penerima'**
+  String get announcementRecipients;
+
+  /// No description provided for @announcementAddTime.
+  ///
+  /// In id, this message translates to:
+  /// **'Tambah waktu acara'**
+  String get announcementAddTime;
+
+  /// No description provided for @announcementRemoveTime.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus waktu acara'**
+  String get announcementRemoveTime;
+
+  /// No description provided for @announcementTimeHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Isi hanya kalau ada acaranya. Setelah waktunya lewat, pengumuman tidak tampil lagi di beranda warga.'**
+  String get announcementTimeHint;
+
+  /// No description provided for @announcementEventPassed.
+  ///
+  /// In id, this message translates to:
+  /// **'Sudah lewat'**
+  String get announcementEventPassed;
+
+  /// No description provided for @announcementPublishedTo.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengumuman diterbitkan. Penerima: {audience}.'**
+  String announcementPublishedTo(String audience);
 }
 
 class _AppLocalizationsDelegate

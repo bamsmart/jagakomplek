@@ -4545,4 +4545,47 @@ class AppLocalizationsJv extends AppLocalizations {
   @override
   String get complaintRestored =>
       'Keluhan katon maneh marang warga. Watesan pangirime dicabut.';
+
+  @override
+  String get announcementHomeTitle => 'Woro-woro';
+
+  @override
+  String get announcementSeeAll => 'Deleng kabeh';
+
+  @override
+  String announcementMoreUnread(int count) {
+    return '$count liyane durung diwaca';
+  }
+
+  @override
+  String get announcementImportant => 'Penting';
+
+  @override
+  String get announcementAudienceAll => 'Kabeh warga';
+
+  @override
+  String announcementAudienceBlocks(String blocks) {
+    return 'Blok $blocks';
+  }
+
+  @override
+  String get announcementRecipients => 'Sing nampa';
+
+  @override
+  String get announcementAddTime => 'Tambah wektu acara';
+
+  @override
+  String get announcementRemoveTime => 'Busak wektu acara';
+
+  @override
+  String get announcementTimeHint =>
+      'Isinen mung yen ana acarane. Sawise wektune liwat, woro-woro ora katon maneh ing beranda warga.';
+
+  @override
+  String get announcementEventPassed => 'Wis liwat';
+
+  @override
+  String announcementPublishedTo(String audience) {
+    return 'Woro-woro wis diterbitake. Sing nampa: $audience.';
+  }
 }

@@ -4544,4 +4544,47 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get complaintRestored =>
       'Keluhan tampil lagi ke warga. Batasan pengirimnya dicabut.';
+
+  @override
+  String get announcementHomeTitle => 'Pengumuman';
+
+  @override
+  String get announcementSeeAll => 'Lihat semua';
+
+  @override
+  String announcementMoreUnread(int count) {
+    return '$count lainnya belum dibaca';
+  }
+
+  @override
+  String get announcementImportant => 'Penting';
+
+  @override
+  String get announcementAudienceAll => 'Seluruh warga';
+
+  @override
+  String announcementAudienceBlocks(String blocks) {
+    return 'Blok $blocks';
+  }
+
+  @override
+  String get announcementRecipients => 'Penerima';
+
+  @override
+  String get announcementAddTime => 'Tambah waktu acara';
+
+  @override
+  String get announcementRemoveTime => 'Hapus waktu acara';
+
+  @override
+  String get announcementTimeHint =>
+      'Isi hanya kalau ada acaranya. Setelah waktunya lewat, pengumuman tidak tampil lagi di beranda warga.';
+
+  @override
+  String get announcementEventPassed => 'Sudah lewat';
+
+  @override
+  String announcementPublishedTo(String audience) {
+    return 'Pengumuman diterbitkan. Penerima: $audience.';
+  }
 }

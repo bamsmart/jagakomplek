@@ -1365,6 +1365,8 @@ class AppSession extends ChangeNotifier {
         title: announcement.title,
         body: announcement.body,
         isImportant: announcement.isImportant,
+        eventAtWib: announcement.eventAtWib,
+        targetBlocks: announcement.targetBlocks,
       ),
       onCloudSubmitComplaint: (complaint) async {
         String? beforeUrl;

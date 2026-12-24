@@ -6,12 +6,14 @@ import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/share_service.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
+import 'package:jaga_komplek/ui/core/widgets/announcement_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/announcement_safety_note.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/content_safety_actions.dart';
@@ -53,6 +55,10 @@ class _AdminComplaintsAnnouncementsSectionState
   final _annBodyCtrl = TextEditingController();
   bool _important = false;
 
+  /// Empty = every resident.
+  final Set<String> _annBlocks = <String>{};
+  DateTime? _annEventAt;
+
   @override
   void dispose() {
     _annTitleCtrl.dispose();
@@ -68,6 +74,52 @@ class _AdminComplaintsAnnouncementsSectionState
       ),
     );
   }
+
+  Future<void> _pickEventTime() async {
+    final now = widget.repository.nowWib;
+    final today = DateTime(now.year, now.month, now.day);
+    final current = _annEventAt;
+    final date = await showDatePicker(
+      context: context,
+      initialDate: current == null || current.isBefore(now)
+          ? today
+          : DateTime(current.year, current.month, current.day),
+      firstDate: today,
+      lastDate: DateTime(now.year + 1, now.month, now.day),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: current == null
+          ? const TimeOfDay(hour: 7, minute: 0)
+          : TimeOfDay.fromDateTime(current),
+      builder: (ctx, child) => MediaQuery(
+        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (time == null || !mounted) return;
+    setState(
+      () => _annEventAt = WibDateTime.wib(
+        date.year,
+        date.month,
+        date.day,
+        time.hour,
+        time.minute,
+      ),
+    );
+  }
+
+  Widget _audienceChip(String label, bool selected, VoidCallback onTap) =>
+      FilterChip(
+        key: ValueKey<String>('announcement_audience_$label'),
+        label: Text(label),
+        labelStyle: AppButtonStyles.buttonText(fontSize: 14).copyWith(
+          color: selected ? AppColors.onAction : AppColors.textPrimary,
+        ),
+        selected: selected,
+        onSelected: (_) => setState(onTap),
+      );
 
   void _openAssignDialog(BuildContext context, Complaint c) {
     final repo = widget.repository;
@@ -469,6 +521,63 @@ class _AdminComplaintsAnnouncementsSectionState
                     labelText: context.l10n.fieldAnnouncementBody,
                   ),
                 ),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    key: const ValueKey<String>('announcement_time_btn'),
+                    onPressed: _pickEventTime,
+                    icon: const Icon(Icons.event_outlined, size: 18),
+                    label: Text(
+                      _annEventAt == null
+                          ? context.l10n.announcementAddTime
+                          : WibDateTime.formatEventTime(_annEventAt!),
+                    ),
+                  ),
+                ),
+                if (_annEventAt != null)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      key: const ValueKey<String>('announcement_time_clear'),
+                      onPressed: () => setState(() => _annEventAt = null),
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      label: Text(context.l10n.announcementRemoveTime),
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                Text(
+                  context.l10n.announcementTimeHint,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  context.l10n.announcementRecipients,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    _audienceChip(
+                      context.l10n.announcementAudienceAll,
+                      _annBlocks.isEmpty,
+                      _annBlocks.clear,
+                    ),
+                    for (final block in repo.houseBlocks)
+                      _audienceChip(
+                        context.l10n.announcementAudienceBlocks(block),
+                        _annBlocks.contains(block),
+                        () => _annBlocks.contains(block)
+                            ? _annBlocks.remove(block)
+                            : _annBlocks.add(block),
+                      ),
+                  ],
+                ),
                 const SizedBox(height: 8),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -500,8 +609,9 @@ class _AdminComplaintsAnnouncementsSectionState
                               final res = repo.publishAnnouncement(
                                 title: _annTitleCtrl.text,
                                 body: _annBodyCtrl.text,
-                                audienceLabel: 'Semua warga',
                                 isImportant: _important,
+                                eventAtWib: _annEventAt,
+                                targetBlocks: _annBlocks.toList()..sort(),
                               );
                               if (res.isFailure) {
                                 _showMessage(
@@ -513,13 +623,23 @@ class _AdminComplaintsAnnouncementsSectionState
                               }
                               _annTitleCtrl.clear();
                               _annBodyCtrl.clear();
+                              setState(() {
+                                _annBlocks.clear();
+                                _annEventAt = null;
+                              });
+                              final published = res.valueOrNull!;
                               _showMessage(
                                 context,
                                 // AB-24: link/nomor panjang perlu dicek
                                 // pengurus lain dulu.
-                                res.valueOrNull!.hasSensitiveContent
+                                published.hasSensitiveContent
                                     ? 'Pengumuman berisi link atau nomor. Bila ada pengurus inti lain, pengumuman baru dikirim ke warga setelah salah satu dari mereka menyetujuinya.'
-                                    : 'Pengumuman diterbitkan ke semua warga.',
+                                    : context.l10n.announcementPublishedTo(
+                                        announcementAudience(
+                                          context.l10n,
+                                          published.targetBlocks,
+                                        ),
+                                      ),
                               );
                             },
                       icon: const Icon(Icons.campaign, size: 18),
@@ -527,8 +647,12 @@ class _AdminComplaintsAnnouncementsSectionState
                     ),
                     OutlinedButton.icon(
                       onPressed: () {
-                        final text =
-                            '*${_annTitleCtrl.text.trim()}*\n\n${_annBodyCtrl.text.trim()}\n\n— Pengurus ${repo.config.complexName}';
+                        final text = announcementShareText(
+                          title: _annTitleCtrl.text,
+                          body: _annBodyCtrl.text,
+                          signature: 'Pengurus ${repo.config.complexName}',
+                          eventAtWib: _annEventAt,
+                        );
                         Clipboard.setData(ClipboardData(text: text));
                         _showMessage(
                           context,
@@ -559,14 +683,15 @@ class _AdminComplaintsAnnouncementsSectionState
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                         ),
-                        StatusPill(
-                          label: a.audienceLabel,
-                          tone: a.isImportant
-                              ? SemanticTone.warning
-                              : SemanticTone.neutral,
-                        ),
+                        if (a.isImportant)
+                          StatusPill(
+                            label: context.l10n.announcementImportant,
+                            tone: SemanticTone.warning,
+                          ),
                       ],
                     ),
+                    const SizedBox(height: 4),
+                    AnnouncementMeta(announcement: a, nowWib: repo.nowWib),
                     const SizedBox(height: 4),
                     Text(a.body, style: const TextStyle(fontSize: 14)),
                     const SizedBox(height: 4),

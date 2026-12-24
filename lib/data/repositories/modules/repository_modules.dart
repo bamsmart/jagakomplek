@@ -206,8 +206,9 @@ abstract interface class KomunitasRepository {
   AppResult<Announcement> publishAnnouncement({
     required String title,
     required String body,
-    required String audienceLabel,
     bool isImportant = false,
+    DateTime? eventAtWib,
+    List<String> targetBlocks,
   });
   AppResult<void> updateFeatureFlags(FeatureFlags updatedFlags);
 }
@@ -614,12 +615,14 @@ final class _InMemoryKomunitasRepository implements KomunitasRepository {
   AppResult<Announcement> publishAnnouncement({
     required String title,
     required String body,
-    required String audienceLabel,
     bool isImportant = false,
+    DateTime? eventAtWib,
+    List<String> targetBlocks = const <String>[],
   }) => _repo.publishAnnouncement(
     title: title,
     body: body,
-    audienceLabel: audienceLabel,
+    eventAtWib: eventAtWib,
+    targetBlocks: targetBlocks,
     isImportant: isImportant,
   );
   @override

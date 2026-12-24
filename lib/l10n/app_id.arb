@@ -2164,5 +2164,38 @@
   "reportDismiss": "Abaikan laporan",
   "reportDecided": "Laporan selesai diproses.",
   "complaintRestoreBtn": "Tampilkan lagi ke warga",
-  "complaintRestored": "Keluhan tampil lagi ke warga. Batasan pengirimnya dicabut."
+  "complaintRestored": "Keluhan tampil lagi ke warga. Batasan pengirimnya dicabut.",
+  "announcementHomeTitle": "Pengumuman",
+  "announcementSeeAll": "Lihat semua",
+  "announcementMoreUnread": "{count} lainnya belum dibaca",
+  "@announcementMoreUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "announcementImportant": "Penting",
+  "announcementAudienceAll": "Seluruh warga",
+  "announcementAudienceBlocks": "Blok {blocks}",
+  "@announcementAudienceBlocks": {
+    "placeholders": {
+      "blocks": {
+        "type": "String"
+      }
+    }
+  },
+  "announcementRecipients": "Penerima",
+  "announcementAddTime": "Tambah waktu acara",
+  "announcementRemoveTime": "Hapus waktu acara",
+  "announcementTimeHint": "Isi hanya kalau ada acaranya. Setelah waktunya lewat, pengumuman tidak tampil lagi di beranda warga.",
+  "announcementEventPassed": "Sudah lewat",
+  "announcementPublishedTo": "Pengumuman diterbitkan. Penerima: {audience}.",
+  "@announcementPublishedTo": {
+    "placeholders": {
+      "audience": {
+        "type": "String"
+      }
+    }
+  }
 }

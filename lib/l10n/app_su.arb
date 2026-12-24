@@ -1308,5 +1308,17 @@
   "reportDismiss": "Antep laporan",
   "reportDecided": "Laporan réngsé diprosés.",
   "complaintRestoreBtn": "Tingalikeun deui ka warga",
-  "complaintRestored": "Keluhan katingali deui ku warga. Watesan pangirimna dicabut."
+  "complaintRestored": "Keluhan katingali deui ku warga. Watesan pangirimna dicabut.",
+  "announcementHomeTitle": "Pengumuman",
+  "announcementSeeAll": "Tingali sadaya",
+  "announcementMoreUnread": "{count} deui can dibaca",
+  "announcementImportant": "Penting",
+  "announcementAudienceAll": "Sadaya warga",
+  "announcementAudienceBlocks": "Blok {blocks}",
+  "announcementRecipients": "Nu nampi",
+  "announcementAddTime": "Tambah waktos acara",
+  "announcementRemoveTime": "Hapus waktos acara",
+  "announcementTimeHint": "Eusian ngan upami aya acarana. Saatos waktosna liwat, pengumuman moal muncul deui di beranda warga.",
+  "announcementEventPassed": "Atos liwat",
+  "announcementPublishedTo": "Pengumuman parantos diterbitkeun. Nu nampi: {audience}."
 }

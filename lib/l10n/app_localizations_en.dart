@@ -4544,4 +4544,47 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get complaintRestored =>
       'Residents can see the complaint again. The sender\'s restriction is lifted.';
+
+  @override
+  String get announcementHomeTitle => 'Announcements';
+
+  @override
+  String get announcementSeeAll => 'See all';
+
+  @override
+  String announcementMoreUnread(int count) {
+    return '$count more unread';
+  }
+
+  @override
+  String get announcementImportant => 'Important';
+
+  @override
+  String get announcementAudienceAll => 'All residents';
+
+  @override
+  String announcementAudienceBlocks(String blocks) {
+    return 'Block $blocks';
+  }
+
+  @override
+  String get announcementRecipients => 'Recipients';
+
+  @override
+  String get announcementAddTime => 'Add event time';
+
+  @override
+  String get announcementRemoveTime => 'Remove event time';
+
+  @override
+  String get announcementTimeHint =>
+      'Only for events. Once the time has passed, the announcement leaves the residents’ home screen.';
+
+  @override
+  String get announcementEventPassed => 'Over';
+
+  @override
+  String announcementPublishedTo(String audience) {
+    return 'Announcement published. Recipients: $audience.';
+  }
 }

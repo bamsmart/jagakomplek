@@ -373,7 +373,6 @@ void main() {
         final res = repo.publishAnnouncement(
           title: 'Rekening iuran pindah',
           body: 'Transfer ke BRI 9876543210123',
-          audienceLabel: 'Semua warga',
         );
         expect(res.valueOrNull!.hasSensitiveContent, isTrue);
         await Future<void>.delayed(Duration.zero);

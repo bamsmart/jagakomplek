@@ -70,6 +70,7 @@ bash tool/reset/reset_staging.sh --seed      # hapus semua lalu isi data contoh
 | UAT-W07 | Ganti Tema & Bahasa | Buka **Profil** -> Ganti tema (*Kawung*, *Hijau*, *Buku Kas*, *Papan Pos*, *Ceria*) dan bahasa (*Indonesia*, *Jawa*, *Sunda*, *Betawi*, *English*) | Semua teks tombol, chip, dan ikon tetap kontras dan terbaca | [ ] |
 | UAT-W10 | Pengaturan notifikasi | Buka **Profil** -> **Notifikasi** -> matikan **Pengingat iuran bulanan** dan **Pengumuman pengurus komplek** -> pengurus mengirim pengumuman | HP warga itu tidak berbunyi, pengumuman tetap terbaca di aplikasi; alarm darurat dan hasil verifikasi pembayaran tetap masuk | [ ] |
 | UAT-W11 | Info komplek | Buka **Info komplek** -> ketuk CCTV, grup warga, dan nomor penting | Link terbuka dan aplikasi telepon terbuka; bila tidak bisa, alamat atau nomornya disalin dan ada pesannya | [ ] |
+| UAT-W12 | Pengumuman di beranda | Pengurus: **Keluhan & pengumuman** -> **Pengumuman** -> isi judul dan isi -> **Tambah waktu acara** -> pilih satu blok -> **Terbitkan pengumuman**. Pakai akun warga lain di HP lain, karena pembuatnya sendiri tidak dikirimi notifikasi | HP warga blok itu berbunyi dan notifikasinya memuat hari serta jam; warga blok lain tidak menerima dan tidak melihatnya. Pengumuman tampil di Beranda dengan tanda **Baru**; setelah dibuka bertanda **Dibaca** dan tetap begitu setelah aplikasi dibuka ulang; hilang dari Beranda setelah jamnya lewat | [ ] |
 
 ### C. Alur Satpam
 

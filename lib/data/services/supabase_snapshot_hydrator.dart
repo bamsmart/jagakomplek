@@ -469,6 +469,9 @@ final class SupabaseSnapshotHydrator {
             isImportant: row['is_important'] == true,
             hasSensitiveContent: row['has_sensitive_content'] == true,
             isHeld: row['is_held'] == true,
+            eventAtWib: _parseTimestampWib(row['event_at']),
+            targetBlocks: _stringList(row['target_blocks']),
+            readHouseIds: _stringList(row['read_house_ids']).toSet(),
           ),
     ];
 
@@ -2212,6 +2215,9 @@ final class SupabaseSnapshotHydrator {
             isImportant: row['is_important'] == true,
             hasSensitiveContent: row['has_sensitive_content'] == true,
             isHeld: row['is_held'] == true,
+            eventAtWib: _parseTimestampWib(row['event_at']),
+            targetBlocks: _stringList(row['target_blocks']),
+            readHouseIds: _stringList(row['read_house_ids']).toSet(),
           ),
     ];
     final historyByComplaintId = <String, List<ComplaintHistoryItem>>{};
@@ -2723,6 +2729,9 @@ final class SupabaseSnapshotHydrator {
     }
     return null;
   }
+
+  static List<String> _stringList(Object? raw) =>
+      raw is List ? raw.whereType<String>().toList() : const <String>[];
 
   static DateTime? _parseTimestampWib(Object? raw) {
     final utc = _parseTimestampUtc(raw);

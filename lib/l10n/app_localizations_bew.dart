@@ -4536,4 +4536,47 @@ class AppLocalizationsBew extends AppLocalizations {
   @override
   String get complaintRestored =>
       'Keluhan nongol lagi ke warga. Batesan pengirimnye dicabut.';
+
+  @override
+  String get announcementHomeTitle => 'Pengumuman';
+
+  @override
+  String get announcementSeeAll => 'Liat semua';
+
+  @override
+  String announcementMoreUnread(int count) {
+    return '$count lagi belon dibaca';
+  }
+
+  @override
+  String get announcementImportant => 'Penting';
+
+  @override
+  String get announcementAudienceAll => 'Semua warga';
+
+  @override
+  String announcementAudienceBlocks(String blocks) {
+    return 'Blok $blocks';
+  }
+
+  @override
+  String get announcementRecipients => 'Nyang nerima';
+
+  @override
+  String get announcementAddTime => 'Tambah waktu acara';
+
+  @override
+  String get announcementRemoveTime => 'Apus waktu acara';
+
+  @override
+  String get announcementTimeHint =>
+      'Isi kalo ada acaranye aje. Kalo waktunye udah lewat, pengumuman kaga nongol lagi di beranda warga.';
+
+  @override
+  String get announcementEventPassed => 'Udah lewat';
+
+  @override
+  String announcementPublishedTo(String audience) {
+    return 'Pengumuman udah diterbitin. Nyang nerima: $audience.';
+  }
 }

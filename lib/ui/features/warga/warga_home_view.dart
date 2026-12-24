@@ -7,6 +7,7 @@ import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
+import 'package:jaga_komplek/ui/core/widgets/announcement_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/hold_emergency_button.dart';
@@ -57,7 +58,7 @@ class WargaHomeView extends StatelessWidget {
         repository
             .legacyBillsForHouse(house.id)
             .any((b) => b.origin.isLegacyDebt);
-    final unreadCount = repository.announcements
+    final unreadCount = repository.residentAnnouncements
         .where((a) => !a.readHouseIds.contains(house.id))
         .length;
     final pendingGuest = repository.config.featureFlags.bukuTamu
@@ -81,7 +82,8 @@ class WargaHomeView extends StatelessWidget {
 
     final guardState = repository.currentGuardDisplayState();
     // A normal day shows only the bill, three shortcuts and the alarm.
-    // Cards below appear only when something needs the resident now.
+    // Announcements show while unread (or the newest
+    // one); other cards appear only when something needs the resident now.
     final showGuardAlert =
         hasGuardSchedule && GuardOnDutyCard.needsAttention(guardState);
 
@@ -250,6 +252,10 @@ class WargaHomeView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
+            HomeAnnouncementsCard(
+              repository: repository,
+              onSeeAll: () => nav.push(AppRoute.wargaPengumuman),
+            ),
             const PushOptInBanner(margin: EdgeInsets.only(bottom: 10)),
             if (repository
                 .entrustedHousesForHouse(house.id)

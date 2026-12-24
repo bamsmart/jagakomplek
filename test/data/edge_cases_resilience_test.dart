@@ -677,7 +677,6 @@ void main() {
         final annRes = repo.publishAnnouncement(
           title: 'Kerja Bakti Minggu',
           body: 'Mulai jam 07.00 WIB di pos depan.',
-          audienceLabel: 'Semua warga',
         );
         expect(annRes.isSuccess, isTrue);
 

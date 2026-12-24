@@ -91,7 +91,6 @@ void main() {
         final ann = modules.komunitas.publishAnnouncement(
           title: 'Kerja bakti',
           body: 'Minggu pagi pukul 07.00 WIB di pos satpam.',
-          audienceLabel: 'Semua warga',
         );
         expect(ann.isSuccess, isTrue);
         expect(modules.komunitas.announcements.length, 1);

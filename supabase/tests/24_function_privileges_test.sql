@@ -273,6 +273,7 @@ SELECT is(
         'guard_schedule_analytics',
         'lock_monthly_guard_ratings',
         'mark_announcement_read',
+        'list_announcement_reads',
         'mark_package_picked_up',
         'pair_pos_device',
         'approve_pos_device',

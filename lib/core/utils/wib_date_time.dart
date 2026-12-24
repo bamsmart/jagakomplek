@@ -163,6 +163,24 @@ final class WibDateTime {
     return '${wibWallTime.day} $monthName ${wibWallTime.year}';
   }
 
+  static const List<String> _dayNames = <String>[
+    'Senin',
+    'Selasa',
+    'Rabu',
+    'Kamis',
+    'Jumat',
+    'Sabtu',
+    'Minggu',
+  ];
+
+  /// "Minggu, 27 Des · 07.30 WIB", same as `app.format_event_time` on the
+  /// server so the notification and the app show one text.
+  static String formatEventTime(DateTime wibWallTime) {
+    final month = BillingMonth(wibWallTime.year, wibWallTime.month).shortName;
+    return '${_dayNames[wibWallTime.weekday - 1]}, ${wibWallTime.day} $month'
+        ' · ${formatClock(wibWallTime)} WIB';
+  }
+
   static String formatClock(DateTime wibWallTime) {
     final hh = wibWallTime.hour.toString().padLeft(2, '0');
     final mm = wibWallTime.minute.toString().padLeft(2, '0');

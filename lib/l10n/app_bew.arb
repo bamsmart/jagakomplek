@@ -1308,5 +1308,17 @@
   "reportDismiss": "Cuekin laporan",
   "reportDecided": "Laporan udeh beres diproses.",
   "complaintRestoreBtn": "Tampilin lagi ke warga",
-  "complaintRestored": "Keluhan nongol lagi ke warga. Batesan pengirimnye dicabut."
+  "complaintRestored": "Keluhan nongol lagi ke warga. Batesan pengirimnye dicabut.",
+  "announcementHomeTitle": "Pengumuman",
+  "announcementSeeAll": "Liat semua",
+  "announcementMoreUnread": "{count} lagi belon dibaca",
+  "announcementImportant": "Penting",
+  "announcementAudienceAll": "Semua warga",
+  "announcementAudienceBlocks": "Blok {blocks}",
+  "announcementRecipients": "Nyang nerima",
+  "announcementAddTime": "Tambah waktu acara",
+  "announcementRemoveTime": "Apus waktu acara",
+  "announcementTimeHint": "Isi kalo ada acaranye aje. Kalo waktunye udah lewat, pengumuman kaga nongol lagi di beranda warga.",
+  "announcementEventPassed": "Udah lewat",
+  "announcementPublishedTo": "Pengumuman udah diterbitin. Nyang nerima: {audience}."
 }

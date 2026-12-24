@@ -390,13 +390,7 @@ class SupabaseDataGateway {
         _selectList('fee_components', complexId: complexId, orderBy: 'name'),
         _selectList('guards', complexId: complexId),
         _selectList('checkpoints', complexId: complexId, orderBy: 'sort_order'),
-        _selectListOptional(
-          'announcements',
-          complexId: complexId,
-          orderBy: 'published_at',
-          ascending: false,
-          limit: 30,
-        ),
+        _announcementsWithReads(complexId: complexId),
         _selectListOptional(
           'complaints',
           complexId: complexId,
@@ -1251,13 +1245,7 @@ class SupabaseDataGateway {
           final results = await Future.wait<List<Map<String, dynamic>>>(<
             Future<List<Map<String, dynamic>>>
           >[
-            _selectListOptional(
-              'announcements',
-              complexId: complexId,
-              orderBy: 'published_at',
-              ascending: false,
-              limit: 30,
-            ),
+            _announcementsWithReads(complexId: complexId),
             _selectListOptional(
               'complaints',
               complexId: complexId,
@@ -2009,6 +1997,39 @@ class SupabaseDataGateway {
           'phone': byId[u['id']]?['phone'] ?? '',
           'email': byId[u['id']]?['email'],
         },
+    ];
+  }
+
+  /// The 30 newest announcements, each with the houses that have read it.
+  Future<List<Map<String, dynamic>>> _announcementsWithReads({
+    required String complexId,
+  }) async {
+    final results = await Future.wait(<Future<List<Map<String, dynamic>>>>[
+      _selectListOptional(
+        'announcements',
+        complexId: complexId,
+        orderBy: 'published_at',
+        ascending: false,
+        limit: 30,
+      ),
+      _rpcListBestEffort('list_announcement_reads'),
+    ]);
+    return mergeAnnouncementReads(results[0], results[1]);
+  }
+
+  /// Puts `read_house_ids` from [reads] (rows of `list_announcement_reads`)
+  /// onto the matching [announcements] rows.
+  @visibleForTesting
+  static List<Map<String, dynamic>> mergeAnnouncementReads(
+    List<Map<String, dynamic>> announcements,
+    List<Map<String, dynamic>> reads,
+  ) {
+    final byId = <Object?, Object?>{
+      for (final r in reads) r['announcement_id']: r['house_ids'],
+    };
+    return <Map<String, dynamic>>[
+      for (final a in announcements)
+        <String, dynamic>{...a, 'read_house_ids': byId[a['id']]},
     ];
   }
 

@@ -383,6 +383,14 @@ final class SupabaseErrorMapper {
       'Pendaftaran ini sudah diproses pengurus lain. Muat ulang daftarnya.',
     ),
     ('EMPTY_ANNOUNCEMENT', 'Isi judul dan isi pengumuman dulu.'),
+    (
+      'ANNOUNCEMENT_TIME_PAST',
+      'Waktu acara sudah lewat. Pilih waktu yang akan datang.',
+    ),
+    (
+      'ANNOUNCEMENT_BLOCK_UNKNOWN',
+      'Blok yang dipilih tidak ada di komplek ini. Muat ulang lalu pilih lagi.',
+    ),
     ('INVALID_EXPENSE', 'Periksa lagi nominal, kategori, dan keterangannya.'),
     (
       'LAST_KETUA',
@@ -3174,16 +3182,19 @@ class SupabaseRpcGateway {
     required String title,
     required String body,
     bool isImportant = false,
+    DateTime? eventAtWib,
+    List<String> targetBlocks = const <String>[],
   }) {
     return _guard(() async {
-      final res = await _transport.callRpc(
-        'publish_announcement',
-        <String, dynamic>{
-          'p_title': title,
-          'p_body': body,
-          'p_is_important': isImportant,
-        },
-      );
+      final res = await _transport
+          .callRpc('publish_announcement', <String, dynamic>{
+            'p_title': title,
+            'p_body': body,
+            'p_is_important': isImportant,
+            if (eventAtWib != null)
+              'p_event_at': WibDateTime.wibToUtc(eventAtWib).toIso8601String(),
+            if (targetBlocks.isNotEmpty) 'p_target_blocks': targetBlocks,
+          });
       final id = res['announcement_id'] ?? res['value'];
       if (id is! String || id.isEmpty) {
         throw const FormatException(

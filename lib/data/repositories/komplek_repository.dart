@@ -1044,7 +1044,7 @@ class KomplekRepository extends ChangeNotifier {
         publishedAtWib: WibDateTime.wib(2026, 12, 6, 9),
         publishedByName: 'Hendra Saputra (Ketua)',
         isImportant: true,
-        metaLine: '07.00 · Balai warga · 18 rumah hadir',
+        eventAtWib: WibDateTime.wib(2026, 12, 13, 7),
         readHouseIds: const <String>{'house_A01', 'house_B01'},
       ),
       Announcement(
@@ -2467,9 +2467,7 @@ class KomplekRepository extends ChangeNotifier {
     _complaints
       ..clear()
       ..addAll(fresh._complaints);
-    _announcements
-      ..clear()
-      ..addAll(fresh._announcements);
+    _replaceAnnouncements(fresh._announcements);
     _links
       ..clear()
       ..addAll(fresh._links);
@@ -2717,9 +2715,7 @@ class KomplekRepository extends ChangeNotifier {
         ..addAll(complaints);
     }
     if (announcements != null) {
-      _announcements
-        ..clear()
-        ..addAll(announcements);
+      _replaceAnnouncements(announcements);
     }
     if (links != null) {
       _links
@@ -2966,6 +2962,23 @@ class KomplekRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// A read mark never goes back: one made on this phone a moment ago may not
+  /// be in the server data yet.
+  void _replaceAnnouncements(List<Announcement> incoming) {
+    final readBefore = <String, Set<String>>{
+      for (final a in _announcements) a.id: a.readHouseIds,
+    };
+    final merged = <Announcement>[
+      for (final a in incoming)
+        a.copyWith(
+          readHouseIds: <String>{...a.readHouseIds, ...?readBefore[a.id]},
+        ),
+    ];
+    _announcements
+      ..clear()
+      ..addAll(merged);
+  }
+
   void removeAnnouncement(String announcementId) {
     _announcements.removeWhere((a) => a.id == announcementId);
     notifyListeners();
@@ -2973,6 +2986,40 @@ class KomplekRepository extends ChangeNotifier {
 
   List<Announcement> get announcements =>
       UnmodifiableListView<Announcement>(_announcements);
+
+  /// Published announcements meant for the signed-in resident. The committee
+  /// receives every block's announcements from the server, so the block is
+  /// checked here too.
+  List<Announcement> get residentAnnouncements {
+    final houseIds = <String>{..._currentUser.houseIds, currentHouse.id};
+    final blocks = <String>{
+      currentHouse.block,
+      for (final h in _houses)
+        if (houseIds.contains(h.id)) h.block,
+    };
+    return _announcements
+        .where((a) => !a.isHeld && a.isForAnyBlock(blocks))
+        .toList();
+  }
+
+  /// Announcements on the resident's home: every unread one, or the newest
+  /// when all are read. An event that is over is left out.
+  List<Announcement> get homeAnnouncements {
+    final now = nowWib;
+    final open = residentAnnouncements.where((a) => !a.hasPassed(now)).toList()
+      ..sort((a, b) => b.publishedAtWib.compareTo(a.publishedAtWib));
+    final houseId = currentHouse.id;
+    final unread = open
+        .where((a) => !a.readHouseIds.contains(houseId))
+        .toList();
+    return unread.isNotEmpty ? unread : open.take(1).toList();
+  }
+
+  /// Block names of this complex, for choosing who gets an announcement.
+  List<String> get houseBlocks => <String>{
+    for (final h in _houses)
+      if (h.block.trim().isNotEmpty) h.block,
+  }.toList()..sort();
   List<ComplexLink> get links => UnmodifiableListView<ComplexLink>(_links);
   List<GuestVisit> get guestVisits =>
       UnmodifiableListView<GuestVisit>(_guestVisits);
@@ -9496,8 +9543,9 @@ class KomplekRepository extends ChangeNotifier {
   AppResult<Announcement> publishAnnouncement({
     required String title,
     required String body,
-    required String audienceLabel,
     bool isImportant = false,
+    DateTime? eventAtWib,
+    List<String> targetBlocks = const <String>[],
   }) {
     final guardCheck = _requireActiveCommitteeWriter();
     if (guardCheck.isFailure) return AppFailure(guardCheck.errorOrNull!);
@@ -9515,6 +9563,12 @@ class KomplekRepository extends ChangeNotifier {
         'Judul pengumuman maksimal ${AppTextLimits.shortText} karakter.',
       );
     }
+    if (eventAtWib != null && !eventAtWib.isAfter(nowWib)) {
+      return _fail(
+        'ANNOUNCEMENT_TIME_PAST',
+        'Waktu acara sudah lewat. Pilih waktu yang akan datang.',
+      );
+    }
     final epoch = _remoteHydrationEpoch;
     final item = Announcement(
       id: 'ann_${DateTime.now().microsecondsSinceEpoch}',
@@ -9524,11 +9578,11 @@ class KomplekRepository extends ChangeNotifier {
         body,
         maxLength: AppTextLimits.longText,
       ),
-      audienceLabel: audienceLabel,
+      targetBlocks: List<String>.unmodifiable(targetBlocks),
+      eventAtWib: eventAtWib,
       publishedAtWib: nowWib,
       publishedByName: _currentUser.fullName,
       isImportant: isImportant,
-      readHouseIds: <String>{currentHouse.id},
       hasSensitiveContent: AppInputValidators.hasLinkOrLongNumber(
         '$title\n$body',
       ),
@@ -9538,7 +9592,9 @@ class KomplekRepository extends ChangeNotifier {
       module: 'announcements',
       action: 'Terbitkan pengumuman "${item.title}"',
       oldValue: '-',
-      newValue: audienceLabel,
+      newValue: targetBlocks.isEmpty
+          ? 'Seluruh warga'
+          : 'Blok ${targetBlocks.join(', ')}',
     );
     final cloudPublish = _onCloudPublishAnnouncement;
     if (cloudPublish != null) {

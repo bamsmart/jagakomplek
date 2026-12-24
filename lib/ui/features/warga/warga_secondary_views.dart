@@ -12,6 +12,7 @@ import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/content_safety.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
+import 'package:jaga_komplek/ui/core/widgets/announcement_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/announcement_safety_note.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
@@ -940,7 +941,7 @@ class _AnnouncementsViewState extends State<AnnouncementsView> {
     final repository = widget.repository;
     final nav = widget.nav;
     final houseId = repository.currentHouse.id;
-    final all = repository.announcements;
+    final all = repository.residentAnnouncements;
     bool isRead(Announcement a) => a.readHouseIds.contains(houseId);
     final unread = all.where((a) => !isRead(a)).length;
     final list = switch (_unreadOnly) {
@@ -985,7 +986,7 @@ class _AnnouncementsViewState extends State<AnnouncementsView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     AppTintedIcon(
-                      icon: _iconFor(a.title),
+                      icon: announcementIcon(a.title),
                       size: 40,
                       borderRadius: AppSpacing.r(8),
                     ),
@@ -1007,6 +1008,8 @@ class _AnnouncementsViewState extends State<AnnouncementsView> {
                   ],
                 ),
                 const SizedBox(height: 10),
+                AnnouncementMeta(announcement: a, nowWib: repository.nowWib),
+                const SizedBox(height: 8),
                 Text(
                   a.body,
                   style: const TextStyle(fontSize: 14, height: 1.45),
@@ -1052,8 +1055,12 @@ class _AnnouncementsViewState extends State<AnnouncementsView> {
                       onPressed: () {
                         Clipboard.setData(
                           ClipboardData(
-                            text:
-                                '*${a.title}*\n\n${a.body}\n\n— ${a.publishedByName}',
+                            text: announcementShareText(
+                              title: a.title,
+                              body: a.body,
+                              signature: a.publishedByName,
+                              eventAtWib: a.eventAtWib,
+                            ),
                           ),
                         );
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -1087,17 +1094,6 @@ class _AnnouncementsViewState extends State<AnnouncementsView> {
         },
       ),
     );
-  }
-
-  static IconData _iconFor(String title) {
-    final t = title.toLowerCase();
-    if (t.contains('iuran') || t.contains('bayar')) {
-      return Icons.payments_outlined;
-    }
-    if (t.contains('keamanan') || t.contains('satpam')) {
-      return Icons.shield_outlined;
-    }
-    return Icons.campaign_outlined;
   }
 }
 

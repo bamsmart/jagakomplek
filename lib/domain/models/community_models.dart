@@ -226,10 +226,10 @@ class Announcement {
     required this.body,
     required this.publishedAtWib,
     required this.publishedByName,
-    this.audienceLabel = 'Semua warga',
+    this.targetBlocks = const <String>[],
+    this.eventAtWib,
     this.isImportant = false,
     this.readHouseIds = const <String>{},
-    this.metaLine,
     this.hasSensitiveContent = false,
     this.isHeld = false,
   });
@@ -240,10 +240,14 @@ class Announcement {
   final String body;
   final DateTime publishedAtWib;
   final String publishedByName;
-  final String audienceLabel;
+
+  /// Blocks that get this announcement; empty means every resident.
+  final List<String> targetBlocks;
+
+  /// When the event starts. Null for an ordinary announcement.
+  final DateTime? eventAtWib;
   final bool isImportant;
   final Set<String> readHouseIds;
-  final String? metaLine;
 
   /// AB-24: the text holds a link or a long number (account, phone). Residents
   /// see a warning under it.
@@ -253,6 +257,13 @@ class Announcement {
   /// to residents.
   final bool isHeld;
 
+  /// True once the event time is over. Ordinary announcements never pass.
+  bool hasPassed(DateTime nowWib) =>
+      eventAtWib != null && !eventAtWib!.isAfter(nowWib);
+
+  bool isForAnyBlock(Set<String> blocks) =>
+      targetBlocks.isEmpty || targetBlocks.any(blocks.contains);
+
   Announcement copyWith({String? id, Set<String>? readHouseIds, bool? isHeld}) {
     return Announcement(
       id: id ?? this.id,
@@ -261,10 +272,10 @@ class Announcement {
       body: body,
       publishedAtWib: publishedAtWib,
       publishedByName: publishedByName,
-      audienceLabel: audienceLabel,
+      targetBlocks: targetBlocks,
+      eventAtWib: eventAtWib,
       isImportant: isImportant,
       readHouseIds: readHouseIds ?? this.readHouseIds,
-      metaLine: metaLine,
       hasSensitiveContent: hasSensitiveContent,
       isHeld: isHeld ?? this.isHeld,
     );

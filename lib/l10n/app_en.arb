@@ -1296,5 +1296,17 @@
   "reportDismiss": "Dismiss report",
   "reportDecided": "Report handled.",
   "complaintRestoreBtn": "Show to residents again",
-  "complaintRestored": "Residents can see the complaint again. The sender's restriction is lifted."
+  "complaintRestored": "Residents can see the complaint again. The sender's restriction is lifted.",
+  "announcementHomeTitle": "Announcements",
+  "announcementSeeAll": "See all",
+  "announcementMoreUnread": "{count} more unread",
+  "announcementImportant": "Important",
+  "announcementAudienceAll": "All residents",
+  "announcementAudienceBlocks": "Block {blocks}",
+  "announcementRecipients": "Recipients",
+  "announcementAddTime": "Add event time",
+  "announcementRemoveTime": "Remove event time",
+  "announcementTimeHint": "Only for events. Once the time has passed, the announcement leaves the residents’ home screen.",
+  "announcementEventPassed": "Over",
+  "announcementPublishedTo": "Announcement published. Recipients: {audience}."
 }

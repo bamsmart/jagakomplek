@@ -29,6 +29,7 @@ Tanggal diperbarui: 23 Desember 2026 (tabel 1A dan 1B mencakup migrasi `0001`–
 | `triggerEmergency` | Alarm Darurat (W20) | `emergency_alerts` | `trigger_emergency_alert` | **Cloud** |
 | `resolveEmergencyIncident` | Penanganan Darurat (S09) | `emergency_alerts` | `resolve_emergency_alert` | **Cloud** |
 | `publishAnnouncement` | Pengumuman (P21) | `announcements` | `publish_announcement` | **Cloud** |
+| `markAnnouncementRead` | Beranda & Pengumuman warga (W22) | `announcement_reads` | `mark_announcement_read`, `list_announcement_reads` (`0138`) | **Cloud** |
 | `reviewResidentRegistration` | Pendaftaran Warga (P03) | `registration_requests`, `houses`, `house_members` | `approve_registration` | **Cloud** |
 | `capturePatrolPhoto` | Kamera Patroli (S02) | Bucket `patrol-photos`, `patrol_photos` | `submit_patrol_photo_idempotent` | **Cloud & Storage + Offline** |
 | `startGuardShift` / `endGuardShift` | Masuk/Keluar Shift (S01) | Bucket `selfies`, `attendance` | `guard_check_in` / `guard_check_out` | **Cloud & Storage** |

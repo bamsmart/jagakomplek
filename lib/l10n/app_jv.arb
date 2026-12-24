@@ -1308,5 +1308,17 @@
   "reportDismiss": "Lirwakake laporan",
   "reportDecided": "Laporan rampung diproses.",
   "complaintRestoreBtn": "Tampilake maneh marang warga",
-  "complaintRestored": "Keluhan katon maneh marang warga. Watesan pangirime dicabut."
+  "complaintRestored": "Keluhan katon maneh marang warga. Watesan pangirime dicabut.",
+  "announcementHomeTitle": "Woro-woro",
+  "announcementSeeAll": "Deleng kabeh",
+  "announcementMoreUnread": "{count} liyane durung diwaca",
+  "announcementImportant": "Penting",
+  "announcementAudienceAll": "Kabeh warga",
+  "announcementAudienceBlocks": "Blok {blocks}",
+  "announcementRecipients": "Sing nampa",
+  "announcementAddTime": "Tambah wektu acara",
+  "announcementRemoveTime": "Busak wektu acara",
+  "announcementTimeHint": "Isinen mung yen ana acarane. Sawise wektune liwat, woro-woro ora katon maneh ing beranda warga.",
+  "announcementEventPassed": "Wis liwat",
+  "announcementPublishedTo": "Woro-woro wis diterbitake. Sing nampa: {audience}."
 }
