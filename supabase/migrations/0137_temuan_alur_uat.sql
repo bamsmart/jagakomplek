@@ -1781,3 +1781,7 @@ REVOKE ALL ON FUNCTION app.notify_house_owners(UUID, UUID, TEXT, TEXT, JSONB) FR
 SELECT app.sync_house_future_bills(h.id)
 FROM public.houses h
 WHERE h.status = 'vacant' OR h.merged_into_house_id IS NOT NULL;
+
+INSERT INTO public.schema_migrations (version, description)
+VALUES ('0137', 'Temuan alur UAT: pengeluaran menunggu, iuran rumah kosong, penyewa dari pemilik')
+ON CONFLICT (version) DO NOTHING;
