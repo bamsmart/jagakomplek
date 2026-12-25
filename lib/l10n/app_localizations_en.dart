@@ -4792,4 +4792,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String hoursInZone(String zone) {
     return 'Times in $zone';
   }
+
+  @override
+  String get sosHomeActiveTitle => 'Your emergency call is still active';
+
+  @override
+  String get sosHomeActiveHint => 'See its status or cancel it';
+
+  @override
+  String get sosHomeFailedTitle => 'Your emergency call was not sent';
+
+  @override
+  String get sosHomeFailedHint => 'Open to phone the guards';
+
+  @override
+  String get sosClosedBadge => 'Closed';
+
+  @override
+  String get sosClosedHint =>
+      'Still need help? Call below, or hold the SOS button on Home again.';
+
+  @override
+  String get duesNotIssuedShort => 'Not issued yet';
+
+  @override
+  String get duesNotIssuedNote =>
+      'The committee has not issued this month\'s bill.';
+
+  @override
+  String get duesExemptShort => 'No dues';
+
+  @override
+  String get duesExemptNote => 'Your house does not pay dues this month.';
 }

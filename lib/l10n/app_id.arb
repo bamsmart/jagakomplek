@@ -2327,5 +2327,15 @@
     "placeholders": {
       "zone": {"type": "String"}
     }
-  }
+  },
+  "sosHomeActiveTitle": "Panggilan darurat masih aktif",
+  "sosHomeActiveHint": "Lihat status atau batalkan",
+  "sosHomeFailedTitle": "Panggilan darurat belum terkirim",
+  "sosHomeFailedHint": "Buka untuk menelepon petugas",
+  "sosClosedBadge": "Sudah ditutup",
+  "sosClosedHint": "Masih butuh bantuan? Telepon di bawah, atau tahan tombol SOS di Beranda lagi.",
+  "duesNotIssuedShort": "Belum terbit",
+  "duesNotIssuedNote": "Tagihan bulan ini belum diterbitkan pengurus.",
+  "duesExemptShort": "Bebas iuran",
+  "duesExemptNote": "Rumah Anda tidak perlu bayar iuran bulan ini."
 }

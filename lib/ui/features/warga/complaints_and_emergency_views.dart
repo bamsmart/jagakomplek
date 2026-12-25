@@ -436,7 +436,10 @@ class EmergencyActiveView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final alert = repository.activeEmergencyAlert;
+    // A neighbour's alarm is not this resident's to follow or cancel.
+    final alert = repository.currentUser.hasCommitteeRole
+        ? repository.activeEmergencyAlert
+        : repository.ownEmergencyAlert;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -444,9 +447,9 @@ class EmergencyActiveView extends StatelessWidget {
         titleSpacing: 4,
         backgroundColor: AppColors.dangerCard,
         foregroundColor: Colors.white,
-        title: const AppBarTitle(
-          'Panggilan darurat aktif',
-          style: TextStyle(color: Colors.white),
+        title: AppBarTitle(
+          alert == null ? 'Panggilan darurat' : 'Panggilan darurat aktif',
+          style: const TextStyle(color: Colors.white),
         ),
         leading: IconButton(
           icon: const Icon(Icons.close, color: Colors.white),
@@ -469,18 +472,23 @@ class EmergencyActiveView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     StatusPill(
-                      label: alert?.status == EmergencyStatus.failed
+                      label: alert == null
+                          ? context.l10n.sosClosedBadge
+                          : alert.status == EmergencyStatus.failed
                           ? 'Gagal kirim ke server'
-                          : alert?.status == EmergencyStatus.sending
+                          : alert.status == EmergencyStatus.sending
                           ? 'Mengirim sinyal...'
                           : context.l10n.sirenActiveBadge,
-                      tone: alert?.status == EmergencyStatus.failed
+                      tone: alert == null
+                          ? SemanticTone.neutral
+                          : alert.status == EmergencyStatus.failed
                           ? SemanticTone.danger
                           : SemanticTone.warning,
                     ),
                     const SizedBox(height: 10),
                     Text(
                       switch (alert?.status) {
+                        null => context.l10n.noActiveEmergencyLabel,
                         EmergencyStatus.sending =>
                           'Mengirim sinyal darurat Rumah ${alert!.houseLabel}...',
                         EmergencyStatus.sent =>
@@ -500,6 +508,7 @@ class EmergencyActiveView extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       switch (alert?.status) {
+                        null => context.l10n.sosClosedHint,
                         EmergencyStatus.failed =>
                           'Koneksi terganggu. Segera ketuk tombol Telepon di bawah untuk menghubungi petugas.',
                         EmergencyStatus.sending =>
@@ -551,24 +560,26 @@ class EmergencyActiveView extends StatelessWidget {
                 icon: Icons.local_hospital_outlined,
                 onPressed: () => dialPhoneNumber(context, '112', 'darurat 112'),
               ),
-              const SizedBox(height: 12),
-              AppDangerButton(
-                key: const ValueKey<String>('cancel_emergency_btn'),
-                label: context.l10n.cancelFalseAlarmBtn,
-                icon: Icons.cancel_outlined,
-                height: 48,
-                onPressed: () {
-                  repository.cancelEmergencyFalseAlarm();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Panggilan darurat dibatalkan (salah tekan).',
+              if (alert != null) ...<Widget>[
+                const SizedBox(height: 12),
+                AppDangerButton(
+                  key: const ValueKey<String>('cancel_emergency_btn'),
+                  label: context.l10n.cancelFalseAlarmBtn,
+                  icon: Icons.cancel_outlined,
+                  height: 48,
+                  onPressed: () {
+                    repository.cancelEmergencyFalseAlarm();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Panggilan darurat dibatalkan (salah tekan).',
+                        ),
                       ),
-                    ),
-                  );
-                  nav.go(AppRoute.wargaHome);
-                },
-              ),
+                    );
+                    nav.go(AppRoute.wargaHome);
+                  },
+                ),
+              ],
             ],
           ),
         ),

@@ -4786,4 +4786,36 @@ class AppLocalizationsId extends AppLocalizations {
   String hoursInZone(String zone) {
     return 'Jam dalam $zone';
   }
+
+  @override
+  String get sosHomeActiveTitle => 'Panggilan darurat masih aktif';
+
+  @override
+  String get sosHomeActiveHint => 'Lihat status atau batalkan';
+
+  @override
+  String get sosHomeFailedTitle => 'Panggilan darurat belum terkirim';
+
+  @override
+  String get sosHomeFailedHint => 'Buka untuk menelepon petugas';
+
+  @override
+  String get sosClosedBadge => 'Sudah ditutup';
+
+  @override
+  String get sosClosedHint =>
+      'Masih butuh bantuan? Telepon di bawah, atau tahan tombol SOS di Beranda lagi.';
+
+  @override
+  String get duesNotIssuedShort => 'Belum terbit';
+
+  @override
+  String get duesNotIssuedNote =>
+      'Tagihan bulan ini belum diterbitkan pengurus.';
+
+  @override
+  String get duesExemptShort => 'Bebas iuran';
+
+  @override
+  String get duesExemptNote => 'Rumah Anda tidak perlu bayar iuran bulan ini.';
 }

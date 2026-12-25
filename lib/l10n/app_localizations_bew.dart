@@ -4778,4 +4778,36 @@ class AppLocalizationsBew extends AppLocalizations {
   String hoursInZone(String zone) {
     return 'Jam pake $zone';
   }
+
+  @override
+  String get sosHomeActiveTitle => 'Panggilan darurat masih nyale';
+
+  @override
+  String get sosHomeActiveHint => 'Liat status atawa batalin';
+
+  @override
+  String get sosHomeFailedTitle => 'Panggilan darurat belon kekirim';
+
+  @override
+  String get sosHomeFailedHint => 'Buka buat nelpon petugas';
+
+  @override
+  String get sosClosedBadge => 'Udah ditutup';
+
+  @override
+  String get sosClosedHint =>
+      'Masih butuh bantuan? Telepon di bawah, atawa tahan lagi tombol SOS di Beranda.';
+
+  @override
+  String get duesNotIssuedShort => 'Belon terbit';
+
+  @override
+  String get duesNotIssuedNote =>
+      'Tagihan bulan ini belon diterbitin pengurus.';
+
+  @override
+  String get duesExemptShort => 'Bebas iuran';
+
+  @override
+  String get duesExemptNote => 'Rumah Ente kagak perlu bayar iuran bulan ini.';
 }

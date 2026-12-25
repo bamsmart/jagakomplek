@@ -8028,6 +8028,66 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Jam dalam {zone}'**
   String hoursInZone(String zone);
+
+  /// No description provided for @sosHomeActiveTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Panggilan darurat masih aktif'**
+  String get sosHomeActiveTitle;
+
+  /// No description provided for @sosHomeActiveHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat status atau batalkan'**
+  String get sosHomeActiveHint;
+
+  /// No description provided for @sosHomeFailedTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Panggilan darurat belum terkirim'**
+  String get sosHomeFailedTitle;
+
+  /// No description provided for @sosHomeFailedHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Buka untuk menelepon petugas'**
+  String get sosHomeFailedHint;
+
+  /// No description provided for @sosClosedBadge.
+  ///
+  /// In id, this message translates to:
+  /// **'Sudah ditutup'**
+  String get sosClosedBadge;
+
+  /// No description provided for @sosClosedHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Masih butuh bantuan? Telepon di bawah, atau tahan tombol SOS di Beranda lagi.'**
+  String get sosClosedHint;
+
+  /// No description provided for @duesNotIssuedShort.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum terbit'**
+  String get duesNotIssuedShort;
+
+  /// No description provided for @duesNotIssuedNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Tagihan bulan ini belum diterbitkan pengurus.'**
+  String get duesNotIssuedNote;
+
+  /// No description provided for @duesExemptShort.
+  ///
+  /// In id, this message translates to:
+  /// **'Bebas iuran'**
+  String get duesExemptShort;
+
+  /// No description provided for @duesExemptNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah Anda tidak perlu bayar iuran bulan ini.'**
+  String get duesExemptNote;
 }
 
 class _AppLocalizationsDelegate

@@ -613,30 +613,6 @@ final class SupabaseSnapshotHydrator {
           ),
     ];
 
-    EmergencyAlert? activeEmergency;
-    for (final row in snapshot.emergencyAlerts) {
-      final status = _parseEmergencyStatus(row['status'] as String?);
-      if (status == EmergencyStatus.sent ||
-          status == EmergencyStatus.guardResponding) {
-        final hId = (row['house_id'] as String?) ?? '';
-        final respGuardId = row['responding_guard_id'] as String?;
-        activeEmergency = EmergencyAlert(
-          id: (row['id'] as String?) ?? 'emg_live',
-          houseId: hId,
-          houseLabel: houseById[hId]?.displayLabel ?? 'Warga',
-          triggeredAtWib: _parseTimestampWib(row['created_at']) ?? nowWib,
-          status: status,
-          incidentType: _parseEmergencyType(row['incident_type'] as String?),
-          respondingGuardName: respGuardId == null
-              ? null
-              : guardById[respGuardId]?.fullName,
-          respondedAtWib: _parseTimestampWib(row['responded_at']),
-          resolutionNote: row['resolution_note'] as String?,
-        );
-        break;
-      }
-    }
-
     final auditLogs = <AuditLogEntry>[
       for (final row in snapshot.auditLogs)
         if (row['id'] is String)
@@ -810,7 +786,13 @@ final class SupabaseSnapshotHydrator {
       auditLogs: auditLogs,
       registrationRequests: registrationRequests,
       entrustedHouses: entrustedHouses,
-      activeEmergencyAlert: activeEmergency,
+      activeEmergencyAlert: _mapActiveEmergency(
+        alertRows: snapshot.emergencyAlerts,
+        viewer: currentUser,
+        houseById: houseById,
+        guardById: guardById,
+        nowWib: nowWib,
+      ),
       clock: effectiveClock,
       joinCode: profile.joinCode,
       isGuardPostDevice: profile.isPosDevice,
@@ -879,6 +861,7 @@ final class SupabaseSnapshotHydrator {
         if (rows == null) return;
         final activeEmergency = _mapActiveEmergency(
           alertRows: rows,
+          viewer: repo.currentUser,
           houseById: houseById,
           guardById: guardById,
           nowWib: nowWib,
@@ -2126,22 +2109,29 @@ final class SupabaseSnapshotHydrator {
 
   static EmergencyAlert? _mapActiveEmergency({
     required List<Map<String, dynamic>> alertRows,
+    required UserAccount viewer,
     required Map<String, House> houseById,
     required Map<String, GuardProfile> guardById,
     required DateTime nowWib,
   }) {
+    EmergencyAlert? newest;
     for (final row in alertRows) {
       final status = _parseEmergencyStatus(row['status'] as String?);
       if (status == EmergencyStatus.sent ||
           status == EmergencyStatus.guardResponding) {
         final hId = (row['house_id'] as String?) ?? '';
+        final isOwn = viewer.houseIds.contains(hId);
         final respGuardId = row['responding_guard_id'] as String?;
-        return EmergencyAlert(
+        final alert = EmergencyAlert(
           id: (row['id'] as String?) ?? 'emg_live',
           houseId: hId,
           houseLabel: houseById[hId]?.displayLabel ?? 'Warga',
           triggeredAtWib: _parseTimestampWib(row['created_at']) ?? nowWib,
-          status: status,
+          // Recorded after too many presses, but the post never rang (0129):
+          // the one who pressed must be told to phone instead.
+          status: isOwn && row['needs_confirmation'] == true
+              ? EmergencyStatus.failed
+              : status,
           incidentType: _parseEmergencyType(row['incident_type'] as String?),
           respondingGuardName: respGuardId == null
               ? null
@@ -2149,9 +2139,18 @@ final class SupabaseSnapshotHydrator {
           respondedAtWib: _parseTimestampWib(row['responded_at']),
           resolutionNote: row['resolution_note'] as String?,
         );
+        newest ??= alert;
+        // Someone's own alarm goes before a neighbour's newer one. Pengurus
+        // answer every alarm, so an old one of theirs does not hide the rest.
+        if (isOwn &&
+            (!viewer.hasCommitteeRole ||
+                nowWib.difference(alert.triggeredAtWib) <
+                    KomplekRepository.emergencyReuseWindow)) {
+          return alert;
+        }
       }
     }
-    return null;
+    return newest;
   }
 
   static List<EntrustedHouseEntry> _mapEntrustedHouses({

@@ -9,6 +9,7 @@ import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
+import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/widgets/announcement_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
@@ -227,6 +228,10 @@ class WargaHomeView extends StatelessWidget {
         ? ResidentHouseStatusCard(repository: repository, nav: nav)
         : _DuesHeroCard(
             houseStatus: houseStatus,
+            isFeeExempt:
+                (house.status == HouseStatus.vacant &&
+                    house.vacantFeeMode == VacantFeeMode.exempt) ||
+                monthBills.any((b) => b.status == BillStatus.exempt),
             monthLabel: currentMonth.label,
             priorArrearsCount: arrears.priorMonths.length,
             priorArrearsIdr: arrears.priorIdr,
@@ -238,8 +243,14 @@ class WargaHomeView extends StatelessWidget {
             onPayTap: () => nav.push(AppRoute.wargaBayar),
             onProgressTap: () => nav.push(AppRoute.wargaStatusRumah),
           );
+    final ownAlarm = repository.ownEmergencyAlert;
     // Most urgent first; the first one overlaps the header band.
     final topCards = <Widget>[
+      if (ownAlarm != null)
+        _OwnAlarmCard(
+          failed: ownAlarm.status == EmergencyStatus.failed,
+          onTap: () => nav.push(AppRoute.wargaDarurat),
+        ),
       if (showReviewBanner) legacyBanner,
       if (waitingGuest != null) guestCard(waitingGuest),
       duesCard,
@@ -355,6 +366,7 @@ class WargaHomeView extends StatelessWidget {
 class _DuesHeroCard extends StatelessWidget {
   const _DuesHeroCard({
     required this.houseStatus,
+    this.isFeeExempt = false,
     required this.monthLabel,
     this.priorArrearsCount = 0,
     this.priorArrearsIdr = 0,
@@ -367,7 +379,11 @@ class _DuesHeroCard extends StatelessWidget {
     required this.onProgressTap,
   });
 
+  /// [BillStatus.exempt] also stands for a month without any bill yet.
   final BillStatus houseStatus;
+
+  /// This house does not have to pay this month.
+  final bool isFeeExempt;
   final String monthLabel;
 
   /// Open months before this one (earlier years included).
@@ -389,7 +405,9 @@ class _DuesHeroCard extends StatelessWidget {
     final isPaid = monthPaid && !hasPrior;
     final paidButPrior = monthPaid && hasPrior;
     final isPending = houseStatus == BillStatus.pendingVerification;
-    final heroColor = isPaid
+    // Nothing to pay: no bill issued yet, or a house without dues.
+    final nothingDue = houseStatus == BillStatus.exempt && !hasPrior;
+    final heroColor = isPaid || nothingDue
         ? AppColors.heroPaid
         : isPending
         ? AppColors.heroPending
@@ -405,20 +423,24 @@ class _DuesHeroCard extends StatelessWidget {
 
     // Money is the headline only while something is owed. Paid and pending
     // cards already say it in the heading and the status pill.
-    final amountIdr = isPaid || (isPending && !paidButPrior)
+    final amountIdr = isPaid || nothingDue || (isPending && !hasPrior)
         ? null
-        : paidButPrior
+        : paidButPrior || isPending
         ? priorArrearsIdr
         : totalDueIdr + priorArrearsIdr;
     final note = isPaid
         ? AppStrings.current.heroPaidSubtitle
+        : nothingDue
+        ? isFeeExempt
+              ? context.l10n.duesExemptNote
+              : context.l10n.duesNotIssuedNote
         : paidButPrior
         ? context.l10n.lmHomePaidButPrior(monthLabel, priorArrearsCount)
-        : isPending
+        : isPending && !hasPrior
         ? AppStrings.current.heroPendingSubtitle
         : hasPrior
         ? context.l10n.homeArrearsTotalNote(
-            priorArrearsCount + (totalDueIdr > 0 ? 1 : 0),
+            priorArrearsCount + (!isPending && totalDueIdr > 0 ? 1 : 0),
           )
         : totalPaidIdr > 0
         ? context.l10n.cpPartialPaidSubtitle(
@@ -428,13 +450,18 @@ class _DuesHeroCard extends StatelessWidget {
     // The status pill and the count of paid houses already say it. Ceria keeps
     // the thanks, which fills the room beside its drawn houses.
     final repeatsStatus =
-        isPaid || (!monthPaid && !isPending && !hasPrior && totalPaidIdr <= 0);
+        isPaid ||
+        (!monthPaid &&
+            !nothingDue &&
+            !isPending &&
+            !hasPrior &&
+            totalPaidIdr <= 0);
     final showNote = !repeatsStatus || (isPaid && HouseScene.isEnabled);
 
     final title = Text(
       AppStrings.current.duesForMonth(monthLabel),
       style: amountIdr == null
-          ? AppTypography.title(20, color: onHero)
+          ? AppTypography.title(nothingDue ? 17 : 20, color: onHero)
           : TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
@@ -445,11 +472,17 @@ class _DuesHeroCard extends StatelessWidget {
       key: const ValueKey<String>('home_month_status_pill'),
       label: monthPaid
           ? AppStrings.current.statusPaid
+          : nothingDue
+          ? isFeeExempt
+                ? context.l10n.duesExemptShort
+                : context.l10n.duesNotIssuedShort
           : isPending
           ? AppStrings.current.statusPendingShort
           : AppStrings.current.statusUnpaidShort,
       tone: monthPaid
           ? SemanticTone.success
+          : nothingDue
+          ? SemanticTone.neutral
           : isPending
           ? SemanticTone.warning
           : SemanticTone.danger,
@@ -492,7 +525,7 @@ class _DuesHeroCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 _HeroSummary(
                   sky: heroColor,
-                  lights: isPaid
+                  lights: isPaid || nothingDue
                       ? HouseLights.all
                       : isPending
                       ? HouseLights.door
@@ -550,7 +583,7 @@ class _DuesHeroCard extends StatelessWidget {
                       ),
                   ],
                 ),
-                if (!isPaid) ...<Widget>[
+                if (!isPaid && !nothingDue) ...<Widget>[
                   const SizedBox(height: 14),
                   AppPrimaryButton(
                     key: const ValueKey<String>('home_bayar_btn'),
@@ -704,7 +737,7 @@ class _HeroSummary extends StatelessWidget {
 
   Widget _text(Widget progress) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
-    children: <Widget>[...children, progress],
+    children: <Widget>[...children, if (houseCount > 0) progress],
   );
 
   Widget _street(double maxWidth) =>
@@ -750,6 +783,67 @@ class _HeroSummary extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// This house's alarm is still open: the way back to its status, or to cancel
+/// it, after the alarm page was closed.
+class _OwnAlarmCard extends StatelessWidget {
+  const _OwnAlarmCard({required this.failed, required this.onTap});
+
+  final bool failed;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppPressable(
+      key: const ValueKey<String>('home_own_alarm_card'),
+      borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      child: AppSurfaceCard(
+        backgroundColor: AppColors.dangerSurface,
+        borderColor: AppColors.dangerBorder,
+        borderWidth: 1.5,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: <Widget>[
+            Icon(Icons.sos_rounded, size: 28, color: AppColors.dangerText),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    failed
+                        ? context.l10n.sosHomeFailedTitle
+                        : context.l10n.sosHomeActiveTitle,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.dangerText,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    failed
+                        ? context.l10n.sosHomeFailedHint
+                        : context.l10n.sosHomeActiveHint,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: AppColors.dangerText),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _GuestApprovalCard extends StatelessWidget {

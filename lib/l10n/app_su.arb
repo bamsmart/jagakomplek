@@ -1374,5 +1374,15 @@
   "gdCallCoordinator": "Telepon koordinator",
   "gdPrevious": "Saméméhna",
   "gdNext": "Salajengna",
-  "hoursInZone": "Jam dina {zone}"
+  "hoursInZone": "Jam dina {zone}",
+  "sosHomeActiveTitle": "Panggilan darurat masih aktip",
+  "sosHomeActiveHint": "Tingali status atawa batalkeun",
+  "sosHomeFailedTitle": "Panggilan darurat can kakirim",
+  "sosHomeFailedHint": "Buka pikeun nelepon patugas",
+  "sosClosedBadge": "Parantos ditutup",
+  "sosClosedHint": "Masih peryogi bantosan? Telepon di handap, atanapi tahan deui tombol SOS di Beranda.",
+  "duesNotIssuedShort": "Teu acan medal",
+  "duesNotIssuedNote": "Tagihan sasih ieu teu acan dikaluarkeun ku pangurus.",
+  "duesExemptShort": "Bebas iuran",
+  "duesExemptNote": "Bumi anjeun teu kedah mayar iuran sasih ieu."
 }

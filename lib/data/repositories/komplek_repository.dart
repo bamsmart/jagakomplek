@@ -2496,7 +2496,7 @@ class KomplekRepository extends ChangeNotifier {
     _entrustedHouses
       ..clear()
       ..addAll(fresh._entrustedHouses);
-    activeEmergencyAlert = fresh.activeEmergencyAlert;
+    activeEmergencyAlert = _keepUnsentEmergency(fresh.activeEmergencyAlert);
     if (fresh._boundGuardId != null) {
       _boundGuardId = fresh._boundGuardId;
     }
@@ -2749,7 +2749,7 @@ class KomplekRepository extends ChangeNotifier {
         ..addAll(entrustedHouses);
     }
     if (updateEmergency) {
-      this.activeEmergencyAlert = activeEmergencyAlert;
+      this.activeEmergencyAlert = _keepUnsentEmergency(activeEmergencyAlert);
     }
     notifyListeners();
   }
@@ -9452,12 +9452,36 @@ class KomplekRepository extends ChangeNotifier {
   final Map<String, ({String status, String note})>
   _emergenciesClosedWhileSending = <String, ({String status, String note})>{};
 
+  /// The server reuses a house's alarm for this long (0129); after that a new
+  /// press rings the post again, even when nobody closed the old one.
+  static const Duration emergencyReuseWindow = Duration(minutes: 10);
+
+  /// The alarm of this person's own house. [activeEmergencyAlert] can also be
+  /// a neighbour's, because residents may read every alarm of the complex.
+  EmergencyAlert? get ownEmergencyAlert {
+    final alert = activeEmergencyAlert;
+    return alert != null && alert.houseId == currentHouse.id ? alert : null;
+  }
+
+  /// A refresh must not wipe an alarm that is still being sent or that failed:
+  /// the server does not have it, and the person has to see that.
+  EmergencyAlert? _keepUnsentEmergency(EmergencyAlert? incoming) {
+    final own = ownEmergencyAlert;
+    final unsent =
+        own != null &&
+        (own.status == EmergencyStatus.sending ||
+            own.status == EmergencyStatus.failed);
+    return unsent && incoming?.houseId != own.houseId ? own : incoming;
+  }
+
   EmergencyAlert triggerEmergency({EmergencyType? type}) {
-    final existing = activeEmergencyAlert;
+    final existing = ownEmergencyAlert;
     if (existing != null &&
         (existing.status == EmergencyStatus.sending ||
-            existing.status == EmergencyStatus.sent ||
-            existing.status == EmergencyStatus.guardResponding)) {
+            ((existing.status == EmergencyStatus.sent ||
+                    existing.status == EmergencyStatus.guardResponding) &&
+                nowWib.difference(existing.triggeredAtWib) <
+                    emergencyReuseWindow))) {
       return existing;
     }
 
@@ -12163,8 +12187,7 @@ class KomplekRepository extends ChangeNotifier {
         .where((att) => att.logoutAtWib == null && !_attendanceExpired(att))
         .firstOrNull;
     final assign = activeAtt != null
-        ? _assignmentById(activeAtt.assignmentId) ??
-              _shiftAssignments.firstOrNull
+        ? _assignmentById(activeAtt.assignmentId)
         : null;
     final guard = activeAtt != null ? _guardById(activeAtt.guardId) : null;
     return scheduleEngine.resolveCurrentGuardCard(

@@ -1374,5 +1374,15 @@
   "gdCallCoordinator": "Telpon koordinator",
   "gdPrevious": "Sadurunge",
   "gdNext": "Sabanjure",
-  "hoursInZone": "Jam nganggo {zone}"
+  "hoursInZone": "Jam nganggo {zone}",
+  "sosHomeActiveTitle": "Panggilan darurat isih aktif",
+  "sosHomeActiveHint": "Delok status utawa batalna",
+  "sosHomeFailedTitle": "Panggilan darurat durung kekirim",
+  "sosHomeFailedHint": "Bukak kanggo nelpon petugas",
+  "sosClosedBadge": "Wis ditutup",
+  "sosClosedHint": "Isih butuh bantuan? Telpon ing ngisor, utawa tahan maneh tombol SOS ing Beranda.",
+  "duesNotIssuedShort": "Durung terbit",
+  "duesNotIssuedNote": "Tagihan sasi iki durung diterbitake pengurus.",
+  "duesExemptShort": "Bebas iuran",
+  "duesExemptNote": "Omah panjenengan ora perlu mbayar iuran sasi iki."
 }
