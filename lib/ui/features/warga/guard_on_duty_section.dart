@@ -304,7 +304,14 @@ class _ExpectedGuard extends StatelessWidget {
       ),
       child: Row(
         children: <Widget>[
-          _TurnPortrait(guard, size: 56),
+          GuardPortrait(
+            initials: guard.initials,
+            photoBytes: guard.photoBytes,
+            photoUrl: guard.photoUrl,
+            bucketName: 'avatars',
+            size: 56,
+            viewerTitle: guard.fullName,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -356,7 +363,6 @@ class _BeforeAndAfter extends StatelessWidget {
                   guard: previous,
                   children: <Widget>[
                     _arrow(Icons.keyboard_double_arrow_left_rounded),
-                    _TurnPortrait(previous, size: 28),
                     _name(previous, TextAlign.start),
                   ],
                 ),
@@ -371,7 +377,6 @@ class _BeforeAndAfter extends StatelessWidget {
                   guard: next,
                   children: <Widget>[
                     _name(next, TextAlign.end),
-                    _TurnPortrait(next, size: 28),
                     _arrow(Icons.keyboard_double_arrow_right_rounded),
                   ],
                 ),
@@ -390,7 +395,7 @@ class _BeforeAndAfter extends StatelessWidget {
     key: key,
     label: '$label: ${guard.fullName}',
     excludeSemantics: true,
-    child: Row(spacing: 6, children: children),
+    child: Row(spacing: 4, children: children),
   );
 
   Widget _arrow(IconData icon) =>
@@ -409,25 +414,6 @@ class _BeforeAndAfter extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _TurnPortrait extends StatelessWidget {
-  const _TurnPortrait(this.guard, {required this.size});
-
-  final GuardProfile guard;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return GuardPortrait(
-      initials: guard.initials,
-      photoBytes: guard.photoBytes,
-      photoUrl: guard.photoUrl,
-      bucketName: 'avatars',
-      size: size,
-      viewerTitle: guard.fullName,
-    );
-  }
 }
 
 TextStyle get _quietStyle => TextStyle(
