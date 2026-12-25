@@ -24,12 +24,6 @@ class GuardOnDutyCard extends StatelessWidget {
 
   final KomplekRepository repository;
 
-  /// True while nobody is at the post: Beranda then shows the card as an
-  /// alert even though it normally lives on the Info page.
-  static bool needsAttention(GuardCurrentDisplayState state) =>
-      state.kind == GuardDisplayKind.noGuardAssigned ||
-      state.kind == GuardDisplayKind.gracePeriodTransition;
-
   @override
   Widget build(BuildContext context) {
     final state = repository.currentGuardDisplayState();

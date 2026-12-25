@@ -64,6 +64,7 @@ void main() {
     final order = <double>[
       top('home_bayar_btn'),
       top('quick_kas'),
+      top('current_guard_portrait'),
       top('home_announcements'),
       top('home_emergency_button'),
     ];
@@ -82,5 +83,21 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.getRect(alarm), before);
+  });
+
+  testWidgets('dues move to the top once the guest is allowed in', (
+    tester,
+  ) async {
+    await open(tester);
+    double top(Finder f) => tester.getTopLeft(f).dy;
+    final pay = find.byKey(const ValueKey<String>('home_bayar_btn'));
+    expect(top(find.textContaining('Tamu: ')), lessThan(top(pay)));
+    await tester.tap(find.text('Izinkan'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Tamu: '), findsNothing);
+    // Saldo Kas stays right below the dues card.
+    final cash = find.byKey(const ValueKey<String>('quick_kas'));
+    expect(top(cash), greaterThan(top(pay)));
+    expect(top(find.textContaining('Tamu diizinkan')), greaterThan(top(cash)));
   });
 }

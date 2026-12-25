@@ -64,31 +64,31 @@ class WargaHomeView extends StatelessWidget {
     final unreadCount = repository.residentAnnouncements
         .where((a) => !a.readHouseIds.contains(house.id))
         .length;
-    final pendingGuest = repository.config.featureFlags.bukuTamu
-        ? repository.guestVisits
-              .where((g) => g.targetHouseId == house.id)
-              .toList()
+    final guests = repository.config.featureFlags.bukuTamu
+        ? repository.guestVisits.where((g) => g.targetHouseId == house.id)
         : const <GuestVisit>[];
+    final waitingGuest = guests
+        .where(
+          (g) =>
+              g.status == GuestVisitStatus.pendingGuard ||
+              g.status == GuestVisitStatus.pendingResident,
+        )
+        .firstOrNull;
+    // Confirms the tap on "Izinkan"; it no longer needs the resident.
+    final allowedGuest = guests
+        .where((g) => g.status == GuestVisitStatus.allowed)
+        .firstOrNull;
 
     final hasGuardSchedule = repository.hasGuardSchedule;
-    final guestCard = pendingGuest.isEmpty
-        ? null
-        : _GuestApprovalCard(
-            guestName: pendingGuest.first.guestName,
-            plate: pendingGuest.first.plateNormalized,
-            isAllowed: pendingGuest.first.status == GuestVisitStatus.allowed,
-            onAllow: () {
-              HapticFeedback.lightImpact();
-              repository.allowGuestVisit(pendingGuest.first.id);
-            },
-          );
-
-    final guardState = repository.currentGuardDisplayState();
-    // A normal day shows only the bill, the alarm and three shortcuts.
-    // Announcements show while unread (or the newest
-    // one); other cards appear only when something needs the resident now.
-    final showGuardAlert =
-        hasGuardSchedule && GuardOnDutyCard.needsAttention(guardState);
+    Widget guestCard(GuestVisit guest) => _GuestApprovalCard(
+      guestName: guest.guestName,
+      plate: guest.plateNormalized,
+      isAllowed: guest.status == GuestVisitStatus.allowed,
+      onAllow: () {
+        HapticFeedback.lightImpact();
+        repository.allowGuestVisit(guest.id);
+      },
+    );
 
     final onBand = HeaderBand.isActive(context);
     final headerInk = onBand ? AppColors.onPanel : AppColors.textPrimary;
@@ -236,7 +236,7 @@ class WargaHomeView extends StatelessWidget {
     // Most urgent first; the first one overlaps the header band.
     final topCards = <Widget>[
       if (showReviewBanner) legacyBanner,
-      ?guestCard,
+      if (waitingGuest != null) guestCard(waitingGuest),
       duesCard,
     ];
 
@@ -282,15 +282,19 @@ class WargaHomeView extends StatelessWidget {
                       : null,
                 ),
                 const SizedBox(height: 12),
+                // Always here, whoever is on duty.
+                if (hasGuardSchedule) ...<Widget>[
+                  GuardOnDutyCard(repository: repository),
+                  const SizedBox(height: 12),
+                ],
+                if (allowedGuest != null) ...<Widget>[
+                  guestCard(allowedGuest),
+                  const SizedBox(height: 12),
+                ],
                 CommitteeHandoverCard(
                   repository: repository,
                   successorOnly: true,
                 ),
-                // Nobody at the post: more urgent than the announcements.
-                if (showGuardAlert) ...<Widget>[
-                  GuardOnDutyCard(repository: repository),
-                  const SizedBox(height: 12),
-                ],
                 HomeAnnouncementsCard(
                   repository: repository,
                   onSeeAll: () => nav.push(AppRoute.wargaPengumuman),
