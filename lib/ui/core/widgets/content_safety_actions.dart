@@ -278,11 +278,13 @@ class ComplaintSafetyMenu extends StatelessWidget {
     required this.repository,
     required this.complaint,
     required this.onBlocked,
+    this.color,
   });
 
   final KomplekRepository repository;
   final Complaint complaint;
   final VoidCallback onBlocked;
+  final Color? color;
 
   Future<void> _block(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -306,7 +308,7 @@ class ComplaintSafetyMenu extends StatelessWidget {
     return PopupMenuButton<VoidCallback>(
       key: const ValueKey<String>('complaint_safety_menu'),
       tooltip: l10n.reportOrBlock,
-      icon: const Icon(Icons.more_vert_rounded),
+      icon: Icon(Icons.more_vert_rounded, color: color),
       onSelected: (action) => action(),
       itemBuilder: (_) => <PopupMenuEntry<VoidCallback>>[
         PopupMenuItem<VoidCallback>(

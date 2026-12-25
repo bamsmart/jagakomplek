@@ -4695,4 +4695,85 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get regPushActive =>
       'Notifications are on. This phone is told as soon as the committee decides.';
+
+  @override
+  String get cjSection => 'Report journey';
+
+  @override
+  String get cjReported => 'Reported';
+
+  @override
+  String get cjHandled => 'In progress';
+
+  @override
+  String get cjUpdate => 'Update';
+
+  @override
+  String get cjDone => 'Solved';
+
+  @override
+  String get cjRejected => 'Rejected';
+
+  @override
+  String get cjReopened => 'Reopened';
+
+  @override
+  String get cjNextHandled => 'Waiting for the committee to assign someone.';
+
+  @override
+  String get cjNextDone => 'A photo of the result will appear here.';
+
+  @override
+  String get cjUnderMinute => 'under a minute';
+
+  @override
+  String cjBy(String name) {
+    return 'by $name';
+  }
+
+  @override
+  String cjGuard(String name) {
+    return 'Assigned to: $name';
+  }
+
+  @override
+  String cjDoneIn(String duration) {
+    return 'Solved in $duration';
+  }
+
+  @override
+  String cjClosedAfter(String duration) {
+    return 'Closed after $duration';
+  }
+
+  @override
+  String cjRunningFor(String duration) {
+    return 'Open for $duration';
+  }
+
+  @override
+  String cjLater(String duration) {
+    return '$duration later';
+  }
+
+  @override
+  String cjMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String cjHours(int count) {
+    return '$count hr';
+  }
+
+  @override
+  String cjDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '$count day',
+    );
+    return '$_temp0';
+  }
 }

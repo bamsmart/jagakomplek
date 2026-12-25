@@ -22,6 +22,7 @@ import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/payment_proof_viewer.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/features/warga/complaint_journey.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
@@ -651,7 +652,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
   }
 }
 
-/// W19-Detail-keluhan: Full complaint timeline, before/after photo indicator, & reopen.
+/// W19-Detail-keluhan: the complaint, its journey with photos, and reopening.
 class ComplaintDetailView extends StatelessWidget {
   const ComplaintDetailView({
     super.key,
@@ -691,6 +692,35 @@ class ComplaintDetailView extends StatelessWidget {
     final l10n = context.l10n;
     final own = repository.isOwnComplaint(c);
     final photoHeld = repository.isComplaintPhotoHeld(c);
+    final hasBefore =
+        c.hasBeforePhoto ||
+        c.beforePhotoBytes != null ||
+        (c.beforePhotoPath?.isNotEmpty ?? false);
+    final hasAfter =
+        c.hasAfterPhoto ||
+        c.afterPhotoBytes != null ||
+        (c.afterPhotoPath?.isNotEmpty ?? false);
+    final gallery = <PhotoGalleryItem>[
+      if (hasBefore && !photoHeld)
+        PhotoGalleryItem(
+          title: 'Foto sebelum · ${c.category.label}',
+          subtitle: c.description,
+          imageBytes: c.beforePhotoBytes,
+          storageBucket: StorageBuckets.complaints,
+          storagePath: c.beforePhotoPath,
+          badgeLabel: 'Sebelum',
+          badgeTone: SemanticTone.neutral,
+        ),
+      if (hasAfter)
+        PhotoGalleryItem(
+          title: 'Foto sesudah · ${c.category.label}',
+          subtitle: c.description,
+          imageBytes: c.afterPhotoBytes,
+          storageBucket: StorageBuckets.complaints,
+          storagePath: c.afterPhotoPath,
+          badgeLabel: 'Sesudah',
+        ),
+    ];
 
     return WargaShell(
       nav: nav,
@@ -701,195 +731,107 @@ class ComplaintDetailView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            AppSurfaceCard(
-              padding: const EdgeInsets.all(16),
+            AppDarkHero(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   Row(
                     children: <Widget>[
                       Expanded(
                         child: Text(
-                          c.visibleHouseLabel,
+                          <String>[
+                            c.visibleHouseLabel,
+                            c.category.label,
+                          ].join(' · '),
                           style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.primary,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.panelAccent,
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      StatusPill(
-                        label: c.status.label,
-                        tone: c.status == ComplaintStatus.resolved
-                            ? SemanticTone.success
-                            : SemanticTone.warning,
                       ),
                       if (!own && !c.isAnonymous)
                         ComplaintSafetyMenu(
                           repository: repository,
                           complaint: c,
+                          color: AppColors.onPanel,
                           onBlocked: nav.pop,
-                        ),
+                        )
+                      else
+                        const SizedBox(height: 32),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 4),
                   Text(
                     c.description,
-                    style: AppTypography.title(17, weight: FontWeight.w700),
+                    style: AppTypography.title(22, color: AppColors.onPanel),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 14),
                   Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
+                    spacing: 10,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: <Widget>[
                       StatusPill(
-                        label: c.hasBeforePhoto
-                            ? 'Foto before ada'
-                            : 'Tanpa before',
-                        tone: SemanticTone.neutral,
+                        label: c.status.label,
+                        tone: switch (c.status) {
+                          ComplaintStatus.resolved => SemanticTone.success,
+                          ComplaintStatus.rejected => SemanticTone.danger,
+                          _ => SemanticTone.warning,
+                        },
                       ),
-                      StatusPill(
-                        label: c.hasAfterPhoto
-                            ? 'Foto after ada'
-                            : 'Menunggu foto after',
-                        tone: c.hasAfterPhoto
-                            ? SemanticTone.success
-                            : SemanticTone.warning,
+                      Text(
+                        complaintElapsed(l10n, c, repository.nowWib),
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.onPanel,
+                        ),
                       ),
                     ],
                   ),
-                  if (c.hasBeforePhoto ||
-                      c.hasAfterPhoto ||
-                      c.beforePhotoBytes != null ||
-                      c.afterPhotoBytes != null ||
-                      (c.beforePhotoPath != null &&
-                          c.beforePhotoPath!.isNotEmpty) ||
-                      (c.afterPhotoPath != null &&
-                          c.afterPhotoPath!.isNotEmpty)) ...<Widget>[
-                    const SizedBox(height: 12),
-                    Builder(
-                      builder: (context) {
-                        final hasBefore =
-                            c.hasBeforePhoto ||
-                            c.beforePhotoBytes != null ||
-                            (c.beforePhotoPath != null &&
-                                c.beforePhotoPath!.isNotEmpty);
-                        final hasAfter =
-                            c.hasAfterPhoto ||
-                            c.afterPhotoBytes != null ||
-                            (c.afterPhotoPath != null &&
-                                c.afterPhotoPath!.isNotEmpty);
-                        final galleryItems = <PhotoGalleryItem>[
-                          if (hasBefore && !photoHeld)
-                            PhotoGalleryItem(
-                              title: 'Foto sebelum · ${c.category.label}',
-                              subtitle: c.description,
-                              imageBytes: c.beforePhotoBytes,
-                              storageBucket: StorageBuckets.complaints,
-                              storagePath: c.beforePhotoPath,
-                              badgeLabel: 'Sebelum',
-                              badgeTone: SemanticTone.neutral,
-                            ),
-                          if (hasAfter)
-                            PhotoGalleryItem(
-                              title: 'Foto sesudah · ${c.category.label}',
-                              subtitle: c.description,
-                              imageBytes: c.afterPhotoBytes,
-                              storageBucket: StorageBuckets.complaints,
-                              storagePath: c.afterPhotoPath,
-                              badgeLabel: 'Sesudah',
-                            ),
-                        ];
-                        return Row(
-                          children: <Widget>[
-                            if (hasBefore && photoHeld)
-                              const Expanded(child: HeldPhotoTile()),
-                            if (hasBefore && !photoHeld)
-                              Expanded(
-                                child: AppPhotoThumbnail(
-                                  height: 112,
-                                  imageBytes: c.beforePhotoBytes,
-                                  storageBucket: StorageBuckets.complaints,
-                                  storagePath: c.beforePhotoPath,
-                                  label: 'Sebelum',
-                                  badgeLabel: 'Sebelum',
-                                  badgeTone: SemanticTone.neutral,
-                                  onTap: () => AppPhotoViewerDialog.show(
-                                    context,
-                                    items: galleryItems,
-                                  ),
-                                ),
-                              ),
-                            if (hasBefore && hasAfter) const SizedBox(width: 8),
-                            if (hasAfter)
-                              Expanded(
-                                child: AppPhotoThumbnail(
-                                  height: 112,
-                                  imageBytes: c.afterPhotoBytes,
-                                  storageBucket: StorageBuckets.complaints,
-                                  storagePath: c.afterPhotoPath,
-                                  label: 'Sesudah',
-                                  badgeLabel: 'Sesudah',
-                                  onTap: () => AppPhotoViewerDialog.show(
-                                    context,
-                                    items: galleryItems,
-                                    initialIndex: hasBefore && !photoHeld
-                                        ? 1
-                                        : 0,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        );
-                      },
-                    ),
-                  ],
-                  if (own && c.needsPhotoReview)
-                    ModerationNote(l10n.photoOwnPending),
-                  if (own &&
-                      c.beforePhotoModeration == PhotoModeration.rejected)
-                    ModerationNote(l10n.photoOwnRejected),
-                  if (c.isHidden) ModerationNote(l10n.complaintHiddenNote),
-                  if (c.assignedGuardName != null) ...<Widget>[
-                    const SizedBox(height: 8),
-                    Text(
-                      'Petugas ditugaskan: ${c.assignedGuardName}',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
-            const SizedBox(height: 14),
-            const Text(
-              'Riwayat penanganan',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
-            for (final h in c.history)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: AppSurfaceCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        '${h.actorName} · ${WibDateTime.formatDayMonthYear(h.atWib)} ${WibDateTime.formatClock(h.atWib)} WIB',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(h.note),
-                    ],
-                  ),
-                ),
+            const SizedBox(height: 18),
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 8),
+              child: Text(
+                l10n.cjSection,
+                style: AppTypography.title(16, weight: FontWeight.w700),
               ),
+            ),
+            ComplaintJourney(
+              complaint: c,
+              before: !hasBefore
+                  ? null
+                  : photoHeld
+                  ? const HeldPhotoTile()
+                  : _photo(
+                      context,
+                      gallery,
+                      0,
+                      bytes: c.beforePhotoBytes,
+                      path: c.beforePhotoPath,
+                    ),
+              after: hasAfter
+                  ? _photo(
+                      context,
+                      gallery,
+                      gallery.length - 1,
+                      bytes: c.afterPhotoBytes,
+                      path: c.afterPhotoPath,
+                    )
+                  : null,
+              notes: <Widget>[
+                if (own && c.needsPhotoReview)
+                  ModerationNote(l10n.photoOwnPending),
+                if (own && c.beforePhotoModeration == PhotoModeration.rejected)
+                  ModerationNote(l10n.photoOwnRejected),
+                if (c.isHidden) ModerationNote(l10n.complaintHiddenNote),
+              ],
+            ),
             if (c.status == ComplaintStatus.resolved) ...<Widget>[
               const SizedBox(height: 8),
               AppSecondaryButton(
@@ -912,6 +854,31 @@ class ComplaintDetailView extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  /// One photo of the journey; the viewer lets the other one be swiped to.
+  Widget _photo(
+    BuildContext context,
+    List<PhotoGalleryItem> gallery,
+    int index, {
+    required Uint8List? bytes,
+    required String? path,
+  }) {
+    final item = gallery[index];
+    return AppPhotoThumbnail(
+      height: 168,
+      imageBytes: bytes,
+      storageBucket: StorageBuckets.complaints,
+      storagePath: path,
+      label: item.badgeLabel!,
+      badgeLabel: item.badgeLabel,
+      badgeTone: item.badgeTone,
+      onTap: () => AppPhotoViewerDialog.show(
+        context,
+        items: gallery,
+        initialIndex: index,
       ),
     );
   }
