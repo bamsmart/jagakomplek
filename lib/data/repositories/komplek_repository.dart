@@ -12202,6 +12202,8 @@ class KomplekRepository extends ChangeNotifier {
         .where(
           (att) =>
               att.assignmentId != current?.id &&
+              // 0: reported by the guard as someone else's check-in.
+              att.shiftFraction > 0 &&
               (att.logoutAtWib != null || _attendanceExpired(att)),
         )
         .firstOrNull;

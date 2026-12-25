@@ -19,13 +19,34 @@ import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 ///
 /// Lives on the Info komplek page; Beranda shows it only when the post needs
 /// attention (nobody at the post), so the home stays short on a normal day.
-class GuardOnDutyCard extends StatelessWidget {
+class GuardOnDutyCard extends StatefulWidget {
   const GuardOnDutyCard({super.key, required this.repository});
 
   final KomplekRepository repository;
 
   @override
+  State<GuardOnDutyCard> createState() => _GuardOnDutyCardState();
+}
+
+class _GuardOnDutyCardState extends State<GuardOnDutyCard> {
+  /// Shifts change by the clock, without any new data arriving.
+  late final Timer _clock;
+
+  @override
+  void initState() {
+    super.initState();
+    _clock = Timer.periodic(const Duration(minutes: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _clock.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final repository = widget.repository;
     final state = repository.currentGuardDisplayState();
     return CurrentGuardCard(
       state: state,
