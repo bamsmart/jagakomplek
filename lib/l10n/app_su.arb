@@ -526,6 +526,8 @@
   "editShortLabel": "Robah",
   "addShortLabel": "Tambih",
   "registeredVehiclesCount": "Kandaraan kadaptar ({count})",
+  "uniqueCodeLabel": "Kode unik",
+  "pointsOutOfMax": "{points} / {max} poin",
   "fieldVehicleType": "Jenis kandaraan",
   "vehicleTypeCar": "Mobil",
   "vehicleTypeMotorcycle": "Motor",

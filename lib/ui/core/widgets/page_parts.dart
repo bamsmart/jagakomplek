@@ -14,6 +14,7 @@ class AppDarkHero extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.fromLTRB(18, 16, 18, 18),
     this.dots = false,
+    this.motif = true,
   });
 
   final Widget child;
@@ -21,6 +22,9 @@ class AppDarkHero extends StatelessWidget {
 
   /// Use the soft dot field instead of the kawung rings (Kas komplek).
   final bool dots;
+
+  /// Off when the content would cover the theme's motif.
+  final bool motif;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +38,11 @@ class AppDarkHero extends StatelessWidget {
       ),
       child: Stack(
         children: <Widget>[
-          if (dots) const HeroMotif(onDark: true) else const BrandRingsMotif(),
+          if (motif)
+            if (dots)
+              const HeroMotif(onDark: true)
+            else
+              const BrandRingsMotif(),
           Padding(padding: padding, child: child),
         ],
       ),

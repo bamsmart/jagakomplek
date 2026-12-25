@@ -526,6 +526,8 @@
   "editShortLabel": "Edit",
   "addShortLabel": "Add",
   "registeredVehiclesCount": "Registered vehicles ({count})",
+  "uniqueCodeLabel": "Unique code",
+  "pointsOutOfMax": "{points} / {max} points",
   "fieldVehicleType": "Vehicle type",
   "vehicleTypeCar": "Car",
   "vehicleTypeMotorcycle": "Motorcycle",

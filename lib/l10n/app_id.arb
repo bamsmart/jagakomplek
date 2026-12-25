@@ -857,6 +857,14 @@
       "count": { "type": "int" }
     }
   },
+  "uniqueCodeLabel": "Kode unik",
+  "pointsOutOfMax": "{points} / {max} poin",
+  "@pointsOutOfMax": {
+    "placeholders": {
+      "points": { "type": "int" },
+      "max": { "type": "int" }
+    }
+  },
   "fieldVehicleType": "Jenis kendaraan",
   "vehicleTypeCar": "Mobil",
   "vehicleTypeMotorcycle": "Motor",

@@ -1797,6 +1797,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get uniqueCodeLabel => 'Unique code';
+
+  @override
+  String pointsOutOfMax(int points, int max) {
+    return '$points / $max points';
+  }
+
+  @override
   String get fieldVehicleType => 'Vehicle type';
 
   @override

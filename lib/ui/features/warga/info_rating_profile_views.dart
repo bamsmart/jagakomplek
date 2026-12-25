@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
@@ -16,7 +17,9 @@ import 'package:jaga_komplek/ui/core/widgets/contact_link_actions.dart';
 import 'package:jaga_komplek/ui/core/widgets/content_safety_actions.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
+import 'package:jaga_komplek/ui/core/widgets/house_scene.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
+import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/privacy_policy_link.dart';
 import 'package:jaga_komplek/ui/core/widgets/sign_out_dialog.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
@@ -506,61 +509,73 @@ class HouseProfileView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            AppSurfaceCard(
-              key: const ValueKey<String>('profile_header_card'),
-              padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
-              child: needsHouseSetup
-                  ? _buildUnassignedCommitteeHeader(
-                      context,
-                      user: user,
-                      pending: pendingHouse,
-                    )
-                  : _buildProfileHouseHeader(
-                      context,
-                      user: user,
-                      house: house,
-                      activenessPoints: activeness.totalPoints,
-                      houseVehicles: houseVehicles,
-                    ),
-            ),
+            if (needsHouseSetup)
+              AppSurfaceCard(
+                key: const ValueKey<String>('profile_header_card'),
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+                child: _buildUnassignedCommitteeHeader(
+                  context,
+                  user: user,
+                  pending: pendingHouse,
+                ),
+              )
+            else ...<Widget>[
+              AppDarkHero(
+                key: const ValueKey<String>('profile_header_card'),
+                padding: EdgeInsets.zero,
+                // Ceria's cloud would only peek out from behind the code.
+                motif: !HouseScene.isEnabled,
+                child: _buildProfileHouseHeader(
+                  context,
+                  user: user,
+                  house: house,
+                  activenessPoints: activeness.totalPoints,
+                ),
+              ),
+              const SizedBox(height: 12),
+              _buildVehiclesCard(context, houseVehicles),
+            ],
             const SizedBox(height: 12),
             if (user.hasCommitteeRole) ...<Widget>[
-              AppPrimaryButton(
+              _AdminModeCard(
                 key: const ValueKey<String>('switch_to_pengurus_btn'),
-                label: context.l10n.switchToAdminMode,
-                icon: Icons.admin_panel_settings_outlined,
-                onPressed: () {
+                onTap: () {
                   repository.setAppMode(AppMode.pengurus);
                   nav.go(AppRoute.pengurusDashboard);
                 },
               ),
               const SizedBox(height: 12),
             ],
-            // The seven everyday destinations, in one card (as designed).
-            _MenuCard(
-              children: <Widget>[
-                _MenuRow(
+            // The four most opened pages as tiles, the rest as rows.
+            _MenuTileGrid(
+              tiles: <_MenuTile>[
+                _MenuTile(
                   icon: Icons.account_balance_wallet_outlined,
                   label: context.l10n.menuCashAndReports,
                   onTap: () => nav.push(AppRoute.wargaKas),
                 ),
-                _MenuRow(
+                _MenuTile(
                   icon: Icons.receipt_long_outlined,
                   label: context.l10n.menuPaymentHistory,
                   onTap: () => nav.push(AppRoute.wargaRiwayatBayar),
                 ),
-                _MenuRow(
+                _MenuTile(
                   icon: Icons.grid_view_outlined,
                   label: context.l10n.menuAllHousesCount(
                     repository.houses.length,
                   ),
                   onTap: () => nav.push(AppRoute.wargaStatusRumah),
                 ),
-                _MenuRow(
+                _MenuTile(
                   icon: Icons.campaign_outlined,
                   label: context.l10n.menuAllAnnouncements,
                   onTap: () => nav.push(AppRoute.wargaPengumuman),
                 ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _MenuCard(
+              children: <Widget>[
                 _MenuRow(
                   icon: Icons.videocam_outlined,
                   label: context.l10n.menuCctvAndContacts,
@@ -809,7 +824,6 @@ class HouseProfileView extends StatelessWidget {
     required UserAccount user,
     required House house,
     required int activenessPoints,
-    required List<VehicleInfo> houseVehicles,
   }) {
     final l10n = context.l10n;
     final metaParts = <String>[
@@ -824,127 +838,140 @@ class HouseProfileView extends StatelessWidget {
         user.fullName.trim(),
     ];
 
+    final phone = user.phone.trim();
+    const inset = EdgeInsets.symmetric(horizontal: 18);
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            // House labels are short ("G-1"): the code pill shrinks to fit
-            // so the title, Ubah and the code share one line.
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  'Rumah ${house.displayLabel}',
-                  maxLines: 1,
-                  style: AppTypography.title(19),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            _CompactEditPill(
-              key: const ValueKey<String>('my_profile_edit_btn'),
-              label: l10n.editShortLabel,
-              onTap: () => unawaited(showMyProfileSheet(context, repository)),
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Align(
-                alignment: Alignment.centerRight,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
+          child: Row(
+            children: <Widget>[
+              // The code keeps its size at the far right; a long house label
+              // shrinks instead.
+              Expanded(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: StatusPill(
-                    label: 'Kode unik ${house.uniqueCodeFormatted}',
-                    tone: SemanticTone.success,
-                    icon: Icons.verified_outlined,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Rumah ${house.displayLabel}',
+                    maxLines: 1,
+                    style: AppTypography.title(30, color: AppColors.onPanel),
                   ),
                 ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          metaParts.join(' · '),
-          style: TextStyle(
-            fontSize: 14,
-            height: 1.4,
-            color: AppColors.textSecondary,
+              const SizedBox(width: 12),
+              _UniqueCodePlate(code: house.uniqueCodeFormatted),
+            ],
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          'WhatsApp: ${AppInputValidators.formatIndonesianPhone(user.phone)}',
-          style: AppTypography.mono(color: AppColors.textPrimary),
-        ),
         const SizedBox(height: 10),
-        Material(
-          key: const ValueKey<String>('profile_activeness_pill'),
-          color: AppColors.tertiarySoft,
-          borderRadius: BorderRadius.circular(AppSpacing.pill),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppSpacing.pill),
-            onTap: () => nav.push(AppRoute.wargaKeaktifan),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              child: Row(
-                children: <Widget>[
-                  Icon(
-                    Icons.workspace_premium_outlined,
-                    size: 18,
-                    color: AppColors.tertiary,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Skor Warga Aktif: $activenessPoints / 45 poin',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.tertiary,
+        Padding(
+          padding: inset,
+          child: Text(
+            metaParts.join(' · '),
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.4,
+              color: AppColors.panelMuted,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: phone.isEmpty
+                    ? const SizedBox.shrink()
+                    // The number moves to its own line rather than breaking.
+                    : Wrap(
+                        spacing: 8,
+                        children: <Widget>[
+                          Text(
+                            'WhatsApp:',
+                            style: AppTypography.mono(
+                              color: AppColors.panelMuted,
+                            ),
+                          ),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              AppInputValidators.formatIndonesianPhone(phone),
+                              style: AppTypography.mono(
+                                color: AppColors.onPanel,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: 20,
-                    color: AppColors.tertiary,
-                  ),
-                ],
               ),
-            ),
+              const SizedBox(width: 12),
+              _CompactEditPill(
+                key: const ValueKey<String>('my_profile_edit_btn'),
+                label: l10n.editShortLabel,
+                onPanel: true,
+                onTap: () => unawaited(showMyProfileSheet(context, repository)),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 12),
-        Divider(height: 1, color: AppColors.border),
-        const SizedBox(height: 10),
-        Text(
-          l10n.registeredVehiclesCount(houseVehicles.length),
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
+        Padding(
+          padding: inset,
+          child: Divider(height: 1, color: AppColors.panelTrack),
         ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: <Widget>[
-            for (final v in houseVehicles)
-              _VehiclePillChip(
-                vehicle: v,
-                onTap: () => _confirmRemoveVehicle(context, v),
-              ),
-            _DashedAddPillButton(
-              key: const ValueKey<String>('add_vehicle_btn'),
-              label: l10n.addShortLabel,
-              onTap: () => _openAddVehicleDialog(context),
-            ),
-          ],
+        _ActivenessRow(
+          key: const ValueKey<String>('profile_activeness_pill'),
+          points: activenessPoints,
+          onTap: () => nav.push(AppRoute.wargaKeaktifan),
         ),
       ],
+    );
+  }
+
+  Widget _buildVehiclesCard(
+    BuildContext context,
+    List<VehicleInfo> houseVehicles,
+  ) {
+    final l10n = context.l10n;
+    return AppSurfaceCard(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  l10n.registeredVehiclesCount(houseVehicles.length),
+                  style: AppTypography.title(16, weight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(width: 8),
+              _DashedAddPillButton(
+                key: const ValueKey<String>('add_vehicle_btn'),
+                label: l10n.addShortLabel,
+                onTap: () => _openAddVehicleDialog(context),
+              ),
+            ],
+          ),
+          if (houseVehicles.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                for (final v in houseVehicles)
+                  _VehiclePillChip(
+                    vehicle: v,
+                    onTap: () => _confirmRemoveVehicle(context, v),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -1210,6 +1237,263 @@ class _CloudComplexSwitcherCard extends StatelessWidget {
   }
 }
 
+/// The house's transfer code, set as a plate at the far right of the header.
+class _UniqueCodePlate extends StatelessWidget {
+  const _UniqueCodePlate({required this.code});
+
+  final String code;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 7, 12, 8),
+      decoration: BoxDecoration(
+        color: AppColors.accent,
+        borderRadius: BorderRadius.circular(AppSpacing.r(12)),
+        border: AppSpacing.inkOutline,
+      ),
+      child: MergeSemantics(
+        child: Column(
+          key: const ValueKey<String>('profile_unique_code'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: <Widget>[
+            Text(
+              context.l10n.uniqueCodeLabel,
+              style: TextStyle(
+                fontSize: 14,
+                height: 1.2,
+                fontWeight: FontWeight.w600,
+                color: AppColors.accentInk,
+              ),
+            ),
+            Text(
+              code,
+              style: AppTypography.mono(
+                fontSize: 22,
+                fontWeight: FontWeight.w600,
+                color: AppColors.accentInk,
+              ).copyWith(height: 1.2),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Activeness score at the foot of the header: points and how far they reach.
+class _ActivenessRow extends StatelessWidget {
+  const _ActivenessRow({super.key, required this.points, required this.onTap});
+
+  static const int _maxPoints = 45;
+
+  final int points;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final value = points / _maxPoints;
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 14, 16),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      spacing: 12,
+                      children: <Widget>[
+                        Text(
+                          context.l10n.activeResidentScoreTitle,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.onPanel,
+                          ),
+                        ),
+                        Text(
+                          context.l10n.pointsOutOfMax(points, _maxPoints),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.panelAccent,
+                            fontFeatures: AppTypography.tabular,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    // Fills once when the page opens.
+                    TweenAnimationBuilder<double>(
+                      tween: Tween<double>(
+                        begin: AppMotion.reduced(context) ? value : 0,
+                        end: value,
+                      ),
+                      duration: AppMotion.reduced(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 700),
+                      curve: Curves.easeOutQuart,
+                      builder: (_, v, _) => AppProgressBar(value: v),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 22,
+                color: AppColors.onPanel,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Switches a committee member to the admin side of the app.
+class _AdminModeCard extends StatelessWidget {
+  const _AdminModeCard({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppSurfaceCard(
+      padding: EdgeInsets.zero,
+      backgroundColor: AppColors.action,
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          onTap();
+        },
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+          child: Row(
+            children: <Widget>[
+              Icon(
+                Icons.admin_panel_settings_outlined,
+                size: 24,
+                color: AppColors.onAction,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  context.l10n.switchToAdminMode,
+                  style: AppButtonStyles.buttonText(
+                    fontSize: 16,
+                  ).copyWith(color: AppColors.onAction),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.arrow_forward_rounded,
+                size: 22,
+                color: AppColors.onAction,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Large tap target for the most opened pages: icon above a two-line label.
+class _MenuTile extends StatelessWidget {
+  const _MenuTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppSurfaceCard(
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              AppTintedIcon(icon: icon, size: 44, iconSize: 24),
+              const SizedBox(height: 14),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 15,
+                  height: 1.3,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lays tiles out in equal-height rows: two per row on a phone, four where the
+/// page is wide, one when enlarged text would not fit beside a neighbour.
+class _MenuTileGrid extends StatelessWidget {
+  const _MenuTileGrid({required this.tiles});
+
+  final List<_MenuTile> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    final textScale = MediaQuery.textScalerOf(context).scale(15) / 15;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final perTile = constraints.maxWidth / textScale;
+        final columns = perTile >= 620
+            ? 4
+            : perTile >= 250
+            ? 2
+            : 1;
+        return Column(
+          children: <Widget>[
+            for (var i = 0; i < tiles.length; i += columns) ...<Widget>[
+              if (i > 0) const SizedBox(height: 12),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    for (var c = 0; c < columns; c++) ...<Widget>[
+                      if (c > 0) const SizedBox(width: 12),
+                      Expanded(
+                        child: i + c < tiles.length
+                            ? tiles[i + c]
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
 /// One row of the "Lainnya" menu: square icon plate, label, chevron.
 class _MenuRow extends StatelessWidget {
   const _MenuRow({
@@ -1311,33 +1595,42 @@ class _MenuCard extends StatelessWidget {
 
 /// Compact pill button for inline "Ubah" / edit actions inside the profile card.
 class _CompactEditPill extends StatelessWidget {
-  const _CompactEditPill({super.key, required this.label, required this.onTap});
+  const _CompactEditPill({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.onPanel = false,
+  });
 
   final String label;
   final VoidCallback onTap;
 
+  /// Set on the dark header panel.
+  final bool onPanel;
+
   @override
   Widget build(BuildContext context) {
+    final ink = onPanel ? AppColors.onPanel : AppColors.primary;
     final radius = BorderRadius.circular(AppSpacing.pill);
     return Material(
-      color: AppColors.surfaceSubtle,
+      color: onPanel ? AppColors.panelChip : AppColors.surfaceSubtle,
       borderRadius: radius,
       child: InkWell(
         borderRadius: radius,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Icon(Icons.edit_rounded, size: 14, color: AppColors.primary),
-              const SizedBox(width: 4),
+              Icon(Icons.edit_rounded, size: 16, color: ink),
+              const SizedBox(width: 6),
               Text(
                 label,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
+                  color: ink,
                 ),
               ),
             ],
@@ -1436,7 +1729,7 @@ class _DashedAddPillButton extends StatelessWidget {
           borderRadius: borderRadius,
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
