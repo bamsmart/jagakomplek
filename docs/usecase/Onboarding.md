@@ -4,6 +4,8 @@
 >
 > Serah terima jabatan dan pemberhentian pengurus punya dokumen rinci sendiri (`docs/usecase/Pergantian_pengurus.md`). Di sini keduanya hanya diringkas sejauh menyentuh onboarding.
 
+> **Status 25 Des 2026.** Migrasi `0140`–`0142` merapikan pendaftaran warga: statusnya jelas dan diberi tahu lewat notifikasi, warga yang sudah diterima selalu masuk Beranda, pengurus inti diingatkan soal pendaftaran yang belum diputuskan (UC-07), penyewa bisa didaftarkan pemilik (UC-09), dan pengurus inti bisa mengeluarkan warga (UC-16).
+>
 > **Status 20 Des 2026.** Migrasi `0123_smooth_onboarding_dan_fcm.sql` menyempurnakan alur mulus: undangan pengurus cukup buat & salin/bagikan link tanpa wajib nomor WhatsApp, rumah pengurus baru langsung aktif saat disetujui Ketua tanpa menunggu persetujuan pengurus lain, `preview_invite` mengembalikan `approved` agar layar menunggu langsung masuk komplek tanpa glitch "Undangan tidak berlaku", glitch komplek baru ditutup, dan FCM diperbaiki (background handler Android, pendaftaran token sejak calon menunggu, trigger dispatch outbox interaktif, dan sinkronisasi ulang saat pindah komplek). Pembaruan kode 20 Des 2026 juga menambahkan sanitasi satu baris (`AppInputValidators.sanitizeText(..., singleLine: true)`) untuk nama komplek/pengurus/rekening/satpam, validasi PIN satpam lengkap (`validateCustomGuardPin`, termasuk tolak 6 digit terakhir HP & `PIN_IN_USE`) pada `KomplekOnboarding.acceptGuardInvite` sisi klien, pembersihan timer/sesi pada `switchCloudComplex`/`signOutCloud`, serta penyegaran otomatis jadwal starter saat `deactivateGuard`. Celah yang masih terbuka ditandai **[CELAH]** dan dikumpulkan di bagian 9. Keputusan yang perlu dikonfirmasi pemilik produk ada di bagian 10.
 
 ---
@@ -45,13 +47,14 @@
 | Mengundang pengurus | Pengurus inti | Link undangan 10 menit (salin / bagikan) | Pengurus inti lain | UC-03, UC-04, UC-05 |
 | Satu rumah satu pengurus | Calon pengurus | Isian rumah di link pengurus | Ditolak server | UC-06 |
 | Warga mendaftar rumah | Warga, penyewa, keluarga | Kode atau link komplek | Pengurus inti (kadang dua) | UC-07, UC-08 |
-| Pemilik mendaftarkan penyewa | Pemilik rumah | Menu Sewa | Pengurus inti | UC-09 |
+| Pemilik mendaftarkan penyewa | Pemilik rumah, pengurus | Menu Daftarkan penyewa | Pengurus inti | UC-09 |
 | Satpam HP pos bersama | Pengurus | Tambah satpam + PIN | Tidak perlu | UC-10 |
 | Satpam HP pribadi | Satpam | Link 24 jam | Pengurus | UC-11 |
 | HP Pos | Pengurus + HP pos | QR 3 menit | Pengurus | UC-12 |
 | Pindah komplek | Siapa saja | Profil → Pindah komplek | Tidak perlu | UC-13 |
 | Keluar: mundur, diberhentikan, serah terima | Pengurus | Pengaturan pengurus | Lihat dokumen Pergantian pengurus | UC-14 |
 | Hapus akun | Siapa saja | Profil → Hapus akun | Tidak perlu | UC-15 |
+| Mengeluarkan warga | Pengurus inti | Detail rumah → Keluarkan | Tidak perlu | UC-16 |
 
 Rute aplikasi (`lib/ui/routing/app_router.dart`): `login /masuk`, `startChoice /awal`, `createComplex /mulai`, `joinInvite /gabung`, `wargaDaftar /warga/daftar`, `wargaMenunggu /warga/menunggu`, `wargaDataDiri /warga/data-diri`, `wargaSewa /warga/sewa`, `pengurusDashboard /pengurus`, `pengurusPersiapan /pengurus/persiapan`, `pengurusTambahSatpam /pengurus/satpam/tambah`, `pengurusQrHpPos /pengurus/satpam/qr-pos`, `satpamMasukShift /satpam/masuk-shift`.
 
@@ -93,6 +96,9 @@ Rute aplikasi (`lib/ui/routing/app_router.dart`): `login /masuk`, `startChoice /
 | A13 | Komplek tidak boleh tanpa ketua dan tanpa pengurus. Pengurus terakhir dan ketua terakhir tidak bisa mundur atau menghapus akun. | `resign_from_committee`, `request_account_deletion` (0078, 0085) |
 | A14 | Saat akun dihapus, pendaftaran rumah dan permintaan pengurus yang masih menunggu ikut ditutup. | trigger `trg_close_requests_of_deleted_account` (0118) |
 | A15 | Pembatasan penyalahgunaan: 3 komplek baru per akun per hari, 3 per jaringan per hari, 50 per hari secara global; 10 undangan pengurus per komplek per hari; 4 link pengurus aktif sekaligus. | 0104, 0079 |
+| A16 | Penyewa selalu tercatat di rumah yang disewa. Rumah yang masih punya penyewa aktif tidak berubah jadi dihuni pemilik. | `submit_registration_v2`, `set_my_house`, `app.house_status_after_join` (0141) |
+| A17 | Akses pengurus melekat pada akun yang memegang jabatan, tidak menular ke anggota keluarga serumah. | `committee_terms` |
+| A18 | Hanya pengurus inti yang bisa mengeluarkan warga dari rumah, wajib dengan alasan, dan tidak bisa untuk diri sendiri. | `remove_house_member` (0142) |
 
 ---
 
@@ -236,7 +242,6 @@ Diagram lengkap ada di `docs/usecase/Pergantian_pengurus.md` bagian 3.3. Ringkas
 
 **Status akhir**: komplek aktif. Komplek berumur lebih dari 30 hari tanpa warga lain ditandai tidur (`dormant_at`) dan bangun sendiri saat ada warga baru.
 
-**[CELAH H17]** Hasil `set_dues_period` tidak dicek; bila gagal, periode tetap 12 bulan tanpa pemberitahuan.
 **[CELAH H16]** Rancangan menyebut "komplek kosong bisa dihapus pembuatnya", tetapi RPC-nya belum ada.
 
 ---
@@ -319,7 +324,7 @@ Semua sudah diperbaiki (lihat bagian 13).
 | --- | --- |
 | **Aktor utama** | Server |
 | **Prasyarat** | Permintaan `menunggu` lebih dari 24 jam. |
-| **Pemicu** | pg_cron `jk-committee-join-requests-expire` (03.20 UTC setiap hari), atau RPC yang membaca permintaan (`list_committee_join_requests`, `preview_invite`, `accept_committee_invite_v2`). |
+| **Pemicu** | pg_cron `jk-committee-join-requests-expire` (tiap jam, menit ke-20), atau RPC yang membaca permintaan (`list_committee_join_requests`, `preview_invite`, `accept_committee_invite_v2`). |
 | **Pascakondisi** | Status `kedaluwarsa`, undangan disentuh (`updated_at`) supaya HP pengurus memuat ulang. |
 | **RPC** | `app.expire_committee_join_requests(p_complex_id)` (hanya service_role). |
 
@@ -424,12 +429,6 @@ Semua sudah diperbaiki (lihat bagian 13).
 - "Daftarkan penyewa" hanya tampil untuk pemilik rumah dan pengurus. Nomor HP penyewa diperiksa dengan aturan yang sama seperti pendaftar. Pengajuannya mengabari pengurus inti; keputusannya sampai ke pemilik sebagai `tenant_registration_approved` / `tenant_registration_rejected`. Mengajukan lagi penyewa yang sudah tinggal berarti memperpanjang masa sewanya.
 - Rumah yang diajukan pengurus lewat "Rumah saya" juga mengabari pengurus inti lain, dan mengganti alamatnya membatalkan persetujuan kedua untuk alamat lama.
 
-**Mengeluarkan warga (`0142`)**
-- Pengurus inti menekan "Keluarkan" di samping nama penghuni pada detail rumah dan menulis alasan (`remove_house_member`). Tidak bisa untuk diri sendiri (`SELF_HOUSE`).
-- Tagihan, riwayat bayar, dan status rumah tidak berubah. Pengurus mengubah status rumah sendiri bila rumahnya kosong.
-- Orang yang tidak punya rumah lain, jabatan, atau tugas satpam di komplek itu kehilangan akses (`users.is_approved = FALSE`). Ia mendapat `house_member_removed`, melihat "Anda dikeluarkan dari rumah" beserta alasannya, dan bisa mendaftar lagi.
-- Semuanya tercatat di jejak audit.
-
 ---
 
 ### UC-08 Pemilik rumah ganda (AB-09)
@@ -450,7 +449,7 @@ Semua sudah diperbaiki (lihat bagian 13).
 
 **Pengecualian**: `APPROVAL_ALREADY_PENDING`, `REQUEST_NOT_FOUND`, `APPROVAL_EXPIRED` (7 hari), `SELF_APPROVAL`.
 
-**[CELAH H9]** Bila pengurus kedua menolak atau persetujuan lewat 7 hari, pendaftaran kembali `pending` tanpa memberi tahu pendaftar; pengurus pertama harus memutuskan lagi. Ada jalan keluar (pengurus memutuskan lagi atau pendaftar batal), tetapi tidak ada yang diberi tahu.
+**[CELAH H9]** Bila pengurus kedua menolak atau persetujuan lewat 7 hari, pendaftaran kembali `pending` tanpa memberi tahu pendaftar; pengurus pertama harus memutuskan lagi. Sejak `0141` pengurus inti tetap diingatkan tiap 3 hari, dan pendaftar bisa membatalkan sendiri.
 
 ---
 
@@ -458,11 +457,25 @@ Semua sudah diperbaiki (lihat bagian 13).
 
 | | |
 | --- | --- |
-| **Aktor utama** | Pemilik rumah |
+| **Aktor utama** | Pemilik rumah atau pengurus inti |
+| **Prasyarat** | Pemilik tercatat aktif di rumah itu. Penyewa tidak perlu punya akun dulu. |
+| **Pemicu** | Menu "Daftarkan penyewa" (hanya tampil untuk pemilik dan pengurus, `canRegisterTenant`). |
+| **Pascakondisi** | Rumah tercatat disewa. Penyewa menjadi penghuni setelah ia mendaftar sendiri. |
 | **Layar** | `RegisterTenantView` (`warga_onboarding_views.dart`, rute `wargaSewa`). |
-| **RPC** | `register_tenant` (0058). |
+| **RPC** | `register_tenant` (0137, 0141), `approve_registration`. |
 
-**[CELAH H11]** `register_tenant` membuat pendaftaran dengan `user_id` kosong. Menyetujuinya akan gagal karena `house_members.user_id` wajib diisi, dan tidak ada jalur bagi penyewa untuk mengklaim baris itu. Perlu diverifikasi di server percobaan sebelum diperbaiki. Sementara itu, penyewa bisa mendaftar sendiri lewat UC-07 dengan status penyewa.
+**Alur utama**
+1. Pemilik mengisi nama, nomor HP, dan tanggal akhir sewa (opsional).
+2. Server membuat pengajuan `pending` tanpa akun (`user_id` kosong, `is_owner_invited`) dan mengabari pengurus inti.
+3. Pengurus inti menyetujui. Pemilik mendapat `tenant_registration_approved` berisi kode komplek untuk diteruskan ke penyewa.
+4. Penyewa memasang aplikasi dan mendaftar lewat UC-07 sebagai penyewa dengan nomor HP yang sama. Setelah disetujui, tanggal akhir sewa dari pengajuan pemilik ikut terbawa.
+
+**Alur alternatif**
+- 2a. Pengajuan yang sama dikirim dua kali: server memakai pengajuan yang masih menunggu.
+- 3a. Ditolak: pemilik mendapat `tenant_registration_rejected` beserta alasannya.
+- 3b. Penyewa sudah tinggal di rumah itu: persetujuan memperbarui tanggal akhir sewanya ("Masa sewa diperbarui").
+
+**Pengecualian**: `UNAUTHORIZED`, `HOUSE_NOT_FOUND`, `FORBIDDEN`, `INVALID_TENANT`, `INVALID_PHONE`, `INVALID_LEASE_END`.
 
 ---
 
@@ -569,6 +582,32 @@ Rincian ada di `docs/usecase/Pergantian_pengurus.md`. Yang menyentuh onboarding:
 
 ---
 
+### UC-16 Pengurus mengeluarkan warga dari rumah
+
+| | |
+| --- | --- |
+| **Aktor utama** | Pengurus inti |
+| **Prasyarat** | Orang itu tercatat aktif di rumah tersebut. |
+| **Pemicu** | Menekan "Keluarkan" di samping nama penghuni pada detail rumah. |
+| **Pascakondisi** | Orang itu tidak lagi tercatat di rumah itu. Tagihan, riwayat bayar, dan status rumah tidak berubah. |
+| **Layar** | Detail rumah (`admin_residents_billing_views.dart`); warga: `PendingApprovalView` atau Beranda. |
+| **RPC** | `remove_house_member` (0142) mengembalikan `keeps_access`. |
+| **Tabel** | `house_members`, `users`, `registration_requests` (`is_removal`), `notification_outbox`, `audit_logs`. |
+
+**Alur utama**
+1. Pengurus menekan "Keluarkan" dan menulis alasan (minimal 5 huruf).
+2. Server menonaktifkan keanggotaan rumahnya, mencatat jejak audit, dan mengirim `house_member_removed` beserta alasannya.
+3. Bila orang itu tidak punya rumah lain, jabatan, atau tugas satpam di komplek itu, aksesnya dicabut (`users.is_approved = FALSE`). Ia melihat "Anda dikeluarkan dari rumah" beserta alasannya.
+
+**Alur alternatif**
+- 3a. Masih punya rumah lain, jabatan, atau tugas satpam: aksesnya tetap.
+- 3b. Orang itu mendaftar lagi lewat UC-07 dan menunggu persetujuan seperti pendaftar baru.
+- 2a. Rumahnya jadi kosong: pengurus mengubah status rumah sendiri.
+
+**Pengecualian**: `NOT_SIGNED_IN`, `FORBIDDEN`, `SELF_HOUSE`, `REASON_REQUIRED`, `NOT_FOUND`.
+
+---
+
 ## 7. Pemeriksaan: setiap status punya jalan keluar
 
 | Objek | Status tidak akhir | Jalan keluar | Siapa/apa yang menjalankan | Batas waktu |
@@ -577,8 +616,9 @@ Rincian ada di `docs/usecase/Pergantian_pengurus.md`. Yang menyentuh onboarding:
 | Permintaan pengurus | menunggu | disetujui, ditolak, dibatalkan, kedaluwarsa | penyetuju, calon, cron | 24 jam |
 | Layar menunggu calon pengurus | menunggu | masuk dasbor, pesan ditolak/kedaluwarsa/dibatalkan, batal sendiri | pemeriksaan 10 detik + FCM + saat dibuka | ikut permintaan |
 | Kartu Setujui pengurus | muncul/tersembunyi | dimuat ulang saat undangan berubah, saat aplikasi dibuka, atau tombol "Muat ulang" | realtime `complex_invites` | — |
-| Pendaftaran rumah | pending | approved, rejected, cancelled | pengurus, pendaftar, hapus akun | **tidak ada** [CELAH H10] |
+| Pendaftaran rumah | pending | approved, rejected, cancelled | pengurus, pendaftar, hapus akun | **tidak ada**, pengurus inti diingatkan tiap 3 hari [CELAH H10] |
 | Pendaftaran rumah | rejected | pendaftaran baru, cancelled | pendaftar | — |
+| Dikeluarkan dari rumah | rejected (`is_removal`) | pendaftaran baru, cancelled | pendaftar | — |
 | Antrean pemilik ganda | pending | approved, rejected, kedaluwarsa | pengurus kedua | 7 hari (lalu kembali ke pengurus pertama) [CELAH H9] |
 | Link satpam | aktif | dibuka, dicabut, kedaluwarsa | satpam, pengurus, waktu | 24 jam |
 | HP satpam menunggu | menunggu konfirmasi | dipakai, dicabut, kedaluwarsa | pengurus, waktu | 24 jam |
@@ -613,6 +653,9 @@ Pesan yang dilihat pengguna berasal dari HINT server. Untuk `HOUSE_HAS_COMMITTEE
 | `NOT_FOUND` | Permintaan tidak ada / bukan milik akun ini | Permintaan tidak ditemukan. |
 | `FORBIDDEN` | Bukan pengurus inti, atau menyetujui permintaan sendiri | — |
 | `OTHER_REGISTRATION_PENDING` | Masih ada pendaftaran menunggu di komplek lain | Batalkan pendaftaran tersebut dulu. |
+| `SELF_HOUSE` | Mengeluarkan diri sendiri dari rumah | Minta pengurus lain mengeluarkan Anda. |
+| `REASON_REQUIRED` | Mengeluarkan warga tanpa alasan | Tulis alasannya, paling sedikit 5 huruf. |
+| `INVALID_TENANT` / `INVALID_LEASE_END` | Pengajuan penyewa salah isi | Nama minimal 2 huruf / tanggal akhir sewa tidak boleh di masa lalu. |
 | `SELF_APPROVAL` | Menyetujui pendaftaran/persetujuan sendiri | Harus pengurus lain. |
 | `SENT_FOR_APPROVAL` | AB-09 diteruskan ke pengurus kedua (bukan error) | Sudah dikirim ke pengurus lain. |
 | `APPROVAL_EXPIRED` | Persetujuan pengurus kedua lewat 7 hari | Minta diajukan ulang. |
@@ -627,14 +670,13 @@ Pesan yang dilihat pengguna berasal dari HINT server. Untuk `HOUSE_HAS_COMMITTEE
 | # | Celah | Akibat | Saran |
 | --- | --- | --- | --- |
 | H4-satpam | Kode link satpam tidak disimpan selama menunggu | Setelah aplikasi ditutup satpam harus membuka link lagi | Simpan kode seperti jalur pengurus |
-| H9 | Antrean pemilik ganda ditolak/lewat 7 hari: pendaftaran kembali pending tanpa kabar | Pendaftar menunggu tanpa tahu | Beri tahu pengurus pertama dan pendaftar |
-| H11 | `register_tenant` membuat baris tanpa akun | Tidak bisa disetujui | Verifikasi lalu ubah jadi undangan penyewa |
+| H9 | Antrean pemilik ganda ditolak/lewat 7 hari: pendaftaran kembali pending tanpa kabar khusus | Pendaftar menunggu tanpa tahu (pengurus inti diingatkan tiap 3 hari) | Beri tahu pengurus pertama dan pendaftar |
+| H10 | Pendaftaran rumah `pending` tidak pernah kedaluwarsa | Bisa menunggu lama; pengurus inti diingatkan tiap 3 hari sejak `0141` | Putuskan apakah perlu batas waktu |
 | H12 | Serah terima macet setelah saldo pindah dan penerus keluar | Memblokir mundur dan hapus akun | Serah terima paksa (Tahap 4 Pergantian pengurus) |
 | H13 | Komplek tanpa ketua | Tidak ada jalur ketua baru | Serah terima paksa / pemilihan ketua |
 | H14 | HP Pos dipindai hanya bisa disetujui dari panel QR | Pengurus yang menutup panel harus mengulang | Tampilkan HP menunggu di daftar HP Pos |
 | H15 | PIN lewat link satpam di server (`accept_guard_invite`, `0090`) belum memakai aturan F-09 (sisi klien sudah menegakkan `validateCustomGuardPin` + `PIN_IN_USE`) | Pemanggil RPC langsung dengan PIN lemah/dobel masih bisa lolos di server | Pakai `app.validate_guard_pin` di `accept_guard_invite` |
 | H16 | Hapus komplek kosong belum ada | Bertentangan dengan rancangan | Putuskan: buat RPC atau ubah rancangan |
-| H17 | Hasil `set_dues_period` diabaikan saat membuat komplek | Periode iuran salah tanpa kabar | Tampilkan peringatan bila gagal |
 | H19 | `FinanceApprovalsCard` dan `PhoneChangeRequestsCard` masih memuat sekali | Pola sama dengan defect UC-03 | Pakai `_ReloadWhenChanged` dengan kunci yang sesuai |
 | H20 | Aturan satu rumah satu pengurus tidak ditolak di serah terima jabatan | Dua pengurus satu rumah masih mungkin lewat serah terima | Kartu peringatan 0120 (UC-06) menampilkannya di dasbor; lihat Keputusan K3, K4 |
 
@@ -667,21 +709,23 @@ Keputusan yang diambil saat 0118 dibuat, dengan pilihan paling aman. **Perlu dik
 | `committee_joined` | Pengurus lain | `decide_committee_join_request` | Dasbor pengurus |
 | `committee_join_approved` | Pengurus baru | `decide_committee_join_request` (0118) | Dasbor pengurus |
 | `committee_join_rejected` | Calon yang sudah warga | `decide_committee_join_request` (0118) | Beranda warga |
-| `registration_submitted` | Pengurus inti | `submit_registration_v2`, `app.job_remind_pending_registrations` | Dasbor pengurus |
+| `registration_submitted` | Pengurus inti | `submit_registration_v2`, `register_tenant`, `set_my_house`, `app.job_remind_pending_registrations` | Dasbor pengurus |
 | `registration_received` | Pendaftar | trigger `push_tokens` (0140) | Layar menunggu warga |
 | `registration_approved` | Pendaftar | `approve_registration` | Beranda warga |
 | `registration_rejected` | Pendaftar | `approve_registration` | Layar menunggu warga |
+| `tenant_registration_approved` / `tenant_registration_rejected` | Pemilik rumah | `approve_registration` (0141) | Beranda warga |
+| `house_member_removed` | Warga yang dikeluarkan | `remove_house_member` (0142) | Layar status warga; Beranda bila masih punya akses |
 | `owner_claim` | Pemilik lama | `submit_registration_v2` | Dasbor pengurus |
 | `guard_link_pending` | Pengurus | `accept_guard_invite` | Dasbor pengurus |
 | `guard_link_approved` | Satpam | `decide_guard_link` | Masuk shift |
-| `committee_handover_*`, `committee_removal_*`, `committee_resigned`, `committee_account_deleted`, `finance_approval` | Pengurus | 0078, 0085, 0091, 0105 | **Belum dirutekan** |
+| `committee_handover_*`, `committee_removal_*`, `committee_resigned`, `committee_account_deleted`, `finance_approval` | Pengurus | 0078, 0085, 0091, 0105 | Dasbor pengurus (Beranda untuk warga) |
 
 ---
 
 ## 12. Tes dan cara menguji
 
-- pgTAP: `supabase/tests/75_onboarding_pengurus_tanpa_gantung_test.sql` (aturan satu rumah satu pengurus, batal, tolak, kedaluwarsa, notifikasi, hapus akun), `41_ab01_committee_invite_approval_test.sql`, `23_pending_registrant_flow_test.sql`, `57_ab09_registration_limits_test.sql`, `52_ab14_guard_link_confirmation_test.sql`, `49_ab11_pos_pairing_approval_test.sql`, `40_committee_handover_v2_test.sql`, `67_ab21_committee_removal_test.sql`. `76_audit_log_terbaca_test.sql` (riwayat perubahan tanpa catatan ganda, nama pelaku, HP disamarkan), `77_peringatan_rumah_ganda_pengurus_test.sql` (daftar rumah ganda, hanya baca, hanya pengurus inti). Jalankan `bash tool/sql_test/run.sh`.
-- Flutter: `test/ui/audit_log_format_test.dart` (tampilan riwayat perubahan), `test/onboarding/onboarding_pengurus_tanpa_gantung_test.dart` (kartu Setujui muncul sendiri, dialog rumah sudah dipakai, batal dari layar menunggu, pesan, notifikasi), `test/onboarding/peringatan_rumah_ganda_test.dart` (kartu rumah ganda di dasbor), `test/onboarding/tahap2_invites_test.dart`, `test/data/ab01_ab05_security_gateway_test.dart`.
+- pgTAP: `supabase/tests/75_onboarding_pengurus_tanpa_gantung_test.sql` (aturan satu rumah satu pengurus, batal, tolak, kedaluwarsa, notifikasi, hapus akun), `41_ab01_committee_invite_approval_test.sql`, `23_pending_registrant_flow_test.sql`, `57_ab09_registration_limits_test.sql`, `52_ab14_guard_link_confirmation_test.sql`, `49_ab11_pos_pairing_approval_test.sql`, `40_committee_handover_v2_test.sql`, `67_ab21_committee_removal_test.sql`. `76_audit_log_terbaca_test.sql` (riwayat perubahan tanpa catatan ganda, nama pelaku, HP disamarkan), `77_peringatan_rumah_ganda_pengurus_test.sql` (daftar rumah ganda, hanya baca, hanya pengurus inti). Pendaftaran warga: `93_pendaftaran_warga_tanpa_buntu_test.sql`, `94_celah_pendaftaran_rumah_test.sql`, `95_keluarkan_warga_dari_rumah_test.sql`. Jalankan `bash tool/sql_test/run.sh`.
+- Flutter: `test/ui/audit_log_format_test.dart` (tampilan riwayat perubahan), `test/onboarding/onboarding_pengurus_tanpa_gantung_test.dart` (kartu Setujui muncul sendiri, dialog rumah sudah dipakai, batal dari layar menunggu, pesan, notifikasi), `test/onboarding/peringatan_rumah_ganda_test.dart` (kartu rumah ganda di dasbor), `test/onboarding/pendaftaran_warga_tanpa_buntu_test.dart` (formulir, layar menunggu, notifikasi, dan jalan ke Beranda), `test/ui/status_penghuni_rumah_test.dart` (status penghuni dan tombol Keluarkan), `test/onboarding/tahap2_invites_test.dart`, `test/data/ab01_ab05_security_gateway_test.dart`.
 - HP fisik: `docs/panduan-uji-hp-fisik.md`. Skenario wajib untuk defect ini:
   1. Ketua membuka dasbor, lalu calon pengurus membuka link di HP lain. Tanpa menyentuh HP ketua, kartu "Menunggu persetujuan Anda" muncul dan angka "Perlu tindakan" bertambah.
   2. Calon mengisi rumah ketua. Dialog "Rumah ini sudah punya pengurus" muncul, link tetap bisa dipakai setelah rumah dibetulkan.
@@ -707,4 +751,4 @@ Keputusan yang diambil saat 0118 dibuat, dengan pilihan paling aman. **Perlu dik
 | 25 Des 2026 | Migrasi `0140` & aplikasi (UC-07): kode komplek tidak tampil di formulir warga, blok dan nomor otomatis huruf kapital, pesan error tidak terpotong, pertanyaan status diperjelas, izin notifikasi diminta saat mendaftar, notifikasi `registration_received`, push keputusan dikirim dengan prioritas tinggi, dan warga yang sudah diterima selalu langsung ke Beranda (link lama, link kedaluwarsa, ketuk notifikasi, atau aplikasi dibuka lagi). |
 | 25 Des 2026 | Migrasi `0141` & aplikasi: celah pendaftaran rumah ditutup (rumah gabungan, "Blok F", status rumah sewa, pembatalan, pengingat pengurus inti, layar menunggu yang macet). Formulir pengurus dan "Rumah saya" memakai dua pertanyaan yang sama dengan formulir warga (`HouseRoleFields`), jadi pengurus yang menyewakan rumahnya tercatat sebagai pemilik. |
 | 25 Des 2026 | `0141` putaran kedua: layar status untuk warga lama, kartu rumah di Beranda, pengajuan penyewa dan rumah pengurus mengabari pengurus inti, perpanjangan sewa, persetujuan bersamaan, "BLOK F" pada aturan satu rumah satu pengurus. |
-| 25 Des 2026 | Migrasi `0142` & aplikasi: pengurus inti bisa mengeluarkan warga yang pindah atau salah disetujui. |
+| 25 Des 2026 | Migrasi `0142` & aplikasi: pengurus inti bisa mengeluarkan warga yang pindah atau salah disetujui (UC-16). Dokumen dicocokkan ulang dengan kode: UC-09 ditulis ulang, celah H11 (selesai di `0137`) dan H17 (periode iuran) ditutup, tabel notifikasi diperbarui. |

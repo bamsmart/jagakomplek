@@ -17,7 +17,7 @@ Patroli satpam terpantau, iuran tercatat, warga tenang
 | [`docs/desain/screens/`](docs/desain/screens/) | 98 layar desain UI: `P..` web admin pengurus, `S..` aplikasi satpam, `W..` aplikasi warga |
 | [`docs/desain/canvas.json`](docs/desain/canvas.json) | Susunan kanvas desain |
 | [`docs/rancangan/Rancangan-Aplikasi-Komplek.md`](docs/rancangan/Rancangan-Aplikasi-Komplek.md) | Dokumen rancangan lengkap (isinya sama dengan bagian *Rancangan aplikasi* di README ini, per 20 Des 2026) |
-| [`docs/usecase/Onboarding.md`](docs/usecase/Onboarding.md) | Use case onboarding lengkap: komplek baru, undangan dan persetujuan pengurus, warga, satpam, HP Pos, hapus akun, dan alur yang belum tertutup |
+| [`docs/usecase/Onboarding.md`](docs/usecase/Onboarding.md) | Use case onboarding lengkap: komplek baru, undangan dan persetujuan pengurus, warga dan penyewa, mengeluarkan warga, satpam, HP Pos, hapus akun, dan alur yang belum tertutup |
 | [`docs/usecase/Pergantian_pengurus.md`](docs/usecase/Pergantian_pengurus.md) | Use case pergantian pengurus dan serah terima jabatan (Tahap 1–5) |
 | [`docs/usecase/Absen_satpam.md`](docs/usecase/Absen_satpam.md) | Use case absen satpam: masuk shift, titik lokasi absen, izin sekali pakai, akhiri shift, dan pencegahan kecurangan |
 | [`docs/tasklist-security-abuse.md`](docs/tasklist-security-abuse.md) | Daftar celah penyalahgunaan AB-01 sampai AB-31, perbaikan, dan status PR-nya |
@@ -181,9 +181,9 @@ Nilai secret tidak pernah ditampilkan di log.
 
 ## Rancangan aplikasi
 
-Dec 8, 2026 · @Bams · diperbarui 20 Des 2026: serah terima jabatan v2 (migrasi `0078`), perbaikan keamanan AB-01 sampai AB-31 (migrasi `0079`–`0110`), pemindai QR patroli (`0098`), perapian keuangan/satpam/sinkronisasi (`0111`–`0117`), onboarding pengurus tanpa gantung & audit log terbaca (`0118`–`0121`), cron & FCM instan (`0122`–`0123`), kode unik penanda (`0124`), ubah nama perumahan (`0125`), lokalisasi 5 bahasa, sanitasi & hardening kode, serta rilis Android lewat tag. Ringkasan aturan keamanan ada di [Keamanan dan pembatasan penyalahgunaan](#keamanan-dan-pembatasan-penyalahgunaan).
+Dec 8, 2026 · @Bams · diperbarui 20 Des 2026: serah terima jabatan v2 (migrasi `0078`), perbaikan keamanan AB-01 sampai AB-31 (migrasi `0079`–`0110`), pemindai QR patroli (`0098`), perapian keuangan/satpam/sinkronisasi (`0111`–`0117`), onboarding pengurus tanpa gantung & audit log terbaca (`0118`–`0121`), cron & FCM instan (`0122`–`0123`), kode unik penanda (`0124`), ubah nama perumahan (`0125`), pendaftaran warga tanpa buntu dan pengurus bisa mengeluarkan warga (`0140`–`0142`, 25 Des 2026), lokalisasi 5 bahasa, sanitasi & hardening kode, serta rilis Android lewat tag. Ringkasan aturan keamanan ada di [Keamanan dan pembatasan penyalahgunaan](#keamanan-dan-pembatasan-penyalahgunaan).
 
-> **Status kode.** Dokumen ini mengikuti `main` per 20 Des 2026 (migrasi `0001`–`0125`, seluruh AB-01 sampai AB-31 termasuk PR #55 sudah masuk di `main`). Fitur yang belum dibuat ditandai **belum dibuat**.
+> **Status kode.** Dokumen ini mengikuti `main` per 20 Des 2026 (migrasi `0001`–`0125`, seluruh AB-01 sampai AB-31 termasuk PR #55 sudah masuk di `main`). Bagian pendaftaran warga mengikuti migrasi `0140`–`0142` (25 Des 2026). Fitur yang belum dibuat ditandai **belum dibuat**.
 
 ### Ringkasan
 
@@ -312,17 +312,23 @@ Status rumah (diubah hanya oleh pengurus, tercatat siapa yang mengubah):
 Alur pendaftaran:
 
 1. Pengurus membagikan **satu link undangan warga** (atau poster QR) ke grup WhatsApp. Daftar rumah tidak perlu diisi dulu.
-2. Warga pasang aplikasi, buka link, masuk dengan akun Google, mengisi nomor HP untuk kontak, **mengetik blok dan nomor rumahnya sendiri**, lalu memilih status: pemilik, penyewa, atau keluarga. Aplikasi memberi tahu kalau rumah itu sudah ada di daftar atau belum.
+2. Warga pasang aplikasi, buka link, masuk dengan akun Google, mengisi nomor HP untuk kontak, **mengetik blok dan nomor rumahnya sendiri**, lalu menjawab **Anda di rumah ini sebagai** (pemilik, penyewa, atau keluarga) dan **Siapa yang menempati rumah ini?** (tidak ditanyakan kepada penyewa; rumahnya selalu tercatat disewa). Kode komplek dari link tidak tampil di formulir. Aplikasi memberi tahu kalau rumah itu sudah ada di daftar atau belum.
 3. Pengurus cukup mengetuk **Setujui** supaya orang luar tidak bisa masuk. Kalau rumahnya belum ada di daftar, rumah itu **dibuat otomatis** saat disetujui, lengkap dengan kode unik 3 digit untuk nominal transfer dan tagihan mulai bulan berjalan.
 4. Daftar rumah bisa juga diimpor dari Excel, tetapi ini opsional (item opsional di kartu Kesiapan komplek).
 
 Penyewa:
 
-- Pemilik bisa mengundang penyewanya dari aplikasi (kirim link undangan lewat WhatsApp), atau penyewa daftar sendiri lalu pemilik atau pengurus mengonfirmasi.
-- Masa sewa dicatat (tanggal mulai dan selesai, opsional). Saat sewa berakhir, pemilik atau pengurus menonaktifkan akun penyewa; data rumah dan riwayat bayar tetap aman.
+- Pemilik (atau pengurus) mengajukan penyewa lewat menu **Daftarkan penyewa**. Setelah pengurus inti menyetujui, pemilik mendapat kabar berisi kode komplek, lalu penyewa memasang aplikasi dan mendaftar sendiri dengan nomor HP yang sama. Penyewa juga bisa langsung mendaftar sendiri tanpa diajukan pemilik. Keduanya disetujui pengurus inti.
+- Tanggal akhir sewa dicatat (opsional). Mengajukan lagi penyewa yang sudah tinggal berarti memperpanjang sewanya. Saat penyewa pindah, pengurus inti mengeluarkannya dari rumah; data rumah dan riwayat bayar tetap aman.
 - Pemilik tetap bisa melihat tagihan rumahnya walau sedang disewakan. Siapa pun penghuninya bisa membayar.
 
-Satu rumah bisa punya beberapa akun (misalnya suami dan istri) yang terhubung ke rumah yang sama.
+Satu rumah bisa punya beberapa akun (misalnya suami dan istri) yang terhubung ke rumah yang sama. Status tiap orang (Pemilik, Penyewa, Keluarga) tampil di samping namanya di daftar dan detail rumah pengurus serta di Profil. Anggota keluarga pengurus tidak ikut mendapat menu pengurus; akses itu melekat pada akun yang memegang jabatan.
+
+Mengeluarkan warga (`0142`):
+
+- Kalau ada yang pindah atau salah disetujui, pengurus inti membuka detail rumah, menekan **Keluarkan** di samping namanya, dan menulis alasan. Pengurus tidak bisa mengeluarkan dirinya sendiri.
+- Tagihan, riwayat bayar, dan status rumah tidak berubah. Kalau rumahnya jadi kosong, pengurus mengubah statusnya sendiri.
+- Orang yang tidak punya rumah lain, jabatan, atau tugas satpam di komplek itu kehilangan akses, melihat alasannya, dan bisa mendaftar lagi.
 
 #### Ubah profil sendiri
 
@@ -1614,7 +1620,7 @@ Bagian ini merangkum aturan yang ditambahkan untuk menutup celah penyalahgunaan 
 #### Akun, pendaftaran, dan komplek baru
 
 - **Akun anonim** hanya dipakai HP Pos. Server menolak akun anonim untuk pendaftaran warga, pembuatan komplek, dan undangan pengurus (AB-03, migrasi `0081`).
-- **Pendaftaran warga** paling banyak 3 per akun per hari; pendaftaran yang ditolak pengurus tidak dihitung. Ketua menerima paling banyak satu notifikasi pendaftaran per 15 menit. Orang yang mendaftar sebagai pemilik rumah yang sudah punya pemilik perlu disetujui dua pengurus inti, dan pemilik lama diberi tahu (AB-09, `0095`).
+- **Pendaftaran warga** paling banyak 3 per akun per hari; pendaftaran yang ditolak pengurus tidak dihitung. Semua pengurus inti diberi tahu, paling banyak satu notifikasi pendaftaran per 15 menit, dan diingatkan tiap 3 hari selama masih ada pendaftaran yang belum diputuskan lebih dari sehari (`0141`). Orang yang mendaftar sebagai pemilik rumah yang sudah punya pemilik perlu disetujui dua pengurus inti, dan pemilik lama diberi tahu (AB-09, `0095`).
 - **Komplek baru** paling banyak 3 per jaringan internet per hari dan 50 per hari di seluruh aplikasi. Komplek yang 30 hari tidak dipakai (hanya pendiri dan paling banyak 1 rumah) tidak dibuatkan tagihan bulanan sampai dipakai lagi (AB-20, `0104`). Batas per jaringan hanya aktif kalau fungsi `firebase-set-claims` bisa membaca alamat IP pengguna.
 - **Hapus akun** mengikuti aturan berhenti jadi pengurus: pengurus yang masih memegang jabatan tidak bisa menghapus akunnya untuk melewati aturan itu (AB-29, `0085`).
 
@@ -1827,9 +1833,9 @@ Item opsional bisa ditandai **Lewati** (pilihannya tersimpan di server, sama di 
 #### Warga dari daftar sampai Beranda
 
 1. Warga membuka link komplek, menerima undangan (atau menolaknya), masuk dengan Google, dan mengisi form daftar rumah. Email diambil dari akun Google. Satu akun hanya boleh punya satu pengajuan yang menunggu.
-2. Layar **Menunggu persetujuan** punya tombol **Cek status** dan tombol tutup yang mengeluarkan akun (supaya bisa ganti akun), memeriksa sendiri saat aplikasi dibuka kembali, dan pindah sendiri setelah disetujui. Notifikasi dikirim saat disetujui atau ditolak.
+2. Saat mengetuk kirim, HP meminta izin notifikasi, lalu warga menerima notifikasi bahwa pendaftarannya sudah masuk. Layar **Menunggu persetujuan** punya tombol **Cek status** dan tombol tutup yang mengeluarkan akun (supaya bisa ganti akun), memeriksa sendiri tiap 15 detik dan saat aplikasi dibuka kembali, dan pindah sendiri setelah disetujui. Notifikasi juga dikirim saat disetujui atau ditolak.
 3. Kalau ditolak, layar menampilkan alasan dari pengurus dan tombol **Perbaiki dan ajukan ulang**.
-4. Setelah disetujui, halaman **Lengkapi data diri** muncul sekali: kontak darurat dan pengingat WA (opsional). Ganti nomor WA dikirim sebagai pengajuan ke pengurus dan muncul di kartu **Permintaan ganti nomor WA** milik ketua dan sekretaris. Halaman ini hanya wajib bila ada data wajib yang masih kosong.
+4. Setelah disetujui, warga langsung masuk Beranda, juga kalau ia membuka lagi link undangan lama, link yang sudah diganti, atau mengetuk notifikasinya. Halaman **Lengkapi data diri** (kontak darurat dan pengingat WA, opsional) hanya muncul bila nama atau nomor HP masih kosong. Ganti nomor WA dikirim sebagai pengajuan ke pengurus dan muncul di kartu **Permintaan ganti nomor WA** milik ketua dan sekretaris.
 5. Warga sampai di Beranda dengan tagihan bulan berjalan.
 
 Kalau link warga tersebar ke orang yang tidak berhak, ketua bisa menekan **Ganti kode komplek** di lembar Undang warga. Link dan poster lama langsung tidak berlaku; pendaftaran yang sudah masuk tetap ada.
