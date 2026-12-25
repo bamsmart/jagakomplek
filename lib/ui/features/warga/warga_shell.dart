@@ -255,11 +255,28 @@ class WargaShell extends StatelessWidget {
               // Tab pages get a larger title; pushed pages keep 18pt beside
               // the round back button.
               titleSpacing: showBackButton ? 4 : 16,
-              toolbarHeight: adaptiveToolbarHeight(
-                MediaQuery.textScalerOf(context),
-                base: showBackButton ? kToolbarHeight : 60,
-                fontSize: 20,
-              ),
+              toolbarHeight: showBackButton
+                  ? adaptiveToolbarHeight(
+                      MediaQuery.textScalerOf(context),
+                      fontSize: 20,
+                    )
+                  : HeaderBand.toolbarHeight(context),
+              // Clipped to the bar: the flower is taller than it, and the bar
+              // is painted over the page.
+              flexibleSpace: onBand
+                  ? ClipRRect(
+                      borderRadius: overlapsHeader
+                          ? BorderRadius.zero
+                          : HeaderBand.bottomRadius,
+                      child: Stack(
+                        children: <Widget>[
+                          BrandRingsMotif.headerBand(
+                            bandTop: MediaQuery.paddingOf(context).top,
+                          ),
+                        ],
+                      ),
+                    )
+                  : null,
               title: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[

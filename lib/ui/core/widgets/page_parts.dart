@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
@@ -96,6 +97,13 @@ abstract final class HeaderBand {
       AppThemeController.instance.variant.isKawungFamily &&
       MediaQuery.sizeOf(context).width < AppSpacing.tabletBreakpoint;
 
+  /// Height of the app bar of a resident tab page, below the status bar.
+  static double toolbarHeight(BuildContext context) => adaptiveToolbarHeight(
+    MediaQuery.textScalerOf(context),
+    base: 60,
+    fontSize: 20,
+  );
+
   static const BorderRadius bottomRadius = BorderRadius.vertical(
     bottom: Radius.circular(_radius),
   );
@@ -146,11 +154,15 @@ class HeaderBandOverlap extends StatelessWidget {
                     color: AppColors.panel,
                     borderRadius: HeaderBand.bottomRadius,
                   ),
-                  child: header == null
-                      ? null
-                      : const Stack(
-                          children: <Widget>[BrandRingsMotif(headerBand: true)],
-                        ),
+                  child: Stack(
+                    children: <Widget>[
+                      BrandRingsMotif.headerBand(
+                        bandTop: header == null
+                            ? -HeaderBand.toolbarHeight(context)
+                            : 0,
+                      ),
+                    ],
+                  ),
                 ),
               ),
               top,

@@ -5,6 +5,7 @@ import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/main.dart';
 import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
+import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
 void main() {
@@ -99,5 +100,24 @@ void main() {
     final cash = find.byKey(const ValueKey<String>('quick_kas'));
     expect(top(cash), greaterThan(top(pay)));
     expect(top(find.textContaining('Tamu diizinkan')), greaterThan(top(cash)));
+  });
+
+  testWidgets('every tab page carries the flower on its header', (
+    tester,
+  ) async {
+    final nav = await open(tester);
+    final flower = find.byWidgetPredicate(
+      (w) => w is BrandRingsMotif && w.headerBand,
+    );
+    for (final route in <AppRoute>[
+      AppRoute.wargaHome,
+      AppRoute.wargaTagihan,
+      AppRoute.wargaKeluhan,
+      AppRoute.wargaProfil,
+    ]) {
+      nav.go(route);
+      await tester.pumpAndSettle();
+      expect(flower, findsWidgets, reason: route.path);
+    }
   });
 }
