@@ -15,11 +15,12 @@ void main() {
   Future<AppNavigationController> open(
     WidgetTester tester, {
     double width = 390,
+    double height = 1500,
     AppThemeVariant variant = AppThemeVariant.hijau,
   }) async {
     AppThemeController.instance.debugSet(variant);
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = Size(width, 1500);
+    tester.view.physicalSize = Size(width, height);
     addTearDown(tester.view.reset);
     final nav = AppNavigationController();
     await tester.pumpWidget(
@@ -62,10 +63,24 @@ void main() {
         tester.getTopLeft(find.byKey(ValueKey<String>(key))).dy;
     final order = <double>[
       top('home_bayar_btn'),
-      top('home_emergency_button'),
-      top('home_announcements'),
       top('quick_kas'),
+      top('home_announcements'),
+      top('home_emergency_button'),
     ];
     expect(order, orderedEquals(<double>[...order]..sort()));
+  });
+
+  testWidgets('the alarm stays in reach above the bottom bar', (tester) async {
+    await open(tester, height: 700);
+    final alarm = find.byKey(const ValueKey<String>('home_emergency_button'));
+    final before = tester.getRect(alarm);
+    final bar = tester.getRect(find.byType(NavigationBar));
+    expect(before.bottom, lessThanOrEqualTo(bar.top));
+    await tester.drag(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, -500),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getRect(alarm), before);
   });
 }

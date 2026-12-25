@@ -487,7 +487,6 @@ final class AppTheme {
     final display = shape.displayFont;
     final isSign =
         AppThemeController.instance.variant == AppThemeVariant.papanPos;
-    final isBand = AppThemeController.instance.variant.isKawungFamily;
     final borderW = shape.cardBorderWidth;
 
     TextStyle headline(double size) => TextStyle(
@@ -737,11 +736,11 @@ final class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: shape.inkOutline || isBand ? 74 : 66,
+        height: shape.inkOutline ? 74 : 66,
         elevation: 0,
         backgroundColor: isSign ? AppColors.darkInk : AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: shape.inkOutline || isBand
+        indicatorColor: shape.inkOutline
             ? AppColors.action
             : Colors.transparent,
         indicatorShape: shape.cardRadius >= 16
@@ -757,12 +756,8 @@ final class AppTheme {
           IconThemeData?
         >{
           WidgetState.selected: IconThemeData(
-            size: isBand ? 24 : 26,
-            color: isSign
-                ? AppColors.accent
-                : isBand
-                ? AppColors.onAction
-                : AppColors.primary,
+            size: 26,
+            color: isSign ? AppColors.accent : AppColors.primary,
           ),
           WidgetState.any: IconThemeData(
             size: 24,

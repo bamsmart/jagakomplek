@@ -242,8 +242,16 @@ class WargaHomeView extends StatelessWidget {
 
     return WargaShell(
       nav: nav,
+      // Always within thumb reach, however far the page is scrolled.
+      bottomAction: HoldEmergencyButton(
+        key: const ValueKey<String>('home_emergency_button'),
+        onTriggered: () {
+          repository.triggerEmergency();
+          nav.push(AppRoute.wargaDarurat);
+        },
+      ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -258,23 +266,31 @@ class WargaHomeView extends StatelessWidget {
                   card,
                 ],
                 const SizedBox(height: 12),
+                // Tagihan and Lapor already live in the bottom bar, so the
+                // shortcuts only lead where the bar does not.
+                _ShortcutBoard(
+                  cashIdr: repository.bankAccounts.isEmpty
+                      ? null
+                      : repository.bankAccounts.fold<int>(
+                          0,
+                          (s, a) => s + a.balanceIdr,
+                        ),
+                  onCashTap: () => nav.push(AppRoute.wargaKas),
+                  onInfoTap: () => nav.push(AppRoute.wargaInfo),
+                  onRatingTap: hasGuardSchedule
+                      ? () => nav.push(AppRoute.wargaRating)
+                      : null,
+                ),
+                const SizedBox(height: 12),
                 CommitteeHandoverCard(
                   repository: repository,
                   successorOnly: true,
                 ),
-                // Security in one place: an empty post right above the alarm.
+                // Nobody at the post: more urgent than the announcements.
                 if (showGuardAlert) ...<Widget>[
                   GuardOnDutyCard(repository: repository),
                   const SizedBox(height: 12),
                 ],
-                HoldEmergencyButton(
-                  key: const ValueKey<String>('home_emergency_button'),
-                  onTriggered: () {
-                    repository.triggerEmergency();
-                    nav.push(AppRoute.wargaDarurat);
-                  },
-                ),
-                const SizedBox(height: 12),
                 HomeAnnouncementsCard(
                   repository: repository,
                   onSeeAll: () => nav.push(AppRoute.wargaPengumuman),
@@ -317,21 +333,6 @@ class WargaHomeView extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                 ],
-                // Tagihan and Lapor already live in the bottom bar, so the
-                // shortcuts only lead where the bar does not.
-                _ShortcutBoard(
-                  cashIdr: repository.bankAccounts.isEmpty
-                      ? null
-                      : repository.bankAccounts.fold<int>(
-                          0,
-                          (s, a) => s + a.balanceIdr,
-                        ),
-                  onCashTap: () => nav.push(AppRoute.wargaKas),
-                  onInfoTap: () => nav.push(AppRoute.wargaInfo),
-                  onRatingTap: hasGuardSchedule
-                      ? () => nav.push(AppRoute.wargaRating)
-                      : null,
-                ),
               ],
             ),
           ],
