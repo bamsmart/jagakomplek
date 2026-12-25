@@ -86,6 +86,7 @@ class CurrentGuardCard extends StatelessWidget {
     final isHolding = state.kind == GuardDisplayKind.previousGuardHolding;
     final nobodyAssigned = state.kind == GuardDisplayKind.noGuardAssigned;
     final hasPhone = state.phoneToCall.trim().isNotEmpty;
+    final missing = nobodyAssigned ? outlook.expected : null;
 
     // An empty post must catch the eye: tinted card with a red outline.
     return AppSurfaceCard(
@@ -145,159 +146,162 @@ class CurrentGuardCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
           ],
-          Row(
-            children: <Widget>[
-              if (isEmptyPost &&
-                  state.guardName == null &&
-                  state.guardPhotoBytes == null &&
-                  (state.guardPhotoUrl == null ||
-                      state.guardPhotoUrl!.trim().isEmpty))
-                Container(
-                  key: const Key('current_guard_portrait'),
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: AppColors.dangerCard,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.person_off_rounded,
-                    color: Colors.white,
-                    size: 24,
-                  ),
-                )
-              else
-                GuardPortrait(
-                  key: const Key('current_guard_portrait'),
-                  initials: state.guardInitials ?? 'POS',
-                  photoBytes: state.guardPhotoBytes,
-                  photoUrl: state.guardPhotoUrl,
-                  bucketName: state.guardPhotoBucket,
-                  fallbackBytes: state.guardProfilePhotoBytes,
-                  fallbackUrl: state.guardProfilePhotoUrl,
-                  size: 68,
-                  viewerTitle: state.guardName ?? 'Satpam bertugas',
-                  viewerSubtitle: state.guardPhotoCaption,
-                ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      state.guardName ??
-                          (isEmptyPost
-                              ? state.headline
-                              : 'Koordinator Keamanan'),
-                      style: TextStyle(
-                        fontFamily: AppTypography.displayFont,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.2,
-                        color: isEmptyPost ? AppColors.dangerText : null,
-                      ),
+          if (missing != null)
+            _MissingGuard(
+              headline: state.headline,
+              guard: missing,
+              shift: outlook.expectedSlot!.shiftConfig,
+              onCallTap: hasPhone ? onCallTap : null,
+            )
+          else
+            Row(
+              children: <Widget>[
+                if (isEmptyPost &&
+                    state.guardName == null &&
+                    state.guardPhotoBytes == null &&
+                    (state.guardPhotoUrl == null ||
+                        state.guardPhotoUrl!.trim().isEmpty))
+                  Container(
+                    key: const Key('current_guard_portrait'),
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: AppColors.dangerCard,
+                      shape: BoxShape.circle,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      state.kind == GuardDisplayKind.gracePeriodTransition
-                          ? 'Pos kosong · ${state.subtitle}'
-                          : nobodyAssigned
-                          ? context.l10n.securityCoordinator
-                          : state.subtitle,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: AppColors.textSecondary,
-                        fontFeatures: AppTypography.tabular,
-                      ),
+                    child: const Icon(
+                      Icons.person_off_rounded,
+                      color: Colors.white,
+                      size: 24,
                     ),
-                    if (hasPhone)
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          AppInputValidators.formatIndonesianPhone(
-                            state.phoneToCall,
-                          ),
-                          style: AppTypography.mono(),
+                  )
+                else
+                  GuardPortrait(
+                    key: const Key('current_guard_portrait'),
+                    initials: state.guardInitials ?? 'POS',
+                    photoBytes: state.guardPhotoBytes,
+                    photoUrl: state.guardPhotoUrl,
+                    bucketName: state.guardPhotoBucket,
+                    fallbackBytes: state.guardProfilePhotoBytes,
+                    fallbackUrl: state.guardProfilePhotoUrl,
+                    size: 68,
+                    viewerTitle: state.guardName ?? 'Satpam bertugas',
+                    viewerSubtitle: state.guardPhotoCaption,
+                  ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        state.guardName ??
+                            (isEmptyPost
+                                ? state.headline
+                                : 'Koordinator Keamanan'),
+                        style: TextStyle(
+                          fontFamily: AppTypography.displayFont,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.2,
+                          color: isEmptyPost ? AppColors.dangerText : null,
                         ),
                       ),
-                    // Only a fresh check-in selfie gets a caption: it tells
-                    // residents the face was taken at the post today.
-                    if (state.guardPhotoCaption != null &&
-                        state.guardPhotoCaption!.startsWith('Foto masuk') &&
-                        isDecodableImageBytes(
-                          state.guardPhotoBytes,
-                        )) ...<Widget>[
-                      const SizedBox(height: 4),
-                      Row(
-                        children: <Widget>[
-                          Icon(
-                            Icons.verified_user_outlined,
-                            size: 13,
-                            color: AppColors.successText,
+                      const SizedBox(height: 2),
+                      Text(
+                        state.kind == GuardDisplayKind.gracePeriodTransition
+                            ? 'Pos kosong · ${state.subtitle}'
+                            : nobodyAssigned
+                            ? context.l10n.securityCoordinator
+                            : state.subtitle,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                          fontFeatures: AppTypography.tabular,
+                        ),
+                      ),
+                      if (hasPhone)
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            AppInputValidators.formatIndonesianPhone(
+                              state.phoneToCall,
+                            ),
+                            style: AppTypography.mono(),
                           ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              state.guardPhotoCaption!,
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.successText,
+                        ),
+                      // Only a fresh check-in selfie gets a caption: it tells
+                      // residents the face was taken at the post today.
+                      if (state.guardPhotoCaption != null &&
+                          state.guardPhotoCaption!.startsWith('Foto masuk') &&
+                          isDecodableImageBytes(
+                            state.guardPhotoBytes,
+                          )) ...<Widget>[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: <Widget>[
+                            Icon(
+                              Icons.verified_user_outlined,
+                              size: 13,
+                              color: AppColors.successText,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                state.guardPhotoCaption!,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.successText,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              if (hasPhone) ...<Widget>[
-                const SizedBox(width: 8),
-                Tooltip(
-                  message:
-                      '${state.phoneLabel} (${AppInputValidators.formatIndonesianPhone(state.phoneToCall)})',
-                  child: AppPressable(
-                    key: const ValueKey<String>('guard_call_btn'),
-                    onTap: onCallTap,
-                    borderRadius: BorderRadius.circular(AppSpacing.r(12)),
-                    child: Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: isEmptyPost
-                            ? AppColors.dangerCard
-                            : AppColors.action,
-                        borderRadius: BorderRadius.circular(AppSpacing.r(12)),
-                        border: AppSpacing.inkOutline,
-                      ),
-                      child: Icon(
-                        Icons.call_rounded,
-                        color: isEmptyPost ? Colors.white : AppColors.onAction,
-                        size: 22,
+                if (hasPhone) ...<Widget>[
+                  const SizedBox(width: 8),
+                  Tooltip(
+                    message:
+                        '${state.phoneLabel} (${AppInputValidators.formatIndonesianPhone(state.phoneToCall)})',
+                    child: AppPressable(
+                      key: const ValueKey<String>('guard_call_btn'),
+                      onTap: onCallTap,
+                      borderRadius: BorderRadius.circular(AppSpacing.r(12)),
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: isEmptyPost
+                              ? AppColors.dangerCard
+                              : AppColors.action,
+                          borderRadius: BorderRadius.circular(AppSpacing.r(12)),
+                          border: AppSpacing.inkOutline,
+                        ),
+                        child: Icon(
+                          Icons.call_rounded,
+                          color: isEmptyPost
+                              ? Colors.white
+                              : AppColors.onAction,
+                          size: 22,
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ],
-            ],
-          ),
-          if (isEmptyPost && outlook.expected != null) ...<Widget>[
-            const SizedBox(height: 14),
-            _ExpectedGuard(
-              guard: outlook.expected!,
-              shift: outlook.expectedSlot!.shiftConfig,
             ),
-          ],
           if (outlook.previous != null || outlook.next != null) ...<Widget>[
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             Divider(
               height: 1,
               color: isEmptyPost
                   ? AppColors.dangerBorder.withAlpha(70)
                   : AppColors.border,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             _BeforeAndAfter(outlook),
           ],
         ],
@@ -306,59 +310,95 @@ class CurrentGuardCard extends StatelessWidget {
   }
 }
 
-/// The guard the schedule names for this moment, while the post is empty.
-class _ExpectedGuard extends StatelessWidget {
-  const _ExpectedGuard({required this.guard, required this.shift});
+/// Nobody at the post, though the schedule names a guard: who it should be,
+/// and whom to call about it.
+class _MissingGuard extends StatelessWidget {
+  const _MissingGuard({
+    required this.headline,
+    required this.guard,
+    required this.shift,
+    required this.onCallTap,
+  });
 
+  final String headline;
   final GuardProfile guard;
   final ShiftConfig shift;
 
+  /// Null while the complex has no coordinator number.
+  final VoidCallback? onCallTap;
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      key: const ValueKey<String>('guard_expected_now'),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSpacing.r(14)),
-        border: AppSpacing.inkOutline,
-      ),
-      child: Row(
-        children: <Widget>[
-          GuardPortrait(
-            initials: guard.initials,
-            photoBytes: guard.photoBytes,
-            photoUrl: guard.photoUrl,
-            bucketName: 'avatars',
-            size: 56,
-            viewerTitle: guard.fullName,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  context.l10n.gdExpected,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.dangerText,
-                  ),
-                ),
-                Text(
-                  guard.fullName,
-                  style: AppTypography.title(17, weight: FontWeight.w700),
-                ),
-                Text(
-                  'Shift ${shift.label.toLowerCase()} · ${shift.timeRangeLabel}',
-                  style: _quietStyle,
-                ),
-              ],
+    final onCall = onCallTap;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          key: const ValueKey<String>('guard_expected_now'),
+          children: <Widget>[
+            GuardPortrait(
+              key: const Key('current_guard_portrait'),
+              initials: guard.initials,
+              photoBytes: guard.photoBytes,
+              photoUrl: guard.photoUrl,
+              bucketName: 'avatars',
+              size: 56,
+              viewerTitle: guard.fullName,
             ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    headline,
+                    style: TextStyle(
+                      fontFamily: AppTypography.displayFont,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                      color: AppColors.dangerText,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    context.l10n.gdExpected(guard.fullName),
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    'Shift ${shift.label.toLowerCase()} · ${shift.timeRangeLabel}',
+                    style: _quietStyle,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (onCall != null) ...<Widget>[
+          const SizedBox(height: 12),
+          // Named in full: beside the guard's face a bare phone icon would
+          // seem to call the guard.
+          FilledButton.icon(
+            key: const ValueKey<String>('guard_call_btn'),
+            onPressed: onCall,
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.dangerCard,
+              foregroundColor: Colors.white,
+              minimumSize: const Size(0, 48),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.r(12)),
+                side: AppSpacing.inkOutline?.top ?? BorderSide.none,
+              ),
+            ),
+            icon: const Icon(Icons.call_rounded, size: 20),
+            label: Text(context.l10n.gdCallCoordinator),
           ),
         ],
-      ),
+      ],
     );
   }
 }

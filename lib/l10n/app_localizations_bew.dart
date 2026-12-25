@@ -289,9 +289,6 @@ class AppLocalizationsBew extends AppLocalizations {
   }
 
   @override
-  String get viewStatusLink => 'Liat status';
-
-  @override
   String get payNow => 'Bayar sekarang nyok';
 
   @override
@@ -4764,7 +4761,12 @@ class AppLocalizationsBew extends AppLocalizations {
   }
 
   @override
-  String get gdExpected => 'Harusnye jaga';
+  String gdExpected(String name) {
+    return 'Harusnye $name';
+  }
+
+  @override
+  String get gdCallCoordinator => 'Telpon koordinator keamanan';
 
   @override
   String get gdPrevious => 'Sebelonnye';

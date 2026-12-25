@@ -14,7 +14,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// text in it, and step aside when the words need the room.
 void main() {
   const amount = ValueKey<String>('home_hero_amount');
-  const subtitle = ValueKey<String>('home_hero_subtitle');
   const pill = ValueKey<String>('home_month_status_pill');
   const progress = ValueKey<String>('home_all_houses_progress');
   const bell = ValueKey<String>('home_announcement_bell');
@@ -65,13 +64,15 @@ void main() {
       await pumpHome(tester, width: width);
 
       final scene = tester.getRect(find.byType(HouseScene));
-      for (final key in <Key>[amount, subtitle, pill, progress]) {
+      for (final key in <Key>[amount, pill, progress]) {
         expect(
           scene.overlaps(tester.getRect(find.byKey(key))),
           isFalse,
           reason: '$key tertimpa gambar',
         );
       }
+      // The paid houses fill the room beside the drawing, not a row below it.
+      expect(tester.getRect(find.byKey(progress)).top, lessThan(scene.bottom));
       // Greeting and bell come first, on their own.
       expect(
         tester.getRect(find.byKey(bell)).bottom,

@@ -143,7 +143,6 @@ class AppStrings {
       l10n.heroUnpaidSubtitle(unpaidCount);
   String housesPaidProgress(int paidCount, int activeHouseCount) =>
       l10n.housesPaidProgress(paidCount, activeHouseCount);
-  String get viewStatusLink => l10n.viewStatusLink;
   String get payNow => l10n.payNow;
   String get payShort => l10n.payShort;
   String get viewBillDetails => l10n.viewBillDetails;

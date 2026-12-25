@@ -288,9 +288,6 @@ class AppLocalizationsJv extends AppLocalizations {
   }
 
   @override
-  String get viewStatusLink => 'Deleng status';
-
-  @override
   String get payNow => 'Bayar saiki';
 
   @override
@@ -4773,7 +4770,12 @@ class AppLocalizationsJv extends AppLocalizations {
   }
 
   @override
-  String get gdExpected => 'Kudune jaga';
+  String gdExpected(String name) {
+    return 'Kudune $name';
+  }
+
+  @override
+  String get gdCallCoordinator => 'Telpon koordinator keamanan';
 
   @override
   String get gdPrevious => 'Sadurunge';

@@ -287,9 +287,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get viewStatusLink => 'View status';
-
-  @override
   String get payNow => 'Pay now';
 
   @override
@@ -4778,7 +4775,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get gdExpected => 'Should be on duty';
+  String gdExpected(String name) {
+    return 'Should be $name';
+  }
+
+  @override
+  String get gdCallCoordinator => 'Call the security coordinator';
 
   @override
   String get gdPrevious => 'Before';

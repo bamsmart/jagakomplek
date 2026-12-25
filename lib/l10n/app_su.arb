@@ -83,7 +83,6 @@
   "heroPendingSubtitle": "Bukti transfer anjeun nuju dicocogkeun sareng mutasi rekening.",
   "heroUnpaidSubtitle": "Bumi anjeun kalebet {unpaidCount} bumi anu teu acan bayar sasih ieu.",
   "housesPaidProgress": "{paidCount} tina {activeHouseCount} bumi parantos lunas",
-  "viewStatusLink": "Tingali status",
   "payNow": "Bayar ayeuna",
   "payShort": "Bayar",
   "viewBillDetails": "Tingali rincian tagihan",
@@ -1371,7 +1370,8 @@
   "cjMinutes": "{count} menit",
   "cjHours": "{count} jam",
   "cjDays": "{count} poé",
-  "gdExpected": "Kuduna jaga",
+  "gdExpected": "Kuduna {name}",
+  "gdCallCoordinator": "Telepon koordinator kaamanan",
   "gdPrevious": "Saméméhna",
   "gdNext": "Salajengna"
 }

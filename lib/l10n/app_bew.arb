@@ -83,7 +83,6 @@
   "heroPendingSubtitle": "Bukti transfer ente lagi dicocokin ame mutasi rekening.",
   "heroUnpaidSubtitle": "Rumah ente masuk {unpaidCount} rumah nyang belon bayar bulan ini.",
   "housesPaidProgress": "{paidCount} dari {activeHouseCount} rumah udeh lunas",
-  "viewStatusLink": "Liat status",
   "payNow": "Bayar sekarang nyok",
   "payShort": "Bayar",
   "viewBillDetails": "Liat rincian tagihan",
@@ -1371,7 +1370,8 @@
   "cjMinutes": "{count} menit",
   "cjHours": "{count} jam",
   "cjDays": "{count} hari",
-  "gdExpected": "Harusnye jaga",
+  "gdExpected": "Harusnye {name}",
+  "gdCallCoordinator": "Telpon koordinator keamanan",
   "gdPrevious": "Sebelonnye",
   "gdNext": "Abis ini"
 }

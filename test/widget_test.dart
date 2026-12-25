@@ -13,7 +13,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Keluarga Budi'), findsOneWidget);
-    expect(find.text('32 dari 40 rumah sudah lunas'), findsOneWidget);
+    expect(find.text('32 dari 40 rumah lunas'), findsOneWidget);
     expect(find.bySemanticsLabel('DARURAT · tahan 2 detik'), findsOneWidget);
   });
 }

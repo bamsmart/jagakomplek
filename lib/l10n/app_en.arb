@@ -83,7 +83,6 @@
   "heroPendingSubtitle": "Your transfer receipt is being matched with the bank statement.",
   "heroUnpaidSubtitle": "Your house is among {unpaidCount} houses with unpaid dues this month.",
   "housesPaidProgress": "{paidCount} of {activeHouseCount} houses paid",
-  "viewStatusLink": "View status",
   "payNow": "Pay now",
   "payShort": "Pay",
   "viewBillDetails": "View bill details",
@@ -1359,7 +1358,8 @@
   "cjMinutes": "{count} min",
   "cjHours": "{count} hr",
   "cjDays": "{count, plural, one{{count} day} other{{count} days}}",
-  "gdExpected": "Should be on duty",
+  "gdExpected": "Should be {name}",
+  "gdCallCoordinator": "Call the security coordinator",
   "gdPrevious": "Before",
   "gdNext": "Next"
 }
