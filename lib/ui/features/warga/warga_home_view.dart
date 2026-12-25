@@ -12,6 +12,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/hold_emergency_button.dart';
 import 'package:jaga_komplek/ui/core/widgets/house_scene.dart';
+import 'package:jaga_komplek/ui/core/widgets/house_street_meter.dart';
 import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/push_activation_card.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
@@ -112,13 +113,13 @@ class WargaHomeView extends StatelessWidget {
                   Flexible(
                     child: Text(
                       repository.currentUser.fullName,
-                      style: AppTypography.title(18),
+                      style: AppTypography.title(24),
                     ),
                   ),
                   const SizedBox(width: 2),
                   Icon(
                     Icons.chevron_right_rounded,
-                    size: 20,
+                    size: 24,
                     color: AppColors.textMuted,
                   ),
                 ],
@@ -159,8 +160,8 @@ class WargaHomeView extends StatelessWidget {
           nav.push(AppRoute.wargaPengumuman);
         },
         child: Container(
-          width: 44,
-          height: 44,
+          width: 48,
+          height: 48,
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
@@ -172,13 +173,13 @@ class WargaHomeView extends StatelessWidget {
             children: <Widget>[
               Icon(
                 Icons.notifications_none_rounded,
-                size: 20,
+                size: 24,
                 color: AppColors.textPrimary,
               ),
               if (unreadCount > 0)
                 Positioned(
-                  top: 8,
-                  right: 9,
+                  top: 10,
+                  right: 11,
                   child: Container(
                     width: 8,
                     height: 8,
@@ -208,13 +209,13 @@ class WargaHomeView extends StatelessWidget {
                 bell,
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             if (showReviewBanner) ...<Widget>[
               _LegacyReviewBanner(
                 deadline: repository.legacySettings.disputeDeadline,
                 onTap: () => nav.push(AppRoute.wargaTagihan),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
             ],
             if (ResidentHouseStatusCard.isNeeded(repository))
               ResidentHouseStatusCard(repository: repository, nav: nav)
@@ -232,41 +233,28 @@ class WargaHomeView extends StatelessWidget {
                 onPayTap: () => nav.push(AppRoute.wargaBayar),
                 onProgressTap: () => nav.push(AppRoute.wargaStatusRumah),
               ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             // Tagihan and Lapor already live in the bottom bar, so the
             // shortcuts only lead where the bar does not.
-            AppSurfaceCard(
-              padding: EdgeInsets.zero,
-              child: Row(
-                children: <Widget>[
-                  _QuickTile(
-                    key: const ValueKey<String>('quick_kas'),
-                    icon: Icons.account_balance_wallet_outlined,
-                    label: AppStrings.current.quickTileCash,
-                    onTap: () => nav.push(AppRoute.wargaKas),
-                  ),
-                  _QuickTile(
-                    key: const ValueKey<String>('quick_info'),
-                    icon: Icons.info_outline_rounded,
-                    label: AppStrings.current.quickTileInfo,
-                    onTap: () => nav.push(AppRoute.wargaInfo),
-                  ),
-                  if (hasGuardSchedule)
-                    _QuickTile(
-                      key: const ValueKey<String>('quick_rating'),
-                      icon: Icons.star_outline_rounded,
-                      label: AppStrings.current.quickTileRating,
-                      onTap: () => nav.push(AppRoute.wargaRating),
+            _ShortcutBoard(
+              cashIdr: repository.bankAccounts.isEmpty
+                  ? null
+                  : repository.bankAccounts.fold<int>(
+                      0,
+                      (s, a) => s + a.balanceIdr,
                     ),
-                ],
-              ),
+              onCashTap: () => nav.push(AppRoute.wargaKas),
+              onInfoTap: () => nav.push(AppRoute.wargaInfo),
+              onRatingTap: hasGuardSchedule
+                  ? () => nav.push(AppRoute.wargaRating)
+                  : null,
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             HomeAnnouncementsCard(
               repository: repository,
               onSeeAll: () => nav.push(AppRoute.wargaPengumuman),
             ),
-            const PushOptInBanner(margin: EdgeInsets.only(bottom: 10)),
+            const PushOptInBanner(margin: EdgeInsets.only(bottom: 12)),
             if (repository
                 .entrustedHousesForHouse(house.id)
                 .any((e) => e.isActiveOn(repository.nowWib))) ...<Widget>[
@@ -299,17 +287,17 @@ class WargaHomeView extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
             ],
             CommitteeHandoverCard(repository: repository, successorOnly: true),
             // Nobody at the post: the guard card comes back as an alert,
             // with a waiting guest inside it.
             if (showGuardAlert) ...<Widget>[
               GuardOnDutyCard(repository: repository, guest: guestCard),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
             ] else if (guestCard != null) ...<Widget>[
               guestCard,
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
             ],
             HoldEmergencyButton(
               key: const ValueKey<String>('home_emergency_button'),
@@ -368,7 +356,9 @@ class _DuesHeroCard extends StatelessWidget {
         ? AppColors.heroPending
         : AppColors.heroUnpaid;
     final onHero = AppColors.heroOn;
-    final isKawungFamily = AppThemeController.instance.variant.isKawungFamily;
+    final variant = AppThemeController.instance.variant;
+    final isKawungFamily = variant.isKawungFamily;
+    final isBukuKas = variant == AppThemeVariant.bukuKas;
     // The muted ink of the Kawung themes is tinted for their own panel; on
     // the green (paid) and brown (pending) panels it clashes.
     final mutedColor = isKawungFamily && (isPaid || isPending)
@@ -401,6 +391,34 @@ class _DuesHeroCard extends StatelessWidget {
           )
         : AppStrings.current.heroUnpaidSubtitle(unpaidCount);
 
+    // Without a button below it, a single street stands on the card's edge.
+    final streetAtEdge =
+        isPaid && !HouseScene.isEnabled && activeHouseCount <= 12;
+    final title = Text(
+      AppStrings.current.duesForMonth(monthLabel),
+      style: amountIdr == null
+          ? AppTypography.title(20, color: onHero)
+          : TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: mutedColor,
+            ),
+    );
+    final statusPill = StatusPill(
+      key: const ValueKey<String>('home_month_status_pill'),
+      label: monthPaid
+          ? AppStrings.current.statusPaid
+          : isPending
+          ? AppStrings.current.statusPendingShort
+          : AppStrings.current.statusUnpaidShort,
+      tone: monthPaid
+          ? SemanticTone.success
+          : isPending
+          ? SemanticTone.warning
+          : SemanticTone.danger,
+    );
+    final largeText = MediaQuery.textScalerOf(context).scale(14) > 14 * 1.3;
+
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -414,42 +432,29 @@ class _DuesHeroCard extends StatelessWidget {
       ),
       child: Stack(
         children: <Widget>[
-          if (!HouseScene.isEnabled) const HeroMotif(),
+          if (isKawungFamily)
+            const BrandRingsMotif()
+          else if (!HouseScene.isEnabled)
+            const HeroMotif(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+            padding: EdgeInsets.fromLTRB(18, 16, 18, streetAtEdge ? 0 : 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        AppStrings.current.duesForMonth(monthLabel),
-                        style: amountIdr == null
-                            ? AppTypography.title(18, color: onHero)
-                            : TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: mutedColor,
-                              ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    StatusPill(
-                      key: const ValueKey<String>('home_month_status_pill'),
-                      label: monthPaid
-                          ? AppStrings.current.statusPaid
-                          : isPending
-                          ? AppStrings.current.statusPendingShort
-                          : AppStrings.current.statusUnpaidShort,
-                      tone: monthPaid
-                          ? SemanticTone.success
-                          : isPending
-                          ? SemanticTone.warning
-                          : SemanticTone.danger,
-                    ),
-                  ],
-                ),
+                // Enlarged text puts the status on its own line, so the month
+                // is never broken in the middle of a word.
+                if (largeText) ...<Widget>[
+                  title,
+                  const SizedBox(height: 6),
+                  statusPill,
+                ] else
+                  Row(
+                    children: <Widget>[
+                      Expanded(child: title),
+                      const SizedBox(width: 8),
+                      statusPill,
+                    ],
+                  ),
                 const SizedBox(height: 8),
                 _HeroSummary(
                   children: <Widget>[
@@ -460,7 +465,7 @@ class _DuesHeroCard extends StatelessWidget {
                         child: Text(
                           RupiahFormatter.format(amountIdr),
                           key: const ValueKey<String>('home_hero_amount'),
-                          style: AppTypography.displayAmount(fontSize: 28),
+                          style: AppTypography.displayAmount(fontSize: 36),
                         ),
                       ),
                     Text(
@@ -527,17 +532,26 @@ class _DuesHeroCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 7),
-                      AppCellMeter(
-                        count: paidCount,
-                        total: activeHouseCount,
-                        trackColor: onHero.withAlpha(46),
-                        color: switch (AppThemeController.instance.variant) {
-                          AppThemeVariant.bukuKas => AppColors.successBorder,
-                          AppThemeVariant.ceria => onHero,
-                          _ => AppColors.accent,
-                        },
-                      ),
+                      const SizedBox(height: 10),
+                      // Ceria already draws its houses above.
+                      if (HouseScene.isEnabled)
+                        AppCellMeter(
+                          count: paidCount,
+                          total: activeHouseCount,
+                          trackColor: onHero.withAlpha(46),
+                          color: onHero,
+                        )
+                      else
+                        HouseStreetMeter(
+                          key: const ValueKey<String>('home_house_street'),
+                          count: paidCount,
+                          total: activeHouseCount,
+                          color: isBukuKas
+                              ? AppColors.successBorder
+                              : AppColors.accent,
+                          trackColor: onHero.withAlpha(46),
+                          windowColor: heroColor,
+                        ),
                     ],
                   ),
                 ),
@@ -551,7 +565,6 @@ class _DuesHeroCard extends StatelessWidget {
                     trailingIcon: Icons.arrow_forward_rounded,
                     backgroundColor: AppColors.heroCta,
                     foregroundColor: AppColors.heroCtaInk,
-                    height: 48,
                     onPressed: onPayTap,
                   ),
                 ],
@@ -695,46 +708,169 @@ class _GuestApprovalCard extends StatelessWidget {
   }
 }
 
-class _QuickTile extends StatelessWidget {
-  const _QuickTile({
+/// Shortcuts under the dues card: the complex's cash with its balance, and
+/// Info and Rating stacked beside it. Enlarged text gets one per row.
+class _ShortcutBoard extends StatelessWidget {
+  const _ShortcutBoard({
+    required this.cashIdr,
+    required this.onCashTap,
+    required this.onInfoTap,
+    required this.onRatingTap,
+  });
+
+  /// Null while no account is known: the tile then carries only its name.
+  final int? cashIdr;
+  final VoidCallback onCashTap;
+  final VoidCallback onInfoTap;
+
+  /// Null hides Rating: without a guard schedule there is nobody to rate.
+  final VoidCallback? onRatingTap;
+
+  static const double _gap = 12;
+
+  @override
+  Widget build(BuildContext context) {
+    final balance = cashIdr;
+    final rating = onRatingTap;
+    final cash = _ShortcutTile(
+      key: const ValueKey<String>('quick_kas'),
+      icon: Icons.account_balance_wallet_outlined,
+      label: balance == null
+          ? AppStrings.current.quickTileCash
+          : context.l10n.cashBalanceLabel,
+      value: balance == null ? null : RupiahFormatter.format(balance),
+      tall: true,
+      onTap: onCashTap,
+    );
+    Widget info({required bool tall}) => _ShortcutTile(
+      key: const ValueKey<String>('quick_info'),
+      icon: Icons.info_outline_rounded,
+      label: AppStrings.current.quickTileInfo,
+      tall: tall,
+      onTap: onInfoTap,
+    );
+    final rate = rating == null
+        ? null
+        : _ShortcutTile(
+            key: const ValueKey<String>('quick_rating'),
+            icon: Icons.star_outline_rounded,
+            label: AppStrings.current.quickTileRating,
+            onTap: rating,
+          );
+
+    final textScale = MediaQuery.textScalerOf(context).scale(15) / 15;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth / textScale < 250) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: _gap,
+            children: <Widget>[cash, info(tall: false), ?rate],
+          );
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: _gap,
+            children: <Widget>[
+              Expanded(child: cash),
+              Expanded(
+                child: rate == null
+                    ? info(tall: true)
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: _gap,
+                        children: <Widget>[
+                          Expanded(child: info(tall: false)),
+                          Expanded(child: rate),
+                        ],
+                      ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ShortcutTile extends StatelessWidget {
+  const _ShortcutTile({
     super.key,
     required this.icon,
     required this.label,
     required this.onTap,
+    this.value,
+    this.tall = false,
   });
 
   final IconData icon;
   final String label;
+  final String? value;
   final VoidCallback onTap;
+
+  /// Icon above the text instead of beside it.
+  final bool tall;
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
+    final amount = value;
+    final name = Text(
+      label,
+      style: TextStyle(
+        fontSize: amount == null ? 15 : 14,
+        height: 1.3,
+        fontWeight: FontWeight.w600,
+        color: amount == null ? AppColors.textPrimary : AppColors.textSecondary,
+      ),
+    );
+    final plate = AppTintedIcon(icon: icon, size: 44, iconSize: 24);
+    return AppSurfaceCard(
+      padding: EdgeInsets.zero,
       child: InkWell(
         onTap: () {
           HapticFeedback.lightImpact();
           onTap();
         },
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(icon, size: 22, color: AppColors.iconPlateInk),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+          padding: tall
+              ? const EdgeInsets.all(14)
+              : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: tall
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: <Widget>[
+                    plate,
+                    Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          name,
+                          if (amount != null)
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                amount,
+                                style: AppTypography.amount(
+                                  fontSize: 20,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                )
+              : Row(
+                  children: <Widget>[
+                    plate,
+                    const SizedBox(width: 12),
+                    Expanded(child: name),
+                  ],
                 ),
-              ),
-            ],
-          ),
         ),
       ),
     );

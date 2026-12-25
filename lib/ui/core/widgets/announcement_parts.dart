@@ -144,7 +144,7 @@ class HomeAnnouncementsCard extends StatelessWidget {
     );
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: AppSurfaceCard(
         key: const ValueKey<String>('home_announcements'),
         padding: EdgeInsets.zero,
