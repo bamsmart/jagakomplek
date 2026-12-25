@@ -4774,7 +4774,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get gdCallCoordinator => 'Telepon koordinator keamanan';
+  String get gdCallCoordinator => 'Telepon koordinator';
 
   @override
   String get gdPrevious => 'Sebelumnya';

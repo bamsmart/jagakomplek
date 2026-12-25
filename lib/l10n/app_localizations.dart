@@ -8008,7 +8008,7 @@ abstract class AppLocalizations {
   /// No description provided for @gdCallCoordinator.
   ///
   /// In id, this message translates to:
-  /// **'Telepon koordinator keamanan'**
+  /// **'Telepon koordinator'**
   String get gdCallCoordinator;
 
   /// No description provided for @gdPrevious.

@@ -1371,7 +1371,7 @@
   "cjHours": "{count} jam",
   "cjDays": "{count} poé",
   "gdExpected": "Kuduna {name}",
-  "gdCallCoordinator": "Telepon koordinator kaamanan",
+  "gdCallCoordinator": "Telepon koordinator",
   "gdPrevious": "Saméméhna",
   "gdNext": "Salajengna"
 }

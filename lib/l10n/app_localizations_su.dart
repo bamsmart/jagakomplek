@@ -4773,7 +4773,7 @@ class AppLocalizationsSu extends AppLocalizations {
   }
 
   @override
-  String get gdCallCoordinator => 'Telepon koordinator kaamanan';
+  String get gdCallCoordinator => 'Telepon koordinator';
 
   @override
   String get gdPrevious => 'Saméméhna';

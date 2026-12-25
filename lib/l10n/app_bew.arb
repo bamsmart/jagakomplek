@@ -1371,7 +1371,7 @@
   "cjHours": "{count} jam",
   "cjDays": "{count} hari",
   "gdExpected": "Harusnye {name}",
-  "gdCallCoordinator": "Telpon koordinator keamanan",
+  "gdCallCoordinator": "Telpon koordinator",
   "gdPrevious": "Sebelonnye",
   "gdNext": "Abis ini"
 }

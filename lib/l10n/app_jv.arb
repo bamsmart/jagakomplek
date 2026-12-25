@@ -1371,7 +1371,7 @@
   "cjHours": "{count} jam",
   "cjDays": "{count} dina",
   "gdExpected": "Kudune {name}",
-  "gdCallCoordinator": "Telpon koordinator keamanan",
+  "gdCallCoordinator": "Telpon koordinator",
   "gdPrevious": "Sadurunge",
   "gdNext": "Sabanjure"
 }

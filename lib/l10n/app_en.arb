@@ -1359,7 +1359,7 @@
   "cjHours": "{count} hr",
   "cjDays": "{count, plural, one{{count} day} other{{count} days}}",
   "gdExpected": "Should be {name}",
-  "gdCallCoordinator": "Call the security coordinator",
+  "gdCallCoordinator": "Call coordinator",
   "gdPrevious": "Before",
   "gdNext": "Next"
 }

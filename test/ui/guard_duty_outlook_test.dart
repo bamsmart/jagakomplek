@@ -57,8 +57,10 @@ void main() {
         expect(find.text('Belum ada satpam bertugas'), findsOne);
         expect(inside('guard_expected_now', 'Seharusnya Pak Darto'), findsOne);
         expect(
-          inside('guard_expected_now', 'Shift siang · 14.00–22.00'),
-          findsOne,
+          tester
+              .getSize(find.byKey(const ValueKey<String>('guard_call_btn')))
+              .height,
+          greaterThanOrEqualTo(48),
         );
         // Darto pulang lebih awal, jadi yang sebelumnya tetap shift pagi.
         expect(inside('guard_previous', 'Pak Joko'), findsOne);

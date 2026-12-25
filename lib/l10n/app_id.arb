@@ -2319,7 +2319,7 @@
       "name": { "type": "String" }
     }
   },
-  "gdCallCoordinator": "Telepon koordinator keamanan",
+  "gdCallCoordinator": "Telepon koordinator",
   "gdPrevious": "Sebelumnya",
   "gdNext": "Berikutnya"
 }

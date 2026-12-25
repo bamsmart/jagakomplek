@@ -41,7 +41,7 @@ void main() {
         expect(
           find.descendant(
             of: find.byKey(const ValueKey<String>('guard_call_btn')),
-            matching: find.text('Telepon koordinator keamanan'),
+            matching: find.text('Telepon koordinator'),
           ),
           findsOneWidget,
         );
