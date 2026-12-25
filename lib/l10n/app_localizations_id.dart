@@ -4779,15 +4779,4 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get gdNext => 'Berikutnya';
-
-  @override
-  String get gdYesterday => 'Kemarin';
-
-  @override
-  String gdUntil(String time) {
-    return 'Sampai $time';
-  }
-
-  @override
-  String get gdPlanned => 'Jadwal';
 }

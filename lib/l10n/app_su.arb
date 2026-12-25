@@ -1373,8 +1373,5 @@
   "cjDays": "{count} poé",
   "gdExpected": "Kuduna jaga",
   "gdPrevious": "Saméméhna",
-  "gdNext": "Salajengna",
-  "gdYesterday": "Kamari",
-  "gdUntil": "Nepi ka {time}",
-  "gdPlanned": "Jadwal"
+  "gdNext": "Salajengna"
 }

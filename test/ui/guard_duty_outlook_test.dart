@@ -40,12 +40,11 @@ void main() {
       find.byKey(const ValueKey<String>('guard_expected_now')),
       findsNothing,
     );
-    // Joko tidak tercatat masuk pagi tadi, jadi jamnya disebut jadwal.
     expect(inside('guard_previous', 'Pak Joko'), findsOne);
-    expect(inside('guard_previous', 'Jadwal'), findsOne);
-    expect(inside('guard_previous', '06.00–14.00'), findsOne);
     expect(inside('guard_next', 'Pak Slamet'), findsOne);
-    expect(inside('guard_next', '22.00–06.00'), findsOne);
+    // Tanda panahnya terbaca oleh pembaca layar.
+    expect(find.bySemanticsLabel('Sebelumnya: Pak Joko'), findsOne);
+    expect(find.bySemanticsLabel('Berikutnya: Pak Slamet'), findsOne);
   });
 
   for (final (width, textScale) in <(double, double)>[(390, 1), (320, 1.6)]) {
@@ -61,15 +60,8 @@ void main() {
           inside('guard_expected_now', 'Shift siang · 14.00–22.00'),
           findsOne,
         );
-        // Yang terakhir di pos dan jam pulangnya, dari absen.
-        expect(inside('guard_previous', 'Pak Darto'), findsOne);
-        expect(
-          find.descendant(
-            of: find.byKey(const ValueKey<String>('guard_previous')),
-            matching: find.textContaining('Sampai '),
-          ),
-          findsOne,
-        );
+        // Darto pulang lebih awal, jadi yang sebelumnya tetap shift pagi.
+        expect(inside('guard_previous', 'Pak Joko'), findsOne);
         expect(inside('guard_next', 'Pak Slamet'), findsOne);
       },
     );

@@ -4771,15 +4771,4 @@ class AppLocalizationsBew extends AppLocalizations {
 
   @override
   String get gdNext => 'Abis ini';
-
-  @override
-  String get gdYesterday => 'Kemaren';
-
-  @override
-  String gdUntil(String time) {
-    return 'Ampe $time';
-  }
-
-  @override
-  String get gdPlanned => 'Jadwal';
 }

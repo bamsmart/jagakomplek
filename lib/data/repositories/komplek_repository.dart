@@ -12185,10 +12185,7 @@ class KomplekRepository extends ChangeNotifier {
   /// the published schedule when nobody checked in for the latest shift.
   GuardDutyOutlook guardDutyOutlook() {
     final now = nowWib;
-    GuardDutyTurn? turnOf(ShiftAssignment? slot) {
-      final guard = slot?.guardId == null ? null : _guardById(slot!.guardId!);
-      return guard == null ? null : GuardDutyTurn(guard: guard, slot: slot);
-    }
+    GuardProfile? guardOf(String? id) => id == null ? null : _guardById(id);
 
     final slots =
         _shiftAssignments
@@ -12198,33 +12195,34 @@ class KomplekRepository extends ChangeNotifier {
     final current = slots
         .where((a) => !now.isBefore(a.startWib) && now.isBefore(a.endWib))
         .firstOrNull;
-
-    final left = _attendances.reversed
-        .where((att) => att.logoutAtWib != null || _attendanceExpired(att))
-        .firstOrNull;
-    final leftGuard = left == null ? null : _guardById(left.guardId);
     final lastSlot = slots.where((a) => !a.endWib.isAfter(now)).lastOrNull;
-    final leftSlot = left == null ? null : _assignmentById(left.assignmentId);
+
+    // Someone who left the current shift early is still its expected guard.
+    final left = _attendances.reversed
+        .where(
+          (att) =>
+              att.assignmentId != current?.id &&
+              (att.logoutAtWib != null || _attendanceExpired(att)),
+        )
+        .firstOrNull;
     final leftBeforeLastSlot =
         left != null &&
         lastSlot != null &&
-        leftSlot?.id != lastSlot.id &&
+        left.assignmentId != lastSlot.id &&
         left.loginAtWib.isBefore(
           lastSlot.startWib.subtract(
             Duration(minutes: _config.shiftCheckInEarlyMinutes),
           ),
         );
     return GuardDutyOutlook(
-      previous: left != null && leftGuard != null && !leftBeforeLastSlot
-          ? GuardDutyTurn(
-              guard: leftGuard,
-              slot: leftSlot,
-              endedAtWib: left.logoutAtWib,
-              attended: true,
-            )
-          : turnOf(lastSlot),
-      expected: turnOf(current),
-      next: turnOf(slots.where((a) => a.startWib.isAfter(now)).firstOrNull),
+      previous:
+          (leftBeforeLastSlot ? null : guardOf(left?.guardId)) ??
+          guardOf(lastSlot?.guardId),
+      expected: guardOf(current?.guardId),
+      expectedSlot: current,
+      next: guardOf(
+        slots.where((a) => a.startWib.isAfter(now)).firstOrNull?.guardId,
+      ),
     );
   }
 }

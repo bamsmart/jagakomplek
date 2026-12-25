@@ -1361,8 +1361,5 @@
   "cjDays": "{count, plural, one{{count} day} other{{count} days}}",
   "gdExpected": "Should be on duty",
   "gdPrevious": "Before",
-  "gdNext": "Next",
-  "gdYesterday": "Yesterday",
-  "gdUntil": "Until {time}",
-  "gdPlanned": "Scheduled"
+  "gdNext": "Next"
 }
