@@ -100,14 +100,13 @@
       "unpaidCount": { "type": "int" }
     }
   },
-  "housesPaidProgress": "{paidCount} dari {activeHouseCount} rumah sudah lunas",
+  "housesPaidProgress": "{paidCount} dari {activeHouseCount} rumah lunas",
   "@housesPaidProgress": {
     "placeholders": {
       "paidCount": { "type": "int" },
       "activeHouseCount": { "type": "int" }
     }
   },
-  "viewStatusLink": "Lihat status",
   "payNow": "Bayar sekarang",
   "payShort": "Bayar",
   "viewBillDetails": "Lihat rincian tagihan",
@@ -2314,7 +2313,13 @@
       "count": { "type": "int" }
     }
   },
-  "gdExpected": "Seharusnya berjaga",
+  "gdExpected": "Seharusnya {name}",
+  "@gdExpected": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "gdCallCoordinator": "Telepon koordinator keamanan",
   "gdPrevious": "Sebelumnya",
   "gdNext": "Berikutnya"
 }

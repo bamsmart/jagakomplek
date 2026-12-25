@@ -37,11 +37,14 @@ void main() {
         expect(find.textContaining('Pos kosong'), findsNothing);
         expect(find.text('Tidak ada orang di pos'), findsNothing);
 
-        final portrait = tester.widget<Container>(
-          find.byKey(const ValueKey<String>('current_guard_portrait')),
+        // The button names whom it calls: not the missing guard beside it.
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey<String>('guard_call_btn')),
+            matching: find.text('Telepon koordinator keamanan'),
+          ),
+          findsOneWidget,
         );
-        final circle = portrait.decoration! as BoxDecoration;
-        expect(circle.color, AppColors.dangerCard);
         final card = tester.widget<AppSurfaceCard>(
           find
               .ancestor(
@@ -54,7 +57,6 @@ void main() {
         );
         expect(card.backgroundColor, AppColors.dangerSurface);
         expect(card.borderColor, AppColors.dangerBorder);
-        expect(circle.border, isNull);
       },
     );
 

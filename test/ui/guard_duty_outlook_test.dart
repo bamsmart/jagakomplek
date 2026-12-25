@@ -55,7 +55,7 @@ void main() {
         repo.endGuardShift('guard_darto');
         await pump(tester, repo, width: width, textScale: textScale);
         expect(find.text('Belum ada satpam bertugas'), findsOne);
-        expect(inside('guard_expected_now', 'Pak Darto'), findsOne);
+        expect(inside('guard_expected_now', 'Seharusnya Pak Darto'), findsOne);
         expect(
           inside('guard_expected_now', 'Shift siang · 14.00–22.00'),
           findsOne,

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
@@ -422,14 +424,11 @@ class _DuesHeroCard extends StatelessWidget {
           )
         : AppStrings.current.heroUnpaidSubtitle(unpaidCount);
     // The status pill and the count of paid houses already say it. Ceria keeps
-    // the sentence, which fills the room beside its drawn houses.
+    // the thanks, which fills the room beside its drawn houses.
     final repeatsStatus =
         isPaid || (!monthPaid && !isPending && !hasPrior && totalPaidIdr <= 0);
-    final showNote = HouseScene.isEnabled || !repeatsStatus;
+    final showNote = !repeatsStatus || (isPaid && HouseScene.isEnabled);
 
-    // Without a button below it, a single street stands on the card's edge.
-    final streetAtEdge =
-        isPaid && !HouseScene.isEnabled && activeHouseCount <= 12;
     final title = Text(
       AppStrings.current.duesForMonth(monthLabel),
       style: amountIdr == null
@@ -470,7 +469,7 @@ class _DuesHeroCard extends StatelessWidget {
         children: <Widget>[
           if (!isKawungFamily && !HouseScene.isEnabled) const HeroMotif(),
           Padding(
-            padding: EdgeInsets.fromLTRB(18, 16, 18, streetAtEdge ? 0 : 18),
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -488,7 +487,7 @@ class _DuesHeroCard extends StatelessWidget {
                       statusPill,
                     ],
                   ),
-                if (amountIdr != null || showNote) const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 _HeroSummary(
                   sky: heroColor,
                   lights: isPaid
@@ -496,6 +495,35 @@ class _DuesHeroCard extends StatelessWidget {
                       : isPending
                       ? HouseLights.door
                       : HouseLights.lampOnly,
+                  progressLabel: AppStrings.current.housesPaidProgress(
+                    paidCount,
+                    activeHouseCount,
+                  ),
+                  linkColor: linkColor,
+                  onProgressTap: onProgressTap,
+                  houseCount: activeHouseCount,
+                  // Ceria already draws its houses beside the amount.
+                  meter: HouseScene.isEnabled
+                      ? AppCellMeter(
+                          count: paidCount,
+                          total: activeHouseCount,
+                          trackColor: onHero.withAlpha(46),
+                          color: onHero,
+                        )
+                      : HouseStreetMeter(
+                          key: const ValueKey<String>('home_house_street'),
+                          count: paidCount,
+                          total: activeHouseCount,
+                          color: isBukuKas
+                              ? AppColors.successBorder
+                              : isKawungFamily
+                              ? AppColors.primary
+                              : AppColors.accent,
+                          trackColor: isKawungFamily
+                              ? AppColors.primaryTint
+                              : onHero.withAlpha(46),
+                          windowColor: heroColor,
+                        ),
                   children: <Widget>[
                     if (amountIdr != null)
                       // Digits shrink to fit rather than break over two lines.
@@ -520,88 +548,6 @@ class _DuesHeroCard extends StatelessWidget {
                       ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                InkWell(
-                  key: const ValueKey<String>('home_all_houses_progress'),
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    onProgressTap();
-                  },
-                  borderRadius: BorderRadius.circular(AppSpacing.r(10)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      SizedBox(
-                        width: double.infinity,
-                        child: Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          children: <Widget>[
-                            Text(
-                              AppStrings.current.housesPaidProgress(
-                                paidCount,
-                                activeHouseCount,
-                              ),
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: onHero,
-                                fontFeatures: AppTypography.tabular,
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: <Widget>[
-                                  Text(
-                                    AppStrings.current.viewStatusLink,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                      color: linkColor,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 2),
-                                  Icon(
-                                    Icons.chevron_right_rounded,
-                                    size: 16,
-                                    color: linkColor,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      // Ceria already draws its houses above.
-                      if (HouseScene.isEnabled)
-                        AppCellMeter(
-                          count: paidCount,
-                          total: activeHouseCount,
-                          trackColor: onHero.withAlpha(46),
-                          color: onHero,
-                        )
-                      else
-                        HouseStreetMeter(
-                          key: const ValueKey<String>('home_house_street'),
-                          count: paidCount,
-                          total: activeHouseCount,
-                          color: isBukuKas
-                              ? AppColors.successBorder
-                              : isKawungFamily
-                              ? AppColors.primary
-                              : AppColors.accent,
-                          trackColor: isKawungFamily
-                              ? AppColors.primaryTint
-                              : onHero.withAlpha(46),
-                          windowColor: heroColor,
-                        ),
-                    ],
-                  ),
-                ),
                 if (!isPaid) ...<Widget>[
                   const SizedBox(height: 14),
                   AppPrimaryButton(
@@ -624,31 +570,47 @@ class _DuesHeroCard extends StatelessWidget {
   }
 }
 
-/// Amount and explanation of the dues card, with the own house standing beside
-/// them, between the status pill and the progress row, so the drawing never
-/// sits behind text. Without words the street gets the whole width.
+/// Amount and paid houses of the dues card, with the own house beside them on
+/// the same ground, so the drawing never sits behind text. Without an amount
+/// or a note the drawing gets the whole width.
 class _HeroSummary extends StatelessWidget {
   const _HeroSummary({
     required this.sky,
     required this.lights,
+    required this.progressLabel,
+    required this.linkColor,
+    required this.onProgressTap,
+    required this.houseCount,
+    required this.meter,
     required this.children,
   });
 
   /// Narrowest text column, at normal text size, that still reads well.
   static const double _minTextWidth = 150;
 
+  /// Width of one house in a short street, and the narrowest it can be.
+  static const double _plot = 26;
+  static const double _minPlot = 16;
+
   final Color sky;
   final HouseLights lights;
+  final String progressLabel;
+  final Color linkColor;
+  final VoidCallback onProgressTap;
+
+  /// Houses drawn by [meter].
+  final int houseCount;
+  final Widget meter;
   final List<Widget> children;
+
+  void _openProgress() {
+    HapticFeedback.selectionClick();
+    onProgressTap();
+  }
 
   @override
   Widget build(BuildContext context) {
     final drawn = HouseScene.isEnabled;
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 6,
-      children: children,
-    );
     final ground = BoxDecoration(
       border: Border(
         bottom: BorderSide(
@@ -657,22 +619,46 @@ class _HeroSummary extends StatelessWidget {
         ),
       ),
     );
-    if (children.isEmpty) {
-      return DecoratedBox(
-        decoration: ground,
-        child: DuesHouseScene(sky: sky, lights: lights, height: 104),
-      );
-    }
     return LayoutBuilder(
       builder: (context, constraints) {
-        final sceneWidth = (constraints.maxWidth * 0.4).clamp(0.0, 176.0);
-        final textWidth = constraints.maxWidth - sceneWidth - 8;
+        final width = constraints.maxWidth;
         final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+
+        if (children.isEmpty) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              DecoratedBox(
+                decoration: ground,
+                child: DuesHouseScene(sky: sky, lights: lights, height: 104),
+              ),
+              const SizedBox(height: 4),
+              if (width - _plot * houseCount >= 180 * textScale)
+                Row(
+                  children: <Widget>[
+                    Expanded(child: _progress()),
+                    _street(width),
+                  ],
+                )
+              else ...<Widget>[_progress(), _streetBelow(width)],
+            ],
+          );
+        }
+
+        final sceneWidth = (width * 0.4).clamp(0.0, 176.0);
+        final textWidth = width - sceneWidth - 8;
         // Small phone or enlarged text: the words get the full width.
-        if (textWidth < _minTextWidth * textScale) return text;
+        if (textWidth < _minTextWidth * textScale) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[_text(_progress()), _streetBelow(width)],
+          );
+        }
         final sceneHeight =
             sceneWidth * (drawn ? HouseScene.aspect : DuesHouseScene.aspect);
-        return Container(
+        // A small complex stands beside the own house, on the same ground.
+        final sameGround = _minPlot * houseCount <= textWidth;
+        final summary = Container(
           decoration: ground,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -682,8 +668,9 @@ class _HeroSummary extends StatelessWidget {
                   // The amount stays close to the month it belongs to.
                   alignment: Alignment.topLeft,
                   constraints: BoxConstraints(minHeight: sceneHeight),
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: text,
+                  child: _text(
+                    _progress(street: sameGround ? _street(textWidth) : null),
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -700,9 +687,67 @@ class _HeroSummary extends StatelessWidget {
             ],
           ),
         );
+        if (sameGround) return summary;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            summary,
+            const SizedBox(height: 10),
+            _streetBelow(width),
+          ],
+        );
       },
     );
   }
+
+  Widget _text(Widget progress) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[...children, progress],
+  );
+
+  Widget _street(double maxWidth) =>
+      SizedBox(width: math.min(maxWidth, _plot * houseCount), child: meter);
+
+  /// The label above it already opens the list for a screen reader.
+  Widget _streetBelow(double width) => GestureDetector(
+    excludeFromSemantics: true,
+    onTap: _openProgress,
+    child: Align(alignment: Alignment.centerLeft, child: _street(width)),
+  );
+
+  /// How many houses paid; opens the list of all houses.
+  Widget _progress({Widget? street}) => InkWell(
+    key: const ValueKey<String>('home_all_houses_progress'),
+    onTap: _openProgress,
+    borderRadius: BorderRadius.circular(AppSpacing.r(10)),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: street == null ? 10 : 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Flexible(
+                child: Text(
+                  progressLabel,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: linkColor,
+                    fontFeatures: AppTypography.tabular,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 2),
+              Icon(Icons.chevron_right_rounded, size: 18, color: linkColor),
+            ],
+          ),
+        ),
+        ?street,
+      ],
+    ),
+  );
 }
 
 class _GuestApprovalCard extends StatelessWidget {
@@ -904,8 +949,8 @@ class _ShortcutTile extends StatelessWidget {
               ? Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
-                    AppTintedIcon(icon: icon, size: 36),
-                    const SizedBox(height: 4),
+                    Icon(icon, size: 24, color: AppColors.primary),
+                    const SizedBox(height: 2),
                     FittedBox(fit: BoxFit.scaleDown, child: name),
                   ],
                 )

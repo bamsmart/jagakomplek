@@ -83,7 +83,6 @@
   "heroPendingSubtitle": "Bukti transfer panjenengan nembe dicocogake karo mutasi rekening.",
   "heroUnpaidSubtitle": "Omah panjenengan kalebu {unpaidCount} omah sing durung bayar wulan iki.",
   "housesPaidProgress": "{paidCount} saka {activeHouseCount} omah wis lunas",
-  "viewStatusLink": "Deleng status",
   "payNow": "Bayar saiki",
   "payShort": "Bayar",
   "viewBillDetails": "Deleng rincian tagihan",
@@ -1371,7 +1370,8 @@
   "cjMinutes": "{count} menit",
   "cjHours": "{count} jam",
   "cjDays": "{count} dina",
-  "gdExpected": "Kudune jaga",
+  "gdExpected": "Kudune {name}",
+  "gdCallCoordinator": "Telpon koordinator keamanan",
   "gdPrevious": "Sadurunge",
   "gdNext": "Sabanjure"
 }

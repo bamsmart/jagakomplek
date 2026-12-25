@@ -599,14 +599,8 @@ abstract class AppLocalizations {
   /// No description provided for @housesPaidProgress.
   ///
   /// In id, this message translates to:
-  /// **'{paidCount} dari {activeHouseCount} rumah sudah lunas'**
+  /// **'{paidCount} dari {activeHouseCount} rumah lunas'**
   String housesPaidProgress(int paidCount, int activeHouseCount);
-
-  /// No description provided for @viewStatusLink.
-  ///
-  /// In id, this message translates to:
-  /// **'Lihat status'**
-  String get viewStatusLink;
 
   /// No description provided for @payNow.
   ///
@@ -8008,8 +8002,14 @@ abstract class AppLocalizations {
   /// No description provided for @gdExpected.
   ///
   /// In id, this message translates to:
-  /// **'Seharusnya berjaga'**
-  String get gdExpected;
+  /// **'Seharusnya {name}'**
+  String gdExpected(String name);
+
+  /// No description provided for @gdCallCoordinator.
+  ///
+  /// In id, this message translates to:
+  /// **'Telepon koordinator keamanan'**
+  String get gdCallCoordinator;
 
   /// No description provided for @gdPrevious.
   ///

@@ -284,11 +284,8 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String housesPaidProgress(int paidCount, int activeHouseCount) {
-    return '$paidCount dari $activeHouseCount rumah sudah lunas';
+    return '$paidCount dari $activeHouseCount rumah lunas';
   }
-
-  @override
-  String get viewStatusLink => 'Lihat status';
 
   @override
   String get payNow => 'Bayar sekarang';
@@ -4772,7 +4769,12 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get gdExpected => 'Seharusnya berjaga';
+  String gdExpected(String name) {
+    return 'Seharusnya $name';
+  }
+
+  @override
+  String get gdCallCoordinator => 'Telepon koordinator keamanan';
 
   @override
   String get gdPrevious => 'Sebelumnya';

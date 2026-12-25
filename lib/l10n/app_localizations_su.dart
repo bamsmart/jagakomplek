@@ -288,9 +288,6 @@ class AppLocalizationsSu extends AppLocalizations {
   }
 
   @override
-  String get viewStatusLink => 'Tingali status';
-
-  @override
   String get payNow => 'Bayar ayeuna';
 
   @override
@@ -4771,7 +4768,12 @@ class AppLocalizationsSu extends AppLocalizations {
   }
 
   @override
-  String get gdExpected => 'Kuduna jaga';
+  String gdExpected(String name) {
+    return 'Kuduna $name';
+  }
+
+  @override
+  String get gdCallCoordinator => 'Telepon koordinator kaamanan';
 
   @override
   String get gdPrevious => 'Saméméhna';
