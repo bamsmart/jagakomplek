@@ -97,6 +97,7 @@ function resolveNotificationPath(data) {
       return '/satpam/masuk-shift';
     case 'emergency_closed':
       return '/warga/darurat';
+    case 'emergency_neighbor':
     case 'committee_join_rejected':
     case 'committee_removed':
     case 'registration_approved':
@@ -155,6 +156,7 @@ if (firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith('__')) {
       icon: '/icons/Icon-192.png',
       badge: '/icons/Icon-192.png',
       requireInteraction: isEmergency,
+      vibrate: isEmergency ? [800, 300, 800, 300, 800, 300, 800, 300, 800] : [200],
       tag: data.outbox_id || data.type || 'jaga-komplek-notif',
       data: data
     });

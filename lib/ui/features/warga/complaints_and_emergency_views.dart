@@ -505,7 +505,7 @@ class EmergencyActiveView extends StatelessWidget {
                         EmergencyStatus.sending =>
                           'Menghubungi pos satpam dan pengurus komplek...',
                         _ =>
-                          'Lokasi rumah dan nama sudah dikirim otomatis ke HP pos satpam dan pengurus.',
+                          'Lokasi rumah dan nama sudah dikirim otomatis ke HP pos satpam dan pengurus. Warga lain juga diberi tahu.',
                       },
                       style: TextStyle(
                         fontSize: 14,

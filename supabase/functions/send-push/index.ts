@@ -44,6 +44,7 @@ function isAuthorized(req: Request, serviceKey: string): boolean {
 // Orangnya sedang menunggu jawaban ini. Prioritas NORMAL ditahan Android saat
 // HP diam (Doze), sehingga "Pendaftaran disetujui" bisa datang berjam-jam telat.
 const PROMPT_TYPES = new Set([
+  'emergency_neighbor',
   'registration_received',
   'registration_approved',
   'registration_rejected',

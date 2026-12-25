@@ -7,6 +7,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
 import 'package:jaga_komplek/core/utils/rupiah_formatter.dart';
 import 'package:jaga_komplek/core/utils/sensitive_redactor.dart';
+import 'package:jaga_komplek/data/services/sos_alarm.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/data/services/web_push_display_stub.dart'
     if (dart.library.js_interop) 'package:jaga_komplek/data/services/web_push_display_web.dart';
@@ -89,7 +90,9 @@ final class PushRouteResolver {
       'complex_link_changed' ||
       'pin_throttled' => AppRoute.pengurusDashboard,
       'emergency_closed' => AppRoute.wargaDarurat,
-      'committee_join_rejected' || 'committee_removed' => AppRoute.wargaHome,
+      'emergency_neighbor' ||
+      'committee_join_rejected' ||
+      'committee_removed' => AppRoute.wargaHome,
       'registration_approved' ||
       // Untuk pemilik yang mengajukan penyewa (0141).
       'tenant_registration_approved' ||
@@ -727,6 +730,7 @@ class PushNotificationService {
     for (final channel in channels) {
       await androidPlugin.createNotificationChannel(channel);
     }
+    await androidPlugin.createNotificationChannel(SosAlarm.channel);
   }
 
   Future<void> _showForeground(RemoteMessage message) async {
@@ -752,6 +756,7 @@ class PushNotificationService {
       );
       return;
     }
+    await SosAlarm.handle(_local, message.data, body: body);
     final channelId = _resolveChannelId(message.data);
     final isEmergency = channelId == PushChannels.darurat;
     final msgType = (message.data['type'] as String? ?? '')

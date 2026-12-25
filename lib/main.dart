@@ -16,6 +16,7 @@ import 'package:jaga_komplek/data/services/client_error_reporter.dart';
 import 'package:jaga_komplek/data/services/firebase_supabase_bootstrap.dart';
 import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
 import 'package:jaga_komplek/data/services/push_notification_service.dart';
+import 'package:jaga_komplek/data/services/sos_alarm.dart';
 import 'package:jaga_komplek/data/services/supabase_rest_client.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_snapshot_hydrator.dart';
@@ -61,6 +62,10 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       // Safe if Firebase was already initialized by the main isolate.
     }
   }
+  await SosAlarm.handleInBackground(
+    message.data,
+    body: message.notification?.body,
+  );
 }
 
 Future<void> main() async {

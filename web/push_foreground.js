@@ -36,6 +36,7 @@
       icon: '/icons/Icon-192.png',
       badge: '/icons/Icon-192.png',
       requireInteraction: isEmergency,
+      vibrate: isEmergency ? [800, 300, 800, 300, 800, 300, 800, 300, 800] : [200],
       tag: data.outbox_id || data.type || 'jaga-komplek-notif',
       data: data
     };
