@@ -313,6 +313,11 @@ class AppSession extends ChangeNotifier {
   /// home screen from wherever they are (form, start page, old invite link).
   Future<void> onPushMessage(Map<String, dynamic> data) async {
     final type = (data['type'] as String? ?? '').trim().toLowerCase();
+    if (type == 'house_member_removed' && hasActiveCloudComplex) {
+      // Another house, another complex, or the reason: the server knows which.
+      await hydrateActiveCloudComplex();
+      return;
+    }
     if (type != 'registration_approved' || hasActiveCloudComplex) return;
     await openIfAccepted();
   }

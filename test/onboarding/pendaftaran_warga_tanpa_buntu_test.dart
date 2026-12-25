@@ -23,6 +23,7 @@ import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 import 'package:jaga_komplek/data/services/supabase_snapshot_hydrator.dart';
 import 'package:jaga_komplek/l10n/app_localizations.dart';
 import 'package:jaga_komplek/ui/features/onboarding/onboarding_views.dart';
+import 'package:jaga_komplek/ui/features/pengurus/admin_residents_billing_views.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_onboarding_views.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:jaga_komplek/ui/routing/app_session.dart';
@@ -111,6 +112,16 @@ class _NoopPhotoBlobStore extends Fake implements OfflinePhotoBlobStore {
 class _FakeDataGateway extends Fake implements SupabaseDataGateway {
   @override
   final OfflinePhotoBlobStore photoBlobStore = _NoopPhotoBlobStore();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      invocation.memberName == #fetchPaymentsForHouse
+      ? Future<AppResult<List<Map<String, dynamic>>>>.value(
+          const AppSuccess<List<Map<String, dynamic>>>(
+            <Map<String, dynamic>>[],
+          ),
+        )
+      : super.noSuchMethod(invocation);
 
   @override
   Stream<ComplexLiveEvent> subscribeComplexLiveEvents(
@@ -829,6 +840,143 @@ void main() {
       expect(find.text('Komplek Lain'), findsOneWidget);
       expect(find.text('Griya Asri'), findsNothing);
       expect(e.session.rejectedRegistration, isNull);
+    });
+
+    testWidgets('dikeluarkan pengurus: alasannya tampil, bukan "ditolak"', (
+      tester,
+    ) async {
+      final e = _env();
+      final state = memberState('rejected');
+      (state['registration'] as Map<String, dynamic>)
+        ..['removed'] = true
+        ..['rejection_note'] = 'Sudah pindah';
+      e.fake.answers['get_my_onboarding_state'] = <String, dynamic>{
+        ...state,
+        'is_approved': false,
+      };
+      await openStatus(tester, e);
+      expect(find.text('Anda dikeluarkan dari rumah'), findsOneWidget);
+      expect(find.textContaining('Sudah pindah'), findsWidgets);
+      expect(find.textContaining('menolak pendaftaran'), findsNothing);
+      expect(find.text('Daftar lagi'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    void takeOutOnServer(_Fake fake) {
+      fake.answers['get_my_session_profile'] = <String, dynamic>{
+        'has_active_complex': false,
+        'registration_status': 'rejected',
+        'registration_request_id': 'r3',
+        'registration_complex_name': 'Griya Asri',
+        'registration_block': 'F',
+        'registration_number': '12',
+        'registration_rejection_note': 'Sudah pindah',
+      };
+    }
+
+    test('dikeluarkan saat aplikasi terbuka: komplek ditutup', () async {
+      final e = _env(repository: _acceptedRepo());
+      expect(e.session.hasActiveCloudComplex, isTrue);
+      takeOutOnServer(e.fake);
+      await e.session.onPushMessage(<String, dynamic>{
+        'type': 'house_member_removed',
+      });
+      expect(e.session.hasActiveCloudComplex, isFalse);
+      expect(e.session.initialRoute, AppRoute.wargaMenunggu);
+    });
+
+    testWidgets('notifikasi dikeluarkan diketuk: komplek lama ditutup', (
+      tester,
+    ) async {
+      final e = _env(repository: _acceptedRepo());
+      takeOutOnServer(e.fake);
+      e.fake.answers['get_my_onboarding_state'] = <String, dynamic>{
+        ...memberState('rejected'),
+        'is_approved': false,
+      };
+      await openStatus(tester, e);
+      expect(e.session.hasActiveCloudComplex, isFalse);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('pengurus mengeluarkan warga dengan alasan', (tester) async {
+      final repo = SupabaseSnapshotHydrator.buildRepository(
+        profile: RemoteSessionProfile.fromJson(<String, dynamic>{
+          ..._acceptedProfile,
+          'committee_roles': <String>['ketua'],
+        }),
+        snapshot: const RemoteComplexSnapshot(
+          complexId: 'c1',
+          houses: <Map<String, dynamic>>[
+            <String, dynamic>{
+              'id': 'h1',
+              'block': 'F',
+              'number': '12',
+              'gang': 'F',
+              'unique_code': 1,
+              'status': 'occupied',
+            },
+          ],
+          houseMembers: <Map<String, dynamic>>[
+            <String, dynamic>{
+              'house_id': 'h1',
+              'user_id': 'u1',
+              'member_type': 'owner',
+              'is_active': true,
+            },
+            <String, dynamic>{
+              'house_id': 'h1',
+              'user_id': 'u2',
+              'member_type': 'family',
+              'is_active': true,
+            },
+          ],
+          users: <Map<String, dynamic>>[
+            <String, dynamic>{'id': 'u1', 'full_name': 'Taufik'},
+            <String, dynamic>{'id': 'u2', 'full_name': 'Rina'},
+          ],
+          registrationRequests: <Map<String, dynamic>>[],
+          bankAccounts: <Map<String, dynamic>>[],
+          feeComponents: <Map<String, dynamic>>[],
+          guards: <Map<String, dynamic>>[],
+          checkpoints: <Map<String, dynamic>>[],
+          announcements: <Map<String, dynamic>>[],
+          complaints: <Map<String, dynamic>>[],
+          configurations: <String, dynamic>{},
+        ),
+      );
+      final e = _env(repository: repo);
+      e.fake.answers['remove_house_member'] = <String, dynamic>{
+        'keeps_access': false,
+      };
+      await _show(
+        tester,
+        e.session,
+        (repo, nav) => Scaffold(
+          body: SingleChildScrollView(
+            child: AdminHousesResidentsSection(repository: repo),
+          ),
+        ),
+      );
+      await tester.tap(find.textContaining('Rina (Keluarga)').first);
+      await tester.pumpAndSettle();
+      // Diri sendiri tidak punya tombol.
+      expect(_key('house_remove_resident_u1'), findsNothing);
+      await tester.tap(_key('house_remove_resident_u2'));
+      await tester.pumpAndSettle();
+      final confirm = _key('remove_resident_confirm');
+      expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+      await tester.tap(find.text('Sudah pindah'));
+      await tester.pumpAndSettle();
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+      expect(e.fake.lastParams['remove_house_member'], <String, dynamic>{
+        'p_house_id': 'h1',
+        'p_user_id': 'u2',
+        'p_reason': 'Sudah pindah',
+      });
+      expect(find.text('Rina dikeluarkan dari Rumah F-12.'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
     });
 
     test('kabar penyewa membawa pemilik ke beranda, bukan layar menunggu', () {

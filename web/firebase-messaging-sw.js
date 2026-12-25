@@ -104,6 +104,7 @@ function resolveNotificationPath(data) {
     case 'tenant_registration_rejected':
       return '/warga';
     case 'registration_received':
+    case 'house_member_removed':
     case 'registration_rejected':
       return '/warga/menunggu';
     case 'schedule_ending':

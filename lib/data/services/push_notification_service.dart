@@ -95,6 +95,7 @@ final class PushRouteResolver {
       'tenant_registration_approved' ||
       'tenant_registration_rejected' => AppRoute.wargaHome,
       'registration_received' ||
+      'house_member_removed' ||
       'registration_rejected' => AppRoute.wargaMenunggu,
       'schedule_ending' => AppRoute.pengurusTerbitkanJadwal,
       'rating_reminder' => AppRoute.wargaRating,

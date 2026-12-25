@@ -428,6 +428,7 @@
   "profileWaReminderTitle": "Dues reminders on WhatsApp",
   "profileWaReminderSubtitle": "Sent before the due date.",
   "profileCompletionTitle": "Complete your profile",
+  "removeReasonLabel": "Reason",
   "rejectReasonLabel": "Reason for rejection",
   "rotateCodeDialogTitle": "Change the complex code?",
   "complexSetupTitle": "Complex setup",

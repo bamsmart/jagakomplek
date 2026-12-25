@@ -2672,6 +2672,12 @@ abstract class AppLocalizations {
   /// **'Lengkapi data diri'**
   String get profileCompletionTitle;
 
+  /// No description provided for @removeReasonLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Alasan'**
+  String get removeReasonLabel;
+
   /// No description provided for @rejectReasonLabel.
   ///
   /// In id, this message translates to:

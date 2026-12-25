@@ -1424,6 +1424,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileCompletionTitle => 'Complete your profile';
 
   @override
+  String get removeReasonLabel => 'Reason';
+
+  @override
   String get rejectReasonLabel => 'Reason for rejection';
 
   @override

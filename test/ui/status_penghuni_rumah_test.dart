@@ -151,10 +151,8 @@ void main() {
     expect(row, findsOneWidget);
     await tester.tap(row);
     await tester.pumpAndSettle();
-    expect(
-      find.text('Penghuni: Taufik (Pemilik), Rina (Keluarga)'),
-      findsOneWidget,
-    );
+    expect(find.text('Taufik (Pemilik)'), findsOneWidget);
+    expect(find.text('Rina (Keluarga)'), findsOneWidget);
   });
 
   test('hanya pemilik (atau pengurus) yang ditawari mendaftarkan penyewa', () {

@@ -209,6 +209,18 @@ class UserAccount {
 }
 
 @immutable
+/// One active person in a house, as the committee sees it.
+@immutable
+class HouseResident {
+  const HouseResident({required this.userId, required this.name, this.type});
+
+  final String userId;
+  final String name;
+  final HouseMemberType? type;
+
+  String get label => type == null ? name : '$name (${type!.label})';
+}
+
 class House {
   const House({
     required this.id,
@@ -224,6 +236,7 @@ class House {
     this.creditBalanceIdr = 0,
     this.residentNames = const <String>[],
     this.residentTypes = const <String, HouseMemberType>{},
+    this.residents = const <HouseResident>[],
     this.agreementNote,
     this.isRegisteredInApp = true,
     this.daysSinceLastOpen = 0,
@@ -248,6 +261,9 @@ class House {
   /// Status per name in [residentNames]. A name is missing when its status is
   /// unknown, or when two people here share the name with different statuses.
   final Map<String, HouseMemberType> residentTypes;
+
+  /// The same people with their account, from the server. Empty in the demo.
+  final List<HouseResident> residents;
   final String? agreementNote;
   final bool isRegisteredInApp;
   final int daysSinceLastOpen;
@@ -298,6 +314,7 @@ class House {
       creditBalanceIdr: creditBalanceIdr ?? this.creditBalanceIdr,
       residentNames: residentNames ?? this.residentNames,
       residentTypes: residentTypes ?? this.residentTypes,
+      residents: residents,
       agreementNote: agreementNote ?? this.agreementNote,
       isRegisteredInApp: isRegisteredInApp ?? this.isRegisteredInApp,
       daysSinceLastOpen: daysSinceLastOpen,

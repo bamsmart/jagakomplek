@@ -424,6 +424,12 @@ Semua sudah diperbaiki (lihat bagian 13).
 - "Daftarkan penyewa" hanya tampil untuk pemilik rumah dan pengurus. Nomor HP penyewa diperiksa dengan aturan yang sama seperti pendaftar. Pengajuannya mengabari pengurus inti; keputusannya sampai ke pemilik sebagai `tenant_registration_approved` / `tenant_registration_rejected`. Mengajukan lagi penyewa yang sudah tinggal berarti memperpanjang masa sewanya.
 - Rumah yang diajukan pengurus lewat "Rumah saya" juga mengabari pengurus inti lain, dan mengganti alamatnya membatalkan persetujuan kedua untuk alamat lama.
 
+**Mengeluarkan warga (`0142`)**
+- Pengurus inti menekan "Keluarkan" di samping nama penghuni pada detail rumah dan menulis alasan (`remove_house_member`). Tidak bisa untuk diri sendiri (`SELF_HOUSE`).
+- Tagihan, riwayat bayar, dan status rumah tidak berubah. Pengurus mengubah status rumah sendiri bila rumahnya kosong.
+- Orang yang tidak punya rumah lain, jabatan, atau tugas satpam di komplek itu kehilangan akses (`users.is_approved = FALSE`). Ia mendapat `house_member_removed`, melihat "Anda dikeluarkan dari rumah" beserta alasannya, dan bisa mendaftar lagi.
+- Semuanya tercatat di jejak audit.
+
 ---
 
 ### UC-08 Pemilik rumah ganda (AB-09)
@@ -701,3 +707,4 @@ Keputusan yang diambil saat 0118 dibuat, dengan pilihan paling aman. **Perlu dik
 | 25 Des 2026 | Migrasi `0140` & aplikasi (UC-07): kode komplek tidak tampil di formulir warga, blok dan nomor otomatis huruf kapital, pesan error tidak terpotong, pertanyaan status diperjelas, izin notifikasi diminta saat mendaftar, notifikasi `registration_received`, push keputusan dikirim dengan prioritas tinggi, dan warga yang sudah diterima selalu langsung ke Beranda (link lama, link kedaluwarsa, ketuk notifikasi, atau aplikasi dibuka lagi). |
 | 25 Des 2026 | Migrasi `0141` & aplikasi: celah pendaftaran rumah ditutup (rumah gabungan, "Blok F", status rumah sewa, pembatalan, pengingat pengurus inti, layar menunggu yang macet). Formulir pengurus dan "Rumah saya" memakai dua pertanyaan yang sama dengan formulir warga (`HouseRoleFields`), jadi pengurus yang menyewakan rumahnya tercatat sebagai pemilik. |
 | 25 Des 2026 | `0141` putaran kedua: layar status untuk warga lama, kartu rumah di Beranda, pengajuan penyewa dan rumah pengurus mengabari pengurus inti, perpanjangan sewa, persetujuan bersamaan, "BLOK F" pada aturan satu rumah satu pengurus. |
+| 25 Des 2026 | Migrasi `0142` & aplikasi: pengurus inti bisa mengeluarkan warga yang pindah atau salah disetujui. |

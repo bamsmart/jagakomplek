@@ -616,6 +616,21 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
     // who opened an old notification: being a member is not the answer to the
     // registration on this page.
     final member = _isMember;
+    if (member && state != null && !state.isApproved) {
+      // Taken out of the house (0142) while this phone still showed the
+      // complex: load again, which leads back here without it.
+      _movedOn = true;
+      _poll?.cancel();
+      final session = AppSessionScope.maybeOf(context)!;
+      final res = await session.hydrateActiveCloudComplex();
+      if (mounted && res.isFailure) {
+        setState(() {
+          _movedOn = false;
+          _error = res.errorOrNull!.message;
+        });
+      }
+      return;
+    }
     final status = state?.registration?.status;
     if (status == RemoteRegistrationStatus.pending) _sawPending = true;
     if (member && status == RemoteRegistrationStatus.approved && !_sawPending) {
@@ -709,11 +724,13 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
         key: const ValueKey<String>('registration_rejected_dialog'),
         icon: Icon(Icons.block_outlined, color: AppColors.dangerText),
         title: AppDialogTitle(
-          title: ctx.l10n.dialogRegistrationRejectedTitle,
+          title: reg.removed
+              ? 'Anda dikeluarkan dari rumah'
+              : ctx.l10n.dialogRegistrationRejectedTitle,
           closeResult: false,
         ),
         content: Text(
-          'Pengurus menolak pendaftaran rumah ${reg.houseLabel}.\n\n'
+          '${reg.removed ? 'Pengurus mengeluarkan Anda dari rumah ${reg.houseLabel}.' : 'Pengurus menolak pendaftaran rumah ${reg.houseLabel}.'}\n\n'
           'Alasan: ${note == null || note.isEmpty ? '-' : note}',
           style: const TextStyle(fontSize: 15, height: 1.4),
         ),
@@ -721,7 +738,7 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
           TextButton(
             key: const ValueKey<String>('registration_rejected_fix_btn'),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Perbaiki data'),
+            child: Text(reg.removed ? 'Daftar lagi' : 'Perbaiki data'),
           ),
           FilledButton(
             key: const ValueKey<String>('registration_rejected_home_btn'),
@@ -854,7 +871,11 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
       appBar: AppBar(
         titleSpacing: 4,
         title: AppBarTitle(
-          rejected ? 'Pendaftaran ditolak' : context.l10n.waitingApprovalTitle,
+          rejected
+              ? (remote!.removed
+                    ? 'Dikeluarkan dari rumah'
+                    : 'Pendaftaran ditolak')
+              : context.l10n.waitingApprovalTitle,
         ),
         // Production: closing means signing out, so a waiting resident never
         // lands on "Baru pertama kali?" and makes a second complex by mistake.
@@ -899,9 +920,13 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     if (rejected)
-                      const StatusPill(
-                        key: ValueKey<String>('registration_rejected_pill'),
-                        label: 'Ditolak pengurus',
+                      StatusPill(
+                        key: const ValueKey<String>(
+                          'registration_rejected_pill',
+                        ),
+                        label: remote!.removed
+                            ? 'Dikeluarkan pengurus'
+                            : 'Ditolak pengurus',
                         tone: SemanticTone.danger,
                         icon: Icons.block_outlined,
                       )
@@ -939,7 +964,9 @@ class _PendingApprovalViewState extends State<PendingApprovalView>
                         key: const ValueKey<String>(
                           'registration_resubmit_btn',
                         ),
-                        label: 'Perbaiki dan ajukan ulang',
+                        label: remote.removed
+                            ? 'Daftar rumah lagi'
+                            : 'Perbaiki dan ajukan ulang',
                         icon: Icons.edit_outlined,
                         onPressed: () => _resubmit(remote),
                       ),
