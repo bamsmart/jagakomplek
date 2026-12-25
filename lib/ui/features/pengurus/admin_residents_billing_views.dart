@@ -152,6 +152,54 @@ class _AdminHousesResidentsSectionState
       }
     }
 
+    Future<void> removeResident(
+      BuildContext ctx,
+      StateSetter setModalState,
+      HouseResident resident,
+    ) async {
+      if (saving) return;
+      final session = AppSessionScope.maybeOf(context);
+      final rpc = session?.effectiveRpcGateway;
+      if (rpc == null) {
+        setModalState(
+          () => sheetError = BackendEnvironment.serverNotReadyMessage,
+        );
+        return;
+      }
+      final reason = await _askRemovalReason(ctx, resident.name, house);
+      if (reason == null || !ctx.mounted) return;
+      setModalState(() {
+        saving = true;
+        sheetError = null;
+      });
+      final res = await rpc.removeHouseMember(
+        houseId: house.id,
+        userId: resident.userId,
+        reason: reason,
+      );
+      if (res.isSuccess) {
+        await session!.hydrateActiveCloudComplex(
+          preserveRoute: true,
+          inPlaceIfSameComplex: true,
+        );
+      }
+      if (!ctx.mounted) return;
+      if (res.isFailure) {
+        setModalState(() {
+          saving = false;
+          sheetError = res.errorOrNull!.message;
+        });
+        return;
+      }
+      Navigator.of(ctx).pop();
+      if (context.mounted) {
+        _showMessage(
+          context,
+          '${resident.name} dikeluarkan dari Rumah ${house.displayLabel}.',
+        );
+      }
+    }
+
     unawaited(
       showAppModalBottomSheet<void>(
         context: context,
@@ -181,10 +229,48 @@ class _AdminHousesResidentsSectionState
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    'Penghuni: ${house.residentLabels.join(', ')}',
-                    style: const TextStyle(fontSize: 14),
-                  ),
+                  if (house.residents.isEmpty)
+                    Text(
+                      'Penghuni: ${house.residentLabels.isEmpty ? 'belum ada' : house.residentLabels.join(', ')}',
+                      style: const TextStyle(fontSize: 14),
+                    )
+                  else ...<Widget>[
+                    const Text(
+                      'Penghuni',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    for (final r in house.residents)
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              r.label,
+                              style: const TextStyle(fontSize: 14),
+                            ),
+                          ),
+                          if (r.userId != widget.repository.currentUser.id &&
+                              widget
+                                  .repository
+                                  .currentUser
+                                  .canManageCommitteeFeatures)
+                            TextButton(
+                              key: ValueKey<String>(
+                                'house_remove_resident_${r.userId}',
+                              ),
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.dangerText,
+                              ),
+                              onPressed: saving
+                                  ? null
+                                  : () => removeResident(ctx, setModalState, r),
+                              child: const Text('Keluarkan'),
+                            ),
+                        ],
+                      ),
+                  ],
                   if (house.agreementNote != null)
                     Text(
                       'Catatan: ${house.agreementNote}',
@@ -1420,6 +1506,85 @@ Future<String?> _askRejectReason(BuildContext context, String name) {
             ],
           );
         },
+      ),
+    ),
+  );
+}
+
+Future<String?> _askRemovalReason(
+  BuildContext context,
+  String name,
+  House house,
+) {
+  final controller = TextEditingController();
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => DisposeOnUnmount(
+      notifiers: <ChangeNotifier>[controller],
+      child: StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          key: const ValueKey<String>('remove_resident_dialog'),
+          scrollable: true,
+          title: AppDialogTitle(
+            title: 'Keluarkan $name dari Rumah ${house.displayLabel}?',
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              const Text(
+                'Kalau tidak punya rumah lain atau jabatan di sini, orang ini '
+                'tidak bisa lagi membuka data komplek. Alasannya dikirim '
+                'kepadanya, dan ia bisa mendaftar lagi.\n\n'
+                'Tagihan, riwayat bayar, dan status rumah tidak berubah. Kalau '
+                'rumahnya jadi kosong, ubah statusnya sendiri.',
+                style: TextStyle(fontSize: 14, height: 1.4),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                children: <Widget>[
+                  for (final preset in const <String>[
+                    'Sudah pindah',
+                    'Salah disetujui',
+                  ])
+                    ActionChip(
+                      label: Text(preset),
+                      onPressed: () => setState(() => controller.text = preset),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                key: const ValueKey<String>('remove_reason_field'),
+                controller: controller,
+                maxLines: 3,
+                minLines: 1,
+                maxLength: 200,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  labelText: ctx.l10n.removeReasonLabel,
+                ),
+              ),
+            ],
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              key: const ValueKey<String>('remove_resident_confirm'),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.dangerBorder,
+              ),
+              onPressed: controller.text.trim().length >= 5
+                  ? () => Navigator.of(ctx).pop(controller.text.trim())
+                  : null,
+              child: const Text('Keluarkan'),
+            ),
+          ],
+        ),
       ),
     ),
   );

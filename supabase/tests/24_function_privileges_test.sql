@@ -208,6 +208,7 @@ SELECT is(
         'merge_houses',
         'register_tenant',
         'remove_vehicle',
+        'remove_house_member',
         'set_my_house',
         -- 0136: hanya mengubah sakelar milik akun sendiri
         'set_announcement_push',

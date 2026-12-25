@@ -1427,6 +1427,9 @@ class AppLocalizationsJv extends AppLocalizations {
   String get profileCompletionTitle => 'Lengkapi data diri';
 
   @override
+  String get removeReasonLabel => 'Alesan';
+
+  @override
   String get rejectReasonLabel => 'Alesan ditolak';
 
   @override

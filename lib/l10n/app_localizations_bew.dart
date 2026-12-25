@@ -1425,6 +1425,9 @@ class AppLocalizationsBew extends AppLocalizations {
   String get profileCompletionTitle => 'Lengkapin data diri';
 
   @override
+  String get removeReasonLabel => 'Alesan';
+
+  @override
   String get rejectReasonLabel => 'Alesan ditolak';
 
   @override

@@ -1426,6 +1426,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get profileCompletionTitle => 'Lengkapi data diri';
 
   @override
+  String get removeReasonLabel => 'Alasan';
+
+  @override
   String get rejectReasonLabel => 'Alasan penolakan';
 
   @override

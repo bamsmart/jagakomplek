@@ -145,6 +145,7 @@ final class SupabaseSnapshotHydrator {
       userById,
     );
     final leaseEndByHouse = <String, DateTime>{};
+    final residentsByHouse = <String, List<HouseResident>>{};
     for (final hm in snapshot.houseMembers) {
       if (hm['is_active'] == false) continue;
       final houseId = hm['house_id'] as String?;
@@ -155,6 +156,16 @@ final class SupabaseSnapshotHydrator {
         residentNamesByHouse
             .putIfAbsent(houseId, () => <String>[])
             .add(fullName);
+        final type = hm['member_type'] as String?;
+        residentsByHouse
+            .putIfAbsent(houseId, () => <HouseResident>[])
+            .add(
+              HouseResident(
+                userId: userId,
+                name: fullName,
+                type: type == null ? null : _parseMemberType(type),
+              ),
+            );
       }
       final leaseEnd = _parseDateOnlyWib(hm['lease_end']);
       if (leaseEnd != null) {
@@ -185,6 +196,9 @@ final class SupabaseSnapshotHydrator {
             residentTypes:
                 residentTypesByHouse[row['id'] as String] ??
                 const <String, HouseMemberType>{},
+            residents:
+                residentsByHouse[row['id'] as String] ??
+                const <HouseResident>[],
             isRegisteredInApp:
                 (residentNamesByHouse[row['id'] as String] ?? const <String>[])
                     .isNotEmpty,
@@ -1319,6 +1333,7 @@ final class SupabaseSnapshotHydrator {
       userById,
     );
     final leaseEndByHouse = <String, DateTime>{};
+    final residentsByHouse = <String, List<HouseResident>>{};
     for (final hm in houseMemberRows) {
       if (hm['is_active'] == false) continue;
       final houseId = hm['house_id'] as String?;
@@ -1329,6 +1344,16 @@ final class SupabaseSnapshotHydrator {
         residentNamesByHouse
             .putIfAbsent(houseId, () => <String>[])
             .add(fullName);
+        final type = hm['member_type'] as String?;
+        residentsByHouse
+            .putIfAbsent(houseId, () => <HouseResident>[])
+            .add(
+              HouseResident(
+                userId: userId,
+                name: fullName,
+                type: type == null ? null : _parseMemberType(type),
+              ),
+            );
       }
       final leaseEnd = _parseDateOnlyWib(hm['lease_end']);
       if (leaseEnd != null) {
@@ -1357,6 +1382,9 @@ final class SupabaseSnapshotHydrator {
             residentTypes:
                 residentTypesByHouse[row['id'] as String] ??
                 const <String, HouseMemberType>{},
+            residents:
+                residentsByHouse[row['id'] as String] ??
+                const <HouseResident>[],
             isRegisteredInApp:
                 (residentNamesByHouse[row['id'] as String] ?? const <String>[])
                     .isNotEmpty,

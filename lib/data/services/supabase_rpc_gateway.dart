@@ -3625,6 +3625,26 @@ class SupabaseRpcGateway {
     });
   }
 
+  /// Takes a resident out of a house (`0142`). True when the person still has
+  /// access to the complex through another house or a role.
+  Future<AppResult<bool>> removeHouseMember({
+    required String houseId,
+    required String userId,
+    required String reason,
+  }) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'remove_house_member',
+        <String, dynamic>{
+          'p_house_id': houseId,
+          'p_user_id': userId,
+          'p_reason': reason,
+        },
+      );
+      return _resultMap(res)['keeps_access'] == true;
+    });
+  }
+
   /// Merges a child house into a target house (`0042`).
   Future<AppResult<void>> mergeHouses({
     required String childHouseId,
@@ -5473,6 +5493,7 @@ class RemoteMyRegistration {
     this.houseRented = false,
     this.rejectionNote,
     this.ownerConflict = false,
+    this.removed = false,
     this.complexName,
     this.joinCode,
     this.fullName,
@@ -5494,6 +5515,7 @@ class RemoteMyRegistration {
       houseRented: json['house_status'] == 'rented',
       rejectionNote: json['rejection_note'] as String?,
       ownerConflict: json['owner_conflict'] == true,
+      removed: json['removed'] == true,
       complexName: json['complex_name'] as String?,
       joinCode: json['join_code'] as String?,
     );
@@ -5507,6 +5529,10 @@ class RemoteMyRegistration {
   final bool houseRented;
   final String? rejectionNote;
   final bool ownerConflict;
+
+  /// The committee took this person out of the house (0142); not a refused
+  /// registration.
+  final bool removed;
   final String? complexName;
   final String? joinCode;
 
@@ -5527,6 +5553,7 @@ class RemoteMyRegistration {
       houseRented: houseRented,
       rejectionNote: rejectionNote,
       ownerConflict: ownerConflict,
+      removed: removed,
       complexName: complexName,
       joinCode: joinCode,
       fullName: pick(fullName, this.fullName),
