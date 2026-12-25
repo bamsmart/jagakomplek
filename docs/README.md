@@ -22,7 +22,7 @@ Dokumen rencana kerja & status teknis:
 - `tasklist-golive-supabase-firebase.md` : langkah provisioning, Firebase Auth/FCM, CI/CD, uji pilot, & Play Store.
 - `tasklist-security-abuse.md` : 31 celah penyalahgunaan (warga, satpam, pengurus, orang luar) beserta perbaikan dan cara uji, diurutkan dari yang paling kritis, dengan status migrasi dan PR per celah.
 - `panduan-penerapan-keamanan.md` : urutan PR dan migrasi perbaikan keamanan, fungsi server yang dipasang ulang, nama secret, jadwal pg_cron, pengaturan konsol (termasuk App Check), dan dampak ke pengguna.
-- `usecase/Onboarding.md` : satu rujukan untuk semua alur onboarding (komplek baru, undangan dan persetujuan pengurus, warga, satpam, HP Pos, hapus akun), diagram status, kode error, dan celah yang belum ditutup.
+- `usecase/Onboarding.md` : satu rujukan untuk semua alur onboarding (komplek baru, undangan dan persetujuan pengurus, warga dan penyewa, mengeluarkan warga, satpam, HP Pos, hapus akun), diagram status, kode error, dan celah yang belum ditutup.
 - `usecase/Pergantian_pengurus.md` : use case serah terima jabatan pengurus (Tahap 1–5) dan status pembangunannya.
 - `usecase/Migrasi_komplek_dan_tunggakan_lama.md` : use case migrasi komplek lama, tunggakan periode sebelumnya (termasuk bulan bolong-bolong & bayar di muka), matriks tahunan read-only, dan sanggahan data awal (draft review).
 - `usecase/Catat_iuran_oleh_pengurus.md` : use case mode "pengurus dulu" & pencatatan iuran transfer via WhatsApp (input jumlah, bulan, rekening tujuan, dan foto bukti oleh pengurus hingga tampil lunas beserta bukti di menu warga, draft review).

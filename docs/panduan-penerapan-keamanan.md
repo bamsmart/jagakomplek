@@ -47,7 +47,7 @@ Hanya nama yang ditulis di sini. Isinya diambil dari konsol dan tidak pernah mas
 
 ## Jadwal pg_cron
 
-Pastikan ekstensi `pg_cron` dan `pg_net` menyala (Database → Extensions). Sejak migrasi `0122`, seluruh 19 jadwal (termasuk `jk-invoke-send-push` tiap menit) dapat didaftarkan atau diperbaiki secara idempoten dengan `SELECT app.ensure_cron_schedules();`. Cek dengan `SELECT jobname, schedule FROM cron.job;`.
+Pastikan ekstensi `pg_cron` dan `pg_net` menyala (Database → Extensions). Sejak migrasi `0122`, seluruh jadwal (20 per `0141`) (termasuk `jk-invoke-send-push` tiap menit) dapat didaftarkan atau diperbaiki secara idempoten dengan `SELECT app.ensure_cron_schedules();`. Cek dengan `SELECT jobname, schedule FROM cron.job;`.
 
 | Jadwal | Kapan (WIB) | Isi | Migrasi |
 | --- | --- | --- | --- |
@@ -58,7 +58,8 @@ Pastikan ekstensi `pg_cron` dan `pg_net` menyala (Database → Extensions). Seja
 | `jk-dormant-complexes` | Tiap hari 03.45 | Tandai komplek kosong supaya tidak dibuatkan tagihan | `0104`, `0122` |
 | `jk-committee-removals` | Tiap 15 menit | Jalankan pemberhentian ketua yang masa tunggunya lewat | `0105`, `0122` |
 | `jk-monthly-rating-reminder` | Tanggal 20, 08.00 (`0 1 20 * *`) | Pengingat penilaian satpam | `0107`, `0122` |
-| `jk-expire-committee-join-requests` | Tiap jam | Tandai kedaluwarsa permintaan calon pengurus yang > 24 jam | `0118`, `0122` |
+| `jk-committee-join-requests-expire` | Tiap jam | Tandai kedaluwarsa permintaan calon pengurus yang > 24 jam | `0118`, `0122` |
+| `jk-pending-registrations` | Tiap hari 08.30 | Ingatkan pengurus inti soal pendaftaran warga yang belum diputuskan lebih dari sehari (paling sering tiap 3 hari) | `0141` |
 
 ## Pengaturan di konsol (tidak terlihat di kode)
 

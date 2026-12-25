@@ -54,12 +54,13 @@ bash tool/reset/reset_staging.sh --seed      # hapus semua lalu isi data contoh
 | UAT-P19 | Pengeluaran salah catat yang menunggu persetujuan | Bendahara catat pengeluaran di atas batas dua persetujuan -> ketuk **Batalkan** dan isi alasan. Catat lagi, lalu ketua ketuk **Tolak** dan isi alasan -> tutup buku bulan itu | Pengeluaran hilang dari daftar kedua HP, saldo kas tidak berkurang, alasan ada di Riwayat perubahan, tutup buku tidak lagi tertahan | [ ] |
 | UAT-P20 | Iuran rumah kosong | **Rumah & warga** -> buka satu rumah -> **Kosong** -> pilih **Bebas iuran**, **Keamanan saja**, atau **Penuh** -> Simpan -> disetujui pengurus lain. Ulangi dengan status **Dihuni** | Tanpa persetujuan pengurus lain status belum berubah; tagihan bulan depan mengikuti pilihan, tagihan sampai bulan ini tetap ada; saat dihuni lagi tagihan kembali penuh | [ ] |
 | UAT-P21 | Penyewa didaftarkan pemilik | Pemilik rumah mendaftarkan penyewa -> pengurus **Setujui** -> penyewa mendaftar sendiri dengan kode komplek dan nomor HP yang sama | Persetujuan berhasil walau penyewa belum punya akun; pemilik mendapat kabar berisi kode komplek; tanggal akhir sewa ikut terbawa | [ ] |
+| UAT-P22 | Keluarkan warga yang pindah | **Rumah & warga** -> buka satu rumah -> **Keluarkan** di samping nama penghuni -> isi alasan. Coba juga untuk diri sendiri | Warga mendapat notifikasi dan melihat alasannya, lalu bisa mendaftar lagi; tagihan dan riwayat bayar rumah tidak berubah; mengeluarkan diri sendiri ditolak | [ ] |
 
 ### B. Alur Warga
 
 | ID | Skenario | Langkah Uji | Hasil yang Diharapkan | Status |
 |---|---|---|---|---|
-| UAT-W01 | Gabung Komplek & Onboarding | Masukkan kode komplek / scan QR -> Isi nomor rumah & data diri -> Tunggu persetujuan pengurus | Status menunggu tampil jelas; setelah disetujui langsung masuk Beranda Warga | [ ] |
+| UAT-W01 | Gabung Komplek & Onboarding | Masukkan kode komplek / scan QR -> Isi nomor rumah & data diri -> Tunggu persetujuan pengurus | Notifikasi pendaftaran masuk diterima dan status menunggu tampil jelas; setelah disetujui langsung masuk Beranda Warga, juga saat link undangan lama dibuka lagi | [ ] |
 | UAT-W02 | Bayar Iuran Pertama Kali | Buka **Tagihan** -> Pilih bulan **Belum bayar** -> Tap **Bayar sekarang** -> Unggah bukti transfer -> Tap **Kirim bukti** | Tagihan berubah menjadi **Menunggu** (`pendingVerification`) | [ ] |
 | UAT-W03 | Cegah Kirim Ulang Saat "Menunggu" | Buka bulan yang berstatus **Menunggu** di **Tagihan** -> Cek tombol aksi bawah | Tombol **Bayar sekarang** tidak muncul; tidak bisa mengirim ulang untuk bulan yang sama | [ ] |
 | UAT-W04 | Batas Maksimal 3x Perbaikan & Dialog Konfirmasi | Bendahara menolak bukti (ke-1, ke-2, ke-3) -> Warga kirim ulang perbaikan | Muncul **dialog konfirmasi** (`Konfirmasi Perbaikan Bukti (ke-X/3)`); setelah 3x ditolak, pengiriman ke-4 diblokir UI & server (`REVISION_LIMIT_REACHED`) dengan pesan hubungi pengurus | [ ] |
@@ -107,7 +108,7 @@ bash tool/reset/reset_staging.sh --seed      # hapus semua lalu isi data contoh
    - [ ] `flutter test` seluruh unit & widget test lulus.
    - [ ] CI GitHub Actions (`Secret Scan`, `Verify Supabase Migrations`, `pgTAP Tests` `01`–`12`, `Type-check Edge Functions`, `Format, Analyze, Test & Build`) hijau semua.
 2. **Database & Backend (Supabase)**
-   - [ ] Seluruh migrasi `0001`–`0137` sudah ter-apply di project Supabase produksi (`supabase db push`).
+   - [ ] Seluruh migrasi `0001`–`0142` sudah ter-apply di project Supabase produksi (`supabase db push`).
    - [ ] Edge Functions (`firebase-exchange`, `send-push`, `delete-account`, dll.) ter-deploy dan secret terkonfigurasi.
    - [ ] Realtime publication (`0030`) aktif dan RLS sudah diverifikasi.
 3. **Aplikasi Client (Android & PWA)**

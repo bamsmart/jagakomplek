@@ -79,16 +79,18 @@ Catat untuk setiap skenario: lulus atau gagal, tangkapan layar bila gagal, dan j
 | No | Langkah | Hasil yang diharapkan |
 | --- | --- | --- |
 | 5.1 | HP A: Undang warga, Bagikan ke grup WhatsApp | Centang Link warga dibagikan |
-| 5.2 | HP E: buka link, masuk Google akun 4, isi form | Wajib: nama, WA, blok, nomor, peran, status rumah. Email terisi dari Google |
-| 5.3 | HP E: kirim | Layar Menunggu persetujuan; tidak ada pendaftaran dobel di HP A |
+| 5.2 | HP E: buka link, masuk Google akun 4, isi form | Wajib: nama, WA, blok, nomor, "Anda di rumah ini sebagai", dan "Siapa yang menempati rumah ini?" (tidak muncul untuk penyewa). Kode komplek tidak tampil. Email terisi dari Google |
+| 5.3 | HP E: kirim, izinkan notifikasi | Layar Menunggu persetujuan dan notifikasi pendaftaran sudah masuk; HP A dapat notifikasi; tidak ada pendaftaran dobel di HP A |
 | 5.4 | Kasus tepi: kirim lagi untuk rumah lain | Ditolak, masih ada yang menunggu |
 | 5.5 | HP A: tolak tanpa alasan | Tombol Tolak tidak aktif |
 | 5.6 | HP A: tolak dengan alasan | HP E dapat notifikasi; buka aplikasi, layar Ditolak menampilkan alasan |
 | 5.7 | HP E: Perbaiki dan ajukan ulang | Form terisi data lama, bisa dikirim lagi |
-| 5.8 | HP A: setujui | HP E pindah sendiri (tanpa tutup aplikasi) ke Lengkapi data diri |
-| 5.9 | HP E: isi kontak darurat, ganti nomor WA, simpan | Nomor baru menunggu persetujuan pengurus; masuk Beranda dengan tagihan bulan berjalan |
+| 5.8 | HP A: setujui | HP E dapat notifikasi dan pindah sendiri (tanpa tutup aplikasi) ke Beranda dengan tagihan bulan berjalan |
+| 5.9 | HP E: Profil, ganti nomor WA, simpan | Nomor baru menunggu persetujuan pengurus; nomor lama tetap dipakai |
 | 5.10 | Kasus tepi: warga lain daftar sebagai pemilik rumah yang sama | HP A melihat peringatan pemilik ganda |
-| 5.11 | Kasus tepi: HP E tutup aplikasi saat menunggu, lalu disetujui | Saat dibuka lagi, langsung lanjut tanpa menekan Cek status |
+| 5.11 | Kasus tepi: HP E tutup aplikasi saat menunggu, lalu disetujui | Saat dibuka lagi, langsung ke Beranda tanpa menekan Cek status |
+| 5.12 | HP E (sudah diterima): ketuk lagi link undangan lama, lalu link yang kodenya sudah diganti | Langsung ke Beranda, tidak ada formulir atau pesan yang menghalangi |
+| 5.13 | HP A: detail rumah HP E, Keluarkan, tulis alasan | HP E dapat notifikasi, melihat "Anda dikeluarkan dari rumah" beserta alasannya, dan bisa mendaftar lagi; tagihan rumah tidak berubah |
 
 ## 6. Ganti kode komplek (HP A)
 
