@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,6 +14,8 @@ class HoldEmergencyButton extends StatefulWidget {
     required this.onTriggered,
     this.holdDuration = const Duration(seconds: 2),
   });
+
+  static const double diameter = 64;
 
   final VoidCallback onTriggered;
   final Duration holdDuration;
@@ -127,6 +130,8 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
         .clamp(1, 60);
     return Semantics(
       button: true,
+      label: AppStrings.current.emergencyIdleLabel(totalSeconds),
+      excludeSemantics: true,
       onLongPress: _fireTrigger,
       child: Listener(
         onPointerDown: (e) {
@@ -158,67 +163,127 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
                 ((1 - progress) * (widget.holdDuration.inMilliseconds / 1000))
                     .ceil()
                     .clamp(1, totalSeconds);
-            return Container(
-              height: 56,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: AppColors.dangerCard,
-                borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-                border: AppSpacing.inkOutline,
-              ),
-              clipBehavior: Clip.antiAlias,
+            final message = progress > 0
+                ? AppStrings.current.emergencyHoldingLabel(remainingSeconds)
+                : _showTapHint
+                ? AppStrings.current.emergencyTapHint(totalSeconds)
+                : null;
+            return SizedBox.square(
+              dimension: HoldEmergencyButton.diameter,
               child: Stack(
-                alignment: Alignment.center,
+                clipBehavior: Clip.none,
                 children: <Widget>[
-                  if (progress > 0)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: FractionallySizedBox(
-                        widthFactor: progress,
-                        heightFactor: 1,
-                        child: Container(color: Colors.black.withAlpha(70)),
-                      ),
+                  if (message != null)
+                    Positioned(
+                      right: HoldEmergencyButton.diameter + 14,
+                      bottom: 10,
+                      child: _HintBubble(message),
                     ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        const Icon(
-                          Icons.warning_amber_rounded,
-                          color: Colors.white,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            progress > 0
-                                ? AppStrings.current.emergencyHoldingLabel(
-                                    remainingSeconds,
-                                  )
-                                : _showTapHint
-                                ? AppStrings.current.emergencyTapHint(
-                                    totalSeconds,
-                                  )
-                                : AppStrings.current.emergencyIdleLabel(
-                                    totalSeconds,
-                                  ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ],
+                  // Grows past the finger that covers it.
+                  Positioned.fill(
+                    child: Transform.scale(
+                      scale: 1 + 0.18 * math.min(1, progress * 8),
+                      child: _SosDisc(progress: progress),
                     ),
                   ),
                 ],
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+class _SosDisc extends StatelessWidget {
+  const _SosDisc({required this.progress});
+
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.dangerCard,
+        shape: BoxShape.circle,
+        border:
+            AppSpacing.inkOutline ?? Border.all(color: Colors.white, width: 3),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: AppColors.dangerCard.withAlpha(90),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: <Widget>[
+          if (progress > 0)
+            Positioned.fill(
+              child: Padding(
+                padding: const EdgeInsets.all(5),
+                child: CircularProgressIndicator(
+                  value: progress,
+                  strokeWidth: 4,
+                  color: Colors.white,
+                  backgroundColor: Colors.white.withAlpha(70),
+                ),
+              ),
+            ),
+          // The label must stay inside the disc at any text size.
+          const Padding(
+            padding: EdgeInsets.all(11),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'SOS',
+                style: TextStyle(
+                  fontSize: 19,
+                  height: 1.1,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// How to use the button, shown beside it only while it is touched.
+class _HintBubble extends StatelessWidget {
+  const _HintBubble(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: math.min(280, MediaQuery.sizeOf(context).width - 120),
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.dangerCard,
+          borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+          border: AppSpacing.inkOutline,
+          boxShadow: AppShadows.hero,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          child: Text(
+            message,
+            style: const TextStyle(
+              fontSize: 15,
+              height: 1.3,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
         ),
       ),
     );

@@ -86,6 +86,25 @@ void main() {
     expect(tester.getRect(alarm), before);
   });
 
+  testWidgets('a short tap on SOS explains the hold and sends nothing', (
+    tester,
+  ) async {
+    await open(tester, width: 320, height: 700);
+    final alarm = find.byKey(const ValueKey<String>('home_emergency_button'));
+    expect(find.text('Tahan 2 detik tanpa dilepas'), findsNothing);
+    final gesture = await tester.startGesture(tester.getCenter(alarm));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    await gesture.up();
+    await tester.pump();
+    final hint = tester.getRect(find.text('Tahan 2 detik tanpa dilepas'));
+    expect(hint.left, greaterThanOrEqualTo(0));
+    expect(hint.right, lessThan(tester.getRect(alarm).left));
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('Tahan 2 detik tanpa dilepas'), findsNothing);
+    expect(find.text('Panggilan darurat aktif'), findsNothing);
+  });
+
   testWidgets('dues move to the top once the guest is allowed in', (
     tester,
   ) async {

@@ -243,7 +243,7 @@ class WargaHomeView extends StatelessWidget {
     return WargaShell(
       nav: nav,
       // Always within thumb reach, however far the page is scrolled.
-      bottomAction: HoldEmergencyButton(
+      floatingActionButton: HoldEmergencyButton(
         key: const ValueKey<String>('home_emergency_button'),
         onTriggered: () {
           repository.triggerEmergency();
@@ -251,7 +251,8 @@ class WargaHomeView extends StatelessWidget {
         },
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        // Lets the last card scroll clear of the alarm button.
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[

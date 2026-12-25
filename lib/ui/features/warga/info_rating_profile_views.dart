@@ -17,7 +17,7 @@ import 'package:jaga_komplek/ui/core/widgets/contact_link_actions.dart';
 import 'package:jaga_komplek/ui/core/widgets/content_safety_actions.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
-import 'package:jaga_komplek/ui/core/widgets/house_scene.dart';
+import 'package:jaga_komplek/ui/core/widgets/home_street_scene.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
 import 'package:jaga_komplek/ui/core/widgets/menu_group.dart';
 import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
@@ -502,6 +502,7 @@ class HouseProfileView extends StatelessWidget {
         .toList();
 
     final l10n = context.l10n;
+    final onBand = HeaderBand.isActive(context);
     return WargaShell(
       nav: nav,
       title: l10n.profileMoreTitle,
@@ -524,17 +525,37 @@ class HouseProfileView extends StatelessWidget {
                 ),
               )
             else ...<Widget>[
+              // On the header band the street stands on the card; without a
+              // band it becomes the top of the card.
               HeaderBandOverlap(
+                standsOnCard: true,
+                header: onBand
+                    ? _HouseStreetHeader(house: house, onBand: true)
+                    : null,
                 child: AppSummaryCard(
                   key: const ValueKey<String>('profile_header_card'),
                   padding: EdgeInsets.zero,
-                  // Ceria's cloud would only peek out from behind the code.
-                  motif: !HouseScene.isEnabled,
-                  child: _buildProfileHouseHeader(
-                    context,
-                    user: user,
-                    house: house,
-                    activenessPoints: activeness.totalPoints,
+                  motif: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      if (!onBand)
+                        ColoredBox(
+                          color: AppColors.panel,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 16),
+                            child: _HouseStreetHeader(house: house),
+                          ),
+                        ),
+                      _buildResidentDetails(
+                        context,
+                        user: user,
+                        house: house,
+                        activenessPoints: activeness.totalPoints,
+                        // The street needs a ground line on a dark card.
+                        groundLine: !onBand,
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -809,74 +830,48 @@ class HouseProfileView extends StatelessWidget {
     );
   }
 
-  Widget _buildProfileHouseHeader(
+  /// Who lives in the house and how to reach them, then the activeness score.
+  Widget _buildResidentDetails(
     BuildContext context, {
     required UserAccount user,
     required House house,
     required int activenessPoints,
+    required bool groundLine,
   }) {
-    final l10n = context.l10n;
-    final metaParts = <String>[
-      house.status.label,
-      if (house.gang.trim().isNotEmpty && house.gang.trim() != '-')
-        house.gang.trim(),
-      if (house.residentNames.isNotEmpty)
-        house.residentNames.length == 2
-            ? '${house.residentLabels[0]} & ${house.residentLabels[1]}'
-            : house.residentLabels.join(', ')
-      else if (user.fullName.trim().isNotEmpty)
-        user.fullName.trim(),
-    ];
-
+    final names = house.residentNames.isEmpty
+        ? user.fullName.trim()
+        : house.residentNames.length == 2
+        ? '${house.residentLabels[0]} & ${house.residentLabels[1]}'
+        : house.residentLabels.join(', ');
     final phone = user.phone.trim();
     const inset = EdgeInsets.symmetric(horizontal: 18);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        if (groundLine) Divider(height: 1, color: AppColors.summaryLine),
         Padding(
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
-          child: Row(
-            children: <Widget>[
-              // The code keeps its size at the far right; a long house label
-              // shrinks instead.
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'Rumah ${house.displayLabel}',
-                    maxLines: 1,
-                    style: AppTypography.title(26, color: AppColors.summaryInk),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              _UniqueCodeLabel(code: house.uniqueCodeFormatted),
-            ],
-          ),
-        ),
-        const SizedBox(height: 4),
-        Padding(
-          padding: inset,
-          child: Text(
-            metaParts.join(' · '),
-            style: TextStyle(
-              fontSize: 14,
-              height: 1.4,
-              color: AppColors.summaryMuted,
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
           child: Row(
             children: <Widget>[
               Expanded(
-                child: phone.isEmpty
-                    ? const SizedBox.shrink()
-                    // The number moves to its own line rather than breaking.
-                    : Wrap(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    if (names.isNotEmpty)
+                      Text(
+                        names,
+                        style: TextStyle(
+                          fontSize: 16,
+                          height: 1.3,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.summaryInk,
+                        ),
+                      ),
+                    if (phone.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 2),
+                      // The number moves to its own line rather than breaking.
+                      Wrap(
                         spacing: 8,
                         children: <Widget>[
                           Text(
@@ -896,11 +891,14 @@ class HouseProfileView extends StatelessWidget {
                           ),
                         ],
                       ),
+                    ],
+                  ],
+                ),
               ),
               const SizedBox(width: 12),
               _CompactEditPill(
                 key: const ValueKey<String>('my_profile_edit_btn'),
-                label: l10n.editShortLabel,
+                label: context.l10n.editShortLabel,
                 onSummary: true,
                 onTap: () => unawaited(showMyProfileSheet(context, repository)),
               ),
@@ -1184,6 +1182,71 @@ class _CloudComplexSwitcherCard extends StatelessWidget {
 
 /// The house's transfer code at the far right of the header. Plain text in the
 /// accent colour: a filled plate looked like a button.
+/// The house on its street at night: address on the left, unique code at the
+/// far right, the lit house below. Always on [AppColors.panel].
+class _HouseStreetHeader extends StatelessWidget {
+  const _HouseStreetHeader({required this.house, this.onBand = false});
+
+  final House house;
+
+  /// On the page header instead of inside the card.
+  final bool onBand;
+
+  @override
+  Widget build(BuildContext context) {
+    final gang = house.gang.trim();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          // In line with the page title above, or with the rest of the card.
+          padding: EdgeInsets.symmetric(horizontal: onBand ? 0 : 18),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    // The code keeps its size; a long house label shrinks.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Rumah ${house.displayLabel}',
+                        maxLines: 1,
+                        style: AppTypography.title(
+                          30,
+                          color: AppColors.onPanel,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      <String>[
+                        house.status.label,
+                        if (gang.isNotEmpty && gang != '-') gang,
+                      ].join(' · '),
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.4,
+                        color: AppColors.panelMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              _UniqueCodeLabel(code: house.uniqueCodeFormatted),
+            ],
+          ),
+        ),
+        HomeStreetScene(bleed: onBand ? 16 : 0),
+      ],
+    );
+  }
+}
+
 class _UniqueCodeLabel extends StatelessWidget {
   const _UniqueCodeLabel({required this.code});
 
@@ -1202,7 +1265,7 @@ class _UniqueCodeLabel extends StatelessWidget {
             style: TextStyle(
               fontSize: 14,
               height: 1.2,
-              color: AppColors.summaryMuted,
+              color: AppColors.panelMuted,
             ),
           ),
           Text(
@@ -1210,7 +1273,7 @@ class _UniqueCodeLabel extends StatelessWidget {
             style: AppTypography.mono(
               fontSize: 24,
               fontWeight: FontWeight.w600,
-              color: AppColors.summaryAccent,
+              color: AppColors.panelAccent,
             ).copyWith(height: 1.2),
           ),
         ],

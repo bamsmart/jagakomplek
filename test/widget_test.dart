@@ -14,6 +14,6 @@ void main() {
 
     expect(find.text('Keluarga Budi'), findsOneWidget);
     expect(find.text('32 dari 40 rumah sudah lunas'), findsOneWidget);
-    expect(find.text('DARURAT · tahan 2 detik'), findsOneWidget);
+    expect(find.bySemanticsLabel('DARURAT · tahan 2 detik'), findsOneWidget);
   });
 }

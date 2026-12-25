@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jaga_komplek/core/l10n/regional_localizations_delegates.dart';
+import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/l10n/app_localizations.dart';
@@ -112,14 +113,16 @@ void main() {
 
   testWidgets('kode unik berada paling kanan di kartu rumah, juga di HP kecil '
       'dengan huruf besar', (tester) async {
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    // The header band looks at the screen size, so size the view itself.
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     for (final (width, textScale) in <(double, double)>[
       (390, 1),
       (320, 1.3),
       (360, 2),
       (1000, 1),
     ]) {
-      await tester.binding.setSurfaceSize(Size(width, 900));
+      tester.view.physicalSize = Size(width, 900);
       final repo = KomplekRepository.createPilotDemo();
       repo.switchDemoAccount(
         repo.demoAccounts.firstWhere((u) => u.houseIds.contains('house_A12')),
@@ -156,8 +159,11 @@ void main() {
       );
       final codeRect = tester.getRect(code);
       final title = tester.getRect(find.text('Rumah A-12'));
-      // On the 18 px inset of the card: nothing stands to the right of it.
-      expect(card.right - codeRect.right, closeTo(18, 2));
+      // On a phone it stands on the header, flush with the page margin; on a
+      // tablet on the 18 px inset of the card. Nothing is to the right of it.
+      final onHeader = width < AppSpacing.tabletBreakpoint;
+      expect(card.right - codeRect.right, closeTo(onHeader ? 0 : 18, 2));
+      expect(codeRect.bottom < card.top, onHeader);
       expect(codeRect.left, greaterThan(title.right));
     }
   });

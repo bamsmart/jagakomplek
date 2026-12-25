@@ -86,10 +86,10 @@ class AppSummaryCard extends StatelessWidget {
 /// The coloured band behind the header of the resident tab pages. The page
 /// title (or greeting) sits on it and the first card overlaps its lower edge.
 abstract final class HeaderBand {
-  static const double _radius = 28;
+  static const double radius = 28;
 
   /// How far the band reaches behind the first card.
-  static const double _tail = 48;
+  static const double tail = 48;
 
   /// Phones only: beside the side navigation of a tablet a narrow band in the
   /// middle of the page would look like a stray box.
@@ -105,18 +105,25 @@ abstract final class HeaderBand {
   );
 
   static const BorderRadius bottomRadius = BorderRadius.vertical(
-    bottom: Radius.circular(_radius),
+    bottom: Radius.circular(radius),
   );
 }
 
 /// Puts [child], the first card of a page with 16 px side padding, over the
 /// lower edge of the [HeaderBand]. Pages without an app bar pass their own
-/// [header], which then sits on the band too.
+/// [header], which then sits on the band too. With [standsOnCard] the header
+/// belongs below an app bar and its lower edge touches the card.
 class HeaderBandOverlap extends StatelessWidget {
-  const HeaderBandOverlap({super.key, required this.child, this.header});
+  const HeaderBandOverlap({
+    super.key,
+    required this.child,
+    this.header,
+    this.standsOnCard = false,
+  });
 
   final Widget child;
   final Widget? header;
+  final bool standsOnCard;
 
   @override
   Widget build(BuildContext context) {
@@ -124,7 +131,9 @@ class HeaderBandOverlap extends StatelessWidget {
     final top = header == null
         ? SizedBox(height: onBand ? 4 : 0)
         : Padding(
-            padding: EdgeInsets.only(top: onBand ? 8 : 12, bottom: 16),
+            padding: standsOnCard
+                ? EdgeInsets.only(top: onBand ? 4 : 0)
+                : EdgeInsets.only(top: onBand ? 8 : 12, bottom: 16),
             child: header,
           );
     return Column(
@@ -147,7 +156,7 @@ class HeaderBandOverlap extends StatelessWidget {
                 top: 0,
                 left: -16,
                 right: -16,
-                bottom: -HeaderBand._tail,
+                bottom: -HeaderBand.tail,
                 child: Container(
                   clipBehavior: Clip.antiAlias,
                   decoration: BoxDecoration(
@@ -157,7 +166,7 @@ class HeaderBandOverlap extends StatelessWidget {
                   child: Stack(
                     children: <Widget>[
                       BrandRingsMotif.headerBand(
-                        bandTop: header == null
+                        bandTop: header == null || standsOnCard
                             ? -HeaderBand.toolbarHeight(context)
                             : 0,
                       ),
