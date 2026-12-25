@@ -336,7 +336,7 @@ Future<void> openAnnouncement(
             const SizedBox(height: 12),
             Text(
               '${item.publishedByName} · '
-              '${WibDateTime.formatDayMonthYear(item.publishedAtWib)}',
+              '${WibDateTime.formatMomentDate(item.publishedAtWib)}',
               style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 16),

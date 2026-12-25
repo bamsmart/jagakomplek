@@ -3060,7 +3060,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String inviteRowWaitingOpen(String time) {
-    return 'Waiting to be opened · valid until $time WIB';
+    return 'Waiting to be opened · valid until $time';
   }
 
   @override
@@ -3074,7 +3074,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String inviteTimestampWib(String date, String time) {
-    return 'Created $date · $time WIB';
+    return 'Created $date · $time';
   }
 
   @override
@@ -3109,7 +3109,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String inviteLinkActiveUntil(String time) {
-    return 'Link is active until $time WIB and can only be used by one person.';
+    return 'Link is active until $time and can only be used by one person.';
   }
 
   @override
@@ -4340,7 +4340,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String clockWrongNote(String time) {
-    return 'This phone\'s clock is wrong. Check-in still uses the server time: $time WIB.';
+    return 'This phone\'s clock is wrong. Check-in still uses the server time: $time.';
   }
 
   @override
@@ -4787,4 +4787,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gdNext => 'Next';
+
+  @override
+  String hoursInZone(String zone) {
+    return 'Times in $zone';
+  }
 }

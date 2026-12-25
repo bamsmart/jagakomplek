@@ -874,7 +874,7 @@ class _CloudResilienceHostState extends State<_CloudResilienceHost> {
                                         CrossAxisAlignment.start,
                                     children: <Widget>[
                                       Text(
-                                        '${_syncTypeLabel(item.type)} · ${WibDateTime.formatClock(item.clientCapturedAtWib)} WIB',
+                                        '${_syncTypeLabel(item.type)} · ${WibDateTime.formatClockZone(item.clientCapturedAtWib)}',
                                         style: const TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w700,

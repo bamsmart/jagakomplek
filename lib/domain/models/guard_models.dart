@@ -250,11 +250,12 @@ class ShiftConfig {
   int get durationHours =>
       endHour > startHour ? endHour - startHour : (24 - startHour) + endHour;
 
-  String get timeRangeLabel {
-    final startStr = '${startHour.toString().padLeft(2, '0')}.00';
-    final endStr = '${endHour.toString().padLeft(2, '0')}.00';
-    return '$startStr–$endStr';
-  }
+  /// "06.00–14.00 WIB" in the phone's zone; [startHour] and [endHour] are WIB.
+  String get timeRangeLabel => '$timeRange ${WibDateTime.zone}';
+
+  /// [timeRangeLabel] without the zone, for tables that name it once.
+  String get timeRange =>
+      '${WibDateTime.formatHour(startHour)}–${WibDateTime.formatHour(endHour)}';
 
   /// Codes used for a plan of [count] shifts: 2 shifts are Pagi and Malam,
   /// 3 shifts add Siang in between.

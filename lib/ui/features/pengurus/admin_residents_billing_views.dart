@@ -783,8 +783,8 @@ class _AdminHousesResidentsSectionState
                       Text(
                         e.lastCheckedAtWib != null
                             ? 'Dicek satpam ${e.checkCount > 0 ? '${e.checkCount}x · ' : ''}'
-                                  '${WibDateTime.formatDayMonthYear(e.lastCheckedAtWib!)} '
-                                  '${WibDateTime.formatClock(e.lastCheckedAtWib!)} WIB'
+                                  '${WibDateTime.formatMomentDate(e.lastCheckedAtWib!)} '
+                                  '${WibDateTime.formatClockZone(e.lastCheckedAtWib!)}'
                                   '${e.lastCheckedByGuardName != null ? ' (${e.lastCheckedByGuardName})' : ''}'
                             : 'Belum ada catatan cek patroli.',
                         style: TextStyle(

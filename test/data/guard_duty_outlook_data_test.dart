@@ -136,7 +136,7 @@ void main() {
     final o = repo.guardDutyOutlook();
     expect(o.expected!.fullName, 'Pak slamet');
     expect(o.expected!.photoUrl, 'cx/slamet.jpg');
-    expect(o.expectedSlot!.shiftConfig.timeRangeLabel, '22.00–06.00');
+    expect(o.expectedSlot!.shiftConfig.timeRangeLabel, '22.00–06.00 WIB');
   });
 
   test('pengganti yang absen disebut, bukan nama di jadwal', () {

@@ -246,7 +246,7 @@ class _ContentReportsPanelState extends State<ContentReportsPanel> {
                     Text(r.excerpt),
                     const SizedBox(height: 4),
                     Text(
-                      '${r.authorName} · ${WibDateTime.formatDayMonthYear(r.createdAtWib)}',
+                      '${r.authorName} · ${WibDateTime.formatMomentDate(r.createdAtWib)}',
                       style: TextStyle(
                         fontSize: 14,
                         color: AppColors.textSecondary,

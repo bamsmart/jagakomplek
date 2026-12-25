@@ -3063,7 +3063,7 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String inviteRowWaitingOpen(String time) {
-    return 'Ngenteni dibukak · laku nganti $time WIB';
+    return 'Ngenteni dibukak · laku nganti $time';
   }
 
   @override
@@ -3077,7 +3077,7 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String inviteTimestampWib(String date, String time) {
-    return 'Digawé $date · $time WIB';
+    return 'Digawé $date · $time';
   }
 
   @override
@@ -3112,7 +3112,7 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String inviteLinkActiveUntil(String time) {
-    return 'Link aktif nganti $time WIB lan mung bisa dienggo wong siji.';
+    return 'Link aktif nganti $time lan mung bisa dienggo wong siji.';
   }
 
   @override
@@ -4340,7 +4340,7 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String clockWrongNote(String time) {
-    return 'Jam HP iki ora pas. Absen tetep nganggo jam server: $time WIB.';
+    return 'Jam HP iki ora pas. Absen tetep nganggo jam server: $time.';
   }
 
   @override
@@ -4782,4 +4782,9 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get gdNext => 'Sabanjure';
+
+  @override
+  String hoursInZone(String zone) {
+    return 'Jam nganggo $zone';
+  }
 }

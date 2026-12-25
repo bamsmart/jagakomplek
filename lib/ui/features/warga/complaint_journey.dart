@@ -367,16 +367,19 @@ class _Milestone extends StatelessWidget {
 
   /// The date only where it changes, so a quick fix reads as a row of times.
   String _when(DateTime at) {
-    final before = previousAt;
+    final shown = WibDateTime.toDisplay(at);
+    final before = previousAt == null
+        ? null
+        : WibDateTime.toDisplay(previousAt!);
     final sameDay =
         before != null &&
-        before.year == at.year &&
-        before.month == at.month &&
-        before.day == at.day;
+        before.year == shown.year &&
+        before.month == shown.month &&
+        before.day == shown.day;
     return sameDay
-        ? '${WibDateTime.formatClock(at)} WIB'
-        : '${WibDateTime.formatDayMonthYear(at)} · '
-              '${WibDateTime.formatClock(at)} WIB';
+        ? WibDateTime.formatClockZone(at)
+        : '${WibDateTime.formatMomentDate(at)} · '
+              '${WibDateTime.formatClockZone(at)}';
   }
 }
 

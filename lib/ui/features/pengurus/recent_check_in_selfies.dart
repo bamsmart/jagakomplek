@@ -77,8 +77,9 @@ class _SelfieItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final time = attendance.loginAtWib;
+    final shown = WibDateTime.toDisplay(time);
     final when =
-        '${time.day}/${time.month} ${WibDateTime.formatClock(time)} WIB';
+        '${shown.day}/${shown.month} ${WibDateTime.formatClockZone(time)}';
     return SizedBox(
       width: 104,
       child: Column(

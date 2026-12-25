@@ -226,8 +226,8 @@ class _TitipRumahEntryCard extends StatelessWidget {
           if (entry.lastCheckedAtWib != null)
             Text(
               'Dicek satpam ${entry.checkCount > 0 ? '${entry.checkCount}x · ' : ''}'
-              'terakhir ${WibDateTime.formatDayMonthYear(entry.lastCheckedAtWib!)} '
-              '${WibDateTime.formatClock(entry.lastCheckedAtWib!)} WIB'
+              'terakhir ${WibDateTime.formatMomentDate(entry.lastCheckedAtWib!)} '
+              '${WibDateTime.formatClockZone(entry.lastCheckedAtWib!)}'
               '${entry.lastCheckedByGuardName != null ? ' oleh ${entry.lastCheckedByGuardName}' : ''}',
               style: TextStyle(
                 fontSize: 14,
@@ -249,7 +249,7 @@ class _TitipRumahEntryCard extends StatelessWidget {
               storagePath: entry.lastCheckPhotoUrl,
               label: 'Foto cek Rumah ${entry.houseLabel}',
               subtitle: entry.lastCheckedAtWib != null
-                  ? 'Dicek ${WibDateTime.formatClock(entry.lastCheckedAtWib!)} WIB'
+                  ? 'Dicek ${WibDateTime.formatClockZone(entry.lastCheckedAtWib!)}'
                   : null,
               badgeLabel: entry.lastCheckSuspicious
                   ? context.l10n.hwResultIssue
@@ -264,8 +264,8 @@ class _TitipRumahEntryCard extends StatelessWidget {
                     title: 'Pengecekan Rumah ${entry.houseLabel}',
                     subtitle: entry.notes ?? 'Kondisi rumah terpantau',
                     metaLine: entry.lastCheckedAtWib != null
-                        ? 'Dicek ${WibDateTime.formatDayMonthYear(entry.lastCheckedAtWib!)} '
-                              '${WibDateTime.formatClock(entry.lastCheckedAtWib!)} WIB'
+                        ? 'Dicek ${WibDateTime.formatMomentDate(entry.lastCheckedAtWib!)} '
+                              '${WibDateTime.formatClockZone(entry.lastCheckedAtWib!)}'
                         : null,
                     imageBytes: entry.lastCheckPhotoBytes,
                     storageBucket: StorageBuckets.patrolPhotos,

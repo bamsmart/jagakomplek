@@ -327,7 +327,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Berlaku 18 Des 2026 10.00 kecuali dibatalkan ketua.'),
+        find.text('Berlaku 18 Des 2026 10.00 WIB kecuali dibatalkan ketua.'),
         findsOneWidget,
       );
       expect(find.text('Sudah 1 dari 2 persetujuan.'), findsOneWidget);

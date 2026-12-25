@@ -49,7 +49,7 @@ class SelfieCheckNotes extends StatelessWidget {
         if (clock != null)
           note(
             'clock_wrong_note',
-            l10n.clockWrongNote(WibDateTime.formatClock(clock)),
+            l10n.clockWrongNote(WibDateTime.formatClockZone(clock)),
             AppColors.warningText,
           ),
         if (noFace) ...<Widget>[

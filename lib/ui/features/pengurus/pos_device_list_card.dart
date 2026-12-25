@@ -141,7 +141,7 @@ class _PosDeviceListCardState extends State<PosDeviceListCard> {
 
   String _when(DateTime utc) {
     final wib = WibDateTime.toWib(utc);
-    return '${WibDateTime.formatDayMonthYear(wib)} ${WibDateTime.formatClock(wib)}';
+    return '${WibDateTime.formatMomentDate(wib)} ${WibDateTime.formatClockZone(wib)}';
   }
 
   @override

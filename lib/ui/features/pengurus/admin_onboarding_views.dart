@@ -917,7 +917,7 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
           expired
               ? l10n.inviteExpiredMakeNew
               : l10n.inviteLinkActiveUntil(
-                  WibDateTime.formatClock(invite.expiresAtWib),
+                  WibDateTime.formatClockZone(invite.expiresAtWib),
                 ),
           style: TextStyle(
             fontSize: 14,
@@ -1095,7 +1095,7 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
         AppColors.primary,
         SemanticTone.neutral,
         'active',
-        l10n.inviteRowWaitingOpen(WibDateTime.formatClock(i.expiresAtWib)),
+        l10n.inviteRowWaitingOpen(WibDateTime.formatClockZone(i.expiresAtWib)),
       ),
     };
 
@@ -1146,8 +1146,8 @@ class _InviteCommitteePanelState extends State<InviteCommitteePanel> {
           const SizedBox(height: 4),
           Text(
             l10n.inviteTimestampWib(
-              WibDateTime.formatDayMonthYear(i.createdAtWib),
-              WibDateTime.formatClock(i.createdAtWib),
+              WibDateTime.formatMomentDate(i.createdAtWib),
+              WibDateTime.formatClockZone(i.createdAtWib),
             ),
             key: ValueKey<String>('invite_time_${i.code}'),
             style: TextStyle(
@@ -2128,10 +2128,10 @@ class _PosScannedApproval extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final at = scan.scannedAtUtc?.toLocal();
+    final at = scan.scannedAtUtc;
     final time = at == null
         ? '-'
-        : '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
+        : WibDateTime.formatClockZone(WibDateTime.toWib(at));
     return Column(
       key: const ValueKey<String>('pos_scanned_approval'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3977,8 +3977,8 @@ class _BankChangeListState extends State<_BankChangeList> {
                         : l10n.bankChangeEffectiveAt(
                             r.effectiveAt == null
                                 ? '-'
-                                : '${WibDateTime.formatDayMonthYear(WibDateTime.toWib(r.effectiveAt!))} '
-                                      '${WibDateTime.formatClock(WibDateTime.toWib(r.effectiveAt!))}',
+                                : '${WibDateTime.formatMomentDate(WibDateTime.toWib(r.effectiveAt!))} '
+                                      '${WibDateTime.formatClockZone(WibDateTime.toWib(r.effectiveAt!))}',
                           ),
                     style: TextStyle(
                       color: AppColors.textSecondary,
@@ -5491,10 +5491,15 @@ class _ShiftSetupSheetState extends State<_ShiftSetupSheet> {
         (current.length == 2 || current.length == 3) &&
             ShiftConfig.validatePlan(current) == null
         ? current.map((s) => s.startHour).toList()
-        : List<int>.of(ShiftConfig.defaultStartsFor(3));
+        : _defaultStarts(3);
   }
 
-  static String _hour(int h) => '${h.toString().padLeft(2, '0')}.00';
+  static String _hour(int h) => WibDateTime.formatHour(h);
+
+  /// The common hours as read on this phone, kept in WIB like [_starts].
+  static List<int> _defaultStarts(int count) => ShiftConfig.defaultStartsFor(
+    count,
+  ).map(WibDateTime.hourFromDisplay).toList();
 
   Future<void> _save() async {
     if (_busy) return;
@@ -5571,7 +5576,7 @@ class _ShiftSetupSheetState extends State<_ShiftSetupSheet> {
                 selected: _starts.length == n,
                 onSelected: (_) => setState(() {
                   _error = null;
-                  _starts = List<int>.of(ShiftConfig.defaultStartsFor(n));
+                  _starts = _defaultStarts(n);
                 }),
               ),
           ],
@@ -5605,7 +5610,10 @@ class _ShiftSetupSheetState extends State<_ShiftSetupSheet> {
                   value: _starts[i],
                   items: <DropdownMenuItem<int>>[
                     for (var h = 0; h < 24; h++)
-                      DropdownMenuItem<int>(value: h, child: Text(_hour(h))),
+                      DropdownMenuItem<int>(
+                        value: WibDateTime.hourFromDisplay(h),
+                        child: Text(_hour(WibDateTime.hourFromDisplay(h))),
+                      ),
                   ],
                   onChanged: (h) {
                     if (h == null) return;
@@ -5619,7 +5627,7 @@ class _ShiftSetupSheetState extends State<_ShiftSetupSheet> {
                 Expanded(
                   child: Text(
                     'sampai ${_hour(plan[i].endHour)} '
-                    '(${plan[i].durationHours} jam)',
+                    '${WibDateTime.zone} (${plan[i].durationHours} jam)',
                     key: ValueKey<String>('shift_setup_end_$i'),
                     style: TextStyle(
                       fontSize: 14,

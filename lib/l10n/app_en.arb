@@ -878,14 +878,14 @@
   "inviteSheetTitle": "Invite officer",
   "inviteSheetSubtitle": "Pick a position, then create a link to share. Once they open the link, just tap Approve.",
   "inviteHistoryTitle": "Invite history",
-  "inviteRowWaitingOpen": "Waiting to be opened · valid until {time} WIB",
+  "inviteRowWaitingOpen": "Waiting to be opened · valid until {time}",
   "@inviteRowWaitingOpen": {
     "placeholders": { "time": { "type": "String" } }
   },
   "inviteRowRevoked": "Cancelled by officer",
   "inviteRowLinkExpired": "Expired (10-minute limit passed)",
   "inviteRevokeAction": "Revoke",
-  "inviteTimestampWib": "Created {date} · {time} WIB",
+  "inviteTimestampWib": "Created {date} · {time}",
   "@inviteTimestampWib": {
     "placeholders": { "date": { "type": "String" }, "time": { "type": "String" } }
   },
@@ -902,7 +902,7 @@
     "placeholders": { "role": { "type": "String" }, "code": { "type": "String" } }
   },
   "inviteCreateLinkBtn": "Create {role} link",
-  "inviteLinkActiveUntil": "Link is active until {time} WIB and can only be used by one person.",
+  "inviteLinkActiveUntil": "Link is active until {time} and can only be used by one person.",
   "inviteExpiredMakeNew": "Link is past 10 minutes. Create a new link so it can still be opened.",
   "inviteCopyLinkBtn": "Copy link",
   "inviteShareLinkBtn": "Share",
@@ -1234,7 +1234,7 @@
   "selfieUseAnyway": "Use this photo anyway",
   "selfieUseAnywayHint": "The committee will be asked to check this photo.",
   "selfieFlaggedNote": "The face could not be read. The committee will check this photo.",
-  "clockWrongNote": "This phone's clock is wrong. Check-in still uses the server time: {time} WIB.",
+  "clockWrongNote": "This phone's clock is wrong. Check-in still uses the server time: {time}.",
   "@clockWrongNote": {"placeholders": {"time": {"type": "String"}}},
   "selfieRecentTitle": "Latest check-in selfies",
   "selfieRecentHint": "Tap a photo to enlarge it. The time below is the server time when the check-in was accepted.",
@@ -1361,5 +1361,6 @@
   "gdExpected": "Should be {name}",
   "gdCallCoordinator": "Call coordinator",
   "gdPrevious": "Before",
-  "gdNext": "Next"
+  "gdNext": "Next",
+  "hoursInZone": "Times in {zone}"
 }

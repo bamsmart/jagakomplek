@@ -167,8 +167,8 @@ class PatrolDisputeCard extends StatelessWidget {
     final when = round == null
         ? ''
         : 'Ronde ${round.window.roundNumber}, '
-              '${WibDateTime.formatDayMonthYear(round.window.windowStartWib)} '
-              '${WibDateTime.formatClock(round.window.windowStartWib)} WIB';
+              '${WibDateTime.formatMomentDate(round.window.windowStartWib)} '
+              '${WibDateTime.formatClockZone(round.window.windowStartWib)}';
     final decided = dispute.isApproved;
     return _RequestCard(
       key: ValueKey<String>('patrol_dispute_${dispute.id}'),

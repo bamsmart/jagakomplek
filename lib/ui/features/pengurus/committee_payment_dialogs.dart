@@ -464,7 +464,7 @@ class _RecordCommitteePaymentSheetState
           title: l10n.moneyDuplicateTitle,
           message: l10n.moneyDuplicateBody(
             RupiahFormatter.format(parsedAmount),
-            WibDateTime.formatDayMonthYear(similar.submittedAtWib),
+            WibDateTime.formatMomentDate(similar.submittedAtWib),
             '${similar.houseLabel} · ${similar.months.map((m) => m.shortLabel).join(', ')}',
             similar.receiverLabel ?? similar.submittedByName,
           ),

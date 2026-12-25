@@ -142,7 +142,7 @@ class _CommitteeAccessCardState extends State<CommitteeAccessCard> {
     if (effective != null) {
       final wib = WibDateTime.toWib(effective);
       return l10n.caEffectiveAt(
-        '${WibDateTime.formatDayMonthYear(wib)} ${WibDateTime.formatClock(wib)}',
+        '${WibDateTime.formatMomentDate(wib)} ${WibDateTime.formatClockZone(wib)}',
       );
     }
     if (r.approvalsRequired > 1) {

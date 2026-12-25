@@ -4331,7 +4331,7 @@ class KomplekRepository extends ChangeNotifier {
           csvCell(att.guardId),
           csvCell(att.assignmentId),
           csvCell(
-            '${WibDateTime.formatDayMonthYear(att.loginAtWib)} ${WibDateTime.formatClock(att.loginAtWib)}',
+            '${WibDateTime.formatDayMonthYear(att.loginAtWib)} ${WibDateTime.formatClockWib(att.loginAtWib)}',
           ),
           csvCell(att.logoutAtWib == null ? 'Aktif' : 'Selesai'),
         ].join(','),
@@ -10901,7 +10901,7 @@ class KomplekRepository extends ChangeNotifier {
           AppException(
             code: 'POST_OCCUPIED',
             message:
-                'Pos masih dipegang $otherName sampai ${WibDateTime.formatClock(other.endWib)} WIB. Lakukan serah terima dengan koordinator dulu.',
+                'Pos masih dipegang $otherName sampai ${WibDateTime.formatClockZone(other.endWib)}. Lakukan serah terima dengan koordinator dulu.',
           ),
         );
       }

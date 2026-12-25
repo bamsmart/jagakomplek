@@ -340,7 +340,7 @@ class _PaymentHistoryViewState extends State<PaymentHistoryView> {
                                       metaLine: isCommittee
                                           ? '${l10n.cpRecordedByLabel(recorder)} · ${WibDateTime.formatDayMonthYear(effectiveDate)}'
                                                 '${cleanBankRef.isEmpty ? '' : ' · Ref $cleanBankRef'}'
-                                          : 'Dikirim ${WibDateTime.formatDayMonthYear(p.submittedAtWib)}'
+                                          : 'Dikirim ${WibDateTime.formatMomentDate(p.submittedAtWib)}'
                                                 '${cleanBankRef.isEmpty ? '' : ' · Ref $cleanBankRef'}',
                                       imageBytes: proofBytes,
                                       badgeLabel: label,

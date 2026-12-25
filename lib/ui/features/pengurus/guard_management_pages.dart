@@ -212,10 +212,7 @@ class AdminPublishScheduleView extends StatelessWidget {
                       else
                         Text(
                           shifts
-                              .map(
-                                (s) =>
-                                    '${s.label} (${_hour(s.startHour)}–${_hour(s.endHour)})',
-                              )
+                              .map((s) => '${s.label} (${s.timeRangeLabel})')
                               .join(' · '),
                           style: TextStyle(
                             fontSize: 14,
@@ -237,6 +234,4 @@ class AdminPublishScheduleView extends StatelessWidget {
       ),
     );
   }
-
-  static String _hour(int h) => '${h.toString().padLeft(2, '0')}.00';
 }

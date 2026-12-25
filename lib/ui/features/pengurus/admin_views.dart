@@ -1548,7 +1548,7 @@ class AuditLogView extends StatelessWidget {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    '${entry.actorName} · ${WibDateTime.formatDayMonthYear(entry.occurredAtWib)} ${WibDateTime.formatClock(entry.occurredAtWib)} WIB',
+                                    '${entry.actorName} · ${WibDateTime.formatMomentDate(entry.occurredAtWib)} ${WibDateTime.formatClockZone(entry.occurredAtWib)}',
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,

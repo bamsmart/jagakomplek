@@ -387,7 +387,7 @@ class _ComplaintListViewState extends State<ComplaintListView> {
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
-                                'Dilaporkan ${WibDateTime.formatDayMonthYear(c.createdAtWib)} · ${repository.isComplaintPhotoHeld(c)
+                                'Dilaporkan ${WibDateTime.formatMomentDate(c.createdAtWib)} · ${repository.isComplaintPhotoHeld(c)
                                     ? l10n.photoAwaitingReview
                                     : c.hasBeforePhoto
                                     ? (c.hasAfterPhoto ? 'Foto before + after' : 'Foto before tersedia')

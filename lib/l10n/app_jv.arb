@@ -890,14 +890,14 @@
   "inviteSheetTitle": "Ajak pengurus",
   "inviteSheetSubtitle": "Pilih jabatan, banjur gawé link kanggo dibagèkaké. Sawisé wongé mbukak link, sampéyan mung kari menet Setujui.",
   "inviteHistoryTitle": "Riwayat undangan",
-  "inviteRowWaitingOpen": "Ngenteni dibukak · laku nganti {time} WIB",
+  "inviteRowWaitingOpen": "Ngenteni dibukak · laku nganti {time}",
   "@inviteRowWaitingOpen": {
     "placeholders": { "time": { "type": "String" } }
   },
   "inviteRowRevoked": "Dibatalaké pengurus",
   "inviteRowLinkExpired": "Kedaluwarsa (liwati wates 10 menit)",
   "inviteRevokeAction": "Batalaké",
-  "inviteTimestampWib": "Digawé {date} · {time} WIB",
+  "inviteTimestampWib": "Digawé {date} · {time}",
   "@inviteTimestampWib": {
     "placeholders": { "date": { "type": "String" }, "time": { "type": "String" } }
   },
@@ -914,7 +914,7 @@
     "placeholders": { "role": { "type": "String" }, "code": { "type": "String" } }
   },
   "inviteCreateLinkBtn": "Gawé link {role}",
-  "inviteLinkActiveUntil": "Link aktif nganti {time} WIB lan mung bisa dienggo wong siji.",
+  "inviteLinkActiveUntil": "Link aktif nganti {time} lan mung bisa dienggo wong siji.",
   "inviteExpiredMakeNew": "Link wis liwat 10 menit. Gawé link anyar supaya isih bisa dibukak.",
   "inviteCopyLinkBtn": "Salin link",
   "inviteShareLinkBtn": "Bagèkaké",
@@ -1246,7 +1246,7 @@
   "selfieUseAnyway": "Tetep nganggo foto iki",
   "selfieUseAnywayHint": "Pengurus bakal dijaluk mriksa foto iki.",
   "selfieFlaggedNote": "Rai ora kewaca. Pengurus bakal mriksa foto iki.",
-  "clockWrongNote": "Jam HP iki ora pas. Absen tetep nganggo jam server: {time} WIB.",
+  "clockWrongNote": "Jam HP iki ora pas. Absen tetep nganggo jam server: {time}.",
   "@clockWrongNote": {"placeholders": {"time": {"type": "String"}}},
   "selfieRecentTitle": "Selfie absen pungkasan",
   "selfieRecentHint": "Tutul foto kanggo nggedhekake. Jam ing ngisore yaiku jam server nalika absen ditampa.",
@@ -1373,5 +1373,6 @@
   "gdExpected": "Kudune {name}",
   "gdCallCoordinator": "Telpon koordinator",
   "gdPrevious": "Sadurunge",
-  "gdNext": "Sabanjure"
+  "gdNext": "Sabanjure",
+  "hoursInZone": "Jam nganggo {zone}"
 }

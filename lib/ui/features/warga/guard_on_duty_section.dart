@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
@@ -535,8 +536,13 @@ class GuardScheduleTodayCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Expanded(
-                child: Text(
-                  'Jadwal satpam',
+                child: Text.rich(
+                  TextSpan(
+                    text: 'Jadwal satpam',
+                    children: <InlineSpan>[
+                      TextSpan(text: '  ${WibDateTime.zone}', style: headStyle),
+                    ],
+                  ),
                   style: TextStyle(
                     fontFamily: AppTypography.displayFont,
                     fontSize: 15,
@@ -575,7 +581,7 @@ class GuardScheduleTodayCard extends StatelessWidget {
                               color: AppColors.textPrimary,
                             ),
                           ),
-                          TextSpan(text: '  ${s.timeRangeLabel}'),
+                          TextSpan(text: '  ${s.timeRange}'),
                         ],
                       ),
                       maxLines: 1,

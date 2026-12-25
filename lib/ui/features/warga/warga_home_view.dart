@@ -36,7 +36,9 @@ class WargaHomeView extends StatelessWidget {
   final AppNavigationController nav;
 
   String _greetingForWib(DateTime nowWib) {
-    return AppStrings.current.greetingForHour(nowWib.hour);
+    return AppStrings.current.greetingForHour(
+      WibDateTime.hourToDisplay(nowWib.hour),
+    );
   }
 
   @override

@@ -938,8 +938,8 @@ abstract final class BuilderPhotoItem {
     required int indexInList,
     required String checkpointName,
   }) {
-    final clock = WibDateTime.formatClock(photo.clientCapturedAtWib);
-    final date = WibDateTime.formatDayMonthYear(photo.clientCapturedAtWib);
+    final clock = WibDateTime.formatClockZone(photo.clientCapturedAtWib);
+    final date = WibDateTime.formatMomentDate(photo.clientCapturedAtWib);
     final badge = photo.isFlagged
         ? 'Perlu cek'
         : (photo.isOfflineQueued ? 'Antre kirim' : 'Terverifikasi');
@@ -947,11 +947,11 @@ abstract final class BuilderPhotoItem {
         ? SemanticTone.warning
         : (photo.isOfflineQueued ? SemanticTone.neutral : SemanticTone.success);
     final meta =
-        'Foto #${indexInList + 1} · $date $clock WIB · GPS ±${photo.gpsAccuracyMeters.toStringAsFixed(0)} m'
+        'Foto #${indexInList + 1} · $date $clock · GPS ±${photo.gpsAccuracyMeters.toStringAsFixed(0)} m'
         '${photo.flagReason != null ? ' · ${photo.flagReason}' : ''}';
     return PhotoGalleryItem(
       title: '$checkpointName · Foto #${indexInList + 1}',
-      subtitle: 'Diambil pukul $clock WIB ($date)',
+      subtitle: 'Diambil pukul $clock ($date)',
       metaLine: meta,
       imageBytes: photo.imageBytes,
       storageBucket: StorageBuckets.patrolPhotos,

@@ -23,7 +23,7 @@ SupabaseRpcGateway? _rpcOf(BuildContext context, KomplekRepository repo) =>
 
 String _when(DateTime utc) {
   final wib = WibDateTime.toWib(utc);
-  return '${WibDateTime.formatDayMonthYear(wib)} ${WibDateTime.formatClock(wib)}';
+  return '${WibDateTime.formatMomentDate(wib)} ${WibDateTime.formatClockZone(wib)}';
 }
 
 /// "Titik absen satpam": pengurus berdiri di pos lalu menyimpan lokasinya.

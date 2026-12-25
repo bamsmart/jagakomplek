@@ -610,7 +610,7 @@ class _AdminGuardsAndPatrolSectionState
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${WibDateTime.formatDayMonthYear(r.window.windowStartWib)} · ${r.photos.length} foto · ${WibDateTime.formatClock(r.window.windowStartWib)}–${WibDateTime.formatClock(r.window.toleranceEndWib)} WIB',
+                      '${WibDateTime.formatMomentDate(r.window.windowStartWib)} · ${r.photos.length} foto · ${WibDateTime.formatClock(r.window.windowStartWib)}–${WibDateTime.formatClockZone(r.window.toleranceEndWib)}',
                       style: TextStyle(
                         fontSize: 14,
                         color: AppColors.textSecondary,
@@ -657,8 +657,9 @@ class _AdminGuardsAndPatrolSectionState
                                       label:
                                           cpNames[p.checkpointId] ??
                                           p.checkpointId,
-                                      subtitle:
-                                          '${WibDateTime.formatClock(p.clientCapturedAtWib)} WIB',
+                                      subtitle: WibDateTime.formatClockZone(
+                                        p.clientCapturedAtWib,
+                                      ),
                                       badgeLabel: '#${idx + 1}',
                                       badgeTone: p.isFlagged
                                           ? SemanticTone.warning

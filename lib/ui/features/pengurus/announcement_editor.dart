@@ -54,9 +54,10 @@ class AnnouncementFields extends StatefulWidget {
 
 class _AnnouncementFieldsState extends State<AnnouncementFields> {
   Future<void> _pickEventTime() async {
-    final now = widget.repository.nowWib;
+    final now = WibDateTime.toDisplay(widget.repository.nowWib);
     final today = DateTime(now.year, now.month, now.day);
-    final current = widget.draft.eventAt;
+    final eventAt = widget.draft.eventAt;
+    final current = eventAt == null ? null : WibDateTime.toDisplay(eventAt);
     final date = await showDatePicker(
       context: context,
       initialDate: current == null || current.isBefore(now)
@@ -78,12 +79,14 @@ class _AnnouncementFieldsState extends State<AnnouncementFields> {
     );
     if (time == null || !mounted) return;
     setState(
-      () => widget.draft.eventAt = WibDateTime.wib(
-        date.year,
-        date.month,
-        date.day,
-        time.hour,
-        time.minute,
+      () => widget.draft.eventAt = WibDateTime.fromDisplay(
+        WibDateTime.wib(
+          date.year,
+          date.month,
+          date.day,
+          time.hour,
+          time.minute,
+        ),
       ),
     );
   }

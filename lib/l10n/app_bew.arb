@@ -890,14 +890,14 @@
   "inviteSheetTitle": "Ajak pengurus",
   "inviteSheetSubtitle": "Pilih jabatan, terus bikin link buat dibagiin. Abis orangnye buka link, situ tinggal pencet Setujui.",
   "inviteHistoryTitle": "Riwayat undangan",
-  "inviteRowWaitingOpen": "Nunggu dibuka · berlaku ampe {time} WIB",
+  "inviteRowWaitingOpen": "Nunggu dibuka · berlaku ampe {time}",
   "@inviteRowWaitingOpen": {
     "placeholders": { "time": { "type": "String" } }
   },
   "inviteRowRevoked": "Dibatalin pengurus",
   "inviteRowLinkExpired": "Kedaluwarsa (lewat bates 10 menit)",
   "inviteRevokeAction": "Batalin",
-  "inviteTimestampWib": "Dibikin {date} · {time} WIB",
+  "inviteTimestampWib": "Dibikin {date} · {time}",
   "@inviteTimestampWib": {
     "placeholders": { "date": { "type": "String" }, "time": { "type": "String" } }
   },
@@ -914,7 +914,7 @@
     "placeholders": { "role": { "type": "String" }, "code": { "type": "String" } }
   },
   "inviteCreateLinkBtn": "Bikin link {role}",
-  "inviteLinkActiveUntil": "Link aktif ampe {time} WIB dan cuman bisa dipake atu orang.",
+  "inviteLinkActiveUntil": "Link aktif ampe {time} dan cuman bisa dipake atu orang.",
   "inviteExpiredMakeNew": "Link udah lewat 10 menit. Bikin link baru biar tetep bisa dibuka.",
   "inviteCopyLinkBtn": "Salin link",
   "inviteShareLinkBtn": "Bagiin",
@@ -1246,7 +1246,7 @@
   "selfieUseAnyway": "Tetep pake foto ini",
   "selfieUseAnywayHint": "Pengurus bakal diminta cek foto ini.",
   "selfieFlaggedNote": "Muke kagak kebaca. Pengurus bakal cek foto ini.",
-  "clockWrongNote": "Jam HP ini kagak pas. Absen tetep pake jam server: {time} WIB.",
+  "clockWrongNote": "Jam HP ini kagak pas. Absen tetep pake jam server: {time}.",
   "@clockWrongNote": {"placeholders": {"time": {"type": "String"}}},
   "selfieRecentTitle": "Selfie absen terakhir",
   "selfieRecentHint": "Ketok foto buat gedein. Jam di bawahnye itu jam server pas absen diterima.",
@@ -1373,5 +1373,6 @@
   "gdExpected": "Harusnye {name}",
   "gdCallCoordinator": "Telpon koordinator",
   "gdPrevious": "Sebelonnye",
-  "gdNext": "Abis ini"
+  "gdNext": "Abis ini",
+  "hoursInZone": "Jam pake {zone}"
 }

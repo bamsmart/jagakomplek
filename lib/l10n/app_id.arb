@@ -1419,14 +1419,14 @@
   "inviteSheetTitle": "Ajak pengurus",
   "inviteSheetSubtitle": "Pilih jabatan, lalu buat link untuk dibagikan. Setelah orangnya membuka link, Anda tinggal menekan Setujui.",
   "inviteHistoryTitle": "Riwayat undangan",
-  "inviteRowWaitingOpen": "Menunggu dibuka · berlaku s/d {time} WIB",
+  "inviteRowWaitingOpen": "Menunggu dibuka · berlaku s/d {time}",
   "@inviteRowWaitingOpen": {
     "placeholders": { "time": { "type": "String" } }
   },
   "inviteRowRevoked": "Dibatalkan pengurus",
   "inviteRowLinkExpired": "Kedaluwarsa (melewati batas 10 menit)",
   "inviteRevokeAction": "Batalkan",
-  "inviteTimestampWib": "Dibuat {date} · {time} WIB",
+  "inviteTimestampWib": "Dibuat {date} · {time}",
   "@inviteTimestampWib": {
     "placeholders": { "date": { "type": "String" }, "time": { "type": "String" } }
   },
@@ -1446,7 +1446,7 @@
   "@inviteCreateLinkBtn": {
     "placeholders": { "role": { "type": "String" } }
   },
-  "inviteLinkActiveUntil": "Link aktif sampai {time} WIB dan hanya bisa dipakai satu orang.",
+  "inviteLinkActiveUntil": "Link aktif sampai {time} dan hanya bisa dipakai satu orang.",
   "@inviteLinkActiveUntil": {
     "placeholders": { "time": { "type": "String" } }
   },
@@ -2096,7 +2096,7 @@
   "selfieUseAnyway": "Tetap pakai foto ini",
   "selfieUseAnywayHint": "Pengurus akan diminta memeriksa foto ini.",
   "selfieFlaggedNote": "Wajah tidak terbaca. Pengurus akan memeriksa foto ini.",
-  "clockWrongNote": "Jam HP ini tidak tepat. Absen tetap memakai jam server: {time} WIB.",
+  "clockWrongNote": "Jam HP ini tidak tepat. Absen tetap memakai jam server: {time}.",
   "@clockWrongNote": {"placeholders": {"time": {"type": "String"}}},
   "selfieRecentTitle": "Selfie absen terakhir",
   "selfieRecentHint": "Ketuk foto untuk memperbesar. Jam di bawahnya adalah jam server saat absen diterima.",
@@ -2321,5 +2321,11 @@
   },
   "gdCallCoordinator": "Telepon koordinator",
   "gdPrevious": "Sebelumnya",
-  "gdNext": "Berikutnya"
+  "gdNext": "Berikutnya",
+  "hoursInZone": "Jam dalam {zone}",
+  "@hoursInZone": {
+    "placeholders": {
+      "zone": {"type": "String"}
+    }
+  }
 }

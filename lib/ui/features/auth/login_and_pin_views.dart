@@ -1548,7 +1548,7 @@ class _GuardShiftCheckInViewState extends State<GuardShiftCheckInView> {
         ? 'Pilih nama Anda di bawah'
         : assignment == null
         ? 'Belum ada jadwal Anda saat ini'
-        : '${assignment.shiftConfig.label} · ${WibDateTime.formatClock(assignment.startWib)}–${WibDateTime.formatClock(assignment.endWib)} WIB';
+        : '${assignment.shiftConfig.label} · ${WibDateTime.formatClock(assignment.startWib)}–${WibDateTime.formatClockZone(assignment.endWib)}';
 
     return Scaffold(
       backgroundColor: AppColors.background,

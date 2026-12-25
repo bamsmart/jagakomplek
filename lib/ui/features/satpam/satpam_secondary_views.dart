@@ -177,7 +177,7 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                           children: <Widget>[
                             Expanded(
                               child: Text(
-                                'Ronde ${r.window.roundNumber} · ${WibDateTime.formatDayMonthYear(r.window.windowStartWib)} · ${WibDateTime.formatClock(r.window.windowStartWib)}–${WibDateTime.formatClock(r.window.toleranceEndWib)} WIB',
+                                'Ronde ${r.window.roundNumber} · ${WibDateTime.formatMomentDate(r.window.windowStartWib)} · ${WibDateTime.formatClock(r.window.windowStartWib)}–${WibDateTime.formatClockZone(r.window.toleranceEndWib)}',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -253,8 +253,9 @@ class PatrolHistoryAndDisputeView extends StatelessWidget {
                                               StorageBuckets.patrolPhotos,
                                           storagePath: p.storagePath,
                                           label: cpName,
-                                          subtitle:
-                                              '${WibDateTime.formatClock(p.clientCapturedAtWib)} WIB',
+                                          subtitle: WibDateTime.formatClockZone(
+                                            p.clientCapturedAtWib,
+                                          ),
                                           badgeLabel: '#${idx + 1}',
                                           badgeTone: p.isFlagged
                                               ? SemanticTone.warning
@@ -475,7 +476,7 @@ class EntrustedHousesView extends StatelessWidget {
                             storagePath: e.lastCheckPhotoUrl,
                             label: 'Foto cek Rumah ${e.houseLabel}',
                             subtitle: e.lastCheckedAtWib != null
-                                ? 'Dicek ${WibDateTime.formatClock(e.lastCheckedAtWib!)} WIB · ${e.lastCheckedByGuardName ?? 'Satpam'}'
+                                ? 'Dicek ${WibDateTime.formatClockZone(e.lastCheckedAtWib!)} · ${e.lastCheckedByGuardName ?? 'Satpam'}'
                                 : null,
                             badgeLabel: 'Terpantau',
                             onTap: () => AppPhotoViewerDialog.show(
@@ -488,7 +489,7 @@ class EntrustedHousesView extends StatelessWidget {
                                       e.notes ??
                                       'Kondisi rumah aman',
                                   metaLine: e.lastCheckedAtWib != null
-                                      ? 'Dicek ${WibDateTime.formatDayMonthYear(e.lastCheckedAtWib!)} ${WibDateTime.formatClock(e.lastCheckedAtWib!)} WIB · ${e.lastCheckedByGuardName ?? 'Satpam'}'
+                                      ? 'Dicek ${WibDateTime.formatMomentDate(e.lastCheckedAtWib!)} ${WibDateTime.formatClockZone(e.lastCheckedAtWib!)} · ${e.lastCheckedByGuardName ?? 'Satpam'}'
                                       : null,
                                   imageBytes: e.lastCheckPhotoBytes,
                                   storageBucket: StorageBuckets.patrolPhotos,
@@ -1064,7 +1065,7 @@ class _GuardEmergencyViewState extends State<GuardEmergencyView> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Diterima pukul ${WibDateTime.formatClock(alert.triggeredAtWib)} WIB',
+                            'Diterima pukul ${WibDateTime.formatClockZone(alert.triggeredAtWib)}',
                             style: TextStyle(
                               color: AppColors.dangerOnCardMuted,
                             ),
@@ -1263,7 +1264,7 @@ class GuardScheduleAndOffersView extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Tercatat masuk pukul ${WibDateTime.formatClock(activeAttendance.loginAtWib)} WIB. Jika bukan Anda yang masuk di HP pos, segera kunci PIN Anda.',
+                        'Tercatat masuk pukul ${WibDateTime.formatClockZone(activeAttendance.loginAtWib)}. Jika bukan Anda yang masuk di HP pos, segera kunci PIN Anda.',
                         style: TextStyle(
                           fontSize: 14,
                           color: AppColors.textSecondary,

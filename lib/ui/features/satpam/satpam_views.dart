@@ -746,7 +746,7 @@ class _ShiftEndCardState extends State<_ShiftEndCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Text(
-            'Selesai jaga pukul ${WibDateTime.formatClock(assignment.endWib)} WIB',
+            'Selesai jaga pukul ${WibDateTime.formatClockZone(assignment.endWib)}',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 4),
@@ -1115,7 +1115,7 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
         final saved = result.valueOrNull!;
         _statusMessage = saved.isOfflineQueued
             ? 'Foto ${resolvedCheckpoint.name} disimpan offline (antre kirim).'
-            : 'Foto ${resolvedCheckpoint.name} tersimpan (${WibDateTime.formatClock(captureTime)} WIB).';
+            : 'Foto ${resolvedCheckpoint.name} tersimpan (${WibDateTime.formatClockZone(captureTime)}).';
       }
     });
   }
@@ -1383,8 +1383,9 @@ class _PatrolCameraViewState extends State<PatrolCameraView> {
                         storageBucket: StorageBuckets.patrolPhotos,
                         storagePath: p.storagePath,
                         label: '${targetCheckpoint.name} #${idx + 1}',
-                        subtitle:
-                            '${WibDateTime.formatClock(p.clientCapturedAtWib)} WIB',
+                        subtitle: WibDateTime.formatClockZone(
+                          p.clientCapturedAtWib,
+                        ),
                         badgeLabel: '#${idx + 1}',
                         badgeTone: p.isFlagged
                             ? SemanticTone.warning
@@ -1834,7 +1835,7 @@ class _LeaveSwapViewState extends State<LeaveSwapView> {
                         ? 'Tidak ada shift berikutnya yang bisa diajukan.'
                         : 'Untuk shift ${nextShift.shiftConfig.label}, '
                               '${WibDateTime.formatDayMonthYear(nextShift.shiftDateWib)} '
-                              'mulai ${WibDateTime.formatClock(nextShift.startWib)} WIB.',
+                              'mulai ${WibDateTime.formatClockZone(nextShift.startWib)}.',
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -2322,7 +2323,7 @@ class _GateOperationsViewState extends State<GateOperationsView> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text(
-                          '${log.guardName} · ${WibDateTime.formatClock(log.occurredAtWib)} WIB',
+                          '${log.guardName} · ${WibDateTime.formatClockZone(log.occurredAtWib)}',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
@@ -2591,8 +2592,7 @@ void _showGangPhotosSheet({
                   storageBucket: StorageBuckets.patrolPhotos,
                   storagePath: p.storagePath,
                   label: '${checkpoint.name} #${idx + 1}',
-                  subtitle:
-                      '${WibDateTime.formatClock(p.clientCapturedAtWib)} WIB',
+                  subtitle: WibDateTime.formatClockZone(p.clientCapturedAtWib),
                   badgeLabel: '#${idx + 1}',
                   badgeTone: p.isFlagged
                       ? SemanticTone.warning

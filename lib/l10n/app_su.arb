@@ -890,14 +890,14 @@
   "inviteSheetTitle": "Ajak pangurus",
   "inviteSheetSubtitle": "Pilih jabatan, teras damel link kanggo dibagikeun. Saatos anjeunna muka link, anjeun kantun mencét Setujui.",
   "inviteHistoryTitle": "Riwayat uleman",
-  "inviteRowWaitingOpen": "Ngantosan dibuka · lumaku dugi ka {time} WIB",
+  "inviteRowWaitingOpen": "Ngantosan dibuka · lumaku dugi ka {time}",
   "@inviteRowWaitingOpen": {
     "placeholders": { "time": { "type": "String" } }
   },
   "inviteRowRevoked": "Dibolaykeun ku pangurus",
   "inviteRowLinkExpired": "Kadaluwarsa (ngaliwatan wates 10 menit)",
   "inviteRevokeAction": "Bolaykeun",
-  "inviteTimestampWib": "Didamel {date} · {time} WIB",
+  "inviteTimestampWib": "Didamel {date} · {time}",
   "@inviteTimestampWib": {
     "placeholders": { "date": { "type": "String" }, "time": { "type": "String" } }
   },
@@ -914,7 +914,7 @@
     "placeholders": { "role": { "type": "String" }, "code": { "type": "String" } }
   },
   "inviteCreateLinkBtn": "Damel link {role}",
-  "inviteLinkActiveUntil": "Link aktip dugi ka {time} WIB sareng mung tiasa dianggo ku hiji jalmi.",
+  "inviteLinkActiveUntil": "Link aktip dugi ka {time} sareng mung tiasa dianggo ku hiji jalmi.",
   "inviteExpiredMakeNew": "Link parantos langkung ti 10 menit. Damel link énggal supados masih tiasa dibuka.",
   "inviteCopyLinkBtn": "Salin link",
   "inviteShareLinkBtn": "Bagikeun",
@@ -1246,7 +1246,7 @@
   "selfieUseAnyway": "Tetep paké foto ieu",
   "selfieUseAnywayHint": "Pangurus bakal dipénta mariksa foto ieu.",
   "selfieFlaggedNote": "Beungeut teu kabaca. Pangurus bakal mariksa foto ieu.",
-  "clockWrongNote": "Jam HP ieu teu pas. Absen tetep maké jam server: {time} WIB.",
+  "clockWrongNote": "Jam HP ieu teu pas. Absen tetep maké jam server: {time}.",
   "@clockWrongNote": {"placeholders": {"time": {"type": "String"}}},
   "selfieRecentTitle": "Selfie absen panungtung",
   "selfieRecentHint": "Toél foto pikeun ngagedéan. Jam di handapna nyaéta jam server nalika absen ditarima.",
@@ -1373,5 +1373,6 @@
   "gdExpected": "Kuduna {name}",
   "gdCallCoordinator": "Telepon koordinator",
   "gdPrevious": "Saméméhna",
-  "gdNext": "Salajengna"
+  "gdNext": "Salajengna",
+  "hoursInZone": "Jam dina {zone}"
 }

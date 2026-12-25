@@ -5231,7 +5231,7 @@ abstract class AppLocalizations {
   /// No description provided for @inviteRowWaitingOpen.
   ///
   /// In id, this message translates to:
-  /// **'Menunggu dibuka · berlaku s/d {time} WIB'**
+  /// **'Menunggu dibuka · berlaku s/d {time}'**
   String inviteRowWaitingOpen(String time);
 
   /// No description provided for @inviteRowRevoked.
@@ -5255,7 +5255,7 @@ abstract class AppLocalizations {
   /// No description provided for @inviteTimestampWib.
   ///
   /// In id, this message translates to:
-  /// **'Dibuat {date} · {time} WIB'**
+  /// **'Dibuat {date} · {time}'**
   String inviteTimestampWib(String date, String time);
 
   /// No description provided for @inviteRowBadge.
@@ -5285,7 +5285,7 @@ abstract class AppLocalizations {
   /// No description provided for @inviteLinkActiveUntil.
   ///
   /// In id, this message translates to:
-  /// **'Link aktif sampai {time} WIB dan hanya bisa dipakai satu orang.'**
+  /// **'Link aktif sampai {time} dan hanya bisa dipakai satu orang.'**
   String inviteLinkActiveUntil(String time);
 
   /// No description provided for @inviteExpiredMakeNew.
@@ -7282,7 +7282,7 @@ abstract class AppLocalizations {
   /// No description provided for @clockWrongNote.
   ///
   /// In id, this message translates to:
-  /// **'Jam HP ini tidak tepat. Absen tetap memakai jam server: {time} WIB.'**
+  /// **'Jam HP ini tidak tepat. Absen tetap memakai jam server: {time}.'**
   String clockWrongNote(String time);
 
   /// No description provided for @selfieRecentTitle.
@@ -8022,6 +8022,12 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Berikutnya'**
   String get gdNext;
+
+  /// No description provided for @hoursInZone.
+  ///
+  /// In id, this message translates to:
+  /// **'Jam dalam {zone}'**
+  String hoursInZone(String zone);
 }
 
 class _AppLocalizationsDelegate

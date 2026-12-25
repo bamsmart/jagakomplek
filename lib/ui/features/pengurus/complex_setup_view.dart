@@ -66,7 +66,7 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
         (current.length == 2 || current.length == 3) &&
             ShiftConfig.validatePlan(current) == null
         ? current.map((s) => s.startHour).toList()
-        : List<int>.of(ShiftConfig.defaultStartsFor(3));
+        : _defaultStarts(3);
   }
 
   bool get _isKetua => _repo.currentUser.canManageCommitteeFeatures;
@@ -469,7 +469,7 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
                     selected: _starts.length == n,
                     onSelected: (_) => setState(() {
                       _error = null;
-                      _starts = List<int>.of(ShiftConfig.defaultStartsFor(n));
+                      _starts = _defaultStarts(n);
                     }),
                   ),
               ],
@@ -504,8 +504,8 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
                       items: <DropdownMenuItem<int>>[
                         for (var h = 0; h < 24; h++)
                           DropdownMenuItem<int>(
-                            value: h,
-                            child: Text(_hour(h)),
+                            value: WibDateTime.hourFromDisplay(h),
+                            child: Text(_hour(WibDateTime.hourFromDisplay(h))),
                           ),
                       ],
                       onChanged: (h) {
@@ -520,7 +520,7 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
                     Expanded(
                       child: Text(
                         'sampai ${_hour(plan[i].endHour)} '
-                        '(${plan[i].durationHours} jam)',
+                        '${WibDateTime.zone} (${plan[i].durationHours} jam)',
                         key: ValueKey<String>('setup_shift_end_$i'),
                         style: TextStyle(
                           fontSize: 14,
@@ -675,7 +675,12 @@ class _ComplexSetupViewState extends State<ComplexSetupView> {
     ];
   }
 
-  static String _hour(int h) => '${h.toString().padLeft(2, '0')}.00';
+  static String _hour(int h) => WibDateTime.formatHour(h);
+
+  /// The common hours as read on this phone, kept in WIB like [_starts].
+  static List<int> _defaultStarts(int count) => ShiftConfig.defaultStartsFor(
+    count,
+  ).map(WibDateTime.hourFromDisplay).toList();
 }
 
 class _SummaryRow extends StatelessWidget {
