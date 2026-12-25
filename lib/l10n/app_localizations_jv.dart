@@ -4780,15 +4780,4 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get gdNext => 'Sabanjure';
-
-  @override
-  String get gdYesterday => 'Wingi';
-
-  @override
-  String gdUntil(String time) {
-    return 'Nganti $time';
-  }
-
-  @override
-  String get gdPlanned => 'Jadwal';
 }

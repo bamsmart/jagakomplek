@@ -4778,15 +4778,4 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String get gdNext => 'Salajengna';
-
-  @override
-  String get gdYesterday => 'Kamari';
-
-  @override
-  String gdUntil(String time) {
-    return 'Nepi ka $time';
-  }
-
-  @override
-  String get gdPlanned => 'Jadwal';
 }

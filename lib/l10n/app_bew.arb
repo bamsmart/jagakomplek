@@ -1373,8 +1373,5 @@
   "cjDays": "{count} hari",
   "gdExpected": "Harusnye jaga",
   "gdPrevious": "Sebelonnye",
-  "gdNext": "Abis ini",
-  "gdYesterday": "Kemaren",
-  "gdUntil": "Ampe {time}",
-  "gdPlanned": "Jadwal"
+  "gdNext": "Abis ini"
 }

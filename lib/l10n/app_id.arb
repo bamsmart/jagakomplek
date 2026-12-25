@@ -2316,13 +2316,5 @@
   },
   "gdExpected": "Seharusnya berjaga",
   "gdPrevious": "Sebelumnya",
-  "gdNext": "Berikutnya",
-  "gdYesterday": "Kemarin",
-  "gdUntil": "Sampai {time}",
-  "@gdUntil": {
-    "placeholders": {
-      "time": { "type": "String" }
-    }
-  },
-  "gdPlanned": "Jadwal"
+  "gdNext": "Berikutnya"
 }

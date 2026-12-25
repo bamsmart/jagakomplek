@@ -4785,15 +4785,4 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gdNext => 'Next';
-
-  @override
-  String get gdYesterday => 'Yesterday';
-
-  @override
-  String gdUntil(String time) {
-    return 'Until $time';
-  }
-
-  @override
-  String get gdPlanned => 'Scheduled';
 }
