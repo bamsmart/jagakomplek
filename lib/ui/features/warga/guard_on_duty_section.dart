@@ -294,7 +294,7 @@ class CurrentGuardCard extends StatelessWidget {
               ],
             ),
           if (outlook.previous != null || outlook.next != null) ...<Widget>[
-            const SizedBox(height: 12),
+            SizedBox(height: missing == null ? 12 : 4),
             Divider(
               height: 1,
               color: isEmptyPost
@@ -330,74 +330,77 @@ class _MissingGuard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onCall = onCallTap;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Row(
+      key: const ValueKey<String>('guard_expected_now'),
       children: <Widget>[
-        Row(
-          key: const ValueKey<String>('guard_expected_now'),
-          children: <Widget>[
-            GuardPortrait(
-              key: const Key('current_guard_portrait'),
-              initials: guard.initials,
-              photoBytes: guard.photoBytes,
-              photoUrl: guard.photoUrl,
-              bucketName: 'avatars',
-              size: 56,
-              viewerTitle: guard.fullName,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        GuardPortrait(
+          key: const Key('current_guard_portrait'),
+          initials: guard.initials,
+          photoBytes: guard.photoBytes,
+          photoUrl: guard.photoUrl,
+          bucketName: 'avatars',
+          size: 60,
+          viewerTitle: guard.fullName,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                headline,
+                style: TextStyle(
+                  fontFamily: AppTypography.displayFont,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.2,
+                  color: AppColors.dangerText,
+                ),
+              ),
+              const SizedBox(height: 2),
+              // The hours stay whole when the line is too narrow for both.
+              Wrap(
+                spacing: 6,
                 children: <Widget>[
-                  Text(
-                    headline,
-                    style: TextStyle(
-                      fontFamily: AppTypography.displayFont,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.2,
-                      color: AppColors.dangerText,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
                   Text(
                     context.l10n.gdExpected(guard.fullName),
                     style: TextStyle(
                       fontSize: 14,
+                      height: 1.35,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary,
                     ),
                   ),
-                  Text(
-                    'Shift ${shift.label.toLowerCase()} · ${shift.timeRangeLabel}',
-                    style: _quietStyle,
-                  ),
+                  Text(shift.timeRangeLabel, style: _quietStyle),
                 ],
               ),
-            ),
-          ],
-        ),
-        if (onCall != null) ...<Widget>[
-          const SizedBox(height: 12),
-          // Named in full: beside the guard's face a bare phone icon would
-          // seem to call the guard.
-          FilledButton.icon(
-            key: const ValueKey<String>('guard_call_btn'),
-            onPressed: onCall,
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.dangerCard,
-              foregroundColor: Colors.white,
-              minimumSize: const Size(0, 48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.r(12)),
-                side: AppSpacing.inkOutline?.top ?? BorderSide.none,
-              ),
-            ),
-            icon: const Icon(Icons.call_rounded, size: 20),
-            label: Text(context.l10n.gdCallCoordinator),
+              if (onCall != null)
+                // Named: beside the guard's face a bare phone icon would seem
+                // to call the guard. Its touch area is taller than it looks.
+                OutlinedButton.icon(
+                  key: const ValueKey<String>('guard_call_btn'),
+                  onPressed: onCall,
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: AppColors.surface,
+                    foregroundColor: AppColors.dangerText,
+                    side: BorderSide(
+                      color: AppColors.dangerBorder.withAlpha(110),
+                    ),
+                    shape: const StadiumBorder(),
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                    textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  icon: const Icon(Icons.call_rounded, size: 16),
+                  label: Text(context.l10n.gdCallCoordinator),
+                ),
+            ],
           ),
-        ],
+        ),
       ],
     );
   }

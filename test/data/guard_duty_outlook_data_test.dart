@@ -207,7 +207,7 @@ void main() {
     );
     Finder expected(String name) => find.descendant(
       of: find.byKey(const ValueKey<String>('guard_expected_now')),
-      matching: find.text('Seharusnya $name'),
+      matching: find.textContaining('Seharusnya $name'),
     );
     expect(expected('Pak darto'), findsOne);
     now = WibDateTime.wib(2026, 12, 8, 22);

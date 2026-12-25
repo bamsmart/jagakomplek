@@ -4766,7 +4766,7 @@ class AppLocalizationsBew extends AppLocalizations {
   }
 
   @override
-  String get gdCallCoordinator => 'Telpon koordinator keamanan';
+  String get gdCallCoordinator => 'Telpon koordinator';
 
   @override
   String get gdPrevious => 'Sebelonnye';

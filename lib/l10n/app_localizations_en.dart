@@ -4780,7 +4780,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get gdCallCoordinator => 'Call the security coordinator';
+  String get gdCallCoordinator => 'Call coordinator';
 
   @override
   String get gdPrevious => 'Before';
