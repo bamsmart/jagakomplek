@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
+import 'package:jaga_komplek/domain/models/billing_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/main.dart';
+import 'package:jaga_komplek/ui/core/widgets/home_street_scene.dart';
 import 'package:jaga_komplek/ui/core/widgets/house_scene.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -102,5 +104,62 @@ void main() {
 
     expect(find.byType(HouseScene), findsNothing);
     await close(tester);
+  });
+
+  testWidgets('rumah menyala setelah iuran dikirim lalu disetujui', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    AppThemeController.instance.debugSet(AppThemeVariant.hijau);
+    addTearDown(
+      () => AppThemeController.instance.debugSet(AppThemeVariant.fallback),
+    );
+    final repo = KomplekRepository.createPilotDemo();
+    final resident = repo.currentUser;
+    await tester.pumpWidget(
+      JagaKomplekApp(
+        repository: repo,
+        navController: AppNavigationController(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    HouseLights lights() =>
+        tester.widget<DuesHouseScene>(find.byType(DuesHouseScene)).lights;
+    expect(lights(), HouseLights.lampOnly);
+    expect(
+      tester
+          .getRect(find.byType(DuesHouseScene))
+          .overlaps(tester.getRect(find.byKey(amount))),
+      isFalse,
+    );
+
+    final house = repo.currentHouse;
+    final open = repo.bills
+        .where((b) => b.houseId == house.id && b.status == BillStatus.unpaid)
+        .toList();
+    final sent = repo.submitPayment(
+      house: house,
+      selectedMonths: open.map((b) => b.month).toList(),
+      bankAccountId: 'acc_bca_rina',
+      totalTransferIdr:
+          open.fold<int>(0, (s, b) => s + b.remainingIdr) + house.uniqueCode,
+      rawOcrText: null,
+      proofImageBytes: null,
+    );
+    await tester.pumpAndSettle();
+    expect(lights(), HouseLights.door);
+
+    repo.switchDemoAccount(
+      repo.demoAccounts.firstWhere(
+        (u) => u.hasCommitteeRole && u.houseIds.isNotEmpty,
+      ),
+      mode: AppMode.pengurus,
+    );
+    repo.verifyPayment(paymentId: sent.valueOrNull!.id, approve: true);
+    repo.switchDemoAccount(resident, mode: AppMode.warga);
+    await tester.pumpAndSettle();
+    expect(lights(), HouseLights.all);
   });
 }

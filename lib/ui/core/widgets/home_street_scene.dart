@@ -64,6 +64,76 @@ class HomeStreetScene extends StatelessWidget {
   }
 }
 
+/// How far the dues of the own house are: the lights of [DuesHouseScene].
+enum HouseLights {
+  /// Nothing paid yet: only the street lamp burns.
+  lampOnly,
+
+  /// Paid, not confirmed yet: somebody is at the door.
+  door,
+
+  /// Paid: every window is lit, with smoke from the chimney.
+  all,
+}
+
+/// The own house in the dues card of Beranda. Paying switches its lights on.
+///
+/// Decorative: the status pill beside it says the same in words.
+class DuesHouseScene extends StatelessWidget {
+  const DuesHouseScene({
+    super.key,
+    required this.lights,
+    required this.sky,
+    required this.height,
+  });
+
+  /// Height of the scene for a width of 1, when it only holds the own house.
+  static const double aspect = 0.68;
+
+  final HouseLights lights;
+
+  /// The card behind the drawing.
+  final Color sky;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = AppMotion.reduced(context);
+    return ExcludeSemantics(
+      child: IgnorePointer(
+        child: SizedBox(
+          height: height,
+          width: double.infinity,
+          // Plays again when the payment changes the lights.
+          child: TweenAnimationBuilder<double>(
+            key: ValueKey<HouseLights>(lights),
+            tween: Tween<double>(begin: reduced ? 1 : 0, end: 1),
+            duration: reduced
+                ? Duration.zero
+                : const Duration(milliseconds: 2400),
+            builder: (context, value, _) => CustomPaint(
+              painter: _StreetPainter(
+                // The lights take the first half, the smoke all of it.
+                progress: math.min(1, value * 2),
+                smoke: lights == HouseLights.all ? value : 0,
+                lights: lights,
+                wholeHouses: true,
+                bleed: 0,
+                byDay: false,
+                ink: sky.computeLuminance() > 0.5
+                    ? AppColors.darkInk
+                    : AppColors.heroOn,
+                sky: sky,
+                light: AppColors.accent,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _StreetPainter extends CustomPainter {
   const _StreetPainter({
     required this.progress,
@@ -72,6 +142,9 @@ class _StreetPainter extends CustomPainter {
     required this.ink,
     required this.sky,
     required this.light,
+    this.lights = HouseLights.all,
+    this.smoke = 0,
+    this.wholeHouses = false,
   });
 
   /// 0 when the page opens, 1 once every light is on.
@@ -81,6 +154,16 @@ class _StreetPainter extends CustomPainter {
   final Color ink;
   final Color sky;
   final Color light;
+  final HouseLights lights;
+
+  /// 0 to 1 while the chimney smokes; 0 and 1 show none.
+  final double smoke;
+
+  /// Leaves out neighbours that would be cut off at the side.
+  final bool wholeHouses;
+
+  /// On a pale card the house is dark, so that its windows can glow.
+  bool get _pale => sky.computeLuminance() > 0.5;
 
   /// The ground line; the width shows more or less of the street.
   static const double _design = HomeStreetScene._height;
@@ -94,10 +177,12 @@ class _StreetPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final half = size.width / 2 + bleed;
+    final scale = size.height / _design;
+    final half = size.width / scale / 2 + bleed;
     canvas
       ..save()
       ..translate(size.width / 2, 0)
+      ..scale(scale)
       ..clipRect(
         Rect.fromLTRB(
           -half,
@@ -117,24 +202,28 @@ class _StreetPainter extends CustomPainter {
 
     final glow = _phase(0.15, 1);
     if (!byDay) {
-      _stars(canvas, half);
+      if (!_pale) _stars(canvas, half);
       // Wider than high, so it fades out before the text above.
       canvas
         ..save()
         ..translate(0, 76)
         ..scale(1.8, 1);
-      _halo(canvas, Offset.zero, 76, 0.42 * glow);
+      if (lights == HouseLights.all) {
+        _halo(canvas, Offset.zero, 76, 0.42 * glow);
+      }
       canvas.restore();
     }
 
     // Two rows of neighbours; the far row is fainter and fills the gaps.
     final far = Paint()..color = _tone(byDay ? 0.07 : 0.05);
     final near = Paint()..color = _tone(byDay ? 0.14 : 0.11);
+    // The dues card has no edge to hide half a house behind.
+    final reach = wholeHouses ? half - 28 : half + 30;
     for (final side in <double>[-1, 1]) {
-      for (var i = 0; 58 + i * 50.0 < half + 30; i++) {
+      for (var i = 0; (wholeHouses ? 92 : 58) + i * 50.0 < reach; i++) {
         _neighbour(canvas, side * (92 + i * 50.0), 62, i + 1, far);
       }
-      for (var i = 0; 72 + i * 58.0 < half + 30; i++) {
+      for (var i = 0; (wholeHouses ? 100 : 72) + i * 58.0 < reach; i++) {
         _neighbour(
           canvas,
           side * (100 + i * 58.0),
@@ -146,7 +235,14 @@ class _StreetPainter extends CustomPainter {
     }
     if (!byDay) {
       _lamp(canvas, -66, _phase(0, 0.35));
-      _ownHouse(canvas, _phase(0.3, 0.6), _phase(0.5, 0.8), glow);
+      final lit = lights == HouseLights.all;
+      _ownHouse(
+        canvas,
+        lights == HouseLights.lampOnly ? 0 : _phase(0.3, 0.6),
+        lit ? _phase(0.5, 0.8) : 0,
+        lit ? glow : 0,
+      );
+      _smoke(canvas);
     }
     canvas.restore();
   }
@@ -225,13 +321,26 @@ class _StreetPainter extends CustomPainter {
     );
   }
 
+  void _smoke(Canvas canvas) {
+    for (var i = 0; i < 4; i++) {
+      final t = (smoke * 1.6 - i * 0.2).clamp(0.0, 1.0);
+      if (t == 0 || t == 1) continue;
+      canvas.drawCircle(
+        Offset(-29 - 9 * t + 3 * math.sin(t * 7), 31 - 27 * t),
+        2.5 + 4 * t,
+        Paint()..color = ink.withValues(alpha: 0.28 * (1 - t)),
+      );
+    }
+  }
+
   /// Gabled house with a lower wing, walls catching the light of its windows.
   void _ownHouse(Canvas canvas, double door, double upstairs, double glow) {
     const g = _design;
-    final wall = Paint()..color = _tone(0.2 + 0.06 * glow);
-    final wing = Paint()..color = _tone(0.15 + 0.05 * glow);
-    final roof = Paint()..color = _tone(0.86);
-    final off = _tone(0.08);
+    final wall = Paint()..color = _tone(_pale ? 0.72 : 0.2 + 0.06 * glow);
+    final wing = Paint()..color = _tone(_pale ? 0.6 : 0.15 + 0.05 * glow);
+    final roof = Paint()..color = _tone(_pale ? 1 : 0.86);
+    final off = _tone(_pale ? 0.42 : 0.08);
+    final frame = _tone(_pale ? 0.72 : 0.2);
     void pane(double x, double y, double w, double h, double on) {
       final rect = Rect.fromLTWH(x, y, w, h);
       canvas.drawRRect(
@@ -239,7 +348,7 @@ class _StreetPainter extends CustomPainter {
         Paint()..color = Color.lerp(off, light, on)!,
       );
       final bar = Paint()
-        ..color = _tone(0.2)
+        ..color = frame
         ..strokeWidth = 1.4;
       canvas
         ..drawLine(rect.topCenter, rect.bottomCenter, bar)
@@ -276,7 +385,7 @@ class _StreetPainter extends CustomPainter {
         ),
         Paint()..color = Color.lerp(off, light, door)!,
       )
-      ..drawCircle(const Offset(3.5, 97), 1.2, Paint()..color = _tone(0.2));
+      ..drawCircle(const Offset(3.5, 97), 1.2, Paint()..color = frame);
 
     final leaf = Paint()..color = _tone(0.34);
     canvas
@@ -298,5 +407,7 @@ class _StreetPainter extends CustomPainter {
       old.byDay != byDay ||
       old.ink != ink ||
       old.sky != sky ||
-      old.light != light;
+      old.light != light ||
+      old.lights != lights ||
+      old.smoke != smoke;
 }

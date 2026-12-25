@@ -11,6 +11,7 @@ import 'package:jaga_komplek/ui/core/widgets/announcement_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/hold_emergency_button.dart';
+import 'package:jaga_komplek/ui/core/widgets/home_street_scene.dart';
 import 'package:jaga_komplek/ui/core/widgets/house_scene.dart';
 import 'package:jaga_komplek/ui/core/widgets/house_street_meter.dart';
 import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
@@ -489,6 +490,12 @@ class _DuesHeroCard extends StatelessWidget {
                   ),
                 if (amountIdr != null || showNote) const SizedBox(height: 8),
                 _HeroSummary(
+                  sky: heroColor,
+                  lights: isPaid
+                      ? HouseLights.all
+                      : isPending
+                      ? HouseLights.door
+                      : HouseLights.lampOnly,
                   children: <Widget>[
                     if (amountIdr != null)
                       // Digits shrink to fit rather than break over two lines.
@@ -614,25 +621,45 @@ class _DuesHeroCard extends StatelessWidget {
   }
 }
 
-/// Amount and explanation of the dues card. Ceria stands its drawn houses
-/// beside them, between the status pill and the progress row, so the drawing
-/// never sits behind text.
+/// Amount and explanation of the dues card, with the own house standing beside
+/// them, between the status pill and the progress row, so the drawing never
+/// sits behind text. Without words the street gets the whole width.
 class _HeroSummary extends StatelessWidget {
-  const _HeroSummary({required this.children});
+  const _HeroSummary({
+    required this.sky,
+    required this.lights,
+    required this.children,
+  });
 
   /// Narrowest text column, at normal text size, that still reads well.
   static const double _minTextWidth = 150;
 
+  final Color sky;
+  final HouseLights lights;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
+    final drawn = HouseScene.isEnabled;
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 6,
       children: children,
     );
-    if (!HouseScene.isEnabled) return text;
+    final ground = BoxDecoration(
+      border: Border(
+        bottom: BorderSide(
+          color: drawn ? AppColors.heroBorder : AppColors.heroOn.withAlpha(40),
+          width: AppSpacing.cardBorderWidth,
+        ),
+      ),
+    );
+    if (children.isEmpty) {
+      return DecoratedBox(
+        decoration: ground,
+        child: DuesHouseScene(sky: sky, lights: lights, height: 104),
+      );
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
         final sceneWidth = (constraints.maxWidth * 0.4).clamp(0.0, 176.0);
@@ -640,20 +667,18 @@ class _HeroSummary extends StatelessWidget {
         final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
         // Small phone or enlarged text: the words get the full width.
         if (textWidth < _minTextWidth * textScale) return text;
+        final sceneHeight =
+            sceneWidth * (drawn ? HouseScene.aspect : DuesHouseScene.aspect);
         return Container(
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: AppColors.heroBorder,
-                width: AppSpacing.cardBorderWidth,
-              ),
-            ),
-          ),
+          decoration: ground,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
               Expanded(
-                child: Padding(
+                child: Container(
+                  // The amount stays close to the month it belongs to.
+                  alignment: Alignment.topLeft,
+                  constraints: BoxConstraints(minHeight: sceneHeight),
                   padding: const EdgeInsets.only(bottom: 12),
                   child: text,
                 ),
@@ -661,7 +686,13 @@ class _HeroSummary extends StatelessWidget {
               const SizedBox(width: 8),
               SizedBox(
                 width: sceneWidth,
-                child: HouseScene(height: sceneWidth * HouseScene.aspect),
+                child: drawn
+                    ? HouseScene(height: sceneHeight)
+                    : DuesHouseScene(
+                        sky: sky,
+                        lights: lights,
+                        height: sceneHeight,
+                      ),
               ),
             ],
           ),
