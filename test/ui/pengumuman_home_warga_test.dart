@@ -394,8 +394,9 @@ void main() {
     expect(repo.announcements.single.readHouseIds, contains('house_A12'));
     await tester.tap(find.text('Tutup'));
     await tester.pumpAndSettle();
-    // Tetap tampil karena ini yang terbaru, sekarang bertanda Dibaca.
-    expect(find.text('Dibaca'), findsOneWidget);
+    // Tetap tampil karena ini yang terbaru, tanpa label "Baru" lagi.
+    expect(row, findsOneWidget);
+    expect(find.text('Baru'), findsNothing);
   });
 
   testWidgets('pengurus memilih blok yang ada di data rumah', (tester) async {

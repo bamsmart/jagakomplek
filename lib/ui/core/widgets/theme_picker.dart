@@ -2,113 +2,48 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
-import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/menu_group.dart';
 
-/// "Tampilan aplikasi": lets anyone on this phone switch between the three
-/// visual themes via a compact dropdown. The choice is stored on the device only.
-class ThemePickerCard extends StatelessWidget {
-  const ThemePickerCard({super.key});
+/// "Tampilan aplikasi": the theme in use at the end of the row, all themes in
+/// a menu on tap. The choice is stored on the device only.
+class ThemePickerRow extends StatelessWidget {
+  const ThemePickerRow({super.key});
 
   @override
   Widget build(BuildContext context) {
     final controller = AppThemeController.instance;
     final s = AppStrings.current;
-    return AppSurfaceCard(
-      key: const ValueKey<String>('theme_picker_card'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          AppSectionHeader(
-            title: s.themeSectionTitle,
-            subtitle: s.themeSectionSubtitle,
-          ),
-          const SizedBox(height: 10),
-          DropdownButtonFormField<AppThemeVariant>(
-            key: const ValueKey<String>('theme_dropdown'),
-            initialValue: controller.variant,
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: s.themeSectionTitle,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
+    return PopupMenuButton<AppThemeVariant>(
+      key: const ValueKey<String>('theme_dropdown'),
+      tooltip: s.themeSectionTitle,
+      initialValue: controller.variant,
+      position: PopupMenuPosition.under,
+      offset: const Offset(12, 0),
+      constraints: const BoxConstraints(minWidth: 280, maxWidth: 360),
+      color: AppColors.surface,
+      onSelected: (variant) {
+        if (variant == controller.variant) return;
+        HapticFeedback.selectionClick();
+        controller.select(variant);
+      },
+      itemBuilder: (context) => <PopupMenuEntry<AppThemeVariant>>[
+        for (final variant in AppThemeVariant.values)
+          PopupMenuItem<AppThemeVariant>(
+            key: ValueKey<String>('theme_option_${variant.id}'),
+            value: variant,
+            child: AppPickerOption(
+              leading: _ThemeSwatch(variant: variant),
+              title: variant == AppThemeVariant.fallback
+                  ? '${variant.label} (bawaan)'
+                  : variant.label,
+              subtitle: variant.tagline,
             ),
-            selectedItemBuilder: (context) => AppThemeVariant.values
-                .map(
-                  (variant) => Row(
-                    children: <Widget>[
-                      _ThemeSwatch(variant: variant),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          variant == AppThemeVariant.fallback
-                              ? '${variant.label} (bawaan)'
-                              : variant.label,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-                .toList(growable: false),
-            items: AppThemeVariant.values
-                .map(
-                  (variant) => DropdownMenuItem<AppThemeVariant>(
-                    key: ValueKey<String>('theme_option_${variant.id}'),
-                    value: variant,
-                    child: ColoredBox(
-                      color: Colors.transparent,
-                      child: Row(
-                        children: <Widget>[
-                          _ThemeSwatch(variant: variant),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Text(
-                                  variant == AppThemeVariant.fallback
-                                      ? '${variant.label} (bawaan)'
-                                      : variant.label,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary,
-                                  ),
-                                ),
-                                Text(
-                                  variant.tagline,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                )
-                .toList(growable: false),
-            onChanged: (variant) {
-              if (variant == null || variant == controller.variant) return;
-              HapticFeedback.selectionClick();
-              controller.select(variant);
-            },
           ),
-        ],
+      ],
+      child: AppMenuRow(
+        icon: Icons.palette_outlined,
+        label: s.themeSectionTitle,
+        value: _ThemeSwatch(variant: controller.variant),
       ),
     );
   }

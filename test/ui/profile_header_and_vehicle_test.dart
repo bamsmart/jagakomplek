@@ -156,8 +156,8 @@ void main() {
       );
       final codeRect = tester.getRect(code);
       final title = tester.getRect(find.text('Rumah A-12'));
-      // 18 px card inset plus 12 px inside the plate.
-      expect(card.right - codeRect.right, closeTo(30, 2));
+      // On the 18 px inset of the card: nothing stands to the right of it.
+      expect(card.right - codeRect.right, closeTo(18, 2));
       expect(codeRect.left, greaterThan(title.right));
     }
   });

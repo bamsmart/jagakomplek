@@ -160,7 +160,7 @@ void main() {
     );
 
     testWidgets(
-      'WargaHomeView & bottom nav rebuild live via LanguagePickerCard in Profile',
+      'WargaHomeView & bottom nav rebuild live via LanguagePickerRow in Profile',
       (tester) async {
         final repo = KomplekRepository.createPilotDemo();
         final nav = AppNavigationController();
@@ -173,7 +173,7 @@ void main() {
 
         expect(find.text('Beranda'), findsOneWidget);
 
-        // Open Warga Profile -> LanguagePickerCard is right beside ThemePickerCard.
+        // Open Warga Profile -> LanguagePickerRow is right beside ThemePickerRow.
         nav.push(AppRoute.wargaProfil);
         await tester.pumpAndSettle();
 

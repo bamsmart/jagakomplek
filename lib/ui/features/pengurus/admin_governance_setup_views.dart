@@ -18,6 +18,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/content_safety_actions.dart';
 import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
+import 'package:jaga_komplek/ui/core/widgets/menu_group.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_picker.dart';
@@ -697,10 +698,9 @@ class _AdminGovernanceSettingsSectionState
         const SizedBox(height: 12),
         CommitteeHandoverCard(repository: repo),
         const SizedBox(height: 12),
-        const LanguagePickerCard(),
-        const SizedBox(height: 12),
-        const ThemePickerCard(),
-        const SizedBox(height: 12),
+        const AppMenuGroup(
+          children: <Widget>[ThemePickerRow(), LanguagePickerRow()],
+        ),
         AppSurfaceCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

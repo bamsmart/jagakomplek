@@ -38,6 +38,22 @@ final class AppColors {
   static Color get border => _p.border;
   static Color get cardBorder => _p.cardBorder;
   static Color get tonal => _p.tonal;
+
+  /// Outline of chips and light buttons: what can be tapped always has an
+  /// edge, so it never looks like a flat status label.
+  static Color get controlBorder => AppThemeController.instance.shape.inkOutline
+      ? _p.cardBorder
+      : _p.inputBorder;
+
+  /// First card of a resident page ([AppSummaryCard]): white on the coloured
+  /// header band, or the theme's own panel.
+  static bool get _onBand => AppThemeController.instance.variant.isKawungFamily;
+  static Color get summaryInk => _onBand ? _p.textPrimary : onPanel;
+  static Color get summaryMuted => _onBand ? _p.textSecondary : panelMuted;
+  static Color get summaryAccent => _onBand ? _p.primary : panelAccent;
+  static Color get summaryAmount => _onBand ? _p.textPrimary : panelAmount;
+  static Color get summaryTrack => _onBand ? _p.surfaceSubtle : panelTrack;
+  static Color get summaryLine => _onBand ? _p.border : panelTrack;
   static Color get inputBorder => _p.inputBorder;
 
   static Color get accent => _p.accent;
@@ -471,6 +487,7 @@ final class AppTheme {
     final display = shape.displayFont;
     final isSign =
         AppThemeController.instance.variant == AppThemeVariant.papanPos;
+    final isBand = AppThemeController.instance.variant.isKawungFamily;
     final borderW = shape.cardBorderWidth;
 
     TextStyle headline(double size) => TextStyle(
@@ -672,13 +689,21 @@ final class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        // Chips sit on the page and inside white cards: the fill shows on both.
-        backgroundColor: AppColors.surfaceSubtle,
+        // White with an outline reads as "can be tapped" on the page and
+        // inside white cards; flat grey is left to status labels.
+        backgroundColor: AppColors.surface,
         // Selected chips are filled with the primary ink, like a pressed tab.
         selectedColor: AppColors.action,
         checkmarkColor: AppColors.onAction,
         surfaceTintColor: Colors.transparent,
-        side: BorderSide(color: AppColors.cardBorder, width: borderW),
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => BorderSide(
+            color: states.contains(WidgetState.selected) && !shape.inkOutline
+                ? AppColors.action
+                : AppColors.controlBorder,
+            width: borderW,
+          ),
+        ),
         shape: shape.cardRadius >= 16
             ? const StadiumBorder()
             : RoundedRectangleBorder(
@@ -712,11 +737,11 @@ final class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: shape.inkOutline ? 74 : 66,
+        height: shape.inkOutline || isBand ? 74 : 66,
         elevation: 0,
         backgroundColor: isSign ? AppColors.darkInk : AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: shape.inkOutline
+        indicatorColor: shape.inkOutline || isBand
             ? AppColors.action
             : Colors.transparent,
         indicatorShape: shape.cardRadius >= 16
@@ -732,8 +757,12 @@ final class AppTheme {
           IconThemeData?
         >{
           WidgetState.selected: IconThemeData(
-            size: 26,
-            color: isSign ? AppColors.accent : AppColors.primary,
+            size: isBand ? 24 : 26,
+            color: isSign
+                ? AppColors.accent
+                : isBand
+                ? AppColors.onAction
+                : AppColors.primary,
           ),
           WidgetState.any: IconThemeData(
             size: 24,

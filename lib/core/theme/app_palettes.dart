@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 /// The visual directions a household can pick in Pengaturan.
 ///
-/// * [kawung]  — C · Kawung: nila & kunyit on a cool, borderless page.
-/// * [hijau]   — Kawung's layout and motif in deep green and lime (default).
+/// * [kawung]  — C · Kawung: nila & kunyit on a cool page.
+/// * [hijau]   — Kawung's layout in calm teal on warm ivory (default).
 /// * [bukuKas] — A · Buku Kas RT: paper, ink rules, serif numbers, stamps.
 /// * [papanPos] — B · Papan Pos: road-sign black & yellow, condensed type.
 /// * [ceria]   — cartoon ink outlines, hard shadows, pastel cards, a drawn house.
@@ -16,7 +16,7 @@ enum AppThemeVariant {
   hijau(
     id: 'hijau',
     label: 'Hijau',
-    tagline: 'Sejuk dan ringkas: hijau untuk aksi, lime untuk bayar.',
+    tagline: 'Tenang dan ringkas: hijau teduh, latar gading, kartu putih.',
   ),
   bukuKas(
     id: 'buku_kas',
@@ -44,8 +44,11 @@ enum AppThemeVariant {
   final String label;
   final String tagline;
 
-  /// Kawung and its green sibling: borderless surfaces, soft pills and the
+  /// Kawung and its green sibling: quiet surfaces, soft pills and the
   /// kawung motif. They differ in palette only.
+  ///
+  /// Resident tab pages open with a coloured header band here, and the first
+  /// card is white and overlaps it. The other themes keep their dark panels.
   bool get isKawungFamily => this == kawung || this == hijau;
 
   /// Used until someone picks a theme on the device. The web splash, the
@@ -160,8 +163,8 @@ class AppPalette {
   final Color border;
 
   /// Outline of cards and controls that sit on the page background.
-  /// Transparent in Kawung, where white on the cool page is edge enough;
-  /// [border] still draws dividers inside a card.
+  /// Transparent where the fill is edge enough; [border] still draws dividers
+  /// inside a card.
   final Color cardBorder;
 
   /// Fill of secondary (outlined) buttons.
@@ -261,7 +264,7 @@ class AppPalette {
     textMuted: Color(0xFF5C6484),
     textOnDarkMuted: Color(0xFFBFC9EE),
     border: Color(0xFFE3E7F1),
-    cardBorder: Color(0x00FFFFFF),
+    cardBorder: Color(0xFFE3E7F1),
     tonal: Color(0xFFDCE3FB),
     inputBorder: Color(0xFFBFC7DB),
     accent: Color(0xFFFFB931),
@@ -283,14 +286,14 @@ class AppPalette {
     dangerOnCardMuted: Color(0xFFFBDAD9),
     dangerPillBg: Color(0xFFFFE2E0),
     dangerPillText: Color(0xFF9C1018),
-    heroUnpaid: Color(0xFF0D1542),
-    heroPaid: Color(0xFF0A5638),
-    heroPending: Color(0xFF5C400A),
-    heroAmount: Color(0xFFFFFFFF),
-    heroMuted: Color(0xFFCDD5F5),
+    heroUnpaid: Color(0xFFFFFFFF),
+    heroPaid: Color(0xFFFFFFFF),
+    heroPending: Color(0xFFFFFFFF),
+    heroAmount: Color(0xFF0E1433),
+    heroMuted: Color(0xFF474F6E),
     motif: Color(0xFF9FB2FF),
-    heroOn: Color(0xFFFFFFFF),
-    heroBorder: Color(0x00000000),
+    heroOn: Color(0xFF0E1433),
+    heroBorder: Color(0xFFE3E7F1),
     heroCta: Color(0xFFFFB931),
     heroCtaInk: Color(0xFF221500),
     amountOnDark: Color(0xFFFFFFFF),
@@ -302,64 +305,65 @@ class AppPalette {
     textPrimary: Color(0xFF0E1433),
   );
 
-  /// Hijau: Kawung with deep green panels, green for what can be tapped and
-  /// lime kept for paying and for progress.
+  /// Hijau: calm teal on a warm ivory page. White cards with a thin outline,
+  /// teal for what can be tapped, and honey yellow only as a small highlight on
+  /// the teal panels.
   static const AppPalette hijau = AppPalette(
-    background: Color(0xFFF1F5F2),
+    background: Color(0xFFF7F5F0),
     surface: Color(0xFFFFFFFF),
-    surfaceSubtle: Color(0xFFE2EBE5),
-    primary: Color(0xFF0A6843),
-    primaryDeep: Color(0xFF07472F),
-    primarySoft: Color(0xFFE1F2E8),
-    primaryTint: Color(0xFFC3E3D1),
+    surfaceSubtle: Color(0xFFEFECE6),
+    primary: Color(0xFF0B6B5D),
+    primaryDeep: Color(0xFF09554A),
+    primarySoft: Color(0xFFE6F2EF),
+    primaryTint: Color(0xFFC4E0DA),
     onPrimary: Color(0xFFFFFFFF),
-    darkInk: Color(0xFF07472F),
-    darkInkElevated: Color(0xFF0A5137),
-    darkSurfaceSecondary: Color(0xFF0F5B3F),
-    darkBorder: Color(0xFF2A7356),
-    textSecondary: Color(0xFF44554C),
-    textMuted: Color(0xFF56675E),
-    textOnDarkMuted: Color(0xFFBFDDCF),
-    border: Color(0xFFE0E9E3),
-    cardBorder: Color(0x00FFFFFF),
-    tonal: Color(0xFFD9EDE2),
-    inputBorder: Color(0xFFB5C6BC),
-    accent: Color(0xFFC8F169),
-    accentInk: Color(0xFF14290A),
-    successBg: Color(0xFFDCF3E5),
-    successBorder: Color(0xFF11784C),
-    successText: Color(0xFF0A5636),
-    onlineDot: Color(0xFF6BE3A1),
-    warningBg: Color(0xFFFFF0CF),
+    darkInk: Color(0xFF09554A),
+    darkInkElevated: Color(0xFF0A5C50),
+    darkSurfaceSecondary: Color(0xFF0D6456),
+    darkBorder: Color(0xFF2B7C6F),
+    textSecondary: Color(0xFF4F5A56),
+    textMuted: Color(0xFF5C6762),
+    textOnDarkMuted: Color(0xFFD8ECE7),
+    border: Color(0xFFE8E5DE),
+    cardBorder: Color(0xFFE8E5DE),
+    tonal: Color(0xFFDDEEEA),
+    inputBorder: Color(0xFFC9C5BB),
+    accent: Color(0xFFFBC85A),
+    accentInk: Color(0xFF2A1C00),
+    successBg: Color(0xFFE3F3EC),
+    successBorder: Color(0xFF12775C),
+    successText: Color(0xFF0A5A46),
+    onlineDot: Color(0xFF7FE0BD),
+    warningBg: Color(0xFFFFF6DC),
     warningBorder: Color(0xFF8F5C00),
     warningText: Color(0xFF6A4400),
-    dangerCard: Color(0xFFBE1B22),
-    dangerCardDeep: Color(0xFF930D15),
-    dangerBg: Color(0xFFFFE2E0),
-    dangerSurface: Color(0xFFFFECEB),
-    dangerBorderSoft: Color(0xFFF4B9B6),
-    dangerBorder: Color(0xFFBE1B22),
-    dangerText: Color(0xFF9C1018),
+    dangerCard: Color(0xFFB3262E),
+    dangerCardDeep: Color(0xFF8A151D),
+    dangerBg: Color(0xFFFBE6E4),
+    dangerSurface: Color(0xFFFDF0EE),
+    dangerBorderSoft: Color(0xFFEFC4C0),
+    dangerBorder: Color(0xFFB3262E),
+    dangerText: Color(0xFF981B24),
     dangerOnCardMuted: Color(0xFFFBDAD9),
-    dangerPillBg: Color(0xFFFFE2E0),
-    dangerPillText: Color(0xFF9C1018),
-    heroUnpaid: Color(0xFF07472F),
-    heroPaid: Color(0xFF0A6843),
-    heroPending: Color(0xFF5C400A),
-    heroAmount: Color(0xFFFFFFFF),
-    heroMuted: Color(0xFFCDE8DA),
-    motif: Color(0xFF9CE5BC),
-    heroOn: Color(0xFFFFFFFF),
-    heroBorder: Color(0x00000000),
-    heroCta: Color(0xFFC8F169),
-    heroCtaInk: Color(0xFF14290A),
+    dangerPillBg: Color(0xFFFBE6E4),
+    dangerPillText: Color(0xFF981B24),
+    heroUnpaid: Color(0xFFFFFFFF),
+    heroPaid: Color(0xFFFFFFFF),
+    heroPending: Color(0xFFFFFFFF),
+    heroAmount: Color(0xFF1B211F),
+    heroMuted: Color(0xFF4F5A56),
+    motif: Color(0xFFA5DDD0),
+    heroOn: Color(0xFF1B211F),
+    heroBorder: Color(0xFFE8E5DE),
+    heroCta: Color(0xFF0B6B5D),
+    heroCtaInk: Color(0xFFFFFFFF),
     amountOnDark: Color(0xFFFFFFFF),
     rating: Color(0xFFA36A00),
-    tertiary: Color(0xFF0A6843),
-    tertiarySoft: Color(0xFFE1F2E8),
-    iconPlate: Color(0xFFE1F2E8),
-    iconPlateInk: Color(0xFF0A6843),
-    textPrimary: Color(0xFF0E2219),
+    tertiary: Color(0xFF0B6B5D),
+    tertiarySoft: Color(0xFFE6F2EF),
+    iconPlate: Color(0xFFE6F2EF),
+    iconPlateInk: Color(0xFF0B6B5D),
+    textPrimary: Color(0xFF1B211F),
   );
 
   static const AppPalette bukuKas = AppPalette(
@@ -620,11 +624,11 @@ class AppShape {
     inputRadius: 13,
     cardBorderWidth: 1,
     cardShadow: <BoxShadow>[
-      BoxShadow(color: Color(0x0A07472F), offset: Offset(0, 1), blurRadius: 3),
+      BoxShadow(color: Color(0x0A09554A), offset: Offset(0, 1), blurRadius: 3),
     ],
     heroShadow: <BoxShadow>[
       BoxShadow(
-        color: Color(0x3307472F),
+        color: Color(0x2409554A),
         offset: Offset(0, 8),
         blurRadius: 20,
         spreadRadius: -8,

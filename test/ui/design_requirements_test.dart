@@ -95,7 +95,7 @@ void main() {
     expect(find.text('Judul Dialog'), findsNothing);
   });
 
-  testWidgets('LanguagePickerCard & ThemePickerCard memakai dropdown ringkas', (
+  testWidgets('LanguagePickerRow & ThemePickerRow memakai dropdown ringkas', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -106,9 +106,9 @@ void main() {
           body: SingleChildScrollView(
             child: Column(
               children: <Widget>[
-                LanguagePickerCard(),
+                LanguagePickerRow(),
                 SizedBox(height: 12),
-                ThemePickerCard(),
+                ThemePickerRow(),
               ],
             ),
           ),

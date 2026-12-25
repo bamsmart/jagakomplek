@@ -25,6 +25,7 @@ import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
+import 'package:jaga_komplek/ui/core/widgets/menu_group.dart';
 import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/privacy_policy_link.dart';
@@ -485,65 +486,34 @@ class SatpamHomeView extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
               ],
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: AppPressable(
-                      onTap: () => nav.push(AppRoute.satpamPoin),
-                      borderRadius: BorderRadius.circular(AppSpacing.r(18)),
-                      child: AppSurfaceCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              'Poin bulan ini',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '$totalPoints poin',
-                              style: AppTypography.kpiValue(
-                                color: AppColors.primary,
-                                fontSize: 22,
-                              ),
-                            ),
-                          ],
+              // Points and rating open the same page, so they are one card.
+              AppPressable(
+                onTap: () => nav.push(AppRoute.satpamPoin),
+                borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+                child: AppSurfaceCard(
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: _GuardKpi(
+                          label: l10n.guardPointsThisMonth,
+                          value: '$totalPoints poin',
                         ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: AppPressable(
-                      onTap: () => nav.push(AppRoute.satpamPoin),
-                      borderRadius: BorderRadius.circular(AppSpacing.r(18)),
-                      child: AppSurfaceCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              'Rating warga',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              ratingLabel,
-                              style: AppTypography.kpiValue(fontSize: 20),
-                            ),
-                          ],
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _GuardKpi(
+                          label: l10n.guardResidentRating,
+                          value: ratingLabel,
                         ),
                       ),
-                    ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: AppColors.textMuted,
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
               const SizedBox(height: 14),
               _ShiftEndCard(
@@ -553,91 +523,85 @@ class SatpamHomeView extends StatelessWidget {
                 assignment: attendance == null ? null : assignment,
               ),
               const SizedBox(height: 14),
-              AppSurfaceCard(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 6,
-                ),
-                child: Column(
-                  children: <Widget>[
-                    _SatpamMenuRow(
-                      icon: Icons.calendar_month_rounded,
-                      title: l10n.guardMenuShiftSchedule,
-                      onTap: () => nav.push(AppRoute.satpamJadwal),
-                    ),
-                    const Divider(),
-                    _SatpamMenuRow(
-                      icon: Icons.history_rounded,
-                      title: l10n.guardMenuPatrolHistory,
-                      onTap: () => nav.push(AppRoute.satpamRiwayatPatroli),
-                    ),
-                    const Divider(),
-                    _SatpamMenuRow(
-                      icon: Icons.home_outlined,
-                      title: l10n.guardMenuEntrustedHouses,
-                      onTap: () => nav.push(AppRoute.satpamRumahTitipan),
-                    ),
-                    const Divider(),
-                    _SatpamMenuRow(
-                      icon: Icons.build_circle_outlined,
-                      title: l10n.guardMenuComplaints,
-                      onTap: () => nav.push(AppRoute.satpamTugasKeluhan),
-                    ),
-                    const Divider(),
-                    _SatpamMenuRow(
-                      key: const ValueKey<String>('satpam_menu_aktivitas'),
-                      icon: Icons.add_task_rounded,
-                      title: l10n.guardMenuExtraActivity,
-                      onTap: () => nav.push(AppRoute.satpamAktivitas),
-                    ),
-                    const Divider(),
-                    _SatpamMenuRow(
-                      key: const ValueKey<String>('satpam_menu_izin'),
-                      icon: Icons.swap_horiz_rounded,
-                      title: l10n.guardMenuShiftSwap,
-                      onTap: () => nav.push(AppRoute.satpamIzin),
-                    ),
-                    const Divider(),
-                    _SatpamMenuRow(
-                      key: const ValueKey<String>('satpam_menu_slip'),
-                      icon: Icons.payments_outlined,
-                      title: l10n.guardMenuPayslip,
-                      onTap: () => nav.push(AppRoute.satpamSlip),
-                    ),
-                    const Divider(),
-                    _SatpamMenuRow(
-                      key: const ValueKey<String>('satpam_menu_kasbon'),
-                      icon: Icons.request_quote_outlined,
-                      title: l10n.guardMenuCashAdvance,
-                      onTap: () => nav.push(AppRoute.satpamKasbon),
-                    ),
-                    const Divider(),
-                    _SatpamMenuRow(
-                      key: const ValueKey<String>('satpam_menu_pos'),
-                      icon: Icons.qr_code_scanner_rounded,
-                      title: repository.config.featureFlags.bukuTamu
-                          ? 'Pos gerbang: Buku tamu, Paket & Mutasi jaga'
-                          : 'Pos gerbang: Paket & Mutasi jaga',
-                      onTap: () => nav.push(AppRoute.satpamPos),
-                    ),
-                    const Divider(),
-                    _SatpamMenuRow(
-                      icon: Icons.local_hospital_outlined,
-                      iconColor: AppColors.dangerText,
-                      iconBg: AppColors.dangerSurface,
-                      title: l10n.guardMenuEmergency,
-                      onTap: () => nav.push(AppRoute.satpamDarurat),
-                    ),
-                    const Divider(),
-                    _SatpamMenuRow(
-                      icon: Icons.rule_rounded,
-                      title: l10n.guardMenuRules,
-                      onTap: () => nav.push(AppRoute.satpamAturan),
-                    ),
-                  ],
-                ),
+              // Grouped by subject; what cannot wait comes first.
+              AppMenuGroup(
+                title: l10n.guardGroupDuty,
+                children: <Widget>[
+                  AppMenuRow(
+                    icon: Icons.local_hospital_outlined,
+                    label: l10n.guardMenuEmergency,
+                    danger: true,
+                    onTap: () => nav.push(AppRoute.satpamDarurat),
+                  ),
+                  AppMenuRow(
+                    icon: Icons.build_circle_outlined,
+                    label: l10n.guardMenuComplaints,
+                    onTap: () => nav.push(AppRoute.satpamTugasKeluhan),
+                  ),
+                  AppMenuRow(
+                    key: const ValueKey<String>('satpam_menu_pos'),
+                    icon: Icons.qr_code_scanner_rounded,
+                    label: repository.config.featureFlags.bukuTamu
+                        ? 'Pos gerbang: Buku tamu, Paket & Mutasi jaga'
+                        : 'Pos gerbang: Paket & Mutasi jaga',
+                    onTap: () => nav.push(AppRoute.satpamPos),
+                  ),
+                  AppMenuRow(
+                    icon: Icons.home_outlined,
+                    label: l10n.guardMenuEntrustedHouses,
+                    onTap: () => nav.push(AppRoute.satpamRumahTitipan),
+                  ),
+                  AppMenuRow(
+                    icon: Icons.history_rounded,
+                    label: l10n.guardMenuPatrolHistory,
+                    onTap: () => nav.push(AppRoute.satpamRiwayatPatroli),
+                  ),
+                  AppMenuRow(
+                    key: const ValueKey<String>('satpam_menu_aktivitas'),
+                    icon: Icons.add_task_rounded,
+                    label: l10n.guardMenuExtraActivity,
+                    onTap: () => nav.push(AppRoute.satpamAktivitas),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
+              AppMenuGroup(
+                title: l10n.guardGroupSchedule,
+                children: <Widget>[
+                  AppMenuRow(
+                    icon: Icons.calendar_month_rounded,
+                    label: l10n.guardMenuShiftSchedule,
+                    onTap: () => nav.push(AppRoute.satpamJadwal),
+                  ),
+                  AppMenuRow(
+                    key: const ValueKey<String>('satpam_menu_izin'),
+                    icon: Icons.swap_horiz_rounded,
+                    label: l10n.guardMenuShiftSwap,
+                    onTap: () => nav.push(AppRoute.satpamIzin),
+                  ),
+                ],
+              ),
+              AppMenuGroup(
+                title: l10n.guardGroupPay,
+                children: <Widget>[
+                  AppMenuRow(
+                    key: const ValueKey<String>('satpam_menu_slip'),
+                    icon: Icons.payments_outlined,
+                    label: l10n.guardMenuPayslip,
+                    onTap: () => nav.push(AppRoute.satpamSlip),
+                  ),
+                  AppMenuRow(
+                    key: const ValueKey<String>('satpam_menu_kasbon'),
+                    icon: Icons.request_quote_outlined,
+                    label: l10n.guardMenuCashAdvance,
+                    onTap: () => nav.push(AppRoute.satpamKasbon),
+                  ),
+                  AppMenuRow(
+                    icon: Icons.rule_rounded,
+                    label: l10n.guardMenuRules,
+                    onTap: () => nav.push(AppRoute.satpamAturan),
+                  ),
+                ],
+              ),
               _GuardFacePhotoCard(repository: repository, guard: guard),
               if (!repository.isDemoMode &&
                   AppSessionScope.maybeOf(context)?.cloudAuth !=
@@ -652,10 +616,10 @@ class SatpamHomeView extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 12),
-              const LanguagePickerCard(),
-              const SizedBox(height: 12),
-              const ThemePickerCard(),
-              const SizedBox(height: 12),
+              AppMenuGroup(
+                title: l10n.menuGroupApp,
+                children: const <Widget>[ThemePickerRow(), LanguagePickerRow()],
+              ),
               AppDangerButton(
                 key: const ValueKey<String>('satpam_sign_out_btn'),
                 label: l10n.guardSwitchAccountBtn,
@@ -2467,59 +2431,29 @@ class _GuardFacePhotoCard extends StatelessWidget {
   }
 }
 
-class _SatpamMenuRow extends StatelessWidget {
-  const _SatpamMenuRow({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.onTap,
-    this.iconColor,
-    this.iconBg,
-  });
+/// One number with its name on the guard's points card.
+class _GuardKpi extends StatelessWidget {
+  const _GuardKpi({required this.label, required this.value});
 
-  final IconData icon;
-  final String title;
-  final VoidCallback onTap;
-  final Color? iconColor;
-  final Color? iconBg;
+  final String label;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
-    final iconColor = this.iconColor ?? AppColors.primary;
-    final iconBg = this.iconBg ?? AppColors.primarySoft;
-    return InkWell(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        onTap();
-      },
-      borderRadius: BorderRadius.circular(AppSpacing.r(12)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Row(
-          children: <Widget>[
-            AppTintedIcon(
-              icon: icon,
-              iconColor: iconColor,
-              backgroundColor: iconBg,
-              size: 36,
-              iconSize: 18,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textSecondary,
+          ),
         ),
-      ),
+        const SizedBox(height: 2),
+        Text(value, style: AppTypography.kpiValue(fontSize: 20)),
+      ],
     );
   }
 }

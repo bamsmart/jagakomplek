@@ -320,6 +320,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scheduleTomorrow => 'Tomorrow';
 
   @override
+  String get menuGroupHome => 'My house';
+
+  @override
+  String get menuGroupDues => 'Dues & cash';
+
+  @override
+  String get menuGroupComplex => 'Complex & guards';
+
+  @override
+  String get guardPointsThisMonth => 'Points this month';
+
+  @override
+  String get guardResidentRating => 'Resident rating';
+
+  @override
+  String get guardGroupDuty => 'Guard duties';
+
+  @override
+  String get guardGroupSchedule => 'Schedule & leave';
+
+  @override
+  String get guardGroupPay => 'Pay & points';
+
+  @override
+  String get securityCoordinator => 'Security coordinator';
+
+  @override
   String get menuGroupApp => 'Settings & more';
 
   @override

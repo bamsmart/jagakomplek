@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
@@ -7,6 +9,7 @@ import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/contact_link_actions.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_schedule_days.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
@@ -17,12 +20,9 @@ import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 /// Lives on the Info komplek page; Beranda shows it only when the post needs
 /// attention (nobody at the post), so the home stays short on a normal day.
 class GuardOnDutyCard extends StatelessWidget {
-  const GuardOnDutyCard({super.key, required this.repository, this.guest});
+  const GuardOnDutyCard({super.key, required this.repository});
 
   final KomplekRepository repository;
-
-  /// Guest waiting at the gate, shown inside the card under the guard.
-  final Widget? guest;
 
   /// True while nobody is at the post: Beranda then shows the card as an
   /// alert even though it normally lives on the Info page.
@@ -35,21 +35,15 @@ class GuardOnDutyCard extends StatelessWidget {
     final state = repository.currentGuardDisplayState();
     return CurrentGuardCard(
       state: state,
-      guest: guest,
       onCallTap: () {
         HapticFeedback.lightImpact();
-        final formattedPhone = AppInputValidators.formatIndonesianPhone(
-          state.phoneToCall,
+        unawaited(
+          dialPhoneNumber(
+            context,
+            state.phoneToCall,
+            state.guardName ?? context.l10n.securityCoordinator,
+          ),
         );
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(
-                'Menghubungi $formattedPhone (${state.phoneLabel})...',
-              ),
-            ),
-          );
       },
     );
   }
@@ -60,14 +54,10 @@ class CurrentGuardCard extends StatelessWidget {
     super.key,
     required this.state,
     required this.onCallTap,
-    this.guest,
   });
 
   final GuardCurrentDisplayState state;
   final VoidCallback onCallTap;
-
-  /// Guest waiting at the gate, shown inside the card under the guard.
-  final Widget? guest;
 
   @override
   Widget build(BuildContext context) {
@@ -76,13 +66,12 @@ class CurrentGuardCard extends StatelessWidget {
         state.kind == GuardDisplayKind.noGuardAssigned ||
         state.kind == GuardDisplayKind.gracePeriodTransition;
     final isHolding = state.kind == GuardDisplayKind.previousGuardHolding;
-    const brightRed = Color(0xFFFF1744);
-    const brightRedBadge = Color(0xFFD90429);
+    final nobodyAssigned = state.kind == GuardDisplayKind.noGuardAssigned;
+    final hasPhone = state.phoneToCall.trim().isNotEmpty;
 
+    // An empty post speaks through its red icon and heading only: a card full
+    // of red would drown the emergency button next to it.
     return AppSurfaceCard(
-      backgroundColor: isEmptyPost ? AppColors.dangerSurface : null,
-      borderColor: isEmptyPost ? brightRed : null,
-      borderWidth: isEmptyPost ? 1.5 : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -145,17 +134,16 @@ class CurrentGuardCard extends StatelessWidget {
                       state.guardPhotoUrl!.trim().isEmpty))
                 Container(
                   key: const Key('current_guard_portrait'),
-                  width: 52,
-                  height: 52,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
                     color: AppColors.dangerBg,
                     shape: BoxShape.circle,
-                    border: Border.all(color: brightRed, width: 1.5),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.person_off_rounded,
-                    color: brightRedBadge,
-                    size: 28,
+                    color: AppColors.dangerText,
+                    size: 24,
                   ),
                 )
               else
@@ -181,7 +169,7 @@ class CurrentGuardCard extends StatelessWidget {
                               : 'Koordinator Keamanan'),
                       style: TextStyle(
                         fontFamily: AppTypography.displayFont,
-                        fontSize: 17,
+                        fontSize: 16,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.2,
                         color: isEmptyPost ? AppColors.dangerText : null,
@@ -191,6 +179,8 @@ class CurrentGuardCard extends StatelessWidget {
                     Text(
                       state.kind == GuardDisplayKind.gracePeriodTransition
                           ? 'Pos kosong · ${state.subtitle}'
+                          : nobodyAssigned
+                          ? context.l10n.securityCoordinator
                           : state.subtitle,
                       style: TextStyle(
                         fontSize: 14,
@@ -198,13 +188,16 @@ class CurrentGuardCard extends StatelessWidget {
                         fontFeatures: AppTypography.tabular,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      AppInputValidators.formatIndonesianPhone(
-                        state.phoneToCall,
+                    if (hasPhone)
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          AppInputValidators.formatIndonesianPhone(
+                            state.phoneToCall,
+                          ),
+                          style: AppTypography.mono(),
+                        ),
                       ),
-                      style: AppTypography.mono(),
-                    ),
                     // Only a fresh check-in selfie gets a caption: it tells
                     // residents the face was taken at the post today.
                     if (state.guardPhotoCaption != null &&
@@ -237,31 +230,34 @@ class CurrentGuardCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Tooltip(
-                message:
-                    '${state.phoneLabel} (${AppInputValidators.formatIndonesianPhone(state.phoneToCall)})',
-                child: AppPressable(
-                  onTap: onCallTap,
-                  borderRadius: BorderRadius.circular(AppSpacing.r(12)),
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(AppSpacing.r(12)),
-                    ),
-                    child: const Icon(
-                      Icons.call_rounded,
-                      color: Colors.white,
-                      size: 20,
+              if (hasPhone) ...<Widget>[
+                const SizedBox(width: 8),
+                Tooltip(
+                  message:
+                      '${state.phoneLabel} (${AppInputValidators.formatIndonesianPhone(state.phoneToCall)})',
+                  child: AppPressable(
+                    key: const ValueKey<String>('guard_call_btn'),
+                    onTap: onCallTap,
+                    borderRadius: BorderRadius.circular(AppSpacing.r(12)),
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: AppColors.action,
+                        borderRadius: BorderRadius.circular(AppSpacing.r(12)),
+                        border: AppSpacing.inkOutline,
+                      ),
+                      child: Icon(
+                        Icons.call_rounded,
+                        color: AppColors.onAction,
+                        size: 22,
+                      ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
-          if (guest != null) ...<Widget>[const SizedBox(height: 12), guest!],
         ],
       ),
     );

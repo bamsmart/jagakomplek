@@ -264,7 +264,11 @@ class _CloudPainter extends CustomPainter {
 /// as four overlapping rings in the top-right corner (Kawung). The other
 /// themes keep their own hero motif.
 class BrandRingsMotif extends StatelessWidget {
-  const BrandRingsMotif({super.key});
+  const BrandRingsMotif({super.key, this.headerBand = false});
+
+  /// On the header band the panel goes on under the status bar, so nothing may
+  /// be cut off at the top: whole rings and no corner glow.
+  final bool headerBand;
 
   @override
   Widget build(BuildContext context) {
@@ -273,27 +277,30 @@ class BrandRingsMotif extends StatelessWidget {
     }
     return Positioned.fill(
       child: IgnorePointer(
-        child: CustomPaint(painter: _RingsPainter(AppColors.motif)),
+        child: CustomPaint(
+          painter: _RingsPainter(AppColors.motif, whole: headerBand),
+        ),
       ),
     );
   }
 }
 
 class _RingsPainter extends CustomPainter {
-  _RingsPainter(this.color);
+  _RingsPainter(this.color, {required this.whole});
 
   final Color color;
+  final bool whole;
 
   @override
   void paint(Canvas canvas, Size size) {
-    _paintCornerGlow(canvas, size, color.withAlpha(56));
+    if (!whole) _paintCornerGlow(canvas, size, color.withAlpha(56));
     final paint = Paint()
-      ..color = color.withAlpha(70)
+      ..color = color.withAlpha(whole ? 52 : 70)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
     // Slim panels crop the flower instead of shrinking it to a dot.
     final r = (size.height * 0.42).clamp(44.0, 64.0);
-    final c = Offset(size.width - r * 0.9, r * 0.95);
+    final c = Offset(size.width - r * 0.9, whole ? r + 2 : r * 0.95);
     // Four petals of the kawung flower, plus the outer ring that holds them.
     for (final d in <Offset>[
       Offset(0, -r * 0.5),
@@ -304,11 +311,12 @@ class _RingsPainter extends CustomPainter {
       canvas.drawCircle(c + d, r * 0.5, paint);
     }
     canvas.drawCircle(c, r, paint);
-    canvas.drawCircle(c, r * 1.45, paint);
+    if (!whole) canvas.drawCircle(c, r * 1.45, paint);
   }
 
   @override
-  bool shouldRepaint(covariant _RingsPainter old) => old.color != color;
+  bool shouldRepaint(covariant _RingsPainter old) =>
+      old.color != color || old.whole != whole;
 }
 
 /// A rounded box with a dashed outline, used as a "drop / capture here" area.

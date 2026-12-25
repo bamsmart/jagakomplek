@@ -7,6 +7,7 @@ import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/ui/core/widgets/announcement_safety_note.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/menu_group.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 
 /// Icon that fits the subject of an announcement.
@@ -156,15 +157,20 @@ class HomeAnnouncementsCard extends StatelessWidget {
               child: Row(
                 children: <Widget>[
                   Expanded(
-                    child: Text(
-                      l10n.announcementHomeTitle,
-                      style: AppTypography.title(16),
+                    // One word: shrink it rather than break it in two.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        l10n.announcementHomeTitle,
+                        style: AppTypography.title(16),
+                      ),
                     ),
                   ),
-                  TextButton(
+                  AppLinkButton(
                     key: const ValueKey<String>('home_announcements_all'),
+                    label: l10n.announcementSeeAll,
                     onPressed: onSeeAll,
-                    child: Text(l10n.announcementSeeAll),
                   ),
                 ],
               ),
@@ -223,17 +229,10 @@ class _HomeAnnouncementRow extends StatelessWidget {
       key: ValueKey<String>('home_announcement_${a.id}'),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
         child: Row(
-          crossAxisAlignment: hasMeta || showBody
-              ? CrossAxisAlignment.start
-              : CrossAxisAlignment.center,
           children: <Widget>[
-            AppTintedIcon(
-              icon: announcementIcon(a.title),
-              size: 40,
-              iconSize: 22,
-            ),
+            AppTintedIcon(icon: announcementIcon(a.title), size: 36),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -253,20 +252,15 @@ class _HomeAnnouncementRow extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      // Read is the quiet state, so only the others get a label.
+                      if (a.isImportant || !isRead) const SizedBox(width: 8),
                       if (a.isImportant)
                         StatusPill(
                           label: l10n.announcementImportant,
                           tone: SemanticTone.danger,
                           showIcon: false,
                         )
-                      else if (isRead)
-                        StatusPill(
-                          label: l10n.announcementRead,
-                          tone: SemanticTone.neutral,
-                          showIcon: false,
-                        )
-                      else
+                      else if (!isRead)
                         StatusPill(
                           label: l10n.announcementNew,
                           tone: SemanticTone.success,
@@ -293,6 +287,12 @@ class _HomeAnnouncementRow extends StatelessWidget {
                   ],
                 ],
               ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: AppColors.textMuted,
             ),
           ],
         ),

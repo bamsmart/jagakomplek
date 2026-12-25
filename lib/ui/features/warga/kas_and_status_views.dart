@@ -10,6 +10,7 @@ import 'package:jaga_komplek/domain/models/finance_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/cashflow_chart_card.dart';
+import 'package:jaga_komplek/ui/core/widgets/menu_group.dart';
 import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/pengurus/admin_legacy_migration_view.dart';
@@ -145,9 +146,8 @@ class ComplexCashView extends StatelessWidget {
                           ),
                         ),
                       ),
-                      AppPillButton(
-                        label: 'Lihat semua',
-                        trailingIcon: Icons.chevron_right_rounded,
+                      AppLinkButton(
+                        label: context.l10n.announcementSeeAll,
                         onPressed: () => nav.push(AppRoute.wargaStatusRumah),
                       ),
                     ],

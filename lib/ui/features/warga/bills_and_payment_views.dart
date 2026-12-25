@@ -380,7 +380,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
     // The month tiles right below show the same progress, one tile a month.
     final paidTitle = Text(
       '$paidCount dari 12 bulan lunas',
-      style: AppTypography.title(19, color: AppColors.onPanel),
+      style: AppTypography.title(19, color: AppColors.summaryInk),
     );
     final textScaler = MediaQuery.textScalerOf(context);
     // Two rows of six; four a row once the text is enlarged.
@@ -392,6 +392,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
     return WargaShell(
       nav: widget.nav,
       title: l10n.billsHouseTitle,
+      overlapsHeader: true,
       titleBadge: house.displayLabel,
       bottomAction: monthStatus == BillStatus.unpaid && totalRemaining > 0
           ? AppPrimaryButton(
@@ -399,8 +400,8 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
               label:
                   '${l10n.payNow} (${RupiahFormatter.format(totalRemaining)})',
               trailingIcon: Icons.arrow_forward_rounded,
-              backgroundColor: AppColors.accent,
-              foregroundColor: AppColors.accentInk,
+              backgroundColor: AppColors.heroCta,
+              foregroundColor: AppColors.heroCtaInk,
               onPressed: () {
                 final subtotal = totalRemaining;
                 final transfer = widget.repository.billingEngine
@@ -422,8 +423,8 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
               key: const ValueKey<String>('tagihan_bayar_tunggakan_btn'),
               label: l10n.lmPayArrears(arrears.openMonths.length),
               trailingIcon: Icons.arrow_forward_rounded,
-              backgroundColor: AppColors.accent,
-              foregroundColor: AppColors.accentInk,
+              backgroundColor: AppColors.heroCta,
+              foregroundColor: AppColors.heroCtaInk,
               onPressed: () {
                 widget.draft.pickMonths(arrears.openMonths);
                 widget.nav.push(AppRoute.wargaBayar);
@@ -439,88 +440,90 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
         ),
       ],
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            AppDarkHero(
-              padding: const EdgeInsets.fromLTRB(16, 8, 10, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  if (years.length <= 2)
-                    Row(
-                      children: <Widget>[
-                        Expanded(child: paidTitle),
-                        const SizedBox(width: 8),
-                        ...yearTabs,
-                      ],
-                    )
-                  else ...<Widget>[
-                    paidTitle,
-                    const SizedBox(height: 4),
-                    SingleChildScrollView(
-                      key: const ValueKey<String>('tagihan_year_tabs'),
-                      scrollDirection: Axis.horizontal,
-                      child: Row(children: yearTabs),
-                    ),
-                  ],
-                  // One open month is already spelled out by its red tile,
-                  // the detail card and the pay button; the hero only adds
-                  // a line when it says something new.
-                  if (openMonths.length != 1 ||
-                      openMonths.first != _selectedMonth) ...<Widget>[
-                    const SizedBox(height: 10),
-                    Text.rich(
-                      TextSpan(
+            HeaderBandOverlap(
+              child: AppSummaryCard(
+                padding: const EdgeInsets.fromLTRB(16, 8, 10, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    if (years.length <= 2)
+                      Row(
+                        children: <Widget>[
+                          Expanded(child: paidTitle),
+                          const SizedBox(width: 8),
+                          ...yearTabs,
+                        ],
+                      )
+                    else ...<Widget>[
+                      paidTitle,
+                      const SizedBox(height: 4),
+                      SingleChildScrollView(
+                        key: const ValueKey<String>('tagihan_year_tabs'),
+                        scrollDirection: Axis.horizontal,
+                        child: Row(children: yearTabs),
+                      ),
+                    ],
+                    // One open month is already spelled out by its red tile,
+                    // the detail card and the pay button; the hero only adds
+                    // a line when it says something new.
+                    if (openMonths.length != 1 ||
+                        openMonths.first != _selectedMonth) ...<Widget>[
+                      const SizedBox(height: 10),
+                      Text.rich(
+                        TextSpan(
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.summaryMuted,
+                          ),
+                          children: openMonths.isEmpty
+                              ? <InlineSpan>[
+                                  TextSpan(
+                                    text: advanceMonths > 0
+                                        ? 'Tidak ada tunggakan. $advanceMonths bulan ke depan bisa dibayar di muka.'
+                                        : paidCount == 0
+                                        ? 'Belum ada tagihan terbit tahun ini.'
+                                        : 'Semua tagihan yang terbit sudah lunas.',
+                                  ),
+                                ]
+                              : <InlineSpan>[
+                                  const TextSpan(text: 'Sisa tagihan aktif: '),
+                                  TextSpan(
+                                    text: RupiahFormatter.format(openTotal),
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.summaryAmount,
+                                    ),
+                                  ),
+                                  TextSpan(
+                                    text: openMonths.length == 1
+                                        ? ' (${openMonths.first.label})'
+                                        : ' (${openMonths.length} bulan)',
+                                  ),
+                                ],
+                        ),
+                      ),
+                    ],
+                    if (hasArrearsOutsideYear) ...<Widget>[
+                      const SizedBox(height: 8),
+                      Text(
+                        l10n.lmAllYearsTotal(
+                          RupiahFormatter.format(arrears.openIdr),
+                          arrears.openMonths.length,
+                        ),
+                        key: const ValueKey<String>('w02_all_years_total'),
                         style: TextStyle(
                           fontSize: 14,
-                          color: AppColors.panelMuted,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.summaryAmount,
                         ),
-                        children: openMonths.isEmpty
-                            ? <InlineSpan>[
-                                TextSpan(
-                                  text: advanceMonths > 0
-                                      ? 'Tidak ada tunggakan. $advanceMonths bulan ke depan bisa dibayar di muka.'
-                                      : paidCount == 0
-                                      ? 'Belum ada tagihan terbit tahun ini.'
-                                      : 'Semua tagihan yang terbit sudah lunas.',
-                                ),
-                              ]
-                            : <InlineSpan>[
-                                const TextSpan(text: 'Sisa tagihan aktif: '),
-                                TextSpan(
-                                  text: RupiahFormatter.format(openTotal),
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.panelAmount,
-                                  ),
-                                ),
-                                TextSpan(
-                                  text: openMonths.length == 1
-                                      ? ' (${openMonths.first.label})'
-                                      : ' (${openMonths.length} bulan)',
-                                ),
-                              ],
                       ),
-                    ),
+                    ],
                   ],
-                  if (hasArrearsOutsideYear) ...<Widget>[
-                    const SizedBox(height: 8),
-                    Text(
-                      l10n.lmAllYearsTotal(
-                        RupiahFormatter.format(arrears.openIdr),
-                        arrears.openMonths.length,
-                      ),
-                      key: const ValueKey<String>('w02_all_years_total'),
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.panelAmount,
-                      ),
-                    ),
-                  ],
-                ],
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -2004,8 +2007,8 @@ class _PayDuesViewState extends State<PayDuesView> {
                 ? l10n.sendBatchReceiptsBtn(batch.length)
                 : l10n.paySubmitBtn,
             icon: Icons.send_outlined,
-            backgroundColor: AppColors.accent,
-            foregroundColor: AppColors.accentInk,
+            backgroundColor: AppColors.heroCta,
+            foregroundColor: AppColors.heroCtaInk,
             onPressed: canSubmit
                 ? () => _submit(
                     quote: quote,
@@ -2794,16 +2797,6 @@ class _PayDuesViewState extends State<PayDuesView> {
               isDense: true,
               hintMaxLines: 3,
               hintText: l10n.payNoteHint,
-              filled: true,
-              fillColor: AppColors.surfaceSubtle,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
-                borderSide: BorderSide(color: AppColors.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
-                borderSide: BorderSide(color: AppColors.border),
-              ),
             ),
           ),
         ],
@@ -3316,7 +3309,7 @@ class _StepBadge extends StatelessWidget {
   }
 }
 
-/// Compact year switch on the dark Tagihan hero.
+/// Compact year switch on the Tagihan summary card.
 class _HeroYearTab extends StatelessWidget {
   const _HeroYearTab({
     super.key,
@@ -3335,6 +3328,7 @@ class _HeroYearTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final onWhite = AppThemeController.instance.variant.isKawungFamily;
     return Semantics(
       button: true,
       selected: selected,
@@ -3351,7 +3345,9 @@ class _HeroYearTab extends StatelessWidget {
               duration: const Duration(milliseconds: 180),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: selected ? AppColors.accent : Colors.transparent,
+                color: selected
+                    ? (onWhite ? AppColors.action : AppColors.accent)
+                    : Colors.transparent,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Row(
@@ -3364,8 +3360,8 @@ class _HeroYearTab extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                       fontFeatures: AppTypography.tabular,
                       color: selected
-                          ? AppColors.accentInk
-                          : AppColors.panelMuted,
+                          ? (onWhite ? AppColors.onAction : AppColors.accentInk)
+                          : AppColors.summaryMuted,
                     ),
                   ),
                   if (badgeCount > 0) ...<Widget>[

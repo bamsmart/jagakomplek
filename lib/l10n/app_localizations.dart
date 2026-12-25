@@ -668,6 +668,60 @@ abstract class AppLocalizations {
   /// **'Besok'**
   String get scheduleTomorrow;
 
+  /// No description provided for @menuGroupHome.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah saya'**
+  String get menuGroupHome;
+
+  /// No description provided for @menuGroupDues.
+  ///
+  /// In id, this message translates to:
+  /// **'Iuran & kas'**
+  String get menuGroupDues;
+
+  /// No description provided for @menuGroupComplex.
+  ///
+  /// In id, this message translates to:
+  /// **'Komplek & satpam'**
+  String get menuGroupComplex;
+
+  /// No description provided for @guardPointsThisMonth.
+  ///
+  /// In id, this message translates to:
+  /// **'Poin bulan ini'**
+  String get guardPointsThisMonth;
+
+  /// No description provided for @guardResidentRating.
+  ///
+  /// In id, this message translates to:
+  /// **'Rating warga'**
+  String get guardResidentRating;
+
+  /// No description provided for @guardGroupDuty.
+  ///
+  /// In id, this message translates to:
+  /// **'Tugas jaga'**
+  String get guardGroupDuty;
+
+  /// No description provided for @guardGroupSchedule.
+  ///
+  /// In id, this message translates to:
+  /// **'Jadwal & izin'**
+  String get guardGroupSchedule;
+
+  /// No description provided for @guardGroupPay.
+  ///
+  /// In id, this message translates to:
+  /// **'Gaji & poin'**
+  String get guardGroupPay;
+
+  /// No description provided for @securityCoordinator.
+  ///
+  /// In id, this message translates to:
+  /// **'Koordinator keamanan'**
+  String get securityCoordinator;
+
   /// No description provided for @menuGroupApp.
   ///
   /// In id, this message translates to:

@@ -23,8 +23,9 @@ import 'package:jaga_komplek/ui/features/warga/my_house_card.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
-/// Main.dc.html: Warga Beranda with house dues hero card, a strip of
-/// shortcuts, cards that only appear when needed, and the 2s hold emergency button.
+/// Main.dc.html: Warga Beranda, ordered by urgency. First what waits for this
+/// resident (a guest at the gate, the bill), then security with the 2s hold
+/// emergency button, then news, and last the shortcuts to look things up.
 class WargaHomeView extends StatelessWidget {
   const WargaHomeView({super.key, required this.repository, required this.nav});
 
@@ -83,11 +84,17 @@ class WargaHomeView extends StatelessWidget {
           );
 
     final guardState = repository.currentGuardDisplayState();
-    // A normal day shows only the bill, three shortcuts and the alarm.
+    // A normal day shows only the bill, the alarm and three shortcuts.
     // Announcements show while unread (or the newest
     // one); other cards appear only when something needs the resident now.
     final showGuardAlert =
         hasGuardSchedule && GuardOnDutyCard.needsAttention(guardState);
+
+    final onBand = HeaderBand.isActive(context);
+    final headerInk = onBand ? AppColors.onPanel : AppColors.textPrimary;
+    final headerMuted = onBand
+        ? AppColors.textOnDarkMuted
+        : AppColors.textSecondary;
 
     final profile = Semantics(
       button: true,
@@ -106,21 +113,21 @@ class WargaHomeView extends StatelessWidget {
             children: <Widget>[
               Text(
                 _greetingForWib(repository.nowWib),
-                style: Theme.of(context).textTheme.bodySmall,
+                style: TextStyle(fontSize: 14, color: headerMuted),
               ),
               Row(
                 children: <Widget>[
                   Flexible(
                     child: Text(
                       repository.currentUser.fullName,
-                      style: AppTypography.title(24),
+                      style: AppTypography.title(24, color: headerInk),
                     ),
                   ),
                   const SizedBox(width: 2),
                   Icon(
                     Icons.chevron_right_rounded,
                     size: 24,
-                    color: AppColors.textMuted,
+                    color: headerMuted,
                   ),
                 ],
               ),
@@ -130,7 +137,7 @@ class WargaHomeView extends StatelessWidget {
                   Icon(
                     Icons.location_on_outlined,
                     size: 16,
-                    color: AppColors.primary,
+                    color: onBand ? AppColors.accent : AppColors.primary,
                   ),
                   const SizedBox(width: 4),
                   Expanded(
@@ -139,7 +146,7 @@ class WargaHomeView extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                        color: headerInk,
                       ),
                     ),
                   ),
@@ -163,10 +170,10 @@ class WargaHomeView extends StatelessWidget {
           width: 48,
           height: 48,
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: onBand ? AppColors.panelChip : AppColors.surface,
             borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
-            border: Border.all(color: AppColors.cardBorder),
-            boxShadow: AppShadows.card,
+            border: onBand ? null : Border.all(color: AppColors.cardBorder),
+            boxShadow: onBand ? null : AppShadows.card,
           ),
           child: Stack(
             alignment: Alignment.center,
@@ -174,7 +181,7 @@ class WargaHomeView extends StatelessWidget {
               Icon(
                 Icons.notifications_none_rounded,
                 size: 24,
-                color: AppColors.textPrimary,
+                color: headerInk,
               ),
               if (unreadCount > 0)
                 Positioned(
@@ -184,9 +191,13 @@ class WargaHomeView extends StatelessWidget {
                     width: 8,
                     height: 8,
                     decoration: BoxDecoration(
-                      color: AppColors.dangerBorder,
+                      // Red would sink into the dark band.
+                      color: onBand ? AppColors.accent : AppColors.dangerBorder,
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.surface, width: 1.5),
+                      border: Border.all(
+                        color: onBand ? AppColors.panel : AppColors.surface,
+                        width: 1.5,
+                      ),
                     ),
                   ),
                 ),
@@ -196,115 +207,132 @@ class WargaHomeView extends StatelessWidget {
       ),
     );
 
+    final header = Row(
+      children: <Widget>[
+        Expanded(child: profile),
+        const SizedBox(width: 8),
+        bell,
+      ],
+    );
+    final legacyBanner = _LegacyReviewBanner(
+      deadline: repository.legacySettings.disputeDeadline,
+      onTap: () => nav.push(AppRoute.wargaTagihan),
+    );
+    final duesCard = ResidentHouseStatusCard.isNeeded(repository)
+        ? ResidentHouseStatusCard(repository: repository, nav: nav)
+        : _DuesHeroCard(
+            houseStatus: houseStatus,
+            monthLabel: currentMonth.label,
+            priorArrearsCount: arrears.priorMonths.length,
+            priorArrearsIdr: arrears.priorIdr,
+            totalDueIdr: totalDueIdr,
+            totalPaidIdr: totalPaidIdr,
+            paidCount: progress.paidCount,
+            activeHouseCount: progress.activeHouseCount,
+            unpaidCount: progress.unpaidCount,
+            onPayTap: () => nav.push(AppRoute.wargaBayar),
+            onProgressTap: () => nav.push(AppRoute.wargaStatusRumah),
+          );
+    // Most urgent first; the first one overlaps the header band.
+    final topCards = <Widget>[
+      if (showReviewBanner) legacyBanner,
+      ?guestCard,
+      duesCard,
+    ];
+
     return WargaShell(
       nav: nav,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-        child: AppStaggeredColumn(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Row(
+            HeaderBandOverlap(
+              header: header,
+              child: AppFadeSlideIn(child: topCards.first),
+            ),
+            AppStaggeredColumn(
               children: <Widget>[
-                Expanded(child: profile),
-                const SizedBox(width: 8),
-                bell,
-              ],
-            ),
-            const SizedBox(height: 16),
-            if (showReviewBanner) ...<Widget>[
-              _LegacyReviewBanner(
-                deadline: repository.legacySettings.disputeDeadline,
-                onTap: () => nav.push(AppRoute.wargaTagihan),
-              ),
-              const SizedBox(height: 12),
-            ],
-            if (ResidentHouseStatusCard.isNeeded(repository))
-              ResidentHouseStatusCard(repository: repository, nav: nav)
-            else
-              _DuesHeroCard(
-                houseStatus: houseStatus,
-                monthLabel: currentMonth.label,
-                priorArrearsCount: arrears.priorMonths.length,
-                priorArrearsIdr: arrears.priorIdr,
-                totalDueIdr: totalDueIdr,
-                totalPaidIdr: totalPaidIdr,
-                paidCount: progress.paidCount,
-                activeHouseCount: progress.activeHouseCount,
-                unpaidCount: progress.unpaidCount,
-                onPayTap: () => nav.push(AppRoute.wargaBayar),
-                onProgressTap: () => nav.push(AppRoute.wargaStatusRumah),
-              ),
-            const SizedBox(height: 12),
-            // Tagihan and Lapor already live in the bottom bar, so the
-            // shortcuts only lead where the bar does not.
-            _ShortcutBoard(
-              cashIdr: repository.bankAccounts.isEmpty
-                  ? null
-                  : repository.bankAccounts.fold<int>(
-                      0,
-                      (s, a) => s + a.balanceIdr,
-                    ),
-              onCashTap: () => nav.push(AppRoute.wargaKas),
-              onInfoTap: () => nav.push(AppRoute.wargaInfo),
-              onRatingTap: hasGuardSchedule
-                  ? () => nav.push(AppRoute.wargaRating)
-                  : null,
-            ),
-            const SizedBox(height: 12),
-            HomeAnnouncementsCard(
-              repository: repository,
-              onSeeAll: () => nav.push(AppRoute.wargaPengumuman),
-            ),
-            const PushOptInBanner(margin: EdgeInsets.only(bottom: 12)),
-            if (repository
-                .entrustedHousesForHouse(house.id)
-                .any((e) => e.isActiveOn(repository.nowWib))) ...<Widget>[
-              AppPressable(
-                key: const ValueKey<String>('home_titip_rumah_card'),
-                onTap: () => nav.push(AppRoute.wargaTitipRumah),
-                child: AppSurfaceCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  child: Row(
-                    children: <Widget>[
-                      Icon(Icons.home_work_outlined, color: AppColors.primary),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'Rumah ${house.displayLabel} sedang dititipkan ke satpam',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        color: AppColors.textMuted,
-                      ),
-                    ],
-                  ),
+                for (final card in topCards.skip(1)) ...<Widget>[
+                  const SizedBox(height: 12),
+                  card,
+                ],
+                const SizedBox(height: 12),
+                CommitteeHandoverCard(
+                  repository: repository,
+                  successorOnly: true,
                 ),
-              ),
-              const SizedBox(height: 12),
-            ],
-            CommitteeHandoverCard(repository: repository, successorOnly: true),
-            // Nobody at the post: the guard card comes back as an alert,
-            // with a waiting guest inside it.
-            if (showGuardAlert) ...<Widget>[
-              GuardOnDutyCard(repository: repository, guest: guestCard),
-              const SizedBox(height: 12),
-            ] else if (guestCard != null) ...<Widget>[
-              guestCard,
-              const SizedBox(height: 12),
-            ],
-            HoldEmergencyButton(
-              key: const ValueKey<String>('home_emergency_button'),
-              onTriggered: () {
-                repository.triggerEmergency();
-                nav.push(AppRoute.wargaDarurat);
-              },
+                // Security in one place: an empty post right above the alarm.
+                if (showGuardAlert) ...<Widget>[
+                  GuardOnDutyCard(repository: repository),
+                  const SizedBox(height: 12),
+                ],
+                HoldEmergencyButton(
+                  key: const ValueKey<String>('home_emergency_button'),
+                  onTriggered: () {
+                    repository.triggerEmergency();
+                    nav.push(AppRoute.wargaDarurat);
+                  },
+                ),
+                const SizedBox(height: 12),
+                HomeAnnouncementsCard(
+                  repository: repository,
+                  onSeeAll: () => nav.push(AppRoute.wargaPengumuman),
+                ),
+                const PushOptInBanner(margin: EdgeInsets.only(bottom: 12)),
+                if (repository
+                    .entrustedHousesForHouse(house.id)
+                    .any((e) => e.isActiveOn(repository.nowWib))) ...<Widget>[
+                  AppPressable(
+                    key: const ValueKey<String>('home_titip_rumah_card'),
+                    onTap: () => nav.push(AppRoute.wargaTitipRumah),
+                    child: AppSurfaceCard(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Icon(
+                            Icons.home_work_outlined,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              'Rumah ${house.displayLabel} sedang dititipkan ke satpam',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: AppColors.textMuted,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                // Tagihan and Lapor already live in the bottom bar, so the
+                // shortcuts only lead where the bar does not.
+                _ShortcutBoard(
+                  cashIdr: repository.bankAccounts.isEmpty
+                      ? null
+                      : repository.bankAccounts.fold<int>(
+                          0,
+                          (s, a) => s + a.balanceIdr,
+                        ),
+                  onCashTap: () => nav.push(AppRoute.wargaKas),
+                  onInfoTap: () => nav.push(AppRoute.wargaInfo),
+                  onRatingTap: hasGuardSchedule
+                      ? () => nav.push(AppRoute.wargaRating)
+                      : null,
+                ),
+              ],
             ),
           ],
         ),
@@ -359,14 +387,10 @@ class _DuesHeroCard extends StatelessWidget {
     final variant = AppThemeController.instance.variant;
     final isKawungFamily = variant.isKawungFamily;
     final isBukuKas = variant == AppThemeVariant.bukuKas;
-    // The muted ink of the Kawung themes is tinted for their own panel; on
-    // the green (paid) and brown (pending) panels it clashes.
-    final mutedColor = isKawungFamily && (isPaid || isPending)
-        ? Color.alphaBlend(onHero.withAlpha(210), heroColor)
-        : AppColors.heroMuted;
-    final linkColor = isKawungFamily && !isPaid && !isPending
-        ? AppColors.accent
-        : mutedColor;
+    final mutedColor = AppColors.heroMuted;
+    // White card in the Kawung family, so links and lit houses take the action
+    // colour there.
+    final linkColor = isKawungFamily ? AppColors.primary : mutedColor;
 
     // Money is the headline only while something is owed. Paid and pending
     // cards already say it in the heading and the status pill.
@@ -390,6 +414,11 @@ class _DuesHeroCard extends StatelessWidget {
             RupiahFormatter.format(totalPaidIdr),
           )
         : AppStrings.current.heroUnpaidSubtitle(unpaidCount);
+    // The status pill and the count of paid houses already say it. Ceria keeps
+    // the sentence, which fills the room beside its drawn houses.
+    final repeatsStatus =
+        isPaid || (!monthPaid && !isPending && !hasPrior && totalPaidIdr <= 0);
+    final showNote = HouseScene.isEnabled || !repeatsStatus;
 
     // Without a button below it, a single street stands on the card's edge.
     final streetAtEdge =
@@ -432,10 +461,7 @@ class _DuesHeroCard extends StatelessWidget {
       ),
       child: Stack(
         children: <Widget>[
-          if (isKawungFamily)
-            const BrandRingsMotif()
-          else if (!HouseScene.isEnabled)
-            const HeroMotif(),
+          if (!isKawungFamily && !HouseScene.isEnabled) const HeroMotif(),
           Padding(
             padding: EdgeInsets.fromLTRB(18, 16, 18, streetAtEdge ? 0 : 18),
             child: Column(
@@ -455,7 +481,7 @@ class _DuesHeroCard extends StatelessWidget {
                       statusPill,
                     ],
                   ),
-                const SizedBox(height: 8),
+                if (amountIdr != null || showNote) const SizedBox(height: 8),
                 _HeroSummary(
                   children: <Widget>[
                     if (amountIdr != null)
@@ -468,19 +494,20 @@ class _DuesHeroCard extends StatelessWidget {
                           style: AppTypography.displayAmount(fontSize: 36),
                         ),
                       ),
-                    Text(
-                      note,
-                      key: const ValueKey<String>('home_hero_subtitle'),
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: mutedColor,
-                        height: 1.35,
+                    if (showNote)
+                      Text(
+                        note,
+                        key: const ValueKey<String>('home_hero_subtitle'),
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: mutedColor,
+                          height: 1.35,
+                        ),
                       ),
-                    ),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
                 InkWell(
                   key: const ValueKey<String>('home_all_houses_progress'),
                   onTap: () {
@@ -548,8 +575,12 @@ class _DuesHeroCard extends StatelessWidget {
                           total: activeHouseCount,
                           color: isBukuKas
                               ? AppColors.successBorder
+                              : isKawungFamily
+                              ? AppColors.primary
                               : AppColors.accent,
-                          trackColor: onHero.withAlpha(46),
+                          trackColor: isKawungFamily
+                              ? AppColors.primaryTint
+                              : onHero.withAlpha(46),
                           windowColor: heroColor,
                         ),
                     ],
@@ -708,8 +739,8 @@ class _GuestApprovalCard extends StatelessWidget {
   }
 }
 
-/// Shortcuts under the dues card: the complex's cash with its balance, and
-/// Info and Rating stacked beside it. Enlarged text gets one per row.
+/// Shortcuts in one row: the complex's cash with its balance, then Info and
+/// Rating as small tiles. Enlarged text gets one per row.
 class _ShortcutBoard extends StatelessWidget {
   const _ShortcutBoard({
     required this.cashIdr,
@@ -726,46 +757,48 @@ class _ShortcutBoard extends StatelessWidget {
   /// Null hides Rating: without a guard schedule there is nobody to rate.
   final VoidCallback? onRatingTap;
 
-  static const double _gap = 12;
+  static const double _gap = 8;
+  static const double _smallTile = 72;
 
   @override
   Widget build(BuildContext context) {
     final balance = cashIdr;
     final rating = onRatingTap;
-    final cash = _ShortcutTile(
-      key: const ValueKey<String>('quick_kas'),
-      icon: Icons.account_balance_wallet_outlined,
-      label: balance == null
-          ? AppStrings.current.quickTileCash
-          : context.l10n.cashBalanceLabel,
-      value: balance == null ? null : RupiahFormatter.format(balance),
-      tall: true,
-      onTap: onCashTap,
-    );
-    Widget info({required bool tall}) => _ShortcutTile(
-      key: const ValueKey<String>('quick_info'),
-      icon: Icons.info_outline_rounded,
-      label: AppStrings.current.quickTileInfo,
-      tall: tall,
-      onTap: onInfoTap,
-    );
-    final rate = rating == null
-        ? null
-        : _ShortcutTile(
-            key: const ValueKey<String>('quick_rating'),
-            icon: Icons.star_outline_rounded,
-            label: AppStrings.current.quickTileRating,
-            onTap: rating,
-          );
-
-    final textScale = MediaQuery.textScalerOf(context).scale(15) / 15;
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth / textScale < 250) {
+        final oneRow = constraints.maxWidth / textScale >= 310;
+        final cash = _ShortcutTile(
+          key: const ValueKey<String>('quick_kas'),
+          icon: Icons.account_balance_wallet_outlined,
+          label: balance == null
+              ? AppStrings.current.quickTileCash
+              : context.l10n.cashBalanceLabel,
+          value: balance == null ? null : RupiahFormatter.format(balance),
+          onTap: onCashTap,
+        );
+        final small = <Widget>[
+          _ShortcutTile(
+            key: const ValueKey<String>('quick_info'),
+            icon: Icons.info_outline_rounded,
+            label: AppStrings.current.quickTileInfo,
+            stacked: oneRow,
+            onTap: onInfoTap,
+          ),
+          if (rating != null)
+            _ShortcutTile(
+              key: const ValueKey<String>('quick_rating'),
+              icon: Icons.star_outline_rounded,
+              label: AppStrings.current.quickTileRating,
+              stacked: oneRow,
+              onTap: rating,
+            ),
+        ];
+        if (!oneRow) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: _gap,
-            children: <Widget>[cash, info(tall: false), ?rate],
+            children: <Widget>[cash, ...small],
           );
         }
         return IntrinsicHeight(
@@ -774,18 +807,8 @@ class _ShortcutBoard extends StatelessWidget {
             spacing: _gap,
             children: <Widget>[
               Expanded(child: cash),
-              Expanded(
-                child: rate == null
-                    ? info(tall: true)
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: _gap,
-                        children: <Widget>[
-                          Expanded(child: info(tall: false)),
-                          Expanded(child: rate),
-                        ],
-                      ),
-              ),
+              for (final tile in small)
+                SizedBox(width: _smallTile * textScale, child: tile),
             ],
           ),
         );
@@ -801,7 +824,7 @@ class _ShortcutTile extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.value,
-    this.tall = false,
+    this.stacked = false,
   });
 
   final IconData icon;
@@ -809,22 +832,22 @@ class _ShortcutTile extends StatelessWidget {
   final String? value;
   final VoidCallback onTap;
 
-  /// Icon above the text instead of beside it.
-  final bool tall;
+  /// Icon above the name, for the small square tiles.
+  final bool stacked;
 
   @override
   Widget build(BuildContext context) {
     final amount = value;
     final name = Text(
       label,
+      maxLines: stacked ? 1 : null,
       style: TextStyle(
-        fontSize: amount == null ? 15 : 14,
+        fontSize: 14,
         height: 1.3,
         fontWeight: FontWeight.w600,
         color: amount == null ? AppColors.textPrimary : AppColors.textSecondary,
       ),
     );
-    final plate = AppTintedIcon(icon: icon, size: 44, iconSize: 24);
     return AppSurfaceCard(
       padding: EdgeInsets.zero,
       child: InkWell(
@@ -833,18 +856,26 @@ class _ShortcutTile extends StatelessWidget {
           onTap();
         },
         child: Padding(
-          padding: tall
-              ? const EdgeInsets.all(14)
-              : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: tall
+          padding: EdgeInsets.symmetric(
+            horizontal: stacked ? 4 : 12,
+            vertical: 10,
+          ),
+          child: stacked
               ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
-                    plate,
-                    Padding(
-                      padding: const EdgeInsets.only(top: 14),
+                    AppTintedIcon(icon: icon, size: 36),
+                    const SizedBox(height: 4),
+                    FittedBox(fit: BoxFit.scaleDown, child: name),
+                  ],
+                )
+              : Row(
+                  children: <Widget>[
+                    AppTintedIcon(icon: icon, size: 36),
+                    const SizedBox(width: 10),
+                    Expanded(
                       child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           name,
@@ -854,7 +885,7 @@ class _ShortcutTile extends StatelessWidget {
                               child: Text(
                                 amount,
                                 style: AppTypography.amount(
-                                  fontSize: 20,
+                                  fontSize: 18,
                                   color: AppColors.textPrimary,
                                 ),
                               ),
@@ -862,13 +893,11 @@ class _ShortcutTile extends StatelessWidget {
                         ],
                       ),
                     ),
-                  ],
-                )
-              : Row(
-                  children: <Widget>[
-                    plate,
-                    const SizedBox(width: 12),
-                    Expanded(child: name),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: AppColors.textMuted,
+                    ),
                   ],
                 ),
         ),

@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
@@ -19,6 +19,7 @@ import 'package:jaga_komplek/ui/core/widgets/dispose_on_unmount.dart';
 import 'package:jaga_komplek/ui/core/widgets/guard_portrait.dart';
 import 'package:jaga_komplek/ui/core/widgets/house_scene.dart';
 import 'package:jaga_komplek/ui/core/widgets/language_picker.dart';
+import 'package:jaga_komplek/ui/core/widgets/menu_group.dart';
 import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/privacy_policy_link.dart';
 import 'package:jaga_komplek/ui/core/widgets/sign_out_dialog.dart';
@@ -83,7 +84,7 @@ class ComplexInfoView extends StatelessWidget {
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
-              _MenuCard(
+              AppMenuGroup(
                 children: <Widget>[
                   for (final link in cctv)
                     ListTile(
@@ -101,7 +102,6 @@ class ComplexInfoView extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 12),
             ],
             if (numbers.isNotEmpty) ...<Widget>[
               const Text(
@@ -109,7 +109,7 @@ class ComplexInfoView extends StatelessWidget {
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
-              _MenuCard(
+              AppMenuGroup(
                 children: <Widget>[
                   for (final numLink in numbers)
                     ListTile(
@@ -142,7 +142,6 @@ class ComplexInfoView extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 12),
             ],
             if (community.isNotEmpty) ...<Widget>[
               const Text(
@@ -150,7 +149,7 @@ class ComplexInfoView extends StatelessWidget {
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
-              _MenuCard(
+              AppMenuGroup(
                 children: <Widget>[
                   for (final comm in community)
                     ListTile(
@@ -165,6 +164,7 @@ class ComplexInfoView extends StatelessWidget {
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       subtitle: Text(comm.targetValue),
+                      trailing: const Icon(Icons.open_in_new, size: 18),
                       onTap: () => unawaited(openComplexLink(context, comm)),
                     ),
                 ],
@@ -501,39 +501,43 @@ class HouseProfileView extends StatelessWidget {
         .where((v) => v.houseId == house.id)
         .toList();
 
+    final l10n = context.l10n;
     return WargaShell(
       nav: nav,
-      title: context.l10n.profileMoreTitle,
+      title: l10n.profileMoreTitle,
+      overlapsHeader: true,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             if (needsHouseSetup)
-              AppSurfaceCard(
-                key: const ValueKey<String>('profile_header_card'),
-                padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
-                child: _buildUnassignedCommitteeHeader(
-                  context,
-                  user: user,
-                  pending: pendingHouse,
+              HeaderBandOverlap(
+                child: AppSurfaceCard(
+                  key: const ValueKey<String>('profile_header_card'),
+                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+                  child: _buildUnassignedCommitteeHeader(
+                    context,
+                    user: user,
+                    pending: pendingHouse,
+                  ),
                 ),
               )
             else ...<Widget>[
-              AppDarkHero(
-                key: const ValueKey<String>('profile_header_card'),
-                padding: EdgeInsets.zero,
-                // Ceria's cloud would only peek out from behind the code.
-                motif: !HouseScene.isEnabled,
-                child: _buildProfileHouseHeader(
-                  context,
-                  user: user,
-                  house: house,
-                  activenessPoints: activeness.totalPoints,
+              HeaderBandOverlap(
+                child: AppSummaryCard(
+                  key: const ValueKey<String>('profile_header_card'),
+                  padding: EdgeInsets.zero,
+                  // Ceria's cloud would only peek out from behind the code.
+                  motif: !HouseScene.isEnabled,
+                  child: _buildProfileHouseHeader(
+                    context,
+                    user: user,
+                    house: house,
+                    activenessPoints: activeness.totalPoints,
+                  ),
                 ),
               ),
-              const SizedBox(height: 12),
-              _buildVehiclesCard(context, houseVehicles),
             ],
             const SizedBox(height: 12),
             if (user.hasCommitteeRole) ...<Widget>[
@@ -546,130 +550,120 @@ class HouseProfileView extends StatelessWidget {
               ),
               const SizedBox(height: 12),
             ],
-            // The four most opened pages as tiles, the rest as rows.
-            _MenuTileGrid(
-              tiles: <_MenuTile>[
-                _MenuTile(
-                  icon: Icons.account_balance_wallet_outlined,
-                  label: context.l10n.menuCashAndReports,
-                  onTap: () => nav.push(AppRoute.wargaKas),
-                ),
-                _MenuTile(
+            const SizedBox(height: 4),
+            // Grouped by subject, most needed first: money, the own house,
+            // the complex, and settings last.
+            AppMenuGroup(
+              title: l10n.menuGroupDues,
+              children: <Widget>[
+                AppMenuRow(
                   icon: Icons.receipt_long_outlined,
-                  label: context.l10n.menuPaymentHistory,
+                  label: l10n.menuPaymentHistory,
                   onTap: () => nav.push(AppRoute.wargaRiwayatBayar),
                 ),
-                _MenuTile(
+                AppMenuRow(
                   icon: Icons.grid_view_outlined,
-                  label: context.l10n.menuAllHousesCount(
-                    repository.houses.length,
-                  ),
+                  label: l10n.menuAllHousesCount(repository.houses.length),
                   onTap: () => nav.push(AppRoute.wargaStatusRumah),
                 ),
-                _MenuTile(
-                  icon: Icons.campaign_outlined,
-                  label: context.l10n.menuAllAnnouncements,
-                  onTap: () => nav.push(AppRoute.wargaPengumuman),
+                AppMenuRow(
+                  icon: Icons.account_balance_wallet_outlined,
+                  label: l10n.menuCashAndReports,
+                  onTap: () => nav.push(AppRoute.wargaKas),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            _MenuCard(
+            AppMenuGroup(
+              title: l10n.menuGroupHome,
               children: <Widget>[
-                _MenuRow(
-                  icon: Icons.videocam_outlined,
-                  label: context.l10n.menuCctvAndContacts,
-                  onTap: () => nav.push(AppRoute.wargaInfo),
-                ),
-                _MenuRow(
-                  icon: Icons.star_outline,
-                  label: context.l10n.menuMonthlyGuardRating,
-                  onTap: () => nav.push(AppRoute.wargaRating),
-                ),
-                if (repository.canRegisterTenant)
-                  _MenuRow(
-                    key: const ValueKey<String>('profile_register_tenant_row'),
-                    icon: Icons.person_add_outlined,
-                    label: context.l10n.menuRegisterTenant,
-                    onTap: () => nav.push(AppRoute.wargaSewa),
+                if (!needsHouseSetup)
+                  _VehiclesRow(
+                    vehicles: houseVehicles,
+                    onAdd: () => _openAddVehicleDialog(context),
+                    onRemove: (v) => _confirmRemoveVehicle(context, v),
                   ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            AppSurfaceCard(
-              padding: const EdgeInsets.fromLTRB(18, 4, 10, 4),
-              child: SwitchListTile.adaptive(
-                key: const ValueKey<String>('profile_reminder_switch'),
-                contentPadding: EdgeInsets.zero,
-                value: user.whatsappReminderEnabled,
-                onChanged: repository.toggleWhatsappReminder,
-                title: Text(
-                  'Pengingat iuran bulanan',
-                  style: AppTypography.title(16, weight: FontWeight.w700),
-                ),
-                subtitle: Text(
-                  'Diingatkan setiap siang selama iuran belum lunas',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            // Less frequent tools and app settings stay one tap away.
-            _MenuGroup(
-              title: context.l10n.menuGroupApp,
-              children: <Widget>[
-                _MenuRow(
+                AppMenuRow(
                   key: const ValueKey<String>('profile_titip_rumah_row'),
                   icon: Icons.home_work_outlined,
                   label: 'Titip rumah (rumah kosong)',
                   onTap: () => nav.push(AppRoute.wargaTitipRumah),
                 ),
-                _MenuRow(
+                if (repository.canRegisterTenant)
+                  AppMenuRow(
+                    key: const ValueKey<String>('profile_register_tenant_row'),
+                    icon: Icons.person_add_outlined,
+                    label: l10n.menuRegisterTenant,
+                    onTap: () => nav.push(AppRoute.wargaSewa),
+                  ),
+              ],
+            ),
+            AppMenuGroup(
+              title: l10n.menuGroupComplex,
+              children: <Widget>[
+                AppMenuRow(
+                  icon: Icons.call_outlined,
+                  label: l10n.menuCctvAndContacts,
+                  onTap: () => nav.push(AppRoute.wargaInfo),
+                ),
+                AppMenuRow(
+                  icon: Icons.campaign_outlined,
+                  label: l10n.menuAllAnnouncements,
+                  onTap: () => nav.push(AppRoute.wargaPengumuman),
+                ),
+                AppMenuRow(
+                  icon: Icons.star_outline_rounded,
+                  label: l10n.menuMonthlyGuardRating,
+                  onTap: () => nav.push(AppRoute.wargaRating),
+                ),
+                // Without an active module the page has nothing to open.
+                if (repository.config.featureFlags.hasAnyCommunityModuleEnabled)
+                  AppMenuRow(
+                    icon: Icons.groups_outlined,
+                    label: l10n.communityModulesTitle,
+                    onTap: () => nav.push(AppRoute.wargaKomunitas),
+                  ),
+              ],
+            ),
+            AppMenuGroup(
+              title: l10n.menuGroupApp,
+              children: <Widget>[
+                // The monthly dues reminder is switched on that page.
+                AppMenuRow(
                   icon: Icons.notifications_outlined,
-                  label: context.l10n.menuNotificationSettings,
+                  label: l10n.menuNotificationSettings,
                   onTap: () => nav.push(AppRoute.wargaNotifikasi),
                 ),
-                _MenuRow(
-                  icon: Icons.groups_outlined,
-                  label:
-                      repository
-                          .config
-                          .featureFlags
-                          .hasAnyCommunityModuleEnabled
-                      ? 'Modul komunitas warga (Aktif)'
-                      : 'Modul komunitas warga (Pilot)',
-                  onTap: () => nav.push(AppRoute.wargaKomunitas),
-                ),
-                _MenuRow(
+                const ThemePickerRow(),
+                const LanguagePickerRow(),
+                // Whoever runs the Android app has already installed it.
+                if (kIsWeb)
+                  AppMenuRow(
+                    icon: Icons.install_mobile_outlined,
+                    label: l10n.menuInstallGuide,
+                    onTap: () => nav.push(AppRoute.wargaPasang),
+                  ),
+                AppMenuRow(
                   icon: Icons.feedback_outlined,
-                  label: context.l10n.menuReportIssue,
+                  label: l10n.menuReportIssue,
                   onTap: () => nav.push(AppRoute.wargaSaran),
                 ),
-                _MenuRow(
-                  icon: Icons.install_mobile_outlined,
-                  label: context.l10n.menuInstallGuide,
-                  onTap: () => nav.push(AppRoute.wargaPasang),
-                ),
-                _MenuRow(
-                  key: const ValueKey<String>('profile_privacy_row'),
-                  icon: Icons.privacy_tip_outlined,
-                  label: context.l10n.menuPrivacyPolicy,
-                  onTap: () => openPrivacyPolicy(context),
-                ),
-                _MenuRow(
-                  key: const ValueKey<String>('profile_terms_row'),
-                  icon: Icons.gavel_outlined,
-                  label: context.l10n.termsTitle,
-                  onTap: () => openTerms(context),
-                ),
-                _MenuRow(
+                AppMenuRow(
                   key: const ValueKey<String>('profile_blocked_row'),
                   icon: Icons.block,
-                  label: context.l10n.blockedUsersTitle,
+                  label: l10n.blockedUsersTitle,
                   onTap: () => showBlockedUsers(context, repository),
+                ),
+                AppMenuRow(
+                  key: const ValueKey<String>('profile_privacy_row'),
+                  icon: Icons.privacy_tip_outlined,
+                  label: l10n.menuPrivacyPolicy,
+                  onTap: () => openPrivacyPolicy(context),
+                ),
+                AppMenuRow(
+                  key: const ValueKey<String>('profile_terms_row'),
+                  icon: Icons.gavel_outlined,
+                  label: l10n.termsTitle,
+                  onTap: () => openTerms(context),
                 ),
               ],
             ),
@@ -678,10 +672,6 @@ class HouseProfileView extends StatelessWidget {
               _CloudComplexSwitcherCard(
                 session: AppSessionScope.maybeOf(context)!,
               ),
-            const LanguagePickerCard(),
-            const SizedBox(height: 12),
-            const ThemePickerCard(),
-            const SizedBox(height: 16),
             OutlinedButton.icon(
               key: const ValueKey<String>('switch_account_btn'),
               style: OutlinedButton.styleFrom(
@@ -857,16 +847,16 @@ class HouseProfileView extends StatelessWidget {
                   child: Text(
                     'Rumah ${house.displayLabel}',
                     maxLines: 1,
-                    style: AppTypography.title(30, color: AppColors.onPanel),
+                    style: AppTypography.title(26, color: AppColors.summaryInk),
                   ),
                 ),
               ),
               const SizedBox(width: 12),
-              _UniqueCodePlate(code: house.uniqueCodeFormatted),
+              _UniqueCodeLabel(code: house.uniqueCodeFormatted),
             ],
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 4),
         Padding(
           padding: inset,
           child: Text(
@@ -874,7 +864,7 @@ class HouseProfileView extends StatelessWidget {
             style: TextStyle(
               fontSize: 14,
               height: 1.4,
-              color: AppColors.panelMuted,
+              color: AppColors.summaryMuted,
             ),
           ),
         ),
@@ -892,7 +882,7 @@ class HouseProfileView extends StatelessWidget {
                           Text(
                             'WhatsApp:',
                             style: AppTypography.mono(
-                              color: AppColors.panelMuted,
+                              color: AppColors.summaryMuted,
                             ),
                           ),
                           FittedBox(
@@ -900,7 +890,7 @@ class HouseProfileView extends StatelessWidget {
                             child: Text(
                               AppInputValidators.formatIndonesianPhone(phone),
                               style: AppTypography.mono(
-                                color: AppColors.onPanel,
+                                color: AppColors.summaryInk,
                               ),
                             ),
                           ),
@@ -911,7 +901,7 @@ class HouseProfileView extends StatelessWidget {
               _CompactEditPill(
                 key: const ValueKey<String>('my_profile_edit_btn'),
                 label: l10n.editShortLabel,
-                onPanel: true,
+                onSummary: true,
                 onTap: () => unawaited(showMyProfileSheet(context, repository)),
               ),
             ],
@@ -919,7 +909,7 @@ class HouseProfileView extends StatelessWidget {
         ),
         Padding(
           padding: inset,
-          child: Divider(height: 1, color: AppColors.panelTrack),
+          child: Divider(height: 1, color: AppColors.summaryLine),
         ),
         _ActivenessRow(
           key: const ValueKey<String>('profile_activeness_pill'),
@@ -927,51 +917,6 @@ class HouseProfileView extends StatelessWidget {
           onTap: () => nav.push(AppRoute.wargaKeaktifan),
         ),
       ],
-    );
-  }
-
-  Widget _buildVehiclesCard(
-    BuildContext context,
-    List<VehicleInfo> houseVehicles,
-  ) {
-    final l10n = context.l10n;
-    return AppSurfaceCard(
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  l10n.registeredVehiclesCount(houseVehicles.length),
-                  style: AppTypography.title(16, weight: FontWeight.w700),
-                ),
-              ),
-              const SizedBox(width: 8),
-              _DashedAddPillButton(
-                key: const ValueKey<String>('add_vehicle_btn'),
-                label: l10n.addShortLabel,
-                onTap: () => _openAddVehicleDialog(context),
-              ),
-            ],
-          ),
-          if (houseVehicles.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                for (final v in houseVehicles)
-                  _VehiclePillChip(
-                    vehicle: v,
-                    onTap: () => _confirmRemoveVehicle(context, v),
-                  ),
-              ],
-            ),
-          ],
-        ],
-      ),
     );
   }
 
@@ -1237,46 +1182,38 @@ class _CloudComplexSwitcherCard extends StatelessWidget {
   }
 }
 
-/// The house's transfer code, set as a plate at the far right of the header.
-class _UniqueCodePlate extends StatelessWidget {
-  const _UniqueCodePlate({required this.code});
+/// The house's transfer code at the far right of the header. Plain text in the
+/// accent colour: a filled plate looked like a button.
+class _UniqueCodeLabel extends StatelessWidget {
+  const _UniqueCodeLabel({required this.code});
 
   final String code;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 7, 12, 8),
-      decoration: BoxDecoration(
-        color: AppColors.accent,
-        borderRadius: BorderRadius.circular(AppSpacing.r(12)),
-        border: AppSpacing.inkOutline,
-      ),
-      child: MergeSemantics(
-        child: Column(
-          key: const ValueKey<String>('profile_unique_code'),
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: <Widget>[
-            Text(
-              context.l10n.uniqueCodeLabel,
-              style: TextStyle(
-                fontSize: 14,
-                height: 1.2,
-                fontWeight: FontWeight.w600,
-                color: AppColors.accentInk,
-              ),
+    return MergeSemantics(
+      child: Column(
+        key: const ValueKey<String>('profile_unique_code'),
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: <Widget>[
+          Text(
+            context.l10n.uniqueCodeLabel,
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.2,
+              color: AppColors.summaryMuted,
             ),
-            Text(
-              code,
-              style: AppTypography.mono(
-                fontSize: 22,
-                fontWeight: FontWeight.w600,
-                color: AppColors.accentInk,
-              ).copyWith(height: 1.2),
-            ),
-          ],
-        ),
+          ),
+          Text(
+            code,
+            style: AppTypography.mono(
+              fontSize: 24,
+              fontWeight: FontWeight.w600,
+              color: AppColors.summaryAccent,
+            ).copyWith(height: 1.2),
+          ),
+        ],
       ),
     );
   }
@@ -1315,7 +1252,7 @@ class _ActivenessRow extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.onPanel,
+                            color: AppColors.summaryInk,
                           ),
                         ),
                         Text(
@@ -1323,7 +1260,7 @@ class _ActivenessRow extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.panelAccent,
+                            color: AppColors.summaryAccent,
                             fontFeatures: AppTypography.tabular,
                           ),
                         ),
@@ -1340,7 +1277,11 @@ class _ActivenessRow extends StatelessWidget {
                           ? Duration.zero
                           : const Duration(milliseconds: 700),
                       curve: Curves.easeOutQuart,
-                      builder: (_, v, _) => AppProgressBar(value: v),
+                      builder: (_, v, _) => AppProgressBar(
+                        value: v,
+                        color: AppColors.summaryAccent,
+                        trackColor: AppColors.summaryTrack,
+                      ),
                     ),
                   ],
                 ),
@@ -1349,7 +1290,7 @@ class _ActivenessRow extends StatelessWidget {
               Icon(
                 Icons.chevron_right_rounded,
                 size: 22,
-                color: AppColors.onPanel,
+                color: AppColors.summaryInk,
               ),
             ],
           ),
@@ -1407,214 +1348,37 @@ class _AdminModeCard extends StatelessWidget {
   }
 }
 
-/// Large tap target for the most opened pages: icon above a two-line label.
-class _MenuTile extends StatelessWidget {
-  const _MenuTile({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppSurfaceCard(
-      padding: EdgeInsets.zero,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              AppTintedIcon(icon: icon, size: 44, iconSize: 24),
-              const SizedBox(height: 14),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 15,
-                  height: 1.3,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Lays tiles out in equal-height rows: two per row on a phone, four where the
-/// page is wide, one when enlarged text would not fit beside a neighbour.
-class _MenuTileGrid extends StatelessWidget {
-  const _MenuTileGrid({required this.tiles});
-
-  final List<_MenuTile> tiles;
-
-  @override
-  Widget build(BuildContext context) {
-    final textScale = MediaQuery.textScalerOf(context).scale(15) / 15;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final perTile = constraints.maxWidth / textScale;
-        final columns = perTile >= 620
-            ? 4
-            : perTile >= 250
-            ? 2
-            : 1;
-        return Column(
-          children: <Widget>[
-            for (var i = 0; i < tiles.length; i += columns) ...<Widget>[
-              if (i > 0) const SizedBox(height: 12),
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    for (var c = 0; c < columns; c++) ...<Widget>[
-                      if (c > 0) const SizedBox(width: 12),
-                      Expanded(
-                        child: i + c < tiles.length
-                            ? tiles[i + c]
-                            : const SizedBox.shrink(),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ],
-        );
-      },
-    );
-  }
-}
-
-/// One row of the "Lainnya" menu: square icon plate, label, chevron.
-class _MenuRow extends StatelessWidget {
-  const _MenuRow({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 9, 12, 9),
-        child: Row(
-          children: <Widget>[
-            AppTintedIcon(
-              icon: icon,
-              size: 32,
-              iconSize: 17,
-              borderRadius: AppSpacing.r(8),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(fontSize: 15, color: AppColors.textPrimary),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 20,
-              color: AppColors.textMuted,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A titled card of menu rows on the Lainnya hub, divided by hairlines.
-class _MenuGroup extends StatelessWidget {
-  const _MenuGroup({required this.title, required this.children});
-
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-            child: Text(
-              title,
-              style: AppTypography.title(15, weight: FontWeight.w700),
-            ),
-          ),
-          _MenuCard(children: children),
-        ],
-      ),
-    );
-  }
-}
-
-/// Menu rows in one card, divided by full-width hairlines.
-class _MenuCard extends StatelessWidget {
-  const _MenuCard({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    if (children.isEmpty) return const SizedBox.shrink();
-    return AppSurfaceCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: <Widget>[
-          for (var i = 0; i < children.length; i++) ...<Widget>[
-            // The rule starts at the text, so icons read as one column.
-            if (i > 0) const Divider(height: 1, indent: 58),
-            children[i],
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 /// Compact pill button for inline "Ubah" / edit actions inside the profile card.
 class _CompactEditPill extends StatelessWidget {
   const _CompactEditPill({
     super.key,
     required this.label,
     required this.onTap,
-    this.onPanel = false,
+    this.onSummary = false,
   });
 
   final String label;
   final VoidCallback onTap;
 
-  /// Set on the dark header panel.
-  final bool onPanel;
+  /// Set on the header card, which is a dark panel in some themes.
+  final bool onSummary;
 
   @override
   Widget build(BuildContext context) {
-    final ink = onPanel ? AppColors.onPanel : AppColors.primary;
+    final dark =
+        onSummary && !AppThemeController.instance.variant.isKawungFamily;
+    final ink = dark ? AppColors.onPanel : AppColors.primary;
     final radius = BorderRadius.circular(AppSpacing.pill);
     return Material(
-      color: onPanel ? AppColors.panelChip : AppColors.surfaceSubtle,
-      borderRadius: radius,
+      color: dark ? AppColors.panelChip : AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(
+          color: dark
+              ? AppColors.onPanel.withAlpha(110)
+              : AppColors.controlBorder,
+        ),
+      ),
       child: InkWell(
         borderRadius: radius,
         onTap: onTap,
@@ -1641,8 +1405,76 @@ class _CompactEditPill extends StatelessWidget {
   }
 }
 
-/// Registered vehicle pill chip showing vehicle type icon (car/motorcycle),
-/// normalized plate, and brand/model.
+/// The house's vehicles with an add button, and one chip per vehicle below.
+class _VehiclesRow extends StatelessWidget {
+  const _VehiclesRow({
+    required this.vehicles,
+    required this.onAdd,
+    required this.onRemove,
+  });
+
+  final List<VehicleInfo> vehicles;
+  final VoidCallback onAdd;
+  final ValueChanged<VehicleInfo> onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              AppTintedIcon(
+                icon: Icons.garage_outlined,
+                size: 32,
+                iconSize: 18,
+                borderRadius: AppSpacing.r(8),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  l10n.registeredVehiclesCount(vehicles.length),
+                  style: TextStyle(
+                    fontSize: 15,
+                    height: 1.3,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                key: const ValueKey<String>('add_vehicle_btn'),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                ),
+                onPressed: onAdd,
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: Text(l10n.addShortLabel),
+              ),
+            ],
+          ),
+          if (vehicles.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(44, 0, 6, 8),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  for (final v in vehicles)
+                    _VehiclePillChip(vehicle: v, onTap: () => onRemove(v)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Registered vehicle: type icon, plate, brand/model, and a cross because a
+/// tap asks to remove it.
 class _VehiclePillChip extends StatelessWidget {
   const _VehiclePillChip({required this.vehicle, required this.onTap});
 
@@ -1666,13 +1498,16 @@ class _VehiclePillChip extends StatelessWidget {
         : vehicle.plateNormalized;
     return Material(
       key: ValueKey<String>('vehicle_chip_${vehicle.plateNormalized}'),
-      color: AppColors.surfaceSubtle,
-      borderRadius: radius,
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(color: AppColors.controlBorder),
+      ),
       child: InkWell(
         borderRadius: radius,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
@@ -1691,115 +1526,17 @@ class _VehiclePillChip extends StatelessWidget {
                   ),
                 ),
               ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.close_rounded,
+                size: 16,
+                color: AppColors.textMuted,
+                semanticLabel: context.l10n.dialogRemoveVehicleTitle,
+              ),
             ],
           ),
         ),
       ),
     );
   }
-}
-
-/// Dashed outline pill button (`+ Tambah`) aligned inline with vehicle chips.
-class _DashedAddPillButton extends StatelessWidget {
-  const _DashedAddPillButton({
-    super.key,
-    required this.label,
-    required this.onTap,
-  });
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = AppSpacing.pill;
-    final borderRadius = BorderRadius.circular(radius);
-    return CustomPaint(
-      painter: _DashedPillPainter(
-        color: AppColors.primary,
-        radius: radius,
-        strokeWidth: 1.3,
-        dashWidth: 4.5,
-        dashGap: 3.5,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: borderRadius,
-        child: InkWell(
-          borderRadius: borderRadius,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(Icons.add_rounded, size: 17, color: AppColors.primary),
-                const SizedBox(width: 4),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DashedPillPainter extends CustomPainter {
-  const _DashedPillPainter({
-    required this.color,
-    required this.radius,
-    required this.strokeWidth,
-    required this.dashWidth,
-    required this.dashGap,
-  });
-
-  final Color color;
-  final double radius;
-  final double strokeWidth;
-  final double dashWidth;
-  final double dashGap;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final halfStroke = strokeWidth / 2;
-    final clampedRadius = math.min(
-      radius,
-      math.min(size.width, size.height) / 2,
-    );
-    final rrect = RRect.fromRectAndRadius(
-      rect.deflate(halfStroke),
-      Radius.circular(clampedRadius),
-    );
-    final path = Path()..addRRect(rrect);
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth;
-
-    for (final metric in path.computeMetrics()) {
-      var distance = 0.0;
-      while (distance < metric.length) {
-        final next = math.min(distance + dashWidth, metric.length);
-        canvas.drawPath(metric.extractPath(distance, next), paint);
-        distance = next + dashGap;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedPillPainter oldDelegate) =>
-      oldDelegate.color != color ||
-      oldDelegate.radius != radius ||
-      oldDelegate.strokeWidth != strokeWidth ||
-      oldDelegate.dashWidth != dashWidth ||
-      oldDelegate.dashGap != dashGap;
 }

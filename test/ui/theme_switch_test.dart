@@ -43,7 +43,7 @@ void main() {
           body: SingleChildScrollView(
             child: Column(
               children: <Widget>[
-                ThemePickerCard(),
+                ThemePickerRow(),
                 StatusPill(label: 'Lunas', tone: SemanticTone.success),
               ],
             ),

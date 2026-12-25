@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/main.dart';
+import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
 /// Walks every rendered text and icon on the main screens, in every theme,
@@ -94,7 +95,10 @@ void main() {
       }
 
       for (final size in <Size>[const Size(390, 844), const Size(1280, 860)]) {
-        await tester.binding.setSurfaceSize(size);
+        // The view, not only the surface: the header band asks MediaQuery.
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        addTearDown(tester.view.reset);
 
         // Warga & pengurus (demo account Budi is both).
         final repo = KomplekRepository.createPilotDemo();
@@ -139,7 +143,6 @@ void main() {
           }
         }
       }
-      await tester.binding.setSurfaceSize(null);
       final dump = Platform.environment['CONTRAST_DUMP'];
       if (dump != null) {
         File('$dump/${variant.id}.txt').writeAsStringSync(failures.join('\n'));
@@ -246,10 +249,19 @@ Color? _backgroundOf(Element element) {
       final fg = _firstStyle((element.widget as RichText).text)?.color;
       final selectedIcon = w.selectedIcon;
       final isSelectedIcon =
-          selectedIcon is Icon && fg != null && selectedIcon.color == fg;
+          selectedIcon is Icon &&
+          fg != null &&
+          fg ==
+              (selectedIcon.color ??
+                  theme.iconTheme?.resolve(<WidgetState>{
+                    WidgetState.selected,
+                  })?.color);
       if (theme.indicatorColor != null && isSelectedIcon) {
         c = theme.indicatorColor;
       }
+    } else if (w is HeaderBandOverlap && HeaderBand.isActive(ancestor)) {
+      // The band is a sibling behind the header; cards on it are opaque.
+      c = AppColors.panel;
     } else if (w is Material && w.type != MaterialType.transparency) {
       c = w.color ?? AppColors.background;
     }

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
 
@@ -46,6 +47,119 @@ class AppDarkHero extends StatelessWidget {
           Padding(padding: padding, child: child),
         ],
       ),
+    );
+  }
+}
+
+/// First card of a resident tab page. White, on top of the header band, in the
+/// Kawung family; the theme's dark panel elsewhere. Write on it with the
+/// `AppColors.summary…` inks.
+class AppSummaryCard extends StatelessWidget {
+  const AppSummaryCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.fromLTRB(18, 16, 18, 18),
+    this.motif = true,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  /// See [AppDarkHero.motif].
+  final bool motif;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!AppThemeController.instance.variant.isKawungFamily) {
+      return AppDarkHero(padding: padding, motif: motif, child: child);
+    }
+    return AppSurfaceCard(
+      padding: padding,
+      borderRadius: AppSpacing.heroRadius,
+      shadows: AppShadows.hero,
+      child: child,
+    );
+  }
+}
+
+/// The coloured band behind the header of the resident tab pages. The page
+/// title (or greeting) sits on it and the first card overlaps its lower edge.
+abstract final class HeaderBand {
+  static const double _radius = 28;
+
+  /// How far the band reaches behind the first card.
+  static const double _tail = 48;
+
+  /// Phones only: beside the side navigation of a tablet a narrow band in the
+  /// middle of the page would look like a stray box.
+  static bool isActive(BuildContext context) =>
+      AppThemeController.instance.variant.isKawungFamily &&
+      MediaQuery.sizeOf(context).width < AppSpacing.tabletBreakpoint;
+
+  static const BorderRadius bottomRadius = BorderRadius.vertical(
+    bottom: Radius.circular(_radius),
+  );
+}
+
+/// Puts [child], the first card of a page with 16 px side padding, over the
+/// lower edge of the [HeaderBand]. Pages without an app bar pass their own
+/// [header], which then sits on the band too.
+class HeaderBandOverlap extends StatelessWidget {
+  const HeaderBandOverlap({super.key, required this.child, this.header});
+
+  final Widget child;
+  final Widget? header;
+
+  @override
+  Widget build(BuildContext context) {
+    final onBand = HeaderBand.isActive(context);
+    final top = header == null
+        ? SizedBox(height: onBand ? 4 : 0)
+        : Padding(
+            padding: EdgeInsets.only(top: onBand ? 8 : 12, bottom: 16),
+            child: header,
+          );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (onBand)
+          Stack(
+            clipBehavior: Clip.none,
+            children: <Widget>[
+              // Fills the gap when the page is pulled down past its top.
+              Positioned(
+                top: -400,
+                left: -16,
+                right: -16,
+                height: 401,
+                child: ColoredBox(color: AppColors.panel),
+              ),
+              // Reaches below the header; the card is painted over it.
+              Positioned(
+                top: 0,
+                left: -16,
+                right: -16,
+                bottom: -HeaderBand._tail,
+                child: Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: AppColors.panel,
+                    borderRadius: HeaderBand.bottomRadius,
+                  ),
+                  child: header == null
+                      ? null
+                      : const Stack(
+                          children: <Widget>[BrandRingsMotif(headerBand: true)],
+                        ),
+                ),
+              ),
+              top,
+            ],
+          )
+        else
+          top,
+        child,
+      ],
     );
   }
 }
@@ -238,7 +352,7 @@ class AppPillButton extends StatelessWidget {
         borderRadius: radius,
         side: filled && AppSpacing.inkOutline == null
             ? BorderSide.none
-            : BorderSide(color: AppColors.cardBorder, width: 1.2),
+            : BorderSide(color: AppColors.controlBorder, width: 1.2),
       ),
       child: InkWell(
         borderRadius: radius,
@@ -367,12 +481,12 @@ class _FilterPill extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? AppColors.action : AppColors.surfaceSubtle,
+        color: selected ? AppColors.action : AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
           side: selected && AppSpacing.inkOutline == null
               ? BorderSide.none
-              : BorderSide(color: AppColors.cardBorder),
+              : BorderSide(color: AppColors.controlBorder),
         ),
         child: InkWell(
           borderRadius: radius,

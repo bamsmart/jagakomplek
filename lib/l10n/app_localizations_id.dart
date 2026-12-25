@@ -321,6 +321,33 @@ class AppLocalizationsId extends AppLocalizations {
   String get scheduleTomorrow => 'Besok';
 
   @override
+  String get menuGroupHome => 'Rumah saya';
+
+  @override
+  String get menuGroupDues => 'Iuran & kas';
+
+  @override
+  String get menuGroupComplex => 'Komplek & satpam';
+
+  @override
+  String get guardPointsThisMonth => 'Poin bulan ini';
+
+  @override
+  String get guardResidentRating => 'Rating warga';
+
+  @override
+  String get guardGroupDuty => 'Tugas jaga';
+
+  @override
+  String get guardGroupSchedule => 'Jadwal & izin';
+
+  @override
+  String get guardGroupPay => 'Gaji & poin';
+
+  @override
+  String get securityCoordinator => 'Koordinator keamanan';
+
+  @override
   String get menuGroupApp => 'Pengaturan & lainnya';
 
   @override

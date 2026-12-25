@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jaga_komplek/core/result/app_result.dart';
+import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
 import 'package:jaga_komplek/main.dart';
@@ -37,10 +39,46 @@ void main() {
         final portrait = tester.widget<Container>(
           find.byKey(const ValueKey<String>('current_guard_portrait')),
         );
-        final border = (portrait.decoration! as BoxDecoration).border!;
-        expect(border.top.color, const Color(0xFFFF1744));
+        final circle = portrait.decoration! as BoxDecoration;
+        expect(circle.color, AppColors.dangerBg);
+        expect(circle.border, isNull);
       },
     );
+
+    testWidgets('the call button opens the phone app with the number', (
+      WidgetTester tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(390, 1500));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      const channel = MethodChannel('com.yubana.jagakomplek/media_ocr');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      final dialled = <Object?>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'openDialer') {
+          dialled.add((call.arguments as Map<Object?, Object?>)['phone']);
+        }
+        return true;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      final repo = KomplekRepository.createPilotDemo();
+      final activeGuard = repo.guards.firstWhere(
+        (g) => g.fullName == repo.currentGuardDisplayState().guardName,
+      );
+      expect(repo.endGuardShift(activeGuard.id).isSuccess, isTrue);
+      await tester.pumpWidget(
+        JagaKomplekApp(
+          repository: repo,
+          navController: AppNavigationController(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey<String>('guard_call_btn')));
+      await tester.pumpAndSettle();
+      expect(dialled, <String>[repo.currentGuardDisplayState().phoneToCall]);
+      expect(find.byType(SnackBar), findsNothing);
+    });
   });
 
   group('Failed offline queue banner retry and detail sheet', () {

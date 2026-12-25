@@ -321,6 +321,33 @@ class AppLocalizationsSu extends AppLocalizations {
   String get scheduleTomorrow => 'Isukan';
 
   @override
+  String get menuGroupHome => 'Bumi abdi';
+
+  @override
+  String get menuGroupDues => 'Iuran & kas';
+
+  @override
+  String get menuGroupComplex => 'Komplek & satpam';
+
+  @override
+  String get guardPointsThisMonth => 'Poin bulan ieu';
+
+  @override
+  String get guardResidentRating => 'Rating warga';
+
+  @override
+  String get guardGroupDuty => 'Tugas jaga';
+
+  @override
+  String get guardGroupSchedule => 'Jadwal & izin';
+
+  @override
+  String get guardGroupPay => 'Gajih & poin';
+
+  @override
+  String get securityCoordinator => 'Koordinator kaamanan';
+
+  @override
   String get menuGroupApp => 'Setélan & sanésna';
 
   @override

@@ -7,6 +7,7 @@ import 'package:jaga_komplek/core/platform/system_bars.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
+import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/theme_signature.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
@@ -201,6 +202,7 @@ class WargaShell extends StatelessWidget {
     this.titleBadge,
     this.floatingActionButton,
     this.bottomAction,
+    this.overlapsHeader = false,
   });
 
   final AppNavigationController nav;
@@ -212,6 +214,10 @@ class WargaShell extends StatelessWidget {
   /// stays visible on small phones instead of scrolling out of view.
   final Widget? bottomAction;
   final Widget body;
+
+  /// The body starts with a [HeaderBandOverlap], which draws the rounded lower
+  /// edge of the header band itself.
+  final bool overlapsHeader;
   final String? title;
 
   /// Optional house chip shown beside the title ("Tagihan rumah [A-12]").
@@ -222,6 +228,13 @@ class WargaShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final insideShell = WargaPersistentShell.isInside(context);
+    // Tab pages carry the coloured header; pushed pages keep the quiet bar.
+    final onBand = !showBackButton && HeaderBand.isActive(context);
+    final page = SafeArea(
+      top: title == null,
+      bottom: !insideShell,
+      child: MobileResponsiveFrame(safeAreaBottom: !insideShell, child: body),
+    );
     return Scaffold(
       backgroundColor: AppColors.background,
       floatingActionButton: floatingActionButton,
@@ -231,6 +244,14 @@ class WargaShell extends StatelessWidget {
       appBar: title == null
           ? null
           : AppBar(
+              backgroundColor: onBand ? AppColors.panel : null,
+              foregroundColor: onBand ? AppColors.onPanel : null,
+              systemOverlayStyle: onBand ? AppSystemBars.onBand() : null,
+              shape: onBand && !overlapsHeader
+                  ? const RoundedRectangleBorder(
+                      borderRadius: HeaderBand.bottomRadius,
+                    )
+                  : null,
               // Tab pages get a larger title; pushed pages keep 18pt beside
               // the round back button.
               titleSpacing: showBackButton ? 4 : 16,
@@ -245,7 +266,10 @@ class WargaShell extends StatelessWidget {
                   Flexible(
                     child: AppBarTitle(
                       title!,
-                      style: AppTypography.title(showBackButton ? 18 : 20),
+                      style: AppTypography.title(
+                        showBackButton ? 18 : 20,
+                        color: onBand ? AppColors.onPanel : null,
+                      ),
                     ),
                   ),
                   if (titleBadge != null) ...<Widget>[
@@ -268,11 +292,21 @@ class WargaShell extends StatelessWidget {
                   ? null
                   : <Widget>[...actions!, const SizedBox(width: 12)],
             ),
-      body: SafeArea(
-        top: title == null,
-        bottom: !insideShell,
-        child: MobileResponsiveFrame(safeAreaBottom: !insideShell, child: body),
-      ),
+      // The strip under the status bar stays coloured while the page scrolls.
+      body: title == null && onBand
+          ? AnnotatedRegion<SystemUiOverlayStyle>(
+              value: AppSystemBars.onBand(),
+              child: ColoredBox(
+                color: AppColors.panel,
+                child: SafeArea(
+                  bottom: false,
+                  left: false,
+                  right: false,
+                  child: ColoredBox(color: AppColors.background, child: page),
+                ),
+              ),
+            )
+          : page,
     );
   }
 }

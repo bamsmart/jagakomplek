@@ -70,6 +70,13 @@ abstract final class AppSystemBars {
     );
   }
 
+  /// For pages whose top edge is a dark header band: light status bar icons.
+  static SystemUiOverlayStyle onBand({Color? bottom}) =>
+      overlayStyle(bottom: bottom).copyWith(
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      );
+
   /// For full-screen dark layers such as the photo viewer.
   static SystemUiOverlayStyle get onDark =>
       overlayStyle(bottom: Colors.black).copyWith(
