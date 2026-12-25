@@ -63,9 +63,11 @@ class CurrentGuardCard extends StatelessWidget {
     final nobodyAssigned = state.kind == GuardDisplayKind.noGuardAssigned;
     final hasPhone = state.phoneToCall.trim().isNotEmpty;
 
-    // An empty post speaks through its red icon and heading only: a card full
-    // of red would drown the emergency button next to it.
+    // An empty post must catch the eye: tinted card with a red outline.
     return AppSurfaceCard(
+      backgroundColor: isEmptyPost ? AppColors.dangerSurface : null,
+      borderColor: isEmptyPost ? AppColors.dangerBorder : null,
+      borderWidth: isEmptyPost ? 1.5 : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -128,15 +130,15 @@ class CurrentGuardCard extends StatelessWidget {
                       state.guardPhotoUrl!.trim().isEmpty))
                 Container(
                   key: const Key('current_guard_portrait'),
-                  width: 44,
-                  height: 44,
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
-                    color: AppColors.dangerBg,
+                    color: AppColors.dangerCard,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(
+                  child: const Icon(
                     Icons.person_off_rounded,
-                    color: AppColors.dangerText,
+                    color: Colors.white,
                     size: 24,
                   ),
                 )
@@ -147,7 +149,9 @@ class CurrentGuardCard extends StatelessWidget {
                   photoBytes: state.guardPhotoBytes,
                   photoUrl: state.guardPhotoUrl,
                   bucketName: state.guardPhotoBucket,
-                  size: 52,
+                  fallbackBytes: state.guardProfilePhotoBytes,
+                  fallbackUrl: state.guardProfilePhotoUrl,
+                  size: 68,
                   viewerTitle: state.guardName ?? 'Satpam bertugas',
                   viewerSubtitle: state.guardPhotoCaption,
                 ),
@@ -237,13 +241,15 @@ class CurrentGuardCard extends StatelessWidget {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        color: AppColors.action,
+                        color: isEmptyPost
+                            ? AppColors.dangerCard
+                            : AppColors.action,
                         borderRadius: BorderRadius.circular(AppSpacing.r(12)),
                         border: AppSpacing.inkOutline,
                       ),
                       child: Icon(
                         Icons.call_rounded,
-                        color: AppColors.onAction,
+                        color: isEmptyPost ? Colors.white : AppColors.onAction,
                         size: 22,
                       ),
                     ),

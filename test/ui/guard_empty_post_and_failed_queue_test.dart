@@ -6,6 +6,7 @@ import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/offline_sync_queue.dart';
 import 'package:jaga_komplek/main.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
 void main() {
@@ -40,7 +41,19 @@ void main() {
           find.byKey(const ValueKey<String>('current_guard_portrait')),
         );
         final circle = portrait.decoration! as BoxDecoration;
-        expect(circle.color, AppColors.dangerBg);
+        expect(circle.color, AppColors.dangerCard);
+        final card = tester.widget<AppSurfaceCard>(
+          find
+              .ancestor(
+                of: find.byKey(
+                  const ValueKey<String>('current_guard_portrait'),
+                ),
+                matching: find.byType(AppSurfaceCard),
+              )
+              .first,
+        );
+        expect(card.backgroundColor, AppColors.dangerSurface);
+        expect(card.borderColor, AppColors.dangerBorder);
         expect(circle.border, isNull);
       },
     );

@@ -184,6 +184,10 @@ Bagian **Riwayat lokasi absen** menampilkan 30 percobaan terakhir: di titik, den
 
 **Pengurus > Satpam**, kartu **Selfie absen terakhir**, menampilkan 10 selfie terbaru dengan nama dan jam server, tepat di atas daftar satpam yang memuat foto profil. Pengurus menerima notifikasi "Periksa selfie absen satpam" bila satpam memakai foto yang wajahnya tidak terbaca.
 
+### UC-A6d Warga melihat wajah satpam yang bertugas
+
+Kartu **Satpam bertugas sekarang** di Beranda menampilkan selfie absen shift yang sedang berjalan (`0143`). Selama foto dimuat, atau bila tidak bisa dibuka, kartu memakai foto profil satpam. Warga tidak bisa membuka selfie dari shift yang sudah selesai, absen yang dilaporkan "Bukan saya", atau absen yang berjalan lebih dari 24 jam. Bila pos kosong, kartu berwarna merah muda dengan garis merah.
+
 ## 6. Use case satpam
 
 ### UC-A6c Mengambil selfie
@@ -331,9 +335,9 @@ Satpam yang hanya memakai HP Pos tidak menerima notifikasi di HP-nya. Aturan tit
 
 | Bagian | Berkas |
 | --- | --- |
-| Server | `supabase/migrations/0131_titik_lokasi_absen_satpam.sql`, `0132_selfie_absen_asli_jam_server.sql` |
+| Server | `supabase/migrations/0131_titik_lokasi_absen_satpam.sql`, `0132_selfie_absen_asli_jam_server.sql`, `0143_warga_lihat_wajah_satpam_bertugas.sql` |
 | Layar pengurus | `lib/ui/features/pengurus/check_in_point_views.dart`, `recent_check_in_selfies.dart` |
 | Layar satpam | `lib/ui/features/auth/check_in_point_card.dart`, `check_in_selfie_notes.dart`, `login_and_pin_views.dart` |
-| Tes server | `supabase/tests/84_titik_lokasi_absen_satpam_test.sql` (69 pemeriksaan), `85_selfie_absen_asli_test.sql` (29 pemeriksaan) |
+| Tes server | `supabase/tests/84_titik_lokasi_absen_satpam_test.sql` (69 pemeriksaan), `85_selfie_absen_asli_test.sql` (29 pemeriksaan), `96_wajah_satpam_bertugas_test.sql` (6 pemeriksaan) |
 | Tes layar | `test/ui/titik_absen_satpam_test.dart` |
 | Uji manual | `docs/skenario-uat-dan-golive.md`: UAT-S01, UAT-S04 sampai UAT-S09 |

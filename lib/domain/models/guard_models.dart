@@ -898,6 +898,8 @@ class GuardCurrentDisplayState {
     this.guardPhotoUrl,
     this.guardPhotoBucket,
     this.guardPhotoCaption,
+    this.guardProfilePhotoBytes,
+    this.guardProfilePhotoUrl,
     this.badgeText,
     this.emergencyNumber,
     this.offlineUpdatedAtLabel,
@@ -918,6 +920,11 @@ class GuardCurrentDisplayState {
   /// Storage bucket name (`'selfies'` or `'avatars'`) for [guardPhotoUrl].
   final String? guardPhotoBucket;
   final String? guardPhotoCaption;
+
+  /// Profile photo (`'avatars'`), shown while or when the check-in selfie
+  /// cannot be loaded, so the card still has a face.
+  final Uint8List? guardProfilePhotoBytes;
+  final String? guardProfilePhotoUrl;
   final String? badgeText;
   final String? emergencyNumber;
   final String? offlineUpdatedAtLabel;

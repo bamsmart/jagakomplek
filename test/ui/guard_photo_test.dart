@@ -110,8 +110,6 @@ void main() {
           JagaKomplekApp(repository: repo, navController: nav),
         );
         await tester.pumpAndSettle();
-        // The on-duty card lives on Info komplek (Beranda only shows it
-        // when nobody is at the post).
         nav.push(AppRoute.wargaInfo);
         await tester.pumpAndSettle();
 

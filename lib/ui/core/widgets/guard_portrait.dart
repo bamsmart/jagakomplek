@@ -21,6 +21,8 @@ class GuardPortrait extends StatefulWidget {
     this.photoBytes,
     this.photoUrl,
     this.bucketName,
+    this.fallbackBytes,
+    this.fallbackUrl,
     this.size = 64,
     this.viewerTitle,
     this.viewerSubtitle,
@@ -31,6 +33,11 @@ class GuardPortrait extends StatefulWidget {
   final String? photoUrl;
   final String? bucketName;
 
+  /// Profile photo in the avatars bucket, shown while the main photo loads and
+  /// when it cannot be read.
+  final Uint8List? fallbackBytes;
+  final String? fallbackUrl;
+
   /// Width of the frame. Buku Kas uses a 3:4 pasfoto, so it is taller.
   final double size;
   final String? viewerTitle;
@@ -38,7 +45,9 @@ class GuardPortrait extends StatefulWidget {
 
   bool get hasPhoto =>
       isDecodableImageBytes(photoBytes) ||
-      (photoUrl != null && photoUrl!.trim().isNotEmpty);
+      (photoUrl != null && photoUrl!.trim().isNotEmpty) ||
+      isDecodableImageBytes(fallbackBytes) ||
+      (fallbackUrl != null && fallbackUrl!.trim().isNotEmpty);
 
   @override
   State<GuardPortrait> createState() => _GuardPortraitState();
@@ -49,6 +58,11 @@ class _GuardPortraitState extends State<GuardPortrait> {
   static final Map<String, Uint8List> _urlCache = <String, Uint8List>{};
   Uint8List? _downloadedBytes;
   String? _lastCacheKey;
+  bool _showsFallback = false;
+
+  /// Set while no photo could be loaded; the next rebuild after this moment
+  /// tries again, so a bad connection does not hide the face for good.
+  DateTime? _retryAfter;
 
   @override
   void didChangeDependencies() {
@@ -59,8 +73,13 @@ class _GuardPortraitState extends State<GuardPortrait> {
   @override
   void didUpdateWidget(GuardPortrait oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.photoUrl != widget.photoUrl ||
+    final retryAfter = _retryAfter;
+    final retry = retryAfter != null && DateTime.now().isAfter(retryAfter);
+    if (retry) _lastCacheKey = null;
+    if (retry ||
+        oldWidget.photoUrl != widget.photoUrl ||
         oldWidget.bucketName != widget.bucketName ||
+        oldWidget.fallbackUrl != widget.fallbackUrl ||
         oldWidget.photoBytes != widget.photoBytes) {
       _resolveUrl(fromDependencies: false);
     }
@@ -103,6 +122,8 @@ class _GuardPortraitState extends State<GuardPortrait> {
     if (cacheKey == _lastCacheKey) return;
 
     _lastCacheKey = cacheKey;
+    _showsFallback = false;
+    _retryAfter = null;
     final cached = _urlCache[cacheKey];
     if (cached != null) {
       if (fromDependencies) {
@@ -141,13 +162,45 @@ class _GuardPortraitState extends State<GuardPortrait> {
         setState(() {
           _downloadedBytes = bytes;
         });
+        return;
       }
+      final fallback = await _downloadFallback(storage, url);
+      if (!mounted || _lastCacheKey != cacheKey) return;
+      _retryAfter = DateTime.now().add(const Duration(seconds: 30));
+      if (fallback == null) return;
+      setState(() {
+        _downloadedBytes = fallback;
+        _showsFallback = true;
+      });
     }());
   }
 
-  Uint8List? get _effectiveBytes => isDecodableImageBytes(widget.photoBytes)
-      ? widget.photoBytes
-      : _downloadedBytes;
+  Future<Uint8List?> _downloadFallback(
+    SupabaseStorageService storage,
+    String failedUrl,
+  ) async {
+    final path = widget.fallbackUrl?.trim();
+    if (path == null || path.isEmpty || path == failedUrl) return null;
+    const bucket = StorageBuckets.avatars;
+    final key = '$bucket::$path';
+    final cached = _urlCache[key];
+    if (cached != null) return cached;
+    final res = await storage.downloadBytes(bucket: bucket, path: path);
+    final bytes = res.valueOrNull;
+    if (bytes != null) _putCache(key, bytes);
+    return bytes;
+  }
+
+  Uint8List? get _effectiveBytes {
+    for (final bytes in <Uint8List?>[
+      widget.photoBytes,
+      _downloadedBytes,
+      widget.fallbackBytes,
+    ]) {
+      if (isDecodableImageBytes(bytes)) return bytes;
+    }
+    return null;
+  }
 
   bool get hasPhoto => isDecodableImageBytes(_effectiveBytes);
 
@@ -218,7 +271,11 @@ class _GuardPortraitState extends State<GuardPortrait> {
               items: <PhotoGalleryItem>[
                 PhotoGalleryItem(
                   title: widget.viewerTitle ?? 'Satpam',
-                  subtitle: widget.viewerSubtitle,
+                  subtitle:
+                      _showsFallback ||
+                          identical(photoBytes, widget.fallbackBytes)
+                      ? 'Foto profil'
+                      : widget.viewerSubtitle,
                   imageBytes: photoBytes,
                   accentIcon: Icons.badge_outlined,
                 ),
