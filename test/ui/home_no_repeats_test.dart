@@ -88,6 +88,8 @@ void main() {
     expect(find.text('Seluruh warga'), findsNothing);
 
     // Nothing is lost: the sheet still has the text and who it is for.
+    await tester.ensureVisible(find.text('Ayo kerja bakti'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Ayo kerja bakti'));
     await tester.pumpAndSettle();
     expect(find.text('Kerja bakti'), findsOneWidget);

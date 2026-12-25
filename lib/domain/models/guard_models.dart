@@ -884,6 +884,40 @@ class ShiftSwapRequest {
   final ShiftSwapStatus status;
 }
 
+/// A guard before, at, or after the current moment, for residents.
+@immutable
+class GuardDutyTurn {
+  const GuardDutyTurn({
+    required this.guard,
+    this.slot,
+    this.endedAtWib,
+    this.attended = false,
+  });
+
+  final GuardProfile guard;
+
+  /// The scheduled shift, when it is known.
+  final ShiftAssignment? slot;
+
+  /// When the guard checked out; null when that is not known.
+  final DateTime? endedAtWib;
+
+  /// Checked in at the post. False when only the schedule names the guard.
+  final bool attended;
+}
+
+/// Who kept the post before, who should be there now, and who comes next.
+@immutable
+class GuardDutyOutlook {
+  const GuardDutyOutlook({this.previous, this.expected, this.next});
+
+  final GuardDutyTurn? previous;
+
+  /// Scheduled for this moment, whether or not the guard has checked in.
+  final GuardDutyTurn? expected;
+  final GuardDutyTurn? next;
+}
+
 @immutable
 class GuardCurrentDisplayState {
   const GuardCurrentDisplayState({

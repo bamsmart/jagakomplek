@@ -1370,5 +1370,11 @@
   "cjLater": "{duration} sabanjure",
   "cjMinutes": "{count} menit",
   "cjHours": "{count} jam",
-  "cjDays": "{count} dina"
+  "cjDays": "{count} dina",
+  "gdExpected": "Kudune jaga",
+  "gdPrevious": "Sadurunge",
+  "gdNext": "Sabanjure",
+  "gdYesterday": "Wingi",
+  "gdUntil": "Nganti {time}",
+  "gdPlanned": "Jadwal"
 }

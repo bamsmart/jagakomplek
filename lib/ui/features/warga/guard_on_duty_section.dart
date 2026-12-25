@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
@@ -29,6 +30,8 @@ class GuardOnDutyCard extends StatelessWidget {
     final state = repository.currentGuardDisplayState();
     return CurrentGuardCard(
       state: state,
+      outlook: repository.guardDutyOutlook(),
+      nowWib: repository.nowWib,
       onCallTap: () {
         HapticFeedback.lightImpact();
         unawaited(
@@ -47,10 +50,14 @@ class CurrentGuardCard extends StatelessWidget {
   const CurrentGuardCard({
     super.key,
     required this.state,
+    required this.outlook,
+    required this.nowWib,
     required this.onCallTap,
   });
 
   final GuardCurrentDisplayState state;
+  final GuardDutyOutlook outlook;
+  final DateTime nowWib;
   final VoidCallback onCallTap;
 
   @override
@@ -258,11 +265,232 @@ class CurrentGuardCard extends StatelessWidget {
               ],
             ],
           ),
+          if (isEmptyPost && outlook.expected != null) ...<Widget>[
+            const SizedBox(height: 14),
+            _ExpectedGuard(turn: outlook.expected!),
+          ],
+          if (outlook.previous != null || outlook.next != null) ...<Widget>[
+            const SizedBox(height: 14),
+            Divider(
+              height: 1,
+              color: isEmptyPost
+                  ? AppColors.dangerBorder.withAlpha(70)
+                  : AppColors.border,
+            ),
+            const SizedBox(height: 12),
+            _TurnsBeforeAndAfter(outlook: outlook, nowWib: nowWib),
+          ],
         ],
       ),
     );
   }
 }
+
+/// The guard the schedule names for this moment, while the post is empty.
+class _ExpectedGuard extends StatelessWidget {
+  const _ExpectedGuard({required this.turn});
+
+  final GuardDutyTurn turn;
+
+  @override
+  Widget build(BuildContext context) {
+    final shift = turn.slot!.shiftConfig;
+    return Container(
+      key: const ValueKey<String>('guard_expected_now'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.r(14)),
+        border: AppSpacing.inkOutline,
+      ),
+      child: Row(
+        children: <Widget>[
+          _TurnPortrait(turn.guard, size: 56),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  context.l10n.gdExpected,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.dangerText,
+                  ),
+                ),
+                Text(
+                  turn.guard.fullName,
+                  style: AppTypography.title(17, weight: FontWeight.w700),
+                ),
+                Text(
+                  'Shift ${shift.label.toLowerCase()} · ${shift.timeRangeLabel}',
+                  style: _quietStyle,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Side by side; below each other when enlarged text needs the width.
+class _TurnsBeforeAndAfter extends StatelessWidget {
+  const _TurnsBeforeAndAfter({required this.outlook, required this.nowWib});
+
+  final GuardDutyOutlook outlook;
+  final DateTime nowWib;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final turns = <Widget>[
+      if (outlook.previous case final turn?)
+        _Turn(
+          key: const ValueKey<String>('guard_previous'),
+          label: l10n.gdPrevious,
+          turn: turn,
+          time: switch (turn) {
+            GuardDutyTurn(:final endedAtWib?) => _onDay(
+              context,
+              endedAtWib,
+              l10n.gdUntil(WibDateTime.formatClock(endedAtWib)),
+            ),
+            GuardDutyTurn(:final slot?, attended: true) => _slotTime(
+              context,
+              slot,
+            ),
+            GuardDutyTurn(:final slot?) => <String>[
+              l10n.gdPlanned,
+              ..._slotTime(context, slot),
+            ],
+            _ => const <String>[],
+          },
+        ),
+      if (outlook.next case final turn?)
+        _Turn(
+          key: const ValueKey<String>('guard_next'),
+          label: l10n.gdNext,
+          turn: turn,
+          time: _slotTime(context, turn.slot!),
+        ),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        if (turns.length == 1 || constraints.maxWidth / textScale < 280) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: turns,
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 12,
+          children: <Widget>[for (final t in turns) Expanded(child: t)],
+        );
+      },
+    );
+  }
+
+  List<String> _slotTime(BuildContext context, ShiftAssignment slot) =>
+      _onDay(context, slot.shiftDateWib, slot.shiftConfig.timeRangeLabel);
+
+  /// [time], after the day it belongs to when that is not today.
+  List<String> _onDay(BuildContext context, DateTime day, String time) {
+    final days = DateTime.utc(
+      day.year,
+      day.month,
+      day.day,
+    ).difference(DateTime.utc(nowWib.year, nowWib.month, nowWib.day)).inDays;
+    return switch (days) {
+      0 => <String>[time],
+      -1 => <String>['${context.l10n.gdYesterday} ·', time],
+      1 => <String>['${AppStrings.current.scheduleTomorrow} ·', time],
+      _ => <String>['${GuardScheduleDays.formatDay(day)} ·', time],
+    };
+  }
+}
+
+class _Turn extends StatelessWidget {
+  const _Turn({
+    super.key,
+    required this.label,
+    required this.turn,
+    required this.time,
+  });
+
+  final String label;
+  final GuardDutyTurn turn;
+
+  /// Pieces that stay whole when the line is too narrow for all of them.
+  final List<String> time;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        _TurnPortrait(turn.guard, size: 36),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(label, style: _quietStyle),
+              Text(
+                turn.guard.fullName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 1.3,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              Wrap(
+                spacing: 4,
+                children: <Widget>[
+                  for (final part in time) Text(part, style: _quietStyle),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TurnPortrait extends StatelessWidget {
+  const _TurnPortrait(this.guard, {required this.size});
+
+  final GuardProfile guard;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return GuardPortrait(
+      initials: guard.initials,
+      photoBytes: guard.photoBytes,
+      photoUrl: guard.photoUrl,
+      bucketName: 'avatars',
+      size: size,
+      viewerTitle: guard.fullName,
+    );
+  }
+}
+
+TextStyle get _quietStyle => TextStyle(
+  fontSize: 14,
+  height: 1.35,
+  color: AppColors.textSecondary,
+  fontFeatures: AppTypography.tabular,
+);
 
 /// Who guards today and tomorrow (read only), so residents know the next
 /// guard without asking. Shown only once a schedule is published.
