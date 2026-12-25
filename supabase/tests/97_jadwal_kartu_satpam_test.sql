@@ -2,7 +2,7 @@
 -- pgTAP: data kartu satpam di Beranda terbaca oleh warga kompleknya saja.
 
 BEGIN;
-SELECT plan(6);
+SELECT plan(7);
 
 CREATE OR REPLACE FUNCTION pg_temp.as_user(p_sub TEXT)
 RETURNS VOID
@@ -39,6 +39,10 @@ INSERT INTO attendance (id, complex_id, assignment_id, guard_id, login_at, logou
   ('97000000-0000-0000-0000-000000000401', :'cx', '97000000-0000-0000-0000-000000000301', '97000000-0000-0000-0000-000000000201',
    NOW() - INTERVAL '20 hours', NOW() - INTERVAL '12 hours', :'cx' || '/kemarin.jpg');
 
+INSERT INTO storage.objects (bucket_id, name, owner_id, metadata) VALUES
+  ('avatars', :'cx' || '/satpam.jpg', 'g97_ketua', '{"size": 1000, "eTag": "e97"}');
+GRANT SELECT ON storage.objects TO authenticated;
+
 -- Kolom sama persis dengan yang diminta aplikasi (SupabaseDataGateway).
 SELECT pg_temp.as_user('g97_warga');
 SELECT is((SELECT count(*)::int FROM (SELECT * FROM shift_assignments WHERE complex_id = :'cx') x), 3,
@@ -52,7 +56,9 @@ SELECT is((SELECT u.full_name FROM
             end_date, is_active, pin_locked_at, pin_updated_at, photo_url FROM guards WHERE complex_id = :'cx') g
     JOIN (SELECT id, complex_id, full_name, primary_role, is_approved, is_active, whatsapp_reminder_enabled,
                  last_active_at, created_at FROM users) u ON u.id = g.user_id),
-  'Satpam 97', 'warga membaca nama asli dan foto profil satpam');
+  'Satpam 97', 'warga membaca nama asli satpam');
+SELECT is((SELECT count(*)::int FROM storage.objects WHERE bucket_id = 'avatars'), 1,
+  'warga membuka foto profil satpam');
 SELECT pg_temp.as_user('g97_warga_lain');
 SELECT is((SELECT count(*)::int FROM shift_assignments WHERE complex_id = :'cx'), 0,
   'warga komplek lain tidak membaca jadwal');
