@@ -4694,4 +4694,79 @@ class AppLocalizationsSu extends AppLocalizations {
   @override
   String get regPushActive =>
       'Notifikasi hurung. HP ieu diwartosan nalika pangurus mutuskeun.';
+
+  @override
+  String get cjSection => 'Lalampahan laporan';
+
+  @override
+  String get cjReported => 'Dilaporkeun';
+
+  @override
+  String get cjHandled => 'Digawean';
+
+  @override
+  String get cjUpdate => 'Kabar anyar';
+
+  @override
+  String get cjDone => 'Rengse';
+
+  @override
+  String get cjRejected => 'Ditolak';
+
+  @override
+  String get cjReopened => 'Dibuka deui';
+
+  @override
+  String get cjNextHandled => 'Ngantosan pangurus nugaskeun patugas.';
+
+  @override
+  String get cjNextDone => 'Foto hasilna bakal témbong di dieu.';
+
+  @override
+  String get cjUnderMinute => 'kurang ti saménit';
+
+  @override
+  String cjBy(String name) {
+    return 'ku $name';
+  }
+
+  @override
+  String cjGuard(String name) {
+    return 'Patugas: $name';
+  }
+
+  @override
+  String cjDoneIn(String duration) {
+    return 'Rengse dina $duration';
+  }
+
+  @override
+  String cjClosedAfter(String duration) {
+    return 'Ditutup sanggeus $duration';
+  }
+
+  @override
+  String cjRunningFor(String duration) {
+    return 'Geus lumangsung $duration';
+  }
+
+  @override
+  String cjLater(String duration) {
+    return '$duration saterusna';
+  }
+
+  @override
+  String cjMinutes(int count) {
+    return '$count menit';
+  }
+
+  @override
+  String cjHours(int count) {
+    return '$count jam';
+  }
+
+  @override
+  String cjDays(int count) {
+    return '$count poé';
+  }
 }

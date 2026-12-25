@@ -7890,6 +7890,120 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Notifikasi aktif. HP ini dikabari begitu pengurus memutuskan.'**
   String get regPushActive;
+
+  /// No description provided for @cjSection.
+  ///
+  /// In id, this message translates to:
+  /// **'Perjalanan laporan'**
+  String get cjSection;
+
+  /// No description provided for @cjReported.
+  ///
+  /// In id, this message translates to:
+  /// **'Dilaporkan'**
+  String get cjReported;
+
+  /// No description provided for @cjHandled.
+  ///
+  /// In id, this message translates to:
+  /// **'Dikerjakan'**
+  String get cjHandled;
+
+  /// No description provided for @cjUpdate.
+  ///
+  /// In id, this message translates to:
+  /// **'Kabar terbaru'**
+  String get cjUpdate;
+
+  /// No description provided for @cjDone.
+  ///
+  /// In id, this message translates to:
+  /// **'Selesai'**
+  String get cjDone;
+
+  /// No description provided for @cjRejected.
+  ///
+  /// In id, this message translates to:
+  /// **'Ditolak'**
+  String get cjRejected;
+
+  /// No description provided for @cjReopened.
+  ///
+  /// In id, this message translates to:
+  /// **'Dibuka lagi'**
+  String get cjReopened;
+
+  /// No description provided for @cjNextHandled.
+  ///
+  /// In id, this message translates to:
+  /// **'Menunggu pengurus menugaskan petugas.'**
+  String get cjNextHandled;
+
+  /// No description provided for @cjNextDone.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto hasilnya akan tampil di sini.'**
+  String get cjNextDone;
+
+  /// No description provided for @cjUnderMinute.
+  ///
+  /// In id, this message translates to:
+  /// **'kurang dari semenit'**
+  String get cjUnderMinute;
+
+  /// No description provided for @cjBy.
+  ///
+  /// In id, this message translates to:
+  /// **'oleh {name}'**
+  String cjBy(String name);
+
+  /// No description provided for @cjGuard.
+  ///
+  /// In id, this message translates to:
+  /// **'Petugas: {name}'**
+  String cjGuard(String name);
+
+  /// No description provided for @cjDoneIn.
+  ///
+  /// In id, this message translates to:
+  /// **'Tuntas dalam {duration}'**
+  String cjDoneIn(String duration);
+
+  /// No description provided for @cjClosedAfter.
+  ///
+  /// In id, this message translates to:
+  /// **'Ditutup setelah {duration}'**
+  String cjClosedAfter(String duration);
+
+  /// No description provided for @cjRunningFor.
+  ///
+  /// In id, this message translates to:
+  /// **'Sudah berjalan {duration}'**
+  String cjRunningFor(String duration);
+
+  /// No description provided for @cjLater.
+  ///
+  /// In id, this message translates to:
+  /// **'{duration} kemudian'**
+  String cjLater(String duration);
+
+  /// No description provided for @cjMinutes.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} menit'**
+  String cjMinutes(int count);
+
+  /// No description provided for @cjHours.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} jam'**
+  String cjHours(int count);
+
+  /// No description provided for @cjDays.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} hari'**
+  String cjDays(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -2249,5 +2249,69 @@
   "regOccupantOwner": "Pemilik/keluarga",
   "regOccupantTenant": "Penyewa",
   "regPushPrompt": "Aktifkan notifikasi supaya HP ini langsung mengabari begitu pengurus menerima atau menolak pendaftaran Anda.",
-  "regPushActive": "Notifikasi aktif. HP ini dikabari begitu pengurus memutuskan."
+  "regPushActive": "Notifikasi aktif. HP ini dikabari begitu pengurus memutuskan.",
+  "cjSection": "Perjalanan laporan",
+  "cjReported": "Dilaporkan",
+  "cjHandled": "Dikerjakan",
+  "cjUpdate": "Kabar terbaru",
+  "cjDone": "Selesai",
+  "cjRejected": "Ditolak",
+  "cjReopened": "Dibuka lagi",
+  "cjNextHandled": "Menunggu pengurus menugaskan petugas.",
+  "cjNextDone": "Foto hasilnya akan tampil di sini.",
+  "cjUnderMinute": "kurang dari semenit",
+  "cjBy": "oleh {name}",
+  "@cjBy": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "cjGuard": "Petugas: {name}",
+  "@cjGuard": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "cjDoneIn": "Tuntas dalam {duration}",
+  "@cjDoneIn": {
+    "placeholders": {
+      "duration": { "type": "String" }
+    }
+  },
+  "cjClosedAfter": "Ditutup setelah {duration}",
+  "@cjClosedAfter": {
+    "placeholders": {
+      "duration": { "type": "String" }
+    }
+  },
+  "cjRunningFor": "Sudah berjalan {duration}",
+  "@cjRunningFor": {
+    "placeholders": {
+      "duration": { "type": "String" }
+    }
+  },
+  "cjLater": "{duration} kemudian",
+  "@cjLater": {
+    "placeholders": {
+      "duration": { "type": "String" }
+    }
+  },
+  "cjMinutes": "{count} menit",
+  "@cjMinutes": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "cjHours": "{count} jam",
+  "@cjHours": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "cjDays": "{count} hari",
+  "@cjDays": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  }
 }
