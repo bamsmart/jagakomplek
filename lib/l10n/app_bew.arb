@@ -1370,5 +1370,11 @@
   "cjLater": "{duration} kemudian",
   "cjMinutes": "{count} menit",
   "cjHours": "{count} jam",
-  "cjDays": "{count} hari"
+  "cjDays": "{count} hari",
+  "gdExpected": "Harusnye jaga",
+  "gdPrevious": "Sebelonnye",
+  "gdNext": "Abis ini",
+  "gdYesterday": "Kemaren",
+  "gdUntil": "Ampe {time}",
+  "gdPlanned": "Jadwal"
 }

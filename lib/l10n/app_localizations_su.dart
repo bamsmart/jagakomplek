@@ -4769,4 +4769,24 @@ class AppLocalizationsSu extends AppLocalizations {
   String cjDays(int count) {
     return '$count poé';
   }
+
+  @override
+  String get gdExpected => 'Kuduna jaga';
+
+  @override
+  String get gdPrevious => 'Saméméhna';
+
+  @override
+  String get gdNext => 'Salajengna';
+
+  @override
+  String get gdYesterday => 'Kamari';
+
+  @override
+  String gdUntil(String time) {
+    return 'Nepi ka $time';
+  }
+
+  @override
+  String get gdPlanned => 'Jadwal';
 }

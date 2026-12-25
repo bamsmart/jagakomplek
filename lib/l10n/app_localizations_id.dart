@@ -4770,4 +4770,24 @@ class AppLocalizationsId extends AppLocalizations {
   String cjDays(int count) {
     return '$count hari';
   }
+
+  @override
+  String get gdExpected => 'Seharusnya berjaga';
+
+  @override
+  String get gdPrevious => 'Sebelumnya';
+
+  @override
+  String get gdNext => 'Berikutnya';
+
+  @override
+  String get gdYesterday => 'Kemarin';
+
+  @override
+  String gdUntil(String time) {
+    return 'Sampai $time';
+  }
+
+  @override
+  String get gdPlanned => 'Jadwal';
 }

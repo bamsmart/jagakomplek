@@ -8004,6 +8004,42 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'{count} hari'**
   String cjDays(int count);
+
+  /// No description provided for @gdExpected.
+  ///
+  /// In id, this message translates to:
+  /// **'Seharusnya berjaga'**
+  String get gdExpected;
+
+  /// No description provided for @gdPrevious.
+  ///
+  /// In id, this message translates to:
+  /// **'Sebelumnya'**
+  String get gdPrevious;
+
+  /// No description provided for @gdNext.
+  ///
+  /// In id, this message translates to:
+  /// **'Berikutnya'**
+  String get gdNext;
+
+  /// No description provided for @gdYesterday.
+  ///
+  /// In id, this message translates to:
+  /// **'Kemarin'**
+  String get gdYesterday;
+
+  /// No description provided for @gdUntil.
+  ///
+  /// In id, this message translates to:
+  /// **'Sampai {time}'**
+  String gdUntil(String time);
+
+  /// No description provided for @gdPlanned.
+  ///
+  /// In id, this message translates to:
+  /// **'Jadwal'**
+  String get gdPlanned;
 }
 
 class _AppLocalizationsDelegate

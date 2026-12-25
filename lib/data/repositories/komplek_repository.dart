@@ -12180,4 +12180,51 @@ class KomplekRepository extends ChangeNotifier {
           : WibDateTime.formatClock(syncQueue.lastSyncedAtWib ?? nowWib),
     );
   }
+
+  /// The turns around now. The previous guard comes from attendance, or from
+  /// the published schedule when nobody checked in for the latest shift.
+  GuardDutyOutlook guardDutyOutlook() {
+    final now = nowWib;
+    GuardDutyTurn? turnOf(ShiftAssignment? slot) {
+      final guard = slot?.guardId == null ? null : _guardById(slot!.guardId!);
+      return guard == null ? null : GuardDutyTurn(guard: guard, slot: slot);
+    }
+
+    final slots =
+        _shiftAssignments
+            .where((a) => a.isPublished && a.guardId != null)
+            .toList()
+          ..sort((a, b) => a.startWib.compareTo(b.startWib));
+    final current = slots
+        .where((a) => !now.isBefore(a.startWib) && now.isBefore(a.endWib))
+        .firstOrNull;
+
+    final left = _attendances.reversed
+        .where((att) => att.logoutAtWib != null || _attendanceExpired(att))
+        .firstOrNull;
+    final leftGuard = left == null ? null : _guardById(left.guardId);
+    final lastSlot = slots.where((a) => !a.endWib.isAfter(now)).lastOrNull;
+    final leftSlot = left == null ? null : _assignmentById(left.assignmentId);
+    final leftBeforeLastSlot =
+        left != null &&
+        lastSlot != null &&
+        leftSlot?.id != lastSlot.id &&
+        left.loginAtWib.isBefore(
+          lastSlot.startWib.subtract(
+            Duration(minutes: _config.shiftCheckInEarlyMinutes),
+          ),
+        );
+    return GuardDutyOutlook(
+      previous: left != null && leftGuard != null && !leftBeforeLastSlot
+          ? GuardDutyTurn(
+              guard: leftGuard,
+              slot: leftSlot,
+              endedAtWib: left.logoutAtWib,
+              attended: true,
+            )
+          : turnOf(lastSlot),
+      expected: turnOf(current),
+      next: turnOf(slots.where((a) => a.startWib.isAfter(now)).firstOrNull),
+    );
+  }
 }

@@ -4776,4 +4776,24 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get gdExpected => 'Should be on duty';
+
+  @override
+  String get gdPrevious => 'Before';
+
+  @override
+  String get gdNext => 'Next';
+
+  @override
+  String get gdYesterday => 'Yesterday';
+
+  @override
+  String gdUntil(String time) {
+    return 'Until $time';
+  }
+
+  @override
+  String get gdPlanned => 'Scheduled';
 }

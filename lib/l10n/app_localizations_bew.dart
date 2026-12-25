@@ -4762,4 +4762,24 @@ class AppLocalizationsBew extends AppLocalizations {
   String cjDays(int count) {
     return '$count hari';
   }
+
+  @override
+  String get gdExpected => 'Harusnye jaga';
+
+  @override
+  String get gdPrevious => 'Sebelonnye';
+
+  @override
+  String get gdNext => 'Abis ini';
+
+  @override
+  String get gdYesterday => 'Kemaren';
+
+  @override
+  String gdUntil(String time) {
+    return 'Ampe $time';
+  }
+
+  @override
+  String get gdPlanned => 'Jadwal';
 }
