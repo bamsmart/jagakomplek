@@ -3260,6 +3260,18 @@ abstract class AppLocalizations {
   /// **'Kendaraan terdaftar ({count})'**
   String registeredVehiclesCount(int count);
 
+  /// No description provided for @uniqueCodeLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Kode unik'**
+  String get uniqueCodeLabel;
+
+  /// No description provided for @pointsOutOfMax.
+  ///
+  /// In id, this message translates to:
+  /// **'{points} / {max} poin'**
+  String pointsOutOfMax(int points, int max);
+
   /// No description provided for @fieldVehicleType.
   ///
   /// In id, this message translates to:

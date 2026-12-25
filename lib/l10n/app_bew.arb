@@ -526,6 +526,8 @@
   "editShortLabel": "Ubah",
   "addShortLabel": "Tambah",
   "registeredVehiclesCount": "Kendaraan kedaftar ({count})",
+  "uniqueCodeLabel": "Kode unik",
+  "pointsOutOfMax": "{points} / {max} poin",
   "fieldVehicleType": "Jenis kendaraan",
   "vehicleTypeCar": "Mobil",
   "vehicleTypeMotorcycle": "Motor",

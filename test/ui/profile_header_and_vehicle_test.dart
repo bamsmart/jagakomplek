@@ -109,4 +109,56 @@ void main() {
       expect(find.text('B9988ZZZ · Vario 160'), findsNothing);
     },
   );
+
+  testWidgets('kode unik berada paling kanan di kartu rumah, juga di HP kecil '
+      'dengan huruf besar', (tester) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    for (final (width, textScale) in <(double, double)>[
+      (390, 1),
+      (320, 1.3),
+      (360, 2),
+      (1000, 1),
+    ]) {
+      await tester.binding.setSurfaceSize(Size(width, 900));
+      final repo = KomplekRepository.createPilotDemo();
+      repo.switchDemoAccount(
+        repo.demoAccounts.firstWhere((u) => u.houseIds.contains('house_A12')),
+        mode: AppMode.warga,
+      );
+      final nav = AppNavigationController(initialRoute: AppRoute.wargaProfil);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('id'),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
+          home: HouseProfileView(repository: repo, nav: nav),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '$width x$textScale');
+
+      final code = find.byKey(const ValueKey<String>('profile_unique_code'));
+      expect(
+        find.descendant(
+          of: code,
+          matching: find.text(repo.currentHouse.uniqueCodeFormatted),
+        ),
+        findsOneWidget,
+      );
+      final card = tester.getRect(
+        find.byKey(const ValueKey<String>('profile_header_card')),
+      );
+      final codeRect = tester.getRect(code);
+      final title = tester.getRect(find.text('Rumah A-12'));
+      // 18 px card inset plus 12 px inside the plate.
+      expect(card.right - codeRect.right, closeTo(30, 2));
+      expect(codeRect.left, greaterThan(title.right));
+    }
+  });
 }

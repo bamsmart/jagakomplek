@@ -1803,6 +1803,14 @@ class AppLocalizationsJv extends AppLocalizations {
   }
 
   @override
+  String get uniqueCodeLabel => 'Kode unik';
+
+  @override
+  String pointsOutOfMax(int points, int max) {
+    return '$points / $max poin';
+  }
+
+  @override
   String get fieldVehicleType => 'Jenis kendaraan';
 
   @override
