@@ -159,10 +159,10 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
                     .ceil()
                     .clamp(1, totalSeconds);
             return Container(
-              height: 52,
+              height: 56,
               width: double.infinity,
               decoration: BoxDecoration(
-                color: AppColors.dangerSurface,
+                color: AppColors.dangerCard,
                 borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
                 border: AppSpacing.inkOutline,
               ),
@@ -176,9 +176,7 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
                       child: FractionallySizedBox(
                         widthFactor: progress,
                         heightFactor: 1,
-                        child: Container(
-                          color: AppColors.dangerBorder.withAlpha(48),
-                        ),
+                        child: Container(color: Colors.black.withAlpha(70)),
                       ),
                     ),
                   Padding(
@@ -186,9 +184,9 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: <Widget>[
-                        Icon(
+                        const Icon(
                           Icons.warning_amber_rounded,
-                          color: AppColors.dangerText,
+                          color: Colors.white,
                           size: 20,
                         ),
                         const SizedBox(width: 8),
@@ -207,10 +205,10 @@ class _HoldEmergencyButtonState extends State<HoldEmergencyButton>
                                   ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.dangerText,
+                              color: Colors.white,
                             ),
                           ),
                         ),
