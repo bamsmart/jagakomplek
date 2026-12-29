@@ -365,7 +365,7 @@ void main() {
         nav.push(AppRoute.wargaTagihan);
         await tester.pumpAndSettle();
         expect(find.text('House bills'), findsOneWidget);
-        expect(find.text('History'), findsOneWidget);
+        expect(find.byTooltip('History'), findsOneWidget);
 
         repo.switchDemoAccount(
           repo.demoAccounts.firstWhere((u) => u.id == 'user_darto'),
@@ -398,7 +398,7 @@ void main() {
         nav.go(AppRoute.wargaTagihan);
         await tester.pumpAndSettle();
         expect(find.text('Tagihan bumi'), findsOneWidget);
-        expect(find.text('Riwayat'), findsOneWidget);
+        expect(find.byTooltip('Riwayat'), findsOneWidget);
       },
     );
 

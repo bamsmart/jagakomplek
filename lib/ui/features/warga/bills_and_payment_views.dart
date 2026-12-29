@@ -382,12 +382,10 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
           }),
         ),
     ];
-    final paidTitle = Text(
-      issuedCount == 0
-          ? l10n.billsYearNone
-          : l10n.billsYearProgress(paidCount, issuedCount),
-      style: AppTypography.title(18, color: AppColors.onPanel),
-    );
+    // On the house itself: beside the page title it read as a second title.
+    final progress = issuedCount == 0
+        ? l10n.billsYearNone
+        : l10n.billsYearProgress(paidCount, issuedCount);
     final openLine = openMonths.isEmpty
         ? (advanceMonths > 0 && !hasArrearsOutsideYear
               ? l10n.billsNoArrears(advanceMonths)
@@ -458,6 +456,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
           onPressed: () => widget.nav.push(AppRoute.wargaRiwayatBayar),
           icon: Icons.history,
           label: l10n.historyBtn,
+          iconOnly: true,
         ),
       ],
       body: SingleChildScrollView(
@@ -495,6 +494,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                             key: const ValueKey<String>(
                               'w02_month_status_pill',
                             ),
+                            strong: true,
                             label: isPartiallyPaid
                                 ? l10n.cpPartialPaidBadge
                                 : monthLook(_selectedMonth).$2,
@@ -723,28 +723,19 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                 ),
               ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  if (years.length <= 2 && monthColumns == 6)
-                    Row(
-                      children: <Widget>[
-                        Expanded(child: paidTitle),
-                        const SizedBox(width: 8),
-                        ...yearTabs,
-                      ],
-                    )
-                  else ...<Widget>[
-                    paidTitle,
-                    const SizedBox(height: 4),
-                    SingleChildScrollView(
+                  Center(
+                    child: SingleChildScrollView(
                       key: const ValueKey<String>('tagihan_year_tabs'),
                       scrollDirection: Axis.horizontal,
                       child: Row(children: yearTabs),
                     ),
-                  ],
+                  ),
                   if (openLine != null)
                     Text(
                       openLine,
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: openMonths.isEmpty
@@ -763,6 +754,7 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                         arrears.openMonths.length,
                       ),
                       key: const ValueKey<String>('w02_all_years_total'),
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -772,15 +764,18 @@ class _BillsCalendarViewState extends State<BillsCalendarView> {
                   ],
                   if (house.creditBalanceIdr > 0) ...<Widget>[
                     const SizedBox(height: 8),
-                    StatusPill(
-                      label: l10n.billsCredit(
-                        RupiahFormatter.format(house.creditBalanceIdr),
+                    Center(
+                      child: StatusPill(
+                        label: l10n.billsCredit(
+                          RupiahFormatter.format(house.creditBalanceIdr),
+                        ),
+                        tone: SemanticTone.success,
                       ),
-                      tone: SemanticTone.success,
                     ),
                   ],
                   const SizedBox(height: 12),
                   YearHouse(
+                    sign: progress,
                     columns: monthColumns,
                     litShare: issuedCount == 0 ? 0 : paidCount / issuedCount,
                     windows: <Widget>[
