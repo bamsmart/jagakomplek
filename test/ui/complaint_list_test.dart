@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
+import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
+import 'package:jaga_komplek/main.dart';
 import 'package:jaga_komplek/ui/features/warga/complaint_list_parts.dart';
+import 'package:jaga_komplek/ui/routing/app_router.dart';
 
 /// Daftar keluhan warga: tiap informasi tampil sekali.
 void main() {
@@ -59,6 +62,27 @@ void main() {
     nowWib: created.add(const Duration(hours: 3)),
     onTap: () {},
   );
+
+  testWidgets('laporan terbaru tampil paling atas', (tester) async {
+    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // Data contoh tersimpan dari yang lama (6 Des) ke yang baru (7 Des).
+    final repo = KomplekRepository.createPilotDemo();
+    await tester.pumpWidget(
+      JagaKomplekApp(
+        repository: repo,
+        navController: AppNavigationController(
+          initialRoute: AppRoute.wargaKeluhan,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    double top(String id) => tester
+        .getTopLeft(find.byKey(ValueKey<String>('complaint_card_$id')))
+        .dy;
+    expect(top('comp_2'), lessThan(top('comp_1')));
+  });
 
   test('gang yang hanya mengulang blok tidak ditampilkan', () {
     expect(gangBesideHouse('G', 'G-3'), isNull);
