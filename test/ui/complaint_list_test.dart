@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
+import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/features/warga/complaint_list_parts.dart';
@@ -72,23 +73,35 @@ void main() {
     tester,
   ) async {
     await pump(tester, card(complaint()));
-    expect(find.text('G-3 · 25 Des 2026'), findsOne);
+    expect(find.text('G-3 · 25 Des 2026 · 17.00 WIB'), findsOne);
     expect(find.text('Tuntas dalam 30 menit'), findsOne);
     expect(find.text('Selesai'), findsNothing);
     expect(find.text('Sebelum'), findsNothing);
     expect(find.text('Sesudah'), findsNothing);
   });
 
+  testWidgets('jam mengikuti zona HP: WITA dan WIT', (tester) async {
+    addTearDown(() => WibDateTime.debugDeviceOffset = null);
+    for (final (hours, text) in <(int, String)>[
+      (8, 'G-3 · 25 Des 2026 · 18.00 WITA'),
+      (9, 'G-3 · 25 Des 2026 · 19.00 WIT'),
+    ]) {
+      WibDateTime.debugDeviceOffset = Duration(hours: hours);
+      await pump(tester, card(complaint()));
+      expect(find.text(text), findsOne);
+    }
+  });
+
   testWidgets('nama gang asli tetap tampil, kecuali laporan anonim', (
     tester,
   ) async {
     await pump(tester, card(complaint(location: 'Gang Melati')));
-    expect(find.text('G-3 · Gang Melati · 25 Des 2026'), findsOne);
+    expect(find.text('G-3 · Gang Melati\n25 Des 2026 · 17.00 WIB'), findsOne);
     await pump(
       tester,
       card(complaint(location: 'Gang Melati', isAnonymous: true)),
     );
-    expect(find.text('Anonim · 25 Des 2026'), findsOne);
+    expect(find.text('Anonim · 25 Des 2026 · 17.00 WIB'), findsOne);
   });
 
   testWidgets('foto yang belum diperiksa pengurus tetap tertutup', (

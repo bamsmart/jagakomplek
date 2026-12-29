@@ -240,6 +240,10 @@ class ComplaintCard extends StatelessWidget {
     final gang = c.isAnonymous
         ? null
         : gangBesideHouse(c.locationLabel, c.houseLabel);
+    // Date, clock and zone (WIB, WITA or WIT) as on this phone.
+    final moment =
+        '${WibDateTime.formatMomentDate(c.createdAtWib)} · '
+        '${WibDateTime.formatClockZone(c.createdAtWib)}';
     final photos = _photos(context);
     return AppPressable(
       onTap: onTap,
@@ -283,11 +287,11 @@ class ComplaintCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          <String>[
-                            c.visibleHouseLabel,
-                            ?gang,
-                            WibDateTime.formatMomentDate(c.createdAtWib),
-                          ].join(' · '),
+                          // A street name puts the moment on its own line, so
+                          // the clock never breaks off from its zone.
+                          gang == null
+                              ? '${c.visibleHouseLabel} · $moment'
+                              : '${c.visibleHouseLabel} · $gang\n$moment',
                           style: TextStyle(
                             fontSize: 14,
                             height: 1.4,
