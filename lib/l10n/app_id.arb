@@ -2337,5 +2337,20 @@
   "duesNotIssuedShort": "Belum terbit",
   "duesNotIssuedNote": "Tagihan bulan ini belum diterbitkan pengurus.",
   "duesExemptShort": "Bebas iuran",
-  "duesExemptNote": "Rumah Anda tidak perlu bayar iuran bulan ini."
+  "duesExemptNote": "Rumah Anda tidak perlu bayar iuran bulan ini.",
+  "clWaiting": "Menunggu",
+  "clWaitingFor": "Menunggu ditangani, sudah {duration}",
+  "@clWaitingFor": {
+    "placeholders": {
+      "duration": { "type": "String" }
+    }
+  },
+  "clWorkingFor": "Sedang dikerjakan, sudah {duration}",
+  "@clWorkingFor": {
+    "placeholders": {
+      "duration": { "type": "String" }
+    }
+  },
+  "clBefore": "Sebelum",
+  "clAfter": "Sesudah"
 }

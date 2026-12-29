@@ -4817,4 +4817,23 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String get duesExemptNote => 'Bumi anjeun teu kedah mayar iuran sasih ieu.';
+
+  @override
+  String get clWaiting => 'Ngantosan';
+
+  @override
+  String clWaitingFor(String duration) {
+    return 'Ngantosan ditanganan, tos $duration';
+  }
+
+  @override
+  String clWorkingFor(String duration) {
+    return 'Nuju digarap, tos $duration';
+  }
+
+  @override
+  String get clBefore => 'Sateuacanna';
+
+  @override
+  String get clAfter => 'Saatosna';
 }

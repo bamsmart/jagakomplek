@@ -1194,7 +1194,7 @@ class _HouseStreetHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gang = house.gang.trim();
+    final gang = gangBesideHouse(house.gang, house.displayLabel);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -1223,10 +1223,7 @@ class _HouseStreetHeader extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      <String>[
-                        house.status.label,
-                        if (gang.isNotEmpty && gang != '-') gang,
-                      ].join(' · '),
+                      <String>[house.status.label, ?gang].join(' · '),
                       style: TextStyle(
                         fontSize: 14,
                         height: 1.4,

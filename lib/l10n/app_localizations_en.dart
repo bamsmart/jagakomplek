@@ -4824,4 +4824,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get duesExemptNote => 'Your house does not pay dues this month.';
+
+  @override
+  String get clWaiting => 'Waiting';
+
+  @override
+  String clWaitingFor(String duration) {
+    return 'Waiting to be handled for $duration';
+  }
+
+  @override
+  String clWorkingFor(String duration) {
+    return 'In progress for $duration';
+  }
+
+  @override
+  String get clBefore => 'Before';
+
+  @override
+  String get clAfter => 'After';
 }

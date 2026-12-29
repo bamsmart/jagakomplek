@@ -4818,4 +4818,23 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get duesExemptNote => 'Rumah Anda tidak perlu bayar iuran bulan ini.';
+
+  @override
+  String get clWaiting => 'Menunggu';
+
+  @override
+  String clWaitingFor(String duration) {
+    return 'Menunggu ditangani, sudah $duration';
+  }
+
+  @override
+  String clWorkingFor(String duration) {
+    return 'Sedang dikerjakan, sudah $duration';
+  }
+
+  @override
+  String get clBefore => 'Sebelum';
+
+  @override
+  String get clAfter => 'Sesudah';
 }

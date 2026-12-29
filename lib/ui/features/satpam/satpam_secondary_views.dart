@@ -9,6 +9,7 @@ import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/data/services/supabase_storage_service.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/domain/models/guard_models.dart';
+import 'package:jaga_komplek/domain/models/user_role.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
 import 'package:jaga_komplek/ui/core/formatters/rupiah_input_formatter.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
@@ -881,7 +882,13 @@ class GuardComplaintTasksView extends StatelessWidget {
                           children: <Widget>[
                             Expanded(
                               child: Text(
-                                '${c.visibleHouseLabel}${c.locationLabel != null ? ' · ${c.locationLabel}' : ''}',
+                                <String>[
+                                  c.visibleHouseLabel,
+                                  ?gangBesideHouse(
+                                    c.locationLabel,
+                                    c.houseLabel,
+                                  ),
+                                ].join(' · '),
                                 style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                   color: AppColors.primary,
