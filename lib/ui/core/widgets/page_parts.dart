@@ -353,12 +353,17 @@ class AppPillButton extends StatelessWidget {
     this.icon,
     this.filled = false,
     this.trailingIcon,
-  });
+    this.iconOnly = false,
+  }) : assert(!iconOnly || icon != null, 'iconOnly butuh icon');
 
   final String label;
   final IconData? icon;
   final IconData? trailingIcon;
   final VoidCallback? onPressed;
+
+  /// A square with just [icon]. [label] stays as the tooltip and for screen
+  /// readers.
+  final bool iconOnly;
 
   /// Filled with the primary colour ("Lapor baru") instead of outlined.
   final bool filled;
@@ -367,7 +372,7 @@ class AppPillButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = filled ? AppColors.onAction : AppColors.textPrimary;
     final radius = BorderRadius.circular(AppSpacing.buttonRadius);
-    return Material(
+    final button = Material(
       color: filled ? AppColors.action : AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: radius,
@@ -384,33 +389,42 @@ class AppPillButton extends StatelessWidget {
                 onPressed!();
               },
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                if (icon != null) ...<Widget>[
-                  Icon(icon, size: 18, color: fg),
-                  const SizedBox(width: 8),
-                ],
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontFamily: AppTypography.labelFont,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: fg,
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+          child: iconOnly
+              ? Icon(icon, size: 22, color: fg)
+              : Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      if (icon != null) ...<Widget>[
+                        Icon(icon, size: 18, color: fg),
+                        const SizedBox(width: 8),
+                      ],
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontFamily: AppTypography.labelFont,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: fg,
+                        ),
+                      ),
+                      if (trailingIcon != null) ...<Widget>[
+                        const SizedBox(width: 6),
+                        Icon(trailingIcon, size: 16, color: fg),
+                      ],
+                    ],
                   ),
                 ),
-                if (trailingIcon != null) ...<Widget>[
-                  const SizedBox(width: 6),
-                  Icon(trailingIcon, size: 16, color: fg),
-                ],
-              ],
-            ),
-          ),
         ),
+      ),
+    );
+    if (!iconOnly) return button;
+    return Center(
+      child: Tooltip(
+        message: label,
+        child: Semantics(button: true, child: button),
       ),
     );
   }

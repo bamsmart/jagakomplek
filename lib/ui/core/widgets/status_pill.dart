@@ -11,7 +11,12 @@ class StatusPill extends StatelessWidget {
     required this.tone,
     this.icon,
     this.showIcon = true,
+    this.strong = false,
   });
+
+  /// Bright red for the one thing on a page that must not be missed. White on
+  /// it reads at 4.5:1.
+  static const Color alarm = Color(0xFFD9202A);
 
   final String label;
   final SemanticTone tone;
@@ -20,9 +25,14 @@ class StatusPill extends StatelessWidget {
   /// Plain text chip ("Utama", "80%") without the leading status glyph.
   final bool showIcon;
 
+  /// A danger pill in white on [alarm] instead of the theme's soft red.
+  final bool strong;
+
   @override
   Widget build(BuildContext context) {
+    final loud = strong && tone == SemanticTone.danger;
     final (Color bg, Color fg, IconData defaultIcon) = switch (tone) {
+      SemanticTone.danger when loud => (alarm, Colors.white, Icons.cancel),
       SemanticTone.success => (
         AppColors.successBg,
         AppColors.successText,
@@ -69,33 +79,34 @@ class StatusPill extends StatelessWidget {
           SemanticTone.danger => AppColors.dangerBorder,
           SemanticTone.neutral => AppColors.textSecondary,
         };
+        final ink = loud ? Colors.white : stampColor;
         return Transform.rotate(
           angle: tone == SemanticTone.success ? -0.05 : 0.05,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             // Paper fill keeps the stamp legible on dark cards too.
             decoration: BoxDecoration(
-              color: AppColors.surface,
-              border: Border.all(color: stampColor, width: 1.4),
+              color: loud ? alarm : AppColors.surface,
+              border: Border.all(color: loud ? alarm : stampColor, width: 1.4),
               borderRadius: BorderRadius.circular(6),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 if (showIcon) ...<Widget>[
-                  Icon(icon ?? defaultIcon, size: 12, color: stampColor),
+                  Icon(icon ?? defaultIcon, size: 12, color: ink),
                   const SizedBox(width: 4),
                 ],
                 Flexible(
                   child: DefaultTextStyle.merge(
-                    style: TextStyle(color: stampColor),
+                    style: TextStyle(color: ink),
                     child: Text(
                       AppTypography.label(label),
                       style: TextStyle(
                         fontFamily: AppThemeController.instance.shape.monoFont,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: stampColor,
+                        color: ink,
                         letterSpacing: 0.2,
                         height: 1.1,
                       ),
@@ -111,7 +122,10 @@ class StatusPill extends StatelessWidget {
         final (Color plate, Color ink) = switch (tone) {
           SemanticTone.success => (AppColors.successBorder, Colors.white),
           SemanticTone.warning => (AppColors.accent, AppColors.accentInk),
-          SemanticTone.danger => (AppColors.dangerBorder, Colors.white),
+          SemanticTone.danger => (
+            loud ? alarm : AppColors.dangerBorder,
+            Colors.white,
+          ),
           SemanticTone.neutral => (
             AppColors.surfaceSubtle,
             AppColors.textPrimary,

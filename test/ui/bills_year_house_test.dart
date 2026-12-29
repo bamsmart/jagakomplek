@@ -4,6 +4,7 @@ import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/main.dart';
+import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 import 'package:jaga_komplek/ui/features/warga/year_house.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
@@ -110,6 +111,43 @@ void main() {
       );
     });
   }
+
+  testWidgets('Riwayat berupa ikon, tetap mudah ditekan dan bernama', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(find.text('Riwayat'), findsNothing);
+    final button = find.byTooltip('Riwayat');
+    expect(tester.getSize(button).shortestSide, greaterThanOrEqualTo(44));
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text('Tagihan rumah'), findsNothing);
+  });
+
+  testWidgets('jumlah lunas ada di rumah, tidak sejajar dengan judul', (
+    tester,
+  ) async {
+    await open(tester);
+    final sign = tester.getRect(find.text('11 dari 12 bulan lunas'));
+    expect(sign.top, greaterThan(tester.getRect(find.byType(YearHouse)).top));
+    expect(sign.center.dx, closeTo(180, 1));
+  });
+
+  testWidgets('belum bayar ditandai silang merah dan label merah tegas', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(MonthWindow.due.icon, Icons.close_rounded);
+    expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+    expect(
+      tester
+          .widget<StatusPill>(
+            find.byKey(const ValueKey<String>('w02_month_status_pill')),
+          )
+          .strong,
+      isTrue,
+    );
+  });
 
   testWidgets('jendela cukup besar untuk jempol', (tester) async {
     await open(tester);

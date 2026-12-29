@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
 import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
+import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
 
 /// How a month looks on the [YearHouse].
 enum MonthWindow {
@@ -13,7 +14,7 @@ enum MonthWindow {
   /// Sent, waiting for the committee: the light is dimmed.
   pending,
 
-  /// Due and not paid: dark, with a warning badge.
+  /// Due and not paid: dark, with a red cross.
   due,
 
   /// Not due yet, may be paid in advance: dark.
@@ -25,7 +26,7 @@ enum MonthWindow {
   IconData? get icon => switch (this) {
     MonthWindow.paid => Icons.check_circle,
     MonthWindow.pending => Icons.schedule,
-    MonthWindow.due => Icons.priority_high_rounded,
+    MonthWindow.due => Icons.close_rounded,
     MonthWindow.advance => Icons.add_circle_outline,
     MonthWindow.closed => null,
   };
@@ -34,6 +35,10 @@ enum MonthWindow {
 /// Colours of the house, mixed from the panel it stands on, so every theme
 /// gets its own night (or, on a pale panel, day).
 abstract final class _HouseInk {
+  /// The danger inks of the themes are made for light cards and sink into the
+  /// dark window.
+  static const Color alarm = StatusPill.alarm;
+
   static bool get pale => AppColors.panel.computeLuminance() > 0.4;
 
   static Color tone(double amount) =>
@@ -73,6 +78,7 @@ class YearHouse extends StatelessWidget {
     required this.windows,
     required this.columns,
     required this.litShare,
+    required this.sign,
     this.legend,
   });
 
@@ -84,6 +90,9 @@ class YearHouse extends StatelessWidget {
   /// house, and at 1 the smoke from its chimney.
   final double litShare;
   final Widget? legend;
+
+  /// Written under the eaves, like a name plate.
+  final String sign;
 
   static const double _roof = 58;
   static const double _eave = 8;
@@ -128,6 +137,15 @@ class YearHouse extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      sign,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.title(16, color: _HouseInk.onWall),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
                   for (var i = 0; i < windows.length; i += columns) ...<Widget>[
                     if (i > 0) const SizedBox(height: 8),
                     IntrinsicHeight(
@@ -208,13 +226,17 @@ class YearHouseWindow extends StatelessWidget {
                     color: selected
                         ? (_HouseInk.pale ? AppColors.onPanel : Colors.white)
                         : look == MonthWindow.due
-                        ? AppColors.dangerBorder
+                        ? _HouseInk.alarm
                         : look == MonthWindow.pending
                         ? AppColors.accent
                         : _HouseInk.pale
                         ? AppColors.onPanel
                         : Colors.transparent,
-                    width: selected ? 3 : 1.5,
+                    width: selected
+                        ? 3
+                        : look == MonthWindow.due
+                        ? 2.5
+                        : 1.5,
                   ),
                   boxShadow: <BoxShadow>[
                     // Dark outlines are everywhere on a pale house: the
@@ -274,8 +296,8 @@ class YearHouseWindow extends StatelessWidget {
   }
 }
 
-/// Status glyph of a window: the warning sits on its own pale disc so it is
-/// the first thing seen on the dark house.
+/// Status glyph of a window: an unpaid month gets a white cross on a
+/// bright red disc, the first thing seen on the dark house.
 class MonthWindowIcon extends StatelessWidget {
   const MonthWindowIcon({super.key, required this.look});
 
@@ -285,13 +307,22 @@ class MonthWindowIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     if (look == MonthWindow.due) {
       return Container(
-        width: 18,
-        height: 18,
-        decoration: BoxDecoration(
-          color: AppColors.dangerBg,
+        width: 22,
+        height: 22,
+        decoration: const BoxDecoration(
+          color: _HouseInk.alarm,
           shape: BoxShape.circle,
         ),
-        child: Icon(look.icon, size: 14, color: AppColors.dangerText),
+        child: Icon(
+          look.icon,
+          size: 18,
+          color: Colors.white,
+          // The rounded cross is thin on its own.
+          shadows: const <Shadow>[
+            Shadow(color: Colors.white, offset: Offset(0.5, 0)),
+            Shadow(color: Colors.white, offset: Offset(-0.5, 0)),
+          ],
+        ),
       );
     }
     return Icon(look.icon, size: 18, color: _HouseInk.ink(look));
@@ -322,7 +353,7 @@ class YearHouseLegend extends StatelessWidget {
                   color: _HouseInk.fill(e.key),
                   border: Border.all(
                     color: switch (e.key) {
-                      MonthWindow.due => AppColors.dangerBorder,
+                      MonthWindow.due => _HouseInk.alarm,
                       MonthWindow.pending => AppColors.accent,
                       _ => _HouseInk.trim,
                     },
