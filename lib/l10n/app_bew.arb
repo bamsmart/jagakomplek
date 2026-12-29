@@ -1384,5 +1384,10 @@
   "duesNotIssuedShort": "Belon terbit",
   "duesNotIssuedNote": "Tagihan bulan ini belon diterbitin pengurus.",
   "duesExemptShort": "Bebas iuran",
-  "duesExemptNote": "Rumah Ente kagak perlu bayar iuran bulan ini."
+  "duesExemptNote": "Rumah Ente kagak perlu bayar iuran bulan ini.",
+  "clWaiting": "Nunggu",
+  "clWaitingFor": "Nunggu ditanganin, udah {duration}",
+  "clWorkingFor": "Lagi dikerjain, udah {duration}",
+  "clBefore": "Sebelonnye",
+  "clAfter": "Sesudahnye"
 }

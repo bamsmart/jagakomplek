@@ -8088,6 +8088,36 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Rumah Anda tidak perlu bayar iuran bulan ini.'**
   String get duesExemptNote;
+
+  /// No description provided for @clWaiting.
+  ///
+  /// In id, this message translates to:
+  /// **'Menunggu'**
+  String get clWaiting;
+
+  /// No description provided for @clWaitingFor.
+  ///
+  /// In id, this message translates to:
+  /// **'Menunggu ditangani, sudah {duration}'**
+  String clWaitingFor(String duration);
+
+  /// No description provided for @clWorkingFor.
+  ///
+  /// In id, this message translates to:
+  /// **'Sedang dikerjakan, sudah {duration}'**
+  String clWorkingFor(String duration);
+
+  /// No description provided for @clBefore.
+  ///
+  /// In id, this message translates to:
+  /// **'Sebelum'**
+  String get clBefore;
+
+  /// No description provided for @clAfter.
+  ///
+  /// In id, this message translates to:
+  /// **'Sesudah'**
+  String get clAfter;
 }
 
 class _AppLocalizationsDelegate

@@ -1384,5 +1384,10 @@
   "duesNotIssuedShort": "Teu acan medal",
   "duesNotIssuedNote": "Tagihan sasih ieu teu acan dikaluarkeun ku pangurus.",
   "duesExemptShort": "Bebas iuran",
-  "duesExemptNote": "Bumi anjeun teu kedah mayar iuran sasih ieu."
+  "duesExemptNote": "Bumi anjeun teu kedah mayar iuran sasih ieu.",
+  "clWaiting": "Ngantosan",
+  "clWaitingFor": "Ngantosan ditanganan, tos {duration}",
+  "clWorkingFor": "Nuju digarap, tos {duration}",
+  "clBefore": "Sateuacanna",
+  "clAfter": "Saatosna"
 }

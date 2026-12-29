@@ -221,6 +221,20 @@ class HouseResident {
   String get label => type == null ? name : '$name (${type!.label})';
 }
 
+/// The street name worth showing beside a house label. Null when there is none
+/// or when it only repeats the block: "G" (or "Blok G") next to "G-3".
+String? gangBesideHouse(String? gang, String houseLabel) {
+  final name = gang?.trim() ?? '';
+  if (name.isEmpty || name == '-') return null;
+  final bare = name.toUpperCase().replaceFirst(
+    RegExp(r'^(BLOK|BLOCK|GANG|GG\.?)\s+'),
+    '',
+  );
+  final cut = houseLabel.lastIndexOf('-');
+  final block = cut == -1 ? houseLabel : houseLabel.substring(0, cut);
+  return bare == block.trim().toUpperCase() ? null : name;
+}
+
 class House {
   const House({
     required this.id,

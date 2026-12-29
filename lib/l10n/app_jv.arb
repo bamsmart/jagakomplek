@@ -1384,5 +1384,10 @@
   "duesNotIssuedShort": "Durung terbit",
   "duesNotIssuedNote": "Tagihan sasi iki durung diterbitake pengurus.",
   "duesExemptShort": "Bebas iuran",
-  "duesExemptNote": "Omah panjenengan ora perlu mbayar iuran sasi iki."
+  "duesExemptNote": "Omah panjenengan ora perlu mbayar iuran sasi iki.",
+  "clWaiting": "Ngenteni",
+  "clWaitingFor": "Ngenteni ditandangi, wis {duration}",
+  "clWorkingFor": "Lagi digarap, wis {duration}",
+  "clBefore": "Sadurunge",
+  "clAfter": "Sawise"
 }

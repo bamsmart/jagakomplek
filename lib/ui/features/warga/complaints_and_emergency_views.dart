@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:jaga_komplek/core/l10n/app_l10n.dart';
 import 'package:jaga_komplek/core/theme/app_theme.dart';
 import 'package:jaga_komplek/core/utils/input_validators.dart';
-import 'package:jaga_komplek/core/utils/wib_date_time.dart';
 import 'package:jaga_komplek/data/repositories/komplek_repository.dart';
 import 'package:jaga_komplek/domain/models/community_models.dart';
 import 'package:jaga_komplek/ui/core/formatters/app_input_formatters.dart';
@@ -17,6 +16,7 @@ import 'package:jaga_komplek/ui/core/widgets/content_safety_actions.dart';
 import 'package:jaga_komplek/ui/core/widgets/page_parts.dart';
 import 'package:jaga_komplek/ui/core/widgets/photo_widgets.dart';
 import 'package:jaga_komplek/ui/core/widgets/status_pill.dart';
+import 'package:jaga_komplek/ui/features/warga/complaint_list_parts.dart';
 import 'package:jaga_komplek/ui/features/warga/warga_shell.dart';
 import 'package:jaga_komplek/ui/routing/app_router.dart';
 
@@ -207,7 +207,7 @@ class _ReportComplaintViewState extends State<ReportComplaintView> {
   }
 }
 
-/// W18-Keluhan-warga: List of resident complaints with status history & before/after flag.
+/// W18-Keluhan-warga: resident complaints, filtered by the stage they are in.
 class ComplaintListView extends StatefulWidget {
   const ComplaintListView({
     super.key,
@@ -244,15 +244,17 @@ class _ComplaintListViewState extends State<ComplaintListView> {
     final repository = widget.repository;
     final nav = widget.nav;
     final all = repository.residentComplaints;
-    int count(ComplaintStatus s) => all.where((c) => c.status == s).length;
-    final complaints = _filter == null
+    // The last complaint of the chosen stage may have moved on meanwhile.
+    final filter = all.any((c) => c.status == _filter) ? _filter : null;
+    final complaints = filter == null
         ? all
-        : all.where((c) => c.status == _filter).toList();
+        : all.where((c) => c.status == filter).toList();
 
     final l10n = context.l10n;
     return WargaShell(
       nav: nav,
       title: l10n.complaintsListTitle,
+      overlapsHeader: all.isNotEmpty,
       floatingActionButton: all.isEmpty
           ? null
           : AppPillFab(
@@ -279,147 +281,34 @@ class _ComplaintListViewState extends State<ComplaintListView> {
               ),
             )
           : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
               itemCount: complaints.length + 1,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
+              separatorBuilder: (_, _) => const SizedBox(height: 14),
               itemBuilder: (context, index) {
                 if (index == 0) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: AppFilterChips<ComplaintStatus?>(
-                      selected: _filter,
-                      onSelected: (v) => setState(() => _filter = v),
-                      options: <AppFilterOption<ComplaintStatus?>>[
-                        AppFilterOption<ComplaintStatus?>(
-                          null,
-                          'Semua (${all.length})',
-                        ),
-                        for (final s in <ComplaintStatus>[
-                          ComplaintStatus.inProgress,
-                          ComplaintStatus.received,
-                          ComplaintStatus.resolved,
-                          ComplaintStatus.rejected,
-                        ])
-                          if (count(s) > 0)
-                            AppFilterOption<ComplaintStatus?>(
-                              s,
-                              '${_statusLabel(s)} (${count(s)})',
-                            ),
-                      ],
+                  return HeaderBandOverlap(
+                    child: ComplaintStageBoard(
+                      complaints: all,
+                      selected: filter,
+                      onSelected: (s) => setState(() => _filter = s),
                     ),
                   );
                 }
                 final c = complaints[index - 1];
-                final (
-                  String statusLabel,
-                  SemanticTone tone,
-                ) = switch (c.status) {
-                  ComplaintStatus.received => (
-                    'Diterima',
-                    SemanticTone.neutral,
-                  ),
-                  ComplaintStatus.inProgress => (
-                    'Diproses',
-                    SemanticTone.warning,
-                  ),
-                  ComplaintStatus.resolved => ('Selesai', SemanticTone.success),
-                  ComplaintStatus.rejected => ('Ditolak', SemanticTone.danger),
-                };
-                final statusIcon = switch (c.status) {
-                  ComplaintStatus.received => Icons.inbox_outlined,
-                  ComplaintStatus.inProgress => Icons.schedule,
-                  ComplaintStatus.resolved => Icons.check_circle,
-                  ComplaintStatus.rejected => Icons.cancel,
-                };
-                return AppPressable(
+                return ComplaintCard(
+                  key: ValueKey<String>('complaint_card_${c.id}'),
+                  complaint: c,
+                  photoHeld: repository.isComplaintPhotoHeld(c),
+                  nowWib: repository.nowWib,
                   onTap: () {
                     repository.selectedComplaintId = c.id;
                     nav.push(AppRoute.wargaKeluhanDetail);
                   },
-                  borderRadius: BorderRadius.circular(AppSpacing.r(18)),
-                  child: AppSurfaceCard(
-                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Row(
-                          children: <Widget>[
-                            MonoTag(c.visibleHouseLabel),
-                            if (c.locationLabel != null) ...<Widget>[
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  c.locationLabel!,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              ),
-                            ] else
-                              const Spacer(),
-                            const SizedBox(width: 8),
-                            StatusPill(
-                              label: statusLabel,
-                              tone: tone,
-                              icon: statusIcon,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          c.description,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.title(
-                            17,
-                            weight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: <Widget>[
-                            Icon(
-                              Icons.photo_camera_outlined,
-                              size: 15,
-                              color: AppColors.textSecondary,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                'Dilaporkan ${WibDateTime.formatMomentDate(c.createdAtWib)} · ${repository.isComplaintPhotoHeld(c)
-                                    ? l10n.photoAwaitingReview
-                                    : c.hasBeforePhoto
-                                    ? (c.hasAfterPhoto ? 'Foto before + after' : 'Foto before tersedia')
-                                    : (c.hasAfterPhoto ? 'Foto after tersedia' : 'Tanpa foto')}',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              size: 22,
-                              color: AppColors.textSecondary,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
                 );
               },
             ),
     );
   }
-
-  static String _statusLabel(ComplaintStatus s) => switch (s) {
-    ComplaintStatus.received => 'Diterima',
-    ComplaintStatus.inProgress => 'Diproses',
-    ComplaintStatus.resolved => 'Selesai',
-    ComplaintStatus.rejected => 'Ditolak',
-  };
 }
 
 /// W20-Darurat-aktif: Active emergency alert screen with responding guard timeline

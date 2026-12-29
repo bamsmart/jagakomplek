@@ -4820,4 +4820,23 @@ class AppLocalizationsJv extends AppLocalizations {
   @override
   String get duesExemptNote =>
       'Omah panjenengan ora perlu mbayar iuran sasi iki.';
+
+  @override
+  String get clWaiting => 'Ngenteni';
+
+  @override
+  String clWaitingFor(String duration) {
+    return 'Ngenteni ditandangi, wis $duration';
+  }
+
+  @override
+  String clWorkingFor(String duration) {
+    return 'Lagi digarap, wis $duration';
+  }
+
+  @override
+  String get clBefore => 'Sadurunge';
+
+  @override
+  String get clAfter => 'Sawise';
 }

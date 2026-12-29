@@ -4810,4 +4810,23 @@ class AppLocalizationsBew extends AppLocalizations {
 
   @override
   String get duesExemptNote => 'Rumah Ente kagak perlu bayar iuran bulan ini.';
+
+  @override
+  String get clWaiting => 'Nunggu';
+
+  @override
+  String clWaitingFor(String duration) {
+    return 'Nunggu ditanganin, udah $duration';
+  }
+
+  @override
+  String clWorkingFor(String duration) {
+    return 'Lagi dikerjain, udah $duration';
+  }
+
+  @override
+  String get clBefore => 'Sebelonnye';
+
+  @override
+  String get clAfter => 'Sesudahnye';
 }
