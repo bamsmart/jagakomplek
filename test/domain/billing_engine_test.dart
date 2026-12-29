@@ -505,5 +505,82 @@ ID Transaksi: MND-884422
       expect(parsedMandiri.dateText, '07-12-2026');
       expect(parsedMandiri.referenceNumber, 'MND-884422');
     });
+
+    test('Flip receipt: savings slogan is not the transferred amount', () {
+      // Text order of a real Flip screenshot (names and numbers replaced).
+      const flipReceipt = '''
+17:19
+Status Transaksi
+Singkat, padat, hemat
+Rp6.500
+ID Transaksi #ST2612281719000000ABC1
+Transaksi berhasil diproses
+28 Desember 2026 17:19 WIB
+Rp300.000
+Penerima
+Bank Penerima
+Nomor Rekening
+Budi Santoso
+Mandiri
+1234567890123
+Transfer melalui
+PT Fliptech Lentera
+''';
+      final parsed = BankOcrNormalizer.parse(flipReceipt);
+      expect(parsed.amountIdr, 300000);
+      expect(parsed.status, OcrTransferStatus.succeeded);
+      expect(parsed.dateText, '28 Desember 2026');
+      expect(parsed.referenceNumber, 'ST2612281719000000ABC1');
+
+      // A slogan without any known promo word is still skipped.
+      expect(
+        BankOcrNormalizer.parse(
+          flipReceipt.replaceFirst('Singkat, padat, hemat', 'Mantap!'),
+        ).amountIdr,
+        300000,
+      );
+    });
+
+    test('Unlabeled amount ignores fees, balances and promos', () {
+      int? amountOf(String text) => BankOcrNormalizer.parse(text).amountIdr;
+
+      expect(
+        amountOf('Transfer Berhasil\nBiaya Admin\nRp2.500\nRp150.000'),
+        150000,
+      );
+      expect(
+        amountOf('Rp300.000\nTransfer Berhasil\nBiaya\nPenerima\nRp2.500'),
+        300000,
+      );
+      expect(
+        amountOf('Rp300.000\nTransfer Berhasil\nCashback hingga Rp1.000.000'),
+        300000,
+      );
+      // Labels and values read as two separate columns.
+      expect(
+        amountOf('Transfer Berhasil\nBiaya admin\nRp300.000\nRp2.500'),
+        300000,
+      );
+      // A fee is still reported when it is the only amount.
+      expect(amountOf('Transfer Berhasil\nBiaya admin Rp2.500'), 2500);
+    });
+
+    test('"diproses" without "berhasil" stays in progress', () {
+      OcrTransferStatus statusOf(String text) =>
+          BankOcrNormalizer.parse(text).status;
+
+      expect(
+        statusOf('Transaksi sedang diproses'),
+        OcrTransferStatus.inProgress,
+      );
+      expect(
+        statusOf('Transaksi berhasil\ndiproses'),
+        OcrTransferStatus.succeeded,
+      );
+      expect(
+        statusOf('Transaksi tidak berhasil diproses'),
+        OcrTransferStatus.failed,
+      );
+    });
   });
 }

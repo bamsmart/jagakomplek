@@ -152,7 +152,7 @@ class ParsedOcrTransfer {
 }
 
 /// Pure text normalizer for on-device ML Kit OCR output across Indonesian banks
-/// (BCA, Mandiri, BRI, BNI, BSI, DANA, GoPay, OVO, ShopeePay, QRIS).
+/// (BCA, Mandiri, BRI, BNI, BSI, Flip, DANA, GoPay, OVO, ShopeePay, QRIS).
 final class BankOcrNormalizer {
   const BankOcrNormalizer._();
 
@@ -166,8 +166,99 @@ final class BankOcrNormalizer {
     caseSensitive: false,
   );
 
+  /// Fees and balances: never the transferred amount while another exists.
+  static final RegExp _feeOrBalance = RegExp(
+    r'biaya|admin|saldo',
+    caseSensitive: false,
+  );
+
+  /// Savings, promo and limit slogans printed near the real amount, such as
+  /// Flip's "Singkat, padat, hemat / Rp6.500".
+  static final RegExp _promo = RegExp(
+    r'hemat|cashback|promo|diskon|potongan|voucher|kupon|bonus|hadiah|\bpoin\b|\blimit\b',
+    caseSensitive: false,
+  );
+
+  static final RegExp _successHeadline = RegExp(
+    r'berhasil|sukses|success|completed|transaksi selesai',
+    caseSensitive: false,
+  );
+
+  /// "berhasil diproses" means done, unlike a bare "diproses".
+  static final RegExp _processedSuccessfully = RegExp(
+    r'(?:berhasil|sukses)\s+diproses',
+  );
+
+  /// Picks the transferred amount from `Rp`/`IDR` lines when the receipt has
+  /// no labeled total.
+  ///
+  /// Fee, balance and promo amounts are set aside, including an amount whose
+  /// label sits on the line above. From the rest, the first amount on the
+  /// receipt competes with the first one below the success headline and the
+  /// larger wins: that skips an unknown slogan above the headline without
+  /// picking a stray fee below it.
+  static int? _pickCurrencyAmount(String ocrRawText) {
+    final lines = <String>[
+      for (final line in ocrRawText.split(RegExp(r'\r?\n')))
+        if (line.trim().isNotEmpty) line,
+    ];
+    bool hasAmount(int i) =>
+        i >= 0 && i < lines.length && _currencyAmountPattern.hasMatch(lines[i]);
+
+    int? first;
+    int? firstAfterSuccess;
+    int? labeledAbove;
+    int? secondary;
+    var seenSuccess = false;
+
+    for (var i = 0; i < lines.length; i++) {
+      final line = lines[i];
+      if (_successHeadline.hasMatch(line)) seenSuccess = true;
+      final isSecondary = _feeOrBalance.hasMatch(line) || _promo.hasMatch(line);
+      final hasSecondaryLabelAbove =
+          i > 0 &&
+          !hasAmount(i - 1) &&
+          (_feeOrBalance.hasMatch(lines[i - 1]) ||
+              _promo.hasMatch(lines[i - 1]));
+      // With several amounts stacked under the label it is unclear which one
+      // it describes, so only a lone amount is set aside.
+      final isStacked = hasAmount(i + 1);
+      final isLabeledAbove = hasSecondaryLabelAbove && !isStacked;
+      final stackedBelow = hasSecondaryLabelAbove && isStacked
+          ? RupiahFormatter.parseBankAmount(
+                  _currencyAmountPattern.firstMatch(lines[i + 1])!.group(0)!,
+                ) ??
+                0
+          : 0;
+
+      for (final match in _currencyAmountPattern.allMatches(line)) {
+        var amount = RupiahFormatter.parseBankAmount(match.group(0)!);
+        if (amount == null) continue;
+        // The fee is the smaller of the two, whichever order they come in.
+        if (stackedBelow > amount) amount = stackedBelow;
+        if (amount < 1000) continue;
+        if (isSecondary) {
+          secondary ??= amount;
+        } else if (isLabeledAbove) {
+          labeledAbove ??= amount;
+        } else {
+          first ??= amount;
+          if (seenSuccess) firstAfterSuccess ??= amount;
+        }
+      }
+    }
+
+    if (first != null && firstAfterSuccess != null) {
+      return firstAfterSuccess > first ? firstAfterSuccess : first;
+    }
+    return first ?? labeledAbove ?? secondary;
+  }
+
   static ParsedOcrTransfer parse(String ocrRawText) {
-    final lower = ocrRawText.toLowerCase();
+    final lower = ocrRawText.toLowerCase().replaceAll(
+      _processedSuccessfully,
+      'berhasil',
+    );
 
     final status = switch (lower) {
       final s
@@ -205,29 +296,8 @@ final class BankOcrNormalizer {
       }
     }
 
-    // 2. Otherwise inspect Rp/IDR lines, skipping admin fee or balance lines first.
-    if (parsedAmount == null) {
-      int? fallbackAmount;
-      for (final line in ocrRawText.split(RegExp(r'\r?\n'))) {
-        final lowerLine = line.toLowerCase();
-        final isSecondaryLine =
-            lowerLine.contains('biaya') ||
-            lowerLine.contains('admin') ||
-            lowerLine.contains('saldo');
-        for (final match in _currencyAmountPattern.allMatches(line)) {
-          final candidate = RupiahFormatter.parseBankAmount(match.group(0)!);
-          if (candidate != null && candidate >= 1000) {
-            if (!isSecondaryLine) {
-              parsedAmount = candidate;
-              break;
-            }
-            fallbackAmount ??= candidate;
-          }
-        }
-        if (parsedAmount != null) break;
-      }
-      parsedAmount ??= fallbackAmount;
-    }
+    // 2. Otherwise pick from the Rp/IDR lines.
+    parsedAmount ??= _pickCurrencyAmount(ocrRawText);
 
     final refMatch = RegExp(
       r'(?:no\.?[ \t]*referensi|nomor[ \t]*referensi|referensi|id[ \t]*transaksi|no\.?[ \t]*ref|ref\.?)[ \t:#-]*(?:\r?\n[ \t]*)?([A-Z0-9-]{5,28})',
