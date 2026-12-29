@@ -2949,7 +2949,8 @@ class KomplekRepository extends ChangeNotifier {
       : c.isAnonymous && !isDemoMode && !_currentUser.hasCommitteeRole;
 
   /// Keluhan di halaman warga: tanpa kiriman yang disembunyikan pengurus dan
-  /// tanpa pengirim yang diblokir. Pengurus melihat semuanya di halamannya.
+  /// tanpa pengirim yang diblokir, yang terbaru di atas. Pengurus melihat
+  /// semuanya di halamannya.
   List<Complaint> get residentComplaints {
     final safety = contentSafety;
     return _complaints
@@ -2959,7 +2960,11 @@ class KomplekRepository extends ChangeNotifier {
               c.isAnonymous ||
               (!c.isHidden && !safety.isBlocked(c.reporterUserId)),
         )
-        .toList(growable: false);
+        .toList(growable: false)
+      ..sort((a, b) {
+        final byTime = b.createdAtWib.compareTo(a.createdAtWib);
+        return byTime != 0 ? byTime : b.id.compareTo(a.id);
+      });
   }
 
   /// Foto keluhan ditutup untuk akun ini sampai pengurus menampilkannya.
