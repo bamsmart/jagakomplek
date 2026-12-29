@@ -2352,5 +2352,44 @@
     }
   },
   "clBefore": "Sebelum",
-  "clAfter": "Sesudah"
+  "clAfter": "Sesudah",
+  "billsYearProgress": "{paid} dari {total} bulan lunas",
+  "@billsYearProgress": {
+    "placeholders": {
+      "paid": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "billsYearNone": "Belum ada tagihan terbit",
+  "billsNoArrears": "Tidak ada tunggakan. {count} bulan ke depan bisa dibayar di muka.",
+  "@billsNoArrears": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "billsOpenOne": "Sisa tagihan {month}: {amount}",
+  "@billsOpenOne": {
+    "placeholders": {
+      "month": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "billsOpenMany": "Sisa tagihan {count} bulan: {amount}",
+  "@billsOpenMany": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "amount": { "type": "String" }
+    }
+  },
+  "billsAdvance": "Bisa bayar di muka",
+  "billsNoBill": "Tidak ada tagihan",
+  "billsNoBillNote": "Rumah Anda tidak punya tagihan di bulan ini.",
+  "billsTotal": "Total tagihan",
+  "billsTotalPaid": "Total dibayar",
+  "billsCredit": "Titipan {amount}",
+  "@billsCredit": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  }
 }

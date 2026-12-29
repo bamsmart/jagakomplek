@@ -1389,5 +1389,16 @@
   "clWaitingFor": "Nunggu ditanganin, udah {duration}",
   "clWorkingFor": "Lagi dikerjain, udah {duration}",
   "clBefore": "Sebelonnye",
-  "clAfter": "Sesudahnye"
+  "clAfter": "Sesudahnye",
+  "billsYearProgress": "{paid} dari {total} bulan lunas",
+  "billsYearNone": "Belon ade tagihan terbit",
+  "billsNoArrears": "Kagak ade tunggakan. {count} bulan ke depan bisa dibayar duluan.",
+  "billsOpenOne": "Sise tagihan {month}: {amount}",
+  "billsOpenMany": "Sise tagihan {count} bulan: {amount}",
+  "billsAdvance": "Bisa bayar duluan",
+  "billsNoBill": "Kagak ade tagihan",
+  "billsNoBillNote": "Rumah ente kagak punya tagihan di bulan ini.",
+  "billsTotal": "Total tagihan",
+  "billsTotalPaid": "Total dibayar",
+  "billsCredit": "Titipan {amount}"
 }

@@ -4837,4 +4837,47 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get clAfter => 'Sesudah';
+
+  @override
+  String billsYearProgress(int paid, int total) {
+    return '$paid dari $total bulan lunas';
+  }
+
+  @override
+  String get billsYearNone => 'Belum ada tagihan terbit';
+
+  @override
+  String billsNoArrears(int count) {
+    return 'Tidak ada tunggakan. $count bulan ke depan bisa dibayar di muka.';
+  }
+
+  @override
+  String billsOpenOne(String month, String amount) {
+    return 'Sisa tagihan $month: $amount';
+  }
+
+  @override
+  String billsOpenMany(int count, String amount) {
+    return 'Sisa tagihan $count bulan: $amount';
+  }
+
+  @override
+  String get billsAdvance => 'Bisa bayar di muka';
+
+  @override
+  String get billsNoBill => 'Tidak ada tagihan';
+
+  @override
+  String get billsNoBillNote => 'Rumah Anda tidak punya tagihan di bulan ini.';
+
+  @override
+  String get billsTotal => 'Total tagihan';
+
+  @override
+  String get billsTotalPaid => 'Total dibayar';
+
+  @override
+  String billsCredit(String amount) {
+    return 'Titipan $amount';
+  }
 }

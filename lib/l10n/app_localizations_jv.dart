@@ -4839,4 +4839,48 @@ class AppLocalizationsJv extends AppLocalizations {
 
   @override
   String get clAfter => 'Sawise';
+
+  @override
+  String billsYearProgress(int paid, int total) {
+    return '$paid saka $total wulan lunas';
+  }
+
+  @override
+  String get billsYearNone => 'Durung ana tagihan terbit';
+
+  @override
+  String billsNoArrears(int count) {
+    return 'Ora ana tunggakan. $count wulan sabanjure bisa dibayar luwih dhisik.';
+  }
+
+  @override
+  String billsOpenOne(String month, String amount) {
+    return 'Sisa tagihan $month: $amount';
+  }
+
+  @override
+  String billsOpenMany(int count, String amount) {
+    return 'Sisa tagihan $count wulan: $amount';
+  }
+
+  @override
+  String get billsAdvance => 'Bisa bayar dhisik';
+
+  @override
+  String get billsNoBill => 'Ora ana tagihan';
+
+  @override
+  String get billsNoBillNote =>
+      'Griya panjenengan mboten wonten tagihan wulan menika.';
+
+  @override
+  String get billsTotal => 'Total tagihan';
+
+  @override
+  String get billsTotalPaid => 'Total dibayar';
+
+  @override
+  String billsCredit(String amount) {
+    return 'Titipan $amount';
+  }
 }

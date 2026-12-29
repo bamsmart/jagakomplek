@@ -1389,5 +1389,16 @@
   "clWaitingFor": "Ngantosan ditanganan, tos {duration}",
   "clWorkingFor": "Nuju digarap, tos {duration}",
   "clBefore": "Sateuacanna",
-  "clAfter": "Saatosna"
+  "clAfter": "Saatosna",
+  "billsYearProgress": "{paid} tina {total} sasih lunas",
+  "billsYearNone": "Teu acan aya tagihan medal",
+  "billsNoArrears": "Teu aya tunggakan. {count} sasih ka payun tiasa dibayar tiheula.",
+  "billsOpenOne": "Sésa tagihan {month}: {amount}",
+  "billsOpenMany": "Sésa tagihan {count} sasih: {amount}",
+  "billsAdvance": "Tiasa bayar tiheula",
+  "billsNoBill": "Teu aya tagihan",
+  "billsNoBillNote": "Bumi anjeun teu gaduh tagihan dina sasih ieu.",
+  "billsTotal": "Total tagihan",
+  "billsTotalPaid": "Total dibayar",
+  "billsCredit": "Titipan {amount}"
 }

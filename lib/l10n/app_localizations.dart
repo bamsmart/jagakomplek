@@ -8118,6 +8118,72 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Sesudah'**
   String get clAfter;
+
+  /// No description provided for @billsYearProgress.
+  ///
+  /// In id, this message translates to:
+  /// **'{paid} dari {total} bulan lunas'**
+  String billsYearProgress(int paid, int total);
+
+  /// No description provided for @billsYearNone.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada tagihan terbit'**
+  String get billsYearNone;
+
+  /// No description provided for @billsNoArrears.
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak ada tunggakan. {count} bulan ke depan bisa dibayar di muka.'**
+  String billsNoArrears(int count);
+
+  /// No description provided for @billsOpenOne.
+  ///
+  /// In id, this message translates to:
+  /// **'Sisa tagihan {month}: {amount}'**
+  String billsOpenOne(String month, String amount);
+
+  /// No description provided for @billsOpenMany.
+  ///
+  /// In id, this message translates to:
+  /// **'Sisa tagihan {count} bulan: {amount}'**
+  String billsOpenMany(int count, String amount);
+
+  /// No description provided for @billsAdvance.
+  ///
+  /// In id, this message translates to:
+  /// **'Bisa bayar di muka'**
+  String get billsAdvance;
+
+  /// No description provided for @billsNoBill.
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak ada tagihan'**
+  String get billsNoBill;
+
+  /// No description provided for @billsNoBillNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah Anda tidak punya tagihan di bulan ini.'**
+  String get billsNoBillNote;
+
+  /// No description provided for @billsTotal.
+  ///
+  /// In id, this message translates to:
+  /// **'Total tagihan'**
+  String get billsTotal;
+
+  /// No description provided for @billsTotalPaid.
+  ///
+  /// In id, this message translates to:
+  /// **'Total dibayar'**
+  String get billsTotalPaid;
+
+  /// No description provided for @billsCredit.
+  ///
+  /// In id, this message translates to:
+  /// **'Titipan {amount}'**
+  String billsCredit(String amount);
 }
 
 class _AppLocalizationsDelegate

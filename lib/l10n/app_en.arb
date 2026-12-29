@@ -1377,5 +1377,16 @@
   "clWaitingFor": "Waiting to be handled for {duration}",
   "clWorkingFor": "In progress for {duration}",
   "clBefore": "Before",
-  "clAfter": "After"
+  "clAfter": "After",
+  "billsYearProgress": "{paid} of {total} months paid",
+  "billsYearNone": "No bills issued yet",
+  "billsNoArrears": "Nothing overdue. You can pay the next {count} months in advance.",
+  "billsOpenOne": "Still due for {month}: {amount}",
+  "billsOpenMany": "Still due for {count} months: {amount}",
+  "billsAdvance": "Can pay in advance",
+  "billsNoBill": "No bill",
+  "billsNoBillNote": "Your house has no bill for this month.",
+  "billsTotal": "Total bill",
+  "billsTotalPaid": "Total paid",
+  "billsCredit": "Credit {amount}"
 }
