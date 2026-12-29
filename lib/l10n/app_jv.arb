@@ -1389,5 +1389,16 @@
   "clWaitingFor": "Ngenteni ditandangi, wis {duration}",
   "clWorkingFor": "Lagi digarap, wis {duration}",
   "clBefore": "Sadurunge",
-  "clAfter": "Sawise"
+  "clAfter": "Sawise",
+  "billsYearProgress": "{paid} saka {total} wulan lunas",
+  "billsYearNone": "Durung ana tagihan terbit",
+  "billsNoArrears": "Ora ana tunggakan. {count} wulan sabanjure bisa dibayar luwih dhisik.",
+  "billsOpenOne": "Sisa tagihan {month}: {amount}",
+  "billsOpenMany": "Sisa tagihan {count} wulan: {amount}",
+  "billsAdvance": "Bisa bayar dhisik",
+  "billsNoBill": "Ora ana tagihan",
+  "billsNoBillNote": "Griya panjenengan mboten wonten tagihan wulan menika.",
+  "billsTotal": "Total tagihan",
+  "billsTotalPaid": "Total dibayar",
+  "billsCredit": "Titipan {amount}"
 }

@@ -1459,6 +1459,12 @@ class KomplekRepository extends ChangeNotifier {
     _houseStatusIndex.clear();
   }
 
+  /// Drops demo bills before a page is shown. Never notifies.
+  @visibleForTesting
+  void debugKeepBills(bool Function(BillItem bill) keep) {
+    _bills = _bills.where(keep).toList();
+  }
+
   /// `isoMonth -> houseId -> aggregate status`, built once per month on demand.
   final Map<String, Map<String, BillStatus>> _houseStatusIndex =
       <String, Map<String, BillStatus>>{};

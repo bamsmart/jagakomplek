@@ -4843,4 +4843,47 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clAfter => 'After';
+
+  @override
+  String billsYearProgress(int paid, int total) {
+    return '$paid of $total months paid';
+  }
+
+  @override
+  String get billsYearNone => 'No bills issued yet';
+
+  @override
+  String billsNoArrears(int count) {
+    return 'Nothing overdue. You can pay the next $count months in advance.';
+  }
+
+  @override
+  String billsOpenOne(String month, String amount) {
+    return 'Still due for $month: $amount';
+  }
+
+  @override
+  String billsOpenMany(int count, String amount) {
+    return 'Still due for $count months: $amount';
+  }
+
+  @override
+  String get billsAdvance => 'Can pay in advance';
+
+  @override
+  String get billsNoBill => 'No bill';
+
+  @override
+  String get billsNoBillNote => 'Your house has no bill for this month.';
+
+  @override
+  String get billsTotal => 'Total bill';
+
+  @override
+  String get billsTotalPaid => 'Total paid';
+
+  @override
+  String billsCredit(String amount) {
+    return 'Credit $amount';
+  }
 }

@@ -4829,4 +4829,47 @@ class AppLocalizationsBew extends AppLocalizations {
 
   @override
   String get clAfter => 'Sesudahnye';
+
+  @override
+  String billsYearProgress(int paid, int total) {
+    return '$paid dari $total bulan lunas';
+  }
+
+  @override
+  String get billsYearNone => 'Belon ade tagihan terbit';
+
+  @override
+  String billsNoArrears(int count) {
+    return 'Kagak ade tunggakan. $count bulan ke depan bisa dibayar duluan.';
+  }
+
+  @override
+  String billsOpenOne(String month, String amount) {
+    return 'Sise tagihan $month: $amount';
+  }
+
+  @override
+  String billsOpenMany(int count, String amount) {
+    return 'Sise tagihan $count bulan: $amount';
+  }
+
+  @override
+  String get billsAdvance => 'Bisa bayar duluan';
+
+  @override
+  String get billsNoBill => 'Kagak ade tagihan';
+
+  @override
+  String get billsNoBillNote => 'Rumah ente kagak punya tagihan di bulan ini.';
+
+  @override
+  String get billsTotal => 'Total tagihan';
+
+  @override
+  String get billsTotalPaid => 'Total dibayar';
+
+  @override
+  String billsCredit(String amount) {
+    return 'Titipan $amount';
+  }
 }

@@ -4836,4 +4836,47 @@ class AppLocalizationsSu extends AppLocalizations {
 
   @override
   String get clAfter => 'Saatosna';
+
+  @override
+  String billsYearProgress(int paid, int total) {
+    return '$paid tina $total sasih lunas';
+  }
+
+  @override
+  String get billsYearNone => 'Teu acan aya tagihan medal';
+
+  @override
+  String billsNoArrears(int count) {
+    return 'Teu aya tunggakan. $count sasih ka payun tiasa dibayar tiheula.';
+  }
+
+  @override
+  String billsOpenOne(String month, String amount) {
+    return 'Sésa tagihan $month: $amount';
+  }
+
+  @override
+  String billsOpenMany(int count, String amount) {
+    return 'Sésa tagihan $count sasih: $amount';
+  }
+
+  @override
+  String get billsAdvance => 'Tiasa bayar tiheula';
+
+  @override
+  String get billsNoBill => 'Teu aya tagihan';
+
+  @override
+  String get billsNoBillNote => 'Bumi anjeun teu gaduh tagihan dina sasih ieu.';
+
+  @override
+  String get billsTotal => 'Total tagihan';
+
+  @override
+  String get billsTotalPaid => 'Total dibayar';
+
+  @override
+  String billsCredit(String amount) {
+    return 'Titipan $amount';
+  }
 }
