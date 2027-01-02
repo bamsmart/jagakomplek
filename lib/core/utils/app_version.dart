@@ -27,6 +27,12 @@ abstract final class AppVersionInfo {
     return _inFlight ??= _load();
   }
 
+  /// `versionCode` from `versionName+versionCode`, or null when absent.
+  static int? buildNumberOf(String version) {
+    final plus = version.lastIndexOf('+');
+    return int.tryParse(plus < 0 ? version : version.substring(plus + 1));
+  }
+
   @visibleForTesting
   static void debugReset({String? override}) {
     _resolved = override;

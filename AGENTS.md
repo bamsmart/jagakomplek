@@ -36,6 +36,7 @@ Do **not** default to native Android Jetpack Compose / Kotlin patterns unless ex
   - `docs/usecase/Pergantian_pengurus.md` — Committee handover use case and build status
   - `docs/usecase/Absen_satpam.md` — Guard attendance (check-in, check-in location points, one-time permits, check-out). Update it in the same PR when the attendance flow changes.
   - `docs/panduan-rilis-otomatis.md` — Android release via Git tags (Firebase App Distribution, Play internal)
+  - `docs/panduan-versi-wajib-dan-error.md` — Minimum Android version gate and daily client error digest
 
 ## Required Flutter CLI Workflow
 Always use Flutter CLI commands (instead of raw `dart` equivalents) for this project:

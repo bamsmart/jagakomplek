@@ -2958,6 +2958,21 @@ class SupabaseRpcGateway {
     });
   }
 
+  /// Lowest Android `versionCode` still allowed to run (`0145`); 0 = no limit.
+  /// Callable before sign-in.
+  Future<AppResult<int>> getMinAppBuild(String platform) {
+    return _guard(() async {
+      final res = await _transport.callRpc(
+        'get_min_app_build',
+        <String, dynamic>{'p_platform': platform},
+      );
+      return switch (res) {
+        {'min_build': final num minBuild} => minBuild.toInt(),
+        _ => throw const FormatException('get_min_app_build tidak valid'),
+      };
+    });
+  }
+
   /// Persists lightweight client runtime errors to `client_errors` (`F10.10`).
   Future<AppResult<void>> logClientError({
     required String platform,

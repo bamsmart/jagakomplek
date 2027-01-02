@@ -66,6 +66,23 @@ class AppLocalizationsJv extends AppLocalizations {
   }
 
   @override
+  String get updateRequiredTitle => 'Monggo dianyari dhisik aplikasine';
+
+  @override
+  String get updateRequiredMessage =>
+      'Versi ing HP iki wis lawas banget. Anyari saiki supaya data iuran, patroli, lan SOS tetep bener. Data panjenengan aman.';
+
+  @override
+  String get updateRequiredAction => 'Anyari ing Play Store';
+
+  @override
+  String get updateRequiredEmergency => 'Darurat? Bukak aplikasi dhisik';
+
+  @override
+  String get updateRequiredStoreFailed =>
+      'Play Store ora bisa dibukak. Alamate wis disalin.';
+
+  @override
   String get languageSectionTitle => 'Basa aplikasi';
 
   @override

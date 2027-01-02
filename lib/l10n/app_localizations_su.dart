@@ -66,6 +66,23 @@ class AppLocalizationsSu extends AppLocalizations {
   }
 
   @override
+  String get updateRequiredTitle => 'Mangga énggalan heula aplikasina';
+
+  @override
+  String get updateRequiredMessage =>
+      'Versi dina HP ieu tos lami teuing. Énggalan ayeuna supados data iuran, patroli, sareng SOS tetep leres. Data anjeun aman.';
+
+  @override
+  String get updateRequiredAction => 'Énggalan di Play Store';
+
+  @override
+  String get updateRequiredEmergency => 'Darurat? Buka heula aplikasina';
+
+  @override
+  String get updateRequiredStoreFailed =>
+      'Play Store teu tiasa dibuka. Alamatna tos disalin.';
+
+  @override
   String get languageSectionTitle => 'Basa aplikasi';
 
   @override
