@@ -1,0 +1,61 @@
+# Mewajibkan HP Android dengan versi lebih lama untuk memperbarui aplikasi.
+# Panduan: docs/panduan-versi-wajib-dan-error.md
+name: Atur Versi Wajib
+
+on:
+  workflow_dispatch:
+    inputs:
+      versi:
+        description: 'Versi terendah yang masih boleh dipakai, mis. 1.1.5. Isi 0 untuk mematikan.'
+        required: true
+        type: string
+      sudah_di_play_store:
+        description: 'Versi ini sudah bisa diunduh SEMUA warga di Play Store'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: atur-versi-wajib
+
+jobs:
+  set-min-version:
+    name: Atur versi wajib
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cari nomor build
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSI: ${{ inputs.versi }}
+          TERSEDIA: ${{ inputs.sudah_di_play_store }}
+          OFFSET: ${{ vars.VERSION_CODE_OFFSET || '10000' }}
+        run: tool/ops/min_build.sh >> "$GITHUB_OUTPUT"
+
+      - name: Simpan ke server
+        env:
+          MIN_BUILD: ${{ steps.build.outputs.min_build }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          DB_URL="$(tool/backup/db_url.sh)"
+          echo "::add-mask::$DB_URL"
+          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -v b="$MIN_BUILD" <<'SQL'
+          UPDATE public.app_min_builds
+          SET min_build = :'b'::integer, updated_at = NOW()
+          WHERE platform = 'android';
+          SQL
+          psql "$DB_URL" -X -At -v ON_ERROR_STOP=1 \
+            -c "SELECT 'Nomor build terendah sekarang: ' || (public.get_min_app_build('android') ->> 'min_build')" |
+            tee -a "$GITHUB_STEP_SUMMARY"

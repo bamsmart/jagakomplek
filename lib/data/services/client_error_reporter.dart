@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:jaga_komplek/core/utils/app_version.dart';
 import 'package:jaga_komplek/core/utils/sensitive_redactor.dart';
 import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 
@@ -9,13 +10,15 @@ import 'package:jaga_komplek/data/services/supabase_rpc_gateway.dart';
 class ClientErrorReporter {
   ClientErrorReporter({
     required this.rpcGateway,
-    this.appVersion = '1.0.0+1',
+    this.appVersion,
     this.minInterval = const Duration(seconds: 10),
     DateTime Function()? clock,
   }) : _clock = clock ?? (() => DateTime.now().toUtc());
 
   final SupabaseRpcGateway rpcGateway;
-  final String appVersion;
+
+  /// Fixed version for tests; otherwise the running app's real version.
+  final String? appVersion;
   final Duration minInterval;
   final DateTime Function() _clock;
 
@@ -54,7 +57,7 @@ class ClientErrorReporter {
     if (!shouldReport('$route::$message')) return;
     await rpcGateway.logClientError(
       platform: kIsWeb ? 'web' : defaultTargetPlatform.name,
-      appVersion: appVersion,
+      appVersion: appVersion ?? await AppVersionInfo.resolve(),
       route: _truncate(route, 120),
       errorMessage: message,
       stackTrace: stack,

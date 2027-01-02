@@ -66,6 +66,23 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get updateRequiredTitle => 'Perbarui aplikasi dulu';
+
+  @override
+  String get updateRequiredMessage =>
+      'Versi di HP ini sudah terlalu lama. Perbarui sekarang supaya data iuran, patroli, dan SOS tetap benar. Data Anda aman.';
+
+  @override
+  String get updateRequiredAction => 'Perbarui di Play Store';
+
+  @override
+  String get updateRequiredEmergency => 'Darurat? Buka aplikasi dulu';
+
+  @override
+  String get updateRequiredStoreFailed =>
+      'Play Store tidak bisa dibuka. Alamatnya sudah disalin.';
+
+  @override
   String get languageSectionTitle => 'Bahasa aplikasi';
 
   @override

@@ -212,6 +212,36 @@ abstract class AppLocalizations {
   /// **'{count} kiriman offline gagal permanen.'**
   String failedQueueBanner(int count);
 
+  /// No description provided for @updateRequiredTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Perbarui aplikasi dulu'**
+  String get updateRequiredTitle;
+
+  /// No description provided for @updateRequiredMessage.
+  ///
+  /// In id, this message translates to:
+  /// **'Versi di HP ini sudah terlalu lama. Perbarui sekarang supaya data iuran, patroli, dan SOS tetap benar. Data Anda aman.'**
+  String get updateRequiredMessage;
+
+  /// No description provided for @updateRequiredAction.
+  ///
+  /// In id, this message translates to:
+  /// **'Perbarui di Play Store'**
+  String get updateRequiredAction;
+
+  /// No description provided for @updateRequiredEmergency.
+  ///
+  /// In id, this message translates to:
+  /// **'Darurat? Buka aplikasi dulu'**
+  String get updateRequiredEmergency;
+
+  /// No description provided for @updateRequiredStoreFailed.
+  ///
+  /// In id, this message translates to:
+  /// **'Play Store tidak bisa dibuka. Alamatnya sudah disalin.'**
+  String get updateRequiredStoreFailed;
+
   /// No description provided for @languageSectionTitle.
   ///
   /// In id, this message translates to:

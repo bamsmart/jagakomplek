@@ -67,6 +67,23 @@ class AppLocalizationsBew extends AppLocalizations {
   }
 
   @override
+  String get updateRequiredTitle => 'Perbaruin dulu aplikasinye';
+
+  @override
+  String get updateRequiredMessage =>
+      'Versi di HP ini udeh kelamaan. Perbaruin sekarang biar data iuran, patroli, ame SOS tetep bener. Data Abang/Mpok aman.';
+
+  @override
+  String get updateRequiredAction => 'Perbaruin di Play Store';
+
+  @override
+  String get updateRequiredEmergency => 'Darurat? Buka aplikasi dulu';
+
+  @override
+  String get updateRequiredStoreFailed =>
+      'Play Store kagak bisa dibuka. Alamatnye udeh disalin.';
+
+  @override
   String get languageSectionTitle => 'Bahase aplikasi';
 
   @override

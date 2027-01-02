@@ -65,6 +65,23 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get updateRequiredTitle => 'Please update the app';
+
+  @override
+  String get updateRequiredMessage =>
+      'The version on this phone is too old. Update now so dues, patrols, and SOS keep working correctly. Your data is safe.';
+
+  @override
+  String get updateRequiredAction => 'Update on Play Store';
+
+  @override
+  String get updateRequiredEmergency => 'Emergency? Open the app first';
+
+  @override
+  String get updateRequiredStoreFailed =>
+      'Play Store could not be opened. The address has been copied.';
+
+  @override
   String get languageSectionTitle => 'App language';
 
   @override

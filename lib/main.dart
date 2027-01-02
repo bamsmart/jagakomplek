@@ -24,6 +24,7 @@ import 'package:jaga_komplek/firebase_options.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_bar_title.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_cards.dart';
 import 'package:jaga_komplek/ui/core/widgets/app_motion.dart';
+import 'package:jaga_komplek/ui/core/widgets/app_update_gate.dart';
 import 'package:jaga_komplek/ui/core/widgets/visible_route_listenable_builder.dart';
 import 'package:jaga_komplek/ui/features/auth/login_and_pin_views.dart';
 import 'package:jaga_komplek/ui/features/onboarding/intro_splash_view.dart';
@@ -229,6 +230,14 @@ Future<void> main() async {
       navController: navController,
       environment: backendEnv,
       cloudAuth: cloudAuth,
+      updateController: isProdSession
+          ? AppUpdateController(
+              fetchMinBuild: () async =>
+                  (await cloudAuth!.rpcGateway.getMinAppBuild(
+                    'android',
+                  )).valueOrNull,
+            )
+          : null,
       showIntroOnFirstLaunch: !introSeen,
       onActiveRepositoryChanged: (repo) {
         activeRepoGetter = () => repo;
@@ -307,6 +316,7 @@ class JagaKomplekApp extends StatefulWidget {
     this.onActiveNavChanged,
     this.onSessionCreated,
     this.demoBannerBuilder,
+    this.updateController,
   }) : repository = repository ?? KomplekRepository.createPilotDemo(),
        navController = navController ?? AppNavigationController();
 
@@ -328,6 +338,9 @@ class JagaKomplekApp extends StatefulWidget {
     AppNavigationController nav,
   )?
   demoBannerBuilder;
+
+  /// Asks an outdated Android install to update; null in demo mode.
+  final AppUpdateController? updateController;
 
   @override
   State<JagaKomplekApp> createState() => _JagaKomplekAppState();
@@ -379,6 +392,7 @@ class _JagaKomplekAppState extends State<JagaKomplekApp>
     if (!widget.repository.isDemoMode && widget.cloudAuth != null) {
       unawaited(_session.restoreCloudSession());
     }
+    unawaited(widget.updateController?.check());
   }
 
   // Fresh data on every page: opening a screen (or bringing the app back to
@@ -412,6 +426,7 @@ class _JagaKomplekAppState extends State<JagaKomplekApp>
         _session.setAppInForeground(true);
         _session.refreshOnScreenOpen(minInterval: Duration.zero);
         unawaited(_session.checkAcceptanceOnResume());
+        unawaited(widget.updateController?.check());
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
         _session.setAppInForeground(false);
@@ -493,6 +508,7 @@ class _JagaKomplekAppState extends State<JagaKomplekApp>
         navController: _nav,
         session: _session,
         demoBannerBuilder: widget.demoBannerBuilder,
+        updateController: widget.updateController,
       ),
     );
   }
@@ -520,6 +536,7 @@ class _ComplexApp extends StatefulWidget {
     required this.navController,
     required this.session,
     this.demoBannerBuilder,
+    this.updateController,
   });
 
   final KomplekRepository repository;
@@ -531,6 +548,7 @@ class _ComplexApp extends StatefulWidget {
     AppNavigationController nav,
   )?
   demoBannerBuilder;
+  final AppUpdateController? updateController;
 
   @override
   State<_ComplexApp> createState() => _ComplexAppState();
@@ -669,17 +687,20 @@ class _ComplexAppState extends State<_ComplexApp> {
               child: GestureDetector(
                 behavior: HitTestBehavior.translucent,
                 onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-                child: _CloudResilienceHost(
-                  session: widget.session,
-                  repository: widget.repository,
-                  scaffoldMessengerKey: _scaffoldMessengerKey,
-                  navigatorKey: _routerDelegate.navigatorKey,
-                  demoBanner: widget.demoBannerBuilder?.call(
-                    context,
-                    widget.repository,
-                    widget.navController,
+                child: AppUpdateGate(
+                  controller: widget.updateController,
+                  child: _CloudResilienceHost(
+                    session: widget.session,
+                    repository: widget.repository,
+                    scaffoldMessengerKey: _scaffoldMessengerKey,
+                    navigatorKey: _routerDelegate.navigatorKey,
+                    demoBanner: widget.demoBannerBuilder?.call(
+                      context,
+                      widget.repository,
+                      widget.navController,
+                    ),
+                    child: child ?? const SizedBox.shrink(),
                   ),
-                  child: child ?? const SizedBox.shrink(),
                 ),
               ),
             ),

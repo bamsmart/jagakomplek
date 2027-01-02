@@ -26,6 +26,11 @@
       "count": { "type": "int" }
     }
   },
+  "updateRequiredTitle": "Perbarui aplikasi dulu",
+  "updateRequiredMessage": "Versi di HP ini sudah terlalu lama. Perbarui sekarang supaya data iuran, patroli, dan SOS tetap benar. Data Anda aman.",
+  "updateRequiredAction": "Perbarui di Play Store",
+  "updateRequiredEmergency": "Darurat? Buka aplikasi dulu",
+  "updateRequiredStoreFailed": "Play Store tidak bisa dibuka. Alamatnya sudah disalin.",
   "languageSectionTitle": "Bahasa aplikasi",
   "languageSectionSubtitle": "Pilih bahasa paling seru & nyaman dibaca (ID, EN, Jawa, Sunda, Betawi).",
   "languageChangedId": "Bahasa diubah ke Bahasa Indonesia",

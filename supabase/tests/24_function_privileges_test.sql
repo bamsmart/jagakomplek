@@ -68,6 +68,7 @@ SELECT is(
       AND p.proname <> ALL (ARRAY[
         'current_app_user_id',
         'current_user_complex_id',
+        'get_min_app_build',
         'has_committee_role',
         'lookup_complex_server'
       ])
@@ -139,6 +140,7 @@ SELECT is(
         'delete_complex_link',
         'delete_push_token',
         'get_complex_readiness',
+        'get_min_app_build',
         'get_changes_since',
         'get_my_onboarding_state',
         'get_my_session_profile',
@@ -340,6 +342,7 @@ SELECT is(
         'job_monthly_rating_reminder',
         'job_daily_unpaid_noon_reminder',
         'job_health_report',
+        'client_error_daily_report',
         'get_storage_usage_bytes',
         'get_system_capacity_metrics_service',
         'claim_pending_notifications',

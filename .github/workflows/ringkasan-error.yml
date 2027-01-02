@@ -1,0 +1,63 @@
+# Ringkasan error aplikasi kemarin (hari WIB), dikirim sebagai komentar di satu
+# issue berlabel `ringkasan-error`. GitHub mengirim email ke pemilik repo.
+# Hari tanpa error tidak menghasilkan komentar.
+# Panduan: docs/panduan-versi-wajib-dan-error.md
+name: Ringkasan Error Harian
+
+on:
+  schedule:
+    # 07:10 WIB (GitHub bisa terlambat; isinya tetap satu hari penuh kemarin).
+    - cron: '10 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: ringkasan-error
+
+jobs:
+  digest:
+    name: Kirim ringkasan
+    runs-on: ubuntu-latest
+    # Secret Supabase disimpan di environment ini (sama dengan backup).
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ambil ringkasan dari database
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          DB_URL="$(tool/backup/db_url.sh)"
+          echo "::add-mask::$DB_URL"
+          psql "$DB_URL" -X -At -v ON_ERROR_STOP=1 \
+            -c "SELECT public.client_error_daily_report()" |
+            tool/ops/error_digest.sh > digest.md
+          if [ -s digest.md ]; then
+            cat digest.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Tidak ada error kemarin." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Kirim ke issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [ -s digest.md ] || exit 0
+          gh api "repos/$REPO/labels" -f name=ringkasan-error -f color=fbca04 \
+            -f description="Ringkasan error aplikasi harian" >/dev/null 2>&1 || true
+          NUM=$(gh api "repos/$REPO/issues?labels=ringkasan-error&state=open&per_page=1" --jq '.[0].number // empty')
+          if [ -n "$NUM" ]; then
+            gh api "repos/$REPO/issues/$NUM/comments" -F body=@digest.md >/dev/null
+          else
+            gh api "repos/$REPO/issues" -f title="Ringkasan error aplikasi" \
+              -F body=@digest.md -f "labels[]=ringkasan-error" --jq '.html_url'
+          fi
